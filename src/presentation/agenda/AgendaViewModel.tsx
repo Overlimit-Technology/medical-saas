@@ -1119,6 +1119,7 @@ export function useAgendaViewModel() {
       setErrorMessage("Selecciona un paciente para agendar la cita.");
       return;
     }
+
     if (!cleanPatientFirstName || !cleanPatientLastName) {
       setErrorMessage("Completa nombre y apellido del paciente.");
       return;

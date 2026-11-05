@@ -764,6 +764,7 @@ export default function PatientDetail() {
         loading={loadingTreatments}
         patientId={patient.id}
       />
+
       {/* ── Fichas Clínicas ── */}
       <div className="rounded-2xl border border-slate-100 bg-white px-6 pb-6 pt-5 shadow-sm">
         <PatientClinicalRecordsSection
