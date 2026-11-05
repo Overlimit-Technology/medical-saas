@@ -43,13 +43,13 @@ export default function ProfileTab() {
                 className="h-28 w-28 rounded-[28px] object-cover shadow-sm"
               />
             ) : (
-              <div className="flex h-28 w-28 items-center justify-center rounded-[28px] bg-[#19b3bc] text-3xl font-semibold text-white">
+              <div className="flex h-28 w-28 items-center justify-center rounded-[28px] bg-[#50c9d5] text-3xl font-semibold text-[#080b04]">
                 {getInitials(form.firstName, form.lastName, form.email)}
               </div>
             )}
             <h2 className="mt-4 text-xl font-semibold text-slate-900">{fullName}</h2>
             <p className="mt-1 text-sm text-slate-500">{form.email}</p>
-            <div className="mt-4 rounded-full bg-[#19b3bc]/10 px-3 py-1 text-xs font-medium text-[#0f8f98]">
+            <div className="mt-4 rounded-full bg-[#50c9d5]/10 px-3 py-1 text-xs font-medium text-[#1e737b]">
               {clinicLabel}
             </div>
           </div>
@@ -63,7 +63,7 @@ export default function ProfileTab() {
                 <input
                   value={form.firstName}
                   onChange={(event) => setForm({ ...form, firstName: event.target.value })}
-                  className="rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none focus:border-slate-400"
+                  className="w-full min-w-0 rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none focus:border-[#50c9d5]"
                 />
               </label>
               <label className="grid gap-2 text-sm text-slate-600">
@@ -71,7 +71,7 @@ export default function ProfileTab() {
                 <input
                   value={form.lastName}
                   onChange={(event) => setForm({ ...form, lastName: event.target.value })}
-                  className="rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none focus:border-slate-400"
+                  className="w-full min-w-0 rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none focus:border-[#50c9d5]"
                 />
               </label>
             </div>
@@ -81,7 +81,7 @@ export default function ProfileTab() {
               <input
                 value={form.email}
                 disabled
-                className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500"
+                className="w-full min-w-0 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500"
               />
             </label>
 
@@ -91,7 +91,7 @@ export default function ProfileTab() {
                 <input
                   value={form.phone}
                   onChange={(event) => setForm({ ...form, phone: event.target.value })}
-                  className="rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none focus:border-slate-400"
+                  className="w-full min-w-0 rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none focus:border-[#50c9d5]"
                 />
               </label>
               <label className="grid gap-2 text-sm text-slate-600">
@@ -99,7 +99,7 @@ export default function ProfileTab() {
                 <input
                   value={form.role}
                   disabled
-                  className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500"
+                  className="w-full min-w-0 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500"
                 />
               </label>
             </div>
@@ -110,7 +110,7 @@ export default function ProfileTab() {
                 <select
                   value={form.teamCategoryId}
                   onChange={(event) => setForm({ ...form, teamCategoryId: event.target.value })}
-                  className="rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none focus:border-slate-400"
+                  className="w-full min-w-0 rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none focus:border-[#50c9d5]"
                 >
                   <option value="">Sin equipo asignado</option>
                   {teams.map((t) => (
@@ -146,7 +146,7 @@ export default function ProfileTab() {
               <button
                 type="submit"
                 disabled={loading || saving || uploading}
-                className="rounded-2xl bg-[#19b3bc] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#159ea7] disabled:cursor-not-allowed disabled:bg-[#19b3bc]/45"
+                className="rounded-2xl bg-[#50c9d5] px-5 py-3 text-sm font-medium text-[#080b04] transition-colors hover:bg-[#45bcc8] disabled:cursor-not-allowed disabled:bg-[#50c9d5]/45"
               >
                 {saving ? "Guardando..." : "Guardar"}
               </button>

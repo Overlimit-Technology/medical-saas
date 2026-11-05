@@ -20,6 +20,8 @@ const userCreateSchema = z.object({
   lastName: z.string().min(1),
   rut: z.string().min(1),
   specialty: z.string().optional().nullable(),
+  professionId: z.string().min(1).optional().nullable(),
+  professionName: z.string().trim().max(60).optional().nullable(),
   permissions: z.array(z.string()).optional(),
   clinicId: z.string().optional(),
   clinicIds: z.array(z.string().min(1)).optional(),
@@ -117,7 +119,7 @@ export async function GET() {
       },
       include: {
         profile: true,
-        doctorProfile: true,
+        doctorProfile: { include: { profession: { select: { id: true, name: true } } } },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -145,6 +147,20 @@ export async function POST(req: Request) {
       );
     }
 
+    // Anti-escalacion: solo un ADMIN crea administradores y solo un super admin crea super admins.
+    if (parsed.data.role === "ADMIN" && session.role !== "ADMIN") {
+      return NextResponse.json(
+        { ok: false, error: "Solo un administrador puede crear otros administradores." },
+        { status: 403 }
+      );
+    }
+    if (parsed.data.isSuperAdmin === true && session.isSuperAdmin !== true) {
+      return NextResponse.json(
+        { ok: false, error: "Solo un super admin puede crear otro super admin." },
+        { status: 403 }
+      );
+    }
+
     const selectedClinics = parsed.data.clinicIds?.length
       ? parsed.data.clinicIds
       : parsed.data.clinicId
@@ -156,7 +172,11 @@ export async function POST(req: Request) {
     );
     const clinicLabels = await resolveClinicLabels(clinicIds);
     await ensureRutAvailable(parsed.data.rut);
-    const permissions = normalizePermissions(parsed.data.permissions);
+    const requestedPermissions = normalizePermissions(parsed.data.permissions);
+    const permissions =
+      session.role === "ADMIN"
+        ? requestedPermissions
+        : requestedPermissions.filter((permission) => session.permissions.includes(permission));
 
     const generatedPassword = generatePassword();
     let item: { id: string; email: string };
@@ -170,6 +190,8 @@ export async function POST(req: Request) {
         phone: null,
         rut: parsed.data.rut,
         specialty: parsed.data.specialty ?? null,
+        professionId: parsed.data.professionId ?? null,
+        professionName: parsed.data.professionName ?? null,
         permissions,
         clinicIds,
       });
@@ -181,7 +203,8 @@ export async function POST(req: Request) {
           passwordHash,
           mustChangePassword: true,
           role: parsed.data.role,
-          isSuperAdmin: parsed.data.role === "ADMIN" && parsed.data.isSuperAdmin === true,
+          isSuperAdmin:
+            parsed.data.role === "ADMIN" && parsed.data.isSuperAdmin === true && session.isSuperAdmin === true,
           permissions,
           status: "ACTIVE",
           profile: {

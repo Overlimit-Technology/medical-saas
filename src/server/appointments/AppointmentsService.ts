@@ -9,7 +9,8 @@ const PAYMENT_STATUSES = new Set<PaymentStatus>(Object.values(PaymentStatus));
 
 const appointmentInclude = {
   patient: true,
-  doctor: { include: { profile: true } },
+  // Solo los datos publicos del doctor: nunca permisos, rol ni credenciales.
+  doctor: { select: { id: true, email: true, profile: true } },
   box: true,
   treatmentPlan: {
     select: {
@@ -126,6 +127,7 @@ export type AppointmentInput = {
   status?: string;
   paymentStatus?: string;
   notes?: string | null;
+  attentionTypeKey?: string | null;
   createdBy?: string | null;
 };
 
@@ -222,6 +224,7 @@ export class AppointmentsService {
         status: toAppointmentStatus(input.status) ?? "SCHEDULED",
         paymentStatus: toPaymentStatus(input.paymentStatus) ?? "PENDING",
         notes: input.notes ?? null,
+        attentionTypeKey: input.attentionTypeKey ?? null,
         createdBy: input.createdBy ?? null,
       },
       include: appointmentInclude,
@@ -272,6 +275,7 @@ export class AppointmentsService {
         status: toAppointmentStatus(input.status),
         paymentStatus: toPaymentStatus(input.paymentStatus),
         notes: input.notes ?? undefined,
+        attentionTypeKey: input.attentionTypeKey === undefined ? undefined : input.attentionTypeKey || null,
       },
       include: appointmentInclude,
     });
@@ -413,6 +417,17 @@ export class AppointmentsService {
     });
     if (!current) {
       throw new Error("Solo se pueden eliminar citas canceladas.");
+    }
+
+    // Borrar la cita arrastraria su ficha clinica (cascada): si hay atencion registrada, no se permite.
+    const clinicalData = await Promise.all([
+      prisma.clinicalRecord.count({ where: { appointmentId: id } }),
+      prisma.clinicalVisit.count({ where: { appointmentId: id } }),
+    ]);
+    if (clinicalData.some((count) => count > 0)) {
+      throw new Error(
+        "La cita tiene ficha clinica o atencion registrada y no se puede eliminar. Dejala como cancelada."
+      );
     }
 
     await prisma.appointment.delete({ where: { id } });

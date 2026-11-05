@@ -4,8 +4,8 @@ import { useProfileViewModel, getInitials } from "./ProfileViewModel";
 
 export default function Profile() {
   const { state, actions } = useProfileViewModel();
-  const { form, clinicLabel, loading, saving, uploading, error, success, fullName } = state;
-  const { setForm, submit, handleFileUpload } = actions;
+  const { form, clinicLabel, loading, saving, uploading, signatureUploading, error, success, fullName } = state;
+  const { setForm, submit, handleFileUpload, handleSignatureUpload, handleSignatureRemove } = actions;
 
   return (
     <div className="space-y-6">
@@ -30,13 +30,13 @@ export default function Profile() {
                 className="h-28 w-28 rounded-[28px] object-cover shadow-sm"
               />
             ) : (
-              <div className="flex h-28 w-28 items-center justify-center rounded-[28px] bg-[#19b3bc] text-3xl font-semibold text-white">
+              <div className="flex h-28 w-28 items-center justify-center rounded-[28px] bg-[#50c9d5] text-3xl font-semibold text-[#080b04]">
                 {getInitials(form.firstName, form.lastName, form.email)}
               </div>
             )}
             <h2 className="mt-4 text-xl font-semibold text-slate-900">{fullName}</h2>
             <p className="mt-1 text-sm text-slate-500">{form.email}</p>
-            <div className="mt-4 rounded-full bg-[#19b3bc]/10 px-3 py-1 text-xs font-medium text-[#0f8f98]">
+            <div className="mt-4 rounded-full bg-[#50c9d5]/10 px-3 py-1 text-xs font-medium text-[#1e737b]">
               {clinicLabel}
             </div>
           </div>
@@ -111,11 +111,59 @@ export default function Profile() {
               ) : null}
             </div>
 
+            <div className="grid gap-3">
+              <span className="text-sm text-slate-600">Firma digitalizada</span>
+              <p className="-mt-2 text-xs text-slate-400">
+                Se estampa automaticamente en los campos de firma del profesional de cada
+                plantilla. Usa PNG con fondo transparente para mejor resultado.
+              </p>
+
+              {form.signatureUrl ? (
+                <div className="flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={form.signatureUrl}
+                    alt="Firma del profesional"
+                    className="h-14 max-w-[200px] object-contain"
+                  />
+                  <button
+                    type="button"
+                    disabled={signatureUploading}
+                    onClick={() => void handleSignatureRemove()}
+                    className="text-xs text-rose-400 transition hover:underline disabled:opacity-50"
+                  >
+                    Quitar firma
+                  </button>
+                </div>
+              ) : (
+                <div className="flex h-16 items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50">
+                  <span className="text-xs text-slate-400">Sin firma cargada</span>
+                </div>
+              )}
+
+              <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-600 transition hover:border-slate-400 hover:bg-slate-100">
+                <span>
+                  {signatureUploading
+                    ? "Subiendo firma..."
+                    : form.signatureUrl
+                      ? "Cambiar firma"
+                      : "Seleccionar firma"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleSignatureUpload}
+                  disabled={signatureUploading}
+                  className="hidden"
+                />
+              </label>
+            </div>
+
             <div className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
               <button
                 type="submit"
-                disabled={loading || saving || uploading}
-                className="rounded-2xl bg-[#19b3bc] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#159ea7] disabled:cursor-not-allowed disabled:bg-[#19b3bc]/45"
+                disabled={loading || saving || uploading || signatureUploading}
+                className="rounded-2xl bg-[#50c9d5] px-5 py-3 text-sm font-medium text-[#080b04] transition-colors hover:bg-[#45bcc8] disabled:cursor-not-allowed disabled:bg-[#50c9d5]/45"
               >
                 {saving ? "Guardando..." : "Guardar"}
               </button>

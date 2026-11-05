@@ -8,8 +8,6 @@ type Props = {
   lead: Lead;
   columnColor: string;
   onClick: () => void;
-  onDragStart: () => void;
-  onDragEnd: () => void;
   onArchive: () => void;
   onDelete: () => void;
 };
@@ -40,7 +38,8 @@ const CHANNEL_ICONS: Record<string, string> = {
   email: "@", phone: "TEL", website: "WEB", referral: "REF", other: "...",
 };
 
-export default function KanbanCard({ lead, columnColor, onClick, onDragStart, onDragEnd, onArchive, onDelete }: Props) {
+/** Tarjeta del tablero. El arrastre lo maneja KanbanBoard (puntero + GSAP), no el arrastre nativo. */
+export default function KanbanCard({ lead, columnColor, onClick, onArchive, onDelete }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const budget = lead.estimatedBudget;
@@ -57,14 +56,11 @@ export default function KanbanCard({ lead, columnColor, onClick, onDragStart, on
 
   return (
     <div
-      draggable
-      onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", lead.id); onDragStart(); }}
-      onDragEnd={onDragEnd}
       onClick={onClick}
-      className="group relative cursor-pointer overflow-hidden rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:shadow-md active:opacity-80"
+      className="group relative cursor-grab select-none overflow-hidden rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing"
     >
-      {/* Left color accent */}
-      <div className="absolute left-0 top-0 h-full w-1 rounded-l-xl" style={{ backgroundColor: columnColor }} />
+      {/* Franja de color de la etapa (al arrastrar toma el color de la columna destino). */}
+      <div data-accent className="absolute left-0 top-0 h-full w-1 rounded-l-xl transition-colors duration-300" style={{ backgroundColor: columnColor }} />
 
       <div className="pl-2">
         {/* Top: name + priority + menu */}
@@ -97,6 +93,16 @@ export default function KanbanCard({ lead, columnColor, onClick, onDragStart, on
 
         {lead.company && <p className="mt-1 text-xs text-slate-400 leading-tight">{lead.company}</p>}
         {lead.mainNote && <p className="mt-1.5 line-clamp-2 text-xs text-slate-500 leading-relaxed">{lead.mainNote}</p>}
+        {lead.aiScore != null && lead.aiTemperature ? (
+          <span
+            title={lead.aiSummary ?? "Analisis IA"}
+            className={`mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+              lead.aiTemperature === "HOT" ? "bg-rose-50 text-rose-600" : lead.aiTemperature === "WARM" ? "bg-amber-50 text-amber-700" : "bg-sky-50 text-sky-700"
+            }`}
+          >
+            IA {lead.aiScore} · {lead.aiTemperature === "HOT" ? "Caliente" : lead.aiTemperature === "WARM" ? "Tibio" : "Frio"}
+          </span>
+        ) : null}
 
         {/* Tags */}
         {lead.tags.length > 0 && (
