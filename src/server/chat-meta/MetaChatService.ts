@@ -1,12 +1,24 @@
 import { ObjectId } from "mongodb";
 import { prisma } from "@/lib/prisma";
 import { getMongoDb } from "@/lib/mongodb";
+import { findSendingConnection, readConnectionToken } from "./metaConnections";
+import { isProduction } from "./metaEnv";
+import { sendInstagramText, sendMessengerText, sendWhatsAppText } from "./metaGraph";
 
 export type MetaChannel = "WHATSAPP" | "INSTAGRAM" | "MESSENGER";
 export type MetaConversationStatus = "OPEN" | "PENDING" | "RESOLVED";
 export type MetaMessageDirection = "INBOUND" | "OUTBOUND";
 export type MetaSenderType = "CONTACT" | "USER" | "SYSTEM";
-export type MetaMessageStatus = "RECEIVED" | "QUEUED" | "SENT" | "DELIVERED" | "FAILED";
+export type MetaMessageStatus = "RECEIVED" | "QUEUED" | "SENT" | "DELIVERED" | "READ" | "FAILED";
+
+// Meta solo permite texto libre dentro de las 24 horas siguientes al ultimo mensaje del contacto.
+export const CUSTOMER_SERVICE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+const CHANNEL_NAMES: Record<MetaChannel, string> = {
+  WHATSAPP: "WhatsApp",
+  INSTAGRAM: "Instagram",
+  MESSENGER: "Messenger",
+};
 
 type MetaConversationDoc = {
   _id?: ObjectId;
@@ -30,6 +42,8 @@ type MetaConversationDoc = {
   updatedAt: Date;
   metaThreadId: string | null;
   metaAccountId: string | null;
+  // Ultimo mensaje entrante: de aqui sale la ventana de 24 h para responder con texto libre.
+  lastInboundAt?: Date | null;
 };
 
 type MetaMessageDoc = {
@@ -43,6 +57,9 @@ type MetaMessageDoc = {
   senderLabel: string;
   text: string;
   status: MetaMessageStatus;
+  errorMessage?: string | null;
+  // Clave de idempotencia del envio (la genera la interfaz): un doble clic no duplica el mensaje.
+  clientMessageId?: string | null;
   externalMessageId: string | null;
   attachments: Array<{
     type: string;
@@ -61,6 +78,8 @@ export type MetaConversationListItem = {
   unreadCount: number;
   lastMessageText: string | null;
   lastMessageAt: string | null;
+  // Fin de la ventana de 24 h (null = sin mensajes entrantes: ya no se puede responder con texto libre).
+  windowExpiresAt: string | null;
   assignedToUserId: string | null;
   assignedToLabel: string | null;
   contact: {
@@ -83,17 +102,55 @@ export type MetaMessageItem = {
   senderLabel: string;
   text: string;
   status: MetaMessageStatus;
+  errorMessage: string | null;
   createdAt: string;
 };
 
+type ChatDb = { collection(name: string): unknown };
+
+let dbOverride: ChatDb | null = null;
 let indexPromise: Promise<void> | null = null;
+let uniqueDedupe = true;
+
+// Pruebas: reemplaza MongoDB por un doble en memoria.
+export function setMetaChatDbForTests(db: ChatDb | null) {
+  dbOverride = db;
+  indexPromise = null;
+  uniqueDedupe = true;
+}
+
+async function getChatDb(): Promise<ChatDb> {
+  if (dbOverride) return dbOverride;
+  if (process.env.META_CHAT_STORE === "memory" && !isProduction()) {
+    const { getInMemoryChatDb } = await import("./testing/inMemoryMongo");
+    return getInMemoryChatDb();
+  }
+  return (await getMongoDb()) as unknown as ChatDb;
+}
 
 function getMetaConversationsCollection() {
-  return getMongoDb().then((db) => db.collection<MetaConversationDoc>("meta_chat_conversations"));
+  return getChatDb().then((db) => db.collection("meta_chat_conversations") as import("mongodb").Collection<MetaConversationDoc>);
 }
 
 function getMetaMessagesCollection() {
-  return getMongoDb().then((db) => db.collection<MetaMessageDoc>("meta_chat_messages"));
+  return getChatDb().then((db) => db.collection("meta_chat_messages") as import("mongodb").Collection<MetaMessageDoc>);
+}
+
+type PendingStatusDoc = {
+  clinicId: string;
+  externalMessageId: string;
+  status: MetaMessageStatus;
+  errorMessage: string | null;
+  createdAt: Date;
+};
+
+// Estados de entrega que llegaron antes de que se guardara el ID del mensaje enviado.
+function getPendingStatusCollection() {
+  return getChatDb().then((db) => db.collection("meta_chat_pending_statuses") as import("mongodb").Collection<PendingStatusDoc>);
+}
+
+function isDuplicateKey(error: unknown) {
+  return typeof error === "object" && error !== null && (error as { code?: number }).code === 11000;
 }
 
 async function ensureIndexes() {
@@ -101,6 +158,7 @@ async function ensureIndexes() {
     indexPromise = (async () => {
       const conversations = await getMetaConversationsCollection();
       const messages = await getMetaMessagesCollection();
+      const pending = await getPendingStatusCollection();
 
       await conversations.createIndex({ clinicId: 1, updatedAt: -1 });
       await conversations.createIndex(
@@ -110,7 +168,30 @@ async function ensureIndexes() {
       await messages.createIndex({ conversationId: 1, createdAt: 1 });
       await messages.createIndex({ clinicId: 1, channel: 1, createdAt: -1 });
       await messages.createIndex({ externalMessageId: 1 }, { sparse: true });
-    })();
+      await pending.createIndex({ createdAt: 1 }, { expireAfterSeconds: 24 * 60 * 60 });
+
+      // Deduplicacion atomica: Meta reintenta los webhooks y dos entregas pueden llegar a la vez.
+      // Si la coleccion ya tiene duplicados el indice no se puede crear: se sigue con buscar-e-insertar.
+      try {
+        await messages.createIndex(
+          { clinicId: 1, externalMessageId: 1 },
+          { unique: true, partialFilterExpression: { externalMessageId: { $type: "string" } } }
+        );
+        await messages.createIndex(
+          { clinicId: 1, conversationId: 1, clientMessageId: 1 },
+          { unique: true, partialFilterExpression: { clientMessageId: { $type: "string" } } }
+        );
+      } catch (error) {
+        uniqueDedupe = false;
+        console.error(
+          "[meta-chat] no se pudo crear el indice unico de deduplicacion; revisa mensajes duplicados",
+          error instanceof Error ? error.message : error
+        );
+      }
+    })().catch((error) => {
+      indexPromise = null;
+      throw error;
+    });
   }
 
   return indexPromise;
@@ -166,6 +247,9 @@ function mapConversation(doc: MetaConversationDoc): MetaConversationListItem {
     unreadCount: doc.unreadCount,
     lastMessageText: doc.lastMessageText,
     lastMessageAt: doc.lastMessageAt ? doc.lastMessageAt.toISOString() : null,
+    windowExpiresAt: doc.lastInboundAt
+      ? new Date(doc.lastInboundAt.getTime() + CUSTOMER_SERVICE_WINDOW_MS).toISOString()
+      : null,
     assignedToUserId: doc.assignedToUserId,
     assignedToLabel: doc.assignedToLabel,
     contact: {
@@ -194,6 +278,7 @@ function mapMessage(doc: MetaMessageDoc): MetaMessageItem {
     senderLabel: doc.senderLabel,
     text: doc.text,
     status: doc.status,
+    errorMessage: doc.errorMessage ?? null,
     createdAt: doc.createdAt.toISOString(),
   };
 }
@@ -221,6 +306,21 @@ function sanitizeIncomingText(text: string | null | undefined) {
   return (text ?? "").trim();
 }
 
+async function dispatchToMeta(
+  connection: Parameters<typeof readConnectionToken>[0] & { phoneNumberId: string | null },
+  token: string,
+  channel: MetaChannel,
+  recipientId: string,
+  text: string
+) {
+  if (channel === "WHATSAPP" && connection.phoneNumberId) {
+    return sendWhatsAppText({ phoneNumberId: connection.phoneNumberId, token, to: recipientId, text });
+  }
+  if (channel === "MESSENGER") return sendMessengerText({ token, recipientId, text });
+  if (channel === "INSTAGRAM") return sendInstagramText({ token, recipientId, text });
+  throw new Error(`${CHANNEL_NAMES[channel]} no esta conectado.`);
+}
+
 async function upsertExternalConversation(input: {
   clinicId: string;
   channel: MetaChannel;
@@ -241,6 +341,24 @@ async function upsertExternalConversation(input: {
   const now = input.incomingAt ?? new Date();
   const safeDisplayName = input.displayName.trim() || "Contacto Meta";
 
+  // Solo se pisan los datos del contacto que llegan en el evento: un mensaje nuevo
+  // no debe borrar notas, avatar o usuario que ya estaban guardados.
+  const contactUpdates: Record<string, string | null> = {};
+  const optionalContactFields = {
+    phone: input.phone,
+    username: input.username,
+    avatarUrl: input.avatarUrl,
+    notes: input.notes,
+  };
+  for (const [field, value] of Object.entries(optionalContactFields)) {
+    if (value !== undefined) contactUpdates[`contact.${field}`] = value;
+  }
+  const insertOnlyContactFields = Object.fromEntries(
+    Object.keys(optionalContactFields)
+      .filter((field) => contactUpdates[`contact.${field}`] === undefined)
+      .map((field) => [`contact.${field}`, null])
+  );
+
   await conversations.updateOne(
     {
       clinicId: input.clinicId,
@@ -255,22 +373,19 @@ async function upsertExternalConversation(input: {
         assignedToUserId: null,
         assignedToLabel: null,
         createdAt: now,
+        unreadCount: 0,
+        lastMessageText: null,
+        lastMessageAt: null,
+        lastInboundAt: null,
+        ...insertOnlyContactFields,
       },
       $set: {
         updatedAt: now,
-        lastMessageText: input.incomingText ?? null,
-        lastMessageAt: now,
         metaThreadId: input.metaThreadId ?? null,
         metaAccountId: input.metaAccountId ?? null,
         "contact.externalUserId": input.externalUserId,
         "contact.displayName": safeDisplayName,
-        "contact.phone": input.phone ?? null,
-        "contact.username": input.username ?? null,
-        "contact.avatarUrl": input.avatarUrl ?? null,
-        "contact.notes": input.notes ?? null,
-      },
-      $inc: {
-        unreadCount: 1,
+        ...contactUpdates,
       },
     },
     { upsert: true }
@@ -289,6 +404,72 @@ async function upsertExternalConversation(input: {
   return conversation;
 }
 
+// Conversaciones creadas antes de guardar lastInboundAt: se calcula una vez y queda guardado.
+async function backfillLastInbound(clinicId: string, rows: MetaConversationDoc[]) {
+  const missing = rows.filter((row) => row.lastInboundAt === undefined && row._id);
+  if (missing.length === 0) return;
+  const messages = await getMetaMessagesCollection();
+  const conversations = await getMetaConversationsCollection();
+  for (const row of missing) {
+    const last = await messages.findOne(
+      { clinicId, conversationId: row._id as ObjectId, direction: "INBOUND" },
+      { sort: { createdAt: -1 }, projection: { createdAt: 1 } }
+    );
+    row.lastInboundAt = last?.createdAt ?? null;
+    await conversations.updateOne({ _id: row._id, clinicId }, { $set: { lastInboundAt: row.lastInboundAt } });
+  }
+}
+
+const STATUS_RANK: Record<MetaMessageStatus, number> = {
+  RECEIVED: 0,
+  QUEUED: 0,
+  SENT: 1,
+  DELIVERED: 2,
+  READ: 3,
+  FAILED: 4,
+};
+
+// No retroceder: un "delivered" atrasado no debe pisar un "read" o un "failed".
+const ALLOWED_PREVIOUS: Record<MetaMessageStatus, MetaMessageStatus[]> = {
+  RECEIVED: [],
+  QUEUED: [],
+  SENT: ["QUEUED"],
+  DELIVERED: ["QUEUED", "SENT"],
+  READ: ["QUEUED", "SENT", "DELIVERED"],
+  FAILED: ["QUEUED", "SENT", "DELIVERED"],
+};
+
+async function applyStatusToMessage(
+  clinicId: string,
+  externalMessageId: string,
+  status: MetaMessageStatus,
+  errorMessage: string | null
+) {
+  const messages = await getMetaMessagesCollection();
+  const result = await messages.updateOne(
+    {
+      clinicId,
+      externalMessageId,
+      direction: "OUTBOUND",
+      status: { $in: ALLOWED_PREVIOUS[status] },
+    },
+    { $set: { status, ...(errorMessage ? { errorMessage } : {}) } }
+  );
+  return result.matchedCount > 0;
+}
+
+// Aplica los estados que llegaron antes de que el envio guardara su ID externo.
+async function reconcilePendingStatuses(clinicId: string, externalMessageId: string) {
+  const pending = await getPendingStatusCollection();
+  const rows = await pending.find({ clinicId, externalMessageId }).toArray();
+  if (rows.length === 0) return;
+  rows.sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status]);
+  for (const row of rows) {
+    await applyStatusToMessage(clinicId, externalMessageId, row.status, row.errorMessage);
+  }
+  await pending.deleteMany({ clinicId, externalMessageId });
+}
+
 export class MetaChatService {
   static async listConversations(clinicId: string, userId: string) {
     await ensureMetaAccess(clinicId, userId);
@@ -296,6 +477,7 @@ export class MetaChatService {
 
     const conversations = await getMetaConversationsCollection();
     const rows = await conversations.find({ clinicId }).sort({ updatedAt: -1 }).limit(100).toArray();
+    await backfillLastInbound(clinicId, rows);
 
     const items = rows.map(mapConversation);
     const summary = {
@@ -319,6 +501,11 @@ export class MetaChatService {
       .sort({ createdAt: 1 })
       .limit(300)
       .toArray();
+
+    if (conversation.lastInboundAt === undefined) {
+      const lastInbound = [...rows].reverse().find((row) => row.direction === "INBOUND");
+      conversation.lastInboundAt = lastInbound?.createdAt ?? null;
+    }
 
     const conversations = await getMetaConversationsCollection();
     await conversations.updateOne(
@@ -366,6 +553,7 @@ export class MetaChatService {
     userId: string;
     conversationId: string;
     text: string;
+    clientMessageId?: string | null;
   }) {
     await ensureMetaAccess(input.clinicId, input.userId);
 
@@ -373,31 +561,115 @@ export class MetaChatService {
     if (!text) {
       throw new Error("El mensaje no puede estar vacio.");
     }
+    if (text.length > 4096) {
+      throw new Error("El mensaje supera los 4096 caracteres que permite WhatsApp.");
+    }
 
+    await ensureIndexes();
     const conversation = await findConversationById(input.clinicId, input.conversationId);
     const messages = await getMetaMessagesCollection();
     const conversations = await getMetaConversationsCollection();
+    const channelName = CHANNEL_NAMES[conversation.channel];
+    const clientMessageId = input.clientMessageId?.trim() || null;
+
+    // Idempotencia: si la interfaz repite el envio (doble clic, reintento), se devuelve el mismo mensaje.
+    if (clientMessageId) {
+      const previous = await messages.findOne({
+        clinicId: input.clinicId,
+        conversationId: conversation._id,
+        clientMessageId,
+      });
+      if (previous) return mapMessage(previous);
+    }
+
+    const connection = await findSendingConnection(
+      input.clinicId,
+      conversation.channel,
+      conversation.metaThreadId
+    );
+    if (!connection) {
+      throw new Error(`${channelName} no esta conectado. Conectalo en Configuracion > CRM.`);
+    }
+    const token = readConnectionToken(connection);
+    if (!token.ok) {
+      throw new Error(`No se puede enviar por ${channelName}: ${token.reason}`);
+    }
+
+    let lastInboundAt = conversation.lastInboundAt ?? null;
+    if (!lastInboundAt) {
+      const lastInbound = await messages.findOne(
+        { clinicId: input.clinicId, conversationId: conversation._id, direction: "INBOUND" },
+        { sort: { createdAt: -1 }, projection: { createdAt: 1 } }
+      );
+      lastInboundAt = lastInbound?.createdAt ?? null;
+    }
+    if (!lastInboundAt || Date.now() - lastInboundAt.getTime() > CUSTOMER_SERVICE_WINDOW_MS) {
+      // TODO(plantillas): fuera de la ventana solo se puede enviar una plantilla aprobada (metaTemplates.ts).
+      throw new Error(
+        `Pasaron mas de 24 horas desde el ultimo mensaje del contacto. ${channelName} solo permite responder dentro de ese plazo.`
+      );
+    }
+
     const now = new Date();
     const senderLabel = await getUserDisplayLabel(input.userId);
 
-    const result = await messages.insertOne({
-      conversationId: conversation._id,
-      clinicId: input.clinicId,
-      channel: conversation.channel,
-      direction: "OUTBOUND",
-      senderType: "USER",
-      senderUserId: input.userId,
-      senderLabel,
-      text,
-      status: "QUEUED",
-      externalMessageId: null,
-      attachments: [],
-      createdAt: now,
-      rawPayload: {
-        integrationReady: true,
-        pendingProviderDispatch: true,
-      },
-    });
+    let insertedId: ObjectId;
+    try {
+      const result = await messages.insertOne({
+        conversationId: conversation._id,
+        clinicId: input.clinicId,
+        channel: conversation.channel,
+        direction: "OUTBOUND",
+        senderType: "USER",
+        senderUserId: input.userId,
+        senderLabel,
+        text,
+        status: "QUEUED",
+        errorMessage: null,
+        clientMessageId,
+        externalMessageId: null,
+        attachments: [],
+        createdAt: now,
+        rawPayload: null,
+      });
+      insertedId = result.insertedId;
+    } catch (error) {
+      if (clientMessageId && isDuplicateKey(error)) {
+        const previous = await messages.findOne({
+          clinicId: input.clinicId,
+          conversationId: conversation._id,
+          clientMessageId,
+        });
+        if (previous) return mapMessage(previous);
+      }
+      throw error;
+    }
+
+    try {
+      const externalMessageId = await dispatchToMeta(
+        connection,
+        token.token,
+        conversation.channel,
+        conversation.contact.externalUserId,
+        text
+      );
+
+      // Primero el ID, despues el estado y solo si sigue en QUEUED: un "delivered" o "read" que
+      // llegue por webhook antes de este punto no se pisa.
+      await messages.updateOne({ _id: insertedId }, { $set: { externalMessageId } });
+      await messages.updateOne(
+        { _id: insertedId, status: "QUEUED" },
+        { $set: { status: "SENT" satisfies MetaMessageStatus } }
+      );
+      if (externalMessageId) await reconcilePendingStatuses(input.clinicId, externalMessageId);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "Meta rechazo el mensaje.";
+      await messages.updateOne(
+        { _id: insertedId },
+        { $set: { status: "FAILED" satisfies MetaMessageStatus, errorMessage: reason } }
+      );
+      throw new Error(`No se pudo enviar por ${channelName}: ${reason}`);
+    }
 
     await conversations.updateOne(
       { _id: conversation._id, clinicId: input.clinicId },
@@ -413,7 +685,7 @@ export class MetaChatService {
       }
     );
 
-    const saved = await messages.findOne({ _id: result.insertedId });
+    const saved = await messages.findOne({ _id: insertedId });
     if (!saved) {
       throw new Error("No se pudo guardar el mensaje.");
     }
@@ -442,6 +714,20 @@ export class MetaChatService {
       throw new Error("El mensaje entrante no contiene texto.");
     }
 
+    await ensureIndexes();
+    const messages = await getMetaMessagesCollection();
+    const conversations = await getMetaConversationsCollection();
+
+    // Meta reintenta el webhook si no recibe 200 a tiempo: no duplicar ni sumar no leidos.
+    if (input.externalMessageId) {
+      const existing = await messages.findOne({
+        clinicId: input.clinicId,
+        externalMessageId: input.externalMessageId,
+      });
+      if (existing) return { item: mapMessage(existing), duplicate: true };
+    }
+
+    const createdAt = input.occurredAt ?? new Date();
     const conversation = await upsertExternalConversation({
       clinicId: input.clinicId,
       channel: input.channel,
@@ -454,32 +740,96 @@ export class MetaChatService {
       metaThreadId: input.metaThreadId,
       metaAccountId: input.metaAccountId,
       incomingText: text,
-      incomingAt: input.occurredAt,
+      incomingAt: createdAt,
     });
 
-    const messages = await getMetaMessagesCollection();
-    const createdAt = input.occurredAt ?? new Date();
-    const result = await messages.insertOne({
-      conversationId: conversation._id as ObjectId,
-      clinicId: input.clinicId,
-      channel: input.channel,
-      direction: "INBOUND",
-      senderType: "CONTACT",
-      senderUserId: null,
-      senderLabel: input.displayName.trim() || "Contacto Meta",
-      text,
-      status: "RECEIVED",
-      externalMessageId: input.externalMessageId ?? null,
-      attachments: [],
-      createdAt,
-      rawPayload: input.rawPayload ?? null,
-    });
+    let insertedId: ObjectId;
+    try {
+      const result = await messages.insertOne({
+        conversationId: conversation._id as ObjectId,
+        clinicId: input.clinicId,
+        channel: input.channel,
+        direction: "INBOUND",
+        senderType: "CONTACT",
+        senderUserId: null,
+        senderLabel: input.displayName.trim() || "Contacto Meta",
+        text,
+        status: "RECEIVED",
+        externalMessageId: input.externalMessageId ?? null,
+        attachments: [],
+        createdAt,
+        rawPayload: input.rawPayload ?? null,
+      });
+      insertedId = result.insertedId;
+    } catch (error) {
+      // Dos entregas simultaneas del mismo mensaje: la segunda pierde y no suma no leidos.
+      if (input.externalMessageId && isDuplicateKey(error)) {
+        const existing = await messages.findOne({
+          clinicId: input.clinicId,
+          externalMessageId: input.externalMessageId,
+        });
+        if (existing) return { item: mapMessage(existing), duplicate: true };
+      }
+      throw error;
+    }
 
-    const saved = await messages.findOne({ _id: result.insertedId });
+    // Solo si el insert tuvo exito se actualiza la conversacion y se suma el no leido.
+    await conversations.updateOne(
+      { _id: conversation._id, clinicId: input.clinicId },
+      {
+        $set: { lastMessageText: text, updatedAt: createdAt },
+        $max: { lastMessageAt: createdAt, lastInboundAt: createdAt },
+        $inc: { unreadCount: 1 },
+      }
+    );
+
+    const saved = await messages.findOne({ _id: insertedId });
     if (!saved) {
       throw new Error("No se pudo guardar el mensaje entrante.");
     }
 
-    return mapMessage(saved);
+    return { item: mapMessage(saved), duplicate: false };
+  }
+
+  static async findContact(clinicId: string, channel: MetaChannel, externalUserId: string) {
+    await ensureIndexes();
+    const conversations = await getMetaConversationsCollection();
+    const conversation = await conversations.findOne(
+      { clinicId, channel, "contact.externalUserId": externalUserId },
+      { projection: { contact: 1 } }
+    );
+    return conversation?.contact ?? null;
+  }
+
+  // Estados de entrega que Meta informa por webhook (hoy solo WhatsApp).
+  static async applyDeliveryStatus(input: {
+    clinicId: string;
+    externalMessageId: string;
+    status: MetaMessageStatus;
+    errorMessage: string | null;
+  }) {
+    const applied = await applyStatusToMessage(
+      input.clinicId,
+      input.externalMessageId,
+      input.status,
+      input.errorMessage
+    );
+    if (applied) return;
+
+    // Puede que el mensaje aun no tenga su ID externo (el estado llego antes que la respuesta
+    // de Meta al envio): se guarda y se aplica cuando el envio termine.
+    const messages = await getMetaMessagesCollection();
+    const known = await messages.findOne(
+      { clinicId: input.clinicId, externalMessageId: input.externalMessageId, direction: "OUTBOUND" },
+      { projection: { _id: 1 } }
+    );
+    if (known) return;
+    await ensureIndexes();
+    const pending = await getPendingStatusCollection();
+    await pending.updateOne(
+      { clinicId: input.clinicId, externalMessageId: input.externalMessageId, status: input.status },
+      { $set: { errorMessage: input.errorMessage, createdAt: new Date() } },
+      { upsert: true }
+    );
   }
 }

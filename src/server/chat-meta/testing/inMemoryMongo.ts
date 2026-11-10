@@ -1,0 +1,164 @@
+// Doble en memoria de la parte de MongoDB que usa la bandeja Meta. Solo para pruebas y desarrollo
+// local sin Mongo (META_CHAT_STORE=memory, ignorado en produccion). No es un Mongo completo:
+// soporta igualdad, $in, $type, $gte, $lt, rutas con punto, indices unicos (parciales) y los
+// operadores $set, $setOnInsert, $inc y $max.
+import { ObjectId } from "mongodb";
+
+type Doc = Record<string, any>;
+type Filter = Record<string, any>;
+
+function getPath(doc: Doc, path: string): any {
+  return path.split(".").reduce((acc, key) => (acc == null ? undefined : acc[key]), doc);
+}
+
+function setPath(doc: Doc, path: string, value: unknown) {
+  const keys = path.split(".");
+  let cursor = doc;
+  keys.slice(0, -1).forEach((key) => {
+    if (typeof cursor[key] !== "object" || cursor[key] === null) cursor[key] = {};
+    cursor = cursor[key];
+  });
+  cursor[keys[keys.length - 1]] = value;
+}
+
+function equal(a: any, b: any) {
+  if (a instanceof ObjectId && b instanceof ObjectId) return a.equals(b);
+  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+  return a === b;
+}
+
+function typeOf(value: any) {
+  if (typeof value === "string") return "string";
+  if (typeof value === "number") return "number";
+  return value === null ? "null" : typeof value;
+}
+
+function matches(doc: Doc, filter: Filter): boolean {
+  return Object.entries(filter).every(([path, cond]) => {
+    const value = getPath(doc, path);
+    if (cond && typeof cond === "object" && !(cond instanceof ObjectId) && !(cond instanceof Date)) {
+      return Object.entries(cond).every(([op, arg]: [string, any]) => {
+        if (op === "$in") return (arg as any[]).some((item) => equal(item, value));
+        if (op === "$type") return typeOf(value) === arg;
+        if (op === "$gte") return value >= arg;
+        if (op === "$lt") return value < arg;
+        if (op === "$exists") return (value !== undefined) === arg;
+        throw new Error(`Operador no soportado por el doble: ${op}`);
+      });
+    }
+    return equal(value, cond);
+  });
+}
+
+type IndexDef = { keys: string[]; unique: boolean; partial: Filter | null };
+
+class MemoryCursor {
+  constructor(private rows: Doc[]) {}
+  sort(spec: Record<string, 1 | -1>) {
+    const [[field, dir]] = Object.entries(spec);
+    this.rows = [...this.rows].sort((a, b) => {
+      const x = getPath(a, field);
+      const y = getPath(b, field);
+      return (x > y ? 1 : x < y ? -1 : 0) * dir;
+    });
+    return this;
+  }
+  limit(n: number) {
+    this.rows = this.rows.slice(0, n);
+    return this;
+  }
+  async toArray() {
+    return this.rows.map((row) => structuredClone(row));
+  }
+}
+
+class MemoryCollection {
+  private docs: Doc[] = [];
+  private indexes: IndexDef[] = [];
+
+  async createIndex(spec: Record<string, 1 | -1>, options: { unique?: boolean; partialFilterExpression?: Filter } = {}) {
+    this.indexes.push({
+      keys: Object.keys(spec),
+      unique: options.unique === true,
+      partial: options.partialFilterExpression ?? null,
+    });
+    return "ok";
+  }
+
+  private assertUnique(doc: Doc, ignore?: Doc) {
+    for (const index of this.indexes) {
+      if (!index.unique) continue;
+      if (index.partial && !matches(doc, index.partial)) continue;
+      const clash = this.docs.find(
+        (other) => other !== ignore && index.keys.every((key) => equal(getPath(other, key), getPath(doc, key)))
+      );
+      if (clash) throw Object.assign(new Error("E11000 duplicate key error"), { code: 11000 });
+    }
+  }
+
+  async findOne(filter: Filter, options: { sort?: Record<string, 1 | -1>; projection?: Doc } = {}) {
+    let rows = this.docs.filter((doc) => matches(doc, filter));
+    if (options.sort) rows = (await new MemoryCursor(rows).sort(options.sort).toArray()) as Doc[];
+    const found = rows[0];
+    return found ? structuredClone(found) : null;
+  }
+
+  find(filter: Filter) {
+    return new MemoryCursor(this.docs.filter((doc) => matches(doc, filter)));
+  }
+
+  async insertOne(doc: Doc) {
+    const copy = structuredClone(doc);
+    if (!copy._id) copy._id = new ObjectId();
+    this.assertUnique(copy);
+    this.docs.push(copy);
+    return { insertedId: copy._id };
+  }
+
+  async updateOne(filter: Filter, update: Doc, options: { upsert?: boolean } = {}) {
+    let target = this.docs.find((doc) => matches(doc, filter));
+    let inserted = false;
+    if (!target) {
+      if (!options.upsert) return { matchedCount: 0, modifiedCount: 0, upsertedCount: 0 };
+      target = { _id: new ObjectId() };
+      for (const [path, value] of Object.entries(filter)) {
+        if (!value || typeof value !== "object" || value instanceof ObjectId || value instanceof Date) setPath(target, path, value);
+      }
+      for (const [path, value] of Object.entries(update.$setOnInsert ?? {})) setPath(target, path, value);
+      inserted = true;
+    }
+    const draft = structuredClone(target);
+    draft._id = target._id;
+    for (const [path, value] of Object.entries(update.$set ?? {})) setPath(draft, path, value);
+    for (const [path, value] of Object.entries(update.$inc ?? {})) setPath(draft, path, (getPath(draft, path) ?? 0) + (value as number));
+    for (const [path, value] of Object.entries(update.$max ?? {})) {
+      const current = getPath(draft, path);
+      if (current == null || (value as any) > current) setPath(draft, path, value);
+    }
+    this.assertUnique(draft, inserted ? undefined : target);
+    if (inserted) this.docs.push(draft);
+    else Object.keys(target).forEach((key) => delete target![key]), Object.assign(target, draft);
+    return { matchedCount: inserted ? 0 : 1, modifiedCount: 1, upsertedCount: inserted ? 1 : 0 };
+  }
+
+  async deleteMany(filter: Filter) {
+    const before = this.docs.length;
+    this.docs = this.docs.filter((doc) => !matches(doc, filter));
+    return { deletedCount: before - this.docs.length };
+  }
+}
+
+export class InMemoryChatDb {
+  private collections = new Map<string, MemoryCollection>();
+  collection(name: string) {
+    if (!this.collections.has(name)) this.collections.set(name, new MemoryCollection());
+    return this.collections.get(name) as unknown;
+  }
+}
+
+const globalForMemory = globalThis as unknown as { __metaChatMemoryDb?: InMemoryChatDb };
+
+export function getInMemoryChatDb() {
+  globalForMemory.__metaChatMemoryDb ??= new InMemoryChatDb();
+  return globalForMemory.__metaChatMemoryDb;
+}

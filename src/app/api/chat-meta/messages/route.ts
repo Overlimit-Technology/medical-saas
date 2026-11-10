@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { MetaChatService } from "@/server/chat-meta/MetaChatService";
+import { authStatus } from "@/server/chat-meta/metaApi";
 
 export const dynamic = "force-dynamic";
 
 const sendMetaMessageSchema = z.object({
   conversationId: z.string().min(1),
-  text: z.string().min(1),
+  text: z.string().min(1).max(4096),
+  clientMessageId: z.string().min(8).max(64).optional(),
 });
 
 export async function GET(req: NextRequest) {
@@ -31,7 +33,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "No se pudieron cargar los mensajes Meta.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return NextResponse.json({ ok: false, error: message }, { status: authStatus(error) ?? 400 });
   }
 }
 
@@ -51,11 +53,12 @@ export async function POST(req: Request) {
       userId: session.userId,
       conversationId: parsed.data.conversationId,
       text: parsed.data.text,
+      clientMessageId: parsed.data.clientMessageId,
     });
 
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "No se pudo enviar el mensaje Meta.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return NextResponse.json({ ok: false, error: message }, { status: authStatus(error) ?? 400 });
   }
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { MetaChatService } from "@/server/chat-meta/MetaChatService";
+import { authStatus } from "@/server/chat-meta/metaApi";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,6 @@ export async function GET() {
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "No se pudieron cargar las conversaciones Meta.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return NextResponse.json({ ok: false, error: message }, { status: authStatus(error) ?? 400 });
   }
 }
