@@ -314,6 +314,7 @@ model Clinic {
   teamCategories  TeamCategory[]
   professions     Profession[]
   professionalInvoices ProfessionalInvoice[]
+  metaConnections MetaConnection[]
 }
 
 model ClinicSettings {
@@ -326,6 +327,18 @@ model ClinicSettings {
   whatsappPhoneNumberId              String?
   whatsappBusinessAccountId          String?
   whatsappAccessToken                String?
+  // Columnas del "metodo A" (cada sede pega sus credenciales). Ya existen en produccion por la
+  // migracion 20260925120000; el metodo B (Tech Provider) usa MetaConnection y no las lee.
+  facebookPageId                     String?
+  facebookPageAccessToken            String?
+  instagramAccountId                 String?
+  instagramAccessToken               String?
+  instagramAppSecret                 String?
+  metaAppSecret                      String?
+  metaWebhookKey                     String?  @unique
+  metaWebhookVerifyToken             String?
+  metaWebhookLastEventAt             DateTime?
+  metaWebhookLastError               String?
   // Reserva online publica: /reservar/{bookingKey}
   bookingKey                         String?  @unique
   bookingEnabled                     Boolean  @default(false)
@@ -1002,4 +1015,58 @@ model PlatformCost {
   createdAt   DateTime @default(now())
 
   @@index([month])
+}
+
+// Conexion de una sede con Meta mediante Embedded Signup (ZENSYA como Tech Provider).
+// Una fila por numero de WhatsApp: una sede puede tener 1 o mas. El token de negocio se guarda
+// cifrado (src/lib/secretBox.ts). Los eventos del webhook global se enrutan a la sede por
+// phoneNumberId (WhatsApp), pageId (Messenger) o instagramAccountId (Instagram).
+enum MetaConnectionStatus {
+  PENDING
+  CONNECTED
+  DISCONNECTED
+  ERROR
+}
+
+enum MetaConnectionChannel {
+  WHATSAPP
+  MESSENGER
+  INSTAGRAM
+}
+
+model MetaConnection {
+  id                 String                @id @default(cuid())
+  clinicId           String
+  channel            MetaConnectionChannel @default(WHATSAPP)
+  status             MetaConnectionStatus  @default(PENDING)
+  wabaId             String?
+  phoneNumberId      String?
+  pageId             String?
+  instagramAccountId String?
+  businessId         String?
+  displayPhoneNumber String?
+  verifiedName       String?
+  // Token de negocio del cliente (canje del code) y PIN de verificacion en dos pasos, cifrados.
+  accessTokenEnc     String?               @db.Text
+  twoStepPinEnc      String?
+  tokenExpiresAt     DateTime?
+  webhookSubscribed  Boolean               @default(false)
+  numberRegistered   Boolean               @default(false)
+  connectedAt        DateTime?
+  disconnectedAt     DateTime?
+  connectedByUserId  String?
+  lastError          String?               @db.Text
+  lastErrorAt        DateTime?
+  lastEventAt        DateTime?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  // Un numero (o pagina, o cuenta de Instagram) solo puede pertenecer a una sede.
+  @@unique([phoneNumberId])
+  @@unique([pageId])
+  @@unique([instagramAccountId])
+  @@index([clinicId, status])
+  @@index([wabaId])
 }
