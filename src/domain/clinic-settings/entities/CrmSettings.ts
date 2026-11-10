@@ -1,7 +1,4 @@
 export type CrmSettings = {
-  whatsappPhoneNumberId: string | null;
-  whatsappBusinessAccountId: string | null;
-  whatsappAccessToken: string | null;
   instagramUrl: string | null;
   facebookUrl: string | null;
   tiktokUrl: string | null;
@@ -9,9 +6,6 @@ export type CrmSettings = {
 };
 
 export type CrmSettingsInput = {
-  whatsappPhoneNumberId?: string | null;
-  whatsappBusinessAccountId?: string | null;
-  whatsappAccessToken?: string | null;
   instagramUrl?: string | null;
   facebookUrl?: string | null;
   tiktokUrl?: string | null;

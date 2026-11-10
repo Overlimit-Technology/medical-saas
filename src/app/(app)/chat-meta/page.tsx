@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 type MetaChannel = "WHATSAPP" | "INSTAGRAM" | "MESSENGER";
 type MetaConversationStatus = "OPEN" | "PENDING" | "RESOLVED";
 type MetaMessageDirection = "INBOUND" | "OUTBOUND";
-type MetaMessageStatus = "RECEIVED" | "QUEUED" | "SENT" | "DELIVERED" | "FAILED";
+type MetaMessageStatus = "RECEIVED" | "QUEUED" | "SENT" | "DELIVERED" | "READ" | "FAILED";
 
 type MetaConversation = {
   id: string;
@@ -15,6 +15,7 @@ type MetaConversation = {
   unreadCount: number;
   lastMessageText: string | null;
   lastMessageAt: string | null;
+  windowExpiresAt: string | null;
   assignedToUserId: string | null;
   assignedToLabel: string | null;
   contact: {
@@ -37,8 +38,26 @@ type MetaMessage = {
   senderLabel: string;
   text: string;
   status: MetaMessageStatus;
+  errorMessage?: string | null;
   createdAt: string;
 };
+
+const MESSAGE_STATUS_LABELS: Record<MetaMessageStatus, string> = {
+  RECEIVED: "recibido",
+  QUEUED: "enviando",
+  SENT: "enviado",
+  DELIVERED: "entregado",
+  READ: "leido",
+  FAILED: "no enviado",
+};
+
+// Tiempo restante de la ventana de 24 h para responder con texto libre.
+function formatWindow(msLeft: number) {
+  const totalMinutes = Math.max(0, Math.floor(msLeft / 60000));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
+}
 
 type MetaConversationsPayload = {
   ok: boolean;
@@ -203,6 +222,13 @@ export default function ChatMetaPage() {
   const [selectedConversation, setSelectedConversation] = useState<MetaConversation | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const clientMessageId = useRef<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   async function loadConversations(showLoader = false) {
     if (showLoader) setLoading(true);
@@ -334,6 +360,11 @@ export default function ChatMetaPage() {
     conversations.find((conversation) => conversation.id === selectedId) ??
     null;
 
+  const windowMsLeft = activeConversation?.windowExpiresAt
+    ? new Date(activeConversation.windowExpiresAt).getTime() - now
+    : 0;
+  const windowOpen = windowMsLeft > 0;
+
   async function handleSendMessage() {
     if (!activeConversation) return;
 
@@ -351,6 +382,8 @@ export default function ChatMetaPage() {
         body: JSON.stringify({
           conversationId: activeConversation.id,
           text,
+          // Misma clave hasta que el envio funcione: un reintento no duplica el mensaje.
+          clientMessageId: (clientMessageId.current ??= crypto.randomUUID()),
         }),
       });
       const data = (await res.json()) as MetaMessagesPayload;
@@ -361,6 +394,7 @@ export default function ChatMetaPage() {
       }
 
       setMessages((current) => [...current, data.item as MetaMessage]);
+      clientMessageId.current = null;
       setDraft("");
       void loadConversations(false);
     } catch {
@@ -636,8 +670,13 @@ export default function ChatMetaPage() {
                                     {formatTime(message.createdAt)}
                                   </p>
                                   {own ? (
-                                    <span className="text-[11px] text-slate-300">
-                                      {message.status.toLowerCase()}
+                                    <span
+                                      className={`text-[11px] ${
+                                        message.status === "FAILED" ? "text-rose-300" : "text-slate-300"
+                                      }`}
+                                      title={message.errorMessage ?? undefined}
+                                    >
+                                      {MESSAGE_STATUS_LABELS[message.status]}
                                     </span>
                                   ) : null}
                                 </div>
@@ -651,23 +690,30 @@ export default function ChatMetaPage() {
                   </div>
 
                   <div className="shrink-0 rounded-[30px] border border-white/80 bg-white/90 p-3 shadow-[0_22px_60px_-42px_rgba(15,23,42,0.35)] backdrop-blur">
-                    <div className="mb-3 rounded-[20px] border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-700">
-                      Base preparada para Meta API. Hoy los mensajes salientes se guardan como
-                      pendientes de despacho del proveedor.
-                    </div>
+                    {windowOpen ? (
+                      <div className="mb-3 rounded-[20px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700">
+                        Ventana de respuesta abierta: quedan {formatWindow(windowMsLeft)} para responder con texto libre.
+                      </div>
+                    ) : (
+                      <div className="mb-3 rounded-[20px] border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+                        La ventana de 24 horas se cerro: Meta solo permite responder con una plantilla aprobada.
+                        Las plantillas estaran disponibles pronto. Podras escribir de nuevo cuando el contacto envie otro mensaje.
+                      </div>
+                    )}
 
                     <div className="flex flex-col gap-3 md:flex-row md:items-end">
                       <textarea
                         value={draft}
                         onChange={(event) => setDraft(event.target.value)}
                         rows={3}
+                        disabled={!windowOpen}
                         placeholder={`Responder por ${CHANNEL_LABELS[activeConversation.channel]}`}
                         className="min-h-[96px] flex-1 resize-none rounded-[22px] border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-slate-300 focus:bg-white"
                       />
                       <button
                         type="button"
                         onClick={handleSendMessage}
-                        disabled={sending || !draft.trim()}
+                        disabled={sending || !windowOpen || !draft.trim()}
                         className="inline-flex items-center justify-center gap-2 rounded-[22px] bg-slate-900 px-5 py-3 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
                       >
                         <SendIcon />

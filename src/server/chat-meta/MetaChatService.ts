@@ -459,7 +459,7 @@ async function applyStatusToMessage(
 }
 
 // Aplica los estados que llegaron antes de que el envio guardara su ID externo.
-async function reconcilePendingStatuses(clinicId: string, externalMessageId: string) {
+export async function reconcilePendingStatuses(clinicId: string, externalMessageId: string) {
   const pending = await getPendingStatusCollection();
   const rows = await pending.find({ clinicId, externalMessageId }).toArray();
   if (rows.length === 0) return;

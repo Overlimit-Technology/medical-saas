@@ -57,7 +57,8 @@ async function lookupProfile(route: MetaRouteMatch, event: InboundMetaEvent) {
 // Los eventos de activos no conectados se descartan sin guardar nada.
 export async function processMetaWebhook(
   payload: Record<string, unknown>,
-  resolveRoute: MetaRouteResolver = resolveRouteFromDb
+  resolveRoute: MetaRouteResolver = resolveRouteFromDb,
+  touch: (connectionId: string) => Promise<void> = touchConnectionEvent
 ): Promise<ProcessResult> {
   const { inbound, statuses, accountEvents } = parseMetaWebhook(payload);
   const result: ProcessResult = { ingested: 0, duplicates: 0, statuses: 0, ignored: 0, failed: 0 };
@@ -140,6 +141,6 @@ export async function processMetaWebhook(
     console.info("[meta-webhook] account_update", { event: event.event, wabaId: event.wabaId });
   }
 
-  await Promise.all(Array.from(touched).map((id) => touchConnectionEvent(id)));
+  await Promise.all(Array.from(touched).map((id) => touch(id)));
   return result;
 }

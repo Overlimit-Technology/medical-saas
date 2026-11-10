@@ -3,10 +3,8 @@ import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { prisma } from "@/lib/prisma";
 
+// Las credenciales de WhatsApp ya no se editan aqui: se conectan con Embedded Signup (/api/meta/*).
 const updateSchema = z.object({
-  whatsappPhoneNumberId: z.string().max(100).optional().nullable(),
-  whatsappBusinessAccountId: z.string().max(100).optional().nullable(),
-  whatsappAccessToken: z.string().max(500).optional().nullable(),
   instagramUrl: z.string().max(250).optional().nullable(),
   facebookUrl: z.string().max(250).optional().nullable(),
   tiktokUrl: z.string().max(250).optional().nullable(),
@@ -14,9 +12,6 @@ const updateSchema = z.object({
 });
 
 const SELECT = {
-  whatsappPhoneNumberId: true,
-  whatsappBusinessAccountId: true,
-  whatsappAccessToken: true,
   instagramUrl: true,
   facebookUrl: true,
   tiktokUrl: true,

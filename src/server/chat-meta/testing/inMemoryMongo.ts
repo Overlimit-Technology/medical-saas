@@ -7,6 +7,17 @@ import { ObjectId } from "mongodb";
 type Doc = Record<string, any>;
 type Filter = Record<string, any>;
 
+// structuredClone pierde el prototipo de ObjectId: clon propio que lo conserva.
+function clone<T>(value: T): T {
+  if (value instanceof ObjectId) return new ObjectId(value.toHexString()) as T;
+  if (value instanceof Date) return new Date(value.getTime()) as T;
+  if (Array.isArray(value)) return value.map(clone) as T;
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clone(v)])) as T;
+  }
+  return value;
+}
+
 function getPath(doc: Doc, path: string): any {
   return path.split(".").reduce((acc, key) => (acc == null ? undefined : acc[key]), doc);
 }
@@ -68,7 +79,7 @@ class MemoryCursor {
     return this;
   }
   async toArray() {
-    return this.rows.map((row) => structuredClone(row));
+    return this.rows.map((row) => clone(row));
   }
 }
 
@@ -100,7 +111,7 @@ class MemoryCollection {
     let rows = this.docs.filter((doc) => matches(doc, filter));
     if (options.sort) rows = (await new MemoryCursor(rows).sort(options.sort).toArray()) as Doc[];
     const found = rows[0];
-    return found ? structuredClone(found) : null;
+    return found ? clone(found) : null;
   }
 
   find(filter: Filter) {
@@ -108,7 +119,7 @@ class MemoryCollection {
   }
 
   async insertOne(doc: Doc) {
-    const copy = structuredClone(doc);
+    const copy = clone(doc);
     if (!copy._id) copy._id = new ObjectId();
     this.assertUnique(copy);
     this.docs.push(copy);
@@ -127,7 +138,7 @@ class MemoryCollection {
       for (const [path, value] of Object.entries(update.$setOnInsert ?? {})) setPath(target, path, value);
       inserted = true;
     }
-    const draft = structuredClone(target);
+    const draft = clone(target);
     draft._id = target._id;
     for (const [path, value] of Object.entries(update.$set ?? {})) setPath(draft, path, value);
     for (const [path, value] of Object.entries(update.$inc ?? {})) setPath(draft, path, (getPath(draft, path) ?? 0) + (value as number));
