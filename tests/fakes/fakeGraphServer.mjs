@@ -20,6 +20,7 @@ const WABAS = {
 
 export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "fake-app-secret" } = {}) {
   let state;
+  const runId = Date.now().toString(36); // los IDs reales de Meta nunca se repiten entre ejecuciones
   const reset = () => {
     state = { calls: [], usedCodes: new Set(), tokens: new Map(), counter: 0, config: {} };
   };
@@ -89,10 +90,11 @@ export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "
     if ((match = path.match(/^(\d+)\/messages$/)) && req.method === "POST") {
       if (match[1] !== access.phone) return graphError(res, 400, 100, 33, "Unsupported post request.");
       if (state.config.failSend) return graphError(res, 400, 131047, null, "Re-engagement message");
+      state.lastMessageId = `wamid.FAKE${runId}_${++state.counter}`;
       return json(res, {
         messaging_product: "whatsapp",
         contacts: [{ input: body?.to, wa_id: body?.to }],
-        messages: [{ id: `wamid.FAKE${++state.counter}` }],
+        messages: [{ id: state.lastMessageId }],
       });
     }
     return graphError(res, 404, 100, null, `Ruta no soportada por el servidor falso: ${req.method} ${path}`);

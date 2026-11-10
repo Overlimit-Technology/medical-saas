@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // Doble en memoria de la parte de MongoDB que usa la bandeja Meta. Solo para pruebas y desarrollo
 // local sin Mongo (META_CHAT_STORE=memory, ignorado en produccion). No es un Mongo completo:
 // soporta igualdad, $in, $type, $gte, $lt, rutas con punto, indices unicos (parciales) y los
@@ -148,7 +149,11 @@ class MemoryCollection {
     }
     this.assertUnique(draft, inserted ? undefined : target);
     if (inserted) this.docs.push(draft);
-    else Object.keys(target).forEach((key) => delete target![key]), Object.assign(target, draft);
+    else {
+      const current = target;
+      Object.keys(current).forEach((key) => delete current[key]);
+      Object.assign(current, draft);
+    }
     return { matchedCount: inserted ? 0 : 1, modifiedCount: 1, upsertedCount: inserted ? 1 : 0 };
   }
 

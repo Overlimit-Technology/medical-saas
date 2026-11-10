@@ -20,10 +20,11 @@ export class TemplatesNotAvailableError extends Error {
   }
 }
 
-export async function sendWhatsAppTemplate(_input: {
+export async function sendWhatsAppTemplate(input: {
   connectionId: string;
   to: string;
   template: WhatsAppTemplateRef;
 }): Promise<never> {
+  void input;
   throw new TemplatesNotAvailableError();
 }

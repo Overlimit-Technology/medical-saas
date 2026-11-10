@@ -110,13 +110,11 @@ type ChatDb = { collection(name: string): unknown };
 
 let dbOverride: ChatDb | null = null;
 let indexPromise: Promise<void> | null = null;
-let uniqueDedupe = true;
 
 // Pruebas: reemplaza MongoDB por un doble en memoria.
 export function setMetaChatDbForTests(db: ChatDb | null) {
   dbOverride = db;
   indexPromise = null;
-  uniqueDedupe = true;
 }
 
 async function getChatDb(): Promise<ChatDb> {
@@ -182,7 +180,6 @@ async function ensureIndexes() {
           { unique: true, partialFilterExpression: { clientMessageId: { $type: "string" } } }
         );
       } catch (error) {
-        uniqueDedupe = false;
         console.error(
           "[meta-chat] no se pudo crear el indice unico de deduplicacion; revisa mensajes duplicados",
           error instanceof Error ? error.message : error
