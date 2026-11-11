@@ -8,7 +8,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 
 | # | Sesión | Estado |
 |---|---|---|
-| 1 | Auditoría y arquitectura | EN CURSO · sesión 1 · Fable 5.2 · 2026-11-11 11:56 UTC (conversación manual; no tomar) |
+| 1 | Auditoría y arquitectura | EN CURSO · sesión 1 · Fable 5.2 · 2026-11-11 15:10 UTC (conversación manual; no tomar) |
 | 2 | Sistema de diseño | Pendiente |
 | 3 | Estructura base (barra lateral, caja, buscador, inicios) | Pendiente |
 | 4 | Seguridad y rutas | Pendiente |
