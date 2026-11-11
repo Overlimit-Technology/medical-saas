@@ -9,6 +9,7 @@ BLOQUEADA · sesión 1 · Fable 5.2 · 2026-11-11 10:25 UTC · faltan los docume
 - En la rama `rediseno` no existen `docs/rediseno/BRIEF.md` ni la carpeta `docs/rediseno/sesiones/` (`sesion-1.md` … `sesion-10.md`). Tampoco están en ninguna otra rama del repositorio ni en un pull request abierto.
 - Sin `sesion-1.md` no se sabe qué debe hacer la sesión 1 ni cuáles son las otras 9, así que no se inventó el plan (regla de `CLAUDE.md`: "si te falta algo, no lo inventes").
 - No se tocó nada de código. Lo único que cambió es este archivo.
+- Segunda revisión automática (2026-11-11 11:20 UTC): sigue igual. Se buscó otra vez en todas las ramas y en los pull requests abiertos y los archivos no aparecen. Se envió aviso al dueño de la rutina; las próximas ejecuciones no necesitan volver a avisar mientras nada cambie.
 
 ## Para desbloquear
 
