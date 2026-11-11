@@ -1,18 +1,28 @@
 # Progreso del rediseño Zensya
 
-Registro de las 10 sesiones del plan. Cada ejecución automática lee este archivo antes de empezar.
+Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee este archivo antes de empezar y marca aquí su estado al terminar. Formato cuando se completa: `HECHA · sesión N · modelo · fecha`.
+
+> **Para las ejecuciones automáticas:** si una sesión dice `EN CURSO`, otra conversación la está haciendo. No la tomes ni empieces la siguiente: no hagas nada y termina.
 
 ## Estado
 
-BLOQUEADA · sesión 1 · Fable 5.2 · 2026-11-11 10:25 UTC · faltan los documentos que definen el plan
+| # | Sesión | Estado |
+|---|---|---|
+| 1 | Auditoría y arquitectura | EN CURSO · sesión 1 · Fable 5.2 · 2026-11-11 (conversación manual; no tomar) |
+| 2 | Sistema de diseño | Pendiente |
+| 3 | Estructura base (barra lateral, caja, buscador, inicios) | Pendiente |
+| 4 | Seguridad y rutas | Pendiente |
+| 5 | Pantallas de la secretaria | Pendiente |
+| 6 | Pantallas del profesional y del admin | Pendiente |
+| 7 | Módulo de Tareas | Pendiente |
+| 8 | Perfiles personalizados | Pendiente |
+| 9 | Pantallas secundarias | Pendiente |
+| 10 | QA final | Pendiente |
 
-- En la rama `rediseno` no existen `docs/rediseno/BRIEF.md` ni la carpeta `docs/rediseno/sesiones/` (`sesion-1.md` … `sesion-10.md`). Tampoco están en ninguna otra rama del repositorio ni en un pull request abierto.
-- Sin `sesion-1.md` no se sabe qué debe hacer la sesión 1 ni cuáles son las otras 9, así que no se inventó el plan (regla de `CLAUDE.md`: "si te falta algo, no lo inventes").
-- No se tocó nada de código. Lo único que cambió es este archivo.
-- Segunda revisión automática (2026-11-11 11:20 UTC): sigue igual. Se buscó otra vez en todas las ramas y en los pull requests abiertos y los archivos no aparecen. Se envió aviso al dueño de la rutina; las próximas ejecuciones no necesitan volver a avisar mientras nada cambie.
+## Bloqueados
 
-## Para desbloquear
+_(Si a una sesión le falta algo, lo anota aquí con el número de sesión.)_
 
-1. Subir a `rediseno` los archivos `docs/rediseno/sesiones/sesion-1.md` a `sesion-10.md` (y `BRIEF.md` si ya existe).
-2. O bien, si la idea es que la sesión 1 escriba el `BRIEF.md` y el plan de las 10 sesiones por su cuenta, decirlo en `CLAUDE.md` o dejar un `sesion-1.md` que lo indique.
-3. Borrar la línea "BLOQUEADA" de arriba. La siguiente ejecución automática tomará la sesión 1.
+## Notas entre sesiones
+
+- 2026-11-11: dos ejecuciones automáticas (10:25 y 11:20 UTC) dejaron la sesión 1 como "bloqueada" porque `BRIEF.md` y `sesiones/` todavía no estaban subidos. Ya están en la rama; ese bloqueo quedó resuelto.

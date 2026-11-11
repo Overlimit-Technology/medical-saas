@@ -34,3 +34,19 @@ Proyecto: rediseño completo de Zensya (repo Overlimit-Technology/medical-saas),
 ## Animaciones
 
 Las referencias de movimiento están en `docs/rediseno/animaciones/` (recursos de Moxen). Se pueden usar y adaptar dentro del producto; no se redistribuyen ni se publican en un repositorio público.
+
+## Rediseño Zensya: reglas para todas las sesiones
+
+> Esta sección es la más reciente. Si alguna regla de más arriba la contradice (por ejemplo, lo de trabajar en ramas aparte y abrir pull requests), manda lo que dice aquí.
+
+- Trabaja y haz push SOLO en la rama `rediseno`. NUNCA toques ni hagas merge a `main`: de ahí sale la app en producción.
+- Antes de empezar, lee `docs/rediseno/BRIEF.md`, `progreso.md`, `decisiones.md` y los documentos que pida tu tarea.
+- Haz solo la sesión que te pidieron. No adelantes trabajo de otras.
+- Usa como máximo 1 subagente a la vez para cuidar el límite de uso.
+- Antes de terminar: corre `npm run build`, `npm run lint` y `npx eslint src --quiet`, más los tests y los checks FHIR si tocaste backend. Si algo falla, arréglalo.
+- Al terminar: marca tu sesión en `docs/rediseno/progreso.md`, anota las decisiones en `decisiones.md`, haz commit y push a `rediseno`.
+- Si te falta algo (acceso a una web, una variable), NO lo inventes: anótalo en `progreso.md` como bloqueado y sigue con lo que sí puedas.
+- La IA de Gemini no está disponible en este entorno: no la pruebes ni la simules; solo deja el código listo.
+- Usa solo datos de prueba. Nunca escribas secretos en el código ni en los commits.
+- Legal: Leyes 19.628, 20.584 y 21.719. Mínimo acceso necesario, todo acceso clínico queda en `AuditLog` y nada clínico va a la IA sin anonimizar.
+- La carpeta de animaciones de referencia está en `docs/rediseno/animaciones/`.
