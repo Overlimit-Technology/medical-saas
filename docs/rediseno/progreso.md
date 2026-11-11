@@ -9,7 +9,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 | # | Sesión | Estado |
 |---|---|---|
 | 1 | Auditoría y arquitectura | HECHA · sesión 1 · Fable 5.2 · 2026-11-11 |
-| 2 | Sistema de diseño | Pendiente |
+| 2 | Sistema de diseño | EN CURSO · sesión 2 · Opus 5.5 · 2026-11-11 20:40 UTC (conversación manual; no tomar) |
 | 3 | Estructura base (barra lateral, caja, buscador, inicios) | Pendiente |
 | 4 | Seguridad y rutas | Pendiente |
 | 5 | Pantallas de la secretaria | Pendiente |
