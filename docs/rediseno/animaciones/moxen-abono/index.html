@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abono · Moxen</title>
+<!-- una hoja por familia: si van juntas, Fontshare a veces solo entrega la primera -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=tabular@500&display=swap">
+<link rel="stylesheet" href="abono.css">
+<!-- ?tema=claro es el panel de siempre (blanco y azul tinta); ?tema=oscuro es el mismo panel de noche -->
+<script>if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro';</script>
+</head>
+<body>
+  <main class="ab-escena" data-abono>
+
+    <header class="ab-cab">
+      <div class="ab-cab-titulo">
+        <p class="ab-sobre">Espacio de trabajo</p>
+        <h1>Facturación</h1>
+      </div>
+      <div class="ab-guardada">
+        <span class="ab-guardada-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3 10h18M7 14.5h3"/></svg></span>
+        <span class="ab-guardada-txt"><small>Tarjeta guardada</small><b>•••• ejemplo</b></span>
+      </div>
+    </header>
+
+    <div class="ab-rejilla">
+
+      <!-- ── el plan: escalera de tres peldaños, ajuste por el cambio y funciones ── -->
+      <section class="ab-card ab-plan" aria-label="Plan de la suscripción">
+        <header class="ab-plan-cab">
+          <div class="ab-actual" data-actual>
+            <span class="ab-actual-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="13" width="4" height="7" rx="1.2"/><rect x="10" y="9" width="4" height="11" rx="1.2"/><rect x="16" y="4" width="4" height="16" rx="1.2"/></svg></span>
+            <div class="ab-actual-txt">
+              <p class="ab-sobre">Plan actual</p>
+              <h2><span data-actual-nombre>Equipo</span><small><b data-actual-precio>$49</b> al mes</small></h2>
+            </div>
+          </div>
+          <div class="ab-ciclo">
+            <p class="ab-ciclo-txt">Se renueva el <b>1 nov</b> · quedan <b>17</b> de 31 días</p>
+            <div class="ab-dias" data-dias aria-hidden="true"></div>
+          </div>
+        </header>
+
+        <div class="ab-peldanos" role="radiogroup" aria-label="Plan nuevo" data-peldanos>
+          <button class="ab-peldano" type="button" role="radio" aria-checked="false" tabindex="-1" data-nombre="Básico" data-precio="19" data-gb="50" data-gbtxt="50 GB">
+            <span class="ab-pel-nombre">Básico</span>
+            <span class="ab-pel-precio"><b>$19</b> /mes</span>
+            <span class="ab-pel-mini">3 usuarios · 50 GB</span>
+          </button>
+          <button class="ab-peldano" type="button" role="radio" aria-checked="true" data-nombre="Equipo" data-precio="49" data-gb="250" data-gbtxt="250 GB">
+            <span class="ab-pel-nombre">Equipo</span>
+            <span class="ab-pel-precio"><b>$49</b> /mes</span>
+            <span class="ab-pel-mini">15 usuarios · 250 GB</span>
+          </button>
+          <button class="ab-peldano" type="button" role="radio" aria-checked="false" tabindex="-1" data-nombre="Negocio" data-precio="99" data-gb="1000" data-gbtxt="1 TB">
+            <span class="ab-pel-nombre">Negocio</span>
+            <span class="ab-pel-precio"><b>$99</b> /mes</span>
+            <span class="ab-pel-mini">Usuarios ilimitados · 1 TB</span>
+          </button>
+          <span class="ab-actual-etq" data-etq-actual><i aria-hidden="true"></i>Actual</span>
+        </div>
+
+        <div class="ab-resumen">
+          <div class="ab-ajuste">
+            <h3>Ajuste por el cambio</h3>
+            <div class="ab-barra" data-barra role="img" aria-label="Reparto del próximo cobro entre el plan nuevo y el ajuste">
+              <i class="ab-seg ab-seg-base" data-seg-base></i>
+              <i class="ab-seg ab-seg-extra" data-seg-extra></i>
+              <i class="ab-seg ab-seg-credito" data-seg-credito></i>
+            </div>
+            <dl class="ab-lineas">
+              <div><dt><i class="ab-dot ab-dot-base" aria-hidden="true"></i><span>Plan <span data-nombre-nuevo>Equipo</span></span></dt><dd data-l-base>$49,00</dd></div>
+              <div class="ab-l-ajuste"><dt><i class="ab-dot ab-dot-ajuste" aria-hidden="true"></i><span data-l-ajuste-t>Sin ajuste</span></dt><dd data-l-ajuste>$0,00</dd></div>
+            </dl>
+          </div>
+          <div class="ab-total">
+            <p class="ab-sobre">Próximo cobro · 1 nov</p>
+            <div class="ab-cifras" data-total aria-label="$49,00"></div>
+            <p class="ab-total-nota" data-total-nota>Tu cobro de siempre, sin cambios.</p>
+          </div>
+        </div>
+
+        <!-- cada <li> es una función: data-valores = lo que dice en cada plan (de menor a mayor),
+             data-desde = el primer plan que la incluye (0 Básico, 1 Equipo, 2 Negocio) -->
+        <ul class="ab-funciones" data-funciones aria-label="Funciones del plan">
+          <li data-valores="3 usuarios|15 usuarios|Ilimitados">Usuarios</li>
+          <li data-valores="50 GB|250 GB|1 TB">Almacenamiento</li>
+          <li data-desde="1">Historial de 90 días</li>
+          <li data-desde="1">Roles y permisos</li>
+          <li data-desde="1">Informes programados</li>
+          <li data-desde="2">Dominio propio</li>
+          <li data-desde="2">Inicio de sesión único</li>
+          <li data-desde="2">Soporte prioritario</li>
+        </ul>
+
+        <footer class="ab-pie">
+          <button class="ab-confirmar" type="button" data-confirmar disabled>
+            <span class="ab-conf-txt" data-conf-txt>Sin cambios</span>
+            <span class="ab-conf-punto" aria-hidden="true"><i></i><i></i><i></i></span>
+            <svg class="ab-conf-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          </button>
+          <p class="ab-pie-nota" data-pie-nota>Elige otro plan para ver cuánto cambia tu cobro.</p>
+        </footer>
+      </section>
+
+      <div class="ab-col">
+
+        <!-- ── el uso del periodo: un medidor que se llena con una ola ── -->
+        <section class="ab-card ab-uso" aria-label="Uso del periodo">
+          <header class="ab-card-cab">
+            <h2>Uso del periodo</h2>
+            <span class="ab-tenue">Almacenamiento</span>
+          </header>
+          <div class="ab-uso-cifra">
+            <b class="ab-uso-n" data-uso-n>64</b><span class="ab-uso-gb">GB</span>
+            <span class="ab-uso-de">de <span data-uso-limite>250 GB</span></span>
+            <span class="ab-uso-pct" data-uso-pct>26 %</span>
+          </div>
+          <div class="ab-medidor" data-medidor role="img" aria-label="Uso de almacenamiento frente al límite del plan">
+            <svg class="ab-ola" data-ola aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="ab-g-med" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="400" y2="0">
+                  <stop offset="0" class="ab-m1"/><stop offset=".999" class="ab-m2" data-g1/><stop offset=".999" class="ab-m3" data-g2/><stop offset="1" class="ab-m4"/>
+                </linearGradient>
+                <pattern id="ab-rayas" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="transparent"/><rect width="4" height="9" fill="rgba(255,255,255,.28)"/></pattern>
+              </defs>
+              <path class="ab-ola-relleno" data-ola-relleno d="M0 0"/>
+              <path class="ab-ola-rayas" data-ola-rayas d="M0 0"/>
+            </svg>
+            <i class="ab-marca" data-marca aria-hidden="true"><span data-marca-txt>límite</span></i>
+          </div>
+          <div class="ab-uso-msg" data-uso-msg aria-live="polite">
+            <span class="ab-msg-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+            <p data-msg-txt>Con Equipo te quedan 186 GB libres.</p>
+            <button class="ab-sugerir" type="button" data-sugerir hidden>Elegir Equipo</button>
+            <svg class="ab-destello" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.7 5.4 3.9 8.8 10.5 10.5-6.6 1.7-9.8 5.1-10.5 10.5C11.3 17.1 8.1 13.7 1.5 12 8.1 10.3 11.3 6.9 12 1.5z"/></svg>
+          </div>
+        </section>
+
+        <!-- ── las facturas: cada una se abre en un recibo que se imprime hacia abajo ── -->
+        <section class="ab-card ab-facturas" aria-label="Facturas">
+          <header class="ab-card-cab">
+            <h2 data-f-titulo>Facturas</h2>
+            <button class="ab-volver" type="button" data-volver hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>Facturas</button>
+            <span class="ab-tenue" data-f-sub>Últimos 4 meses</span>
+            <button class="ab-descargar" type="button" data-descargar hidden>
+              <svg class="ab-i-bajar" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 19.5h14"/></svg>
+              <svg class="ab-i-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+              <span data-desc-txt>Descargar</span>
+            </button>
+          </header>
+          <div class="ab-fcuerpo" data-fcuerpo>
+            <ul class="ab-lista" data-lista aria-label="Facturas pagadas"></ul>
+            <div class="ab-ranura" data-ranura aria-hidden="true"><i class="ab-led"></i></div>
+            <div class="ab-papel-caja" data-papel-caja>
+              <article class="ab-papel" data-papel aria-label="Recibo"></article>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="ab-toast" data-toast role="status" aria-live="polite">
+      <span class="ab-toast-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+      <span data-toast-txt>Plan cambiado</span>
+      <button type="button" data-deshacer>Deshacer</button>
+    </div>
+    <p class="ab-sr" aria-live="polite" data-vivo></p>
+  </main>
+  <script src="abono.js"></script>
+</body>
+</html>

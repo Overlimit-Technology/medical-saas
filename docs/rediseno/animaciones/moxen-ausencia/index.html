@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ausencia · Moxen</title>
+<!-- Switzer para el título y las cifras, General Sans para todo lo demás (un <link> por familia) -->
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=switzer@500,600&display=swap">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=general-sans@400,500,600&display=swap">
+<link rel="stylesheet" href="ausencia.css">
+<!-- ?tema=claro es el de partida (papel); ?tema=oscuro el mismo calendario de noche -->
+<script>if (/[?&]tema=(claro|oscuro)/.test(location.search)) document.documentElement.dataset.tema = RegExp.$1;</script>
+</head>
+<body>
+  <!-- ausencia.js se monta sobre [data-ausencia]: aquí está el marco (título, tabla vacía y el recuadro de la solicitud). Las filas de
+       cada persona, la fila de cobertura de cada área y las ausencias de ejemplo las dibuja el script (AREAS y AUSENCIAS, arriba
+       del script). Los tres botones de la solicitud están siempre en su sitio y solo se muestran cuando hay algo que decidir. -->
+  <main class="ae-escena">
+    <section class="ae" data-ausencia aria-label="Ausencias del equipo y cobertura por área">
+      <header class="ae-cab">
+        <div class="ae-tit">
+          <span class="ae-glifo" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15h6"/></svg></span>
+          <div>
+            <h1>Ausencias del equipo</h1>
+            <p>16 al 27 de noviembre · 11 personas en 3 áreas</p>
+          </div>
+        </div>
+        <div class="ae-der">
+          <p class="ae-resumen" data-resumen aria-live="polite"></p>
+          <button type="button" class="ae-reinicio" data-reinicio title="Volver a las ausencias de partida (R)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4.5v4h4"/></svg><span>Reiniciar</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="ae-tabla" data-tabla role="group" aria-label="Calendario de ausencias por persona y cobertura por área"></div>
+
+      <section class="ae-sol" data-sol aria-label="Solicitud de ausencia">
+        <div class="ae-sol-txt" data-sol-txt role="status" aria-live="polite"></div>
+        <div class="ae-sol-btn">
+          <button type="button" class="ae-btn ae-btn-sug" data-sug><b></b><small>sin alertas</small></button>
+          <button type="button" class="ae-btn ae-btn-ok" data-aprueba>Aprobar</button>
+          <button type="button" class="ae-btn ae-btn-no" data-descarta>Descartar</button>
+        </div>
+      </section>
+    </section>
+  </main>
+  <script src="ausencia.js"></script>
+</body>
+</html>

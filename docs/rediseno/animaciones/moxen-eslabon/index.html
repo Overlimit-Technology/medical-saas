@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eslabón · Moxen</title>
+<!-- una hoja por familia: si van juntas, a veces solo llega la primera -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fragment+Mono&display=swap">
+<link rel="stylesheet" href="eslabon.css">
+<!-- ?tema=oscuro: la misma demo en tinta azulada, con el violeta aclarado -->
+<script>if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro';</script>
+</head>
+<body>
+  <!-- eslabon.js construye los nodos, los cables y el panel del paso (el flujo de ejemplo está en flujoInicial(), dentro del script).
+       Aquí van los marcos fijos: [data-lienzo] es el flujo, [data-panel] la configuración del paso elegido,
+       [data-probar] lanza el evento de ejemplo y [data-vivo] lee en voz alta lo que ocurre. -->
+  <main class="es-escena" data-eslabon>
+    <div class="es-fondo" aria-hidden="true"><i class="es-h1"></i><i class="es-h2"></i></div>
+
+    <header class="es-barra">
+      <div class="es-marca">
+        <span class="es-glifo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10.2 13.8a3.8 3.8 0 0 0 5.4 0l2.9-2.9a3.8 3.8 0 0 0-5.4-5.4l-.9.9"/><path d="M13.8 10.2a3.8 3.8 0 0 0-5.4 0l-2.9 2.9a3.8 3.8 0 0 0 5.4 5.4l.9-.9"/></svg></span>
+        <div class="es-titulos">
+          <p class="es-etq">Automatización</p>
+          <h1>Aviso de pedido nuevo</h1>
+        </div>
+      </div>
+      <p class="es-estado" data-estado data-e="borrador" role="status"><i aria-hidden="true"></i><span data-estado-txt>Borrador</span></p>
+      <div class="es-ctrl">
+        <div class="es-evento" role="radiogroup" aria-label="Evento de ejemplo">
+          <span class="es-evento-et" aria-hidden="true"><span class="es-largo">Evento de ejemplo</span><span class="es-corto">Evento</span></span>
+          <div class="es-seg" data-seg-evento style="--n:2;--i:0">
+            <span class="es-seg-fondo" aria-hidden="true"></span>
+            <button type="button" role="radio" aria-checked="true" data-evento="completo">Completo</button>
+            <button type="button" role="radio" aria-checked="false" data-evento="sin">Sin correo</button>
+          </div>
+        </div>
+        <button class="es-reset" type="button" data-reset>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.8 12a7.2 7.2 0 1 0 2.2-5.2M4.8 4.6v3.6h3.6"/></svg>Restablecer
+        </button>
+        <button class="es-probar" type="button" data-probar data-e="reposo">
+          <span class="es-pr-ic" aria-hidden="true">
+            <svg class="pr-play" viewBox="0 0 24 24"><path d="M8.6 5.8v12.4L18.6 12z"/></svg>
+            <svg class="pr-ok" viewBox="0 0 24 24"><path d="M6.6 12.6l3.8 3.8 7.2-8.2" pathLength="1"/></svg>
+            <i class="pr-giro"></i>
+          </span>
+          <span data-probar-txt>Probar</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="es-cuerpo">
+      <section class="es-lienzo" data-lienzo aria-label="Flujo de la automatización">
+        <div class="es-mundo" data-mundo>
+          <svg class="es-cables" data-cables aria-hidden="true">
+            <g class="es-pulso is-off" data-pulso><circle class="pu-halo" r="19"/><circle class="pu-nucleo" r="6"/></g>
+          </svg>
+        </div>
+        <p class="es-pista" data-pista><kbd>+</kbd> añade un paso <span>·</span> arrastra un dato a un campo<span class="es-tec"> <span>·</span> <kbd>↑</kbd><kbd>↓</kbd> recorren</span></p>
+      </section>
+      <aside class="es-panel" data-panel aria-label="Configuración del paso"></aside>
+    </div>
+
+    <p class="es-vivo" role="status" aria-live="polite" data-vivo></p>
+  </main>
+
+  <script src="eslabon.js"></script>
+  <script>window.eslabon = Eslabon(document.querySelector('[data-eslabon]'));</script>
+</body>
+</html>

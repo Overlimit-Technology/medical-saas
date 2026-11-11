@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salvoconducto · Moxen</title>
+<!-- una hoja por familia: si van juntas, a veces solo llega la primera -->
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=cabinet-grotesk@500,700,800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="salvoconducto.css">
+<!-- ?tema=oscuro: el mismo panel en cacao, con el burdeos aclarado para el texto -->
+<script>if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro';</script>
+</head>
+<body>
+  <!-- salvoconducto.js construye el sello (dos caras que giran), la regla de días y las pastillas elásticas.
+       Aquí están los marcos: izquierda el sello con su resumen y los miembros; derecha los ajustes del enlace
+       (alcance, permiso, caducidad, contraseña y solicitudes); abajo el enlace y «Copiar». -->
+  <main class="sv-escena" data-salvoconducto>
+    <div class="sv-fondo" aria-hidden="true"><i class="sv-hoja sv-hoja-1"></i><i class="sv-hoja sv-hoja-2"></i><i class="sv-halo"></i></div>
+
+    <section class="sv-tarjeta" aria-labelledby="sv-titulo">
+      <header class="sv-cab">
+        <div>
+          <p class="sv-sobre">Compartir documento</p>
+          <h1 id="sv-titulo">Guía de estilo</h1>
+        </div>
+        <button class="sv-reinicia" type="button" data-reinicia>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4.8v4h4"/></svg>Reiniciar
+        </button>
+      </header>
+
+      <div class="sv-cuerpo">
+        <!-- izquierda: el sello, lo que resume y quién tiene acceso directo -->
+        <aside class="sv-izq">
+          <div class="sv-sello" data-sello>
+            <i class="sv-sombra-sello" data-sombra-sello aria-hidden="true"></i>
+            <div class="sv-giro" data-giro aria-hidden="true">
+              <div class="sv-moneda" data-moneda>
+                <div class="sv-cara" data-cara></div>
+                <div class="sv-cara sv-dorso" data-cara></div>
+              </div>
+            </div>
+          </div>
+          <h2 class="sv-alcance-nombre" data-alcance-nombre>Restringido</h2>
+          <p class="sv-alcance-desc" data-alcance-desc>Solo entran quienes están en la lista de miembros.</p>
+          <ul class="sv-chips" data-chips aria-label="Resumen del enlace"></ul>
+
+          <section class="sv-miembros" aria-labelledby="sv-miembros-t">
+            <header><h3 id="sv-miembros-t">Con acceso directo</h3><span class="sv-cuenta" data-n-miembros>3</span></header>
+            <ul class="sv-lista-m" data-miembros>
+              <li class="sv-m"><span class="sv-av sv-av-rombo" aria-hidden="true"></span><span class="sv-m-t"><b>usr_2c19</b><i>Diseño</i></span><span class="sv-rol sv-rol-prop">Propiedad</span></li>
+              <li class="sv-m"><span class="sv-av sv-av-triangulo" aria-hidden="true"></span><span class="sv-m-t"><b>usr_a804</b><i>Redacción</i></span><span class="sv-rol">Edición</span></li>
+              <li class="sv-m"><span class="sv-av sv-av-mitad" aria-hidden="true"></span><span class="sv-m-t"><b>usr_61e0</b><i>Producto</i></span><span class="sv-rol sv-rol-lec">Lectura</span></li>
+            </ul>
+          </section>
+        </aside>
+
+        <!-- derecha: los ajustes del enlace -->
+        <div class="sv-der">
+          <div class="sv-fila">
+            <div class="sv-fila-t"><h3>Quién puede entrar</h3><p data-alcance-ayuda>Solo la lista de miembros.</p></div>
+            <div class="sv-seg sv-seg-alcance" role="radiogroup" aria-label="Quién puede entrar" data-seg="alcance"></div>
+          </div>
+
+          <div class="sv-fila" data-fila-permiso>
+            <div class="sv-fila-t"><h3>Permiso del enlace</h3><p data-permiso-ayuda>Los miembros usan el suyo.</p></div>
+            <div class="sv-seg sv-seg-permiso" role="radiogroup" aria-label="Permiso del enlace" data-seg="permiso"></div>
+          </div>
+
+          <div class="sv-fila sv-fila-regla" data-fila-caduca>
+            <div class="sv-fila-sup">
+              <div class="sv-fila-t"><h3 id="sv-caduca-t">Caduca</h3><p data-caduca-ayuda>Nunca</p></div>
+              <button class="sv-int" type="button" role="switch" aria-checked="false" aria-labelledby="sv-caduca-t" data-int="caduca"><i></i></button>
+            </div>
+            <div class="sv-despliega" data-regla-caja>
+              <div class="sv-despliega-in">
+                <div class="sv-regla" data-regla>
+                  <div class="sv-regla-pista" data-regla-pista>
+                    <div class="sv-ticks" data-ticks aria-hidden="true"></div>
+                    <div class="sv-aguja" data-aguja role="slider" tabindex="0" aria-label="Días hasta que caduca el enlace" aria-valuemin="1" aria-valuemax="30" aria-valuenow="7">
+                      <span class="sv-globo" data-aguja-txt>7 días</span><i></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sv-fila" data-fila-clave>
+            <div class="sv-fila-sup">
+              <div class="sv-fila-t"><h3 id="sv-clave-t">Contraseña</h3><p data-clave-ayuda>Sin contraseña</p></div>
+              <span class="sv-clave-chip" data-clave-chip aria-hidden="true">••••••••</span>
+              <button class="sv-int" type="button" role="switch" aria-checked="false" aria-labelledby="sv-clave-t" data-int="clave"><i></i></button>
+            </div>
+          </div>
+
+          <div class="sv-fila sv-fila-solic">
+            <button class="sv-solic" type="button" aria-expanded="false" aria-controls="sv-solic-lista" data-solic>
+              <span class="sv-solic-n" data-solic-n>2</span>
+              <span class="sv-solic-t" data-solic-t>solicitudes de acceso</span>
+              <svg class="sv-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4 4 4-4"/></svg>
+            </button>
+            <div class="sv-despliega" id="sv-solic-lista" data-solic-caja>
+              <div class="sv-despliega-in">
+                <ul class="sv-pedidos" data-pedidos>
+                  <li class="sv-ped" data-ped="1" data-forma="circulo" data-rol="Edición" data-id="usr_4b21" data-area="Diseño">
+                    <span class="sv-av sv-av-circulo" aria-hidden="true"></span>
+                    <span class="sv-m-t"><b>usr_4b21</b><i>Pide permiso de edición</i></span>
+                    <span class="sv-acciones"><button class="sv-b sv-b-no" type="button" data-no>Rechazar</button><button class="sv-b sv-b-si" type="button" data-si>Aprobar</button></span>
+                  </li>
+                  <li class="sv-ped" data-ped="2" data-forma="cuadro" data-rol="Lectura" data-id="usr_9d07" data-area="Ventas">
+                    <span class="sv-av sv-av-cuadro" aria-hidden="true"></span>
+                    <span class="sv-m-t"><b>usr_9d07</b><i>Pide permiso de lectura</i></span>
+                    <span class="sv-acciones"><button class="sv-b sv-b-no" type="button" data-no>Rechazar</button><button class="sv-b sv-b-si" type="button" data-si>Aprobar</button></span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="sv-pie">
+        <div class="sv-enlace" data-enlace>
+          <svg class="sv-enlace-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span class="sv-enlace-t" data-enlace-t>ejemplo.dev/d/guia-de-estilo</span>
+        </div>
+        <button class="sv-copiar" type="button" data-copiar>
+          <span class="sv-copiar-i" aria-hidden="true"><svg class="sv-i-copia" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.6"/><path d="M15.5 8.5V6.6a2.1 2.1 0 0 0-2.1-2.1H6.6a2.1 2.1 0 0 0-2.1 2.1v6.8a2.1 2.1 0 0 0 2.1 2.1h1.9"/></svg><svg class="sv-i-tilde" viewBox="0 0 24 24"><path d="M5.8 12.8 10 17l8.2-9.4" pathLength="1"/></svg></span>
+          <span data-copiar-t>Copiar enlace</span>
+        </button>
+      </footer>
+    </section>
+
+    <p class="sv-vivo" role="status" aria-live="polite" data-vivo></p>
+  </main>
+
+  <script src="salvoconducto.js"></script>
+  <script>window.salvoconducto = Salvoconducto(document.querySelector('[data-salvoconducto]'));</script>
+</body>
+</html>

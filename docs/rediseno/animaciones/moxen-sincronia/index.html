@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sincronía · Moxen</title>
+<!-- una hoja por familia: títulos en Rethink Sans, cifras en Red Hat Mono -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rethink+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="sincronia.css">
+<!-- ?tema=oscuro: el mismo panel sobre grafito azulado (la demostración es clara por defecto) -->
+<script>if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro'; else if (/[?&]tema=claro/.test(location.search)) document.documentElement.dataset.tema = 'claro';</script>
+</head>
+<body>
+  <!-- data-sincronia: sincronia.js monta los tres gráficos y las cifras dentro de esta escena.
+       Aquí solo están los huecos; las barras, el anillo y los chips los dibuja el script. -->
+  <main class="sn-escena" data-sincronia>
+    <div class="sn-fondo" aria-hidden="true"><i class="sn-halo sn-h1"></i><i class="sn-halo sn-h2"></i><i class="sn-grano"></i></div>
+
+    <section class="sn-panel" aria-label="Panel de visitas con filtro cruzado">
+      <header class="sn-cab">
+        <div class="sn-titulo">
+          <p class="sn-ojo">Panel · últimos 30 días</p>
+          <h1>Visitas y pedidos</h1>
+        </div>
+        <div class="sn-filtros" data-filtros>
+          <p class="sn-vacio" data-vacio>Pulsa una barra o una porción, o arrastra sobre la línea</p>
+          <ul class="sn-chips" data-chips aria-label="Filtros activos"></ul>
+          <button class="sn-limpiar" type="button" data-limpiar hidden>Limpiar</button>
+        </div>
+      </header>
+
+      <div class="sn-kpis">
+        <article class="sn-kpi" data-kpi="visitas"><h2 class="sn-kpi-t">Visitas</h2><p class="sn-kpi-n" data-rodillo></p><p class="sn-kpi-p"><span class="sn-pill" data-pill></span></p></article>
+        <article class="sn-kpi" data-kpi="pedidos"><h2 class="sn-kpi-t">Pedidos</h2><p class="sn-kpi-n" data-rodillo></p><p class="sn-kpi-p"><span class="sn-pill" data-pill></span></p></article>
+        <article class="sn-kpi" data-kpi="conversion"><h2 class="sn-kpi-t">Conversión</h2><p class="sn-kpi-n" data-rodillo></p><p class="sn-kpi-p"><span class="sn-pill" data-pill></span></p></article>
+        <article class="sn-kpi" data-kpi="ingresos"><h2 class="sn-kpi-t">Ingresos</h2><p class="sn-kpi-n" data-rodillo></p><p class="sn-kpi-p"><span class="sn-pill" data-pill></span></p></article>
+      </div>
+
+      <div class="sn-graficos">
+        <!-- barras por canal -->
+        <section class="sn-card sn-canales" aria-labelledby="sn-t-canal">
+          <div class="sn-card-cab"><h2 id="sn-t-canal">Por canal</h2><span class="sn-sub">visitas</span></div>
+          <ul class="sn-barras" data-barras></ul>
+        </section>
+
+        <!-- línea por día, con selección de rango -->
+        <section class="sn-card sn-dias" aria-labelledby="sn-t-dia">
+          <div class="sn-card-cab"><h2 id="sn-t-dia">Por día</h2><span class="sn-sub sn-sub-pista">arrastra para elegir un rango</span></div>
+          <div class="sn-plot" data-plot tabindex="0" role="group" aria-label="Visitas por día. Flechas: mover el cursor. Mayús y flechas: elegir un rango. Escape: quitar el rango.">
+            <svg class="sn-svg" data-svg aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="sn-g-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sn-indigo)" stop-opacity=".26"/><stop offset=".75" stop-color="var(--sn-indigo)" stop-opacity=".05"/><stop offset="1" stop-color="var(--sn-indigo)" stop-opacity="0"/></linearGradient>
+                <clipPath id="sn-c-rango"><rect data-clip x="0" y="0" width="0" height="10"/></clipPath>
+              </defs>
+              <g data-rej></g>
+              <rect class="sn-banda" data-banda x="0" y="0" width="0" height="0" rx="8"/>
+              <path class="sn-fantasma-area" data-fant-area/>
+              <path class="sn-fantasma" data-fant/>
+              <path class="sn-area" data-area fill="url(#sn-g-area)"/>
+              <path class="sn-linea sn-linea-tenue" data-linea-tenue/>
+              <g clip-path="url(#sn-c-rango)"><path class="sn-linea" data-linea/></g>
+              <g class="sn-cursor" data-cursor>
+                <line class="sn-guia" data-guia y1="0" y2="0"/>
+                <circle class="sn-punto-aro" r="9"/>
+                <circle class="sn-punto" r="4.5"/>
+              </g>
+              <g class="sn-asas" data-asas><rect class="sn-asa" data-asa-a rx="3" width="6" height="26"/><rect class="sn-asa" data-asa-b rx="3" width="6" height="26"/></g>
+            </svg>
+            <div class="sn-ejex" data-ejex aria-hidden="true"></div>
+            <div class="sn-etiqueta-rango" data-etq-rango aria-hidden="true"></div>
+            <div class="sn-tip" data-tip aria-hidden="true"><b data-tip-valor>0</b><span data-tip-fecha>—</span></div>
+          </div>
+        </section>
+
+        <!-- anillo por dispositivo -->
+        <section class="sn-card sn-disp" aria-labelledby="sn-t-disp">
+          <div class="sn-card-cab"><h2 id="sn-t-disp">Por dispositivo</h2><span class="sn-sub">visitas</span></div>
+          <div class="sn-anillo" data-anillo>
+            <svg viewBox="0 0 220 220" class="sn-anillo-svg" aria-hidden="true" focusable="false">
+              <g data-anillo-g transform="rotate(-90 110 110)"></g>
+            </svg>
+            <div class="sn-anillo-centro"><p class="sn-anillo-n" data-rodillo data-centro></p><p class="sn-anillo-t" data-centro-t>visitas</p></div>
+          </div>
+          <ul class="sn-leyenda" data-leyenda></ul>
+        </section>
+      </div>
+    </section>
+
+    <p class="sn-oculto" role="status" aria-live="polite" data-vivo></p>
+  </main>
+
+  <script src="sincronia.js"></script>
+  <script>const sn = Sincronia(document.querySelector('[data-sincronia]'));</script>
+</body>
+</html>

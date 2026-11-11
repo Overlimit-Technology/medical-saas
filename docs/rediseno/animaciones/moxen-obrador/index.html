@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Obrador · Moxen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=tabular@500&display=swap">
+<link rel="stylesheet" href="obrador.css">
+<!-- ?tema=oscuro: el papel pasa a un azul noche y el azul se aclara para que se lea sobre oscuro -->
+<script>if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro';</script>
+</head>
+<body>
+  <main class="ob-escena" data-obrador>
+    <div class="ob-fondo" aria-hidden="true"><i class="ob-mancha ob-m1"></i><i class="ob-mancha ob-m2"></i></div>
+    <div class="ob-grano" aria-hidden="true"></div>
+
+    <!-- La ventana de una aplicación de ejemplo. obrador.js construye las filas de la bandeja desde TAREAS:
+         [data-lanza] son los botones que la ponen a trabajar, [data-lista] guarda las filas, [data-plegar] la pliega
+         en una píldora y [data-pildora] la vuelve a abrir. -->
+    <div class="ob-ventana" data-ventana>
+      <aside class="ob-lado" aria-hidden="true">
+        <span class="ob-logo"><svg viewBox="0 0 24 24"><path d="M4.6 7.2 12 3.4l7.4 3.8v9.6L12 20.6l-7.4-3.8Z"/><path d="M4.8 7.4 12 11.2l7.2-3.8M12 11.2v9.2"/></svg></span>
+        <span class="ob-nav is-on"><svg viewBox="0 0 24 24"><rect x="4.4" y="4.4" width="6.4" height="6.4" rx="1.8"/><rect x="13.2" y="4.4" width="6.4" height="6.4" rx="1.8"/><rect x="4.4" y="13.2" width="6.4" height="6.4" rx="1.8"/><rect x="13.2" y="13.2" width="6.4" height="6.4" rx="1.8"/></svg></span>
+        <span class="ob-nav"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.6" r="3.4"/><path d="M5.4 19.4c.9-3.6 3.5-5.4 6.6-5.4s5.7 1.8 6.6 5.4"/></svg></span>
+        <span class="ob-nav"><svg viewBox="0 0 24 24"><path d="M5 18.6V9.4M12 18.6V5.4M19 18.6v-6.2"/></svg></span>
+        <span class="ob-nav"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 4.2v2.2M12 17.6v2.2M4.2 12h2.2M17.6 12h2.2M6.5 6.5l1.6 1.6M15.9 15.9l1.6 1.6M17.5 6.5l-1.6 1.6M8.1 15.9l-1.6 1.6"/></svg></span>
+      </aside>
+
+      <div class="ob-principal">
+        <header class="ob-barra">
+          <div class="ob-tit"><h1>Clientes</h1><p>Proyecto de ejemplo · todo sincronizado</p></div>
+          <div class="ob-acciones" role="group" aria-label="Tareas en segundo plano">
+            <button class="ob-btn" type="button" data-lanza="exportar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.6v10.2M8 11l4 4 4-4M5.4 19.4h13.2"/></svg>Exportar</button>
+            <button class="ob-btn" type="button" data-lanza="importar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2V5M8 8.8l4-4 4 4M5.4 19.4h13.2"/></svg>Importar</button>
+            <button class="ob-btn" type="button" data-lanza="copia"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6.6" rx="6.6" ry="2.6"/><path d="M5.4 6.6v10.8c0 1.4 3 2.6 6.6 2.6s6.6-1.2 6.6-2.6V6.6M5.4 12c0 1.4 3 2.6 6.6 2.6s6.6-1.2 6.6-2.6"/></svg>Copia</button>
+          </div>
+        </header>
+        <div class="ob-contenido" aria-hidden="true">
+          <div class="ob-stats"><div class="ob-stat"><i></i><b></b><svg class="ob-spark" viewBox="0 0 120 40" aria-hidden="true"><path d="M2 30 14 26 26 29 40 18 54 22 68 12 82 16 96 8 118 4"/></svg></div><div class="ob-stat"><i></i><b></b><svg class="ob-spark" viewBox="0 0 120 40" aria-hidden="true"><path d="M2 12 16 16 30 10 44 20 58 18 72 28 86 22 100 26 118 20"/></svg></div><div class="ob-stat"><i></i><b></b><svg class="ob-spark" viewBox="0 0 120 40" aria-hidden="true"><path d="M2 26 18 24 32 28 46 14 60 18 74 10 90 14 104 6 118 9"/></svg></div></div>
+          <div class="ob-tabla">
+            <div class="ob-t-cab"><i></i><i></i><i></i><i></i></div>
+            <div class="ob-t-fila"><span class="ob-av"></span><i></i><i></i><i></i><em class="ob-chip"></em></div>
+            <div class="ob-t-fila"><span class="ob-av"></span><i></i><i></i><i></i><em class="ob-chip is-v"></em></div>
+            <div class="ob-t-fila"><span class="ob-av"></span><i></i><i></i><i></i><em class="ob-chip is-g"></em></div>
+            <div class="ob-t-fila"><span class="ob-av"></span><i></i><i></i><i></i><em class="ob-chip"></em></div>
+            <div class="ob-t-fila"><span class="ob-av"></span><i></i><i></i><i></i><em class="ob-chip is-v"></em></div>
+          </div>
+        </div>
+      </div>
+
+      <section class="ob-bandeja" data-bandeja aria-label="Tareas en segundo plano" hidden>
+        <div class="ob-detalle" data-detalle>
+          <header class="ob-cab">
+            <div><h2>Tareas en segundo plano</h2><p data-resumen>Nada en curso</p></div>
+            <button class="ob-plegar" type="button" data-plegar aria-expanded="true" aria-label="Plegar la bandeja"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.4 6 4.6 4.6L12.6 6"/></svg></button>
+          </header>
+          <ol class="ob-lista" data-lista aria-label="Tareas"></ol>
+        </div>
+        <button class="ob-pildora" type="button" data-pildora aria-label="Abrir la bandeja de tareas" tabindex="-1">
+          <span class="ob-anillo" data-anillo aria-hidden="true">
+            <svg viewBox="0 0 36 36"><circle class="ob-anillo-f" cx="18" cy="18" r="14"/><circle class="ob-anillo-a" cx="18" cy="18" r="14" pathLength="1" data-anillo-arco/></svg>
+            <svg class="ob-anillo-ok" viewBox="0 0 24 24"><path d="m6.6 12.8 3.8 3.8 7-7.8" pathLength="1"/></svg>
+            <i class="ob-aviso"></i>
+          </span>
+          <span class="ob-pildora-tx"><span class="ob-rueda" data-rueda aria-hidden="true"><span class="ob-tira"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span data-pildora-tx>en curso</span></span>
+          <svg class="ob-sube" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.4 10 4.6-4.6L12.6 10"/></svg>
+        </button>
+      </section>
+    </div>
+    <p class="ob-vivo" data-vivo role="status" aria-live="polite"></p>
+  </main>
+  <script src="obrador.js"></script>
+</body>
+</html>

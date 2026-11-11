@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piloto · Moxen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- una hoja por familia -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kumbh+Sans:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap">
+<link rel="stylesheet" href="piloto.css">
+<!-- ?tema=oscuro (negro azulado) es el de siempre; ?tema=claro es el mismo panel sobre papel -->
+<script>if (/[?&]tema=claro/.test(location.search)) document.documentElement.dataset.tema = 'claro'; else if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro';</script>
+</head>
+<body>
+  <!-- piloto.js construye las filas, la barra de despliegue y el enjambre de usuarios a partir de las banderas
+       que se le pasan en la llamada de abajo (nombre, clave, estado, porcentaje y reglas de partida). -->
+  <main class="pi-escena" data-piloto>
+    <div class="pi-fondo" aria-hidden="true"><i class="pi-halo pi-h1"></i><i class="pi-halo pi-h2"></i><i class="pi-grano"></i></div>
+
+    <section class="pi-ventana" aria-labelledby="pi-titulo" data-ventana>
+      <header class="pi-cab">
+        <div class="pi-titulos">
+          <p class="pi-ojo"><i class="pi-led" aria-hidden="true"></i>Producción</p>
+          <h1 id="pi-titulo">Banderas de funcionalidad</h1>
+          <p class="pi-sub">Activa, reparte y revierte cada función sin volver a publicar.</p>
+        </div>
+        <div class="pi-maestro" data-maestro-caja>
+          <div class="pi-maestro-t">
+            <b>Interruptor maestro</b>
+            <span data-maestro-txt>Todo el despliegue está activo</span>
+          </div>
+          <button class="pi-sw pi-sw-g" type="button" role="switch" aria-checked="true" aria-label="Interruptor maestro: pausar todo el despliegue" data-maestro><i class="pi-pu"></i></button>
+        </div>
+      </header>
+
+      <div class="pi-cuerpo">
+        <div class="pi-lista" data-lista>
+          <h2 class="pi-grupo"><span>En despliegue</span><b data-n-desp>0</b></h2>
+          <ul class="pi-filas" data-grupo-desp></ul>
+          <h2 class="pi-grupo"><span>Estables</span><b data-n-est>0</b></h2>
+          <ul class="pi-filas" data-grupo-est></ul>
+        </div>
+
+        <aside class="pi-lado" aria-label="Usuarios alcanzados">
+          <div class="pi-enjambre">
+            <canvas class="pi-lienzo" data-lienzo aria-hidden="true"></canvas>
+            <div class="pi-apagado" data-apagado aria-hidden="true">Pausado</div>
+          </div>
+          <div class="pi-datos">
+            <p class="pi-d-nombre" data-d-nombre>Nuevo panel de inicio</p>
+            <p class="pi-d-alcance"><b data-alcance>0</b><span>de <span data-poblacion>12.400</span> usuarios</span></p>
+            <ul class="pi-leyenda" aria-hidden="true">
+              <li><i class="pi-l-act"></i>Lo ven</li>
+              <li><i class="pi-l-eleg"></i>Aún no</li>
+              <li><i class="pi-l-excl"></i>Fuera de reglas</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="pi-pie">
+        <p class="pi-ayuda">Arrastra la barra para repartir · añade reglas para acotar a quién llega · <kbd>←</kbd> <kbd>→</kbd> ajustan el porcentaje</p>
+        <button class="pi-reset" type="button" data-restablecer>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 3v2.8h2.8"/></svg>Restablecer
+        </button>
+      </footer>
+
+      <div class="pi-menu" data-menu role="menu" aria-label="Añadir regla" hidden></div>
+      <div class="pi-aviso" data-aviso role="status" aria-live="polite" hidden>
+        <span class="pi-aviso-i" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2.5 14 13H2z"/><path d="M8 6.8v3M8 11.6v.1"/></svg></span>
+        <span class="pi-aviso-t"><b>Revertido</b><span data-aviso-txt></span></span>
+        <button class="pi-aviso-b" type="button" data-deshacer>Deshacer</button>
+      </div>
+    </section>
+    <p class="pi-oculto" role="status" aria-live="polite" data-vivo></p>
+  </main>
+
+  <script src="piloto.js"></script>
+  <script>Piloto(document.querySelector('[data-piloto]'), {
+    poblacion: 12400,
+    banderas: [
+      { id: 'panel', nombre: 'Nuevo panel de inicio', clave: 'panel_inicio_v2', activa: true, pct: 35, reglas: [] },
+      { id: 'busqueda', nombre: 'Búsqueda con sugerencias', clave: 'busqueda_sugerencias', activa: true, pct: 60, reglas: ['dispositivo:movil'] },
+      { id: 'compacto', nombre: 'Modo compacto', clave: 'modo_compacto', activa: true, pct: 100, reglas: [] }
+    ]
+  });</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pastillero · Moxen</title>
+<!-- Plus Jakarta Sans para todo el recurso (Google Fonts): títulos, texto y cifras con números tabulares -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="pastillero.css">
+<!-- ?tema=oscuro: el mismo pastillero de noche (la demostración es clara por defecto; ?tema=claro es igual a la de siempre) -->
+<script>if (/[?&]tema=(claro|oscuro)/.test(location.search)) document.documentElement.dataset.tema = /[?&]tema=oscuro/.test(location.search) ? 'oscuro' : 'claro';</script>
+</head>
+<body>
+  <!-- data-pastillero: pastillero.js monta las tomas, la línea del día y la semana sobre esta plantilla -->
+  <main class="pa-escena" data-pastillero>
+    <div class="pa-fondo" aria-hidden="true"><i class="pa-halo pa-h1"></i><i class="pa-halo pa-h2"></i></div>
+
+    <div class="pa-app">
+      <!-- A · el día de hoy: la hora simulada, la línea del día y cada toma con su estado -->
+      <section class="pa-hoy" aria-labelledby="pa-titulo">
+        <header class="pa-cab">
+          <div class="pa-cab-t">
+            <p class="pa-etq">Hoy<span class="pa-completo" data-completo hidden>Día completo ✓</span></p>
+            <h1 id="pa-titulo" data-titulo>jueves 29 de octubre</h1>
+          </div>
+          <div class="pa-reloj">
+            <button class="pa-ico-btn" type="button" data-reiniciar aria-label="Reiniciar el día de ejemplo" title="Reiniciar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.3-5.2M5 5v4h4"/></svg>
+            </button>
+            <button class="pa-ico-btn pa-play" type="button" data-play aria-pressed="false" aria-label="Avanzar la hora simulada" title="Avanzar la hora">
+              <svg class="pa-i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+              <svg class="pa-i-pausa" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg>
+            </button>
+            <p class="pa-hora-sim"><b data-ahora>12:50</b><span>hora simulada</span></p>
+          </div>
+        </header>
+
+        <!-- la línea del día, de 06:00 a 24:00: el control de la hora simulada es el círculo; arrástralo o usa las flechas -->
+        <div class="pa-dia" data-dia>
+          <div class="pa-pista" data-pista>
+            <i class="pa-pasado" data-pasado></i>
+            <span class="pa-marcas" data-marcas aria-hidden="true"></span>
+            <button class="pa-asa" type="button" data-asa role="slider" aria-label="Hora simulada" aria-orientation="horizontal">
+              <span class="pa-burbuja" data-burbuja aria-hidden="true">12:50</span>
+            </button>
+          </div>
+          <div class="pa-horas" aria-hidden="true"><span>06</span><span>09</span><span>12</span><span>15</span><span>18</span><span>21</span><span>24</span></div>
+        </div>
+        <p class="pa-pista-t">Arrastra la hora: cada toma cambia de estado. Atrasar el reloj deshace las marcas posteriores.</p>
+
+        <!-- cada toma: icono, nombre, hora con su estado y un botón para marcarla; pastillero.js clona esta plantilla -->
+        <ul class="pa-lista" data-lista aria-label="Tomas de hoy"></ul>
+        <template data-fila>
+          <li class="pa-toma">
+            <span class="pa-ico" aria-hidden="true"></span>
+            <div class="pa-info"><b class="pa-nombre"></b><span class="pa-detalle"></span></div>
+            <div class="pa-estado"><span class="pa-hora-caja"><button class="pa-hpaso pa-hmenos" type="button" tabindex="-1" aria-hidden="true" title="15 min antes">−</button><button class="pa-hpaso pa-hmas" type="button" tabindex="-1" aria-hidden="true" title="15 min después">+</button><b class="pa-hora" role="spinbutton" tabindex="0"></b></span><span class="pa-chip"></span></div>
+            <button class="pa-saltar" type="button">Saltar</button>
+            <button class="pa-check" type="button" aria-pressed="false">
+              <i class="pa-onda" aria-hidden="true"></i>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pa-v" d="M6.5 12.6l3.7 3.7 7.4-8"/><path class="pa-s" d="M8 12h8"/></svg>
+            </button>
+          </li>
+        </template>
+      </section>
+
+      <!-- B · la semana: adherencia exacta, el mapa de tomas y los avisos diarios -->
+      <aside class="pa-sem" aria-label="Tu semana">
+        <div class="pa-adh">
+          <div class="pa-anillo" aria-hidden="true">
+            <svg viewBox="0 0 120 120"><circle class="pa-a-base" cx="60" cy="60" r="50"/><circle class="pa-a-valor" data-anillo cx="60" cy="60" r="50"/></svg>
+            <p><b data-pct>0</b><i>%</i></p>
+          </div>
+          <div class="pa-adh-t">
+            <h2>Adherencia de la semana</h2>
+            <p class="pa-adh-n" data-adh-n></p>
+            <p class="pa-adh-c" data-adh-c></p>
+          </div>
+        </div>
+
+        <div class="pa-rejilla" data-rejilla role="grid" aria-label="Tomas de la semana: pulsa una para cambiar su estado"></div>
+        <ul class="pa-leyenda" aria-hidden="true">
+          <li><i class="pa-pt" data-e="t"></i>Tomada</li><li><i class="pa-pt" data-e="s"></i>Saltada</li><li><i class="pa-pt" data-e="a"></i>Atrasada</li>
+        </ul>
+
+        <div class="pa-avisos">
+          <div class="pa-avisos-cab">
+            <h2>Avisos diarios</h2>
+            <p class="pa-prox" data-prox></p>
+          </div>
+          <div class="pa-fichas" data-fichas role="group" aria-label="Tomas con aviso"></div>
+          <div class="pa-seg" data-seg role="radiogroup" aria-label="Cuándo avisar">
+            <button type="button" role="radio" aria-checked="false" data-anticipo="0">A la hora</button>
+            <button type="button" role="radio" aria-checked="true" data-anticipo="10">10 min antes</button>
+          </div>
+          <button class="pa-bajar" type="button" data-descargar>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.8 12 15.3l4.5-4.5M5 19.5h14"/></svg>
+            <span data-descargar-t>Descargar .ics</span>
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <p class="pa-oculto" role="status" aria-live="polite" data-vivo></p>
+  </main>
+  <script src="pastillero.js"></script>
+</body>
+</html>

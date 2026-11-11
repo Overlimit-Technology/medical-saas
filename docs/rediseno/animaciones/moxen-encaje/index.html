@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encaje · Moxen</title>
+<!-- una hoja por familia de Google Fonts: textos y títulos en Outfit, archivo y cifras en Source Code Pro -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&display=swap">
+<link rel="stylesheet" href="encaje.css">
+<!-- ?tema=oscuro: el mismo asistente de noche (la demo es clara por defecto) -->
+<script>if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro';</script>
+</head>
+<body>
+  <!-- data-encaje: el asistente entero; encaje.js lo monta solo.
+       data-reinicio="1300": en la demo, 1,3 s después de importar todo vuelve al inicio; quítalo en producción.
+       Los campos de destino (.ec-campo) y las filas de la vista previa se generan desde la lista CAMPOS de encaje.js. -->
+  <main class="ec-escena" data-encaje data-fase="vacio" data-reinicio="1300">
+    <div class="ec-fondo" aria-hidden="true"><i class="ec-brillo ec-brillo--a"></i><i class="ec-brillo ec-brillo--b"></i><i class="ec-puntos"></i><i class="ec-grano"></i></div>
+
+    <header class="ec-cab">
+      <div class="ec-titulos">
+        <p class="ec-etq"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h8l5 5v11H5z"/><path d="M13 4v5h5M9 14h6M9 17h4"/></svg>Importar datos</p>
+        <h1 class="ec-titulo">Importar <em>inventario</em></h1>
+        <p class="ec-sub">Une cada columna de tu archivo con su campo y revisa antes de importar.</p>
+      </div>
+      <ol class="ec-pasos" data-pasos aria-label="Pasos de la importación">
+        <li data-paso="1"><b>1</b><span>Archivo</span></li>
+        <li data-paso="2"><b>2</b><span>Columnas</span></li>
+        <li data-paso="3"><b>3</b><span>Revisión</span></li>
+        <li data-paso="4"><b>4</b><span>Importar</span></li>
+      </ol>
+    </header>
+
+    <section class="ec-panel" data-panel aria-label="Asistente de importación">
+      <!-- A · el archivo: una zona de soltar y, al cargarlo, las fichas de sus columnas -->
+      <div class="ec-origen" data-origen>
+        <div class="ec-soltar" data-soltar>
+          <label class="ec-zona" data-zona>
+            <input type="file" accept=".csv,text/csv,text/plain" data-entrada>
+            <svg class="ec-zona-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 6h16l9 9v27H13z"/><path d="M29 6v9h9"/><path d="M25.5 37V25M20.5 29.5l5-5 5 5"/></svg>
+            <span class="ec-zona-t">Suelta aquí tu archivo CSV</span>
+            <span class="ec-zona-s">o <u>elígelo en tu equipo</u></span>
+          </label>
+          <div class="ec-ejemplo" data-ejemplo tabindex="0" role="button" aria-label="Archivo de ejemplo inventario.csv: arrástralo a la zona o pulsa Intro para cargarlo">
+            <span class="ec-ejemplo-etq">Archivo de ejemplo</span>
+            <span class="ec-doc" data-doc>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 16.5h4"/></svg>
+              <b>inventario.csv</b><i>24 filas</i>
+            </span>
+            <span class="ec-ejemplo-pista">Arrástralo a la zona</span>
+          </div>
+        </div>
+
+        <div class="ec-archivo" data-archivo>
+          <div class="ec-archivo-cab">
+            <span class="ec-doc ec-doc--fijo">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 16.5h4"/></svg>
+              <b data-nombre>inventario.csv</b><i data-medidas>24 filas · 7 columnas</i>
+            </span>
+            <button type="button" class="ec-enlace" data-accion="cambiar">Cambiar archivo</button>
+          </div>
+          <div class="ec-chips" data-chips role="group" aria-label="Columnas del archivo"></div>
+        </div>
+      </div>
+
+      <!-- B + C · los campos del sistema (la cabecera de la tabla) y la vista previa -->
+      <div class="ec-tabla" data-tabla>
+        <div class="ec-campos" data-campos role="group" aria-label="Campos del inventario"></div>
+        <div class="ec-filas" data-filas aria-label="Vista previa de las primeras filas"></div>
+      </div>
+
+      <!-- los cables: curvas medidas entre cada ficha y su campo -->
+      <svg class="ec-cables" data-cables aria-hidden="true"></svg>
+      <div class="ec-confs" data-confs aria-hidden="true"></div>
+
+      <footer class="ec-pie">
+        <div class="ec-resumen" data-resumen>
+          <p class="ec-pista" data-pista>Suelta un archivo para empezar.</p>
+          <span class="ec-pildora ec-pildora--ok" data-ok><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.8 10.2 17 18 8"/></svg><b data-n-ok>21</b> <span data-t-ok>listas</span></span>
+          <span class="ec-pildora ec-pildora--aviso" data-aviso-p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 19.5h18zM12 10v4.5M12 17.2h.01"/></svg><b data-n-aviso>3</b> <span data-t-aviso>filas con aviso</span></span>
+        </div>
+        <div class="ec-botones">
+          <button type="button" class="ec-boton ec-boton--sec" data-accion="adivinar" aria-disabled="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18l-1.8-5.4L4.5 10.8 10.2 9zM19 3v3M17.5 4.5h3"/></svg>
+            <span>Adivinar</span>
+          </button>
+          <button type="button" class="ec-boton ec-boton--princ" data-accion="importar" aria-disabled="true">
+            <span data-importar-txt>Importar</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6 18.5 12l-6 6"/></svg>
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- la tabla de destino: aquí caen las filas válidas y rueda el contador -->
+    <section class="ec-destino" data-destino aria-label="Tabla de destino">
+      <span class="ec-destino-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6"/></svg></span>
+      <div class="ec-destino-t"><b>Inventario</b><span>Tabla de destino</span></div>
+      <div class="ec-hueco" data-hueco aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="ec-contador" aria-live="off">
+        <span class="ec-cifras" data-cifras aria-hidden="true"></span>
+        <span class="ec-contador-u">productos</span>
+        <b class="ec-mas" data-mas aria-hidden="true">+21</b>
+      </div>
+    </section>
+
+    <p class="ec-aviso" role="status" aria-live="polite" data-aviso>Suelta un archivo CSV: sus columnas se emparejan con los campos del inventario.</p>
+
+    <!-- lo que vuela (el archivo que se suelta, las filas hacia el destino) -->
+    <div class="ec-vuelo" data-vuelo aria-hidden="true"></div>
+  </main>
+
+  <script src="encaje.js"></script>
+</body>
+</html>

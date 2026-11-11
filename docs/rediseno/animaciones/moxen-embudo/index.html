@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embudo · Moxen</title>
+<!-- una hoja por familia: si van juntas, a veces solo llega la primera -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="embudo.css">
+<!-- ?tema=claro: el mismo embudo sobre lavanda clara (la demo es oscura por defecto) -->
+<script>if (/[?&]tema=claro/.test(location.search)) document.documentElement.dataset.tema = 'claro';</script>
+</head>
+<body>
+  <!-- embudo.js se inicia solo sobre [data-embudo]: dibuja las etapas y los tramos dentro de [data-lista],
+       llena el detalle y lee el CSV de datos/ (o el que suelte quien lo use) -->
+  <main class="em-escena" data-embudo data-csv="datos/embudo.csv" data-ejemplo="datos/otono.csv">
+    <div class="em-fondo" aria-hidden="true"><i class="em-mancha em-m1"></i><i class="em-mancha em-m2"></i><i class="em-grano"></i></div>
+
+    <section class="em-tarjeta" aria-labelledby="em-titulo" data-tarjeta>
+      <header class="em-cab">
+        <div class="em-cab-txt">
+          <h1 id="em-titulo">Embudo de ventas</h1>
+          <p class="em-sub" data-sub>De la visita a la compra</p>
+        </div>
+        <div class="em-kpis">
+          <div class="em-kpi">
+            <p class="em-etq">Conversión total</p>
+            <p class="em-kpi-v"><b data-k-conv>0</b><span>%</span></p>
+            <p class="em-delta" data-k-delta></p>
+          </div>
+          <div class="em-kpi">
+            <p class="em-etq">Mayor caída</p>
+            <p class="em-kpi-t" data-k-mayor>–</p>
+            <p class="em-delta em-baja" data-k-mayor-d></p>
+          </div>
+        </div>
+        <div class="em-conm" data-conm role="radiogroup" aria-label="Periodo del embudo">
+          <i class="em-pastilla" aria-hidden="true"></i>
+        </div>
+      </header>
+
+      <div class="em-cuerpo">
+        <!-- el embudo: una fila por etapa y, entre cada par, el tramo donde se ve cuánta gente cae -->
+        <div class="em-embudo" data-lista role="list" aria-label="Etapas del embudo"></div>
+
+        <aside class="em-lado">
+          <section class="em-detalle" data-detalle aria-label="Detalle de la etapa">
+            <div class="em-det-cab"><p class="em-etq" data-d-pos>Etapa 1 de 4</p><h2 data-d-nom>Visitas</h2></div>
+            <p class="em-det-grande"><b data-d-grande>0</b><span data-d-grande-t>se fueron antes del carrito</span></p>
+            <div class="em-det-barra" aria-hidden="true"><i class="em-det-pasa" data-d-pasa></i><i class="em-det-cae" data-d-cae></i></div>
+            <dl class="em-det-lista">
+              <div><dt data-d-pasan-t>Pasan al carrito</dt><dd data-d-pasan>–</dd></div>
+              <div><dt data-d-van-t>Se van</dt><dd class="em-baja" data-d-van>–</dd></div>
+              <div class="em-det-antes" data-d-antes-f hidden><dt data-d-antes-t>Antes</dt><dd data-d-antes>–</dd></div>
+            </dl>
+            <p class="em-det-pista">Pasa el cursor por una etapa · clic para fijarla</p>
+          </section>
+
+          <section class="em-csv" data-zona aria-label="Tus datos">
+            <p class="em-etq">Tus datos</p>
+            <div class="em-zona">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
+              <p>Suelta un CSV aquí o <button type="button" data-elegir>elige el archivo</button></p>
+              <code>etapa, periodo A, periodo B</code>
+            </div>
+            <div class="em-botones">
+              <button type="button" class="em-btn" data-ejemplo-btn>Cargar CSV de ejemplo</button>
+              <button type="button" class="em-btn em-btn-suave" data-restablece hidden>Restablecer</button>
+            </div>
+            <p class="em-estado" data-estado role="status" aria-live="polite"></p>
+            <input class="em-solo-lector" type="file" accept=".csv,text/csv,text/plain" data-archivo tabindex="-1" aria-hidden="true">
+          </section>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <script src="embudo.js"></script>
+</body>
+</html>

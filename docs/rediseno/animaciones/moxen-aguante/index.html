@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aguante · Moxen</title>
+<!-- un enlace por familia -->
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=switzer@500,700&display=swap">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=tabular@500&display=swap">
+<link rel="stylesheet" href="aguante.css">
+<!-- ?tema=claro: la misma pantalla en papel cálido con tarjeta blanca (el botón sigue oscuro y el líquido, oro) -->
+<script>if (/[?&]tema=claro/.test(location.search)) document.documentElement.dataset.tema = 'claro';</script>
+</head>
+<body>
+  <main class="ag-escena" data-aguante>
+    <div class="ag-fondo" aria-hidden="true"><i class="ag-b1"></i><i class="ag-b2"></i><i class="ag-b3"></i><i class="ag-aros"></i><i class="ag-grano"></i></div>
+    <canvas class="ag-chispas" data-chispas aria-hidden="true"></canvas>
+
+    <!-- la tarjeta del pedido: data-estado="pago" → "recibo" cuando el líquido llena el botón -->
+    <article class="ag-tarjeta" data-tarjeta data-estado="pago" aria-labelledby="ag-titulo">
+      <header class="ag-cab">
+        <span class="ag-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 11.2 12 4l8.5 7.2M5.6 9.6V19h12.8V9.6"/><path d="M10 19v-4.6a2 2 0 0 1 4 0V19"/></svg></span>
+        <div class="ag-cab-tx">
+          <p class="ag-ojo">Reserva · paso 3 de 3</p>
+          <h1 class="ag-titulo" id="ag-titulo"><span class="ag-t-pago">Confirma tu reserva</span><span class="ag-t-recibo" aria-hidden="true">Reserva confirmada</span></h1>
+        </div>
+        <span class="ag-pasos" aria-hidden="true"><i></i><i></i><i></i></span>
+      </header>
+
+      <!-- las líneas del pedido: se pliegan al confirmar -->
+      <div class="ag-plegable ag-pl-lista" data-lista>
+        <div class="ag-pl-in">
+          <ul class="ag-lista">
+            <li class="ag-fila">
+              <span class="ag-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 18.5 9 8.8l3.6 6.2 2.4-3.6 5.5 7.1Z"/><circle cx="17.4" cy="6.4" r="1.7"/></svg></span>
+              <div class="ag-fila-tx"><b>Cabaña junto al lago</b><small>2 noches · del 14 al 16 de nov</small></div>
+              <span class="ag-imp">220,00</span>
+            </li>
+            <li class="ag-fila">
+              <span class="ag-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5l1.6 3.9 3.9 1.6-3.9 1.6L12 14.5l-1.6-3.9L6.5 9l3.9-1.6Z"/><path d="M18.2 14.8l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8Z"/></svg></span>
+              <div class="ag-fila-tx"><b>Limpieza final</b><small>Una sola vez</small></div>
+              <span class="ag-imp">35,00</span>
+            </li>
+            <li class="ag-fila">
+              <span class="ag-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4.5h12v15l-3-1.8-3 1.8-3-1.8-3 1.8Z"/><path d="M9.2 9h5.6M9.2 12.4h3.6"/></svg></span>
+              <div class="ag-fila-tx"><b>Tasas e impuestos</b><small>7 % sobre el alojamiento</small></div>
+              <span class="ag-imp">18,40</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- la barra del total: se calienta con el líquido y al final se pliega -->
+      <div class="ag-plegable ag-pl-total" data-pl-total>
+        <div class="ag-pl-in">
+          <div class="ag-total">
+            <div><span class="ag-total-l">Total a pagar</span><span class="ag-total-s">Tarjeta terminada en 4821</span></div>
+            <strong class="ag-total-v"><span class="ag-moneda">$</span><span data-cifra>273,40</span></strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- el recibo: sale de una ranura al confirmar -->
+      <div class="ag-plegable ag-pl-rec" data-recibo inert aria-hidden="true">
+        <div class="ag-pl-in">
+          <div class="ag-rec-in">
+            <div class="ag-ranura"></div>
+            <div class="ag-papel-caja">
+              <div class="ag-papel">
+                <div class="ag-p-cab ag-p-fila" style="--i:0"><span>Recibo</span><b>Nº 4821</b></div>
+                <ul class="ag-p-lin">
+                  <li class="ag-p-fila" style="--i:1"><span>Cabaña junto al lago ×2</span><i></i><b>220,00</b></li>
+                  <li class="ag-p-fila" style="--i:2"><span>Limpieza final</span><i></i><b>35,00</b></li>
+                  <li class="ag-p-fila" style="--i:3"><span>Tasas e impuestos</span><i></i><b>18,40</b></li>
+                </ul>
+                <div class="ag-p-tot ag-p-fila" style="--i:4"><span>Total pagado</span><b><small>$</small><span data-cifra-rec>273,40</span></b></div>
+                <div class="ag-p-pie ag-p-fila" style="--i:5"><div class="ag-barras" data-barras aria-hidden="true"></div><p>Tarjeta •••• 4821<br>Te enviamos el recibo por correo</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- el botón: el líquido (canvas) sube mientras lo mantienes; la etiqueta oscura se recorta con la misma superficie -->
+      <div class="ag-accion">
+        <i class="ag-onda" aria-hidden="true"></i><i class="ag-onda" aria-hidden="true"></i>
+        <button class="ag-boton" type="button" data-boton aria-describedby="ag-ayuda" aria-label="Mantén pulsado para reservar">
+          <span class="ag-eti ag-eti-base" data-eti-base aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><circle class="ag-punto" cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>
+            <span data-txt>Mantén pulsado para reservar</span><span class="ag-pct" data-pct></span>
+          </span>
+          <canvas class="ag-liquido" data-liquido aria-hidden="true"></canvas>
+          <span class="ag-eti ag-eti-tinta" data-eti-tinta aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><circle class="ag-punto" cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>
+            <span data-txt>Mantén pulsado para reservar</span><span class="ag-pct" data-pct></span>
+          </span>
+          <svg class="ag-visto" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.8l4.2 4.2 8.8-9.6" pathLength="1"/></svg>
+          <i class="ag-latido" aria-hidden="true"></i><i class="ag-rojo" aria-hidden="true"></i>
+        </button>
+      </div>
+      <p class="ag-pista" id="ag-ayuda" data-pista>Mantén pulsado <b>un segundo</b> <span aria-hidden="true">·</span> o mantén <kbd>Espacio</kbd></p>
+    </article>
+
+    <p class="ag-oculto" role="status" aria-live="polite" data-vivo></p>
+  </main>
+
+  <script src="aguante.js"></script>
+  <script>Aguante(document.querySelector('[data-aguante]'), { mantener: 1000, reinicio: 2100 });</script>
+</body>
+</html>

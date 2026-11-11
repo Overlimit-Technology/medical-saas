@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casillero · Moxen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..800&display=swap">
+<link rel="stylesheet" href="casillero.css">
+<!-- ?tema=claro para verla sobre fondo claro -->
+<script>if (/[?&]tema=claro/.test(location.search)) document.documentElement.dataset.tema = 'claro';</script>
+</head>
+<body>
+  <main class="cs-escena">
+    <header class="cs-cabecera">
+      <div>
+        <p class="cs-antetitulo"><span class="cs-sello">Datos de ejemplo</span>Panel de la semana</p>
+        <h1 class="cs-titulo">Todo tu negocio, de un vistazo.</h1>
+      </div>
+      <p class="cs-pista">Elige una celda y la rejilla se reacomoda</p>
+    </header>
+
+    <!-- data-casillero: la rejilla. data-forma dice qué celda va en grande;
+         al elegir otra, casillero.js re-tesela con FLIP y resortes. Cada
+         pieza de una celda dice en el CSS a qué borde se ancla (--cs-ancla)
+         para no deformarse mientras la celda cambia de tamaño -->
+    <div class="cs-rejilla" data-casillero data-forma="a">
+      <button class="cs-celda" type="button" data-celda="a" aria-pressed="true">
+        <span class="cs-cabeza"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8M15 8h5v5"/></svg>Ingresos</span>
+        <span class="cs-delta">+12,4 %</span>
+        <span class="cs-monto"><small>$</small><span data-cifra="48290"></span></span>
+        <span class="cs-barras" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      </button>
+
+      <button class="cs-celda" type="button" data-celda="b" aria-pressed="false">
+        <span class="cs-cabeza"><i class="cs-vivo" aria-hidden="true"></i>Visitas ahora</span>
+        <span class="cs-contador"><span data-cifra="1284" data-vida="visitas"></span></span>
+        <span class="cs-onda" aria-hidden="true">
+          <span class="cs-onda-ventana"><svg viewBox="0 0 800 100" preserveAspectRatio="none"><path class="cs-onda-area"/><path class="cs-onda-trazo"/></svg></span>
+          <i class="cs-onda-punto"></i>
+        </span>
+      </button>
+
+      <button class="cs-celda" type="button" data-celda="c" aria-pressed="false">
+        <span class="cs-cabeza"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9 6 9-6M3 7h18v11H3z"/></svg>Envíos automáticos</span>
+        <span class="cs-interruptor" aria-hidden="true"><i></i></span>
+        <span class="cs-estado" aria-hidden="true"><b>Activado</b><b>En pausa</b></span>
+        <span class="cs-detalle">A 1.240 clientes</span>
+        <span class="cs-reglas" aria-hidden="true">
+          <span>Avisar al comprar<i class="cs-mini"></i></span>
+          <span>Recordar carritos<i class="cs-mini"></i></span>
+          <span>Resumen semanal<i class="cs-mini"></i></span>
+        </span>
+      </button>
+
+      <button class="cs-celda" type="button" data-celda="d" aria-pressed="false">
+        <span class="cs-cabeza"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>Meta del mes</span>
+        <span class="cs-anillo" aria-hidden="true"><svg viewBox="0 0 120 120"></svg><b><span data-cifra="72" data-vida="meta"></span><small>%</small></b></span>
+        <span class="cs-pie"><b><span data-cifra="38" data-vida="ventas"></span></b> de 52 ventas</span>
+      </button>
+
+      <button class="cs-celda" type="button" data-celda="e" aria-pressed="false">
+        <span class="cs-cabeza"><i class="cs-latido" aria-hidden="true"></i>Estado</span>
+        <span class="cs-titular">Todo en orden</span>
+        <span class="cs-uptime" aria-hidden="true"></span>
+        <span class="cs-nota">99,98 % disponible · 30 días</span>
+      </button>
+
+      <button class="cs-celda" type="button" data-celda="f" aria-pressed="false">
+        <span class="cs-cabeza"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Tareas de hoy</span>
+        <span class="cs-cuenta"><span data-cifra="3" data-vida="tareas"></span>/5</span>
+        <ul class="cs-lista" aria-hidden="true">
+          <li><i class="cs-marca"></i><span>Responder pedidos</span></li>
+          <li><i class="cs-marca"></i><span>Subir fotos nuevas</span></li>
+          <li><i class="cs-marca"></i><span>Revisar el stock</span></li>
+          <li><i class="cs-marca"></i><span>Enviar boletín</span></li>
+          <li><i class="cs-marca"></i><span>Cerrar la caja</span></li>
+        </ul>
+      </button>
+
+      <button class="cs-celda" type="button" data-celda="g" aria-pressed="false">
+        <span class="cs-cabeza"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/></svg>Latencia</span>
+        <span class="cs-ms"><span data-cifra="84" data-vida="latencia"></span><small>ms</small></span>
+        <span class="cs-eq" aria-hidden="true"></span>
+      </button>
+    </div>
+  </main>
+
+  <script src="casillero.js"></script>
+  <script>Casillero(document.querySelector('[data-casillero]'));</script>
+</body>
+</html>

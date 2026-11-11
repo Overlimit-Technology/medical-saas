@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fardo · Moxen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;600&display=swap">
+<link rel="stylesheet" href="fardo.css">
+<!-- ?tema=oscuro: el mismo almacén de noche (arpillera casi negra, tinta crema, añil y bermellón aclarados) -->
+<script>if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro';</script>
+</head>
+<body>
+  <!-- fardo.js se monta sobre [data-fardo]: una tabla de pedidos de almacén (buscar, filtrar, ordenar, elegir columnas y filas) y,
+       al exportar, un panel que escribe el archivo de verdad (fardo-nucleo.js: CSV según la RFC 4180, un .xlsx armado a mano o JSON)
+       con una vista previa en vivo y una comprobación que lo vuelve a leer. Aquí están los marcos; las filas, las listas del panel
+       y la escena del fardo los pinta el script. -->
+  <main class="fa" data-fardo>
+    <svg class="fa-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <symbol id="fa-i-buscar" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="5.500"/><path d="m15 15 4.500 4.500"/></symbol>
+      <symbol id="fa-i-columnas" viewBox="0 0 24 24"><path d="M4.500 5h15v14h-15zM9.500 5v14M14.500 5v14"/></symbol>
+      <symbol id="fa-i-exporta" viewBox="0 0 24 24"><path d="M12 15V4m-4 4 4-4 4 4M5 13v6h14v-6"/></symbol>
+      <symbol id="fa-i-cierra" viewBox="0 0 24 24"><path d="m6.500 6.500 11 11m0-11-11 11"/></symbol>
+      <symbol id="fa-i-asa" viewBox="0 0 24 24"><circle cx="9" cy="7" r="1.200"/><circle cx="15" cy="7" r="1.200"/><circle cx="9" cy="12" r="1.200"/><circle cx="15" cy="12" r="1.200"/><circle cx="9" cy="17" r="1.200"/><circle cx="15" cy="17" r="1.200"/></symbol>
+      <symbol id="fa-i-orden" viewBox="0 0 24 24"><path d="M12 6v12m-4.500-4.500L12 18l4.500-4.500"/></symbol>
+      <symbol id="fa-i-tilde" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+      <symbol id="fa-i-copia" viewBox="0 0 24 24"><rect x="8.500" y="8.500" width="10" height="10" rx="2"/><path d="M15.500 8.500V6.500a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+      <symbol id="fa-i-csv" viewBox="0 0 24 24"><path d="M5 6.500h14M5 11h14M5 15.500h14M5 20h9"/></symbol>
+      <symbol id="fa-i-xlsx" viewBox="0 0 24 24"><rect x="4.500" y="5" width="15" height="14" rx="2"/><path d="M4.500 10h15M4.500 14.500h15M10 5v14"/></symbol>
+      <symbol id="fa-i-json" viewBox="0 0 24 24"><path d="M9 5C7 5 7 6 7 8v2c0 1.500-1 2-2.500 2C6 12 7 12.500 7 14v2c0 2 0 3 2 3M15 5c2 0 2 1 2 3v2c0 1.500 1 2 2.500 2-1.500 0-2.500.500-2.500 2v2c0 2 0 3-2 3"/></symbol>
+      <symbol id="fa-i-arriba" viewBox="0 0 24 24"><path d="m7 14.500 5-5 5 5"/></symbol>
+      <symbol id="fa-i-abajo" viewBox="0 0 24 24"><path d="m7 9.500 5 5 5-5"/></symbol>
+      <symbol id="fa-i-bandeja" viewBox="0 0 24 24"><path d="M4 14.500v4h16v-4M12 4.500v10m-4-4 4 4 4-4"/></symbol>
+    </svg>
+
+    <!-- ── la barra: el nombre, la búsqueda y las acciones ── -->
+    <header class="fa-barra">
+      <div class="fa-marca">
+        <span class="fa-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40"><rect x="5" y="9" width="30" height="24" rx="4" class="fa-logo-c"/><path d="M15 9v24M26 9v24" class="fa-logo-s"/><path d="M5 21h30" class="fa-logo-s fa-logo-f"/></svg>
+        </span>
+        <div class="fa-tit">
+          <h1>Fardo</h1>
+          <p>Pedidos de almacén · <span data-total>96</span> pedidos</p>
+        </div>
+      </div>
+      <div class="fa-acciones">
+        <label class="fa-busca">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#fa-i-buscar"/></svg>
+          <input type="search" data-busca placeholder="Buscar pedido, mercancía o nota" autocomplete="off" spellcheck="false" aria-label="Buscar en la tabla">
+        </label>
+        <div class="fa-colmenu">
+          <button type="button" class="fa-btn" data-cols-btn aria-haspopup="true" aria-expanded="false" title="Mostrar u ocultar columnas">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#fa-i-columnas"/></svg><span>Columnas</span><b data-cols-n>8</b>
+          </button>
+          <div class="fa-pop" data-cols-pop hidden role="group" aria-label="Columnas de la tabla"></div>
+        </div>
+        <button type="button" class="fa-btn fa-btn-pri" data-exporta title="Exportar la tabla tal como se ve (E)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#fa-i-exporta"/></svg><span>Exportar</span><kbd>E</kbd>
+        </button>
+      </div>
+    </header>
+
+    <!-- ── los filtros: estado con su cuenta, almacén y lo que se ve ── -->
+    <section class="fa-filtros" aria-label="Filtros">
+      <div class="fa-chips" role="group" aria-label="Estado" data-estados></div>
+      <div class="fa-seg" role="group" aria-label="Almacén" data-almacenes></div>
+      <div class="fa-cuenta" role="status" aria-live="polite">
+        <span><b data-n-vis>96</b> de <span data-n-tot>96</span> pedidos</span>
+        <span class="fa-sel" data-elegidos hidden><b data-n-sel>0</b> elegidos <button type="button" data-limpia-sel>Quitar</button></span>
+      </div>
+    </section>
+
+    <!-- ── la tabla ── -->
+    <section class="fa-caja" aria-label="Pedidos">
+      <div class="fa-scroll" data-scroll tabindex="0" role="region" aria-label="Tabla de pedidos, con desplazamiento">
+        <table class="fa-tabla" data-tabla>
+          <colgroup data-colgrupo></colgroup>
+          <thead data-cabeza></thead>
+          <tbody data-cuerpo></tbody>
+          <tfoot data-pie></tfoot>
+        </table>
+        <p class="fa-vacio" data-vacio hidden>Ningún pedido coincide con esos filtros.</p>
+      </div>
+    </section>
+
+    <!-- ── el aviso de la última descarga ── -->
+    <div class="fa-bandeja" data-bandeja role="status" aria-live="polite" hidden>
+      <span class="fa-bandeja-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#fa-i-tilde"/></svg></span>
+      <span class="fa-bandeja-t"><b data-b-nombre>pedidos.xlsx</b><em data-b-peso>39 KB</em></span>
+    </div>
+
+    <!-- ── el panel de exportar ── -->
+    <div class="fa-velo" data-velo hidden>
+      <section class="fa-dialogo" data-dialogo role="dialog" aria-modal="true" aria-labelledby="fa-h-exp">
+        <header class="fa-d-cab">
+          <div class="fa-d-tit">
+            <h2 id="fa-h-exp">Exportar tabla</h2>
+            <p data-resumen>—</p>
+          </div>
+          <button type="button" class="fa-cierra" data-cierra aria-label="Cerrar (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#fa-i-cierra"/></svg></button>
+        </header>
+
+        <div class="fa-d-cuerpo">
+          <div class="fa-col fa-col-a">
+            <fieldset class="fa-grupo">
+              <legend>Formato</legend>
+              <div class="fa-formatos" data-formatos></div>
+            </fieldset>
+            <fieldset class="fa-grupo">
+              <legend>Alcance</legend>
+              <div class="fa-alcances" data-alcances></div>
+            </fieldset>
+          </div>
+
+          <div class="fa-col fa-col-b">
+            <fieldset class="fa-grupo">
+              <legend>Columnas <small>arrastra o usa las flechas</small></legend>
+              <ul class="fa-cols" data-lista-cols></ul>
+            </fieldset>
+            <fieldset class="fa-grupo fa-grupo-fecha">
+              <legend>Fecha</legend>
+              <div class="fa-fechas" data-fechas></div>
+              <p class="fa-fecha-nota" data-fecha-nota></p>
+            </fieldset>
+          </div>
+
+          <div class="fa-col fa-col-c">
+            <div class="fa-opciones" data-opciones></div>
+            <div class="fa-previa" data-previa-caja>
+              <header class="fa-previa-cab">
+                <span class="fa-arch"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#fa-i-xlsx" data-arch-ico/></svg><b data-arch-nombre>pedidos.csv</b></span>
+                <span class="fa-arch-peso" data-arch-peso>—</span>
+                <span class="fa-sello" data-sello title="El archivo se vuelve a leer y se compara con la tabla"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#fa-i-tilde"/></svg><span data-sello-t>ida y vuelta</span></span>
+              </header>
+              <div class="fa-previa-cuerpo" data-previa tabindex="0" role="region" aria-label="Vista previa del archivo"></div>
+              <footer class="fa-previa-pie" data-previa-pie></footer>
+            </div>
+          </div>
+        </div>
+
+        <footer class="fa-d-pie">
+          <button type="button" class="fa-btn" data-copia title="Copia la tabla como HTML y como texto a la vez">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#fa-i-copia"/></svg><span data-copia-t>Copiar como tabla</span>
+          </button>
+          <div class="fa-anden" data-anden aria-live="polite">
+            <span class="fa-anden-vacio" data-anden-vacio><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#fa-i-bandeja"/></svg>Aquí cae el fardo</span>
+            <span class="fa-anden-arch" data-anden-arch hidden>
+              <i class="fa-mini" data-mini aria-hidden="true"></i>
+              <span class="fa-anden-t"><b data-anden-nombre>—</b><em data-anden-peso>—</em></span>
+              <svg class="fa-anden-ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" class="fa-ok-c"/><path d="m7.500 12.500 3 3 6-6.500" class="fa-ok-t"/></svg>
+            </span>
+          </div>
+          <button type="button" class="fa-btn" data-cierra>Cancelar</button>
+          <button type="button" class="fa-btn fa-btn-pri fa-btn-g" data-exporta-ya>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#fa-i-exporta"/></svg><span data-exporta-t>Exportar</span>
+          </button>
+        </footer>
+
+        <!-- la escena del fardo: las filas se juntan, se atan con su cuerda y caen en el andén -->
+        <div class="fa-escena" data-escena aria-hidden="true"></div>
+      </section>
+    </div>
+
+    <p class="fa-oculto" data-vivo role="status" aria-live="polite"></p>
+  </main>
+
+  <script src="fardo-nucleo.js"></script>
+  <script src="fardo.js"></script>
+</body>
+</html>

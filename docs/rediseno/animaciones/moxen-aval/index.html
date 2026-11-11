@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aval · Moxen</title>
+<!-- una hoja por familia: títulos y texto en Red Hat Display, claves y token en Noto Sans Mono (Google Fonts) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="aval.css">
+<!-- ?tema=claro: la misma pantalla de consentimiento sobre marfil (la demo es azul noche por defecto) -->
+<script>if (/[?&]tema=claro/.test(location.search)) document.documentElement.dataset.tema = 'claro'; else if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro';</script>
+</head>
+<body>
+  <!-- data-aval: aval.js monta todo sobre este escenario. data-fase (editar · concedido · denegado) manda lo que se ve -->
+  <main class="av-escena" data-aval data-fase="editar">
+    <div class="av-fondo" aria-hidden="true"><i class="av-halo"></i><i class="av-malla"></i><i class="av-grano"></i></div>
+
+    <div class="av-cuadro" data-cuadro>
+      <!-- la tarjeta de consentimiento: lo que la aplicación pide, alcance por alcance -->
+      <section class="av-tarjeta" data-tarjeta aria-labelledby="av-titulo">
+        <header class="av-cab">
+          <div class="av-enlace" aria-hidden="true">
+            <span class="av-ico av-ico-app">
+              <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><path d="M16.5 13v7M13 16.5h7"/></svg>
+            </span>
+            <span class="av-hilo"><i></i><i></i><i></i><svg viewBox="0 0 24 24"><rect x="6.5" y="10.5" width="11" height="8" rx="2.2"/><path d="M9 10.5V8a3 3 0 0 1 6 0v2.5"/></svg></span>
+            <span class="av-ico av-ico-cuenta">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.7-3.7 3.5-5.6 7-5.6s6.3 1.9 7 5.6"/></svg>
+            </span>
+          </div>
+          <h1 class="av-titulo" id="av-titulo">Un panel de métricas quiere acceder a tu cuenta</h1>
+          <p class="av-sub">Has iniciado sesión como <b>hola@estudio.dev</b>. Elige qué puede hacer en tu nombre.</p>
+        </header>
+
+        <p class="av-et">Esta aplicación podrá</p>
+        <ul class="av-lista" data-lista></ul>
+
+        <div class="av-pie">
+          <p class="av-aviso" data-aviso-sens aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="10.5" width="11" height="8" rx="2.2"/><path d="M9 10.5V8a3 3 0 0 1 6 0v2.5"/></svg><span data-aviso-sens-t></span></p>
+          <div class="av-acc">
+            <button class="av-denegar" type="button" data-denegar>Denegar</button>
+            <button class="av-autorizar" type="button" data-autorizar aria-describedby="av-ayuda">
+              <span class="av-sello" aria-hidden="true">
+                <svg class="av-sello-base" viewBox="0 0 48 48"><path class="av-s-forma" d="M24 3.2l3.4 2.9 4.4-.7 2 4 4.3 1.2.4 4.5 3.5 2.8-1.5 4.3 1.5 4.3-3.5 2.8-.4 4.5-4.3 1.2-2 4-4.4-.7L24 44.8l-3.4-2.9-4.4.7-2-4-4.3-1.2-.4-4.5-3.5-2.8 1.5-4.3-1.5-4.3 3.5-2.8.4-4.5 4.3-1.2 2-4 4.4.7z"/></svg>
+                <svg class="av-sello-oro" viewBox="0 0 48 48"><path class="av-s-forma" d="M24 3.2l3.4 2.9 4.4-.7 2 4 4.3 1.2.4 4.5 3.5 2.8-1.5 4.3 1.5 4.3-3.5 2.8-.4 4.5-4.3 1.2-2 4-4.4-.7L24 44.8l-3.4-2.9-4.4.7-2-4-4.3-1.2-.4-4.5-3.5-2.8 1.5-4.3-1.5-4.3 3.5-2.8.4-4.5 4.3-1.2 2-4 4.4.7z"/><path class="av-s-ok" d="m17.6 24.4 4.4 4.4 8.6-9.4"/></svg>
+                <i class="av-s-onda"></i>
+              </span>
+              <span class="av-aut-t" data-aut-t>Autorizar</span>
+            </button>
+          </div>
+          <p class="av-ayuda" id="av-ayuda" data-ayuda>Puedes revocarlo cuando quieras desde Ajustes › Aplicaciones.</p>
+        </div>
+      </section>
+
+      <!-- el resumen: el anillo de acceso solicitado, la cadena del alcance y la ficha del token -->
+      <aside class="av-resumen" data-resumen aria-label="Resumen del acceso">
+        <div class="av-r-cab"><p class="av-et">Acceso solicitado</p><span class="av-r-cuenta" data-r-cuenta>2 de 4 alcances</span></div>
+        <div class="av-anillo-caja">
+          <svg class="av-anillo" viewBox="0 0 140 140" aria-hidden="true" data-anillo></svg>
+          <div class="av-anillo-c"><p class="av-pct"><b data-pct>0</b><span>%</span></p><p class="av-pct-t" data-pct-t>acceso posible</p></div>
+        </div>
+        <div class="av-scope">
+          <p class="av-scope-k">scope</p>
+          <ul class="av-scope-l" data-scope aria-live="polite"></ul>
+        </div>
+
+        <!-- la ficha donde aterriza el token -->
+        <div class="av-ficha" data-ficha>
+          <div class="av-ficha-vacia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 4.5 7v5.3c0 4.3 3.1 7.4 7.5 8.7 4.4-1.3 7.5-4.4 7.5-8.7V7z"/></svg><p>El token llegará aquí cuando autorices</p></div>
+          <div class="av-ficha-llena" aria-hidden="true">
+            <div class="av-f-cab">
+              <span class="av-f-ok"><svg viewBox="0 0 24 24"><circle class="av-f-aro" cx="12" cy="12" r="9.5"/><path class="av-f-tic" d="m7.6 12.6 3.1 3.1 5.8-6.6"/></svg></span>
+              <div><p class="av-f-t">Acceso concedido</p><p class="av-f-s">al panel de métricas</p></div>
+            </div>
+            <p class="av-token" data-token-fijo>tk_demo_…</p>
+            <div class="av-cad"><span>Caduca en 60 min</span><i class="av-cad-b"><i></i></i></div>
+            <button class="av-revocar" type="button" data-revocar>Revocar acceso</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- lo que se ve al denegar: la tarjeta se pliega y queda este aviso -->
+    <div class="av-denegado" data-denegado aria-hidden="true">
+      <span class="av-d-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M8.6 8.6l6.8 6.8M15.4 8.6l-6.8 6.8"/></svg></span>
+      <h2 class="av-d-t">Acceso denegado</h2>
+      <p class="av-d-s">El panel de métricas no recibió nada de tu cuenta.</p>
+      <button class="av-d-b" type="button" data-pedir>Pedir de nuevo</button>
+    </div>
+
+    <p class="av-solo-lector" role="status" aria-live="polite" data-estado-v></p>
+  </main>
+  <script src="aval.js"></script>
+</body>
+</html>

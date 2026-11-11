@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Permisos · Moxen</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=switzer@400,500,600&display=swap">
+<link rel="stylesheet" href="permisos.css">
+<!-- ?tema=claro para verla sobre porcelana -->
+<script>if (/[?&]tema=claro/.test(location.search)) document.documentElement.dataset.tema = 'claro';</script>
+</head>
+<body>
+  <!-- data-permisos: la escena entera. permisos.js pinta la matriz (roles × permisos) desde su lista.
+       data-reinicio="1500": en la demo, 1,5 s después de guardar todo vuelve a su sitio; quítalo en producción. -->
+  <main class="pm-escena" data-permisos data-reinicio="1500">
+    <!-- pizarra con dos resplandores que derivan, una retícula muy tenue y grano -->
+    <div class="pm-fondo" aria-hidden="true"><i class="pm-orbe pm-orbe--1"></i><i class="pm-orbe pm-orbe--2"></i><i class="pm-reticula"></i><i class="pm-grano"></i></div>
+
+    <section class="pm-panel" aria-labelledby="pm-titulo">
+      <header class="pm-cab">
+        <div class="pm-cab-txt">
+          <p class="pm-sobre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5.2c0 4.2 2.8 7.8 7 9.8 4.2-2 7-5.6 7-9.8V6z"/><path d="m9 12.2 2.2 2.2 3.8-4.4"/></svg>Espacio de trabajo</p>
+          <h1 id="pm-titulo">Roles y permisos</h1>
+          <p class="pm-sub">Define qué puede hacer cada rol. Los cambios se aplican a todo el equipo.</p>
+        </div>
+        <div class="pm-total" aria-hidden="true">
+          <span class="pm-total-n"><b class="pm-rod" data-total>0</b><span>/<span data-de>0</span></span></span>
+          <span class="pm-total-t">permisos activos</span>
+        </div>
+      </header>
+
+      <!-- la matriz: los roles en columnas, los permisos en filas. Dos bandas siguen al puntero (fila y columna). -->
+      <div class="pm-caja">
+        <i class="pm-banda pm-banda--fila" aria-hidden="true"></i>
+        <i class="pm-banda pm-banda--col" aria-hidden="true"></i>
+        <table class="pm-tabla" aria-label="Permisos de cada rol"></table>
+      </div>
+
+      <!-- pie: la leyenda; cuando hay cambios sube la barra de guardado -->
+      <footer class="pm-pie">
+        <p class="pm-leyenda">
+          <span class="pm-ley"><i class="pm-ley-punto"></i>Cambio sin guardar</span>
+          <span class="pm-ley"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Bloqueado</span>
+          <span class="pm-ley pm-ley-aviso" data-aviso><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> para moverte · <kbd>Espacio</kbd> activa</span>
+        </p>
+
+        <div class="pm-barra" data-estado="oculta" role="status" aria-live="polite">
+          <span class="pm-barra-pt" aria-hidden="true"></span>
+          <p class="pm-barra-txt">
+            <span class="pm-barra-cambios"><b class="pm-rod" data-n>0</b> <span data-pal>cambios</span></span>
+            <span class="pm-barra-listo">Cambios guardados</span>
+          </p>
+          <button type="button" class="pm-desc" data-descartar>Descartar</button>
+          <button type="button" class="pm-guardar" data-guardar>
+            <span class="pm-g-txt">Guardar</span>
+            <svg class="pm-g-anillo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/></svg>
+            <svg class="pm-g-tic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.6 10 17l8.5-9.4"/></svg>
+          </button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <script src="permisos.js"></script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amanuense · Moxen</title>
+<!-- una sola familia, dos pesos -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ysabeau+Office:wght@400;600&display=swap">
+<link rel="stylesheet" href="amanuense.css">
+<!-- ?tema=oscuro: la misma conversación de noche, con el índigo y el coral aclarados -->
+<script>if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro';</script>
+</head>
+<body>
+  <!-- amanuense.js monta el dictado sobre [data-amanuense]: reconocimiento de voz del navegador con resultados provisionales,
+       la onda sale de un AnalyserNode y las órdenes («coma», «punto», «nuevo párrafo») se convierten en signos. Aquí están los marcos. -->
+  <main class="am-escena" data-amanuense>
+    <section class="am-app" aria-label="Conversación con dictado">
+      <div class="am-chat">
+        <header class="am-cab">
+          <div class="am-glifo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 6.500A2.500 2.500 0 0 1 7.500 4h9A2.500 2.500 0 0 1 19 6.500v6a2.500 2.500 0 0 1-2.500 2.500H11l-3.600 3.200a.5.500 0 0 1-.8-.400V15h-.100A2.500 2.500 0 0 1 5 12.500Z"/></svg></div>
+          <div class="am-tit"><b>Entrega de la maqueta</b><span>Equipo de producto · 4 en el hilo</span></div>
+        </header>
+
+        <div class="am-hilo" data-hilo role="log" aria-label="Mensajes de la conversación">
+          <p class="am-dia">Hoy</p>
+          <article class="am-msg am-msg--otro">
+            <span class="am-rol">Diseño</span>
+            <div class="am-burbuja">Buen día. Hoy cerramos la ficha de producto.</div>
+            <time>10:38</time>
+          </article>
+          <article class="am-msg am-msg--yo">
+            <div class="am-burbuja">Perfecto. ¿Ya está el prototipo?</div>
+            <time>10:40 <i class="am-vi" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3.500 8.500 3 3 6-7"/></svg></i></time>
+          </article>
+          <article class="am-msg am-msg--otro">
+            <span class="am-rol">Diseño</span>
+            <div class="am-burbuja">Subí el prototipo de la ficha de producto. ¿Alguien puede mirarlo antes de las 4?</div>
+            <time>10:42</time>
+          </article>
+          <article class="am-msg am-msg--yo">
+            <div class="am-burbuja">Lo miro ahora. Me faltan las variantes de color.</div>
+            <time>10:44 <i class="am-vi" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3.500 8.500 3 3 6-7"/></svg></i></time>
+          </article>
+          <article class="am-msg am-msg--otro" data-ultimo>
+            <span class="am-rol">Diseño</span>
+            <div class="am-burbuja">¿Ya puedes mandar la maqueta final?</div>
+            <time>10:46</time>
+          </article>
+        </div>
+
+        <div class="am-compo">
+          <div class="am-caja" data-caja>
+            <div class="am-campo" data-campo contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" aria-label="Mensaje: escribe o dicta con el micrófono" aria-describedby="am-pista" data-vacio="Escribe o mantén el micrófono y dicta…"></div>
+            <div class="am-barra">
+              <button type="button" class="am-mic" data-mic data-e="quieto" aria-pressed="false" aria-label="Dictar: mantén pulsado el micrófono, o Alt + Espacio. Un toque lo deja abierto." title="Mantén pulsado para dictar · ⌥ Espacio">
+                <svg class="am-mic-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.500" y="2.500" width="7" height="12" rx="3.500"/><path d="M5 11.500a7 7 0 0 0 14 0M12 18.500V21.500"/></svg>
+                <span class="am-onda" aria-hidden="true">
+                  <i class="am-rec"></i>
+                  <span class="am-barras" data-barras></span>
+                  <b class="am-tiempo" data-tiempo>0:00</b>
+                </span>
+              </button>
+              <div class="am-idioma">
+                <button type="button" class="am-pildora" data-idioma aria-haspopup="menu" aria-expanded="false" aria-label="Idioma del dictado: Español">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.500"/><path d="M2.500 10h15M10 2.500c2.200 2.100 3.300 4.600 3.300 7.500s-1.100 5.400-3.300 7.500c-2.200-2.100-3.300-4.600-3.300-7.500S7.800 4.600 10 2.500Z"/></svg>
+                  <span data-idioma-t>Español</span>
+                  <svg class="am-flecha" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.500 3 3 3-3"/></svg>
+                </button>
+                <ul class="am-menu" data-menu role="menu" aria-label="Idioma del dictado" hidden>
+                  <li><button type="button" role="menuitemradio" data-lang="es" aria-checked="true">Español <small>es-ES</small></button></li>
+                  <li><button type="button" role="menuitemradio" data-lang="en" aria-checked="false">English <small>en-US</small></button></li>
+                  <li><button type="button" role="menuitemradio" data-lang="fr" aria-checked="false">Français <small>fr-FR</small></button></li>
+                </ul>
+              </div>
+              <button type="button" class="am-txt" data-revisar hidden><i class="am-pto" aria-hidden="true"></i><span data-revisar-t>Revisar 2 dudas</span></button>
+              <button type="button" class="am-txt" data-deshacer hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.500 3 2.500 6l3 3M3 6h6.500a3.500 3.500 0 0 1 0 7H7"/></svg><span>Deshacer dictado</span></button>
+              <span class="am-flex"></span>
+              <button type="button" class="am-enviar" data-enviar disabled><span>Enviar</span><kbd aria-hidden="true">↵</kbd></button>
+            </div>
+          </div>
+          <div class="am-ayuda">
+            <p class="am-pista" id="am-pista" data-pista>Mantén el micrófono<span class="am-teclado"> o <kbd>⌥</kbd><kbd>Espacio</kbd></span> y habla. Di «coma», «punto» o «nuevo párrafo».</p>
+            <p class="am-aviso" data-aviso role="status" hidden>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 6v4.500M10 13.600v.1"/></svg>
+              <span data-aviso-t></span>
+              <button type="button" class="am-aviso-x" data-aviso-x aria-label="Cerrar el aviso"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="am-lado" aria-label="Lo que entiende el dictado">
+        <section class="am-sec">
+          <h2>Órdenes de voz</h2>
+          <ul class="am-ordenes" data-ordenes></ul>
+        </section>
+        <section class="am-sec am-sec--reg">
+          <h2>Lo que oye el reconocedor</h2>
+          <ol class="am-registro" data-registro aria-live="off"></ol>
+          <p class="am-fuente"><i class="am-pto" data-fuente-pto></i><span data-fuente>Esperando la voz</span></p>
+          <p class="am-nota">Chrome y Edge mandan el audio a su servicio de voz para reconocerlo; aquí no se guarda nada.</p>
+        </section>
+      </aside>
+
+      <div class="am-pop" data-pop role="dialog" aria-label="Palabra dudosa" hidden>
+        <p class="am-pop-t">¿Quisiste decir…?</p>
+        <div class="am-pop-o" data-pop-o></div>
+        <button type="button" class="am-pop-ok" data-pop-ok>Está bien así</button>
+      </div>
+    </section>
+    <p class="am-oculto" data-anuncio role="status" aria-live="polite"></p>
+  </main>
+  <script src="amanuense.js"></script>
+</body>
+</html>

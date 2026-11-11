@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retén · Moxen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;500&display=swap">
+<link rel="stylesheet" href="reten.css">
+<!-- ?tema=oscuro: el mismo cuadrante de noche, con fondo marino casi negro y el coral y el amarillo intactos -->
+<script>if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro';</script>
+</head>
+<body>
+  <!-- reten.js se monta sobre [data-reten]: un cuadrante de turnos de ocho puestos y siete días que se resuelve de verdad
+       (reten-nucleo.js: búsqueda con retroceso, propagación del descanso y un verificador aparte). Aquí están los marcos;
+       las casillas, las franjas y el panel de resultados los pinta el script. -->
+  <main class="rt" data-reten data-fase="vacio">
+    <svg class="rt-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <symbol id="rt-i-resolver" viewBox="0 0 24 24"><path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5z"/><path d="m14.500 16.500 2 2 3.500-4"/></symbol>
+      <symbol id="rt-i-csv" viewBox="0 0 24 24"><path d="M12 4v10m-4-4 4 4 4-4M5 19h14"/></symbol>
+      <symbol id="rt-i-reinicio" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.200-5.100M5 4.500v4h4"/></symbol>
+      <symbol id="rt-i-tilde" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+      <symbol id="rt-i-cruz" viewBox="0 0 24 24"><path d="m6.500 6.500 11 11m0-11-11 11"/></symbol>
+      <symbol id="rt-i-menos" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+      <symbol id="rt-i-mas" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
+      <symbol id="rt-i-manana" viewBox="0 0 24 24"><path d="M4 17h16M7 17a5 5 0 0 1 10 0M12 5v3M5.500 9.500l2 2M18.500 9.500l-2 2"/></symbol>
+      <symbol id="rt-i-tarde" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3.500v2M12 18.500v2M3.500 12h2M18.500 12h2M6 6l1.400 1.400M16.600 16.600 18 18M18 6l-1.400 1.400M7.400 16.600 6 18"/></symbol>
+      <symbol id="rt-i-noche" viewBox="0 0 24 24"><path d="M19 14.500A7.500 7.500 0 0 1 9.500 5a7.500 7.500 0 1 0 9.500 9.500z"/></symbol>
+      <symbol id="rt-i-bloqueo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.500"/><path d="m6.700 6.700 10.600 10.600"/></symbol>
+      <symbol id="rt-i-flecha" viewBox="0 0 24 24"><path d="M4 12h14m-5-6 6 6-6 6"/></symbol>
+      <symbol id="rt-i-regla" viewBox="0 0 24 24"><path d="M5 8h14v8H5zM8 8v3M11 8v4M14 8v3M17 8v4"/></symbol>
+    </svg>
+
+    <!-- ── la barra: el nombre, el estado de la semana y las tres acciones ── -->
+    <header class="rt-barra">
+      <div class="rt-marca">
+        <span class="rt-logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <div class="rt-tit">
+          <h1>Retén</h1>
+          <p>Cuadrante de guardia · <span data-sub>8 puestos, 7 días, 3 turnos</span></p>
+        </div>
+      </div>
+      <div class="rt-acciones">
+        <button type="button" class="rt-btn rt-btn-pri" data-resuelve title="Armar el cuadrante (Intro)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rt-i-resolver"/></svg><span data-resuelve-t>Resolver</span>
+        </button>
+        <button type="button" class="rt-btn" data-exporta disabled title="Descargar el cuadrante como CSV (E)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rt-i-csv"/></svg><span data-exporta-t>Exportar CSV</span>
+        </button>
+        <button type="button" class="rt-btn rt-btn-ic" data-reinicia title="Empezar de nuevo (R)" aria-label="Reiniciar (R)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rt-i-reinicio"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="rt-cuerpo">
+      <!-- ── las reglas, cada una con su ✓, y el reloj de los tres turnos ── -->
+      <aside class="rt-lado">
+        <section class="rt-tarjeta rt-reglas" aria-labelledby="rt-h-reglas">
+          <header class="rt-t-cab"><h2 id="rt-h-reglas">Reglas</h2><span data-reglas-n>—</span></header>
+          <ul class="rt-lista" data-lista-reglas>
+            <li class="rt-regla" data-regla="cobertura">
+              <span class="rt-estado" data-estado aria-hidden="true"></span>
+              <div class="rt-regla-t"><b>Cobertura mínima</b><em data-txt-cobertura>2 · 2 · 1 por turno</em></div>
+              <span class="rt-regla-n" data-nota-cobertura>en la tabla</span>
+            </li>
+            <li class="rt-regla" data-regla="descanso">
+              <span class="rt-estado" data-estado aria-hidden="true"></span>
+              <div class="rt-regla-t"><b>Descanso entre turnos</b><em data-txt-descanso>11 h como mínimo</em></div>
+              <div class="rt-paso" role="group" aria-label="Horas de descanso">
+                <button type="button" data-paso="descanso" data-dir="-1" aria-label="Menos descanso"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rt-i-menos"/></svg></button>
+                <output data-val-descanso>11 h</output>
+                <button type="button" data-paso="descanso" data-dir="1" aria-label="Más descanso"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rt-i-mas"/></svg></button>
+              </div>
+            </li>
+            <li class="rt-regla" data-regla="horas">
+              <span class="rt-estado" data-estado aria-hidden="true"></span>
+              <div class="rt-regla-t"><b>Máximo por semana</b><em data-txt-horas>5 turnos de 8 h</em></div>
+              <div class="rt-paso" role="group" aria-label="Horas máximas por semana">
+                <button type="button" data-paso="horas" data-dir="-1" aria-label="Menos horas"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rt-i-menos"/></svg></button>
+                <output data-val-horas>40 h</output>
+                <button type="button" data-paso="horas" data-dir="1" aria-label="Más horas"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rt-i-mas"/></svg></button>
+              </div>
+            </li>
+            <li class="rt-regla" data-regla="unico">
+              <span class="rt-estado" data-estado aria-hidden="true"></span>
+              <div class="rt-regla-t"><b>Un turno por día</b><em>no se puede doblar</em></div>
+              <span class="rt-regla-n">fija</span>
+            </li>
+            <li class="rt-regla" data-regla="disponibilidad">
+              <span class="rt-estado" data-estado aria-hidden="true"></span>
+              <div class="rt-regla-t"><b>Disponibilidad</b><em data-txt-disp>ninguna casilla marcada</em></div>
+              <span class="rt-regla-n" data-nota-disp>clic en la tabla</span>
+            </li>
+          </ul>
+        </section>
+
+        <section class="rt-tarjeta rt-turnos" aria-label="Los tres turnos">
+          <svg class="rt-dial" data-dial viewBox="0 0 150 150" aria-hidden="true"></svg>
+          <ul class="rt-leyenda">
+            <li data-k="0"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rt-i-manana"/></svg><b>Mañana</b><span>06–14</span></li>
+            <li data-k="1"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rt-i-tarde"/></svg><b>Tarde</b><span>14–22</span></li>
+            <li data-k="2"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rt-i-noche"/></svg><b>Noche</b><span>22–06</span></li>
+          </ul>
+          <p class="rt-det" data-det>Pasa por una casilla para ver su descanso.</p>
+        </section>
+
+        <section class="rt-casos" aria-label="Casos para probar">
+          <small>Casos para probar</small>
+          <div class="rt-casos-b">
+            <button type="button" data-caso="jueves">Un jueves sin gente</button>
+            <button type="button" data-caso="descanso">Descanso de 24 h</button>
+            <button type="button" data-caso="noche">Noche de a dos</button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- ── el cuadrante, la cobertura de cada franja y el panel de lo que pasó ── -->
+      <section class="rt-centro">
+        <div class="rt-tarjeta rt-grid" role="grid" aria-label="Cuadrante: puestos por días" data-grid>
+          <div class="rt-fila rt-cab" role="row" data-cab></div>
+          <div data-filas></div>
+        </div>
+
+        <div class="rt-tarjeta rt-cobertura" role="table" aria-label="Cobertura de cada turno por día" data-cobertura></div>
+
+        <div class="rt-tarjeta rt-panel" data-panel aria-live="off"></div>
+      </section>
+    </div>
+    <p class="rt-oculto" role="status" aria-live="polite" data-vivo></p>
+  </main>
+  <script src="reten-nucleo.js"></script>
+  <script src="reten.js"></script>
+</body>
+</html>

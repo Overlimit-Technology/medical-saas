@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traslado · Moxen</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=general-sans@400,500,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="traslado.css">
+<!-- ?tema=claro para verla sobre fondo claro -->
+<script>if (/[?&]tema=claro/.test(location.search)) document.documentElement.dataset.tema = 'claro';</script>
+</head>
+<body>
+  <main class="tr-escena">
+    <!-- data-traslado: la agenda de la semana. traslado.js dibuja la grilla (días, horas, citas, zonas cerradas)
+         dentro de [data-lienzo] y llena los pasos del panel de la derecha según lo que pase con la cita. -->
+    <div class="tr-app" data-traslado data-estado="reposo">
+      <header class="tr-cab">
+        <div class="tr-tit">
+          <span class="tr-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3.2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8.5 15h6.5m-2.3-2.3 2.3 2.3-2.3 2.3"/></svg></span>
+          <div>
+            <h1>Reprogramar cita</h1>
+            <p class="tr-sub" data-semana></p>
+          </div>
+        </div>
+        <ul class="tr-leyenda" aria-hidden="true">
+          <li><i class="tr-pt tr-pt-mia"></i>Tu cita</li>
+          <li><i class="tr-pt tr-pt-ocu"></i>Ocupado</li>
+          <li><i class="tr-pt tr-pt-hue"></i>Hueco libre</li>
+        </ul>
+        <button class="tr-reset" type="button" data-restablecer>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4 4.5v4.2h4.2"/></svg>
+          <span>Restablecer</span>
+        </button>
+      </header>
+
+      <div class="tr-cuerpo">
+        <section class="tr-agenda" aria-label="Agenda de la semana">
+          <div class="tr-dias" data-dias aria-hidden="true"></div>
+          <div class="tr-marco">
+            <div class="tr-horas" data-horas aria-hidden="true"></div>
+            <div class="tr-lienzo" data-lienzo></div>
+          </div>
+        </section>
+
+        <aside class="tr-lado" aria-label="El cambio de hora">
+          <div class="tr-ficha">
+            <span class="tr-ficha-et">Cita a mover</span>
+            <h2 data-nombre></h2>
+            <p class="tr-ficha-ahora"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span data-ahora></span></p>
+          </div>
+
+          <div class="tr-pasos">
+            <!-- 1 · reposo: la invitación a arrastrar -->
+            <div class="tr-paso tr-paso-reposo">
+              <div class="tr-guia">
+                <span class="tr-mano" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5v17M3.5 12h17"/><path d="m9 6.5 3-3 3 3M9 17.5l3 3 3-3M6.5 9l-3 3 3 3M17.5 9l3 3-3 3"/></svg></span>
+                <p>Arrastra la cita a otro día u hora. La agenda revisa solapes y horario de atención al soltarla.</p>
+              </div>
+              <p class="tr-teclas"><span><kbd>Intro</kbd>toma la cita</span><span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>la mueven</span><span><kbd>Intro</kbd>la suelta</span></p>
+            </div>
+
+            <!-- 2 · rechazo: por qué no cabe y los tres huecos libres más cercanos -->
+            <div class="tr-paso tr-paso-rechazo">
+              <div class="tr-aviso" role="alert">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3.6 19h16.8z"/><path d="M12 10v4.2M12 16.9v.1"/></svg>
+                <div><b>No cabe ahí</b><p data-motivo></p></div>
+              </div>
+              <p class="tr-ops-tit">Huecos libres más cercanos a <span data-intento></span></p>
+              <div class="tr-ops" data-ops></div>
+            </div>
+
+            <!-- 3 · propuesta: antes → después, a la espera de confirmar -->
+            <div class="tr-paso tr-paso-propuesta">
+              <p class="tr-ops-tit">Así quedaría</p>
+              <div data-cambio-prop></div>
+              <button class="tr-btn tr-btn-pri" type="button" data-confirmar>Confirmar cambio</button>
+              <button class="tr-btn tr-btn-sec" type="button" data-deshacer>Dejarla donde estaba</button>
+            </div>
+
+            <!-- 4 · listo: la cita trasladada y la actualización de calendario -->
+            <div class="tr-paso tr-paso-listo" aria-live="polite">
+              <div class="tr-hecho">
+                <svg class="tr-check" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" pathLength="1"/><path d="M14.5 25 21.5 32 34 17.5" pathLength="1"/></svg>
+                <b>Cita trasladada</b>
+              </div>
+              <div data-cambio-listo></div>
+              <p class="tr-ics-datos"><span>UID <b data-uid></b></span><span>SEQUENCE <b data-seq></b></span></p>
+              <button class="tr-btn tr-btn-pri" type="button" data-descargar>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m-4-3.8 4 4 4-4M5 19.5h14"/></svg>
+                <span>Descargar actualización (.ics)</span>
+              </button>
+              <p class="tr-descarga" data-descarga aria-hidden="true">cita-actualizada.ics guardado</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+      <p class="tr-voz" data-voz role="status" aria-live="polite"></p>
+    </div>
+  </main>
+
+  <script src="traslado.js"></script>
+  <script>
+    // La semana de ejemplo. Los tramos de atención van en minutos desde la medianoche:
+    // 540 = 09:00, 780 = 13:00, 840 = 14:00, 1080 = 18:00. El viernes se cierra a las 16:00.
+    window.traslado = Traslado(document.querySelector('[data-traslado]'), {
+      lunes: '2026-11-09',
+      hoy: 0,                                               // el índice del día de «hoy» (0 = lunes)
+      uid: 'cita-0417@agenda.ejemplo',                      // el UID no cambia entre versiones: así el calendario actualiza en vez de duplicar
+      horario: [
+        [[540, 780], [840, 1080]], [[540, 780], [840, 1080]], [[540, 780], [840, 1080]],
+        [[540, 780], [840, 1080]], [[540, 780], [840, 960]],
+      ],
+      citas: [
+        { titulo: 'Revisión de plano', dia: 0, ini: 600, dur: 45 },
+        { titulo: 'Entrega de piezas', dia: 0, ini: 900, dur: 60 },
+        { titulo: 'Visita técnica', dia: 1, ini: 570, dur: 90 },
+        { titulo: 'Llamada de cierre', dia: 1, ini: 960, dur: 30 },
+        { titulo: 'Asesoría', dia: 2, ini: 660, dur: 60 },
+        { titulo: 'Prueba de ajuste', dia: 2, ini: 870, dur: 60 },
+        { titulo: 'Capacitación', dia: 3, ini: 540, dur: 90 },
+        { titulo: 'Control mensual', dia: 3, ini: 930, dur: 45 },
+        { titulo: 'Reunión de equipo', dia: 4, ini: 600, dur: 60 },
+      ],
+      mia: { titulo: 'Control de avance', dia: 3, ini: 660, dur: 45 },
+      alConfirmar: cambio => {
+        // aquí, tu agenda: cambio.antes, cambio.despues y cambio.sequence
+      },
+    });
+  </script>
+</body>
+</html>

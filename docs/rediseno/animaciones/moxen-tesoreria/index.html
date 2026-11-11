@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tesorería · Moxen</title>
+<!-- una hoja por familia: si van juntas, Fontshare a veces solo entrega la primera -->
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=satoshi@400,500,700&display=swap">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=tabular@500&display=swap">
+<link rel="stylesheet" href="tesoreria.css">
+<!-- ?tema=claro (marfil) es el de siempre; ?tema=oscuro es el mismo panel en azul noche -->
+<script>if (/[?&]tema=claro/.test(location.search)) document.documentElement.dataset.tema = 'claro'; else if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro';</script>
+</head>
+<body>
+  <main class="ts-escena" data-tesoreria>
+    <div class="ts-fondo" aria-hidden="true"><i class="ts-halo ts-h1"></i><i class="ts-halo ts-h2"></i><i class="ts-grano"></i></div>
+
+    <div class="ts-app">
+      <!-- la barra lateral, fina y con íconos -->
+      <nav class="ts-lateral" aria-label="Secciones">
+        <span class="ts-logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="10" class="ts-logo-fondo"/><path d="M8 20.5l5-5.2 4 3.6 7-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="10.7" r="2.2" fill="#fff"/></svg>
+        </span>
+        <ul class="ts-nav">
+          <li><button class="ts-nav-b is-activa" type="button" aria-label="Resumen" aria-current="page" data-tip="Resumen"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></button></li>
+          <li><button class="ts-nav-b" type="button" aria-label="Movimientos" data-tip="Movimientos"><svg viewBox="0 0 24 24"><path d="M8 5v14M8 5L4.5 8.5M8 5l3.5 3.5M16 19V5M16 19l-3.5-3.5M16 19l3.5-3.5"/></svg></button></li>
+          <li><button class="ts-nav-b" type="button" aria-label="Tarjetas" data-tip="Tarjetas"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M3.5 10h17M7 15h3"/></svg></button></li>
+          <li><button class="ts-nav-b" type="button" aria-label="Informes" data-tip="Informes"><svg viewBox="0 0 24 24"><path d="M5 19V11M12 19V5M19 19v-5"/></svg></button></li>
+          <li><button class="ts-nav-b" type="button" aria-label="Ajustes" data-tip="Ajustes"><svg viewBox="0 0 24 24"><path d="M5 8h9M18 8h1M5 16h1M10 16h9"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></button></li>
+        </ul>
+        <span class="ts-yo" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.4"/><path d="M5 19.5c.9-3.5 3.6-5.2 7-5.2s6.1 1.7 7 5.2"/></svg></span>
+      </nav>
+
+      <div class="ts-principal">
+        <header class="ts-cab">
+          <div class="ts-titulo">
+            <p class="ts-ojo" data-saludo>Buenos días, equipo</p>
+            <h1>Resumen</h1>
+          </div>
+          <div class="ts-acciones">
+            <div class="ts-seg" role="radiogroup" aria-label="Periodo del resumen" data-seg>
+              <i class="ts-pildora" aria-hidden="true"></i>
+              <button type="button" role="radio" aria-checked="false" data-p="7d" tabindex="-1">7 d</button>
+              <button type="button" role="radio" aria-checked="true" data-p="30d" tabindex="0">30 d</button>
+              <button type="button" role="radio" aria-checked="false" data-p="12m" tabindex="-1">12 m</button>
+            </div>
+            <button class="ts-tema" type="button" data-tema-btn aria-label="Cambiar entre tema claro y oscuro">
+              <svg class="ts-i-luna" viewBox="0 0 24 24"><path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7z"/></svg>
+              <svg class="ts-i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="ts-rejilla">
+          <!-- la tarjeta principal: saldo y gráfico -->
+          <section class="ts-card ts-saldo" aria-labelledby="ts-t-saldo">
+            <div class="ts-s-cab">
+              <div>
+                <h2 id="ts-t-saldo" class="ts-rotulo">Saldo neto</h2>
+                <p class="ts-gran"><span class="ts-cifra ts-cifra-gran" data-saldo></span></p>
+                <p class="ts-delta"><span class="ts-pill ts-pill-ok" data-saldo-delta></span><span class="ts-sub" data-periodo-txt>frente a los 30 días anteriores</span></p>
+              </div>
+              <ul class="ts-leyenda" aria-hidden="true">
+                <li><i class="ts-pt ts-pt-azul"></i>Acumulado</li>
+                <li><i class="ts-pt ts-pt-sutil"></i>Hoy</li>
+              </ul>
+            </div>
+            <div class="ts-grafico" data-grafico role="slider" tabindex="0" aria-label="Cursor del gráfico de saldo neto" aria-valuemin="0" aria-valuemax="31" aria-valuenow="31" aria-valuetext="">
+              <svg class="ts-svg" data-svg aria-hidden="true" focusable="false">
+                <defs>
+                  <linearGradient id="ts-g-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ts-azul)" stop-opacity=".30"/><stop offset=".7" stop-color="var(--ts-azul)" stop-opacity=".06"/><stop offset="1" stop-color="var(--ts-azul)" stop-opacity="0"/></linearGradient>
+                  <linearGradient id="ts-g-col" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ts-azul)" stop-opacity="0"/><stop offset="1" stop-color="var(--ts-azul)" stop-opacity=".11"/></linearGradient>
+                  <clipPath id="ts-c-rev"><rect data-rev x="0" y="0" width="0" height="400"/></clipPath>
+                </defs>
+                <g class="ts-rej" data-rej></g>
+                <g clip-path="url(#ts-c-rev)">
+                  <path class="ts-area" data-area fill="url(#ts-g-area)"/>
+                </g>
+                <path class="ts-brillo" data-brillo pathLength="1"/>
+                <path class="ts-linea" data-linea pathLength="1"/>
+                <!-- «hoy»: el último punto de la línea, con un aro que late -->
+                <circle class="ts-aro" data-aro r="6"/>
+                <circle class="ts-hoy" data-punto r="5.5"/>
+                <g class="ts-cursor" data-cursor>
+                  <rect class="ts-columna" data-columna x="-20" width="40" rx="8" y="0" height="0" fill="url(#ts-g-col)"/>
+                  <line class="ts-guia" data-guia y1="0" y2="0"/>
+                  <circle class="ts-anillo" data-anillo r="11"/>
+                  <circle class="ts-punto" r="5.5"/>
+                </g>
+              </svg>
+              <div class="ts-ejes" data-ejex></div>
+              <div class="ts-etiqueta" data-etiqueta aria-hidden="true"><b data-et-valor>$ 0,00</b><span data-et-fecha>—</span></div>
+            </div>
+          </section>
+
+          <!-- ingresos y gastos, con su variación y un sparkline que se traza -->
+          <section class="ts-card ts-kpi" data-kpi="ingresos" aria-labelledby="ts-t-ing">
+            <div class="ts-k-cab"><h2 id="ts-t-ing" class="ts-rotulo">Ingresos</h2><span class="ts-pill ts-pill-ok" data-k-pill></span></div>
+            <p class="ts-med"><span class="ts-cifra ts-cifra-med" data-k-cifra></span></p>
+            <svg class="ts-spark" data-spark aria-hidden="true" focusable="false">
+              <defs><linearGradient id="ts-g-ing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ts-azul)" stop-opacity=".22"/><stop offset="1" stop-color="var(--ts-azul)" stop-opacity="0"/></linearGradient><clipPath id="ts-c-ing"><rect data-rev x="0" y="0" width="0" height="80"/></clipPath></defs>
+              <g clip-path="url(#ts-c-ing)"><path class="ts-spark-area" data-area fill="url(#ts-g-ing)"/></g>
+              <path class="ts-spark-linea" data-linea pathLength="1" style="stroke: var(--ts-azul)"/>
+              <circle class="ts-spark-punto" data-punto r="3.6" style="fill: var(--ts-azul)"/>
+            </svg>
+          </section>
+          <section class="ts-card ts-kpi" data-kpi="gastos" aria-labelledby="ts-t-gas">
+            <div class="ts-k-cab"><h2 id="ts-t-gas" class="ts-rotulo">Gastos</h2><span class="ts-pill ts-pill-am" data-k-pill></span></div>
+            <p class="ts-med"><span class="ts-cifra ts-cifra-med" data-k-cifra></span></p>
+            <svg class="ts-spark" data-spark aria-hidden="true" focusable="false">
+              <defs><linearGradient id="ts-g-gas" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ts-amb)" stop-opacity=".24"/><stop offset="1" stop-color="var(--ts-amb)" stop-opacity="0"/></linearGradient><clipPath id="ts-c-gas"><rect data-rev x="0" y="0" width="0" height="80"/></clipPath></defs>
+              <g clip-path="url(#ts-c-gas)"><path class="ts-spark-area" data-area fill="url(#ts-g-gas)"/></g>
+              <path class="ts-spark-linea" data-linea pathLength="1" style="stroke: var(--ts-amb)"/>
+              <circle class="ts-spark-punto" data-punto r="3.6" style="fill: var(--ts-amb)"/>
+            </svg>
+          </section>
+
+          <!-- movimientos recientes -->
+          <section class="ts-card ts-movs" aria-labelledby="ts-t-mov">
+            <div class="ts-m-cab"><h2 id="ts-t-mov" class="ts-rotulo">Movimientos recientes</h2><button class="ts-ver" type="button">Ver todo</button></div>
+            <ul class="ts-lista">
+              <li class="ts-fila"><span class="ts-ico ts-ico-in" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 7L7 17M7 17h7M7 17V10"/></svg></span><span class="ts-concepto"><b>Cobro de factura</b><small>Ingreso · transferencia</small></span><span class="ts-fecha">13 oct</span><span class="ts-importe ts-mas">+ $ 4.200,00</span></li>
+              <li class="ts-fila"><span class="ts-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-13.7 5.6M4 12A8 8 0 0 1 17.7 6.4M17.7 3v3.4h-3.4M6.3 21v-3.4h3.4"/></svg></span><span class="ts-concepto"><b>Suscripción</b><small>Servicios · tarjeta</small></span><span class="ts-fecha">12 oct</span><span class="ts-importe">− $ 29,00</span></li>
+              <li class="ts-fila"><span class="ts-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5M6.5 9.5V19h11V9.5M10 19v-5h4v5"/></svg></span><span class="ts-concepto"><b>Alquiler del local</b><small>Local · domiciliado</small></span><span class="ts-fecha">10 oct</span><span class="ts-importe">− $ 1.350,00</span></li>
+              <li class="ts-fila"><span class="ts-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4-8 4zM4 8v8l8 4 8-4V8M12 12v8"/></svg></span><span class="ts-concepto"><b>Pago a proveedor</b><small>Compras · transferencia</small></span><span class="ts-fecha">9 oct</span><span class="ts-importe">− $ 860,00</span></li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <p class="ts-oculto" role="status" aria-live="polite" data-vivo></p>
+  </main>
+
+  <script src="tesoreria.js"></script>
+  <script>Tesoreria(document.querySelector('[data-tesoreria]'));</script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Afluencia · Moxen</title>
+<!-- una hoja por familia: si van juntas, a veces solo llega la primera -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="afluencia.css">
+<!-- la demo es clara por defecto (papel); ?tema=oscuro la redefine sobre tinta, ?tema=claro es la de siempre -->
+<script>if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro'; else if (/[?&]tema=claro/.test(location.search)) document.documentElement.dataset.tema = 'claro';</script>
+</head>
+<body>
+  <!-- afluencia.js se inicia solo sobre [data-afluencia]: lee el .ics o el CSV de datos/ (o el que cargues),
+       cuenta las reservas por día y hora y dibuja el mapa de calor dentro de [data-mapa] -->
+  <main class="af-escena" data-afluencia data-ics="datos/reservas.ics" data-csv="datos/reservas.csv">
+    <div class="af-fondo" aria-hidden="true"><i class="af-mancha af-m1"></i><i class="af-mancha af-m2"></i><i class="af-grano"></i></div>
+
+    <section class="af-tarjeta" aria-labelledby="af-titulo" data-tarjeta>
+      <header class="af-cab">
+        <div class="af-cab-txt">
+          <h1 id="af-titulo">Horas pico</h1>
+          <p class="af-sub" data-sub>Reservas por día y hora</p>
+        </div>
+        <div class="af-fuentes" role="group" aria-label="Datos de reservas">
+          <button type="button" class="af-fuente" data-fuente="ics" aria-pressed="true">Ejemplo .ics</button>
+          <button type="button" class="af-fuente" data-fuente="csv" aria-pressed="false">Ejemplo .csv</button>
+          <button type="button" class="af-fuente af-subir" data-elegir>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
+            Tu archivo
+          </button>
+        </div>
+      </header>
+
+      <div class="af-franja">
+        <div class="af-kpis">
+          <div class="af-kpi af-kpi-pico">
+            <p class="af-etq"><i aria-hidden="true"></i>Hora pico</p>
+            <p class="af-kpi-v" data-k-pico>–</p>
+            <p class="af-kpi-d" data-k-pico-d></p>
+          </div>
+          <div class="af-kpi af-kpi-calma">
+            <p class="af-etq"><i aria-hidden="true"></i>Hora más tranquila</p>
+            <p class="af-kpi-v" data-k-calma>–</p>
+            <p class="af-kpi-d" data-k-calma-d></p>
+          </div>
+          <div class="af-kpi">
+            <p class="af-etq">Día más cargado</p>
+            <p class="af-kpi-v" data-k-dia>–</p>
+            <p class="af-kpi-d" data-k-dia-d></p>
+          </div>
+        </div>
+        <div class="af-conm" data-conm role="radiogroup" aria-label="Cómo contar">
+          <i class="af-pastilla" aria-hidden="true"></i>
+          <button type="button" role="radio" aria-checked="true" data-modo="total">Total</button>
+          <button type="button" role="radio" aria-checked="false" data-modo="sem" tabindex="-1">Por semana</button>
+        </div>
+      </div>
+
+      <!-- el mapa: filas = días, columnas = horas; cada celda es una franja y su color sale de cuántas reservas cayeron ahí -->
+      <div class="af-caja" data-caja>
+        <div class="af-mapa" data-mapa role="grid" aria-label="Reservas por día y hora"></div>
+        <div class="af-tip" data-tip role="tooltip" aria-hidden="true"><b data-tip-dia></b><strong data-tip-n></strong><span data-tip-d></span></div>
+      </div>
+
+      <footer class="af-pie">
+        <div class="af-escala" aria-hidden="true"><span data-esc-min>0</span><i class="af-barra-esc" data-esc></i><span data-esc-max>0</span></div>
+        <p class="af-estado" data-estado role="status" aria-live="polite">Pasa el cursor por una franja o muévete con las flechas</p>
+      </footer>
+    </section>
+    <input class="af-solo-lector" type="file" accept=".ics,.csv,text/calendar,text/csv,text/plain" data-archivo tabindex="-1" aria-hidden="true">
+  </main>
+  <script src="afluencia.js"></script>
+</body>
+</html>

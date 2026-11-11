@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remembranza · Moxen</title>
+<!-- una hoja por familia: si van juntas, a veces solo llega la primera -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Piazzolla:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="remembranza.css">
+<!-- ?tema=oscuro: el mismo cuaderno de noche, con el violeta y la miel aclarados para que sigan leyéndose -->
+<script>if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro';</script>
+</head>
+<body>
+  <!-- remembranza.js monta la memoria sobre [data-remembranza]: lee lo que dices en la conversación con unas reglas que
+       entiende el español («prefiero…», «mi equipo…», «no quiero…»), guarda cada hallazgo como una ficha con su origen y deja
+       corregirlo, olvidarlo (de uno en uno o todo) o pausar la memoria. Aquí están los marcos: la conversación y el panel. -->
+  <main class="rm-escena" data-remembranza>
+    <div class="rm-fondo" aria-hidden="true"><i class="rm-halo"></i><i class="rm-halo rm-halo--b"></i></div>
+
+    <!-- el filtro del grano: un molde que cada ficha que se olvida copia para deshacerse con su propio ritmo -->
+    <svg class="rm-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="rm-grano" x="-4%" y="-8%" width="108%" height="116%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="1.05" numOctaves="2" seed="7" result="ruido"/>
+          <feColorMatrix in="ruido" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.5 0 0 0 -.25" result="mascara"/>
+          <feComponentTransfer in="mascara" result="umbral"><feFuncA type="linear" slope="26" intercept=".5"/></feComponentTransfer>
+          <feDisplacementMap in="SourceGraphic" in2="ruido" scale="0" xChannelSelector="R" yChannelSelector="G" result="movida"/>
+          <feComposite in="movida" in2="umbral" operator="in"/>
+        </filter>
+      </defs>
+    </svg>
+
+    <section class="rm-ventana" data-ventana data-vista="chat" aria-label="Un asistente y lo que recuerda de ti">
+      <nav class="rm-vistas" aria-label="Qué se ve">
+        <button type="button" data-ver="chat" aria-pressed="true">Conversación</button>
+        <button type="button" data-ver="memoria" aria-pressed="false">Recuerdo <b data-cuenta-m>6</b></button>
+      </nav>
+      <!-- la conversación -->
+      <section class="rm-chat" aria-label="Conversación">
+        <header class="rm-chat-cab">
+          <div class="rm-chat-tit">
+            <p class="rm-chat-sup" data-sup>Hoy</p>
+            <h1 data-titulo>Migración del panel de métricas</h1>
+          </div>
+          <div class="rm-tabs" role="tablist" aria-label="Conversaciones" data-tabs>
+            <i class="rm-tab-fondo" aria-hidden="true"></i>
+            <button type="button" role="tab" data-conv="martes" aria-selected="false">Martes</button>
+            <button type="button" role="tab" data-conv="jueves" aria-selected="false">Jueves</button>
+            <button type="button" role="tab" data-conv="hoy" aria-selected="true">Hoy</button>
+          </div>
+          <kbd class="rm-r" title="Volver a empezar" aria-hidden="true">R</kbd>
+        </header>
+        <div class="rm-mensajes" data-mensajes tabindex="0" aria-label="Mensajes de la conversación"></div>
+        <div class="rm-sugeridas" data-sugeridas aria-label="Frases de ejemplo para probar la memoria"></div>
+        <form class="rm-compone" data-compone autocomplete="off">
+          <input type="text" data-escribe aria-label="Escribe un mensaje al asistente" placeholder="Cuéntale algo: «Prefiero…», «Mi equipo…», «No quiero…»" spellcheck="false">
+          <button type="submit" aria-label="Enviar"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15.500v-11m-4.500 4.500L10 4.500l4.500 4.500"/></svg></button>
+        </form>
+      </section>
+
+      <!-- la memoria -->
+      <aside class="rm-memoria" aria-label="Memoria del asistente">
+        <span class="rm-espiral" aria-hidden="true"></span>
+        <header class="rm-mem-cab">
+          <div class="rm-mem-tit">
+            <h2>Recuerdo</h2>
+            <b class="rm-cuenta" data-cuenta><i></i></b>
+            <p data-subtitulo>Lo que sé de ti, y de dónde lo saqué</p>
+          </div>
+          <div class="rm-mem-ctl">
+            <label class="rm-busca"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.600" cy="8.600" r="5.300"/><path d="m12.600 12.600 4 4"/></svg>
+              <input type="text" data-buscar aria-label="Buscar en lo que recuerda" placeholder="Buscar en mis recuerdos" autocomplete="off" spellcheck="false"></label>
+            <button class="rm-pausa" type="button" role="switch" aria-checked="false" data-pausa>
+              <span class="rm-pausa-t">Pausar memoria</span>
+              <span class="rm-sw" aria-hidden="true"><i></i></span>
+            </button>
+          </div>
+        </header>
+
+        <div class="rm-cuerpo">
+          <ul class="rm-lista" data-lista aria-label="Recuerdos"></ul>
+          <div class="rm-vacia" data-vacia hidden></div>
+          <!-- la cortina de la pausa: dos mitades que corren desde los lados -->
+          <div class="rm-cortina" data-cortina hidden>
+            <i class="rm-cort-m rm-cort-m--i"></i><i class="rm-cort-m rm-cort-m--d"></i>
+            <div class="rm-cort-msg">
+              <span class="rm-cort-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4.200" height="14" rx="1.400"/><rect x="13.800" y="5" width="4.200" height="14" rx="1.400"/></svg></span>
+              <b>No se guardará nada nuevo</b>
+              <span>La memoria está en pausa. Lo que ya recuerdo sigue aquí.</span>
+              <button type="button" data-reanuda>Reanudar la memoria</button>
+            </div>
+          </div>
+          <div class="rm-aviso" data-aviso role="status" aria-live="polite" hidden></div>
+        </div>
+
+        <footer class="rm-pie">
+          <button class="rm-todo" type="button" data-todo>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M8 6V4.500A1 1 0 0 1 9 3.500h2a1 1 0 0 1 1 1V6m-6.500 0 .6 9a1.500 1.500 0 0 0 1.500 1.400h5.800a1.500 1.500 0 0 0 1.500-1.400l.6-9"/></svg>
+            <span>Olvidar todo</span>
+          </button>
+          <p class="rm-pie-t" data-pie>Todo vive en esta página</p>
+        </footer>
+      </aside>
+    </section>
+    <p class="rm-oculto" data-anuncio role="status" aria-live="polite"></p>
+  </main>
+  <script src="remembranza.js"></script>
+</body>
+</html>

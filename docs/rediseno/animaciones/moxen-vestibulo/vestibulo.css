@@ -1,0 +1,252 @@
+/* Vestíbulo · Moxen — los estilos de la demostración y del componente.
+   Todos los colores están aquí arriba. Es una paleta sobria de oficina: NIEBLA fría de fondo, GRAFITO para el texto y el
+   botón, un solo AZUL ACERO para todo lo que «va bien» (la píldora de organización, el camino elegido, el foco y el ✓ final)
+   y un GRIS AZULADO para lo que aún no se sabe. No hay verde ni rojo: lo que sale bien se dice en acero con su ✓, y lo que
+   no se encuentra, con el temblor de la píldora. ?tema=oscuro redefine todo sobre grafito, con el acero aclarado. */
+:root {
+  --vs-niebla: #f4f5f7;               /* la página */
+  --vs-tarjeta: #ffffff;              /* la tarjeta */
+  --vs-hundido: #eef0f4;              /* campos, teselas apagadas */
+  --vs-grafito: #111418;              /* texto y botón */
+  --vs-tinta-2: #444c58;              /* texto secundario fuerte (AA sobre blanco) */
+  --vs-gris: #98a7bd;                 /* gris azulado: decoración, píldora neutra, rejilla */
+  --vs-gris-tx: #5d6a7d;              /* el gris azulado cuando hace de texto (AA) */
+  --vs-acero: #3d5a80;                /* el acento: organización, camino, foco, ✓ */
+  --vs-acero-tx: #3d5a80;             /* el acero cuando es texto */
+  --vs-acero-rgb: 61, 90, 128;
+  --vs-acero-suave: #e4eaf3;          /* fondo de las teselas y la píldora de organización */
+  --vs-sobre-acero: #ffffff;          /* lo que va encima del acero */
+  --vs-sobre-grafito: #ffffff;        /* el texto del botón */
+  --vs-pildora: rgba(152, 167, 189, .32);        /* el dominio, aún sin clasificar o de una cuenta personal */
+  --vs-pildora-org: rgba(61, 90, 128, .15);
+  --vs-linea: #dfe3e8;                /* contornos suaves */
+  --vs-linea-2: #c9d0da;              /* contornos de los campos */
+  --vs-sombra: 30, 44, 68;            /* r, g, b de las sombras largas (acero, no negro) */
+  --vs-luz-1: rgba(61, 90, 128, .12);
+  --vs-luz-2: rgba(152, 167, 189, .26);
+  --vs-filo: rgba(255, 255, 255, .95);
+  --vs-curva: cubic-bezier(.22, 1, .36, 1);
+  --vs-muelle: cubic-bezier(.34, 1.56, .64, 1);        /* vestibulo.js lo cambia por un resorte de verdad */
+  --vs-alto: 58px;                    /* alto del campo (y del botón) */
+  --vs-alto-chip: 44px;               /* alto del correo vuelto chip */
+  --vs-sans: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+:root[data-tema="oscuro"] {
+  --vs-niebla: #0b0e13;
+  --vs-tarjeta: #141a22;
+  --vs-hundido: #1b222c;
+  --vs-grafito: #e9edf3;
+  --vs-tinta-2: #b4bdca;
+  --vs-gris: #5b6b82;
+  --vs-gris-tx: #93a1b6;
+  --vs-acero: #8fb0dc;
+  --vs-acero-tx: #a9c4e8;
+  --vs-acero-rgb: 143, 176, 220;
+  --vs-acero-suave: #1f2c3f;
+  --vs-sobre-acero: #0b0e13;
+  --vs-sobre-grafito: #0b0e13;
+  --vs-pildora: rgba(147, 161, 182, .2);
+  --vs-pildora-org: rgba(143, 176, 220, .2);
+  --vs-linea: #26303c;
+  --vs-linea-2: #36424f;
+  --vs-sombra: 1, 3, 8;
+  --vs-luz-1: rgba(143, 176, 220, .1);
+  --vs-luz-2: rgba(91, 107, 130, .16);
+  --vs-filo: rgba(255, 255, 255, .06);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--vs-niebla); color: var(--vs-grafito); }
+body { font-family: var(--vs-sans); -webkit-font-smoothing: antialiased; transition: background-color .5s; }
+::selection { background: var(--vs-acero); color: var(--vs-sobre-acero); }
+button { font: inherit; color: inherit; cursor: pointer; padding: 0; border: 0; background: none; }
+h1, p, ul, li { margin: 0; padding: 0; }
+ul { list-style: none; }
+svg { display: block; }
+.vs-vivo { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--vs-acero); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* ── el escenario: niebla con una rejilla que se desvanece ─────────── */
+.vs-escena { position: relative; isolation: isolate; display: grid; place-items: start center; align-content: start; min-height: 100vh; min-height: 100svh; padding: 40px 24px 24px; overflow: hidden; background: var(--vs-niebla); transition: background-color .5s; }
+.vs-fondo { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.vs-rejilla { position: absolute; inset: 0; background-image: linear-gradient(var(--vs-linea) 1px, transparent 1px), linear-gradient(90deg, var(--vs-linea) 1px, transparent 1px); background-size: 56px 56px; background-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse 62% 70% at 50% 46%, #000 0%, transparent 78%); mask-image: radial-gradient(ellipse 62% 70% at 50% 46%, #000 0%, transparent 78%); opacity: .8; }
+.vs-luz { position: absolute; border-radius: 50%; }
+.vs-l1 { left: 12%; top: -38%; width: 52%; aspect-ratio: 1.2; background: radial-gradient(closest-side, var(--vs-luz-1), transparent); }
+.vs-l2 { right: 4%; bottom: -44%; width: 56%; aspect-ratio: 1.2; background: radial-gradient(closest-side, var(--vs-luz-2), transparent); }
+
+.vs-repite { position: absolute; top: 22px; right: 26px; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px 0 12px; border: 1px solid var(--vs-linea-2); border-radius: 18px; background: color-mix(in srgb, var(--vs-tarjeta) 70%, transparent); font: 500 13px/1 var(--vs-sans); color: var(--vs-tinta-2); transition: color .25s, background-color .25s, transform .45s var(--vs-muelle); }
+.vs-repite svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transition: transform .8s var(--vs-curva); }
+.vs-repite:active { transform: scale(.94); }
+@media (hover: hover) { .vs-repite:hover { color: var(--vs-grafito); background: var(--vs-tarjeta); } .vs-repite:hover svg { transform: rotate(-240deg); } }
+
+.vs-centro { display: flex; flex-direction: column; align-items: center; gap: 22px; width: 100%; }
+
+/* ── la tarjeta ───────────────────────────────────────────────────── */
+.vs-tarjeta[data-fase="ok"] { border-color: rgba(var(--vs-acero-rgb), .45); box-shadow: inset 0 1px 0 var(--vs-filo), 0 0 0 4px rgba(var(--vs-acero-rgb), .08), 0 50px 90px -42px rgba(var(--vs-sombra), .4), 0 18px 34px -22px rgba(var(--vs-sombra), .22); }
+.vs-tarjeta { position: relative; width: min(100%, 540px); padding: 34px 38px 30px; border: 1px solid var(--vs-linea); border-radius: 24px; background: var(--vs-tarjeta);
+  box-shadow: inset 0 1px 0 var(--vs-filo), 0 50px 90px -42px rgba(var(--vs-sombra), .4), 0 18px 34px -22px rgba(var(--vs-sombra), .22); transition: background-color .5s, border-color .5s; }
+.vs-marca { display: flex; align-items: center; gap: 11px; margin-bottom: 26px; }
+.vs-logo { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--vs-acero); color: var(--vs-sobre-acero); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 8px 16px -8px rgba(var(--vs-acero-rgb), .6); }
+.vs-logo svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.vs-marca b { font: 600 15px/1 var(--vs-sans); letter-spacing: -.01em; }
+
+/* el título y la frase cambian con un giro: sale hacia arriba y entra desde abajo */
+.vs-cabeza { margin-bottom: 24px; }
+.vs-cabeza h1 { font: 600 30px/1.16 var(--vs-sans); letter-spacing: -.024em; }
+.vs-cabeza p { margin-top: 10px; font: 400 16px/1.5 var(--vs-sans); color: var(--vs-tinta-2); }
+.vs-cabeza h1 span, .vs-cabeza p span { display: block; }
+.vs-cabeza h1:focus { outline: none; }
+
+/* ── el formulario ────────────────────────────────────────────────── */
+.vs-form { display: flex; flex-direction: column; }
+/* una región que se pliega sin saltos: el alto sigue al contenido */
+.vs-colapsa { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .55s var(--vs-curva), opacity .35s; }
+.vs-colapsa-in { min-height: 0; overflow: hidden; }
+.vs-colapsa.is-cerrado { grid-template-rows: 0fr; opacity: 0; }
+.vs-etq { display: block; margin-bottom: 8px; font: 600 13.5px/1.2 var(--vs-sans); letter-spacing: -.003em; }
+
+.vs-campo { position: relative; display: flex; align-items: center; gap: 10px; height: var(--vs-alto); padding: 0 13px 0 16px; border: 1.5px solid var(--vs-linea-2); border-radius: 16px; background: var(--vs-tarjeta);
+  transition: border-color .3s, box-shadow .3s, height .55s var(--vs-curva), border-radius .55s var(--vs-curva), background-color .4s, padding .5s var(--vs-curva); }
+.vs-campo:focus-within { border-color: var(--vs-acero); box-shadow: 0 0 0 4px rgba(var(--vs-acero-rgb), .16); }
+.vs-ic { flex: none; width: 21px; height: 21px; fill: none; stroke: var(--vs-gris); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: stroke .3s, opacity .3s, transform .5s var(--vs-muelle); }
+.vs-campo:focus-within .vs-ic-correo, .vs-campo:focus-within > .vs-ic { stroke: var(--vs-acero); }
+.vs-ic-ok { position: absolute; left: 15px; top: 50%; margin-top: -10.5px; stroke: var(--vs-acero); stroke-width: 2.3; opacity: 0; transform: scale(.4); stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+/* el texto: el input escribe en transparente y el espejo pinta lo mismo debajo, con el dominio como píldora */
+.vs-texto { position: relative; flex: 1; min-width: 0; height: 100%; }
+.vs-in, .vs-eco { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; font: 400 17px/var(--vs-alto) var(--vs-sans); padding-right: 38px; letter-spacing: 0; font-kerning: none; font-variant-ligatures: none; text-align: left; text-indent: 0; }
+.vs-in { color: transparent; caret-color: var(--vs-grafito); outline: none; -webkit-text-fill-color: transparent; transition: line-height .55s var(--vs-curva); }
+.vs-in::placeholder { color: var(--vs-gris-tx); -webkit-text-fill-color: var(--vs-gris-tx); opacity: .85; }
+.vs-in::selection { background: rgba(var(--vs-acero-rgb), .24); color: var(--vs-grafito); -webkit-text-fill-color: var(--vs-grafito); }    /* lo seleccionado lo dibuja el propio input, justo encima de su espejo */
+.vs-in:-webkit-autofill, .vs-in:-webkit-autofill:focus { -webkit-text-fill-color: transparent; transition: background-color 9999s, line-height .55s; animation: vs-autofill 1ms; }
+@keyframes vs-autofill { from { opacity: 1; } to { opacity: 1; } }
+.vs-eco { z-index: 0; overflow: hidden; white-space: pre; color: var(--vs-grafito); pointer-events: none; display: flex; align-items: center; line-height: normal; }
+.vs-in { z-index: 1; }
+.vs-eco > span { display: block; flex: none; }
+.vs-dom { position: relative; border-radius: 9px; background: transparent; box-shadow: 0 0 0 0 transparent; color: inherit;
+  transition: background-color .4s, box-shadow .55s var(--vs-muelle), color .3s; }
+.vs-dom.is-on { background: var(--vs-pildora); box-shadow: 0 0 0 5px var(--vs-pildora); }
+.vs-dom.is-org { background: var(--vs-pildora-org); box-shadow: 0 0 0 5px var(--vs-pildora-org); color: var(--vs-acero-tx); }
+.vs-dom.is-sin-cuenta { background: var(--vs-pildora); box-shadow: 0 0 0 5px var(--vs-pildora); }
+
+/* la marca del camino: un círculo que aparece al reconocer el dominio */
+.vs-tag { position: absolute; right: 13px; top: 50%; margin-top: -14px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--vs-acero-suave); color: var(--vs-acero-tx); opacity: 0; transform: scale(.4); transition: opacity .25s, transform .55s var(--vs-muelle), background-color .3s; pointer-events: none; }
+.vs-tag svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.vs-tag.is-on { opacity: 1; transform: none; }
+
+.vs-edita { display: none; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; color: var(--vs-gris-tx); transition: color .2s, background-color .2s; }
+.vs-edita svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .vs-edita:hover { color: var(--vs-grafito); background: var(--vs-hundido); } }
+
+.vs-msg { min-height: 20px; margin-top: 9px; font: 400 13.5px/1.45 var(--vs-sans); color: var(--vs-gris-tx); }
+.vs-msg b { font-weight: 600; color: var(--vs-tinta-2); }
+.vs-msg-pw { min-height: 0; margin-top: 8px; font-weight: 500; color: var(--vs-grafito); }
+.vs-msg-pw:empty { margin-top: 0; }
+[data-msg-c] { margin-bottom: 4px; }
+
+/* ── la contraseña, que se despliega bajo el correo ───────────────── */
+.vs-cierra-pw { margin-bottom: 0; }
+.vs-pw-in { padding: 6px 0 2px; }
+.vs-campo-pw .vs-in { color: var(--vs-grafito); -webkit-text-fill-color: var(--vs-grafito); }
+.vs-campo-pw .vs-in::selection { -webkit-text-fill-color: var(--vs-sobre-acero); background: var(--vs-acero); }
+.vs-campo-pw .vs-in:-webkit-autofill { -webkit-text-fill-color: var(--vs-grafito); }
+.vs-campo-pw .vs-in::placeholder { -webkit-text-fill-color: var(--vs-gris-tx); }
+.vs-campo-pw .vs-in { letter-spacing: .02em; font-size: 16px; padding-right: 0; }
+.vs-ver { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; color: var(--vs-gris-tx); transition: color .2s, background-color .2s; }
+.vs-ver svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.vs-tacha { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .3s var(--vs-curva); }
+.vs-ver[aria-pressed="false"] .vs-tacha { stroke-dashoffset: 0; }
+@media (hover: hover) { .vs-ver:hover { color: var(--vs-grafito); background: var(--vs-hundido); } }
+
+/* el correo se vuelve un chip editable: más bajo, redondo, y con el lápiz a la vista */
+.vs-tarjeta[data-fase="metodo"] .vs-campo[data-campo], .vs-tarjeta[data-fase="ok"] .vs-campo[data-campo] { height: var(--vs-alto-chip); padding: 0 8px 0 15px; border-radius: 22px; border-color: var(--vs-linea); background: var(--vs-hundido); cursor: pointer; }
+.vs-tarjeta[data-fase="metodo"] .vs-campo[data-campo] .vs-in, .vs-tarjeta[data-fase="ok"] .vs-campo[data-campo] .vs-in,
+.vs-tarjeta[data-fase="metodo"] .vs-campo[data-campo] .vs-eco, .vs-tarjeta[data-fase="ok"] .vs-campo[data-campo] .vs-eco { font-size: 15.5px; }
+.vs-tarjeta[data-fase="metodo"] .vs-campo[data-campo] .vs-in, .vs-tarjeta[data-fase="ok"] .vs-campo[data-campo] .vs-in { line-height: var(--vs-alto-chip); }
+.vs-tarjeta[data-fase="metodo"] .vs-edita, .vs-tarjeta[data-fase="ok"] .vs-edita { display: grid; }
+.vs-tarjeta[data-fase="metodo"] .vs-tag, .vs-tarjeta[data-fase="ok"] .vs-tag { display: none; }
+.vs-tarjeta[data-fase="metodo"] .vs-dom.is-on, .vs-tarjeta[data-fase="ok"] .vs-dom.is-on { box-shadow: 0 0 0 4px var(--vs-pildora); }
+.vs-tarjeta[data-fase="metodo"] .vs-dom.is-org, .vs-tarjeta[data-fase="ok"] .vs-dom.is-org { box-shadow: 0 0 0 4px var(--vs-pildora-org); }
+.vs-tarjeta[data-fase="ok"] .vs-campo[data-campo] { cursor: default; }
+.vs-tarjeta[data-fase="ok"] .vs-ic-correo { opacity: 0; transform: scale(.4); }
+.vs-tarjeta[data-fase="ok"] .vs-ic-ok { opacity: 1; transform: none; stroke-dashoffset: 0; transition: opacity .25s .25s, transform .55s var(--vs-muelle) .25s, stroke-dashoffset .4s var(--vs-curva) .35s; }
+.vs-tarjeta[data-fase="ok"] .vs-edita { display: none; }
+.vs-tarjeta[data-fase="metodo"] .vs-campo[data-campo]:focus-within, .vs-tarjeta[data-fase="ok"] .vs-campo[data-campo]:focus-within { box-shadow: none; border-color: var(--vs-linea); }
+.vs-tarjeta[data-fase="metodo"] .vs-in[data-correo] { pointer-events: none; }
+
+/* ── el botón: cambia de oficio y se resuelve en ✓ ─────────────────── */
+.vs-btn { position: relative; align-self: center; display: grid; place-items: center; width: 100%; height: var(--vs-alto); margin-top: 16px; border-radius: 16px; background: var(--vs-grafito); color: var(--vs-sobre-grafito); overflow: hidden; isolation: isolate;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 16px 26px -16px rgba(var(--vs-sombra), .7);
+  transition: width .7s var(--vs-curva), border-radius .7s var(--vs-curva), background-color .4s, opacity .3s, transform .45s var(--vs-muelle), box-shadow .4s; }
+.vs-btn[aria-disabled="true"] { opacity: .38; cursor: default; box-shadow: none; }
+.vs-btn-in { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 0 20px; font: 600 15.5px/1 var(--vs-sans); letter-spacing: -.005em; white-space: nowrap; transition: opacity .3s, transform .45s var(--vs-curva); }
+.vs-btn-tx { overflow: hidden; text-overflow: ellipsis; }
+.vs-btn-ic { flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.vs-btn-ic:empty { display: none; }
+.vs-btn-flecha { flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .45s var(--vs-muelle), opacity .3s, width .3s; }
+.vs-btn:not([aria-disabled="true"]):active { transform: scale(.985); }
+@media (hover: hover) { .vs-btn:not([aria-disabled="true"]):hover { transform: translateY(-1px); } .vs-btn:not([aria-disabled="true"]):hover .vs-btn-flecha { transform: translateX(3px); } }
+.vs-btn:focus-visible { outline-offset: 3px; outline-color: var(--vs-acero); }
+.vs-btn[data-modo="plano"] .vs-btn-flecha { display: none; }
+
+.vs-puntos { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.vs-puntos i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; transform: scale(.6); }
+.vs-btn.is-carga .vs-puntos { opacity: 1; }
+.vs-btn.is-carga .vs-puntos i { animation: vs-punto .9s var(--vs-curva) infinite; }
+.vs-btn.is-carga .vs-puntos i:nth-child(2) { animation-delay: .14s; }
+.vs-btn.is-carga .vs-puntos i:nth-child(3) { animation-delay: .28s; }
+@keyframes vs-punto { 0%, 100% { transform: scale(.55); opacity: .5; } 40% { transform: scale(1); opacity: 1; } }
+.vs-btn.is-carga .vs-btn-in { opacity: 0; transform: translateY(-6px); }
+
+.vs-check { position: absolute; width: 26px; height: 26px; fill: none; stroke: var(--vs-sobre-acero); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.vs-btn.is-ok { width: var(--vs-alto); border-radius: 29px; background: var(--vs-acero); box-shadow: 0 0 0 0 rgba(var(--vs-acero-rgb), .4), 0 16px 26px -14px rgba(var(--vs-acero-rgb), .7); animation: vs-onda .9s .35s var(--vs-curva); }
+.vs-btn.is-ok .vs-btn-in { opacity: 0; transform: scale(.8); }
+.vs-btn.is-ok .vs-puntos { opacity: 0; }
+.vs-btn.is-ok .vs-check { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .45s var(--vs-curva) .45s, opacity .2s .4s; }
+@keyframes vs-onda { 0% { box-shadow: 0 0 0 0 rgba(var(--vs-acero-rgb), .4), 0 16px 26px -14px rgba(var(--vs-acero-rgb), .7); } 100% { box-shadow: 0 0 0 20px rgba(var(--vs-acero-rgb), 0), 0 16px 26px -14px rgba(var(--vs-acero-rgb), .7); } }
+
+.vs-sec { display: block; width: 100%; padding: 14px 0 2px; font: 500 14px/1.2 var(--vs-sans); color: var(--vs-acero-tx); text-align: center; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color .25s; }
+@media (hover: hover) { .vs-sec:hover { text-decoration-color: currentColor; } }
+.vs-sec:focus-visible { outline-offset: 0; border-radius: 6px; }
+
+/* ── los cuatro caminos ───────────────────────────────────────────── */
+.vs-caminos { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--vs-linea); }
+.vs-caminos-ro { margin-bottom: 11px; font: 600 11px/1 var(--vs-sans); letter-spacing: .09em; text-transform: uppercase; color: var(--vs-gris-tx); }
+.vs-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.vs-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 4px 11px; border: 1px solid var(--vs-linea); border-radius: 13px; background: var(--vs-tarjeta); font: 500 11.5px/1.15 var(--vs-sans); color: var(--vs-gris-tx); text-align: center;
+  transition: border-color .35s, background-color .35s, color .35s, transform .55s var(--vs-muelle), opacity .35s, box-shadow .35s; }
+.vs-tile svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .55s var(--vs-muelle); }
+.vs-tile.is-encendida { border-color: var(--vs-acero); background: var(--vs-acero-suave); color: var(--vs-acero-tx); transform: translateY(-2px); box-shadow: 0 10px 18px -12px rgba(var(--vs-acero-rgb), .6); }
+.vs-tile.is-encendida svg { transform: scale(1.1); }
+.vs-tile.is-elegida { border-color: var(--vs-acero); background: var(--vs-acero); color: var(--vs-sobre-acero); transform: translateY(-2px); box-shadow: 0 12px 20px -12px rgba(var(--vs-acero-rgb), .8); }
+.vs-tile.is-apagada { opacity: .45; }
+
+/* ── los ejemplos, fuera de la tarjeta ────────────────────────────── */
+.vs-prueba { position: absolute; left: 0; right: 0; bottom: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; margin: 0 auto; font: 500 13px/1 var(--vs-sans); color: var(--vs-gris-tx); }
+.vs-prueba span { margin-right: 4px; }
+.vs-prueba button { height: 30px; padding: 0 13px; border: 1px solid var(--vs-linea-2); border-radius: 15px; background: color-mix(in srgb, var(--vs-tarjeta) 70%, transparent); font: 500 12.5px/1 var(--vs-sans); color: var(--vs-tinta-2); transition: color .2s, background-color .2s, border-color .2s, transform .4s var(--vs-muelle); }
+.vs-prueba button:active { transform: scale(.94); }
+@media (hover: hover) { .vs-prueba button:hover { color: var(--vs-acero-tx); border-color: var(--vs-acero); background: var(--vs-tarjeta); } }
+
+/* ── pantallas estrechas ──────────────────────────────────────────── */
+@media (max-width: 520px) {
+  .vs-escena { padding: 14px 12px 24px; }
+  .vs-repite { position: static; justify-self: end; margin-bottom: 12px; }
+  .vs-centro { gap: 16px; }
+  .vs-prueba { position: static; padding: 0; }
+  .vs-tarjeta { padding: 22px 20px 20px; border-radius: 20px; }
+  .vs-marca { margin-bottom: 18px; }
+  .vs-cabeza h1 { font-size: 24px; }
+  .vs-in, .vs-eco { font-size: 16px; padding-right: 30px; }
+  .vs-tiles { grid-template-columns: repeat(2, 1fr); }
+  .vs-tile { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 11px 12px; text-align: left; }
+}
+
+/* ── movimiento reducido: todo cambia de golpe y se anuncia igual ─── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .001s !important; transition-delay: 0s !important; animation-duration: .001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .vs-btn.is-carga .vs-puntos i { animation: none; transform: none; opacity: 1; }
+}

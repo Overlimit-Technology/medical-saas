@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Despegue · Moxen</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=satoshi@500,700&display=swap">
+<link rel="stylesheet" href="despegue.css">
+<!-- ?tema=claro es el de siempre (blanco y azul); ?tema=oscuro es la misma tarjeta de noche -->
+<script>if (/[?&]tema=claro/.test(location.search)) document.documentElement.dataset.tema = 'claro'; else if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro';</script>
+</head>
+<body>
+  <main class="de-escena" data-despegue>
+    <!-- el fondo: cielo muy claro con tres nubes borrosas -->
+    <div class="de-fondo" aria-hidden="true"><i class="de-nube de-n1"></i><i class="de-nube de-n2"></i><i class="de-nube de-n3"></i></div>
+    <canvas class="de-lienzo" data-lienzo aria-hidden="true"></canvas>
+
+    <div class="de-caja">
+      <!-- el cohete de papel: facetas claras y oscuras, la nariz naranja y la llama que solo sale al despegar -->
+      <div class="de-cohete" data-cohete aria-hidden="true">
+        <svg viewBox="0 0 120 270" width="110" height="248" focusable="false">
+          <defs>
+            <linearGradient id="de-g-llama" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#fdba74"/><stop offset="1" stop-color="#fb923c" stop-opacity=".85"/></linearGradient>
+            <radialGradient id="de-g-ojo" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#e0f2fe"/><stop offset="1" stop-color="#93c5fd"/></radialGradient>
+          </defs>
+          <g class="de-llama" data-llama><path class="de-llama-a" d="M60 208C42 230 51 250 60 268 69 250 78 230 60 208Z"/><path class="de-llama-b" d="M60 210C51 226 55 240 60 252 65 240 69 226 60 210Z"/></g>
+          <path class="de-ala-i" d="M30 150 5 208 30 192Z"/><path class="de-ala-i2" d="M30 150 30 192 17 200Z"/>
+          <path class="de-ala-d" d="M90 150 115 208 90 192Z"/><path class="de-ala-d2" d="M90 150 90 192 103 200Z"/>
+          <path class="de-cuerpo-i" d="M34 84H60V198L30 192Z"/><path class="de-cuerpo-d" d="M60 84H86L90 192 60 198Z"/>
+          <path class="de-banda" d="M32 168H88L88.6 178H31.4Z"/>
+          <path class="de-base" d="M30 192 60 198 90 192 84 206H36Z"/>
+          <path class="de-nariz-i" d="M60 4C46 32 36 56 34 84H60Z"/><path class="de-nariz-d" d="M60 4C74 32 84 56 86 84H60Z"/>
+          <path class="de-pliegue" d="M60 8V196"/>
+          <circle cx="60" cy="124" r="18" class="de-ojo-aro"/><circle cx="60" cy="124" r="13.5" fill="url(#de-g-ojo)"/><path class="de-ojo-luz" d="M52 120a9 9 0 0 1 8-6"/>
+        </svg>
+      </div>
+
+      <section class="de-tarjeta" data-tarjeta aria-labelledby="de-titulo">
+        <header class="de-cab">
+          <div class="de-cab-t">
+            <h1 id="de-titulo">Puesta en marcha</h1>
+            <p data-sub><span>Cuatro pasos y estás dentro</span></p>
+          </div>
+          <div class="de-cuenta" aria-hidden="true"><span class="de-cuenta-n" data-n>0</span><span class="de-cuenta-de">/ 4</span></div>
+        </header>
+        <div class="de-barra" role="progressbar" aria-label="Pasos completados" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" data-barra-caja><i class="de-barra-fill" data-barra></i></div>
+
+        <div class="de-lista-caja" data-lista-caja>
+          <div class="de-lista-in">
+            <ol class="de-pasos" data-pasos>
+              <li class="de-paso is-activo" data-paso aria-current="step">
+                <div class="de-paso-cab">
+                  <span class="de-nodo" aria-hidden="true"><span class="de-num">1</span><svg viewBox="0 0 24 24"><path d="m5.6 12.6 4.2 4.2 8.6-9.4"/></svg></span>
+                  <span class="de-paso-t"><b>Crea tu espacio</b><small>El nombre con el que te encontrará tu equipo</small></span>
+                </div>
+                <div class="de-cuerpo"><div class="de-cuerpo-in">
+                  <label class="de-campo"><span>Nombre del espacio</span><input type="text" value="Mi espacio" maxlength="24" autocomplete="off" data-nombre></label>
+                  <button class="de-accion" type="button" data-hecho>Crear espacio <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+                </div></div>
+              </li>
+              <li class="de-paso" data-paso>
+                <div class="de-paso-cab">
+                  <span class="de-nodo" aria-hidden="true"><span class="de-num">2</span><svg viewBox="0 0 24 24"><path d="m5.6 12.6 4.2 4.2 8.6-9.4"/></svg></span>
+                  <span class="de-paso-t"><b>Invita a tu equipo</b><small>Comparte un enlace y que se unan</small></span>
+                </div>
+                <div class="de-cuerpo"><div class="de-cuerpo-in">
+                  <div class="de-enlace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg><span>despegue.app/unete/k7p3</span></div>
+                  <button class="de-accion" type="button" data-hecho><span data-txt>Copiar enlace</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+                </div></div>
+              </li>
+              <li class="de-paso" data-paso>
+                <div class="de-paso-cab">
+                  <span class="de-nodo" aria-hidden="true"><span class="de-num">3</span><svg viewBox="0 0 24 24"><path d="m5.6 12.6 4.2 4.2 8.6-9.4"/></svg></span>
+                  <span class="de-paso-t"><b>Conecta tus datos</b><small>Elige de dónde traer lo que ya tienes</small></span>
+                </div>
+                <div class="de-cuerpo"><div class="de-cuerpo-in">
+                  <div class="de-fuentes" role="group" aria-label="Fuentes de datos">
+                    <button class="de-fuente" type="button" aria-pressed="false" data-fuente><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2.6"/><path d="M4 10h16M8.6 3.8v3.4M15.4 3.8v3.4"/></svg><span>Calendario</span><i aria-hidden="true"></i></button>
+                    <button class="de-fuente" type="button" aria-pressed="true" data-fuente><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4.5" width="16" height="15" rx="2.6"/><path d="M4 10h16M4 14.6h16M10 10v9.5"/></svg><span>Hojas</span><i aria-hidden="true"></i></button>
+                    <button class="de-fuente" type="button" aria-pressed="false" data-fuente><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="5.6" width="16.8" height="13" rx="2.6"/><path d="m4.4 7.6 7.6 5.6 7.6-5.6"/></svg><span>Correo</span><i aria-hidden="true"></i></button>
+                  </div>
+                  <button class="de-accion" type="button" data-hecho><span data-txt>Conectar 1 fuente</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+                </div></div>
+              </li>
+              <li class="de-paso" data-paso>
+                <div class="de-paso-cab">
+                  <span class="de-nodo" aria-hidden="true"><span class="de-num">4</span><svg viewBox="0 0 24 24"><path d="m5.6 12.6 4.2 4.2 8.6-9.4"/></svg></span>
+                  <span class="de-paso-t"><b>Publica tu primer proyecto</b><small>Un clic y tu equipo ya lo ve</small></span>
+                </div>
+                <div class="de-cuerpo"><div class="de-cuerpo-in">
+                  <div class="de-proyecto"><div class="de-proy-ico" aria-hidden="true"></div><div class="de-proy-t"><b>Primer proyecto</b><i></i></div><span class="de-estado" data-estado>Borrador</span></div>
+                  <button class="de-accion" type="button" data-hecho><span data-txt>Publicar</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+                </div></div>
+              </li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="de-final" data-final aria-hidden="true">
+          <div class="de-final-in">
+            <span class="de-final-ok"><svg viewBox="0 0 24 24"><path d="m5.6 12.6 4.2 4.2 8.6-9.4"/></svg></span>
+            <div><b>Tu espacio ya está en marcha</b><small>Todo listo para despegar</small></div>
+            <button class="de-repite" type="button" data-repite tabindex="-1">Volver a empezar</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <p class="de-pista"><span>Completa cada paso para encender el siguiente</span><i></i><span><kbd>Intro</kbd> confirma el paso</span></p>
+    <p class="de-oculto" role="status" aria-live="polite" data-vivo></p>
+  </main>
+
+  <script src="despegue.js"></script>
+</body>
+</html>

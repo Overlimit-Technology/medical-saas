@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Despensa · Moxen</title>
+<!-- una hoja por familia: si van juntas, a veces solo llega la primera -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="despensa.css">
+<!-- ?tema=claro: el mismo inventario sobre crema (la demo es oscura por defecto) -->
+<script>if (/[?&]tema=claro/.test(location.search)) document.documentElement.dataset.tema = 'claro';</script>
+</head>
+<body>
+  <!-- despensa.js se inicia solo sobre [data-despensa]: lee datos/inventario.csv (o el CSV que cargues), calcula la cobertura
+       y el punto de pedido de cada producto y dibuja las filas dentro de [data-lista], ordenadas por urgencia -->
+  <main class="ds-escena" data-despensa data-csv="datos/inventario.csv">
+    <div class="ds-fondo" aria-hidden="true"><i class="ds-mancha ds-m1"></i><i class="ds-mancha ds-m2"></i><i class="ds-grano"></i></div>
+
+    <section class="ds-tarjeta" aria-labelledby="ds-titulo" data-tarjeta>
+      <header class="ds-cab">
+        <div class="ds-cab-txt">
+          <h1 id="ds-titulo">Despensa</h1>
+          <p class="ds-sub" data-sub>Cobertura y punto de pedido</p>
+        </div>
+        <div class="ds-dias" role="group" aria-label="Simular el paso de los días">
+          <span class="ds-dia">Día <b data-dia>0</b></span>
+          <button type="button" class="ds-btn" data-avanza="1">+1 día</button>
+          <button type="button" class="ds-btn" data-avanza="7">+7 días</button>
+          <button type="button" class="ds-btn ds-icono" data-reset aria-label="Volver al inicio" title="Volver al inicio">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.8 12a7.2 7.2 0 1 0 2.2-5.2M4.8 4.6v3.6h3.6"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="ds-franja">
+        <div class="ds-kpis">
+          <div class="ds-kpi ds-kpi-quiebre">
+            <b data-k-quiebre>0</b>
+            <p>Se agotan antes <br>de que llegue un pedido</p>
+          </div>
+          <div class="ds-kpi ds-kpi-pedir">
+            <b data-k-pedir>0</b>
+            <p>Ya toca pedir <br>(bajo el punto de pedido)</p>
+          </div>
+          <div class="ds-kpi ds-kpi-ok">
+            <b data-k-ok>0</b>
+            <p>Al día <br>o con pedido en camino</p>
+          </div>
+        </div>
+        <div class="ds-objetivo">
+          <label for="ds-obj">Cobertura objetivo</label>
+          <div class="ds-objetivo-f"><input id="ds-obj" type="range" min="14" max="45" step="1" value="30" data-objetivo><output data-objetivo-v for="ds-obj">30 días</output></div>
+        </div>
+      </div>
+
+      <!-- la tabla: una fila por producto; la fila se coloca por su lugar en la lista (--i) y por eso sube o baja con una transición -->
+      <div class="ds-tabla">
+        <div class="ds-tcab" aria-hidden="true">
+          <span>Producto</span><span>Stock</span>
+          <span class="ds-tcab-barra">Días de cobertura <i class="ds-ley ds-ley-plazo"></i>plazo <i class="ds-ley ds-ley-pp"></i>punto de pedido</span>
+          <span>Cobertura</span><span>Punto de pedido</span><span></span>
+        </div>
+        <div class="ds-lista" data-lista role="list" aria-label="Productos, del más urgente al menos urgente"></div>
+      </div>
+
+      <footer class="ds-pie">
+        <p class="ds-ayuda">Arrastra la barra de un producto, o usa ← → con ella en foco, para cambiar su stock</p>
+        <div class="ds-pie-der">
+          <p class="ds-estado" data-estado role="status" aria-live="polite"></p>
+          <button type="button" class="ds-btn ds-btn-suave" data-elegir>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
+            Cargar tu CSV
+          </button>
+        </div>
+      </footer>
+    </section>
+    <input class="ds-solo-lector" type="file" accept=".csv,text/csv,text/plain" data-archivo tabindex="-1" aria-hidden="true">
+  </main>
+  <script src="despensa.js"></script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anzuelo · Moxen</title>
+<!-- un <link> por familia: titulares en serif de cuerpo, texto en una humanista de lectura -->
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=gambetta@500,600&display=swap">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=synonym@400,500&display=swap">
+<link rel="stylesheet" href="anzuelo.css">
+<!-- ?tema=oscuro: el mismo puerto, de noche -->
+<script>if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro';</script>
+</head>
+<body>
+  <!-- anzuelo.js se monta sobre [data-anzuelo]. Lo que hay que saber del HTML:
+         [data-portada]   la portada que cambia: lleva data-variante y las piezas [data-t="…"] (titular, texto, botón…) y las dos capas de foto
+         [data-reglas]    la lista de reglas, que se pinta desde REGLAS (anzuelo.js)      [data-casos] la tabla de enlaces de prueba
+         [data-porque]    el panel «Por qué ves esto»                                        [data-url] la barra de direcciones
+       Las fotos viven en img/ (CREDITOS.md): cámbialas por las tuyas sin tocar el motor. -->
+  <main class="an" data-anzuelo>
+    <svg class="an-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <symbol id="an-i-tilde" viewBox="0 0 24 24"><path d="m5.500 12.500 4.500 4.500 8.500-10"/></symbol>
+      <symbol id="an-i-cruz" viewBox="0 0 24 24"><path d="m6.500 6.500 11 11m0-11-11 11"/></symbol>
+      <symbol id="an-i-atras" viewBox="0 0 24 24"><path d="m14.500 5.500-6.500 6.500 6.500 6.500"/></symbol>
+      <symbol id="an-i-adelante" viewBox="0 0 24 24"><path d="m9.500 5.500 6.500 6.500-6.500 6.500"/></symbol>
+      <symbol id="an-i-fuera" viewBox="0 0 24 24"><path d="M13 5h6v6m0-6-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4"/></symbol>
+      <symbol id="an-i-asa" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3.400"/></symbol>
+      <symbol id="an-i-mas" viewBox="0 0 24 24"><path d="M12 5.500v13M5.500 12h13"/></symbol>
+      <symbol id="an-i-giro" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.100-5M19 5v4.500h-4.500"/></symbol>
+      <symbol id="an-i-play" viewBox="0 0 24 24"><path d="M8 5.500v13l10.500-6.500Z"/></symbol>
+    </svg>
+
+    <header class="an-cab">
+      <div class="an-cab-t">
+        <svg class="an-anzuelo" viewBox="0 0 40 64" aria-hidden="true"><path class="an-hilo" d="M20 0v34"/><path class="an-gancho" d="M20 34v14a9 9 0 0 1-18 0v-4m0 0 4.500 5m-4.500-5-4.500 5"/><circle class="an-boya" cx="20" cy="27" r="4.500"/></svg>
+        <div>
+          <p class="an-ojo">Portada · según el enlace de llegada</p>
+          <h1>Anzuelo</h1>
+        </div>
+      </div>
+      <p class="an-sub">La misma portada cambia de titular, foto y botón según el enlace, el origen o el idioma de quien llega, con reglas que se leen y un panel que dice cuál ganó.</p>
+    </header>
+
+    <div class="an-cols">
+      <div class="an-col">
+        <!-- la portada, dentro de una ventana de navegador cuya barra de direcciones es la real de esta página (history.pushState) -->
+        <section class="an-nav" aria-label="Portada de un hotel pequeño, como la ve quien llega por este enlace">
+          <div class="an-barra">
+            <span class="an-bolitas" aria-hidden="true"><i></i><i></i><i></i></span>
+            <button type="button" class="an-nb" data-nav="atras" aria-label="Atrás en el historial"><svg aria-hidden="true"><use href="#an-i-atras"/></svg></button>
+            <button type="button" class="an-nb" data-nav="adelante" aria-label="Adelante en el historial"><svg aria-hidden="true"><use href="#an-i-adelante"/></svg></button>
+            <div class="an-url" data-url aria-label="Dirección de la portada" role="status"></div>
+            <a class="an-nb an-nb-fuera" data-fuera href="#" target="_blank" rel="noopener" aria-label="Abrir este enlace en una pestaña nueva" title="Abrir en una pestaña nueva"><svg aria-hidden="true"><use href="#an-i-fuera"/></svg></a>
+          </div>
+
+          <div class="an-portada" data-portada data-variante="inicio" lang="es">
+            <div class="an-p-cab">
+              <button type="button" class="an-p-marca" data-inicio title="Inicio (sin parámetros)"><i class="an-p-glifo" aria-hidden="true"></i>Hotel pequeño</button>
+              <span class="an-p-nav" aria-hidden="true"><span data-t="nav1">Habitaciones</span><span data-t="nav2">Cómo llegar</span><span data-t="nav3">Contacto</span></span>
+              <span class="an-p-idioma" data-t="idioma" aria-hidden="true">ES</span>
+            </div>
+            <div class="an-p-cuerpo">
+              <div class="an-p-texto">
+                <p class="an-p-ojo" data-t="ojo"></p>
+                <h2 class="an-p-h" data-t="h"></h2>
+                <p class="an-p-p" data-t="p"></p>
+                <button type="button" class="an-p-boton" data-t="boton"></button>
+              </div>
+              <figure class="an-p-foto">
+                <img class="an-capa" data-capa="a" src="img/hotel-cama.jpg" width="1200" height="800" alt="Cama blanca junto a un ventanal con cortinas claras">
+                <img class="an-capa" data-capa="b" src="img/hotel-cama.jpg" width="1200" height="800" alt="" aria-hidden="true">
+                <figcaption class="an-p-etiqueta"><span>Variante</span><b data-t="etiqueta">Inicio</b></figcaption>
+              </figure>
+            </div>
+            <ul class="an-p-datos">
+              <li data-t="d1"></li><li data-t="d2"></li><li data-t="d3"></li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- por qué: lo que llegó, qué reglas se miraron y cuál ganó -->
+        <section class="an-card an-porque" data-porque aria-labelledby="an-t-porque">
+          <div class="an-card-cab"><h2 id="an-t-porque">Por qué ves esto</h2><p class="an-regla-dicha" data-dicha aria-live="polite"></p></div>
+          <dl class="an-llegada" data-llegada></dl>
+          <ol class="an-vistas" data-vistas></ol>
+          <div class="an-pie-porque">
+            <label class="an-sw" title="Si el enlace no trae ?lang=, usa navigator.languages"><input type="checkbox" data-opt="navegador"><i class="an-sw-pista" aria-hidden="true"></i><span>Usar idioma del navegador: <b data-lenguas>—</b></span></label>
+            <label class="an-sw" title="Si el enlace no trae parámetros, usa la primera llegada de esta sesión (sessionStorage)"><input type="checkbox" data-opt="recordar"><i class="an-sw-pista" aria-hidden="true"></i><span>Reutilizar primera llegada: <b data-primera>ninguna aún</b></span></label>
+          </div>
+        </section>
+      </div>
+
+      <div class="an-col">
+        <section class="an-card an-reglas" aria-labelledby="an-t-reglas">
+          <div class="an-card-cab"><h2 id="an-t-reglas">Reglas · la primera que coincide gana</h2>
+            <span class="an-acciones"><button type="button" class="an-mini" data-add title="Añadir una regla"><svg aria-hidden="true"><use href="#an-i-mas"/></svg>Regla</button><button type="button" class="an-mini" data-restablece title="Volver a las reglas de partida"><svg aria-hidden="true"><use href="#an-i-giro"/></svg>Restablecer</button></span></div>
+          <ol class="an-lista" data-reglas></ol>
+        </section>
+
+        <section class="an-card an-casos" aria-labelledby="an-t-casos">
+          <div class="an-card-cab"><h2 id="an-t-casos">Enlaces de prueba</h2>
+            <span class="an-acciones"><b class="an-cuenta" data-cuenta>0 de 6</b><button type="button" class="an-mini an-mini-fuerte" data-probar title="Pasa los seis enlaces por las reglas actuales"><svg aria-hidden="true"><use href="#an-i-play"/></svg>Probar los seis</button></span></div>
+          <ol class="an-tabla" data-casos></ol>
+          <form class="an-constructor" data-constructor>
+            <label><span>campaña</span><input name="campana" type="text" autocomplete="off" spellcheck="false" placeholder="escapada"></label>
+            <label><span>origen</span><input name="origen" type="text" autocomplete="off" spellcheck="false" placeholder="boletin"></label>
+            <label><span>referido</span><input name="referido" type="text" autocomplete="off" spellcheck="false" placeholder="mapas.ejemplo"></label>
+            <label><span>idioma</span><select name="idioma"><option value="">—</option><option value="es">es</option><option value="en">en</option></select></label>
+            <button type="submit" class="an-abrir">Abrir</button>
+          </form>
+        </section>
+      </div>
+    </div>
+    <p class="an-oculto" data-aviso aria-live="polite"></p>
+  </main>
+  <script src="anzuelo.js"></script>
+</body>
+</html>

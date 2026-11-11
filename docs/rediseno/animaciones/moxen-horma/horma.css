@@ -1,0 +1,270 @@
+/* Horma · Moxen — los estilos del onboarding y de su vista previa.
+   Todos los colores están aquí arriba. La paleta es cálida y acogedora: CREMA de fondo, TINTA tostada para el texto, ARCILLA
+   (--hm-arcilla) para todo lo que eliges y lo que el espacio gana —el tilde, el hilo, el pulso, la insignia— y ROSA ARENA
+   para las superficies suaves; el TOPO es el de los textos secundarios. Sin verde: lo hecho es arcilla con su ✓. ?tema=oscuro
+   pasa a tinta de café con la arcilla aclarada. Para recolorear: --hm-arcilla y --hm-arcilla-tx son lo único que mueve de verdad. */
+:root {
+  --hm-crema: #f6efe7;
+  --hm-papel: #fffaf3;
+  --hm-papel-2: #fbf2e8;
+  --hm-tinta: #26201b;
+  --hm-tinta-2: #51453b;
+  --hm-topo: #8d7b6a;
+  --hm-topo-tx: #6e5e4f;             /* el topo cuando es texto (AA sobre el papel) */
+  --hm-arcilla: #c46a3f;
+  --hm-arcilla-tx: #a24f27;          /* la arcilla cuando es texto o el fondo de un botón con texto crema */
+  --hm-arcilla-s: rgba(196, 106, 63, .14);
+  --hm-sobre-arcilla: #fff7ef;
+  --hm-arena: #e9cdb8;
+  --hm-arena-2: #f3e3d5;
+  --hm-arena-3: #fbeee2;
+  --hm-linea: rgba(38, 32, 27, .1);
+  --hm-linea-2: rgba(38, 32, 27, .18);
+  --hm-sombra: 96, 58, 30;           /* r, g, b de las sombras largas, tintadas de tierra */
+  --hm-halo-1: rgba(233, 205, 184, .75);
+  --hm-halo-2: rgba(196, 106, 63, .13);
+  --hm-curva: cubic-bezier(.22, 1, .36, 1);
+  --hm-r1: cubic-bezier(.34, 1.4, .64, 1);      /* resortes: horma.js los reemplaza por curvas linear() */
+  --hm-r2: cubic-bezier(.3, 1.15, .5, 1);
+  --hm-r3: cubic-bezier(.34, 1.5, .64, 1);
+  --hm-titulo: "Young Serif", Georgia, "Times New Roman", serif;
+  --hm-sans: "Outfit", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+:root[data-tema="oscuro"] {
+  --hm-crema: #1c1612;
+  --hm-papel: #271f19;
+  --hm-papel-2: #2e251e;
+  --hm-tinta: #f4e9de;
+  --hm-tinta-2: #cdbcab;
+  --hm-topo: #8f7d6c;
+  --hm-topo-tx: #b3a08e;
+  --hm-arcilla: #e08a5f;
+  --hm-arcilla-tx: #e8956a;
+  --hm-arcilla-s: rgba(224, 138, 95, .16);
+  --hm-sobre-arcilla: #26180f;
+  --hm-arena: #4d3c2f;
+  --hm-arena-2: #382c23;
+  --hm-arena-3: #30261f;
+  --hm-linea: rgba(244, 233, 222, .09);
+  --hm-linea-2: rgba(244, 233, 222, .17);
+  --hm-sombra: 0, 0, 0;
+  --hm-halo-1: rgba(224, 138, 95, .12);
+  --hm-halo-2: rgba(224, 138, 95, .08);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; min-height: 100%; background: var(--hm-crema); color: var(--hm-tinta); }
+body { font-family: var(--hm-sans); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; transition: background-color .4s; }
+button { font: inherit; color: inherit; cursor: pointer; }
+svg { display: block; }
+h1, h2, p { margin: 0; }
+i, b, em { font-style: normal; }
+::selection { background: var(--hm-arcilla); color: var(--hm-sobre-arcilla); }
+:focus-visible { outline: 2px solid var(--hm-arcilla); outline-offset: 3px; }
+.hm-oculto { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── la escena ─────────────────────────────────────────────────────── */
+.hm-escena { position: relative; display: grid; grid-template-columns: minmax(380px, 470px) minmax(0, 1fr); align-items: center; column-gap: 56px; min-height: 100vh; min-height: 100svh; padding: 36px 56px; overflow: hidden;
+  background: radial-gradient(760px 520px at 8% 0%, var(--hm-halo-1), transparent 70%), radial-gradient(820px 560px at 100% 110%, var(--hm-halo-2), transparent 70%), var(--hm-crema); transition: background-color .4s; }
+.hm-izq { position: relative; z-index: 2; transition: opacity .5s var(--hm-curva), transform .7s var(--hm-curva); }
+.entra .hm-izq > * { animation: hm-sube .8s var(--hm-curva) both; }
+.entra .hm-izq > :nth-child(2) { animation-delay: .06s; } .entra .hm-izq > :nth-child(3) { animation-delay: .12s; } .entra .hm-izq > :nth-child(4) { animation-delay: .2s; } .entra .hm-izq > :nth-child(5) { animation-delay: .28s; } .entra .hm-izq > :nth-child(6) { animation-delay: .36s; }
+.entra .hm-slot { animation: hm-sube .9s .15s var(--hm-curva) both; }
+@keyframes hm-sube { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.en-app .hm-izq { opacity: 0; transform: translateX(-44px); pointer-events: none; }
+
+.hm-marca { display: inline-flex; align-items: center; gap: 9px; font: 500 14px/1 var(--hm-sans); color: var(--hm-topo-tx); }
+.hm-marca svg { width: 22px; height: 22px; fill: none; stroke: var(--hm-arcilla); stroke-width: 1.600; stroke-linecap: round; stroke-linejoin: round; }
+.hm-izq h1 { margin: 18px 0 12px; font: 400 48px/1.04 var(--hm-titulo); letter-spacing: -.02em; }
+.hm-sub { max-width: 400px; font: 400 17px/1.45 var(--hm-sans); color: var(--hm-tinta-2); }
+.hm-bloque { margin-top: 26px; }
+.hm-q { margin-bottom: 11px; font: 600 12px/1 var(--hm-sans); letter-spacing: .1em; text-transform: uppercase; color: var(--hm-topo-tx); }
+
+/* los roles: una sola ficha */
+.hm-roles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hm-roles button { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px 14px; border-radius: 18px; border: 1.5px solid var(--hm-linea); background: var(--hm-papel); text-align: left;
+  box-shadow: 0 10px 18px -16px rgba(var(--hm-sombra), .55); transition: border-color .25s, background-color .25s, box-shadow .3s, transform .4s var(--hm-r3); }
+.hm-roles button:hover { transform: translateY(-2px); border-color: var(--hm-linea-2); box-shadow: 0 16px 26px -18px rgba(var(--hm-sombra), .6); }
+.hm-roles button:active { transform: scale(.98); }
+.hm-ico { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--hm-arena-2); transition: background-color .3s, transform .5s var(--hm-r3); }
+.hm-ico svg { width: 22px; height: 22px; fill: none; stroke: var(--hm-tinta-2); stroke-width: 1.700; stroke-linecap: round; stroke-linejoin: round; transition: stroke .3s; }
+.hm-rol-t { display: block; min-width: 0; }
+.hm-rol-t b { display: block; font: 500 16.5px/1.1 var(--hm-sans); letter-spacing: -.005em; }
+.hm-rol-t small { display: block; margin-top: 5px; font: 400 12.5px/1.15 var(--hm-sans); color: var(--hm-topo-tx); }
+.hm-tilde { position: absolute; right: 11px; top: 11px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--hm-arcilla); transform: scale(0); opacity: 0; transition: transform .5s var(--hm-r3), opacity .2s; }
+.hm-tilde svg { width: 12px; height: 12px; fill: none; stroke: var(--hm-sobre-arcilla); stroke-width: 2.400; stroke-linecap: round; stroke-linejoin: round; }
+.hm-roles button[aria-checked="true"] { border-color: var(--hm-arcilla); background: var(--hm-arena-3); box-shadow: 0 0 0 4px var(--hm-arcilla-s), 0 16px 26px -18px rgba(var(--hm-sombra), .6); }
+.hm-roles button[aria-checked="true"] .hm-ico { background: var(--hm-arcilla); transform: scale(1.06) rotate(-6deg); }
+.hm-roles button[aria-checked="true"] .hm-ico svg { stroke: var(--hm-sobre-arcilla); }
+.hm-roles button[aria-checked="true"] .hm-tilde { transform: none; opacity: 1; }
+
+/* los usos: los que quieras */
+.hm-usos { display: flex; flex-wrap: wrap; gap: 9px; }
+.hm-usos button { display: inline-flex; align-items: center; gap: 9px; padding: 8px 16px 8px 8px; border-radius: 999px; border: 1.5px solid var(--hm-linea); background: var(--hm-papel); font: 500 14.5px/1 var(--hm-sans); letter-spacing: -.005em; box-shadow: 0 8px 14px -12px rgba(var(--hm-sombra), .5);
+  transition: border-color .25s, background-color .25s, color .25s, transform .4s var(--hm-r3); }
+.hm-usos button:hover { transform: translateY(-2px); border-color: var(--hm-linea-2); }
+.hm-usos button:active { transform: scale(.97); }
+.hm-mas { position: relative; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--hm-arena-2); transition: background-color .3s, transform .5s var(--hm-r3); }
+.hm-mas::before, .hm-mas::after { content: ""; position: absolute; left: 50%; top: 50%; background: var(--hm-tinta-2); border-radius: 1px; transition: transform .45s var(--hm-r3), background-color .3s, width .3s, height .3s; }
+.hm-mas::before { width: 10px; height: 1.8px; margin: -.9px 0 0 -5px; }
+.hm-mas::after { width: 1.8px; height: 10px; margin: -5px 0 0 -.9px; }
+.hm-usos button[aria-pressed="true"] { border-color: var(--hm-arcilla-tx); background: var(--hm-arcilla-tx); color: var(--hm-sobre-arcilla); }
+.hm-usos button[aria-pressed="true"] .hm-mas { background: rgba(255, 247, 239, .22); transform: rotate(360deg); }
+/* el + se vuelve ✓: la barra larga y la corta giran hasta formar el tilde */
+.hm-usos button[aria-pressed="true"] .hm-mas::before { background: var(--hm-sobre-arcilla); width: 11px; transform: translate(1.5px, -1.8px) rotate(-52deg); }
+.hm-usos button[aria-pressed="true"] .hm-mas::after { background: var(--hm-sobre-arcilla); height: 6px; margin-top: -1px; transform: translate(-3.5px, 1.4px) rotate(-45deg); }
+
+.hm-pie { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 22px; margin-top: 30px; }
+.hm-empezar { display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 26px 0 30px; border: 0; border-radius: 999px; background: var(--hm-arcilla-tx); color: var(--hm-sobre-arcilla); font: 500 18px/1 var(--hm-sans); letter-spacing: -.005em;
+  box-shadow: 0 18px 28px -14px rgba(162, 79, 39, .75), inset 0 1px 0 rgba(255, 255, 255, .25); transition: transform .4s var(--hm-r3), box-shadow .3s; }
+:root[data-tema="oscuro"] .hm-empezar { box-shadow: 0 18px 28px -14px rgba(224, 138, 95, .35), inset 0 1px 0 rgba(255, 255, 255, .3); }
+.hm-empezar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.900; stroke-linecap: round; stroke-linejoin: round; transition: transform .5s var(--hm-r3); }
+.hm-empezar:hover { transform: translateY(-2px); }
+.hm-empezar:hover svg { transform: translateX(4px); }
+.hm-empezar:active { transform: scale(.97); }
+.hm-borrar { padding: 6px 2px; border: 0; background: transparent; font: 500 14px/1 var(--hm-sans); color: var(--hm-topo-tx); text-decoration: underline; text-decoration-color: var(--hm-linea-2); text-underline-offset: 5px; transition: color .2s, text-decoration-color .2s; }
+.hm-borrar:hover { color: var(--hm-tinta); text-decoration-color: var(--hm-arcilla); }
+.hm-nota { flex-basis: 100%; font: 400 13px/1.2 var(--hm-sans); color: var(--hm-topo-tx); }
+
+/* ── la vista previa: la maqueta del espacio de trabajo ────────────── */
+.hm-slot { position: relative; z-index: 1; height: min(660px, calc(100svh - 72px)); min-height: 540px; }
+.hm-maq { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 3; display: flex; flex-direction: column; border-radius: 26px; background: var(--hm-papel); border: 1px solid var(--hm-linea); overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 60px 80px -44px rgba(var(--hm-sombra), .6), 0 20px 36px -22px rgba(var(--hm-sombra), .4); }
+:root[data-tema="oscuro"] .hm-maq { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 60px 80px -44px rgba(0, 0, 0, .85); }
+.hm-maq.fija { position: fixed; z-index: 50; }
+.hm-maq.llena { position: fixed; z-index: 50; left: 0; top: 0; right: 0; bottom: 0; width: auto; height: auto; border-radius: 0; border: 0; }
+.hm-barra { flex: none; display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 14px 0 18px; border-bottom: 1px solid var(--hm-linea); }
+.hm-puntos { display: flex; gap: 6px; }
+.hm-puntos i { width: 10px; height: 10px; border-radius: 50%; background: var(--hm-arena); }
+.hm-nombre { font: 500 13.5px/1 var(--hm-sans); color: var(--hm-topo-tx); white-space: nowrap; }
+.hm-ok { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 5px 11px 5px 6px; border-radius: 999px; background: var(--hm-arcilla-s); font: 600 12.5px/1 var(--hm-sans); color: var(--hm-arcilla-tx); opacity: 0; transform: scale(.6); transform-origin: left center; pointer-events: none; transition: opacity .2s, transform .55s var(--hm-r3); }
+.hm-ok svg { width: 16px; height: 16px; padding: 3px; border-radius: 50%; background: var(--hm-arcilla); fill: none; stroke: var(--hm-sobre-arcilla); stroke-width: 2.600; stroke-linecap: round; stroke-linejoin: round; }
+.hm-ok.ver { opacity: 1; transform: none; }
+.hm-cambiar { flex: none; height: 32px; padding: 0 14px; white-space: nowrap; border: 1px solid var(--hm-linea-2); border-radius: 999px; background: transparent; font: 500 13px/1 var(--hm-sans); color: var(--hm-tinta); opacity: 0; pointer-events: none; transition: opacity .3s, background-color .2s; }
+.en-app .hm-cambiar { opacity: 1; pointer-events: auto; }
+.hm-cambiar:hover { background: var(--hm-arena-3); }
+.hm-cuerpo { flex: 1; min-height: 0; display: flex; }
+.hm-nav { flex: none; display: flex; flex-direction: column; gap: 2px; width: 168px; padding: 14px 10px; background: var(--hm-papel-2); border-right: 1px solid var(--hm-linea); overflow: hidden; }
+.hm-ni { position: relative; display: flex; align-items: center; gap: 10px; flex: none; height: 36px; padding: 0 11px; border-radius: 10px; font: 500 14px/1 var(--hm-sans); color: var(--hm-topo-tx); white-space: nowrap; }
+.hm-ni svg { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.500; stroke-linecap: round; stroke-linejoin: round; }
+.hm-ni.act { background: var(--hm-arena-2); color: var(--hm-tinta); }
+.hm-ni.abajo { margin-top: auto; }
+.hm-ni.fantasma { background: var(--hm-arcilla-s); }
+.hm-main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 20px 22px 20px; overflow: hidden; }
+.hm-main-cab { flex: none; min-height: 52px; }
+.hm-saludo h2 { font: 400 25px/1.1 var(--hm-titulo); letter-spacing: -.015em; }
+.hm-saludo p { margin-top: 7px; font: 400 13.5px/1.2 var(--hm-sans); color: var(--hm-topo-tx); }
+.hm-plantilla { position: relative; flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px 0 10px; border-radius: 999px; background: var(--hm-arena-3); border: 1px solid var(--hm-linea); font: 500 12.5px/1 var(--hm-sans); color: var(--hm-tinta-2); overflow: hidden; white-space: nowrap; }
+.hm-plantilla svg { flex: none; width: 15px; height: 15px; fill: none; stroke: var(--hm-arcilla-tx); stroke-width: 1.500; stroke-linecap: round; stroke-linejoin: round; }
+.hm-plantilla span { display: block; }
+.hm-plantilla .viejo { position: absolute; left: 32px; top: 50%; margin-top: -7px; }
+.hm-zona { position: relative; flex: 1; min-height: 0; margin-top: 16px; }
+.hm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 108px; gap: 12px; }
+.llena .hm-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); grid-auto-rows: 150px; gap: 16px; }
+.llena .hm-main { padding: 28px 36px; }
+.llena .hm-saludo h2 { font-size: 34px; }
+.llena .hm-nav { width: 220px; padding: 20px 14px; }
+.llena .hm-grid::after { content: "+ Añadir panel"; display: grid; place-items: center; border-radius: 14px; border: 1.5px dashed var(--hm-arena); font: 500 14px/1 var(--hm-sans); color: var(--hm-topo-tx); }
+.hm-vacio { position: absolute; left: 0; right: 0; top: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 108px; gap: 12px; pointer-events: none; opacity: 0; transition: opacity .5s var(--hm-curva); }
+.esta-vacia .hm-vacio { opacity: 1; }
+.hm-vacio i { position: relative; border-radius: 14px; border: 1.5px dashed var(--hm-arena); }
+.hm-vacio i::before { content: ""; position: absolute; left: 14px; top: 14px; width: 40%; height: 8px; border-radius: 4px; background: var(--hm-arena-2); box-shadow: 0 22px 0 -1px var(--hm-arena-3), 0 40px 0 -1px var(--hm-arena-3); }
+.hm-vacio b { position: absolute; left: 50%; top: 0; margin-top: 108px; transform: translate(-50%, -50%); padding: 9px 16px; border-radius: 999px; background: var(--hm-papel); border: 1px solid var(--hm-linea); box-shadow: 0 12px 20px -14px rgba(var(--hm-sombra), .6); font: 500 13px/1 var(--hm-sans); color: var(--hm-tinta-2); white-space: nowrap; }
+
+/* los paneles de la maqueta: un marco y su figura */
+.hm-w { display: flex; flex-direction: column; min-width: 0; padding: 12px 14px 11px; border-radius: 14px; background: var(--hm-papel); border: 1px solid var(--hm-linea); overflow: hidden;
+  box-shadow: 0 12px 20px -16px rgba(var(--hm-sombra), .5); }
+.hm-w header { flex: none; font: 600 10.5px/1 var(--hm-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--hm-topo-tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-w .fig { flex: 1; min-height: 0; margin-top: 9px; }
+.hm-w small { flex: none; margin-top: 6px; font: 400 11.5px/1.1 var(--hm-sans); color: var(--hm-topo-tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fig.num { display: flex; align-items: flex-end; gap: 12px; }
+.fig.num strong { font: 400 31px/.95 var(--hm-titulo); letter-spacing: -.02em; }
+.fig.num .lin { width: 118px; height: 28px; margin-bottom: 2px; overflow: visible; }
+.fig.num .lin path { fill: none; stroke: var(--hm-arcilla); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fig.num .lin path.a { fill: var(--hm-arcilla-s); stroke: none; }
+.fig.num .sube { margin-left: auto; padding: 3px 7px; border-radius: 999px; background: var(--hm-arcilla-s); font: 600 11.5px/1 var(--hm-sans); color: var(--hm-arcilla-tx); }
+.fig.barras { display: flex; align-items: flex-end; gap: 6px; }
+.fig.barras i { flex: 1; max-width: 16px; border-radius: 4px 4px 2px 2px; background: var(--hm-arena); }
+.fig.barras i.hoy { background: var(--hm-arcilla); }
+.fig.lista { display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.fig.lista p { display: flex; align-items: center; gap: 8px; font: 400 12px/1.15 var(--hm-sans); color: var(--hm-tinta-2); }
+.fig.lista span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fig.lista em { flex: none; font: 400 11px/1 var(--hm-sans); color: var(--hm-topo-tx); }
+.fig.lista .d { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--hm-arena); }
+.fig.lista .d.a { background: var(--hm-arcilla); }
+.fig.lista .d.ok { background: var(--hm-tinta-2); }
+.fig.lista .ck { flex: none; width: 14px; height: 14px; border-radius: 4.500px; border: 1.5px solid var(--hm-linea-2); }
+.fig.lista .ck.ok { background: var(--hm-arcilla); border-color: var(--hm-arcilla); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='m3.200 7.200 2.600 2.600 5-5.400' fill='none' stroke='%23fff7ef' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.fig.prog { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.fig.prog p { display: flex; align-items: center; gap: 10px; font: 400 11.5px/1 var(--hm-sans); color: var(--hm-tinta-2); }
+.fig.prog span { flex: none; width: 82px; }
+.fig.prog u { flex: 1; height: 7px; border-radius: 4px; background: var(--hm-arena-2); overflow: hidden; }
+.fig.prog s { display: block; height: 100%; border-radius: 4px; background: var(--hm-arcilla); }
+.fig.tiles { display: flex; align-items: center; }
+.fig.tiles i { flex: none; width: 46px; height: 42px; margin-right: -8px; border-radius: 10px; border: 2px solid var(--hm-papel); }
+.fig.tiles.t1 i:nth-child(1) { background: linear-gradient(135deg, var(--hm-arena), var(--hm-arena-2)); }
+.fig.tiles.t1 i:nth-child(2) { background: linear-gradient(135deg, var(--hm-arcilla), #e39a72); }
+.fig.tiles.t1 i:nth-child(3) { background: linear-gradient(135deg, var(--hm-arena-2), var(--hm-arena)); }
+.fig.tiles.t2 i { width: 40px; }
+.fig.tiles.t2 i:nth-child(1) { background: repeating-linear-gradient(0deg, var(--hm-arena-2) 0 5px, var(--hm-arena-3) 5px 10px); }
+.fig.tiles.t2 i:nth-child(2) { background: linear-gradient(180deg, var(--hm-arena) 0 38%, var(--hm-arena-3) 38%); }
+.fig.tiles.t2 i:nth-child(3) { background: linear-gradient(135deg, var(--hm-arcilla) 0 50%, var(--hm-arena-2) 50%); }
+.fig.matriz { position: relative; border-left: 1.5px solid var(--hm-linea-2); border-bottom: 1.5px solid var(--hm-linea-2); margin-left: 4px; }
+.fig.matriz i { position: absolute; width: 11px; height: 11px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--hm-arena); }
+.fig.matriz i.g { background: var(--hm-arcilla); box-shadow: 0 0 0 4px var(--hm-arcilla-s); }
+
+/* el hilo y el sello */
+.hm-hilos { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 6; overflow: visible; pointer-events: none; }
+.hilo { fill: none; stroke: var(--hm-arcilla); stroke-width: 2.600; stroke-linecap: round; stroke-dasharray: 4000; }
+.hilo-p { fill: var(--hm-arcilla); transform-box: fill-box; transform-origin: center; }
+.hm-sello { position: fixed; z-index: 60; left: 50%; top: 42%; display: grid; justify-items: center; gap: 14px; opacity: 0; transform: translate(-50%, -50%); pointer-events: none; }
+.hm-sello svg { width: 112px; height: 112px; overflow: visible; filter: drop-shadow(0 22px 24px rgba(var(--hm-sombra), .45)); }
+.hm-sello .d { fill: var(--hm-arcilla); transform-box: fill-box; transform-origin: center; }
+.hm-sello .c { fill: none; stroke: var(--hm-sobre-arcilla); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; stroke-dashoffset: 60; }
+.hm-sello.on .c { animation: hm-traza .5s .28s var(--hm-curva) forwards; }
+.hm-sello.on .d { animation: hm-disco .6s var(--hm-r3) both; }
+@keyframes hm-traza { to { stroke-dashoffset: 0; } }
+@keyframes hm-disco { from { transform: scale(.4); } to { transform: none; } }
+.hm-sello p { padding: 10px 20px; border-radius: 999px; background: var(--hm-papel); border: 1px solid var(--hm-linea); box-shadow: 0 16px 26px -14px rgba(var(--hm-sombra), .6); font: 400 22px/1.1 var(--hm-titulo); letter-spacing: -.01em; white-space: nowrap; }
+
+/* ── pantallas estrechas ───────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .hm-escena { column-gap: 36px; padding: 32px 36px; grid-template-columns: minmax(360px, 430px) minmax(0, 1fr); }
+  .hm-nav { width: 140px; }
+}
+@media (max-width: 900px) {
+  .hm-escena { grid-template-columns: minmax(0, 1fr); row-gap: 34px; align-items: start; padding: 28px 18px 36px; }
+  .hm-izq h1 { font-size: 40px; }
+  .hm-slot { height: 560px; min-height: 0; }
+  .hm-nav { width: 132px; }
+  .hm-vacio b { margin-top: 108px; }
+}
+@media (max-width: 520px) {
+  .hm-izq h1 { font-size: 36px; }
+  .hm-roles { gap: 9px; }
+  .hm-roles button { padding: 12px 10px; gap: 9px; }
+  .hm-ico { width: 36px; height: 36px; }
+  .hm-ico svg { width: 19px; height: 19px; }
+  .hm-rol-t b { font-size: 15px; }
+  .hm-rol-t small { display: none; }
+  .hm-tilde { right: 7px; top: 7px; width: 17px; height: 17px; }
+  .hm-nav { display: none; }
+  .hm-main { padding: 16px 14px; }
+  .hm-saludo h2 { font-size: 21px; }
+  .hm-plantilla { display: none; }
+  .hm-empezar { width: 100%; justify-content: center; }
+  .llena .hm-nav { display: flex; width: 120px; }
+  .llena .hm-main { padding: 18px 14px; }
+  .llena .hm-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: 132px; gap: 10px; }
+  .hm-cambiar { padding: 0 11px; font-size: 12px; }
+  .hm-puntos { display: none; }
+  .hm-barra { gap: 10px; padding: 0 10px 0 14px; }
+  .hm-sello p { font-size: 18px; }
+}
+
+/* ── movimiento reducido: todo cambia de golpe ─────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001s !important; animation-delay: 0s !important; transition-duration: .001s !important; transition-delay: 0s !important; }
+  .hm-hilos { display: none; }
+}

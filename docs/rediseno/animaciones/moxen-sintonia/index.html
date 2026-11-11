@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sintonía · Moxen</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=cabinet-grotesk@500,700,800&display=swap">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=switzer@400,500,600&display=swap">
+<link rel="stylesheet" href="sintonia.css">
+<!-- ?tema=claro para empezar con el tema claro -->
+<script>if (/[?&]tema=claro/.test(location.search)) document.documentElement.dataset.tema = 'claro';</script>
+</head>
+<body>
+  <main class="sn-escena" data-sintonia data-tema="oscuro">
+    <!-- el fondo: grafito (o porcelana) con una mancha tenue que toma el color de acento -->
+    <div class="sn-fondo" aria-hidden="true"><i class="sn-mancha sn-m1"></i><i class="sn-mancha sn-m2"></i><i class="sn-mancha sn-m3"></i><i class="sn-mancha sn-m4"></i><i class="sn-grano"></i></div>
+
+    <section class="sn-ventana" aria-label="Ajustes">
+      <!-- LA BARRA LATERAL: un resalte que se desliza entre las secciones -->
+      <aside class="sn-lateral">
+        <div class="sn-marca">
+          <span class="sn-marca-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 16h14"/><circle cx="9" cy="8" r="2.4"/><circle cx="15" cy="16" r="2.4"/></svg></span>
+          <span class="sn-marca-t">Ajustes</span>
+        </div>
+        <nav class="sn-nav" role="tablist" aria-orientation="vertical" aria-label="Secciones de ajustes" data-nav>
+          <i class="sn-resalte" aria-hidden="true"></i>
+          <button class="sn-tab" type="button" role="tab" id="sn-t-general" aria-controls="sn-p-general" aria-selected="false" tabindex="-1" data-sec="general">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h8M17 7h2.5M4.5 17h2.5M11.5 17h8"/><circle cx="14.6" cy="7" r="2.3"/><circle cx="9.2" cy="17" r="2.3"/></svg><span>General</span>
+          </button>
+          <button class="sn-tab" type="button" role="tab" id="sn-t-apariencia" aria-controls="sn-p-apariencia" aria-selected="true" tabindex="0" data-sec="apariencia">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16z" class="sn-relleno"/></svg><span>Apariencia</span>
+          </button>
+          <button class="sn-tab" type="button" role="tab" id="sn-t-avisos" aria-controls="sn-p-avisos" aria-selected="false" tabindex="-1" data-sec="avisos">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span>Avisos</span>
+          </button>
+          <button class="sn-tab" type="button" role="tab" id="sn-t-privacidad" aria-controls="sn-p-privacidad" aria-selected="false" tabindex="-1" data-sec="privacidad">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 5.5 6v5.6c0 4 2.7 7.2 6.5 8.9 3.8-1.7 6.5-4.9 6.5-8.9V6z"/><path d="m9.2 12 2.1 2.1 3.6-3.8"/></svg><span>Privacidad</span>
+          </button>
+        </nav>
+        <button class="sn-restablece" type="button" data-restablece aria-disabled="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 11.5a6.7 6.7 0 1 1 1.9 5.2"/><path d="M5.2 6.6v4.9h4.9"/></svg>Restablecer ajustes
+        </button>
+        <p class="sn-version">Versión 2.4 · al día</p>
+      </aside>
+
+      <div class="sn-principal">
+        <header class="sn-cab">
+          <div class="sn-cab-t">
+            <h1 data-titulo>Apariencia</h1>
+            <p data-sub>Cómo se ve todo, a tu manera.</p>
+          </div>
+          <!-- la píldora de guardado: «Guardando…» y luego «Guardado ✓» -->
+          <span class="sn-estado" data-estado role="status" aria-live="polite">
+            <span class="sn-e sn-e-guarda"><svg class="sn-gira" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/></svg>Guardando…</span>
+            <span class="sn-e sn-e-listo"><svg class="sn-tic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 12.6 3.7 3.7 7.3-7.8" pathLength="1"/></svg>Guardado</span>
+          </span>
+        </header>
+
+        <div class="sn-paneles">
+
+          <!-- ═════ GENERAL ═════ -->
+          <section class="sn-panel" role="tabpanel" id="sn-p-general" aria-labelledby="sn-t-general" tabindex="0" data-sec="general" hidden>
+            <div class="sn-grupo">
+              <div class="sn-fila">
+                <div class="sn-txt"><label class="sn-t" for="sn-nombre">Nombre del espacio</label><p class="sn-d">Así lo verá tu equipo.</p></div>
+                <input class="sn-campo" id="sn-nombre" type="text" value="Mi espacio" autocomplete="off" spellcheck="false" data-cambia>
+              </div>
+              <div class="sn-fila">
+                <div class="sn-txt"><span class="sn-t" id="sn-l-idioma">Idioma</span><p class="sn-d">El de los menús y los textos.</p></div>
+                <div class="sn-seg" role="radiogroup" aria-labelledby="sn-l-idioma" data-seg="idioma">
+                  <i class="sn-seg-p" aria-hidden="true"></i>
+                  <button type="button" role="radio" aria-checked="true" data-v="es">ES</button>
+                  <button type="button" role="radio" aria-checked="false" tabindex="-1" data-v="en">EN</button>
+                  <button type="button" role="radio" aria-checked="false" tabindex="-1" data-v="fr">FR</button>
+                </div>
+              </div>
+            </div>
+            <div class="sn-grupo">
+              <div class="sn-fila" data-fila>
+                <div class="sn-txt"><span class="sn-t" id="sn-l-inicio">Abrir al iniciar sesión</span><p class="sn-d">Tu espacio te espera donde lo dejaste.</p></div>
+                <button class="sn-sw" type="button" role="switch" aria-checked="true" aria-labelledby="sn-l-inicio" data-cambia><span class="sn-pista"><i class="sn-pulgar"></i></span></button>
+              </div>
+              <div class="sn-fila" data-fila>
+                <div class="sn-txt"><span class="sn-t" id="sn-l-auto">Guardado automático</span><p class="sn-d">Guarda tus cambios mientras escribes.</p></div>
+                <button class="sn-sw" type="button" role="switch" aria-checked="true" aria-labelledby="sn-l-auto" data-cambia><span class="sn-pista"><i class="sn-pulgar"></i></span></button>
+              </div>
+              <div class="sn-fila" data-fila>
+                <div class="sn-txt"><span class="sn-t" id="sn-l-orto">Corrección ortográfica</span><p class="sn-d">Subraya lo que parece un error.</p></div>
+                <button class="sn-sw" type="button" role="switch" aria-checked="false" aria-labelledby="sn-l-orto" data-cambia><span class="sn-pista"><i class="sn-pulgar"></i></span></button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ═════ APARIENCIA ═════ -->
+          <section class="sn-panel is-activo" role="tabpanel" id="sn-p-apariencia" aria-labelledby="sn-t-apariencia" tabindex="0" data-sec="apariencia">
+            <div class="sn-bloque">
+              <span class="sn-t sn-t-bloque" id="sn-l-tema">Tema</span>
+              <div class="sn-temas" role="radiogroup" aria-labelledby="sn-l-tema" data-temas>
+                <button class="sn-tema" type="button" role="radio" aria-checked="false" tabindex="-1" data-modo="claro">
+                  <span class="sn-mini sn-mini-claro" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                  <span class="sn-tema-t">Claro<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 12.6 3.7 3.7 7.3-7.8" pathLength="1"/></svg></span>
+                </button>
+                <button class="sn-tema" type="button" role="radio" aria-checked="true" tabindex="0" data-modo="oscuro">
+                  <span class="sn-mini sn-mini-oscuro" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                  <span class="sn-tema-t">Oscuro<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 12.6 3.7 3.7 7.3-7.8" pathLength="1"/></svg></span>
+                </button>
+                <button class="sn-tema" type="button" role="radio" aria-checked="false" tabindex="-1" data-modo="auto">
+                  <span class="sn-mini sn-mini-auto" aria-hidden="true">
+                    <span class="sn-mini sn-mini-claro"><i></i><i></i><i></i><i></i><i></i></span>
+                    <span class="sn-mini sn-mini-oscuro sn-mitad"><i></i><i></i><i></i><i></i><i></i></span>
+                  </span>
+                  <span class="sn-tema-t">Auto<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 12.6 3.7 3.7 7.3-7.8" pathLength="1"/></svg></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="sn-dos">
+              <div class="sn-bloque">
+                <span class="sn-t sn-t-bloque" id="sn-l-acento">Color de acento</span>
+                <div class="sn-acentos" role="radiogroup" aria-labelledby="sn-l-acento" data-acentos>
+                  <button class="sn-ac" type="button" role="radio" aria-checked="true" tabindex="0" aria-label="Índigo" data-ac="indigo" style="--c1: #8a8aff; --c2: #5b5bf0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 12.6 3.7 3.7 7.3-7.8" pathLength="1"/></svg></button>
+                  <button class="sn-ac" type="button" role="radio" aria-checked="false" tabindex="-1" aria-label="Azul" data-ac="azul" style="--c1: #6aa6ff; --c2: #2f7cf0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 12.6 3.7 3.7 7.3-7.8" pathLength="1"/></svg></button>
+                  <button class="sn-ac" type="button" role="radio" aria-checked="false" tabindex="-1" aria-label="Coral" data-ac="coral" style="--c1: #ff9a72; --c2: #ee6a3f"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 12.6 3.7 3.7 7.3-7.8" pathLength="1"/></svg></button>
+                  <button class="sn-ac" type="button" role="radio" aria-checked="false" tabindex="-1" aria-label="Ámbar" data-ac="ambar" style="--c1: #f5c451; --c2: #e8a317"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 12.6 3.7 3.7 7.3-7.8" pathLength="1"/></svg></button>
+                  <button class="sn-ac" type="button" role="radio" aria-checked="false" tabindex="-1" aria-label="Rosa" data-ac="rosa" style="--c1: #f58aa8; --c2: #e5527f"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 12.6 3.7 3.7 7.3-7.8" pathLength="1"/></svg></button>
+                  <button class="sn-ac" type="button" role="radio" aria-checked="false" tabindex="-1" aria-label="Grafito" data-ac="grafito" style="--c1: #9a9aa6; --c2: #6b6b78"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 12.6 3.7 3.7 7.3-7.8" pathLength="1"/></svg></button>
+                </div>
+                <p class="sn-nombre-ac" data-nombre-ac aria-live="polite">Índigo</p>
+              </div>
+
+              <div class="sn-bloque">
+                <div class="sn-t-fila"><label class="sn-t sn-t-bloque" for="sn-tam">Tamaño del texto</label><output class="sn-valor" for="sn-tam" data-valor>100 %</output></div>
+                <div class="sn-deslizador">
+                  <input class="sn-rango" id="sn-tam" type="range" min="85" max="130" step="5" value="100" aria-valuetext="100 %" data-cambia>
+                  <div class="sn-marcas" aria-hidden="true"><span>A</span><span>A</span></div>
+                </div>
+                <div class="sn-vista" data-vista>
+                  <h3>Un buen día para empezar</h3>
+                  <p>Así se leerá tu espacio. <a href="#" data-nada>Ver más ajustes</a></p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ═════ AVISOS ═════ -->
+          <section class="sn-panel" role="tabpanel" id="sn-p-avisos" aria-labelledby="sn-t-avisos" tabindex="0" data-sec="avisos" hidden>
+            <div class="sn-grupo sn-maestro" data-maestro>
+              <div class="sn-fila sn-fila-m" data-fila>
+                <div class="sn-txt"><span class="sn-t" id="sn-l-avisos">Recibir avisos</span><p class="sn-d" data-maestro-d>Elige por dónde te avisamos.</p></div>
+                <button class="sn-sw" type="button" role="switch" aria-checked="true" aria-labelledby="sn-l-avisos" aria-controls="sn-hijos" data-cambia data-maestro-sw><span class="sn-pista"><i class="sn-pulgar"></i></span></button>
+              </div>
+              <div class="sn-hijos" id="sn-hijos" data-hijos>
+                <div class="sn-hijos-i">
+                  <div class="sn-fila" data-fila>
+                    <div class="sn-txt"><span class="sn-t" id="sn-l-correo">Correo</span><p class="sn-d">Lo importante, en tu bandeja.</p></div>
+                    <button class="sn-sw" type="button" role="switch" aria-checked="true" aria-labelledby="sn-l-correo" data-cambia><span class="sn-pista"><i class="sn-pulgar"></i></span></button>
+                  </div>
+                  <div class="sn-fila" data-fila>
+                    <div class="sn-txt"><span class="sn-t" id="sn-l-movil">En el móvil</span><p class="sn-d">Avisos al instante, donde estés.</p></div>
+                    <button class="sn-sw" type="button" role="switch" aria-checked="true" aria-labelledby="sn-l-movil" data-cambia><span class="sn-pista"><i class="sn-pulgar"></i></span></button>
+                  </div>
+                  <div class="sn-fila" data-fila>
+                    <div class="sn-txt"><span class="sn-t" id="sn-l-resumen">Resumen semanal</span><p class="sn-d">Un repaso cada lunes por la mañana.</p></div>
+                    <button class="sn-sw" type="button" role="switch" aria-checked="false" aria-labelledby="sn-l-resumen" data-cambia><span class="sn-pista"><i class="sn-pulgar"></i></span></button>
+                  </div>
+                  <div class="sn-fila" data-fila>
+                    <div class="sn-txt"><span class="sn-t" id="sn-l-sonido">Sonidos</span><p class="sn-d">Un tintineo suave con cada aviso.</p></div>
+                    <button class="sn-sw" type="button" role="switch" aria-checked="true" aria-labelledby="sn-l-sonido" data-cambia><span class="sn-pista"><i class="sn-pulgar"></i></span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="sn-grupo sn-grupo-sec" data-sec-grupo>
+              <div class="sn-fila" data-fila>
+                <div class="sn-txt"><span class="sn-t" id="sn-l-noche">No molestar de noche</span><p class="sn-d">De 22:00 a 07:00, sin avisos ni sonidos.</p></div>
+                <button class="sn-sw" type="button" role="switch" aria-checked="true" aria-labelledby="sn-l-noche" data-cambia><span class="sn-pista"><i class="sn-pulgar"></i></span></button>
+              </div>
+              <div class="sn-fila" data-fila>
+                <div class="sn-txt"><span class="sn-t" id="sn-l-insignia">Mostrar el número en el ícono</span><p class="sn-d">Cuántos avisos te esperan, de un vistazo.</p></div>
+                <button class="sn-sw" type="button" role="switch" aria-checked="true" aria-labelledby="sn-l-insignia" data-cambia><span class="sn-pista"><i class="sn-pulgar"></i></span></button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ═════ PRIVACIDAD ═════ -->
+          <section class="sn-panel" role="tabpanel" id="sn-p-privacidad" aria-labelledby="sn-t-privacidad" tabindex="0" data-sec="privacidad" hidden>
+            <div class="sn-grupo">
+              <div class="sn-fila">
+                <div class="sn-txt"><span class="sn-t" id="sn-l-ve">Quién puede ver tu perfil</span><p class="sn-d">Puedes cambiarlo cuando quieras.</p></div>
+                <div class="sn-seg sn-seg-largo" role="radiogroup" aria-labelledby="sn-l-ve" data-seg="visibilidad">
+                  <i class="sn-seg-p" aria-hidden="true"></i>
+                  <button type="button" role="radio" aria-checked="true" data-v="todos">Todos</button>
+                  <button type="button" role="radio" aria-checked="false" tabindex="-1" data-v="equipo">Equipo</button>
+                  <button type="button" role="radio" aria-checked="false" tabindex="-1" data-v="nadie">Nadie</button>
+                </div>
+              </div>
+            </div>
+            <div class="sn-grupo">
+              <div class="sn-fila" data-fila>
+                <div class="sn-txt"><span class="sn-t" id="sn-l-stats">Compartir estadísticas de uso</span><p class="sn-d">Nos ayudan a mejorar, sin datos personales.</p></div>
+                <button class="sn-sw" type="button" role="switch" aria-checked="true" aria-labelledby="sn-l-stats" data-cambia><span class="sn-pista"><i class="sn-pulgar"></i></span></button>
+              </div>
+              <div class="sn-fila" data-fila>
+                <div class="sn-txt"><span class="sn-t" id="sn-l-oculta">Ocultar vistas previas en los avisos</span><p class="sn-d">El texto de los mensajes no aparece en pantalla.</p></div>
+                <button class="sn-sw" type="button" role="switch" aria-checked="false" aria-labelledby="sn-l-oculta" data-cambia><span class="sn-pista"><i class="sn-pulgar"></i></span></button>
+              </div>
+              <div class="sn-fila" data-fila>
+                <div class="sn-txt"><span class="sn-t" id="sn-l-doble">Verificación en dos pasos</span><p class="sn-d">Un código extra al iniciar sesión.</p></div>
+                <button class="sn-sw" type="button" role="switch" aria-checked="true" aria-labelledby="sn-l-doble" data-cambia><span class="sn-pista"><i class="sn-pulgar"></i></span></button>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="sintonia.js"></script>
+  <script>
+    const sintonia = Sintonia(document.querySelector('[data-sintonia]'), {
+      /* Aquí va tu backend: recibe todos los ajustes cada vez que cambian y
+         devuelve una promesa (un fetch, por ejemplo); la píldora muestra
+         «Guardando…» hasta que responde. */
+      onGuarda: ajustes => new Promise(listo => setTimeout(listo, 350)),
+      guardaTras: 200, minimoGuarda: 400, listoMs: 900,   // los tiempos de la píldora de guardado
+      reinicio: 0,          // ms sin tocar nada para volver solo al inicio (0: no vuelve; «Restablecer ajustes» lo hace a mano)
+    });
+  </script>
+</body>
+</html>

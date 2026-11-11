@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horma · Moxen</title>
+<!-- una hoja por familia: si van juntas, a veces solo llega la primera -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="horma.css">
+<!-- ?tema=oscuro: la misma bienvenida de noche, con la arcilla aclarada para que se lea sobre tinta -->
+<script>if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro';</script>
+</head>
+<body>
+  <!-- horma.js monta las elecciones y la vista previa sobre [data-horma]: cada rol y cada uso trae sus piezas (un acceso de
+       la barra lateral y un panel), y la vista previa las añade o las quita con resorte, con un hilo que une la elección con
+       lo que aportó. Aquí está el marco: las preguntas a la izquierda y la maqueta del espacio a la derecha. -->
+  <main class="hm-escena" data-horma>
+    <svg class="hm-hilos" data-hilos aria-hidden="true"></svg>
+
+    <section class="hm-izq" data-izq aria-labelledby="hm-titulo">
+      <p class="hm-marca"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="4" width="17" height="16" rx="4"/><path d="M9.500 4v16M9.500 10h11"/></svg>Espacio de trabajo</p>
+      <h1 id="hm-titulo">Arma tu espacio</h1>
+      <p class="hm-sub">Dinos qué haces y qué necesitas: la vista previa se arma sola con lo que vas a usar.</p>
+
+      <div class="hm-bloque">
+        <p class="hm-q" id="hm-q-rol">Tu rol</p>
+        <div class="hm-roles" role="radiogroup" aria-labelledby="hm-q-rol" data-roles>
+          <button type="button" role="radio" aria-checked="false" tabindex="0" data-rol="dev">
+            <span class="hm-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.500 5.500l-3 13"/></svg></span>
+            <span class="hm-rol-t"><b>Desarrollo</b><small>Código y despliegues</small></span>
+            <i class="hm-tilde"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.500 8.500 3 3 6-6.500"/></svg></i>
+          </button>
+          <button type="button" role="radio" aria-checked="false" tabindex="-1" data-rol="dis">
+            <span class="hm-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11a2.100 2.100 0 0 0-3-3L5 16l-1 4ZM14 7l3 3"/></svg></span>
+            <span class="hm-rol-t"><b>Diseño</b><small>Pantallas y sistemas</small></span>
+            <i class="hm-tilde"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.500 8.500 3 3 6-6.500"/></svg></i>
+          </button>
+          <button type="button" role="radio" aria-checked="false" tabindex="-1" data-rol="prod">
+            <span class="hm-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 21V4M5.500 4.500h11l-2.200 4 2.200 4h-11"/></svg></span>
+            <span class="hm-rol-t"><b>Producto</b><small>Rutas y prioridades</small></span>
+            <i class="hm-tilde"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.500 8.500 3 3 6-6.500"/></svg></i>
+          </button>
+          <button type="button" role="radio" aria-checked="false" tabindex="-1" data-rol="sop">
+            <span class="hm-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-6l-4.500 3.500V17H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/></svg></span>
+            <span class="hm-rol-t"><b>Soporte</b><small>Usuarios y respuestas</small></span>
+            <i class="hm-tilde"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.500 8.500 3 3 6-6.500"/></svg></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="hm-bloque">
+        <p class="hm-q" id="hm-q-usos">Qué vas a usar</p>
+        <div class="hm-usos" role="group" aria-labelledby="hm-q-usos" data-usos>
+          <button type="button" aria-pressed="false" data-uso="codigo"><i class="hm-mas"></i>Revisar código</button>
+          <button type="button" aria-pressed="false" data-uso="versiones"><i class="hm-mas"></i>Publicar versiones</button>
+          <button type="button" aria-pressed="false" data-uso="pantallas"><i class="hm-mas"></i>Diseñar pantallas</button>
+          <button type="button" aria-pressed="false" data-uso="tareas"><i class="hm-mas"></i>Gestionar tareas</button>
+          <button type="button" aria-pressed="false" data-uso="atender"><i class="hm-mas"></i>Atender usuarios</button>
+          <button type="button" aria-pressed="false" data-uso="medir"><i class="hm-mas"></i>Medir uso</button>
+        </div>
+      </div>
+
+      <div class="hm-pie">
+        <button type="button" class="hm-empezar" data-empezar>Empezar<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.500 8h9M9 4.500 12.500 8 9 11.500"/></svg></button>
+        <button type="button" class="hm-borrar" data-borrar>Borrar elecciones</button>
+        <p class="hm-nota">Todo se puede cambiar después.</p>
+      </div>
+    </section>
+
+    <section class="hm-slot" data-slot>
+      <div class="hm-maq" data-maq role="region" aria-label="Vista previa de tu espacio">
+        <header class="hm-barra">
+          <span class="hm-puntos" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="hm-nombre">Mi espacio</span>
+          <span class="hm-plantilla" data-plantilla><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.500" y="2.500" width="11" height="11" rx="2.500"/><path d="M6.500 2.500v11M6.500 7h7"/></svg><span data-plantilla-t>Elige un rol para ver una plantilla</span></span>
+          <span class="hm-ok" data-ok><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.500 8.500 3 3 6-6.500"/></svg>Listo</span>
+          <button type="button" class="hm-cambiar" data-cambiar tabindex="-1">Cambiar preferencias</button>
+        </header>
+        <div class="hm-cuerpo">
+          <nav class="hm-nav" data-nav aria-hidden="true"></nav>
+          <div class="hm-main">
+            <header class="hm-main-cab">
+              <div class="hm-saludo"><h2 data-saludo>Tu espacio</h2><p data-saludo2>Aquí verás lo que necesitas cada día.</p></div>
+            </header>
+            <div class="hm-zona">
+              <div class="hm-grid" data-grid aria-hidden="true"></div>
+              <div class="hm-vacio" data-vacio aria-hidden="true"><i></i><i></i><i></i><i></i><b>Aquí aparecerán tus paneles</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="hm-sello" data-sello aria-hidden="true">
+      <svg viewBox="0 0 64 64"><circle class="d" cx="32" cy="32" r="30"/><path class="c" d="M19 33.500l9 9L46 23"/></svg>
+      <p>Tu espacio está listo</p>
+    </div>
+    <p class="hm-oculto" data-anuncio role="status" aria-live="polite"></p>
+  </main>
+  <script src="horma.js"></script>
+</body>
+</html>

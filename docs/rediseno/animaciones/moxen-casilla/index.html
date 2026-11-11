@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casilla · Moxen</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=switzer@400,500,600&f%5B%5D=gambetta@400,500,600,400i,500i&display=swap">
+<link rel="stylesheet" href="casilla.css">
+<!-- ?tema=claro para verla con un cielo de mañana -->
+<script>if (/[?&]tema=claro/.test(location.search)) document.documentElement.dataset.tema = 'claro';</script>
+</head>
+<body>
+  <!-- data-casilla: la escena entera. casilla.js pinta los correos y mueve todo -->
+  <main class="ca-escena" data-casilla>
+    <!-- el atardecer: un cielo de tres tonos, manchas de luz que derivan y grano fino -->
+    <div class="ca-cielo" aria-hidden="true">
+      <i class="ca-orbe ca-orbe--1"></i><i class="ca-orbe ca-orbe--2"></i><i class="ca-orbe ca-orbe--3"></i><i class="ca-horizonte"></i>
+      <div class="ca-grano"></div>
+    </div>
+
+    <div class="ca-ventana">
+      <!-- la barra lateral: carpetas con un pulgar que se desliza, etiquetas y atajos -->
+      <aside class="ca-lateral">
+        <div class="ca-marca">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><rect class="ca-m-fondo" x="2" y="2" width="28" height="28" rx="9"/><path class="ca-m-sobre" d="M8.5 12.5 16 18l7.5-5.5M8.5 11.5h15v9h-15z"/></svg>
+          <span>Casilla</span>
+        </div>
+        <nav class="ca-nav" aria-label="Carpetas">
+          <i class="ca-nav-pulgar" aria-hidden="true"></i>
+          <button class="ca-nav-it" type="button" data-vista="bandeja" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13.5 6 5.5a2 2 0 0 1 1.9-1.4h8.2A2 2 0 0 1 18 5.5l2.5 8v4.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM3.5 13.5h4.2a1 1 0 0 1 1 .8 3.4 3.4 0 0 0 6.6 0 1 1 0 0 1 1-.8h4.2"/></svg>
+            <span>Bandeja</span><b class="ca-n" data-n="bandeja"><i>0</i></b>
+          </button>
+          <button class="ca-nav-it" type="button" data-vista="destacados">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>
+            <span>Destacados</span><b class="ca-n" data-n="destacados"><i>0</i></b>
+          </button>
+          <button class="ca-nav-it" type="button" data-vista="pospuestos">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+            <span>Pospuestos</span><b class="ca-n" data-n="pospuestos"><i>0</i></b>
+          </button>
+          <button class="ca-nav-it" type="button" data-vista="enviados">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 10 14M20.5 3.5l-6.5 17-3.5-6.5L4 10.5z"/></svg>
+            <span>Enviados</span><b class="ca-n"></b>
+          </button>
+        </nav>
+        <p class="ca-lat-tit">Etiquetas</p>
+        <ul class="ca-etiquetas" aria-label="Etiquetas">
+          <li data-et="trabajo"><i class="ca-punto"></i>Trabajo<b class="ca-n" data-n-et="trabajo"><i>0</i></b></li>
+          <li data-et="cuentas"><i class="ca-punto"></i>Cuentas<b class="ca-n" data-n-et="cuentas"><i>0</i></b></li>
+          <li data-et="personal"><i class="ca-punto"></i>Personal<b class="ca-n" data-n-et="personal"><i>0</i></b></li>
+          <li data-et="compras"><i class="ca-punto"></i>Compras<b class="ca-n" data-n-et="compras"><i>0</i></b></li>
+          <li data-et="lectura"><i class="ca-punto"></i>Lectura<b class="ca-n" data-n-et="lectura"><i>0</i></b></li>
+        </ul>
+        <div class="ca-atajos" aria-label="Atajos de teclado">
+          <p><kbd>J</kbd><kbd>K</kbd><span>moverse</span></p>
+          <p><kbd>E</kbd><span>archivar</span></p>
+          <p><kbd>P</kbd><span>posponer</span></p>
+          <p><kbd>S</kbd><span>destacar</span></p>
+        </div>
+      </aside>
+
+      <!-- la bandeja: grupos Hoy y Ayer; cada fila sale de casilla.js -->
+      <section class="ca-bandeja" aria-labelledby="ca-titulo">
+        <header class="ca-b-cab">
+          <h1 id="ca-titulo" data-titulo>Bandeja</h1>
+          <p data-resumen></p>
+        </header>
+        <div class="ca-lista" data-lista></div>
+        <!-- bandeja vacía: un sol sobre un buzón -->
+        <div class="ca-vacia" data-vacia aria-hidden="true">
+          <svg class="ca-ilu" viewBox="0 -12 320 254" role="img" aria-label="Un sol sobre un buzón">
+            <defs>
+              <linearGradient id="ca-g-sol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#ff9f7a"/></linearGradient>
+              <linearGradient id="ca-g-buzon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a6cff"/><stop offset="1" stop-color="#3d33c9"/></linearGradient>
+              <linearGradient id="ca-g-loma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cdbdff"/><stop offset="1" stop-color="#ffd2c0"/></linearGradient>
+            </defs>
+            <ellipse class="ca-i-loma" cx="160" cy="226" rx="150" ry="28" fill="url(#ca-g-loma)"/>
+            <g class="ca-i-sol">
+              <g class="ca-i-rayos"><path d="M160.0 14.0L160.0 -4.0M196.0 23.6L205.0 8.1M222.4 50.0L237.9 41.0M232.0 86.0L250.0 86.0M222.4 122.0L237.9 131.0M196.0 148.4L205.0 163.9M160.0 158.0L160.0 176.0M124.0 148.4L115.0 163.9M97.6 122.0L82.1 131.0M88.0 86.0L70.0 86.0M97.6 50.0L82.1 41.0M124.0 23.6L115.0 8.1"/></g>
+              <circle cx="160" cy="86" r="56" fill="url(#ca-g-sol)"/>
+            </g>
+            <g class="ca-i-buzon">
+              <rect x="154" y="150" width="12" height="78" rx="4" fill="#5b4fd6" opacity=".55"/>
+              <path d="M104 178v-30a56 56 0 0 1 112 0v30a8 8 0 0 1-8 8H112a8 8 0 0 1-8-8z" fill="url(#ca-g-buzon)"/>
+              <path class="ca-i-brillo" d="M112 156a48 48 0 0 1 28-42" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/>
+              <rect x="128" y="154" width="64" height="9" rx="4.5" fill="#241c88" opacity=".55"/>
+              <g class="ca-i-bandera"><rect x="212" y="120" width="4" height="40" rx="2" fill="#2b2296"/><path d="M216 122h22v13h-22z" fill="#ff7a6e"/></g>
+              <g class="ca-i-tic"><circle cx="160" cy="196" r="13" fill="#3fd1a6"/><path d="m153.5 196.5 4.5 4.5 8.5-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+            </g>
+            <g class="ca-i-chispas"><path d="M62 70l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M258 92l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/><path d="M236 40l2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2z"/><path d="M88 150l2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2z"/></g>
+          </svg>
+          <h2 class="ca-vacia-tit">Bandeja despejada</h2>
+          <p class="ca-vacia-txt">No queda nada por responder. Disfruta del atardecer.</p>
+          <button class="ca-vacia-btn" type="button" data-vista="pospuestos">Ver pospuestos</button>
+        </div>
+        <p class="ca-nada" data-nada></p>
+      </section>
+
+      <!-- la lectura: se abre a la derecha y la bandeja se aprieta con un resorte -->
+      <article class="ca-lectura" aria-label="Lectura del correo" aria-hidden="true" inert>
+        <div class="ca-lectura-in" data-lectura></div>
+      </article>
+
+      <!-- posponer: un globo con tres momentos -->
+      <div class="ca-pop" role="menu" aria-label="Posponer hasta…" hidden data-pop>
+        <p class="ca-pop-tit">Posponer hasta…</p>
+        <button class="ca-pop-op" type="button" role="menuitem" data-cuando="tarde"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6"/></svg><span>Esta tarde<small>16:00</small></span><kbd>1</kbd></button>
+        <button class="ca-pop-op" type="button" role="menuitem" data-cuando="manana"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17a6 6 0 0 1 12 0M12 5v3M4.5 11l2 1.2M19.5 11l-2 1.2M3 17h18M7 20.5h10"/></svg><span>Mañana<small>9:00</small></span><kbd>2</kbd></button>
+        <button class="ca-pop-op" type="button" role="menuitem" data-cuando="semana"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Próxima semana<small>lunes 9:00</small></span><kbd>3</kbd></button>
+      </div>
+    </div>
+
+    <p class="ca-pista"><span class="ca-solo-raton">Pasa el cursor sobre un correo, ábrelo y usa J, K, E, P y S</span><span class="ca-solo-dedo">Toca un correo para leerlo</span></p>
+    <div class="ca-vuelos" aria-hidden="true"></div>
+    <p class="ca-oculto" aria-live="polite" data-vivo></p>
+  </main>
+
+  <script src="casilla.js"></script>
+  <script>
+    /* Sin opciones usa los correos de la demo. Ver la cabecera de casilla.js
+       para poner los tuyos y para enganchar tu backend. */
+    Casilla(document.querySelector('[data-casilla]'), { reinicio: 2300 });
+  </script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acta · Moxen</title>
+<!-- una hoja por familia: si van juntas, a veces solo llega la primera -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400&display=swap">
+<link rel="stylesheet" href="acta.css">
+<!-- ?tema=oscuro: la misma demo en pizarra oscura, con el azul y el ocre aclarados -->
+<script>if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro';</script>
+</head>
+<body>
+  <!-- acta.js construye los filtros, la tira de fechas y la lista (los eventos están en EVENTOS, al principio del script).
+       Aquí van los marcos fijos: [data-filtros] son las píldoras, [data-dias] la tira de fechas, [data-lista] la lista
+       agrupada por día, [data-exportar] el botón del CSV y [data-vivo] la región que lee en voz alta lo que cambia. -->
+  <main class="ac-escena" data-acta>
+    <div class="ac-grano" aria-hidden="true"></div>
+
+    <article class="ac-hoja" aria-labelledby="ac-titulo">
+      <header class="ac-cabeza">
+        <div class="ac-titulos">
+          <p class="ac-etq">Auditoría <span>·</span> Proyecto Plataforma</p>
+          <h1 id="ac-titulo">Registro de actividad</h1>
+          <p class="ac-lede">Quién hizo qué, sobre qué recurso y cuándo, con el antes y el después de cada cambio.</p>
+        </div>
+        <div class="ac-acciones">
+          <p class="ac-cuenta" data-cuenta aria-live="polite"></p>
+          <div class="ac-exp-env">
+            <button class="ac-exp" type="button" data-exportar data-e="reposo">
+              <span class="ac-exp-a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10M7.8 10.6 12 14.8l4.2-4.2M5.5 18.5h13"/></svg><span class="ac-exp-t">Exportar CSV</span><span class="ac-exp-n"><span data-exp-n></span></span></span>
+              <span class="ac-exp-b" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.6 12.6l3.8 3.8 7.2-8.2" pathLength="1"/></svg><span data-exp-txt></span></span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div class="ac-cuerpo">
+        <aside class="ac-riel" aria-label="Filtros">
+          <div data-filtros></div>
+          <section class="ac-grupo" aria-labelledby="ac-f-dias">
+            <div class="ac-g-cab"><h2 id="ac-f-dias">Fechas</h2><button class="ac-limpia" type="button" data-todas-fechas hidden>Todas</button></div>
+            <div class="ac-tira" data-dias role="group" aria-label="Rango de fechas: elige el primer y el último día"></div>
+            <p class="ac-rango" data-rango>Todo el periodo · 7 días</p>
+          </section>
+          <button class="ac-quita" type="button" data-quita hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/></svg>Quitar los filtros</button>
+        </aside>
+
+        <section class="ac-lista-env" aria-label="Eventos">
+          <div class="ac-lista" data-lista tabindex="-1"></div>
+          <p class="ac-vacio" data-vacio hidden>Ningún evento coincide con esos filtros.</p>
+          <i class="ac-barrido" data-barrido aria-hidden="true"></i>
+          <footer class="ac-pie"><p class="ac-teclas"><kbd>j</kbd><kbd>k</kbd> recorren <span>·</span> <kbd>Intro</kbd> abre <span>·</span> <kbd>Esc</kbd> cierra</p><p class="ac-fin" data-fin></p></footer>
+        </section>
+      </div>
+    </article>
+
+    <p class="ac-vivo" role="status" aria-live="polite" data-vivo></p>
+  </main>
+
+  <script src="acta.js"></script>
+  <script>window.acta = Acta(document.querySelector('[data-acta]'));</script>
+</body>
+</html>

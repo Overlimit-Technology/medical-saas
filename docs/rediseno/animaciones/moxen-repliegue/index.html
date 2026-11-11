@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repliegue · Moxen</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f%5B%5D=general-sans@400,500,600&display=swap">
+<link rel="stylesheet" href="repliegue.css">
+<!-- ?tema=claro para verla sobre fondo claro -->
+<script>if (/[?&]tema=claro/.test(location.search)) document.documentElement.dataset.tema = 'claro';</script>
+</head>
+<body>
+  <!-- data-repliegue: la aplicación. repliegue.js pliega la barra lateral
+       en un riel de íconos con resortes (botón, ⌘B / Ctrl+B o «[») y mueve
+       el área principal a la vez; en el teléfono la barra es un cajón -->
+  <div class="rp-app" data-repliegue>
+    <aside class="rp-lateral" id="rp-lateral" aria-label="Barra lateral">
+      <div class="rp-panel">
+        <div class="rp-arriba">
+          <button class="rp-item rp-espacio" type="button" aria-label="Tu espacio: cambiar de espacio">
+            <span class="rp-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4.5 19.5 12 12 19.5 4.5 12z"/><path d="M12 9.2 14.8 12 12 14.8 9.2 12z"/></svg></span>
+            <span class="rp-etq rp-texto"><b>Tu espacio</b><small>Plan de ejemplo</small></span>
+            <svg class="rp-etq rp-selector" viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 9.5 3.5-3.5 3.5 3.5m-7 5 3.5 3.5 3.5-3.5"/></svg>
+          </button>
+          <button class="rp-item rp-buscar" type="button" aria-label="Buscar" aria-keyshortcuts="Meta+K">
+            <span class="rp-buscar-fondo" aria-hidden="true"></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></svg>
+            <span class="rp-etq rp-texto">Buscar…</span>
+            <kbd class="rp-etq">⌘K</kbd>
+          </button>
+        </div>
+
+        <!-- la navegación: cada fila es un enlace; la que tiene aria-controls
+             abre sus subelementos (aquí, «Proyectos») -->
+        <nav class="rp-nav" aria-label="Principal">
+          <span class="rp-pildora" aria-hidden="true"></span>
+          <p class="rp-grupo"><span class="rp-etq">General</span><i class="rp-raya" aria-hidden="true"></i></p>
+          <a class="rp-item" href="#inicio" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.6 12 4.5l7.5 6.1v8.4a1 1 0 0 1-1 1h-4.3v-5.5H9.8V20H5.5a1 1 0 0 1-1-1z"/></svg>
+            <span class="rp-etq rp-texto">Inicio</span>
+          </a>
+          <a class="rp-item" href="#bandeja">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5 6.2 6.4a1.5 1.5 0 0 1 1.4-1.1h8.8a1.5 1.5 0 0 1 1.4 1.1L20 13.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z"/><path d="M4 13.5h4.4l1.1 2.2h5l1.1-2.2H20"/></svg>
+            <span class="rp-etq rp-texto">Bandeja</span>
+            <span class="rp-etq rp-insignia" aria-label="3 sin leer">3</span>
+            <i class="rp-punto" aria-hidden="true"></i>
+          </a>
+          <a class="rp-item" href="#proyectos" aria-expanded="false" aria-controls="rp-sub-proyectos">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4.2l2 2.2H19a1.5 1.5 0 0 1 1.5 1.5v8.3a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18z"/></svg>
+            <span class="rp-etq rp-texto">Proyectos</span>
+            <svg class="rp-etq rp-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg>
+          </a>
+          <div class="rp-sub" id="rp-sub-proyectos">
+            <ul class="rp-sub-lista" aria-label="Proyectos">
+              <li><a href="#rediseno">Rediseño del sitio</a></li>
+              <li><a href="#tienda">Tienda en línea</a></li>
+              <li><a href="#reservas">App de reservas</a></li>
+            </ul>
+          </div>
+          <a class="rp-item" href="#calendario">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>
+            <span class="rp-etq rp-texto">Calendario</span>
+          </a>
+          <a class="rp-item" href="#informes">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19.5v-6M10 19.5V6M15 19.5v-9M20 19.5V9"/></svg>
+            <span class="rp-etq rp-texto">Informes</span>
+          </a>
+          <p class="rp-grupo"><span class="rp-etq">Ajustes</span><i class="rp-raya" aria-hidden="true"></i></p>
+          <a class="rp-item" href="#equipo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M15.5 5.6a3.2 3.2 0 0 1 0 5.9M17.5 14.3a5.5 5.5 0 0 1 3 4.7"/></svg>
+            <span class="rp-etq rp-texto">Equipo</span>
+          </a>
+          <a class="rp-item" href="#facturacion">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M3.5 10h17M7 14.8h3.5"/></svg>
+            <span class="rp-etq rp-texto">Facturación</span>
+          </a>
+          <a class="rp-item" href="#preferencias">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7.5h8.5m4 0h2.5m-15 9H7m4 0h8.5"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/></svg>
+            <span class="rp-etq rp-texto">Preferencias</span>
+          </a>
+        </nav>
+
+        <div class="rp-abajo">
+          <button class="rp-item rp-yo" type="button" aria-label="Tu cuenta: ajustes">
+            <span class="rp-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.4"/><path d="M5 19.5c.9-3.5 3.6-5.2 7-5.2s6.1 1.7 7 5.2"/></svg></span>
+            <span class="rp-etq rp-texto"><b>Tu cuenta</b><small>Administración</small></span>
+          </button>
+          <button class="rp-item rp-replegar" type="button" aria-expanded="true" aria-controls="rp-lateral" aria-keyshortcuts="Meta+B Control+B [">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/><path class="rp-gira" d="m15.8 9.8-2.2 2.2 2.2 2.2"/></svg>
+            <span class="rp-etq rp-texto">Replegar</span>
+            <kbd class="rp-etq">⌘B</kbd>
+          </button>
+        </div>
+      </div>
+      <i class="rp-borde" aria-hidden="true"></i>
+    </aside>
+    <div class="rp-velo" aria-hidden="true"></div>
+
+    <div class="rp-principal">
+      <header class="rp-cabecera">
+        <div class="rp-izq" data-rp-sigue>
+          <button class="rp-menu" type="button" aria-label="Abrir menú" aria-controls="rp-lateral" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M4.5 12h15M4.5 17h10"/></svg>
+          </button>
+          <nav class="rp-migas" aria-label="Migas de pan">
+            <a href="#inicio">Tu espacio</a>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5"/></svg>
+            <span aria-current="page" data-rp-migas>Inicio</span>
+          </nav>
+        </div>
+        <div class="rp-acciones">
+          <button class="rp-icono" type="button" aria-label="Avisos (2 nuevos)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5zM10 20.5h4"/></svg>
+            <i aria-hidden="true"></i>
+          </button>
+          <button class="rp-nuevo" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg><span>Nuevo</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="rp-contenido">
+        <div class="rp-hoja" data-rp-sigue>
+          <div class="rp-titulo">
+            <h1 data-rp-titulo>Inicio</h1>
+            <p>Resumen de la semana · 3 al 9 de noviembre <span class="rp-ejemplo">Datos de ejemplo</span></p>
+          </div>
+
+          <section class="rp-cifras" aria-label="Resumen (datos de ejemplo)">
+            <article class="rp-cifra">
+              <p>Ingresos del mes</p>
+              <strong>$ 4.820.000</strong>
+              <span class="rp-delta">↑ 12 %</span>
+              <svg viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 12 20l12 3 12-7 12 2 12-6 12 1 16-9"/></svg>
+            </article>
+            <article class="rp-cifra">
+              <p>Pedidos</p>
+              <strong>128</strong>
+              <span class="rp-delta">↑ 9</span>
+              <svg viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18 12 21l12-5 12 3 12-8 12 4 12-6 16-3"/></svg>
+            </article>
+            <article class="rp-cifra">
+              <p>Proyectos activos</p>
+              <strong>6</strong>
+              <span class="rp-delta">2 por entregar</span>
+              <svg viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16h24l12-4h28l12 4h24"/></svg>
+            </article>
+            <article class="rp-cifra">
+              <p>Tareas abiertas</p>
+              <strong>23</strong>
+              <span class="rp-delta">↓ 5</span>
+              <svg viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 12 9l12-2 12 6 12-1 12 6 12-2 16 7"/></svg>
+            </article>
+          </section>
+
+          <section class="rp-paneles">
+            <article class="rp-grafico">
+              <header><p>Ventas por semana</p><small>Últimas 12 semanas</small></header>
+              <svg class="rp-curva" viewBox="0 0 520 210" preserveAspectRatio="none" aria-label="Ventas en alza durante las últimas 12 semanas (datos de ejemplo)" role="img">
+                <path class="rp-rejilla" d="M0 30.5h520M0 90.5h520M0 150.5h520M0 209.5h520"/>
+                <path class="rp-area" d="M0 168 47 150 94 158 141 128 188 134 235 108 282 116 329 86 376 94 423 62 470 68 520 38V210H0z"/>
+                <path class="rp-linea" d="M0 168 47 150 94 158 141 128 188 134 235 108 282 116 329 86 376 94 423 62 470 68 520 38"/>
+              </svg>
+              <footer><span>sep</span><span>oct</span><span>nov</span></footer>
+            </article>
+            <article class="rp-entregas">
+              <header><p>Próximas entregas</p><small>5</small></header>
+              <ul>
+                <li><b>Rediseño del sitio</b><small>14 nov</small><i style="--v: .72" aria-label="72 %"></i></li>
+                <li><b>Tienda en línea</b><small>21 nov</small><i style="--v: .45" aria-label="45 %"></i></li>
+                <li><b>Informe mensual</b><small>30 nov</small><i style="--v: .6" aria-label="60 %"></i></li>
+                <li><b>App de reservas</b><small>2 dic</small><i style="--v: .18" aria-label="18 %"></i></li>
+                <li><b>Catálogo de verano</b><small>9 dic</small><i style="--v: .08" aria-label="8 %"></i></li>
+              </ul>
+            </article>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- la etiqueta flotante del riel (y el menú de «Proyectos»): una sola
+         pieza que viaja de ícono en ícono y cambia de tamaño con resortes -->
+    <div class="rp-globo" aria-hidden="true">
+      <div class="rp-globo-caja">
+        <p class="rp-globo-texto"><span></span><b></b><kbd></kbd></p>
+        <div class="rp-globo-menu" role="group"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="repliegue.js"></script>
+  <script>
+    const barra = Repliegue(document.querySelector('[data-repliegue]'), {
+      replegada: false,
+      // en la demo los enlaces no cambian de página: solo el título
+      alNavegar: ({ nombre }) => {
+        document.querySelectorAll('[data-rp-titulo], [data-rp-migas]').forEach(el => {
+          if (el.textContent === nombre) return;
+          el.textContent = nombre;
+          el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+        });
+      },
+    });
+    document.querySelectorAll('.rp-app a').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+  </script>
+</body>
+</html>

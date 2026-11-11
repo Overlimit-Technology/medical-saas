@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encuentro · Moxen</title>
+<!-- Rubik para títulos y texto, IBM Plex Mono para las horas (una sola hoja de Google Fonts) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="encuentro.css">
+<!-- ?tema=oscuro: los mismos carriles de noche, con la noche como protagonista (la demo es clara por defecto) -->
+<script>if (/[?&]tema=oscuro/.test(location.search)) document.documentElement.dataset.tema = 'oscuro'; else if (/[?&]tema=claro/.test(location.search)) document.documentElement.dataset.tema = 'claro';</script>
+</head>
+<body>
+  <!-- data-encuentro: encuentro.js monta los carriles y el bloque sobre este contenedor -->
+  <main class="en-escena" data-encuentro>
+    <div class="en-fondo" aria-hidden="true"><i class="en-halo en-halo-a"></i><i class="en-halo en-halo-b"></i><i class="en-grano"></i></div>
+
+    <section class="en-tarjeta" aria-labelledby="en-titulo">
+      <header class="en-cab">
+        <div class="en-cab-tx">
+          <h1 class="en-titulo" id="en-titulo">Encuentro</h1>
+          <p class="en-sub">Mueve el bloque y mira quién está despierto.</p>
+        </div>
+        <div class="en-cuenta">
+          <span class="en-n" data-cuenta><span class="en-c"><span>3</span></span></span>
+          <span class="en-cuenta-tx"><b>de 4 en horario</b><small data-resto>1 durmiendo</small></span>
+        </div>
+        <button class="en-btn" type="button" data-mejor>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c.7 5 3 7.3 8 8-5 .7-7.3 3-8 8-.7-5-3-7.3-8-8 5-.7 7.3-3 8-8z"/></svg>
+          Mejor hora
+        </button>
+        <button class="en-btn en-btn-pri" type="button" data-crear>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M9 3.5v4M15 3.5v4"/></svg>
+          <span>Crear invitación</span>
+        </button>
+      </header>
+
+      <!-- los carriles: uno por zona, con su horario laboral y sus noches; el bloque los cruza todos -->
+      <div class="en-malla" data-malla>
+        <div class="en-eje" data-eje aria-hidden="true"></div>
+        <div class="en-carriles" data-carriles></div>
+        <div class="en-capa" data-capa>
+          <div class="en-franja" data-franja aria-hidden="true"><span>Mejor franja</span></div>
+          <div class="en-bloque" data-bloque tabindex="0" role="slider" aria-orientation="horizontal" aria-label="Hora de la reunión" aria-valuemin="0" aria-valuemax="23.5" aria-valuenow="13">
+            <span class="en-b-et" data-et><b data-et-hora>13:00</b><i data-et-nota></i></span>
+            <span class="en-b-asa" aria-hidden="true"><i></i><i></i><i></i></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- la invitación: el bloque baja aquí hecho tarjeta, con la hora de cada zona escrita letra a letra -->
+      <div class="en-invita">
+        <div class="en-hueco" data-hueco>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M9 3.5v4M15 3.5v4"/></svg>
+          La invitación aparece aquí cuando eliges una hora.
+        </div>
+        <article class="en-carta" data-carta aria-live="polite">
+          <div class="en-carta-cab">
+            <span class="en-carta-sello" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="en-ok" d="m6 12.8 4 4 8-9"/></svg></span>
+            <div>
+              <h2 class="en-carta-t">Reunión de equipo</h2>
+              <p class="en-carta-s" data-carta-s>13:00 – 14:00 · hora de la zona centro</p>
+            </div>
+            <button class="en-btn en-btn-mini" type="button" data-copiar>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5v-1A2.5 2.5 0 0 0 13 5H7.5A2.5 2.5 0 0 0 5 7.5V13A2.5 2.5 0 0 0 7.5 15.5h1"/></svg>
+              <span>Copiar</span>
+            </button>
+            <button class="en-btn en-btn-mini" type="button" data-cambiar>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.6h-4.6"/></svg>
+              Cambiar hora
+            </button>
+          </div>
+          <ul class="en-celdas" data-celdas></ul>
+        </article>
+      </div>
+    </section>
+
+    <p class="en-solo-lector" role="status" aria-live="polite" data-aviso></p>
+  </main>
+  <script src="encuentro.js"></script>
+</body>
+</html>
