@@ -165,7 +165,7 @@ Todos empiezan con **"Buenos días, [nombre]"**, la fecha y la sede, y una fila 
 | Bloque | Contenido | De dónde sale hoy |
 |---|---|---|
 | Chips | "2 liquidaciones por cerrar" · "1 solicitud de vacaciones" · "3 pagos vencidos" | `api/professional-payouts`, `api/vacations/team`, `api/crm/payment-history` |
-| KPIs con comparación | Ingresos de hoy y del mes, ocupación de boxes, ocupación de profesionales, inasistencias; cada uno contra el período anterior | `api/dashboard/admin`, `api/clinic-dashboard` |
+| KPIs con comparación | Ingresos de hoy y del mes, ocupación de boxes, ocupación de profesionales, inasistencias; cada uno contra el período anterior | **No existe para el Administrador de sede**: `api/dashboard/admin` solo responde al super admin y `api/clinic-dashboard` entrega conteos. La sesión 3 crea el cálculo a partir de citas, cobros (`PaymentHistory`) y boxes de la sede; lo que no se pueda calcular queda como estado vacío |
 | Liquidaciones por cerrar | Profesional, período, monto y botón "Revisar" | `api/professional-payouts` |
 | Salud de la sede | Lo que falta configurar o está fallando (sin boxes, sin horarios, correo sin configurar, reserva online apagada) | `api/clinic-dashboard`, `api/clinic-settings` |
 | Alertas del equipo | Vacaciones pedidas, personas sin acceso activado | `api/vacations/team`, `api/users` |
@@ -176,6 +176,7 @@ Todos empiezan con **"Buenos días, [nombre]"**, la fecha y la sede, y una fila 
 - **Buscador global (`Ctrl/⌘ + K`)**: pacientes por nombre o RUT (`PATIENTS`), citas (`AGENDA`), interesados (`LEADS`), pantallas del menú de la persona y acciones rápidas ("Nueva cita", "Cobrar", "Nuevo paciente"). Solo busca en la sede activa y solo en lo que la persona puede ver.
 - **Panel de cita**: la cita siempre se abre como panel lateral, con las mismas acciones en todas partes: Confirmar · Llegó · Atender · **Cobrar** · Mover · Cancelar (con deshacer).
 - **Cobrar sin salir**: "Cobrar" abre un panel sobre la pantalla en la que está la persona (Agenda, Inicio, ficha del paciente o Caja) y al terminar la deja donde estaba.
+- **Caja (`/caja`)**, de arriba hacia abajo: resumen del día (cobrado, por cobrar, egresos, saldo) · **lista de cobros pendientes de hoy** con botón Cobrar en cada fila · movimientos del día · botones Ingreso, Egreso y **Cerrar caja**. Tres cosas que hoy no existen y hay que construir (ver `auditoria-ux.md`, C-02 y C-07): el **medio de pago** en cada cobro (efectivo, débito, crédito, transferencia; campo nuevo y opcional para no romper lo ya guardado), el **cierre de caja guardado** (quién cerró, cuándo, totales por medio de pago; hoy el botón solo muestra un mensaje) y la lista de pendientes.
 - **Reservas online por confirmar**: no es una pantalla nueva. Es un chip-filtro en la Agenda, un chip en el Inicio y una tarea automática.
 - **Documentos y consentimientos**: pestaña "Documentos" de la ficha del paciente; lo pendiente de firma aparece como tarea automática.
 - **Vacaciones**: una sola pantalla (`/vacaciones`). La persona ve "Mis vacaciones" y el botón "Pedir días"; el Administrador ve además las solicitudes del equipo (también se llega desde Equipo). Las aprobadas bloquean la agenda (sesión 9).
@@ -218,6 +219,21 @@ Lista final: los 10 actuales (`AGENDA`, `CLINICAL_VISITS`, `CHAT`, `CHAT_META`, 
 | `SEGUIMIENTO` | (se conserva para no perder accesos; equivale a ver Tratamientos y Pagos en la ficha) | según tenga hoy | según tenga hoy | ✔ |
 
 Reglas de traspaso (migración aditiva con backfill, sesión 8): nadie pierde lo que ya tiene. `CAJA` se entrega a toda Secretaria que hoy tenga `AGENDA` (hoy la caja vive dentro de la agenda). `TAREAS` se entrega a todos. `LIQUIDACIONES` y `REPORTES` quedan solo para el Administrador (que ya tiene todo). Los permisos que cada persona tiene hoy se respetan tal cual; la columna "por defecto" aplica solo a usuarios nuevos.
+
+### Reglas de acceso que hoy faltan (sesión 4)
+
+La auditoría encontró pantallas que cualquiera abre escribiendo la dirección. Con la navegación en un solo archivo, la regla es una sola: **si el módulo no está en el menú de la persona, la ruta y su API responden "no tienes acceso"** (pantalla amable con botón "Volver al inicio"; la API responde 403, no 400).
+
+| Ruta | Hoy | Debe quedar |
+|---|---|---|
+| `/inicio` (antes `/clinic-dashboard`) | Entra cualquier rol y ve el panel del Administrador | Cada quien ve su propio Inicio |
+| `/dictado`, `/mis-boletas` | Entran Secretaria y Administrador | Solo quien tiene `CLINICAL_VISITS` / solo Profesional |
+| `/vacaciones` | A todos se les abre la pantalla del equipo (al Profesional le dice "Acceso denegado.") | Cada persona ve "Mis vacaciones"; la parte del equipo (aprobar, cambiar límites) solo aparece con `USERS` |
+| Seguimiento (ahora pestañas de la ficha) | El Profesional ve tratamientos y pagos de toda la sede | Tratamientos: con `PATIENTS` o `CLINICAL_VISITS`. Pagos: con `CAJA` o `PATIENTS` |
+| `/equipo/[id]` → Eliminar | Visible para quien tenga `USERS`, aunque no sea Administrador | Con `USERS` se ve el equipo y se editan datos básicos; **eliminar, cambiar de rol y dar permisos** exige rol Administrador |
+| `/appointments/[id]`, `/legacy-access` | Entra cualquiera | La primera redirige al panel de cita; la segunda solo para cuentas con `usesNewPlatform = false` |
+| `api/patients/[id]`, `api/doctors` | Devuelven correo, RUT, firma, permisos y último ingreso de cada profesional | Solo nombre, profesión y foto, salvo en Equipo |
+| Tratamientos y precios | Un solo catálogo para todas las clínicas (`Treatment` sin `clinicId`) | Catálogo por sede: `clinicId` nuevo con traspaso que copia el catálogo actual a cada sede que lo usa |
 
 ## 8. Rutas viejas → rutas nuevas
 
@@ -277,3 +293,20 @@ Orden de trabajo:
 - **Sesión 3** crea ese archivo, la barra lateral nueva, `/inicio` y `/caja`. Para los módulos que aún no se renombran apunta a las rutas actuales.
 - **Sesión 4** mueve las carpetas a las rutas nuevas, agrega las redirecciones de la sección 8, separa `caja` de `leads` en el código y cambia las rutas en ese archivo (un solo lugar).
 - **Sesión 8** agrega los 4 permisos nuevos y hace que los perfiles personalizados filtren esa misma lista.
+
+## 11. Qué problema resuelve cada sesión
+
+Los códigos (C-, A-N, M-) son los de `auditoria-ux.md`, sección 5.
+
+| Sesión | Resuelve |
+|---|---|
+| 2 · Sistema de diseño | C-03 (componentes de estado vacío, cargando y **error** distintos entre sí), A-N13 (modo oscuro y foco visible), M-01, M-02, M-12 (tokens, una sola marca "Zensya", textos con tildes) |
+| 3 · Estructura base | C-04 (celular), C-05 (Inicio del Administrador con datos reales), C-06 (menú completo), C-02 y C-07 (Caja propia, pendientes, medio de pago, cierre guardado), A-N12 (Inicio del Profesional), M-04, M-05, M-06 |
+| 4 · Seguridad y rutas | C-01 (tratamientos por sede), A-N1 a A-N7 (accesos por URL, datos de más en las APIs, acciones delicadas solo para Administrador, 403 en vez de 400, migraciones que faltan), problema 3 (rutas duplicadas), M-10, M-13. Tests para lo ya corregido en `f5b4b84` |
+| 5 · Pantallas de la secretaria | A-N8, A-N9 (agenda legible, botón Agendar, botones de acción en la cita, deshacer al cancelar), problemas 6 y 7 (vistas día y mes, ficha completa), M-03, M-07, M-08 |
+| 6 · Profesional y Administrador | A-N10 (Interesados en español), A-N11 (dictado dentro de la atención), M-11 (liquidaciones en pasos) |
+| 7 · Tareas | Convierte en tareas lo que hoy son avisos sueltos (reservas online, citas sin confirmar, pagos vencidos, vacaciones) |
+| 8 · Perfiles | Los 4 permisos nuevos y A-N5 (qué pacientes ve cada perfil; lecturas clínicas a `AuditLog`) |
+| 9 · Pantallas secundarias | Problema 5 (vacaciones con modelo propio que bloquea la agenda y la reserva online), M-09 |
+| 10 · QA final | Lo que la auditoría no pudo verificar (sección 8 de `auditoria-ux.md`) |
+

@@ -8,7 +8,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 
 | # | Sesión | Estado |
 |---|---|---|
-| 1 | Auditoría y arquitectura | EN CURSO · sesión 1 · Fable 5.2 · 2026-11-11 15:10 UTC (conversación manual; no tomar) |
+| 1 | Auditoría y arquitectura | HECHA · sesión 1 · Fable 5.2 · 2026-11-11 |
 | 2 | Sistema de diseño | Pendiente |
 | 3 | Estructura base (barra lateral, caja, buscador, inicios) | Pendiente |
 | 4 | Seguridad y rutas | Pendiente |
@@ -19,10 +19,29 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 | 9 | Pantallas secundarias | Pendiente |
 | 10 | QA final | Pendiente |
 
+### Resumen de la sesión 1
+
+- Se recorrió la app con cada rol (38 pantallas, 363 capturas) y quedó escrito qué confunde, qué está escondido y qué falla: `auditoria-ux.md`.
+- Quedó decidido cómo se llamará cada cosa, qué va en el menú de cada rol, qué muestra cada Inicio y a dónde redirige cada ruta vieja: `arquitectura.md` y `decisiones.md`.
+- No se tocó código de la app. Build y lint pasan igual que antes.
+
 ## Bloqueados
 
-_(Si a una sesión le falta algo, lo anota aquí con el número de sesión.)_
+| Sesión | Qué falta | Qué hacer mientras tanto |
+|---|---|---|
+| 4 | **El reporte de QA con los hallazgos A-01 a A-06 y B-11 no está en el repo.** `docs/qa-documentacion-software/` solo tiene 9 imágenes del documento de onboarding. | Subir el reporte a esa carpeta. Si no llega, la sesión 4 trabaja con lo que sí se sabe: lo corregido en el commit `f5b4b84` (necesita tests) y los problemas de seguridad que encontró la auditoría (`auditoria-ux.md`, C-01 y A-N1 a A-N7). |
+| 5, 6, 10 | No hay MongoDB en el entorno: el chat del equipo y la bandeja de mensajes muestran error y no se pueden probar con datos. | Rediseñar con el estado de error bien resuelto y dejar anotado que falta probar con datos. Para probarlos hace falta una variable `MONGODB_URI` de una base de pruebas. |
+| todas | Gemini no está disponible (regla de `CLAUDE.md`). | Dejar el código listo, sin probar ni simular. |
 
 ## Notas entre sesiones
 
+- **Entorno, cada vez que empieces**: comprueba `pg_isready`. Si no responde: `service postgresql start`. Cuando el proceso de la sesión se reinicia, Postgres y cualquier servidor de la app se caen.
+- **Base de datos**: después de `npx prisma migrate deploy` hay que correr `npx prisma db push`. El esquema tiene tablas sin migración (`TeamCategory`, `EmailTemplate`, `UserProfile.teamCategoryId`); sin ese paso la app levanta pero el menú sale vacío y la agenda sin citas. Además la migración `20260515130000_clinic_branding` falla en una base nueva (repite columnas): se salta con `npx prisma migrate resolve --applied 20260515130000_clinic_branding` después de crear a mano la columna `ClinicSettings.logoBase64`. **La sesión 4 debe dejar esto arreglado en el repo** (migración que falta y migración idempotente).
+- **Datos de prueba**: las cuentas de `README-USUARIOS-PRUEBAS.md` están en sedes vacías (sirven para ver estados vacíos). Para ver pantallas con datos: `npm run seed:test -- --force` y las cuentas de `docs/CUENTAS-DE-PRUEBA.md` (sede "MediGest Centro").
+- **Para recorrer la app**: `npm run build` y luego `npx next start -p 3000`; el login funciona en `http://localhost:3000` con Playwright preinstalado. No corras `npm run build` mientras el servidor esté arriba.
+- **Subagentes y límite de uso**: el subagente de la sesión 1 se cortó dos veces por el límite de 5 horas. Pídele que vaya guardando su informe por partes desde el principio.
+- **Candado**: una sesión larga debe renovar la hora de su línea `EN CURSO` antes de que pasen 3 horas, o las rutinas automáticas la toman.
 - 2026-11-11: dos ejecuciones automáticas (10:25 y 11:20 UTC) dejaron la sesión 1 como "bloqueada" porque `BRIEF.md` y `sesiones/` todavía no estaban subidos. Ya están en la rama; ese bloqueo quedó resuelto.
+- **Sesión 2**: la auditoría no revisó la landing ni las plantillas de referencia; eso es tuyo. Parte de `auditoria-ux.md` sección 5 (C-03, A-N13, M-01, M-02, M-12) y de `arquitectura.md` sección 11.
+- **Sesión 3**: `arquitectura.md` secciones 3, 4, 5 y 10. Ojo: el Inicio del Administrador no tiene hoy de dónde sacar ingresos ni ocupación (hay que calcularlo), y el cierre de caja actual no guarda nada.
+- **Sesión 4**: `arquitectura.md` secciones 7 (reglas de acceso), 8 y 9.
