@@ -2,13 +2,13 @@
 
 Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee este archivo antes de empezar y marca aquí su estado al terminar. Formato cuando se completa: `HECHA · sesión N · modelo · fecha`.
 
-> **Para las ejecuciones automáticas:** si una sesión dice `EN CURSO`, otra conversación la está haciendo. No la tomes ni empieces la siguiente: no hagas nada y termina.
+> **Candado:** si una sesión dice `EN CURSO` con hora de hace menos de 3 horas, otra ejecución la está haciendo: no la tomes ni empieces la siguiente.
 
 ## Estado
 
 | # | Sesión | Estado |
 |---|---|---|
-| 1 | Auditoría y arquitectura | EN CURSO · sesión 1 · Fable 5.2 · 2026-11-11 (conversación manual; no tomar) |
+| 1 | Auditoría y arquitectura | EN CURSO · sesión 1 · Fable 5.2 · 2026-11-11 11:56 UTC (conversación manual; no tomar) |
 | 2 | Sistema de diseño | Pendiente |
 | 3 | Estructura base (barra lateral, caja, buscador, inicios) | Pendiente |
 | 4 | Seguridad y rutas | Pendiente |
