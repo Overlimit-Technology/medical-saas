@@ -33,7 +33,13 @@ export type PromptOptions = {
   /** Devuelve un mensaje de error o null si el valor es valido. */
   validate?: (value: string) => string | null;
 };
-export type ToastOptions = { message: string; tone?: "success" | "error" | "info"; durationMs?: number };
+export type ToastOptions = {
+  message: string;
+  tone?: "success" | "error" | "info";
+  durationMs?: number;
+  /** Botón dentro del aviso, p. ej. { label: "Deshacer", onClick: revertir }. Alarga el aviso a 8 s. */
+  action?: { label: string; onClick: () => void };
+};
 
 type DialogItem =
   | { id: number; kind: "confirm"; opts: ConfirmOptions; resolve: (v: boolean) => void }
@@ -108,11 +114,11 @@ export function DialogProvider({ children }: { children: React.ReactNode }) {
 }
 
 const TONE_ICON = {
-  info: { Icon: Info, wrap: "bg-[#19b3bc]/10 text-[#0f8f98]" },
-  success: { Icon: CheckCircle2, wrap: "bg-emerald-50 text-emerald-600" },
-  error: { Icon: XCircle, wrap: "bg-rose-50 text-rose-600" },
-  danger: { Icon: AlertTriangle, wrap: "bg-rose-50 text-rose-600" },
-  default: { Icon: Info, wrap: "bg-[#19b3bc]/10 text-[#0f8f98]" },
+  info: { Icon: Info, wrap: "bg-accent-soft text-accent-strong" },
+  success: { Icon: CheckCircle2, wrap: "bg-success-soft text-success" },
+  error: { Icon: XCircle, wrap: "bg-danger-soft text-danger" },
+  danger: { Icon: AlertTriangle, wrap: "bg-danger-soft text-danger" },
+  default: { Icon: Info, wrap: "bg-accent-soft text-accent-strong" },
 } as const;
 
 function DialogView({ item, isTop, onDone }: { item: DialogItem; isTop: boolean; onDone: (id: number) => void }) {
@@ -188,17 +194,16 @@ function DialogView({ item, isTop, onDone }: { item: DialogItem; isTop: boolean;
   };
 
   const confirmClass = danger
-    ? "bg-rose-600 hover:bg-rose-700 focus-visible:ring-rose-300"
-    : "bg-[#19b3bc] hover:bg-[#159ea7] focus-visible:ring-[#19b3bc]/40";
+    ? "bg-danger text-white hover:brightness-110 focus-visible:ring-danger/40"
+    : "bg-accent text-on-accent hover:brightness-105 focus-visible:ring-accent/40";
   const inputClass =
-    "w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[#19b3bc] focus:ring-2 focus:ring-[#19b3bc]/15";
+    "w-full rounded-md border border-line bg-surface px-3 text-sm text-ink outline-none placeholder:text-ink-3 focus:border-accent-strong focus:ring-2 focus:ring-accent/25";
 
   return (
     <div
       className={`fixed inset-0 z-[10000] flex items-end justify-center p-4 transition-opacity duration-200 motion-reduce:transition-none sm:items-center ${visible ? "opacity-100" : "opacity-0"}`}
-      style={{ fontFamily: "var(--font-geist-sans), system-ui, sans-serif" }}
     >
-      <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" onMouseDown={item.kind === "alert" ? () => settle(false) : undefined} aria-hidden="true" />
+      <div className="absolute inset-0 bg-[rgb(var(--zs-shadow)/0.45)] backdrop-blur-[3px]" onMouseDown={item.kind === "alert" ? () => settle(false) : undefined} aria-hidden="true" />
       <div
         ref={panelRef}
         role={item.kind === "alert" || danger ? "alertdialog" : "dialog"}
@@ -206,9 +211,9 @@ function DialogView({ item, isTop, onDone }: { item: DialogItem; isTop: boolean;
         aria-labelledby={titleId}
         aria-describedby={opts.message ? descId : undefined}
         tabIndex={-1}
-        className={`relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 text-slate-800 shadow-2xl outline-none transition duration-200 ease-out motion-reduce:transition-none ${visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-95 opacity-0"}`}
+        className={`relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-surface p-6 text-ink shadow-pop outline-none transition duration-200 ease-spring motion-reduce:transition-none ${visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-95 opacity-0"}`}
       >
-        <button type="button" onClick={() => settle(false)} aria-label="Cerrar" className="absolute right-3 top-3 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+        <button type="button" onClick={() => settle(false)} aria-label="Cerrar" className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full text-ink-3 hover:bg-surface-2 hover:text-ink">
           <X className="h-4 w-4" />
         </button>
         <div className="flex items-start gap-3.5">
@@ -216,9 +221,9 @@ function DialogView({ item, isTop, onDone }: { item: DialogItem; isTop: boolean;
             <Icon className="h-5 w-5" strokeWidth={2} />
           </span>
           <div className="min-w-0 flex-1 pr-5">
-            <h2 id={titleId} className="text-base font-semibold leading-6 text-slate-900">{opts.title}</h2>
+            <h2 id={titleId} className="font-display text-lg font-bold leading-6 text-ink">{opts.title}</h2>
             {opts.message ? (
-              <div id={descId} className="mt-1.5 whitespace-pre-line text-sm leading-6 text-slate-500">{opts.message}</div>
+              <div id={descId} className="mt-1.5 whitespace-pre-line text-sm leading-6 text-ink-2">{opts.message}</div>
             ) : null}
           </div>
         </div>
@@ -231,7 +236,7 @@ function DialogView({ item, isTop, onDone }: { item: DialogItem; isTop: boolean;
               accept();
             }}
           >
-            {item.opts.label && <label className="mb-1 block text-xs font-medium text-slate-500">{item.opts.label}</label>}
+            {item.opts.label && <label className="mb-1.5 block text-sm font-medium text-ink">{item.opts.label}</label>}
             {item.opts.multiline ? (
               <textarea
                 ref={inputRef}
@@ -247,10 +252,10 @@ function DialogView({ item, isTop, onDone }: { item: DialogItem; isTop: boolean;
                 value={value}
                 placeholder={item.opts.placeholder}
                 onChange={(e) => { setValue(e.target.value); setError(null); }}
-                className={`${inputClass} h-10`}
+                className={`${inputClass} h-11`}
               />
             )}
-            {error && <p role="alert" className="mt-1.5 text-xs text-rose-600">{error}</p>}
+            {error && <p role="alert" className="mt-1.5 text-sm text-danger">{error}</p>}
           </form>
         )}
 
@@ -260,7 +265,7 @@ function DialogView({ item, isTop, onDone }: { item: DialogItem; isTop: boolean;
               ref={cancelRef}
               type="button"
               onClick={() => settle(false)}
-              className="h-10 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
+              className="h-11 rounded-full border border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             >
               {item.opts.cancelLabel ?? "Cancelar"}
             </button>
@@ -269,7 +274,7 @@ function DialogView({ item, isTop, onDone }: { item: DialogItem; isTop: boolean;
             ref={okRef}
             type="button"
             onClick={accept}
-            className={`h-10 rounded-xl px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 ${confirmClass}`}
+            className={`h-11 rounded-full px-5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 ${confirmClass}`}
           >
             {item.kind === "alert" ? item.opts.okLabel ?? "Entendido" : item.opts.confirmLabel ?? (danger ? "Eliminar" : "Aceptar")}
           </button>
@@ -283,7 +288,6 @@ function ToastViewport({ toasts, onDismiss }: { toasts: ToastItem[]; onDismiss: 
   return (
     <div
       className="pointer-events-none fixed inset-x-0 bottom-4 z-[10001] flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-4 sm:items-end"
-      style={{ fontFamily: "var(--font-geist-sans), system-ui, sans-serif" }}
       aria-live="polite"
     >
       {toasts.map((toast) => (
@@ -297,9 +301,9 @@ function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: num
   const [open, setOpen] = useState(true);
   const { mounted, visible } = usePresence(open, 180);
   useEffect(() => {
-    const t = window.setTimeout(() => setOpen(false), toast.durationMs ?? 4500);
+    const t = window.setTimeout(() => setOpen(false), toast.durationMs ?? (toast.action ? 8000 : 4500));
     return () => window.clearTimeout(t);
-  }, [toast.durationMs]);
+  }, [toast.durationMs, toast.action]);
   useEffect(() => {
     if (!open && !mounted) onDismiss(toast.id);
   }, [open, mounted, onDismiss, toast.id]);
@@ -309,13 +313,25 @@ function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: num
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3 pr-2 text-sm text-slate-700 shadow-xl transition duration-200 motion-reduce:transition-none ${visible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}
+      className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-line bg-surface p-3 pr-2 text-sm text-ink shadow-pop transition duration-200 ease-spring motion-reduce:transition-none ${visible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}
     >
       <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${wrap}`}>
         <Icon className="h-3.5 w-3.5" />
       </span>
       <p className="min-w-0 flex-1 py-0.5 leading-5">{toast.message}</p>
-      <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar aviso" className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
+      {toast.action ? (
+        <button
+          type="button"
+          onClick={() => {
+            toast.action?.onClick();
+            setOpen(false);
+          }}
+          className="-my-1 h-8 shrink-0 rounded-full px-3 text-sm font-semibold text-accent-strong hover:bg-accent-soft"
+        >
+          {toast.action.label}
+        </button>
+      ) : null}
+      <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar aviso" className="rounded-full p-1.5 text-ink-3 hover:bg-surface-2">
         <X className="h-3.5 w-3.5" />
       </button>
     </div>

@@ -252,10 +252,10 @@ export default function Select({
         aria-label={ariaLabel}
         onClick={() => (open ? close() : setOpen(true))}
         onKeyDown={onTriggerKey}
-        className={`flex w-full items-center justify-between gap-2 rounded-xl border bg-slate-50/40 text-left transition-colors focus:outline-none focus-visible:border-[#19b3bc] focus-visible:ring-2 focus-visible:ring-[#19b3bc]/15 disabled:cursor-not-allowed disabled:opacity-60 ${pad} ${open ? "border-[#19b3bc] bg-white ring-2 ring-[#19b3bc]/15" : "border-slate-200 hover:border-slate-300"} ${className}`}
+        className={`flex w-full items-center justify-between gap-2 rounded-md border bg-surface text-left transition-colors focus:outline-none focus-visible:border-accent-strong focus-visible:ring-2 focus-visible:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-60 ${pad} ${open ? "border-accent-strong bg-surface ring-2 ring-accent/25" : "border-line hover:border-ink-3"} ${className}`}
       >
-        <span className={`min-w-0 flex-1 truncate ${selected ? "text-slate-700" : "text-slate-400"}`}>{selected?.label ?? placeholder}</span>
-        <ChevronDown className={`h-4 w-4 shrink-0 text-[#19b3bc] transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} strokeWidth={2.2} />
+        <span className={`min-w-0 flex-1 truncate ${selected ? "text-ink" : "text-ink-3"}`}>{selected?.label ?? placeholder}</span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-accent-strong transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} strokeWidth={2.2} />
       </button>
 
       {target && mounted
@@ -273,11 +273,11 @@ export default function Select({
                 visibility: pos ? "visible" : "hidden",
                 fontFamily: "var(--font-geist-sans), system-ui, sans-serif",
               }}
-              className={`z-[10050] flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-xl transition duration-150 ease-out motion-reduce:transition-none ${visible && pos ? "scale-100 opacity-100" : "scale-95 opacity-0"}`}
+              className={`z-[10050] flex flex-col overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-pop transition duration-150 ease-out motion-reduce:transition-none ${visible && pos ? "scale-100 opacity-100" : "scale-95 opacity-0"}`}
             >
               {showSearch && (
-                <div className="flex items-center gap-2 border-b border-slate-100 px-3 py-2">
-                  <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <div className="flex items-center gap-2 border-b border-line px-3 py-2">
+                  <Search className="h-3.5 w-3.5 shrink-0 text-ink-3" />
                   <input
                     ref={searchRef}
                     value={query}
@@ -291,7 +291,7 @@ export default function Select({
                     aria-activedescendant={activeId}
                     aria-autocomplete="list"
                     placeholder={searchPlaceholder}
-                    className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400"
+                    className="w-full bg-transparent text-sm outline-none placeholder:text-ink-3"
                   />
                 </div>
               )}
@@ -305,7 +305,7 @@ export default function Select({
                 className="min-h-0 flex-1 overflow-y-auto p-1 outline-none"
               >
                 {filtered.length === 0 ? (
-                  <li className="px-3 py-3 text-center text-sm text-slate-400">{emptyText}</li>
+                  <li className="px-3 py-3 text-center text-sm text-ink-3">{emptyText}</li>
                 ) : (
                   filtered.map((option, index) => {
                     const isSelected = option.value === value;
@@ -321,11 +321,11 @@ export default function Select({
                         onMouseEnter={() => setActive(index)}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => choose(option)}
-                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm ${isOther ? "mt-0.5 border-t border-slate-100 pt-2.5" : ""} ${option.disabled ? "cursor-not-allowed opacity-50" : ""} ${isSelected ? "bg-[#19b3bc]/10 font-medium text-[#0f8f98]" : "text-slate-700"} ${active === index && !isSelected ? "bg-slate-50" : ""}`}
+                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2 text-sm ${isOther ? "mt-0.5 border-t border-line pt-2.5" : ""} ${option.disabled ? "cursor-not-allowed opacity-50" : ""} ${isSelected ? "bg-accent-soft font-medium text-accent-strong" : "text-ink"} ${active === index && !isSelected ? "bg-surface-2" : ""}`}
                       >
                         <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                        {option.hint ? <span className="shrink-0 text-xs text-slate-400">{option.hint}</span> : null}
-                        {isSelected ? <Check className="h-3.5 w-3.5 shrink-0 text-[#19b3bc]" strokeWidth={2.6} /> : null}
+                        {option.hint ? <span className="shrink-0 text-xs text-ink-3">{option.hint}</span> : null}
+                        {isSelected ? <Check className="h-3.5 w-3.5 shrink-0 text-accent-strong" strokeWidth={2.6} /> : null}
                       </li>
                     );
                   })

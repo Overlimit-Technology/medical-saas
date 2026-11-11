@@ -2,27 +2,113 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   Sistema de diseño Zensya: tokens. Guía: docs/rediseno/sistema-diseno.md
+   Colores como canales RGB para que Tailwind pueda aplicar opacidad
+   (bg-accent/10). Claro por defecto; oscuro con <html data-theme="dark">.
+   ========================================================================== */
 :root {
-  --background: #f5f7fb;
-  --foreground: #101828;
+  color-scheme: light;
+  --zs-canvas: 244 247 249;      /* fondo de la app */
+  --zs-surface: 255 255 255;     /* tarjetas, paneles */
+  --zs-surface-2: 238 244 247;   /* zonas hundidas, hover */
+  --zs-line: 220 227 232;        /* bordes */
+  --zs-ink: 13 27 42;            /* texto principal  (#0d1b2a, 17.4:1 sobre blanco) */
+  --zs-ink-2: 74 92 109;         /* texto secundario (#4a5c6d, 6.9:1) */
+  --zs-ink-3: 93 107 121;        /* texto de ayuda   (#5d6b79, 5.0:1 sobre canvas) */
+  --zs-accent: 80 201 213;       /* turquesa de la marca (#50c9d5): fondos, no texto */
+  --zs-accent-strong: 30 115 123;/* turquesa para texto y enlaces (#1e737b, 5.5:1) */
+  --zs-accent-soft: 224 245 247; /* fondo suave del acento */
+  --zs-on-accent: 8 11 4;        /* texto sobre turquesa (#080b04, 10.1:1) */
+  --zs-success: 4 120 87;
+  --zs-success-soft: 220 245 234;
+  --zs-warning: 161 72 6;
+  --zs-warning-soft: 254 240 214;
+  --zs-danger: 190 18 60;
+  --zs-danger-soft: 255 228 232;
+  --zs-shadow: 13 27 42;
+  --zs-glass: 255 255 255;
+
+  --zs-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --zs-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --zs-ease-brand: cubic-bezier(0.27, 0, 0.51, 1);
+
+  /* Compatibilidad con pantallas antiguas */
+  --background: rgb(var(--zs-canvas));
+  --foreground: rgb(var(--zs-ink));
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --zs-canvas: 2 6 23;
+  --zs-surface: 13 22 38;
+  --zs-surface-2: 21 33 49;
+  --zs-line: 52 66 86;
+  --zs-ink: 255 255 255;
+  --zs-ink-2: 196 206 219;
+  --zs-ink-3: 150 165 185;
+  --zs-accent: 80 201 213;
+  --zs-accent-strong: 132 217 225;
+  --zs-accent-soft: 15 52 62;
+  --zs-on-accent: 2 6 23;
+  --zs-success: 52 211 153;
+  --zs-success-soft: 6 54 42;
+  --zs-warning: 251 191 36;
+  --zs-warning-soft: 66 44 6;
+  --zs-danger: 251 113 133;
+  --zs-danger-soft: 76 14 30;
+  --zs-shadow: 0 0 0;
+  --zs-glass: 21 33 49;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  color: rgb(var(--zs-ink));
+  background: rgb(var(--zs-canvas));
+  font-family: var(--font-lexend), system-ui, sans-serif;
   scrollbar-width: thin;
-  scrollbar-color: #19b3bc #e9f7f8;
+  scrollbar-color: rgb(var(--zs-accent)) rgb(var(--zs-surface-2));
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-syne), var(--font-lexend), system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* Foco visible y consistente para teclado en toda la app */
+:focus-visible {
+  outline: 2px solid rgb(var(--zs-accent-strong));
+  outline-offset: 2px;
+}
+
+/* Tarjeta glass (identidad de zensya.cl) */
+.zs-glass {
+  background: rgb(var(--zs-glass) / 0.72);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgb(var(--zs-line) / 0.8);
+}
+
+/* Esqueleto de carga */
+.zs-skeleton {
+  background: linear-gradient(90deg, rgb(var(--zs-surface-2)) 25%, rgb(var(--zs-line) / 0.6) 50%, rgb(var(--zs-surface-2)) 75%);
+  background-size: 200% 100%;
+  animation: zs-shimmer 1.6s linear infinite;
+}
+
+/* Lista que entra escalonada: cada hijo con --i (0, 1, 2…) */
+.zs-stagger > * {
+  animation: zs-rise 300ms var(--zs-ease-out) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
 }
 
 html {
   scrollbar-width: thin;
-  scrollbar-color: #19b3bc #e9f7f8;
+  scrollbar-color: rgb(var(--zs-accent)) rgb(var(--zs-surface-2));
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #19b3bc #e9f7f8;
+  scrollbar-color: rgb(var(--zs-accent)) rgb(var(--zs-surface-2));
 }
 
 html::-webkit-scrollbar,
@@ -35,27 +121,27 @@ body::-webkit-scrollbar,
 html::-webkit-scrollbar-track,
 body::-webkit-scrollbar-track,
 *::-webkit-scrollbar-track {
-  background: #e9f7f8;
+  background: rgb(var(--zs-surface-2));
   border-radius: 999px;
 }
 
 html::-webkit-scrollbar-thumb,
 body::-webkit-scrollbar-thumb,
 *::-webkit-scrollbar-thumb {
-  background: #19b3bc;
+  background: rgb(var(--zs-accent));
   border-radius: 999px;
-  border: 2px solid #e9f7f8;
+  border: 2px solid rgb(var(--zs-surface-2));
 }
 
 html::-webkit-scrollbar-thumb:hover,
 body::-webkit-scrollbar-thumb:hover,
 *::-webkit-scrollbar-thumb:hover {
-  background: #159ea7;
+  background: rgb(var(--zs-accent-strong));
 }
 
 .sidebar-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #19b3bc #e9f7f8;
+  scrollbar-color: rgb(var(--zs-accent)) rgb(var(--zs-surface-2));
 }
 
 .sidebar-scrollbar::-webkit-scrollbar {
@@ -63,18 +149,18 @@ body::-webkit-scrollbar-thumb:hover,
 }
 
 .sidebar-scrollbar::-webkit-scrollbar-track {
-  background: #e9f7f8;
+  background: rgb(var(--zs-surface-2));
   border-radius: 999px;
 }
 
 .sidebar-scrollbar::-webkit-scrollbar-thumb {
-  background: #19b3bc;
+  background: rgb(var(--zs-accent));
   border-radius: 999px;
-  border: 2px solid #e9f7f8;
+  border: 2px solid rgb(var(--zs-surface-2));
 }
 
 .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #159ea7;
+  background: rgb(var(--zs-accent-strong));
 }
 
 @layer utilities {
@@ -274,5 +360,15 @@ body::-webkit-scrollbar-thumb:hover,
   }
   .animate-pulse-ring::after {
     animation: none !important;
+  }
+}
+
+/* Respeta "reducir movimiento" en toda la app: nada se anima, todo sigue funcionando */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

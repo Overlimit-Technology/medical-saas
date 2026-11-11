@@ -9,7 +9,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 | # | Sesión | Estado |
 |---|---|---|
 | 1 | Auditoría y arquitectura | HECHA · sesión 1 · Fable 5.2 · 2026-11-11 |
-| 2 | Sistema de diseño | EN CURSO · sesión 2 · Opus 5.5 · 2026-11-11 20:40 UTC (conversación manual; no tomar) |
+| 2 | Sistema de diseño | HECHA · sesión 2 · Opus 5.5 · 2026-11-11 |
 | 3 | Estructura base (barra lateral, caja, buscador, inicios) | Pendiente |
 | 4 | Seguridad y rutas | Pendiente |
 | 5 | Pantallas de la secretaria | Pendiente |
@@ -25,6 +25,12 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 - Quedó decidido cómo se llamará cada cosa, qué va en el menú de cada rol, qué muestra cada Inicio y a dónde redirige cada ruta vieja: `arquitectura.md` y `decisiones.md`.
 - No se tocó código de la app. Build y lint pasan igual que antes.
 
+### Resumen de la sesión 2
+
+- La app ya usa la identidad de zensya.cl: fuentes Syne y Lexend, turquesa #50c9d5, botones píldora; colores en claro y oscuro con contraste AA comprobado.
+- Hay 20 componentes base listos en `src/presentation/ui/` y una vitrina en `/dev/design-system` para verlos funcionando (incluye las animaciones de completar tarea, cerrar caja y confirmar cita).
+- Las pantallas antiguas solo cambiaron de fuente y de aspecto en diálogos y `Select`; se rediseñan desde la sesión 3. Guía: `sistema-diseno.md`; referencias: `referencias.md`.
+
 ## Bloqueados
 
 | Sesión | Qué falta | Qué hacer mientras tanto |
@@ -39,6 +45,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 - **Script de inicio del entorno**: se corrigió el 2026-11-11 (antes no entraba a la carpeta del repo y no instalaba ni migraba nada). Ahora instala dependencias, migra, sincroniza el esquema y carga los datos de prueba. Corre sobre la rama que venga clonada: **después de hacer checkout de `rediseno`, repite `npx prisma migrate deploy` y `npx prisma db push`** por si la rama trae migraciones nuevas.
 - **Base de datos**: después de `npx prisma migrate deploy` hay que correr `npx prisma db push`. El esquema tiene tablas sin migración (`TeamCategory`, `EmailTemplate`, `UserProfile.teamCategoryId`); sin ese paso la app levanta pero el menú sale vacío y la agenda sin citas. Además la migración `20260515130000_clinic_branding` falla en una base nueva (repite columnas): se salta con `npx prisma migrate resolve --applied 20260515130000_clinic_branding` después de crear a mano la columna `ClinicSettings.logoBase64`. **La sesión 4 debe dejar esto arreglado en el repo** (migración que falta y migración idempotente).
 - **Datos de prueba**: las cuentas de `README-USUARIOS-PRUEBAS.md` están en sedes vacías (sirven para ver estados vacíos). Para ver pantallas con datos: `npm run seed:test -- --force` y las cuentas de `docs/CUENTAS-DE-PRUEBA.md` (sede "MediGest Centro").
+- **Servidor de prueba**: para apagarlo usa `pkill -f next-server` (con `pkill -f "next start"` queda vivo y sigue sirviendo el build viejo sin estilos).
 - **Para recorrer la app**: `npm run build` y luego `npx next start -p 3000`; el login funciona en `http://localhost:3000` con Playwright preinstalado. No corras `npm run build` mientras el servidor esté arriba.
 - **Subagentes y límite de uso**: el subagente de la sesión 1 se cortó dos veces por el límite de 5 horas. Pídele que vaya guardando su informe por partes desde el principio.
 - **Candado**: una sesión larga debe renovar la hora de su línea `EN CURSO` antes de que pasen 3 horas, o las rutinas automáticas la toman.

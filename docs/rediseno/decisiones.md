@@ -64,3 +64,21 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-29 | Si un módulo no está en el menú de la persona, su ruta y su API responden "no tienes acceso" (403), con pantalla amable y botón "Volver al inicio". | Hoy varias pantallas se abren por URL y las APIs responden 400 con textos técnicos. | Redirigir en silencio al inicio (la persona no entiende qué pasó). |
 | D-30 | `/legacy-access` se conserva solo para cuentas con `usesNewPlatform = false`; `/appointments/[id]` redirige al panel de la cita. | No perder funcionalidad, pero dejar de mostrar una maqueta a cualquiera con sesión. | Borrarlas. |
 
+## Sesión 2 · Sistema de diseño · 2026-11-11
+
+| # | Decisión | Por qué | Alternativa descartada |
+|---|---|---|---|
+| D-31 | Tipografía **Syne + Lexend**, aunque `index.css` de la landing importa Sora + Inter. | Las páginas reales de zensya.cl usan Syne (158 usos) y Lexend (449); Sora/Inter quedaron de una versión anterior. El brief también pide Syne + Lexend. | Sora + Inter. |
+| D-32 | Turquesa en dos tokens: `accent` (#50c9d5) para fondos y `accent-strong` (#1e737b / #84d9e1 en oscuro) para texto. | #50c9d5 sobre blanco da menos de 3:1; como texto no cumple AA. La landing ya hace lo mismo con `--accent-text`. | Usar #50c9d5 para todo. |
+| D-33 | **La app sigue en modo claro por defecto**; el oscuro existe en los tokens y se prueba en `/dev/design-system`, pero no se ofrece todavía en la app. | Las pantallas antiguas tienen colores escritos a mano (271 usos de #19b3bc) y se verían rotas en oscuro. Se habilita cuando estén rediseñadas. | Seguir la preferencia del sistema desde ya. |
+| D-34 | Oscuro se activa con `data-theme="dark"` en `<html>`, no con `prefers-color-scheme`. | Igual que la landing: la persona elige y no cambia sola a mitad del turno. | Seguir siempre al sistema. |
+| D-35 | Botones de 44 px de alto (no los 56 px de la web). | Es una app de trabajo con pantallas densas; 44 px es el mínimo táctil del brief. | 56 px como la landing. |
+| D-36 | El "roll" de 1,4 s de la landing no se usa; todo dura entre 150 y 300 ms, y los momentos especiales hasta 700 ms (cifra que rueda). | El brief pide animaciones que nunca bloqueen. En una web de marketing el roll lucía; en la recepción cansa. | Copiar la curva de la landing tal cual. |
+| D-37 | Los componentes nuevos viven en `src/presentation/ui/` y se importan desde `@/presentation/ui`. `Select` y los diálogos se quedan donde estaban y se reexportan. | Un solo punto de entrada sin mover archivos que usan muchas pantallas. | Mover `Select` y `dialogs` a `ui/`. |
+| D-38 | `Field` exige una etiqueta visible y enlaza ayuda y error con `aria-describedby`. | La auditoría encontró formularios con solo texto de ayuda dentro del campo (M-07). | Etiqueta opcional. |
+| D-39 | `KpiCard` con `value={null}` muestra "Sin datos aún", nunca 0. | Regla del brief: estado vacío, no números falsos. | Mostrar 0. |
+| D-40 | El aviso (`useToast`) acepta un botón opcional (`action`), p. ej. "Deshacer"; con botón dura 8 s. | El brief pide deshacer en vez de "¿estás seguro?". Es aditivo: los usos actuales no cambian. | Componente de aviso aparte. |
+| D-41 | `/dev/design-system` es pública (sin sesión) y con `noindex`; solo usa datos de ejemplo. | Sirve para revisar el diseño sin cuenta; no toca la base ni datos reales. | Protegerla con sesión de super admin. |
+| D-42 | La regla global de "reducir movimiento" aplica a toda la app, incluidas las pantallas antiguas. | Accesibilidad sin esperar al rediseño de cada pantalla. | Solo en componentes nuevos. |
+| D-43 | `ink-3` se oscureció a #5d6b79. | El primer valor (#667584) daba 4,4:1 sobre el fondo de la app, bajo el mínimo AA de 4,5. | Usarlo solo sobre blanco. |
+
