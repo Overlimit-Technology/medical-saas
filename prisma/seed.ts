@@ -107,13 +107,15 @@ async function migrateEmailIfNeeded(legacyEmail: string, newEmail: string) {
   });
 }
 
+// Tratamientos sin sede: clinic-seed.ts los reparte a cada sede con zensya_assign_treatments_to_clinics().
 async function upsertTreatment(name: string, price: number) {
-  return prisma.treatment.upsert({
-    where: { name },
-    update: { price },
-    create: { name, price },
-    select: { id: true, name: true, price: true },
-  });
+  // Si ya existe (en cualquier sede), solo se actualiza el precio: no se crean duplicados al volver a sembrar.
+  const existing = await prisma.treatment.findFirst({ where: { name }, select: { id: true } });
+  if (existing) {
+    await prisma.treatment.updateMany({ where: { name }, data: { price } });
+    return prisma.treatment.findUniqueOrThrow({ where: { id: existing.id }, select: { id: true, name: true, price: true } });
+  }
+  return prisma.treatment.create({ data: { name, price }, select: { id: true, name: true, price: true } });
 }
 
 async function main() {

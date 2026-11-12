@@ -128,7 +128,7 @@ export function useTreatmentsViewModel() {
   useEffect(() => {
     if (roleLoading) return;
     if (role !== "ADMIN" && role !== "DOCTOR" && role !== "SECRETARY") {
-      window.location.assign("/dashboard");
+      window.location.assign("/inicio");
       return;
     }
     void loadTreatments();

@@ -272,7 +272,7 @@ function PersonMenu({ name, role, image, collapsed }: { name: string; role: stri
         <div role="menu" className="absolute bottom-full left-0 z-[60] mb-1.5 w-60 rounded-xl border border-line bg-surface p-1 shadow-pop animate-pop">
           <a role="menuitem" href="/configuracion" className={item}><UserCircle className="h-4 w-4 text-ink-3" aria-hidden />Mi cuenta</a>
           <a role="menuitem" href="/configuracion" className={item}><CalendarOff className="h-4 w-4 text-ink-3" aria-hidden />Mis vacaciones</a>
-          <a role="menuitem" href="/notifications" className={item}><Bell className="h-4 w-4 text-ink-3" aria-hidden />Notificaciones</a>
+          <a role="menuitem" href="/notificaciones" className={item}><Bell className="h-4 w-4 text-ink-3" aria-hidden />Notificaciones</a>
           <div className="my-1 border-t border-line" />
           <form action="/api/auth/logout" method="post">
             <button role="menuitem" type="submit" className={cn(item, "text-danger")}><LogOut className="h-4 w-4" aria-hidden />Cerrar sesión</button>

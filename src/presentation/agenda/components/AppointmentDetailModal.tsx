@@ -373,7 +373,7 @@ export default function AppointmentDetailModal({
             {/* Unica puerta de entrada a la atencion: la consola recorre ficha,
                 signos vitales, diagnostico, control y cobro en un solo flujo. */}
             <a
-              href={`/consultation/${appointment.id}`}
+              href={`/atenciones/${appointment.id}`}
               className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#19b3bc] to-[#0f8f98] px-5 py-2.5 text-center text-sm font-semibold text-white shadow-lg shadow-[#19b3bc]/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#19b3bc]/30"
             >
               <svg

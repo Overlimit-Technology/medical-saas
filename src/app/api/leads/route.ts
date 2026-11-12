@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireClinicSession } from "@/server/auth/requireSession";
-import { LeadsCrmService } from "@/server/leads/LeadsCrmService";
+import { LeadsService } from "@/server/leads/LeadsService";
 
 export async function POST(req: Request) {
   try {
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
       select: { name: true },
     });
 
-    const lead = await LeadsCrmService.createLead(session.clinicId, body, user?.name ?? undefined);
+    const lead = await LeadsService.createLead(session.clinicId, body, user?.name ?? undefined);
     return NextResponse.json({ ok: true, item: lead });
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : "Error al crear lead.";

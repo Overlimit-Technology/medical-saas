@@ -44,10 +44,10 @@ export function useLoginViewModel() {
     try {
       const user = await useCase.execute(parsed.data);
       const next = user.mustChangePassword
-        ? "/change-password"
+        ? "/cambiar-clave"
         : user.isSuperAdmin
           ? "/super-admin"
-          : "/select-clinic";
+          : "/elegir-sede";
       router.push(next);
     } catch (error) {
       setFormError(

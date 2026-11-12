@@ -34,8 +34,16 @@ export class DoctorsService {
           some: { clinicId, status: "ACTIVE" },
         },
       },
-      include: {
-        profile: true,
+      // Mínimo necesario (A-N3): nada de permisos, último ingreso, firma ni datos de acceso.
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        image: true,
+        role: true,
+        status: true,
+        createdAt: true,
+        profile: { select: { firstName: true, lastName: true } },
         doctorProfile: { include: { profession: { select: { id: true, name: true } } } },
       },
       orderBy: { createdAt: "desc" },
@@ -55,8 +63,15 @@ export class DoctorsService {
           some: { clinicId, status: "ACTIVE" },
         },
       },
-      include: {
-        profile: true,
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        image: true,
+        role: true,
+        status: true,
+        createdAt: true,
+        profile: { select: { firstName: true, lastName: true } },
         doctorProfile: { include: { profession: { select: { id: true, name: true } } } },
       },
     });

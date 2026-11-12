@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession } from "@/server/auth/requireSession";
 import { ChatService } from "@/server/chat/ChatService";
@@ -32,9 +33,7 @@ export async function GET(req: NextRequest) {
       items: data.items,
     });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "No se pudieron cargar los mensajes.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudieron cargar los mensajes.");
   }
 }
 
@@ -67,8 +66,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "No se pudo guardar el mensaje.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo guardar el mensaje.");
   }
 }

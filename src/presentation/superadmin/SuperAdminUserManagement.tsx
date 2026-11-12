@@ -133,13 +133,13 @@ export default function SuperAdminUserManagement() {
     const params = new URLSearchParams(searchParams.toString());
     params.set("clinicId", clinicId);
     startTransition(() => {
-      router.replace(`/gestion-usuarios?${params.toString()}`);
+      router.replace(`/equipo?${params.toString()}`);
     });
   };
 
   const clearClinic = () => {
     startTransition(() => {
-      router.replace("/gestion-usuarios");
+      router.replace("/equipo");
     });
   };
 
@@ -184,7 +184,7 @@ export default function SuperAdminUserManagement() {
           </p>
         </div>
         <Link
-          href="/clinic-dashboard"
+          href="/configuracion/sede"
           className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
         >
           <ArrowLeft size={16} />

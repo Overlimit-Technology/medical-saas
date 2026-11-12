@@ -306,7 +306,7 @@ export function useLiquidacionesViewModel() {
     if (profileLoading) return;
 
     if (role !== "ADMIN") {
-      window.location.assign("/dashboard");
+      window.location.assign("/inicio");
       return;
     }
 

@@ -297,7 +297,7 @@ export class TreatmentPlansService {
           select: { id: true },
         }),
         tx.treatment.findMany({
-          where: { id: { in: treatmentIds } },
+          where: { id: { in: treatmentIds }, clinicId: input.clinicId },
           select: { id: true },
         }),
       ]);

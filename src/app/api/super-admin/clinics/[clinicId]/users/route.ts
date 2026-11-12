@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { prisma } from "@/lib/prisma";
 import { requireAuthSession } from "@/server/auth/requireSession";
 
@@ -63,7 +64,6 @@ export async function GET(_: Request, context: { params: { clinicId: string } })
 
     return NextResponse.json({ ok: true, clinic, items });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudieron cargar los usuarios.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudieron cargar los usuarios.");
   }
 }

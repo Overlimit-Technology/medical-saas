@@ -19,7 +19,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
       return NextResponse.json({ ok: false, error: "Invalid payload" }, { status: 400 });
     }
 
-    const item = await TreatmentsService.update(params.id, parsed.data);
+    const item = await TreatmentsService.update(params.id, session.clinicId, parsed.data);
     return NextResponse.json({ ok: true, item });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to update treatment";
@@ -33,7 +33,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "TREATMENTS");
 
-    await TreatmentsService.remove(params.id);
+    await TreatmentsService.remove(params.id, session.clinicId);
     return NextResponse.json({ ok: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to delete treatment";

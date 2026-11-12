@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { ClinicSettingsService } from "@/server/clinic-settings/ClinicSettingsService";
@@ -26,11 +27,7 @@ export async function GET() {
     const item = await ClinicSettingsService.getProfessionalPayoutSettings(session.clinicId);
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Error al cargar configuracion de liquidaciones.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "Error al cargar configuracion de liquidaciones.");
   }
 }
 
@@ -55,10 +52,6 @@ export async function PUT(req: Request) {
 
     return NextResponse.json({ ok: true, item: parsed.data });
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Error al guardar configuracion de liquidaciones.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "Error al guardar configuracion de liquidaciones.");
   }
 }

@@ -2,7 +2,7 @@
 
 import type { Appointment } from "@/domain/appointments/entities/Appointment";
 import type { Box } from "@/domain/boxes/entities/Box";
-import type { DailyCashItem, DailyCashSummary } from "@/domain/crm/entities/Crm";
+import type { DailyCashItem, DailyCashSummary } from "@/domain/caja/entities/Caja";
 import type { Patient } from "@/domain/patients/entities/Patient";
 import type { Treatment } from "@/domain/treatments/entities/Treatment";
 import type { User } from "@/domain/users/entities/User";

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { generateEvolutionDraft } from "@/server/ai/features/evolutionDraft";
@@ -41,7 +42,6 @@ export async function POST(req: Request) {
     const result = await generateEvolutionDraft(parsed.data.notes);
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo generar el borrador.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo generar el borrador.");
   }
 }

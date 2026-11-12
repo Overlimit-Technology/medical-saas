@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { FormTemplatesService } from "@/server/form-templates/FormTemplatesService";
@@ -36,8 +37,7 @@ export async function GET(req: Request) {
     );
     return NextResponse.json({ ok: true, items });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error al cargar plantillas.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "Error al cargar plantillas.");
   }
 }
 

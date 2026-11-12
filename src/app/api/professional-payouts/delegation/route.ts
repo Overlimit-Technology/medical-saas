@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession } from "@/server/auth/requireSession";
 import { ProfessionalInvoicesService } from "@/server/professional-payouts/ProfessionalInvoicesService";
@@ -49,7 +50,6 @@ export async function PATCH(req: Request) {
     await ProfessionalInvoicesService.setDelegation({ doctorId: session.userId, until });
     return NextResponse.json({ ok: true });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo guardar la delegacion.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo guardar la delegacion.");
   }
 }

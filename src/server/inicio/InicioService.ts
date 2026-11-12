@@ -229,7 +229,7 @@ export async function getInicio(session: ShellSession, firstName: string, now = 
       countStatus(weekStart, today, "NO_SHOW"),
       countStatus(prevWeekStart, addDaysToDateString(prevWeekStart, weekday), "NO_SHOW"),
       prisma.box.count({ where: { clinicId: session.clinicId, isActive: true } }),
-      prisma.treatment.count(),
+      prisma.treatment.count({ where: { clinicId: session.clinicId } }),
       prisma.clinicSettings.findUnique({ where: { clinicId: session.clinicId }, select: { bookingEnabled: true } }),
       VacationsService.listByClinic(session.clinicId),
       prisma.clinicMembership.count({ where: { clinicId: session.clinicId, status: "ACTIVE", user: { role: "DOCTOR", status: "ACTIVE" } } }),
@@ -245,9 +245,9 @@ export async function getInicio(session: ShellSession, firstName: string, now = 
   const occupancy = capacity > 0 ? Math.min(100, Math.round((bookedMin / capacity) * 100)) : null;
 
   const health: { key: string; label: string; href: string }[] = [];
-  if (boxes === 0) health.push({ key: "boxes", label: "La sede no tiene boxes: no se pueden agendar citas", href: "/boxes" });
-  if (doctors === 0) health.push({ key: "doctors", label: "No hay profesionales activos en esta sede", href: "/usuarios" });
-  if (treatments === 0) health.push({ key: "treatments", label: "No hay tratamientos con precio: no se puede cobrar", href: "/treatments" });
+  if (boxes === 0) health.push({ key: "boxes", label: "La sede no tiene boxes: no se pueden agendar citas", href: "/configuracion/boxes" });
+  if (doctors === 0) health.push({ key: "doctors", label: "No hay profesionales activos en esta sede", href: "/equipo" });
+  if (treatments === 0) health.push({ key: "treatments", label: "No hay tratamientos con precio: no se puede cobrar", href: "/configuracion/tratamientos" });
   if (!settings?.bookingEnabled) health.push({ key: "booking", label: "La reserva online está apagada", href: "/configuracion" });
 
   const pendingVacations = vacations

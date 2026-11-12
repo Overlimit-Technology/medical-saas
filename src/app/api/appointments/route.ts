@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { AppointmentsService } from "@/server/appointments/AppointmentsService";
@@ -65,8 +66,8 @@ export async function GET(req: Request) {
     });
 
     return NextResponse.json({ ok: true, items: data });
-  } catch {
-    return NextResponse.json({ ok: false, error: "No se pudieron cargar las citas." }, { status: 400 });
+  } catch (error) {
+    return apiError(error, "No se pudieron cargar las citas.");
   }
 }
 

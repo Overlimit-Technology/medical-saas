@@ -100,7 +100,7 @@ function resolvePrimaryAction(alert: InternalAlert) {
   if (alert.referenceType === "PAYMENT_HISTORY") {
     return {
       label: "Ver CRM",
-      href: "/crm",
+      href: "/interesados",
     };
   }
 

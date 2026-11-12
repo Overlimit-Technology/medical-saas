@@ -96,22 +96,22 @@ export default function ClinicDashboard() {
   const modulesList = [
     {
       key: "formTemplates",
-      href: "/form-templates",
+      href: "/plantillas",
       ...modules.formTemplates,
     },
     {
       key: "boxes",
-      href: "/boxes",
+      href: "/configuracion/boxes",
       ...modules.boxes,
     },
     {
       key: "treatments",
-      href: "/treatments",
+      href: "/configuracion/tratamientos",
       ...modules.treatments,
     },
     {
       key: "users",
-      href: "/usuarios",
+      href: "/equipo",
       ...modules.users,
     },
     {
@@ -208,7 +208,7 @@ export default function ClinicDashboard() {
 
         {/* Patients Card */}
         <Link
-          href="/patients"
+          href="/pacientes"
           className="group rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-100 p-6 shadow-sm hover:shadow-md transition animate-fade-in hover:border-emerald-300"
           style={{ animationDelay: `${modulesList.length * 60}ms` }}
         >
@@ -333,7 +333,7 @@ export default function ClinicDashboard() {
             </p>
           </div>
           <Link
-            href={canManageUsers ? "/gestion-usuarios" : "/usuarios"}
+            href={canManageUsers ? "/equipo" : "/equipo"}
             className="inline-flex items-center gap-2 rounded-lg bg-[#19b3bc] px-4 py-2 text-sm font-medium text-white hover:bg-[#159ea7] transition whitespace-nowrap"
           >
             Gestionar usuarios

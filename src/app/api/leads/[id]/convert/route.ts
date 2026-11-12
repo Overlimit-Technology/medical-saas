@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireClinicSession } from "@/server/auth/requireSession";
-import { LeadsCrmService } from "@/server/leads/LeadsCrmService";
+import { LeadsService } from "@/server/leads/LeadsService";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
@@ -42,7 +42,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { name: true } });
 
     // Mark lead as converted
-    await LeadsCrmService.convertLead(session.clinicId, params.id, patient.id, user?.name ?? undefined);
+    await LeadsService.convertLead(session.clinicId, params.id, patient.id, user?.name ?? undefined);
 
     return NextResponse.json({ ok: true, patientId: patient.id });
   } catch (e: unknown) {

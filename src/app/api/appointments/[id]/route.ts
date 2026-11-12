@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { AppointmentsService, type AppointmentInput } from "@/server/appointments/AppointmentsService";
@@ -57,8 +58,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     }
 
     return NextResponse.json({ ok: true, item });
-  } catch {
-    return NextResponse.json({ ok: false, error: "No se pudo cargar la cita." }, { status: 400 });
+  } catch (error) {
+    return apiError(error, "No se pudo cargar la cita.");
   }
 }
 
@@ -423,7 +424,6 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
 
     return NextResponse.json({ ok: true, item, notificationWarning, internalAlertWarning });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo cancelar la cita.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo cancelar la cita.");
   }
 }

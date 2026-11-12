@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession } from "@/server/auth/requireSession";
 import { ClinicalVisitsService } from "@/server/clinical-visits/ClinicalVisitsService";
@@ -40,8 +41,8 @@ export async function GET(req: Request) {
     });
 
     return NextResponse.json({ ok: true, items });
-  } catch {
-    return NextResponse.json({ ok: false, error: "Failed to load clinical visits" }, { status: 400 });
+  } catch (error) {
+    return apiError(error, "Failed to load clinical visits");
   }
 }
 
@@ -77,7 +78,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to start clinical visit";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "Failed to start clinical visit");
   }
 }

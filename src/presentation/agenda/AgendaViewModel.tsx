@@ -5,7 +5,7 @@ import { AppointmentsRepositoryHttp } from "@/data/appointments/AppointmentsRepo
 import { AuthRepositoryHttp } from "@/data/auth/AuthRepository";
 import { BoxesRepositoryHttp } from "@/data/boxes/BoxesRepository";
 import { ClinicSettingsRepositoryHttp } from "@/data/clinic-settings/ClinicSettingsRepository";
-import { CrmRepositoryHttp } from "@/data/crm/CrmRepository";
+import { CajaRepositoryHttp } from "@/data/caja/CajaRepository";
 import { PatientsRepositoryHttp } from "@/data/patients/PatientsRepository";
 import { UsersRepositoryHttp } from "@/data/users/UsersRepository";
 import { GetAppointmentsUseCase } from "@/domain/appointments/usecases/GetAppointmentsUseCase";
@@ -25,7 +25,7 @@ import {
   ResetStatusColorsUseCase,
   SaveStatusColorsUseCase,
 } from "@/domain/clinic-settings/usecases/ClinicSettingsUseCases";
-import { CreateCashMovementUseCase, GetCrmTreatmentsUseCase, GetDailyCashUseCase } from "@/domain/crm/usecases/CrmUseCases";
+import { CreateCashMovementUseCase, GetCrmTreatmentsUseCase, GetDailyCashUseCase } from "@/domain/caja/usecases/CajaUseCases";
 import { GetPatientDetailUseCase, GetPatientsUseCase, SavePatientUseCase } from "@/domain/patients/usecases/PatientsUseCases";
 import { formatRun } from "@/presentation/patients/PatientsViewModel";
 import { GetUsersUseCase } from "@/domain/users/usecases/UserUseCases";
@@ -127,7 +127,7 @@ export function useAgendaViewModel() {
     const patientsRepo = new PatientsRepositoryHttp();
     const usersRepo = new UsersRepositoryHttp();
     const boxesRepo = new BoxesRepositoryHttp();
-    const crmRepo = new CrmRepositoryHttp();
+    const crmRepo = new CajaRepositoryHttp();
     const clinicSettingsRepo = new ClinicSettingsRepositoryHttp();
 
     return {

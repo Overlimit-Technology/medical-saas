@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { prisma } from "@/lib/prisma";
 import { getMongoDb } from "@/lib/mongodb";
 import { requireClinicSession } from "@/server/auth/requireSession";
@@ -143,8 +144,6 @@ export async function GET() {
       items,
     });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "No se pudieron cargar los contactos.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudieron cargar los contactos.");
   }
 }

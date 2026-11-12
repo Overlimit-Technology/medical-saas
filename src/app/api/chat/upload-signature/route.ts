@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { requireClinicSession } from "@/server/auth/requireSession";
 import { generateChatUploadSignature } from "@/lib/cloudinary";
 
@@ -12,8 +13,6 @@ export async function POST() {
 
     return NextResponse.json({ ok: true, ...data });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "No se pudo generar la firma de subida.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo generar la firma de subida.");
   }
 }

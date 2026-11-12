@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireClinicSession } from "@/server/auth/requireSession";
-import { LeadsCrmService } from "@/server/leads/LeadsCrmService";
+import { LeadsService } from "@/server/leads/LeadsService";
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
@@ -9,7 +9,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     if (!body.text?.trim()) {
       return NextResponse.json({ ok: false, error: "El texto es obligatorio." }, { status: 400 });
     }
-    const msg = await LeadsCrmService.addMessage(session.clinicId, params.id, {
+    const msg = await LeadsService.addMessage(session.clinicId, params.id, {
       text: body.text.trim(),
       direction: body.direction || "outbound",
       channel: body.channel || "other",

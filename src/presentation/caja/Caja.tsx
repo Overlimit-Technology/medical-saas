@@ -251,7 +251,7 @@ function MovementPanel({ type, onClose, onSaved }: { type: "INCOME" | "EXPENSE" 
     if (!value || value <= 0) return setError("Escribe un monto mayor a $0.");
     setSaving(true);
     try {
-      const res = await fetch("/api/crm/daily-cash/movement", {
+      const res = await fetch("/api/caja/movimientos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type, description: description.trim(), amount: value, method }),

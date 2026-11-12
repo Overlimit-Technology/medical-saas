@@ -103,7 +103,7 @@ export async function globalSearch(session: ShellSession, rawQuery: string) {
         name: `${p.firstName} ${p.lastName}`.trim(),
         run: p.run,
         // Con PATIENTS se abre la ficha; el Profesional sin PATIENTS abre su última atención con esa persona.
-        href: canPatients ? `/patients/${p.id}` : last ? `/consultation/${last.id}` : null,
+        href: canPatients ? `/pacientes/${p.id}` : last ? `/atenciones/${last.id}` : null,
       };
     }),
     appointments: appointments.map((a) => ({
@@ -113,6 +113,6 @@ export async function globalSearch(session: ShellSession, rawQuery: string) {
       doctorName: a.doctor.profile ? `${a.doctor.profile.firstName} ${a.doctor.profile.lastName}`.trim() : "",
       href: `/appointments/${a.id}`,
     })),
-    leads: leads.map((l) => ({ id: l.id, name: l.name, channel: l.channel, href: "/crm" })),
+    leads: leads.map((l) => ({ id: l.id, name: l.name, channel: l.channel, href: "/interesados" })),
   };
 }

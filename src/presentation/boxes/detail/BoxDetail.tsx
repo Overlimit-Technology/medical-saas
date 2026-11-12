@@ -17,7 +17,7 @@ export default function BoxDetail({ boxId }: { boxId: string }) {
           </h1>
         </div>
         <Link
-          href="/boxes"
+          href="/configuracion/boxes"
           className="rounded-full border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-100"
         >
           Volver

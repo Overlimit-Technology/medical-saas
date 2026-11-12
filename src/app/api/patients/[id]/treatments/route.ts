@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { prisma } from "@/lib/prisma";
 
@@ -51,7 +52,6 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 
     return NextResponse.json({ ok: true, items: result });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error al cargar tratamientos";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "Error al cargar tratamientos");
   }
 }

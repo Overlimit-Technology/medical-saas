@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { prisma } from "@/lib/prisma";
 import { mapErrorToHttpStatus } from "@/server/fhir/r4/response";
 
 export async function GET() {
   try {
     const session = await requireClinicSession();
+    requireRole(session.role, ["ADMIN"]);
     const clinicId = session.clinicId;
 
     // Run all queries in parallel

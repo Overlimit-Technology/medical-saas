@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireClinicSession } from "@/server/auth/requireSession";
-import { LeadsCrmService } from "@/server/leads/LeadsCrmService";
+import { LeadsService } from "@/server/leads/LeadsService";
 
 export async function POST(req: Request) {
   try {
@@ -9,7 +9,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: "Solo administradores pueden ejecutar seed." }, { status: 403 });
     }
     const body = await req.json();
-    const result = await LeadsCrmService.seed(session.clinicId, body);
+    const result = await LeadsService.seed(session.clinicId, body);
     return NextResponse.json({ ok: true, ...result });
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : "Error al ejecutar seed.";

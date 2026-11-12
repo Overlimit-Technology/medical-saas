@@ -77,7 +77,7 @@ export function useSeguimientoViewModel() {
   useEffect(() => {
     if (roleLoading) return;
     if (role !== "ADMIN" && role !== "DOCTOR") {
-      window.location.assign("/dashboard");
+      window.location.assign("/inicio");
       return;
     }
     void loadData();

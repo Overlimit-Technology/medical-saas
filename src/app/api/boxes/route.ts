@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { BoxesService } from "@/server/boxes/BoxesService";
@@ -12,8 +13,8 @@ export async function GET() {
     const session = await requireClinicSession();
     const items = await BoxesService.list(session.clinicId);
     return NextResponse.json({ ok: true, items });
-  } catch {
-    return NextResponse.json({ ok: false, error: "Failed to load boxes" }, { status: 400 });
+  } catch (error) {
+    return apiError(error, "Failed to load boxes");
   }
 }
 
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
 
     const item = await BoxesService.create(session.clinicId, parsed.data.name);
     return NextResponse.json({ ok: true, item }, { status: 201 });
-  } catch {
-    return NextResponse.json({ ok: false, error: "Failed to create box" }, { status: 400 });
+  } catch (error) {
+    return apiError(error, "Failed to create box");
   }
 }

@@ -264,7 +264,7 @@ export function usePatientDetailViewModel() {
     setDeleteError(null);
     try {
       await deletePatientUseCase.execute(id);
-      router.push("/patients");
+      router.push("/pacientes");
     } catch (error) {
       setDeleteError(error instanceof Error ? error.message : "No se pudo eliminar.");
     } finally {
@@ -272,7 +272,7 @@ export function usePatientDetailViewModel() {
     }
   };
 
-  const goBack = () => router.push("/patients");
+  const goBack = () => router.push("/pacientes");
 
   return {
     state: {

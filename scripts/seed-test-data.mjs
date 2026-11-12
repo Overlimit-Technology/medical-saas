@@ -59,6 +59,9 @@ async function main() {
     console.log("listo");
   }
 
+  // Cada sede tiene su propio catálogo de tratamientos (migración 20261112140000): reparte los nuevos.
+  await client.query("SELECT zensya_assign_treatments_to_clinics()");
+
   const counts = await client.query(`
     select
       (select count(*)::int from "User" where id like 'seed\\_%') as usuarios,

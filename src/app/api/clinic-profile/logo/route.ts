@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { uploadClinicLogo } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
@@ -48,8 +49,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, logoUrl }, { status: 201 });
   } catch (error) {
     console.error("[clinic-profile/logo] POST fallo:", error);
-    const message = error instanceof Error ? error.message : "No se pudo subir el logo.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo subir el logo.");
   }
 }
 
@@ -72,7 +72,6 @@ export async function DELETE() {
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("[clinic-profile/logo] DELETE fallo:", error);
-    const message = error instanceof Error ? error.message : "No se pudo quitar el logo.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo quitar el logo.");
   }
 }

@@ -230,7 +230,7 @@ export default function Seguimiento() {
       {state.patientIdFilter ? (
         <div className="mb-4 flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3">
           <button
-            onClick={() => router.push(`/patients/${state.patientIdFilter}`)}
+            onClick={() => router.push(`/pacientes/${state.patientIdFilter}`)}
             className="flex h-7 w-7 items-center justify-center rounded-full border border-blue-200 text-blue-400 transition-colors hover:bg-blue-100 hover:text-blue-600"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>

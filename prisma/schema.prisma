@@ -325,6 +325,7 @@ model Clinic {
   teamCategories       TeamCategory[]
   professions          Profession[]
   professionalInvoices ProfessionalInvoice[]
+  treatments           Treatment[]
 }
 
 model ClinicSettings {
@@ -638,14 +639,21 @@ model InternalAlertRecipient {
 }
 
 model Treatment {
-  // Tratamientos disponibles en la clínica y su precio
-  id                String                   @id @default(cuid())
-  // Nombre del tratamiento
-  name              String                   @unique
+  // Tratamientos de la sede y su precio. Cada sede tiene su propio catálogo (rediseño, sesión 4).
+  id       String  @id @default(cuid())
+  // Sede dueña del tratamiento. Opcional solo para no romper filas antiguas: el traspaso las asigna.
+  clinicId String?
+  // Nombre del tratamiento (único dentro de la sede)
+  name     String
   // Precio del tratamiento
-  price             Decimal                  @db.Decimal(10, 2)
+  price    Decimal @db.Decimal(10, 2)
+
+  clinic            Clinic?                  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patientTreatments PatientTreatment[]
   treatmentPlans    TreatmentPlanTreatment[]
+
+  @@unique([clinicId, name])
+  @@index([clinicId])
 }
 
 model TreatmentPlan {

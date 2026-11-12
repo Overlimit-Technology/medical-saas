@@ -76,7 +76,7 @@ export function useBoxesViewModel() {
   useEffect(() => {
     if (roleLoading) return;
     if (!canUseBoxes) {
-      window.location.assign("/dashboard");
+      window.location.assign("/inicio");
       return;
     }
     void loadBoxes();

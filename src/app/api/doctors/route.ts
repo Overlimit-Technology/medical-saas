@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -86,8 +87,8 @@ export async function GET() {
 
     const items = await DoctorsService.list(session.clinicId);
     return NextResponse.json({ ok: true, items });
-  } catch {
-    return NextResponse.json({ ok: false, error: "No se pudieron cargar los profesionales." }, { status: 400 });
+  } catch (error) {
+    return apiError(error, "No se pudieron cargar los profesionales.");
   }
 }
 

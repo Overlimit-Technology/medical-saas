@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { resolveSingleClinicLabel } from "@/server/clinics/clinicDisplay";
@@ -38,8 +39,8 @@ export async function GET(req: Request) {
     });
 
     return NextResponse.json({ ok: true, ...data });
-  } catch {
-    return NextResponse.json({ ok: false, error: "No se pudieron cargar los pacientes." }, { status: 400 });
+  } catch (error) {
+    return apiError(error, "No se pudieron cargar los pacientes.");
   }
 }
 

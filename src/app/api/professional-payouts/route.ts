@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { ProfessionalPayoutsService } from "@/server/professional-payouts/ProfessionalPayoutsService";
@@ -33,8 +34,6 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ ok: true, data });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "No se pudo calcular la liquidacion mensual.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo calcular la liquidacion mensual.");
   }
 }

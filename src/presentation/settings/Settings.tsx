@@ -151,7 +151,7 @@ function AdminSettings() {
           title="Clinica"
           description="Datos institucionales, boxes y equipo"
           color="bg-indigo-500"
-          onClick={() => window.location.assign("/inicio")}
+          onClick={() => window.location.assign("/configuracion/sede")}
         />
         <ModuleCard
           icon={Mail}
@@ -232,7 +232,7 @@ function FichasClinicasTab() {
             </p>
           </div>
           <a
-            href="/form-templates"
+            href="/plantillas"
             className="rounded-2xl bg-[#19b3bc] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#159ea7]"
           >
             Ir a fichas

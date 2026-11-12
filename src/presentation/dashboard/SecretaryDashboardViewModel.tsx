@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppointmentsRepositoryHttp } from "@/data/appointments/AppointmentsRepository";
-import { CrmRepositoryHttp } from "@/data/crm/CrmRepository";
+import { CajaRepositoryHttp } from "@/data/caja/CajaRepository";
 import { DashboardRepositoryHttp } from "@/data/dashboard/DashboardRepository";
 import {
   UpdateAppointmentArrivalUseCase,
   UpdateAppointmentPaymentUseCase,
 } from "@/domain/appointments/usecases/ManageAppointmentsUseCases";
-import { GetCrmTreatmentsUseCase } from "@/domain/crm/usecases/CrmUseCases";
+import { GetCrmTreatmentsUseCase } from "@/domain/caja/usecases/CajaUseCases";
 import type { SecretaryDashboardData as DashboardData } from "@/domain/dashboard/entities/Dashboard";
 import { GetSecretaryDashboardUseCase } from "@/domain/dashboard/usecases/DashboardUseCases";
 import type { Treatment } from "@/domain/treatments/entities/Treatment";
@@ -30,7 +30,7 @@ export function useSecretaryDashboardViewModel() {
   const useCases = useMemo(() => {
     const dashboardRepo = new DashboardRepositoryHttp();
     const appointmentsRepo = new AppointmentsRepositoryHttp();
-    const crmRepo = new CrmRepositoryHttp();
+    const crmRepo = new CajaRepositoryHttp();
 
     return {
       getSecretaryDashboard: new GetSecretaryDashboardUseCase(dashboardRepo),

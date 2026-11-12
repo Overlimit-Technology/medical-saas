@@ -36,10 +36,12 @@ function mapUniqueError(error: unknown): Error | null {
 }
 
 export class TreatmentsService {
-  private static async normalizeLegacyIds(tx: Prisma.TransactionClient) {
+  private static async normalizeLegacyIds(tx: Prisma.TransactionClient, clinicId: string) {
+    // Los ids son globales: los números ocupados se cuentan en toda la plataforma,
+    // pero solo se renumeran los tratamientos de esta sede.
     const rows = await tx.treatment.findMany({
       orderBy: [{ name: "asc" }, { id: "asc" }],
-      select: { id: true },
+      select: { id: true, clinicId: true },
     });
 
     const usedNumericIds = new Set<number>();
@@ -49,7 +51,7 @@ export class TreatmentsService {
     for (const row of rows) {
       const numericId = parseNumericId(row.id);
       if (numericId === null) {
-        legacyIds.push(row.id);
+        if (row.clinicId === clinicId) legacyIds.push(row.id);
         continue;
       }
 
@@ -91,11 +93,12 @@ export class TreatmentsService {
     return `${maxNumericId + 1}`;
   }
 
-  static async list() {
+  static async list(clinicId: string) {
     const items = await prisma.$transaction(async (tx) => {
-      await this.normalizeLegacyIds(tx);
+      await this.normalizeLegacyIds(tx, clinicId);
 
       return tx.treatment.findMany({
+        where: { clinicId },
         select: {
           id: true,
           name: true,
@@ -117,17 +120,18 @@ export class TreatmentsService {
       });
   }
 
-  static async create(input: CreateTreatmentInput) {
+  static async create(clinicId: string, input: CreateTreatmentInput) {
     const maxAttempts = 3;
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       try {
         const item = await prisma.$transaction(async (tx) => {
-          await this.normalizeLegacyIds(tx);
+          await this.normalizeLegacyIds(tx, clinicId);
           const nextId = await this.getNextNumericId(tx);
 
           return tx.treatment.create({
             data: {
               id: nextId,
+              clinicId,
               name: input.name.trim(),
               price: input.price,
             },
@@ -158,9 +162,9 @@ export class TreatmentsService {
     throw new Error("No se pudo generar un id numerico para el tratamiento.");
   }
 
-  static async update(id: string, input: UpdateTreatmentInput) {
-    const current = await prisma.treatment.findUnique({
-      where: { id },
+  static async update(id: string, clinicId: string, input: UpdateTreatmentInput) {
+    const current = await prisma.treatment.findFirst({
+      where: { id, clinicId },
       select: { id: true },
     });
     if (!current) {
@@ -192,9 +196,9 @@ export class TreatmentsService {
     }
   }
 
-  static async remove(id: string) {
-    const current = await prisma.treatment.findUnique({
-      where: { id },
+  static async remove(id: string, clinicId: string) {
+    const current = await prisma.treatment.findFirst({
+      where: { id, clinicId },
       select: { id: true },
     });
     if (!current) {

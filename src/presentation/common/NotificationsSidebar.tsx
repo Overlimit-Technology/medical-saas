@@ -253,7 +253,7 @@ function SidebarContent({
 
       <div className="bg-transparent px-4 py-2.5">
         <Link
-          href="/notifications"
+          href="/notificaciones"
           className="inline-flex items-center gap-1 rounded-full px-1 text-[11px] font-medium text-slate-500 transition hover:text-slate-900"
         >
           Ver bandeja completa
@@ -282,7 +282,7 @@ export default function NotificationsSidebar() {
   const { state, actions } = useInternalAlertsFeed();
 
   const isNotificationsPage =
-    pathname === "/notifications" || pathname.startsWith("/notifications/");
+    pathname === "/notificaciones" || pathname.startsWith("/notificaciones/");
   const sections = useMemo(
     () => buildNotificationSidebarSections(state.alerts, 20),
     [state.alerts]
@@ -294,7 +294,8 @@ export default function NotificationsSidebar() {
 
   useEffect(() => {
     if (isNotificationsPage) {
-      setIsDesktopCollapsed(false);
+      // Solo en esta página; no cambia la preferencia guardada de la persona.
+      setIsDesktopCollapsedState(false);
     }
   }, [isNotificationsPage]);
 

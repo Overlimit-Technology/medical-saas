@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { hasPermission, type UserPermission } from "@/lib/permissions";
-import { canUseCaja, homePathFor } from "@/lib/navigation";
+import { canAccessRoute, homePathFor } from "@/lib/navigation";
 
 function base64urlToUint8Array(b64url: string) {
   const b64 = b64url.replaceAll("-", "+").replaceAll("_", "/");
@@ -99,52 +98,30 @@ function isValidClinicPayload(
 const PROTECTED_PREFIXES = [
   "/super-admin",
   "/inicio",
-  "/caja",
-  "/dashboard",
-  "/clinic-dashboard",
-  "/configuracion",
-  "/seguimiento",
-  "/liquidaciones",
-  "/mis-boletas",
-  "/asistente-ia",
-  "/vacaciones",
+  "/sin-acceso",
   "/agenda",
-  "/chat",
-  "/chat-meta",
-  "/formulario-chat",
-  "/crm",
-  "/leads",
-  "/profile",
-  "/notifications",
-  "/patients",
-  "/usuarios",
-  "/gestion-usuarios",
-  "/doctors",
-  "/treatments",
-  "/boxes",
   "/appointments",
-  "/clinical-visits",
-  "/consultation",
-  "/form-templates",
+  "/caja",
+  "/pacientes",
+  "/seguimiento",
+  "/atenciones",
+  "/dictado",
+  "/mensajes",
+  "/interesados",
+  "/chat",
+  "/mis-boletas",
+  "/liquidaciones",
+  "/equipo",
+  "/vacaciones",
+  "/sala-de-espera",
+  "/configuracion",
+  "/plantillas",
+  "/notificaciones",
   "/portal-paciente",
 ];
 
 function getPermissions(value: unknown) {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
-}
-
-function canAccess(
-  role: unknown,
-  isSuperAdmin: boolean,
-  permissions: readonly string[],
-  roles: string[],
-  permission: UserPermission
-) {
-  return (
-    typeof role === "string" &&
-    ((role === "ADMIN" && isSuperAdmin && roles.includes(role)) ||
-      hasPermission(role, permissions, permission, isSuperAdmin))
-  );
 }
 
 function roleHomePath(role: unknown, isSuperAdmin: boolean) {
@@ -197,21 +174,29 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Pantalla del software antiguo: solo para cuentas que todavía no usan la plataforma nueva.
+  if (pathname.startsWith("/legacy-access")) {
+    if (shouldUseLegacy || !hasValidSession) return shouldUseLegacy ? NextResponse.next() : NextResponse.redirect(new URL("/", req.url));
+    const url = req.nextUrl.clone();
+    url.pathname = mustChangePassword ? "/cambiar-clave" : hasValidClinic || isSuperAdmin ? roleHome : "/elegir-sede";
+    return NextResponse.redirect(url);
+  }
+
   if (pathname === "/" || pathname === "/login") {
     if (hasValidSession) {
       const url = req.nextUrl.clone();
       url.pathname =
         mustChangePassword
-          ? "/change-password"
+          ? "/cambiar-clave"
           : hasValidClinic || isSuperAdmin
             ? roleHome
-            : "/select-clinic";
+            : "/elegir-sede";
       return NextResponse.redirect(url);
     }
     return NextResponse.next();
   }
 
-  if (pathname === "/change-password") {
+  if (pathname === "/cambiar-clave") {
     if (!hasValidSession) {
       const url = req.nextUrl.clone();
       url.pathname = "/";
@@ -219,13 +204,13 @@ export async function middleware(req: NextRequest) {
     }
     if (!mustChangePassword) {
       const url = req.nextUrl.clone();
-      url.pathname = hasValidClinic || isSuperAdmin ? roleHome : "/select-clinic";
+      url.pathname = hasValidClinic || isSuperAdmin ? roleHome : "/elegir-sede";
       return NextResponse.redirect(url);
     }
     return NextResponse.next();
   }
 
-  if (pathname === "/select-clinic") {
+  if (pathname === "/elegir-sede") {
     if (!hasValidSession) {
       const url = req.nextUrl.clone();
       url.pathname = "/";
@@ -233,7 +218,7 @@ export async function middleware(req: NextRequest) {
     }
     if (mustChangePassword) {
       const url = req.nextUrl.clone();
-      url.pathname = "/change-password";
+      url.pathname = "/cambiar-clave";
       return NextResponse.redirect(url);
     }
     if (isSuperAdmin) {
@@ -257,12 +242,12 @@ export async function middleware(req: NextRequest) {
     }
     if (mustChangePassword) {
       const url = req.nextUrl.clone();
-      url.pathname = "/change-password";
+      url.pathname = "/cambiar-clave";
       return NextResponse.redirect(url);
     }
     if (!hasValidClinic && !isSuperAdmin) {
       const url = req.nextUrl.clone();
-      url.pathname = "/select-clinic";
+      url.pathname = "/elegir-sede";
       return NextResponse.redirect(url);
     }
 
@@ -272,175 +257,18 @@ export async function middleware(req: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    if (pathname.startsWith("/gestion-usuarios") && !isSuperAdmin) {
-      const url = req.nextUrl.clone();
-      url.pathname = roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    if (isSuperAdmin && pathname.startsWith("/gestion-usuarios")) {
-      const url = req.nextUrl.clone();
-      url.pathname = "/super-admin/usuarios";
-      return NextResponse.redirect(url);
-    }
-
-    // El inicio antiguo del Profesional pasa al Inicio nuevo (la sesión 4 redirige las demás rutas viejas).
-    if (pathname === "/dashboard" || pathname === "/dashboard/") {
-      const url = req.nextUrl.clone();
-      url.pathname = roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    if (isSuperAdmin && pathname.startsWith("/dashboard/admin")) {
-      const url = req.nextUrl.clone();
-      url.pathname = roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    if (pathname.startsWith("/dashboard/admin") && sessionPayload?.role !== "ADMIN") {
-      const url = req.nextUrl.clone();
-      url.pathname = roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    if (pathname.startsWith("/dashboard/secretary") && sessionPayload?.role !== "SECRETARY") {
-      const url = req.nextUrl.clone();
-      url.pathname = roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    if (
-      pathname.startsWith("/caja") &&
-      !canUseCaja({ role: sessionPayload?.role as string | undefined, permissions, isSuperAdmin })
-    ) {
-      const url = req.nextUrl.clone();
-      url.pathname = roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    if (
-      pathname.startsWith("/boxes") &&
-      !canAccess(sessionPayload?.role, isSuperAdmin, permissions, ["ADMIN"], "BOXES")
-    ) {
-      const url = req.nextUrl.clone();
-      url.pathname = roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    const canAccessCrmOption = canAccess(
-      sessionPayload?.role,
-      isSuperAdmin,
+    // Una sola lista de reglas (src/lib/navigation.ts): si la pantalla no está en el menú de la persona,
+    // la ruta muestra "no tienes acceso" con un botón para volver al inicio.
+    const allowed = canAccessRoute(pathname, {
+      role: typeof sessionPayload?.role === "string" ? sessionPayload.role : null,
       permissions,
-      ["ADMIN"],
-      "LEADS"
-    );
-    const canAccessPatients = canAccess(
-      sessionPayload?.role,
       isSuperAdmin,
-      permissions,
-      ["ADMIN"],
-      "PATIENTS"
-    );
-    const canAccessUsers = canAccess(
-      sessionPayload?.role,
-      isSuperAdmin,
-      permissions,
-      ["ADMIN"],
-      "USERS"
-    );
-
-    if (pathname.startsWith("/crm") && !canAccessCrmOption) {
+    });
+    if (allowed === false) {
       const url = req.nextUrl.clone();
-      url.pathname = sessionPayload?.role === "DOCTOR" ? "/agenda" : roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    if (
-      pathname.startsWith("/leads") &&
-      !canAccess(sessionPayload?.role, isSuperAdmin, permissions, ["ADMIN"], "LEADS")
-    ) {
-      const url = req.nextUrl.clone();
-      url.pathname = sessionPayload?.role === "DOCTOR" ? "/agenda" : roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    if (pathname.startsWith("/patients") && !canAccessPatients) {
-      const url = req.nextUrl.clone();
-      url.pathname = sessionPayload?.role === "DOCTOR" ? "/agenda" : roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    if ((pathname.startsWith("/usuarios") || pathname.startsWith("/doctors")) && !canAccessUsers) {
-      const url = req.nextUrl.clone();
-      url.pathname = sessionPayload?.role === "DOCTOR" ? "/agenda" : roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    if (
-      pathname.startsWith("/agenda") &&
-      !canAccess(sessionPayload?.role, isSuperAdmin, permissions, ["ADMIN"], "AGENDA")
-    ) {
-      const url = req.nextUrl.clone();
-      url.pathname = roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    if (
-      pathname.startsWith("/chat-meta") &&
-      !canAccess(sessionPayload?.role, isSuperAdmin, permissions, ["ADMIN"], "CHAT_META")
-    ) {
-      const url = req.nextUrl.clone();
-      url.pathname = roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    if (
-      pathname.startsWith("/formulario-chat") &&
-      !canAccess(sessionPayload?.role, isSuperAdmin, permissions, ["ADMIN"], "CHAT_META")
-    ) {
-      const url = req.nextUrl.clone();
-      url.pathname = roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    if (
-      pathname.startsWith("/treatments") &&
-      !canAccess(sessionPayload?.role, isSuperAdmin, permissions, ["ADMIN"], "TREATMENTS")
-    ) {
-      const url = req.nextUrl.clone();
-      url.pathname = roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    if (
-      pathname.startsWith("/clinical-visits") &&
-      !(sessionPayload?.role === "DOCTOR" &&
-        hasPermission(sessionPayload?.role, permissions, "CLINICAL_VISITS", isSuperAdmin))
-    ) {
-      const url = req.nextUrl.clone();
-      url.pathname = roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    // La consola de consulta la abre el profesional que atiende, pero admin y
-    // secretaria pueden entrar en modo lectura: el permiso replica al de la API.
-    if (
-      pathname.startsWith("/consultation") &&
-      !canAccess(sessionPayload?.role, isSuperAdmin, permissions, ["ADMIN"], "AGENDA") &&
-      !canAccess(sessionPayload?.role, isSuperAdmin, permissions, ["ADMIN"], "CLINICAL_VISITS")
-    ) {
-      const url = req.nextUrl.clone();
-      url.pathname = roleHome;
-      return NextResponse.redirect(url);
-    }
-
-    if (
-      pathname.startsWith("/form-templates") &&
-      sessionPayload?.role !== "ADMIN" &&
-      sessionPayload?.role !== "DOCTOR"
-    ) {
-      const url = req.nextUrl.clone();
-      url.pathname = roleHome;
+      url.pathname = "/sin-acceso";
+      url.search = "";
+      url.searchParams.set("desde", pathname);
       return NextResponse.redirect(url);
     }
 
@@ -454,36 +282,30 @@ export const config = {
   matcher: [
     "/",
     "/login",
-    "/change-password",
-    "/select-clinic",
+    "/cambiar-clave",
+    "/elegir-sede",
     "/super-admin/:path*",
     "/inicio/:path*",
-    "/caja/:path*",
-    "/dashboard/:path*",
-    "/clinic-dashboard/:path*",
-    "/configuracion/:path*",
-    "/seguimiento/:path*",
-    "/liquidaciones/:path*",
-    "/mis-boletas/:path*",
-    "/asistente-ia/:path*",
-    "/vacaciones/:path*",
+    "/sin-acceso",
     "/agenda/:path*",
-    "/chat/:path*",
-    "/chat-meta/:path*",
-    "/formulario-chat/:path*",
-    "/crm/:path*",
-    "/leads/:path*",
-    "/profile/:path*",
-    "/notifications/:path*",
-    "/patients/:path*",
-    "/usuarios/:path*",
-    "/doctors/:path*",
-    "/treatments/:path*",
-    "/boxes/:path*",
     "/appointments/:path*",
-    "/clinical-visits/:path*",
-    "/consultation/:path*",
-    "/form-templates/:path*",
+    "/caja/:path*",
+    "/pacientes/:path*",
+    "/seguimiento/:path*",
+    "/atenciones/:path*",
+    "/dictado/:path*",
+    "/mensajes/:path*",
+    "/interesados/:path*",
+    "/chat/:path*",
+    "/mis-boletas/:path*",
+    "/liquidaciones/:path*",
+    "/equipo/:path*",
+    "/vacaciones/:path*",
+    "/sala-de-espera/:path*",
+    "/configuracion/:path*",
+    "/plantillas/:path*",
+    "/notificaciones/:path*",
     "/portal-paciente/:path*",
+    "/legacy-access/:path*",
   ],
 };

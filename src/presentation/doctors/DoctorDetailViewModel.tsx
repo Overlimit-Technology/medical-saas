@@ -83,7 +83,7 @@ export function useDoctorDetailViewModel(userId: string) {
     return () => window.clearTimeout(timeout);
   }, [successMessage]);
 
-  const goBack = () => router.push("/usuarios");
+  const goBack = () => router.push("/equipo");
 
   const startEditing = () => {
     if (doctor) populateForm(doctor);
@@ -136,7 +136,7 @@ export function useDoctorDetailViewModel(userId: string) {
     setDeleteError(null);
     try {
       await deleteUserUseCase.execute(userId);
-      router.push("/usuarios");
+      router.push("/equipo");
     } catch (error) {
       setDeleteError(error instanceof Error ? error.message : "No se pudo eliminar.");
     } finally {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireClinicSession } from "@/server/auth/requireSession";
-import { LeadsCrmService } from "@/server/leads/LeadsCrmService";
+import { LeadsService } from "@/server/leads/LeadsService";
 
 export async function PUT(req: Request) {
   try {
@@ -9,7 +9,7 @@ export async function PUT(req: Request) {
     if (!Array.isArray(body.orderedIds)) {
       return NextResponse.json({ ok: false, error: "orderedIds es obligatorio." }, { status: 400 });
     }
-    await LeadsCrmService.reorderColumns(session.clinicId, body.orderedIds);
+    await LeadsService.reorderColumns(session.clinicId, body.orderedIds);
     return NextResponse.json({ ok: true });
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : "Error al reordenar columnas.";

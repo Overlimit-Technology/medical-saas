@@ -11,7 +11,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 | 1 | Auditoría y arquitectura | HECHA · sesión 1 · Fable 5.2 · 2026-11-11 |
 | 2 | Sistema de diseño | HECHA · sesión 2 · Opus 5.5 · 2026-11-11 |
 | 3 | Estructura base (barra lateral, caja, buscador, inicios) | HECHA · sesión 3 · Opus 5.5 · 2026-11-12 |
-| 4 | Seguridad y rutas | EN CURSO · sesión 4 · Opus 5.5 · 2026-11-12 13:07 UTC (conversación manual; no tomar) |
+| 4 | Seguridad y rutas | HECHA · sesión 4 · Opus 5.5 · 2026-11-12 |
 | 5 | Pantallas de la secretaria | Pendiente |
 | 6 | Pantallas del profesional y del admin | Pendiente |
 | 7 | Módulo de Tareas | Pendiente |
@@ -37,15 +37,26 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 - Todos entran a un Inicio por rol con saludo, chips de lo pendiente y datos reales; el Administrador ve ingresos, atendidos, inasistencias y ocupación comparados con el período anterior.
 - La Caja tiene su propia pantalla: lista de cobros pendientes, cobrar desde cualquier lado con medio de pago y "Deshacer", ingresos, egresos y un cierre que ahora sí queda guardado (migración `20261112050000_add_payment_method_and_cash_closure`).
 
+### Resumen de la sesión 4
+
+- Seguridad: cada clínica tiene ahora su propio catálogo de tratamientos y precios; nadie entra por URL a pantallas que no son de su cargo (aparece "No tienes acceso" con un botón para volver); las APIs ya no entregan datos de más del profesional, responden 401/403 cuando corresponde, y solo el Administrador puede eliminar personas o dar permisos. Hay 27 tests nuevos (`npm run test:security` y `npm run test:security:unit`); los de API fallaban todos antes de corregir.
+- Rutas en español con redirección desde las viejas (`/pacientes`, `/atenciones`, `/dictado`, `/interesados`, `/mensajes`, `/equipo`, `/plantillas`, `/configuracion/boxes`…). Configuración > Clínica vuelve a abrir los datos de la sede (`/configuracion/sede`).
+- En el código, "Caja" (cobros y pagos) e "Interesados" (comercial) quedaron separados; las APIs viejas `api/crm/*` siguen funcionando como alias.
+
 ## Bloqueados
 
 | Sesión | Qué falta | Qué hacer mientras tanto |
 |---|---|---|
-| 4 | **El reporte de QA con los hallazgos A-01 a A-06 y B-11 no está en el repo.** `docs/qa-documentacion-software/` solo tiene 9 imágenes del documento de onboarding. | Subir el reporte a esa carpeta. Si no llega, la sesión 4 trabaja con lo que sí se sabe: lo corregido en el commit `f5b4b84` (necesita tests) y los problemas de seguridad que encontró la auditoría (`auditoria-ux.md`, C-01 y A-N1 a A-N7). |
+| 4 → 10 | **El reporte de QA con los hallazgos A-01 a A-06 y B-11 sigue sin estar en el repo.** La sesión 4 corrigió A-01 y los hallazgos de seguridad de la auditoría; A-02 a A-06 quedan sin verificar hasta que se suba el reporte. `docs/qa-documentacion-software/` solo tiene 9 imágenes del documento de onboarding. | Subir el reporte a esa carpeta; la sesión 10 verifica A-02 a A-06 contra él. |
 | 5, 6, 10 | No hay MongoDB en el entorno: el chat del equipo y la bandeja de mensajes muestran error y no se pueden probar con datos. | Rediseñar con el estado de error bien resuelto y dejar anotado que falta probar con datos. Para probarlos hace falta una variable `MONGODB_URI` de una base de pruebas. |
 | todas | Gemini no está disponible (regla de `CLAUDE.md`). | Dejar el código listo, sin probar ni simular. |
 
 ## Notas entre sesiones
+
+- **Rutas nuevas** (sesión 4): todas las pantallas usan las rutas en español; las viejas redirigen (`next.config.mjs`). Las reglas de acceso están en `ROUTE_RULES` de `src/lib/navigation.ts`: si agregas una pantalla, agrégale su regla ahí.
+- **Sesión 5**: integra al Inicio o a la Agenda lo de `/sala-de-espera` (llegada, demora, avisar al profesional) y el detalle `/appointments/[id]` (fichas con PDF) en el panel de cita; después redirige esas dos rutas (decisiones.md D-65).
+- **Tratamientos**: son por sede. Si cargas datos con SQL, después corre `SELECT zensya_assign_treatments_to_clinics();` (los seeds ya lo hacen).
+- **Tests de seguridad**: `npm run test:security` necesita el servidor arriba (puerto 3000 por defecto) y los datos de `npm run seed:test`; `npm run test:security:unit` no necesita servidor.
 
 - **Sesión 4**: cambia las rutas en `src/lib/navigation.ts` (un solo lugar) y agrega las redirecciones. `/dashboard/secretary`, `/clinic-dashboard` y `/dashboard/admin` siguen existiendo; redirígelas a `/inicio`. Las APIs nuevas ya responden 401/403 con `src/server/http/apiError.ts`: úsalo para corregir las antiguas.
 - **Sesión 5**: la Agenda ya no muestra la caja (solo "Ir a Caja"); borra `src/presentation/agenda/components/DailyCashPanel.tsx` y la lógica `dailyCash` de `AgendaViewModel` al rediseñarla. Para cobrar desde la cita usa `src/presentation/caja/ChargePanel.tsx`.
@@ -55,7 +66,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 
 - **Entorno, cada vez que empieces**: comprueba `pg_isready`. Si no responde: `service postgresql start`. Cuando el proceso de la sesión se reinicia, Postgres y cualquier servidor de la app se caen.
 - **Script de inicio del entorno**: se corrigió el 2026-11-11 (antes no entraba a la carpeta del repo y no instalaba ni migraba nada). Ahora instala dependencias, migra, sincroniza el esquema y carga los datos de prueba. Corre sobre la rama que venga clonada: **después de hacer checkout de `rediseno`, repite `npx prisma migrate deploy` y `npx prisma db push`** por si la rama trae migraciones nuevas.
-- **Base de datos**: después de `npx prisma migrate deploy` hay que correr `npx prisma db push`. El esquema tiene tablas sin migración (`TeamCategory`, `EmailTemplate`, `UserProfile.teamCategoryId`); sin ese paso la app levanta pero el menú sale vacío y la agenda sin citas. Además la migración `20260515130000_clinic_branding` falla en una base nueva (repite columnas): se salta con `npx prisma migrate resolve --applied 20260515130000_clinic_branding` después de crear a mano la columna `ClinicSettings.logoBase64`. **La sesión 4 debe dejar esto arreglado en el repo** (migración que falta y migración idempotente).
+- **Base de datos**: después de `npx prisma migrate deploy` hay que correr `npx prisma db push`. El esquema tiene tablas sin migración (`TeamCategory`, `EmailTemplate`, `UserProfile.teamCategoryId`); sin ese paso la app levanta pero el menú sale vacío y la agenda sin citas. Además la migración `20260515130000_clinic_branding` falla en una base nueva (repite columnas): se salta con `npx prisma migrate resolve --applied 20260515130000_clinic_branding` después de crear a mano la columna `ClinicSettings.logoBase64`. **Sesión 4**: la migración que faltaba ya está (`20261112150000_add_team_categories_and_email_templates`), así que `db push` ya no es necesario (el script de inicio lo sigue corriendo y no hace nada). La migración vieja `clinic_branding` sigue fallando en una base nueva; no se editó porque ya está aplicada en producción y cambiarla alteraría su registro: el script de inicio la salta.
 - **Datos de prueba**: las cuentas de `README-USUARIOS-PRUEBAS.md` están en sedes vacías (sirven para ver estados vacíos). Para ver pantallas con datos: `npm run seed:test -- --force` y las cuentas de `docs/CUENTAS-DE-PRUEBA.md` (sede "MediGest Centro").
 - **Servidor de prueba**: para apagarlo usa `pkill -f next-server` (con `pkill -f "next start"` queda vivo y sigue sirviendo el build viejo sin estilos).
 - **Para recorrer la app**: `npm run build` y luego `npx next start -p 3000`; el login funciona en `http://localhost:3000` con Playwright preinstalado. No corras `npm run build` mientras el servidor esté arriba.

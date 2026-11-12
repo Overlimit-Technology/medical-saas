@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { requireClinicSession } from "@/server/auth/requireSession";
 import { uploadDoctorSignature } from "@/lib/cloudinary";
 import { prisma } from "@/lib/prisma";
@@ -58,8 +59,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, signatureUrl }, { status: 201 });
   } catch (error) {
     console.error("[profile/signature] POST fallo:", error);
-    const message = error instanceof Error ? error.message : "No se pudo subir la firma.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo subir la firma.");
   }
 }
 
@@ -75,7 +75,6 @@ export async function DELETE() {
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("[profile/signature] DELETE fallo:", error);
-    const message = error instanceof Error ? error.message : "No se pudo quitar la firma.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo quitar la firma.");
   }
 }

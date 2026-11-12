@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { ProfessionsService } from "@/server/professions/ProfessionsService";
@@ -10,8 +11,8 @@ export async function GET() {
     const session = await requireClinicSession();
     const items = await ProfessionsService.list(session.clinicId);
     return NextResponse.json({ ok: true, items });
-  } catch {
-    return NextResponse.json({ ok: false, error: "No se pudieron cargar las profesiones." }, { status: 400 });
+  } catch (error) {
+    return apiError(error, "No se pudieron cargar las profesiones.");
   }
 }
 

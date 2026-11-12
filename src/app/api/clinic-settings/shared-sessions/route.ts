@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { AuditService } from "@/server/audit/AuditService";
@@ -19,8 +20,7 @@ export async function GET() {
     requireRole(session.role, ["ADMIN"]);
     return NextResponse.json({ ok: true, ...(await getSharedConfig(session.clinicId)) });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo cargar la configuracion.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo cargar la configuracion.");
   }
 }
 
@@ -55,7 +55,6 @@ export async function PATCH(req: Request) {
 
     return NextResponse.json({ ok: true, ...(await getSharedConfig(session.clinicId)) });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo guardar la configuracion.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo guardar la configuracion.");
   }
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireClinicSession } from "@/server/auth/requireSession";
-import { LeadsCrmService } from "@/server/leads/LeadsCrmService";
+import { LeadsService } from "@/server/leads/LeadsService";
 
 async function getUserName(userId: string) {
   const { prisma } = await import("@/lib/prisma");
@@ -13,7 +13,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
     const session = await requireClinicSession();
     const body = await req.json();
     const userName = await getUserName(session.userId);
-    await LeadsCrmService.updateLead(session.clinicId, params.id, body, userName);
+    await LeadsService.updateLead(session.clinicId, params.id, body, userName);
     return NextResponse.json({ ok: true });
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : "Error al actualizar lead.";
@@ -24,7 +24,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
-    await LeadsCrmService.deleteLead(session.clinicId, params.id);
+    await LeadsService.deleteLead(session.clinicId, params.id);
     return NextResponse.json({ ok: true });
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : "Error al eliminar lead.";

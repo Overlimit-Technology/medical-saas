@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { ClinicalRecordsService } from "@/server/clinical-records/ClinicalRecordsService";
@@ -36,8 +37,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ ok: false, error: "appointmentId o patientId requerido." }, { status: 400 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error al cargar fichas.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "Error al cargar fichas.");
   }
 }
 
@@ -55,7 +55,6 @@ export async function POST(req: Request) {
     const item = await ClinicalRecordsService.create(session.clinicId, session.userId, parsed.data);
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error al crear ficha.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "Error al crear ficha.");
   }
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { isAiRateLimited } from "@/server/ai/rateLimit";
 import {
@@ -45,7 +46,6 @@ export async function POST(req: Request) {
     const result = await generateVoiceDraft({ mimeType: audio.type, base64 });
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo procesar el audio.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo procesar el audio.");
   }
 }

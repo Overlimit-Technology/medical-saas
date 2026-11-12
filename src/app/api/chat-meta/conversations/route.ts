@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { MetaChatService } from "@/server/chat-meta/MetaChatService";
 
@@ -12,8 +13,6 @@ export async function GET() {
     const data = await MetaChatService.listConversations(session.clinicId, session.userId);
     return NextResponse.json({ ok: true, items: data.items, summary: data.summary });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "No se pudieron cargar las conversaciones Meta.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudieron cargar las conversaciones Meta.");
   }
 }

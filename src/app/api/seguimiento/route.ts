@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { SeguimientoService } from "@/server/seguimiento/SeguimientoService";
 
 export async function GET() {
   try {
     const session = await requireClinicSession();
-    requireRole(session, ["ADMIN"], "TREATMENTS");
+    requireRole(session, ["ADMIN"], "SEGUIMIENTO");
 
     const [items, stats] = await Promise.all([
       SeguimientoService.list(session.clinicId),
@@ -14,7 +15,6 @@ export async function GET() {
 
     return NextResponse.json({ ok: true, items, stats });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to load seguimiento";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "Failed to load seguimiento");
   }
 }

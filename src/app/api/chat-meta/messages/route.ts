@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { MetaChatService } from "@/server/chat-meta/MetaChatService";
@@ -29,9 +30,7 @@ export async function GET(req: NextRequest) {
       items: data.items,
     });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "No se pudieron cargar los mensajes Meta.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudieron cargar los mensajes Meta.");
   }
 }
 
@@ -55,7 +54,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo enviar el mensaje Meta.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo enviar el mensaje Meta.");
   }
 }

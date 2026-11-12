@@ -117,7 +117,7 @@ export default function Inicio() {
           {data.role === "ADMIN" ? <AdminKpis a={data.admin} /> : null}
           <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
             <div className="flex min-w-0 flex-col gap-6">
-              {data.reception.canAgenda ? <TodayLanes r={data.reception} now={now} onCharge={setCharging} /> : null}
+              {data.reception.canAgenda ? <TodayLanes r={data.reception} now={now} onCharge={setCharging} waitingRoom={data.role === "SECRETARY"} /> : null}
               {data.role === "ADMIN" ? <HealthCard a={data.admin} /> : null}
             </div>
             <div className="flex flex-col gap-6">
@@ -179,12 +179,17 @@ function Chips({ reception, admin }: { reception: Reception; admin: AdminData | 
   );
 }
 
-function TodayLanes({ r, now, onCharge }: { r: Reception; now: Date; onCharge: (id: string) => void }) {
+function TodayLanes({ r, now, onCharge, waitingRoom }: { r: Reception; now: Date; onCharge: (id: string) => void; waitingRoom?: boolean }) {
   return (
     <Card padded={false} className="overflow-hidden animate-rise">
       <div className="flex items-start justify-between gap-3 px-5 pt-5">
         <CardHeader title="Agenda de hoy" description="Por profesional. Lo que está en box ahora aparece destacado." />
-        <Button size="sm" variant="secondary" icon={CalendarDays} onClick={() => window.location.assign("/agenda")}>Abrir agenda</Button>
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          {waitingRoom ? (
+            <Button size="sm" variant="ghost" onClick={() => window.location.assign("/sala-de-espera")}>Sala de espera</Button>
+          ) : null}
+          <Button size="sm" variant="secondary" icon={CalendarDays} onClick={() => window.location.assign("/agenda")}>Abrir agenda</Button>
+        </div>
       </div>
       {r.lanes.length === 0 ? (
         <EmptyState
@@ -347,7 +352,7 @@ function DoctorHome({ d, now }: { d: DoctorData; now: Date }) {
       <div className="zs-stagger flex flex-wrap gap-2">
         {next ? (
           <span style={{ ["--i" as string]: 0 }}>
-            <ActionChip tone="accent" icon={Stethoscope} href={`/consultation/${next.id}`} label={`Próximo: ${chileTime(next.startAt)} · ${next.patientName}`} />
+            <ActionChip tone="accent" icon={Stethoscope} href={`/atenciones/${next.id}`} label={`Próximo: ${chileTime(next.startAt)} · ${next.patientName}`} />
           </span>
         ) : null}
         {d.openRecords.length ? (
@@ -356,7 +361,7 @@ function DoctorHome({ d, now }: { d: DoctorData; now: Date }) {
           </span>
         ) : null}
         <span style={{ ["--i" as string]: 2 }}>
-          <ActionChip icon={Mic} href="/asistente-ia" label="Dictar por voz" />
+          <ActionChip icon={Mic} href="/dictado" label="Dictar por voz" />
         </span>
       </div>
 
@@ -372,8 +377,8 @@ function DoctorHome({ d, now }: { d: DoctorData; now: Date }) {
                   <p className="text-sm text-ink-2">{chileTime(next.startAt)} a {chileTime(next.endAt)} · {next.boxName}{next.arrived ? " · ya llegó" : ""}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button icon={Stethoscope} onClick={() => window.location.assign(`/consultation/${next.id}`)}>Atender</Button>
-                  <Button variant="secondary" icon={Mic} onClick={() => window.location.assign("/asistente-ia")}>Dictar</Button>
+                  <Button icon={Stethoscope} onClick={() => window.location.assign(`/atenciones/${next.id}`)}>Atender</Button>
+                  <Button variant="secondary" icon={Mic} onClick={() => window.location.assign("/dictado")}>Dictar</Button>
                 </div>
               </div>
             </Card>
@@ -400,7 +405,7 @@ function DoctorHome({ d, now }: { d: DoctorData; now: Date }) {
                       trailing={
                         <span className="flex items-center gap-2">
                           <Badge tone={st.tone} dot className="hidden sm:inline-flex">{st.label}</Badge>
-                          {open ? <Button size="sm" variant="soft" onClick={() => window.location.assign(`/consultation/${a.id}`)}>Atender</Button> : null}
+                          {open ? <Button size="sm" variant="soft" onClick={() => window.location.assign(`/atenciones/${a.id}`)}>Atender</Button> : null}
                         </span>
                       }
                     />
@@ -423,7 +428,7 @@ function DoctorHome({ d, now }: { d: DoctorData; now: Date }) {
                     <span className="block truncate font-medium">{r.patientName}</span>
                     <span className="block text-xs text-ink-3">{chileShortDate(r.startedAt)}</span>
                   </span>
-                  <Button size="sm" variant="secondary" onClick={() => window.location.assign(r.appointmentId ? `/consultation/${r.appointmentId}` : "/clinical-visits")}>Continuar</Button>
+                  <Button size="sm" variant="secondary" onClick={() => window.location.assign(r.appointmentId ? `/atenciones/${r.appointmentId}` : "/atenciones")}>Continuar</Button>
                 </li>
               ))}
             </ul>

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { DoctorsService } from "@/server/doctors/DoctorsService";
@@ -38,8 +39,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     }
 
     return NextResponse.json({ ok: true, item });
-  } catch {
-    return NextResponse.json({ ok: false, error: "Failed to load doctor" }, { status: 400 });
+  } catch (error) {
+    return apiError(error, "Failed to load doctor");
   }
 }
 
@@ -71,7 +72,6 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     const result = await DoctorsService.remove(params.id, session.clinicId);
     return NextResponse.json({ ok: true, result });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to delete doctor";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "Failed to delete doctor");
   }
 }

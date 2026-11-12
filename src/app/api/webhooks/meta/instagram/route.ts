@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { MetaChatService } from "@/server/chat-meta/MetaChatService";
 
 type ParsedInstagramMessage = {
@@ -158,7 +159,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo procesar Instagram.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo procesar Instagram.");
   }
 }

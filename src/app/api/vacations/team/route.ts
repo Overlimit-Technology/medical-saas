@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { VacationsService } from "@/server/vacations/VacationsService";
@@ -21,8 +22,7 @@ export async function GET() {
     const professionals = await VacationsService.listTeamWithLimits(session.clinicId);
     return NextResponse.json({ ok: true, requests, professionals });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudieron cargar las vacaciones del equipo.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudieron cargar las vacaciones del equipo.");
   }
 }
 
@@ -44,8 +44,7 @@ export async function PATCH(req: Request) {
     });
     return NextResponse.json({ ok: true });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo actualizar el estado.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo actualizar el estado.");
   }
 }
 
@@ -66,7 +65,6 @@ export async function PUT(req: Request) {
     });
     return NextResponse.json({ ok: true });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo guardar el limite.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo guardar el limite.");
   }
 }

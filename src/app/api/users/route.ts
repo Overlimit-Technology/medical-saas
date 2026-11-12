@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -125,8 +126,8 @@ export async function GET() {
     });
 
     return NextResponse.json({ ok: true, items });
-  } catch {
-    return NextResponse.json({ ok: false, error: "No se pudieron cargar los usuarios." }, { status: 400 });
+  } catch (error) {
+    return apiError(error, "No se pudieron cargar los usuarios.");
   }
 }
 
@@ -173,10 +174,9 @@ export async function POST(req: Request) {
     const clinicLabels = await resolveClinicLabels(clinicIds);
     await ensureRutAvailable(parsed.data.rut);
     const requestedPermissions = normalizePermissions(parsed.data.permissions);
-    const permissions =
-      session.role === "ADMIN"
-        ? requestedPermissions
-        : requestedPermissions.filter((permission) => session.permissions.includes(permission));
+    // Dar permisos es tarea del Administrador (decisiones.md D-28). Quien crea con USERS sin ser
+    // Administrador deja a la persona sin permisos; el Administrador se los asigna después.
+    const permissions = session.role === "ADMIN" ? requestedPermissions : [];
 
     const generatedPassword = generatePassword();
     let item: { id: string; email: string };

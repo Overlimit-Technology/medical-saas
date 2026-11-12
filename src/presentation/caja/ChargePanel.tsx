@@ -43,7 +43,7 @@ export default function ChargePanel({ appointmentId, onClose, onCharged }: { app
     setDone(false);
     setError(null);
     try {
-      const [a, t] = await Promise.all([fetch(`/api/appointments/${id}`, { cache: "no-store" }), fetch("/api/crm/treatments", { cache: "no-store" })]);
+      const [a, t] = await Promise.all([fetch(`/api/appointments/${id}`, { cache: "no-store" }), fetch("/api/caja/tratamientos", { cache: "no-store" })]);
       const aj = await a.json();
       const tj = await t.json();
       if (!a.ok || !aj.ok || !t.ok || !tj.ok) throw new Error();

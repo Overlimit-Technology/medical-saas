@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { TreatmentsService } from "@/server/treatments/TreatmentsService";
@@ -13,11 +14,10 @@ export async function GET() {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "TREATMENTS");
 
-    const items = await TreatmentsService.list();
+    const items = await TreatmentsService.list(session.clinicId);
     return NextResponse.json({ ok: true, items });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to load treatments";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "Failed to load treatments");
   }
 }
 
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: "Invalid payload" }, { status: 400 });
     }
 
-    const item = await TreatmentsService.create(parsed.data);
+    const item = await TreatmentsService.create(session.clinicId, parsed.data);
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to create treatment";

@@ -50,6 +50,7 @@ Reglas:
 
 async function publicInfo(clinic: PublicClinic) {
   const treatments = await prisma.treatment.findMany({
+    where: { clinicId: clinic.clinicId },
     select: { name: true, price: true },
     orderBy: { name: "asc" },
     take: 20,

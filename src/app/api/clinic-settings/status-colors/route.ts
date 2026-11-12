@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import {
   requireClinicSession,
@@ -34,11 +35,7 @@ export async function GET() {
     const item = await ClinicSettingsService.getStatusColors(session.clinicId);
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Error al cargar configuración.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "Error al cargar configuración.");
   }
 }
 
@@ -60,11 +57,7 @@ export async function PUT(req: Request) {
     );
     return NextResponse.json({ ok: true });
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Error al guardar configuración.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "Error al guardar configuración.");
   }
 }
 
@@ -75,10 +68,6 @@ export async function DELETE() {
     await ClinicSettingsService.resetStatusColors(session.clinicId);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Error al restablecer configuración.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "Error al restablecer configuración.");
   }
 }

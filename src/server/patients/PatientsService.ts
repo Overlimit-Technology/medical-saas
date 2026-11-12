@@ -69,7 +69,7 @@ export class PatientsService {
           orderBy: { startAt: "desc" },
           take: 50,
           include: {
-            doctor: { include: { profile: true } },
+            doctor: { select: { id: true, email: true, profile: { select: { firstName: true, lastName: true } } } },
           },
         },
       },

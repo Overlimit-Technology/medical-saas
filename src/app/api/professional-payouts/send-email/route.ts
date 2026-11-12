@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { ProfessionalPayoutsService } from "@/server/professional-payouts/ProfessionalPayoutsService";
@@ -32,8 +33,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true, result });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "No se pudieron enviar las boletas por correo.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudieron enviar las boletas por correo.");
   }
 }

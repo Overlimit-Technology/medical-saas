@@ -63,7 +63,7 @@ export function useChangePasswordViewModel() {
     try {
       await changePasswordUseCase.execute({ currentPassword, newPassword });
       const session = await authRepository.getCurrentSession();
-      router.push(session.isSuperAdmin ? "/super-admin" : "/select-clinic");
+      router.push(session.isSuperAdmin ? "/super-admin" : "/elegir-sede");
     } catch (error) {
       setFormError(
         error instanceof Error ? error.message : "No se pudo actualizar la contrasena."

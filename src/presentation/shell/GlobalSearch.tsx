@@ -80,7 +80,7 @@ export default function GlobalSearch({ shell, open, onOpenChange }: { shell: Ret
       if (modules.some((m) => m.key === "caja"))
         list.push({ id: "x-cobrar", group: "Acciones", label: "Cobrar", keywords: "pago caja boleta", icon: CreditCard, onSelect: go("/caja") });
       if (hasPermission(ctx.role, ctx.permissions, "PATIENTS", ctx.isSuperAdmin))
-        list.push({ id: "x-paciente", group: "Acciones", label: "Agregar un paciente", keywords: "nuevo paciente crear", icon: UserPlus, onSelect: go("/patients") });
+        list.push({ id: "x-paciente", group: "Acciones", label: "Agregar un paciente", keywords: "nuevo paciente crear", icon: UserPlus, onSelect: go("/pacientes") });
     }
     modules.forEach((m) =>
       list.push({ id: `s-${m.key}`, group: "Pantallas", label: m.label, hint: m.description, icon: iconFor(m.icon), onSelect: go(m.href) }),

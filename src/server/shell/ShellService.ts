@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { addDaysToDateString, chileDateString, chileLocalToDate } from "@/lib/chileTime";
 import { canUseCaja, type AccessContext } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
-import { CrmService } from "@/server/crm/CrmService";
+import { PagosService } from "@/server/caja/PagosService";
 import { VacationsService } from "@/server/vacations/VacationsService";
 
 /**
@@ -51,7 +51,7 @@ export async function pendingChargesToday(clinicId: string, now = new Date()) {
 /** Total cobrado en caja (pagos pagados + ingresos − egresos) de un día. */
 export async function cashTotal(clinicId: string, dateStr: string) {
   const { start, end } = dayRange(dateStr);
-  const data = await CrmService.getDailyCashSummary(clinicId, start, end);
+  const data = await PagosService.getDailyCashSummary(clinicId, start, end);
   const paid = data.items.filter((i) => i.status === "PAID");
   const income = paid.filter((i) => i.amount > 0).reduce((s, i) => s + i.amount, 0);
   const expense = paid.filter((i) => i.amount < 0).reduce((s, i) => s + Math.abs(i.amount), 0);

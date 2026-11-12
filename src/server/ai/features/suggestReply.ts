@@ -43,6 +43,7 @@ export async function buildClinicContext(clinicId: string) {
       },
     }),
     prisma.treatment.findMany({
+      where: { clinicId },
       select: { name: true, price: true },
       orderBy: { name: "asc" },
       take: MAX_TREATMENTS,

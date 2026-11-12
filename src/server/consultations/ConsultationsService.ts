@@ -144,7 +144,7 @@ export class ConsultationsService {
         appointmentId: appointment.id,
         currentVisitId: visit?.id ?? null,
       }),
-      prisma.treatment.findMany({ orderBy: { name: "asc" } }),
+      prisma.treatment.findMany({ where: { clinicId: scope.clinicId }, orderBy: { name: "asc" } }),
       prisma.box.findMany({
         where: { clinicId: scope.clinicId, isActive: true },
         orderBy: { name: "asc" },

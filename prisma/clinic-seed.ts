@@ -97,6 +97,9 @@ async function main() {
 
   console.log("✅ Clinics seeded:");
   console.table(clinics);
+  // Cada sede tiene su catálogo de tratamientos: reparte los que todavía no tienen sede.
+  await prisma.$queryRawUnsafe("SELECT zensya_assign_treatments_to_clinics()");
+
   console.log("✅ Memberships ensured for users:", [
     admin.email,
     adminJean.email,

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuthSession } from "@/server/auth/requireSession";
@@ -74,7 +75,6 @@ export async function PATCH(req: Request, context: { params: { userId: string } 
       },
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo actualizar el usuario.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo actualizar el usuario.");
   }
 }

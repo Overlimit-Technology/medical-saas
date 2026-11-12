@@ -6,7 +6,7 @@ import { getSuperAdminPlatformData } from "@/server/super-admin/platformData";
 export default async function SuperAdminConfiguracionPage() {
   const session = await requireAuthSession();
   if (!session.isSuperAdmin) {
-    redirect("/dashboard");
+    redirect("/inicio");
   }
 
   const data = await getSuperAdminPlatformData();

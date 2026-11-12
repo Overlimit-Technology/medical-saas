@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
@@ -7,7 +8,8 @@ import { DoctorsService } from "@/server/doctors/DoctorsService";
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
-    requireRole(session, ["ADMIN"], "USERS");
+    // Eliminar personas exige rol Administrador (decisiones.md D-28); el permiso USERS no basta.
+    requireRole(session.role, ["ADMIN"]);
 
     if (params.id === session.userId) {
       return NextResponse.json(
@@ -76,7 +78,9 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     }
 
     const message = error instanceof Error ? error.message : "No se pudo eliminar el usuario.";
-    const status = message.toLowerCase().includes("no encontrado") ? 404 : 400;
-    return NextResponse.json({ ok: false, error: message }, { status });
+    if (message.toLowerCase().includes("no encontrado")) {
+      return NextResponse.json({ ok: false, error: message }, { status: 404 });
+    }
+    return apiError(error, "No se pudo eliminar el usuario.");
   }
 }

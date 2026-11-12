@@ -1,13 +1,13 @@
 import type { PaymentMethod } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { CrmService } from "@/server/crm/CrmService";
+import { PagosService } from "@/server/caja/PagosService";
 import { AuditService } from "@/server/audit/AuditService";
 import { dayRange, pendingChargesToday, todayString } from "@/server/shell/ShellService";
 
 /**
- * Caja del día (arquitectura.md, sección 5). Reutiliza CrmService para los movimientos
+ * Caja del día (arquitectura.md, sección 5). Reutiliza PagosService para los movimientos
  * y agrega lo que faltaba: lista de cobros pendientes, totales por medio de pago y cierre guardado.
- * La sesión 4 mueve CrmService a src/server/caja (arquitectura.md, sección 9).
+ * La sesión 4 mueve PagosService a src/server/caja (arquitectura.md, sección 9).
  */
 
 export const PAYMENT_METHODS: PaymentMethod[] = ["CASH", "DEBIT", "CREDIT", "TRANSFER", "OTHER"];
@@ -20,7 +20,7 @@ export class CajaService {
     const businessDate = todayString(now);
     const { start, end } = dayRange(businessDate);
     const [data, pending, closure] = await Promise.all([
-      CrmService.getDailyCashSummary(clinicId, start, end),
+      PagosService.getDailyCashSummary(clinicId, start, end),
       pendingChargesToday(clinicId, now),
       prisma.cashClosure.findUnique({
         where: { clinicId_businessDate: { clinicId, businessDate } },

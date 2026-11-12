@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { isAiRateLimited } from "@/server/ai/rateLimit";
@@ -31,7 +32,6 @@ export async function POST(req: Request) {
     const score = await scoreLead(session.clinicId, parsed.data.leadId);
     return NextResponse.json({ ok: true, score });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo analizar el lead.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo analizar el lead.");
   }
 }

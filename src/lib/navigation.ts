@@ -94,8 +94,8 @@ export const NAV_MODULES: NavModule[] = [
   {
     key: "pacientes",
     label: "Pacientes",
-    href: "/patients",
-    matchPrefixes: ["/patients", "/seguimiento"],
+    href: "/pacientes",
+    matchPrefixes: ["/pacientes", "/seguimiento"],
     icon: "Users",
     group: "diario",
     description: "Buscar un paciente y ver su ficha",
@@ -104,8 +104,8 @@ export const NAV_MODULES: NavModule[] = [
   {
     key: "atenciones",
     label: "Atenciones",
-    href: "/clinical-visits",
-    matchPrefixes: ["/clinical-visits", "/consultation"],
+    href: "/atenciones",
+    matchPrefixes: ["/atenciones"],
     icon: "Stethoscope",
     group: "diario",
     description: "Atender al paciente y escribir su ficha",
@@ -116,7 +116,7 @@ export const NAV_MODULES: NavModule[] = [
   {
     key: "dictado",
     label: "Dictado por voz",
-    href: "/asistente-ia",
+    href: "/dictado",
     icon: "Mic",
     group: "diario",
     description: "Dictar la ficha y revisar el borrador antes de guardar",
@@ -125,7 +125,7 @@ export const NAV_MODULES: NavModule[] = [
   {
     key: "mensajes",
     label: "Mensajes",
-    href: "/chat-meta",
+    href: "/mensajes",
     icon: "MessageSquareText",
     group: "diario",
     description: "Responder WhatsApp, Instagram y Messenger de pacientes",
@@ -134,8 +134,8 @@ export const NAV_MODULES: NavModule[] = [
   {
     key: "interesados",
     label: "Interesados",
-    href: "/crm",
-    matchPrefixes: ["/crm", "/leads"],
+    href: "/interesados",
+    matchPrefixes: ["/interesados"],
     icon: "UserPlus",
     group: "diario",
     description: "Personas que preguntaron y todavía no son pacientes",
@@ -148,7 +148,8 @@ export const NAV_MODULES: NavModule[] = [
     icon: "MessagesSquare",
     group: "diario",
     description: "Conversar con los compañeros de la clínica",
-    canAccess: (ctx) => perm(ctx, "CHAT"),
+    // Antes del rediseño el chat interno se mostraba a todos; se mantiene así para no quitar acceso.
+    canAccess: () => true,
   },
   {
     key: "misBoletas",
@@ -171,8 +172,8 @@ export const NAV_MODULES: NavModule[] = [
   {
     key: "equipo",
     label: "Equipo",
-    href: "/usuarios",
-    matchPrefixes: ["/usuarios", "/doctors", "/vacaciones"],
+    href: "/equipo",
+    matchPrefixes: ["/equipo", "/vacaciones"],
     icon: "UsersRound",
     group: "administracion",
     description: "Personas de la sede, sus accesos y vacaciones",
@@ -183,7 +184,7 @@ export const NAV_MODULES: NavModule[] = [
     key: "configuracion",
     label: "Configuración",
     href: "/configuracion",
-    matchPrefixes: ["/configuracion", "/boxes", "/treatments", "/form-templates"],
+    matchPrefixes: ["/configuracion", "/plantillas"],
     icon: "Settings",
     group: "administracion",
     description: "Datos de la sede, boxes, tratamientos, reserva online y correos",
@@ -217,6 +218,49 @@ export function mobileTabsFor(ctx: AccessContext) {
 
 export function isModuleActive(m: Pick<NavModule, "href" | "matchPrefixes">, pathname: string) {
   return (m.matchPrefixes ?? [m.href]).some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
+type RouteRule = { prefix: string; exact?: boolean; check: (ctx: AccessContext) => boolean };
+
+const anyOf = (...ps: Parameters<typeof hasPermission>[2][]) => (ctx: AccessContext) => ps.some((p) => perm(ctx, p));
+
+/**
+ * Quién puede abrir cada pantalla (arquitectura.md, sección 7). El middleware aplica esta lista:
+ * si una pantalla no está en el menú de la persona, la ruta responde "no tienes acceso".
+ * Orden: lo más específico primero. Una ruta sin regla queda abierta para cualquier sesión con sede.
+ */
+export const ROUTE_RULES: RouteRule[] = [
+  { prefix: "/sin-acceso", check: () => true },
+  { prefix: "/inicio", check: () => true },
+  { prefix: "/agenda", check: (ctx) => perm(ctx, "AGENDA") },
+  { prefix: "/appointments", check: anyOf("AGENDA", "CLINICAL_VISITS") },
+  { prefix: "/caja", check: canUseCaja },
+  { prefix: "/pacientes", check: (ctx) => perm(ctx, "PATIENTS") },
+  { prefix: "/seguimiento", check: (ctx) => perm(ctx, "SEGUIMIENTO") },
+  // La consola de una atención: la abre quien atiende; agenda puede verla en modo lectura (igual que su API).
+  { prefix: "/atenciones/", check: anyOf("AGENDA", "CLINICAL_VISITS") },
+  { prefix: "/atenciones", exact: true, check: (ctx) => ctx.role === "DOCTOR" && perm(ctx, "CLINICAL_VISITS") },
+  { prefix: "/dictado", check: (ctx) => ctx.role === "DOCTOR" && perm(ctx, "CLINICAL_VISITS") },
+  { prefix: "/mensajes", check: (ctx) => perm(ctx, "CHAT_META") },
+  { prefix: "/interesados", check: (ctx) => perm(ctx, "LEADS") },
+  { prefix: "/mis-boletas", check: (ctx) => ctx.role === "DOCTOR" },
+  { prefix: "/liquidaciones", check: isAdmin },
+  { prefix: "/equipo", check: (ctx) => perm(ctx, "USERS") },
+  { prefix: "/vacaciones", check: (ctx) => perm(ctx, "USERS") },
+  { prefix: "/sala-de-espera", check: (ctx) => ctx.role === "SECRETARY" },
+  { prefix: "/configuracion/sede", check: isAdmin },
+  { prefix: "/configuracion/boxes", check: (ctx) => perm(ctx, "BOXES") },
+  { prefix: "/configuracion/tratamientos", check: (ctx) => perm(ctx, "TREATMENTS") },
+  { prefix: "/configuracion", check: () => true },
+  { prefix: "/plantillas", check: (ctx) => isAdmin(ctx) || ctx.role === "DOCTOR" },
+];
+
+/** true/false según ROUTE_RULES; null si la ruta no tiene regla. */
+export function canAccessRoute(pathname: string, ctx: AccessContext): boolean | null {
+  const rule = ROUTE_RULES.find((r) =>
+    r.exact ? pathname === r.prefix || pathname === `${r.prefix}/` : pathname === r.prefix || pathname.startsWith(r.prefix.endsWith("/") ? r.prefix : `${r.prefix}/`),
+  );
+  return rule ? rule.check(ctx) : null;
 }
 
 /** Inicio de cada persona después de entrar o elegir sede. */

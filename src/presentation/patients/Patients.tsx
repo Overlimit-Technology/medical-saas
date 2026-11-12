@@ -878,7 +878,7 @@ export default function Patients() {
                         key={patient.id}
                         style={{ animationDelay: `${idx * 25}ms` }}
                         className="animate-card-in group cursor-pointer border-b border-slate-50 transition-colors last:border-b-0 hover:bg-slate-50/70"
-                        onClick={() => router.push(`/patients/${patient.id}`)}
+                        onClick={() => router.push(`/pacientes/${patient.id}`)}
                       >
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
@@ -904,7 +904,7 @@ export default function Patients() {
                           <div className="flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
                             <button
                               className="rounded-full border border-blue-200 px-3 py-1 text-xs font-medium text-blue-700 transition-colors hover:border-blue-300 hover:bg-blue-50"
-                              onClick={() => router.push(`/patients/${patient.id}`)}
+                              onClick={() => router.push(`/pacientes/${patient.id}`)}
                             >
                               Ver Perfil Completo
                             </button>

@@ -10,7 +10,7 @@ const PAYMENT_STATUSES = new Set<PaymentStatus>(Object.values(PaymentStatus));
 const appointmentInclude = {
   patient: true,
   // Solo los datos publicos del doctor: nunca permisos, rol ni credenciales.
-  doctor: { select: { id: true, email: true, profile: true } },
+  doctor: { select: { id: true, email: true, profile: { select: { firstName: true, lastName: true } } } },
   box: true,
   treatmentPlan: {
     select: {
@@ -301,8 +301,8 @@ export class AppointmentsService {
         where: { id, clinicId: input.clinicId },
         include: appointmentInclude,
       }),
-      prisma.treatment.findUnique({
-        where: { id: input.treatmentId },
+      prisma.treatment.findFirst({
+        where: { id: input.treatmentId, clinicId: input.clinicId },
         select: { id: true },
       }),
     ]);

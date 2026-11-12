@@ -37,7 +37,7 @@ export function useBoxDetailViewModel(boxId: string) {
       loading,
     },
     actions: {
-      goBack: () => router.push("/boxes"),
+      goBack: () => router.push("/configuracion/boxes"),
       reload: loadBox,
     },
   };

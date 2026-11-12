@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireClinicSession } from "@/server/auth/requireSession";
-import { LeadsCrmService } from "@/server/leads/LeadsCrmService";
+import { LeadsService } from "@/server/leads/LeadsService";
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
@@ -9,7 +9,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     if (!body.text?.trim()) {
       return NextResponse.json({ ok: false, error: "El texto es obligatorio." }, { status: 400 });
     }
-    const note = await LeadsCrmService.addNote(session.clinicId, params.id, body.text.trim());
+    const note = await LeadsService.addNote(session.clinicId, params.id, body.text.trim());
     return NextResponse.json({ ok: true, item: { id: note.id, text: note.text, createdAt: note.createdAt.toISOString() } });
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : "Error al agregar nota.";

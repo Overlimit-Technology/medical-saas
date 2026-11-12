@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { prisma } from "@/lib/prisma";
 import { requireAuthSession } from "@/server/auth/requireSession";
 
@@ -162,7 +163,6 @@ export async function GET() {
       },
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo cargar el resumen.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo cargar el resumen.");
   }
 }

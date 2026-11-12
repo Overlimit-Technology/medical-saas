@@ -97,7 +97,7 @@ export default function ClosedSummary({ bootstrap, result }: Props) {
 
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
             <Link
-              href={`/patients/${bootstrap.patient.id}`}
+              href={`/pacientes/${bootstrap.patient.id}`}
               className="rounded-full border border-slate-200 px-5 py-3 text-center text-sm font-semibold text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 sm:flex-1"
             >
               Ver ficha del paciente

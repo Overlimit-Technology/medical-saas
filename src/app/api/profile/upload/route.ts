@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { requireClinicSession } from "@/server/auth/requireSession";
 import { uploadProfileImage } from "@/lib/cloudinary";
 
@@ -25,7 +26,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true, imageUrl }, { status: 201 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo subir la imagen.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudo subir la imagen.");
   }
 }

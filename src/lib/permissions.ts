@@ -1,14 +1,15 @@
 export const USER_PERMISSIONS = [
+  // Etiquetas visibles con los nombres del rediseño (arquitectura.md, sección 7). Las claves no cambian.
   { key: "AGENDA", label: "Agenda" },
-  { key: "CLINICAL_VISITS", label: "Cita clinica" },
-  { key: "CHAT", label: "Chat" },
-  { key: "CHAT_META", label: "Chat Meta" },
-  { key: "LEADS", label: "CRM" },
+  { key: "CLINICAL_VISITS", label: "Ficha clínica y atenciones" },
+  { key: "CHAT", label: "Chat del equipo" },
+  { key: "CHAT_META", label: "Mensajes de pacientes" },
+  { key: "LEADS", label: "Interesados" },
   { key: "PATIENTS", label: "Pacientes" },
-  { key: "USERS", label: "Usuario" },
-  { key: "TREATMENTS", label: "Tratamientos" },
+  { key: "USERS", label: "Equipo" },
+  { key: "TREATMENTS", label: "Tratamientos y precios" },
   { key: "BOXES", label: "Boxes" },
-  { key: "SEGUIMIENTO", label: "Seguimiento" },
+  { key: "SEGUIMIENTO", label: "Seguimiento de tratamientos" },
 ] as const;
 
 export type UserPermission = (typeof USER_PERMISSIONS)[number]["key"];

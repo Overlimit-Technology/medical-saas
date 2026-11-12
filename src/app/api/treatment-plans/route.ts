@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { TreatmentPlansService } from "@/server/treatment-plans/TreatmentPlansService";
@@ -51,8 +52,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ ok: true, items });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudieron cargar los planes de tratamiento.";
-    return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    return apiError(error, "No se pudieron cargar los planes de tratamiento.");
   }
 }
 

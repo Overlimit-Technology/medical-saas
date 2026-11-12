@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { PatientsService } from "@/server/patients/PatientsService";
@@ -27,8 +28,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       return NextResponse.json({ ok: false, error: "Paciente no encontrado." }, { status: 404 });
     }
     return NextResponse.json({ ok: true, item });
-  } catch {
-    return NextResponse.json({ ok: false, error: "No se pudo cargar el paciente." }, { status: 400 });
+  } catch (error) {
+    return apiError(error, "No se pudo cargar el paciente.");
   }
 }
 
