@@ -186,6 +186,8 @@ model User {
   cashClosures            CashClosure[]            @relation("CashClosureClosedBy")
   treatmentPlansCreated   TreatmentPlan[]          @relation("TreatmentPlanCreatedBy")
   professionalInvoices    ProfessionalInvoice[]    @relation("ProfessionalInvoiceDoctor")
+  tasksAssigned           Task[]                   @relation("TaskAssignedTo")
+  tasksCreated            Task[]                   @relation("TaskCreatedBy")
 }
 
 model UserProfile {
@@ -326,6 +328,8 @@ model Clinic {
   professions          Profession[]
   professionalInvoices ProfessionalInvoice[]
   treatments           Treatment[]
+  tasks                Task[]
+  taskRuleSettings     TaskRuleSetting[]
 }
 
 model ClinicSettings {
@@ -418,14 +422,20 @@ model Patient {
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
-  clinic            Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  appointments      Appointment[]
-  clinicalVisits    ClinicalVisit[]
-  observations      Observation[]
-  patientTreatments PatientTreatment[]
-  clinicalRecords   ClinicalRecord[]
-  treatmentPlans    TreatmentPlan[]
-  patientImaging    PatientImaging[]
+  // Sesión 7: consentimiento para recibir comunicaciones (correo/WhatsApp). null = no se ha preguntado.
+  // Los envíos masivos solo van a quien tiene true (Ley 19.628 / 21.719).
+  communicationsConsent   Boolean?
+  communicationsConsentAt DateTime?
+  clinic                  Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  appointments            Appointment[]
+  clinicalVisits          ClinicalVisit[]
+  observations            Observation[]
+  patientTreatments       PatientTreatment[]
+  clinicalRecords         ClinicalRecord[]
+  treatmentPlans          TreatmentPlan[]
+  patientImaging          PatientImaging[]
+  tasks                   Task[]
+  taskItems               TaskItem[]
 
   @@unique([clinicId, runNormalized])
   @@index([clinicId, isActive])
@@ -519,6 +529,8 @@ model Appointment {
   clinicalVisits  ClinicalVisit[]
   clinicalRecords ClinicalRecord[]
   paymentHistory  PaymentHistory?
+  tasks           Task[]
+  taskItems       TaskItem[]
 
   @@index([clinicId, startAt])
   @@index([doctorId, startAt])
@@ -722,6 +734,7 @@ model PaymentHistory {
 
   patientTreatment PatientTreatment @relation(fields: [patientTreatmentId], references: [id], onDelete: Cascade)
   appointment      Appointment?     @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  tasks            Task[]
 
   @@index([patientTreatmentId, recordedAt])
   @@index([status])
@@ -741,6 +754,7 @@ model ClinicalVisit {
   doctor       User          @relation(fields: [doctorId], references: [id], onDelete: Restrict)
   appointment  Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
   observations Observation[]
+  tasks        Task[]
 
   @@index([clinicId, doctorId, startedAt])
   @@index([clinicId, patientId, startedAt])
@@ -799,6 +813,7 @@ model ClinicalRecord {
   patient     Patient               @relation(fields: [patientId], references: [id], onDelete: Restrict)
   doctor      User                  @relation("ClinicalRecordDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
   values      ClinicalRecordValue[]
+  tasks       Task[]
 
   @@index([clinicId, appointmentId])
   @@index([clinicId, patientId, createdAt])
@@ -866,6 +881,8 @@ model CrmLead {
   notes          CrmLeadNote[]
   messages       CrmLeadMessage[]
   activities     CrmLeadActivity[]
+  tasks          Task[]
+  taskItems      TaskItem[]
 
   @@index([clinicId, columnId])
   @@index([clinicId, channel])
@@ -1048,4 +1065,131 @@ model CashClosure {
 
   @@unique([clinicId, businessDate])
   @@index([clinicId, closedAt])
+}
+
+// ─── Tareas (sesión 7) ───────────────────────────────────────────────────────
+// Pendientes manuales o creados por reglas automáticas. Una tarea puede ser "por lote" (isBatch)
+// con una lista de ítems (p. ej. "Enviar presupuesto · 0/20"). Nunca guarda contenido clínico:
+// solo el título administrativo ("Llamar a paciente · J. Pérez") y vínculos por id.
+
+enum TaskStatus {
+  OPEN
+  DONE
+  CANCELLED
+}
+
+enum TaskOrigin {
+  MANUAL
+  AUTOMATIC
+}
+
+enum TaskType {
+  CALL
+  MESSAGE
+  CHARGE
+  CONFIRM
+  RECORD
+  SIGNATURE
+  APPROVAL
+  FOLLOW_UP
+  OTHER
+}
+
+enum TaskItemStatus {
+  PENDING
+  DONE
+  SKIPPED
+  FAILED
+}
+
+model Task {
+  id                 String     @id @default(cuid())
+  clinicId           String
+  title              String
+  notes              String?
+  type               TaskType   @default(OTHER)
+  status             TaskStatus @default(OPEN)
+  origin             TaskOrigin @default(MANUAL)
+  // Regla que la creó (RESERVA_ONLINE, CITA_MANANA, ...) y llave para no duplicar.
+  ruleKey            String?
+  dedupeKey          String?
+  dueAt              DateTime?
+  dueHasTime         Boolean    @default(false)
+  // A quién: una persona o un rol (si ambos son null, es del equipo).
+  assignedToUserId   String?
+  assignedRole       UserRole?
+  // Permiso necesario para verla (p. ej. LEADS, CLINICAL_VISITS, CAJA). null = cualquiera de la sede.
+  requiredPermission String?
+  createdById        String?
+  completedAt        DateTime?
+  completedById      String?
+  // Por qué se cerró sola: "resuelto", "regla_desactivada", "vencida".
+  closedReason       String?
+  // Vínculos (todos opcionales).
+  patientId          String?
+  appointmentId      String?
+  leadId             String?
+  paymentId          String?
+  clinicalVisitId    String?
+  clinicalRecordId   String?
+  // Tarea por lote.
+  isBatch            Boolean    @default(false)
+  batchAction        String?
+  batchSubject       String?
+  batchMessage       String?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  clinic         Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  assignedTo     User?           @relation("TaskAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  createdBy      User?           @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  patient        Patient?        @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  appointment    Appointment?    @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  lead           CrmLead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  payment        PaymentHistory? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  clinicalVisit  ClinicalVisit?  @relation(fields: [clinicalVisitId], references: [id], onDelete: SetNull)
+  clinicalRecord ClinicalRecord? @relation(fields: [clinicalRecordId], references: [id], onDelete: SetNull)
+  items          TaskItem[]
+
+  @@unique([clinicId, dedupeKey])
+  @@index([clinicId, status, dueAt])
+  @@index([clinicId, ruleKey, status])
+  @@index([assignedToUserId, status])
+}
+
+model TaskItem {
+  id            String         @id @default(cuid())
+  taskId        String
+  label         String
+  status        TaskItemStatus @default(PENDING)
+  // Por qué no se envió o qué pasó ("Sin consentimiento", "Sin correo", error del envío).
+  note          String?
+  position      Int            @default(0)
+  patientId     String?
+  appointmentId String?
+  leadId        String?
+  doneAt        DateTime?
+  doneById      String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  task        Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  patient     Patient?     @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  lead        CrmLead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@index([taskId, status])
+}
+
+// Reglas automáticas encendidas o apagadas por sede. Sin fila = valor por defecto de la regla.
+model TaskRuleSetting {
+  clinicId  String
+  ruleKey   String
+  enabled   Boolean
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@id([clinicId, ruleKey])
 }

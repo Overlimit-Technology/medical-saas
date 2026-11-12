@@ -10,8 +10,7 @@ import {
   CalendarDays,
   FileText,
   Coins,
-  ShieldCheck,
-} from "lucide-react";
+  ShieldCheck, ListChecks } from "lucide-react";
 import { ProfileRepositoryHttp } from "@/data/profile/ProfileRepository";
 import { GetMyProfileUseCase } from "@/domain/profile/usecases/ProfileUseCases";
 import ProfileTab from "./tabs/ProfileTab";
@@ -159,6 +158,13 @@ function AdminSettings() {
           description="Emails, WhatsApp, redes y agentes IA"
           color="bg-violet-500"
           onClick={() => setView("comunicaciones")}
+        />
+        <ModuleCard
+          icon={ListChecks}
+          title="Tareas automáticas"
+          description="Qué pendientes crea Zensya sola y cuándo"
+          color="bg-[#19b3bc]"
+          onClick={() => window.location.assign("/configuracion/tareas")}
         />
         <ModuleCard
           icon={ShieldCheck}

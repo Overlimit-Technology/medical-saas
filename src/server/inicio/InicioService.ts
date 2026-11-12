@@ -4,6 +4,7 @@ import { addDaysToDateString, chileDateString } from "@/lib/chileTime";
 import { canUseCaja } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
 import { VacationsService } from "@/server/vacations/VacationsService";
+import { TareasService } from "@/server/tareas/TareasService";
 import { cashTotal, dayRange, pendingChargesToday, todayString, type ShellSession } from "@/server/shell/ShellService";
 
 /**
@@ -91,7 +92,11 @@ export async function getInicio(session: ShellSession, firstName: string, now = 
     select: { name: true, city: true, openingTime: true, closingTime: true },
   });
 
+  // Tareas de hoy (sesión 7): las mías vencidas y de hoy, para todos los roles.
+  const tasks = await TareasService.today({ ...session, permissions: session.permissions ?? [] }, now).catch(() => ({ total: 0, items: [] }));
+
   const base = {
+    tasks,
     firstName,
     clinicName: clinic?.name ?? "",
     clinicCity: clinic?.city ?? null,

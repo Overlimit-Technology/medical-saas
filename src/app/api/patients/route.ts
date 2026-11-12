@@ -20,6 +20,7 @@ const patientCreateSchema = z.object({
   city: z.string().optional().nullable(),
   emergencyContactName: z.string().optional().nullable(),
   emergencyContactPhone: z.string().optional().nullable(),
+  communicationsConsent: z.boolean().optional().nullable(),
 });
 
 export async function GET(req: Request) {
@@ -71,6 +72,7 @@ export async function POST(req: Request) {
       city: parsed.data.city,
       emergencyContactName: parsed.data.emergencyContactName,
       emergencyContactPhone: parsed.data.emergencyContactPhone,
+      communicationsConsent: parsed.data.communicationsConsent,
     });
 
     let notificationWarning: string | null = null;

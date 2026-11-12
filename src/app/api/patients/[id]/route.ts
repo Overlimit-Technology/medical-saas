@@ -17,6 +17,7 @@ const patientUpdateSchema = z.object({
   city: z.string().optional().nullable(),
   emergencyContactName: z.string().optional().nullable(),
   emergencyContactPhone: z.string().optional().nullable(),
+  communicationsConsent: z.boolean().optional().nullable(),
 });
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
@@ -62,6 +63,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       city: parsed.data.city,
       emergencyContactName: parsed.data.emergencyContactName,
       emergencyContactPhone: parsed.data.emergencyContactPhone,
+      communicationsConsent: parsed.data.communicationsConsent,
     };
 
     const item = await PatientsService.update(params.id, session.clinicId, data);

@@ -24,6 +24,7 @@ export type ModuleKey =
   | "pacientes"
   | "atenciones"
   | "dictado"
+  | "tareas"
   | "mensajes"
   | "interesados"
   | "chat"
@@ -34,7 +35,7 @@ export type ModuleKey =
   | "configuracion";
 
 /** Contadores que la barra lateral pide a /api/shell/summary. */
-export type CounterKey = "agendaUnconfirmed" | "cajaPending" | "openRecords" | "vacationRequests";
+export type CounterKey = "agendaUnconfirmed" | "cajaPending" | "openRecords" | "vacationRequests" | "tasksDue";
 
 export type NavModule = {
   key: ModuleKey;
@@ -133,6 +134,19 @@ export const NAV_MODULES: NavModule[] = [
     canAccess: (ctx) => ctx.role === "DOCTOR" && perm(ctx, "CLINICAL_VISITS"),
   },
   {
+    key: "tareas",
+    label: "Tareas",
+    href: "/tareas",
+    matchPrefixes: ["/tareas"],
+    icon: "ListChecks",
+    group: "diario",
+    description: "Lo pendiente tuyo y del equipo: llamar, cobrar, confirmar, responder",
+    counter: "tasksDue",
+    counterTone: "danger",
+    // El permiso TAREAS llega con los perfiles (sesión 8) y se entrega a todos; mientras, todos la ven.
+    canAccess: () => true,
+  },
+  {
     key: "mensajes",
     label: "Mensajes",
     href: "/mensajes",
@@ -216,7 +230,7 @@ export const NAV_MODULES: NavModule[] = [
 const MOBILE_TABS: Record<Role, ModuleKey[]> = {
   SECRETARY: ["inicio", "agenda", "caja", "pacientes"],
   DOCTOR: ["inicio", "agenda", "atenciones", "dictado"],
-  ADMIN: ["inicio", "agenda", "caja", "pacientes"],
+  ADMIN: ["inicio", "agenda", "caja", "tareas"],
 };
 
 export function modulesFor(ctx: AccessContext) {
@@ -262,6 +276,7 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/atenciones", exact: true, check: (ctx) => ctx.role === "DOCTOR" && perm(ctx, "CLINICAL_VISITS") },
   { prefix: "/dictado", check: (ctx) => ctx.role === "DOCTOR" && perm(ctx, "CLINICAL_VISITS") },
   { prefix: "/mensajes", check: (ctx) => perm(ctx, "CHAT_META") },
+  { prefix: "/tareas", check: () => true },
   { prefix: "/interesados", check: (ctx) => perm(ctx, "LEADS") },
   { prefix: "/mis-boletas", check: (ctx) => ctx.role === "DOCTOR" },
   { prefix: "/liquidaciones", check: isAdmin },
@@ -271,6 +286,7 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/configuracion/sede", check: isAdmin },
   { prefix: "/configuracion/boxes", check: (ctx) => perm(ctx, "BOXES") },
   { prefix: "/configuracion/tratamientos", check: (ctx) => perm(ctx, "TREATMENTS") },
+  { prefix: "/configuracion/tareas", check: isAdmin },
   { prefix: "/configuracion", check: () => true },
   { prefix: "/plantillas", check: (ctx) => isAdmin(ctx) || ctx.role === "DOCTOR" },
 ];

@@ -37,6 +37,7 @@ import {
   type BadgeTone,
 } from "@/presentation/ui";
 import ChargePanel from "@/presentation/caja/ChargePanel";
+import TodayTasks from "@/presentation/tareas/TodayTasks";
 import { refreshShell } from "@/presentation/shell/useShell";
 import { chileShortDate, chileTime, greeting, longToday } from "@/presentation/shell/format";
 import type { InicioAppointment, InicioData } from "@/server/inicio/InicioService";
@@ -110,7 +111,10 @@ export default function Inicio() {
       </header>
 
       {data.role === "DOCTOR" ? (
-        <DoctorHome d={data.doctor} now={now} />
+        <>
+          <DoctorHome d={data.doctor} now={now} />
+          <TodayTasks data={data.tasks} />
+        </>
       ) : (
         <>
           <Chips reception={data.reception} admin={data.role === "ADMIN" ? data.admin : null} />
@@ -121,6 +125,7 @@ export default function Inicio() {
               {data.role === "ADMIN" ? <HealthCard a={data.admin} /> : null}
             </div>
             <div className="flex flex-col gap-6">
+              <TodayTasks data={data.tasks} />
               {data.reception.canCaja ? <CashCard r={data.reception} onCharge={setCharging} /> : null}
               {data.reception.onlineBookings.length ? <OnlineBookings r={data.reception} /> : null}
               {data.role === "ADMIN" ? <TeamCard a={data.admin} /> : null}

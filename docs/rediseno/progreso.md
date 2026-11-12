@@ -14,7 +14,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 | 4 | Seguridad y rutas | HECHA · sesión 4 · Opus 5.5 · 2026-11-12 |
 | 5 | Pantallas de la secretaria | HECHA · sesión 5 · Opus 5.5 · 2026-11-12 |
 | 6 | Pantallas del profesional y del admin | HECHA · sesión 6 · Opus 5.5 · 2026-11-12 |
-| 7 | Módulo de Tareas | EN CURSO · sesión 7 · Opus 5.5 · 2026-11-12 21:08 UTC (conversación manual; no tomar) |
+| 7 | Módulo de Tareas | HECHA · sesión 7 · Opus 5.5 · 2026-11-12 |
 | 8 | Perfiles personalizados | Pendiente |
 | 9 | Pantallas secundarias | Pendiente |
 | 10 | QA final | Pendiente |
@@ -55,12 +55,19 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 - Administrador: Liquidaciones en 4 pasos con un solo "Siguiente"; Reportes nuevo con 6 indicadores contra el período anterior; Equipo, Boxes, Tratamientos, Sede, Plantillas e Interesados con el sistema de diseño. Interesados ya está en español.
 - Seguridad: la secretaria ya no lee la consola clínica de una atención y cada apertura queda en `AuditLog`. 3 tests nuevos (21 de seguridad); todos los tests y checks FHIR pasan.
 
+### Resumen de la sesión 7
+
+- Tareas: se crean escribiendo y Enter ("Llamar a Juan mañana a las 10" entiende día, hora y tipo), con vistas Hoy / Esta semana / Todas / Hechas, Mías / Del equipo, chips por tipo, grupos Vencidas / Hoy / Esta semana / Más adelante, arrastrar para reprogramar y completar con ✓ y "Deshacer".
+- 8 reglas automáticas que crean la tarea sola, sin duplicar, y la cierran cuando se resuelve (por ejemplo, "Confirmar citas de mañana · 6/15" se marca cita por cita al confirmar). Se encienden o apagan en Configuración > Tareas automáticas.
+- Tareas por lote ("Enviar presupuesto · 0/20") que solo envían a quien aceptó comunicaciones (casilla nueva en la ficha del paciente). Contador en el menú y "Tus tareas de hoy" en cada Inicio. 20 tests nuevos (unitarios, de reglas contra la base y de API con aislamiento entre sedes).
+
 ## Bloqueados
 
 | Sesión | Qué falta | Qué hacer mientras tanto |
 |---|---|---|
 | 4 → 10 | **El reporte de QA con los hallazgos A-01 a A-06 y B-11 sigue sin estar en el repo.** La sesión 4 corrigió A-01 y los hallazgos de seguridad de la auditoría; A-02 a A-06 quedan sin verificar hasta que se suba el reporte. `docs/qa-documentacion-software/` solo tiene 9 imágenes del documento de onboarding. | Subir el reporte a esa carpeta; la sesión 10 verifica A-02 a A-06 contra él. |
 | 5, 6, 10 | No hay MongoDB en el entorno: el chat del equipo y la bandeja de mensajes muestran error y no se pueden probar con datos. La sesión 5 rediseñó Mensajes con su estado de error, **sin probar con datos**. | Rediseñar con el estado de error bien resuelto y dejar anotado que falta probar con datos. Para probarlos hace falta una variable `MONGODB_URI` de una base de pruebas. |
+| 7 → 10 | **Envío de correos**: no están `GMAIL_USER` ni `APP_PASSWORD_GMAIL`, así que el envío de las tareas por lote no se pudo probar (queda "No se envió" con el motivo). | Para probarlo, una cuenta de correo de pruebas en esas variables. Los pacientes del seed no tienen consentimiento: márcalo en su ficha antes de probar. |
 | todas | Gemini no está disponible (regla de `CLAUDE.md`). La sesión 6 conectó el dictado a la atención y la anonimización del nombre del paciente **sin probarlos contra la IA**. | Dejar el código listo, sin probar ni simular. Con la IA disponible: probar dictar → revisar → pasar a la ficha. |
 
 ## Notas entre sesiones
@@ -72,6 +79,9 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
   - `api/clinical-records` sigue autorizando por rol (ADMIN/DOCTOR), no por `CLINICAL_VISITS`; el Administrador ve la plantilla para crear fichas pero la API solo deja crear al Profesional.
   - La pestaña "Historia clínica" de la ficha (`src/presentation/pacientes/HistoriaClinica.tsx`) usa los componentes viejos de `clinical-records` (lista, formulario, selector de plantilla): rediséñalos.
   - El Profesional sin permiso `PATIENTS` no abre `/pacientes` (va a `/sin-acceso`); su acceso a pacientes es por la atención.
+- **Sesión 8** (de la sesión 7): crea el permiso `TAREAS` y entrégalo a todos; cambia `canAccess` de "tareas" en `src/lib/navigation.ts` y la regla de `/tareas`. Los permisos especiales de tareas (`RECEPCION`, `CAJA`, `ADMIN`) están en `src/lib/tasks/visibility.ts`: si cambian los perfiles, revísalos ahí. Las reglas automáticas están en `src/server/tareas/rules.ts` (una función por regla).
+- **Sesión 9** (de la sesión 7): la reserva online pública debería preguntar el consentimiento de comunicaciones (`Patient.communicationsConsent`); hoy solo se marca en la ficha.
+- **Tests de Tareas**: `npm run test:tareas:unit` (lógica y reglas contra la base local, sin servidor) y `npm run test:tareas` (API, con servidor y `BASE_URL`).
 - **Sesión 7 y siguientes** (de la sesión 6):
   - Pantallas nuevas: `src/presentation/atenciones`, `dictado` (`DictationPanel` es reutilizable), `reportes`, y `liquidaciones/Liquidaciones.tsx` en pasos. APIs nuevas: `api/atenciones` y `api/reportes`.
   - Para pasar colores fijos a tokens en una pantalla vieja: `python3 scripts/rediseno-tokens.py archivo.tsx ...` (D-93). Revisa el resultado en claro y oscuro; los colores hex que no conoce los deja igual. Úsalo en las pantallas que te toquen (sesión 9: super-admin, reserva, login).

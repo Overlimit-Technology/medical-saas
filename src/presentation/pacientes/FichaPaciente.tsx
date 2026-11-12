@@ -357,6 +357,7 @@ export default function FichaPaciente({ id }: { id: string }) {
                     ["Sexo asignado al nacer", p.gender ? ({ female: "Femenino", male: "Masculino", other: "Otro" } as Record<string, string>)[p.gender.toLowerCase()] ?? p.gender : null],
                     ["Dirección", [p.address, p.city].filter(Boolean).join(", ")],
                     ["Contacto de emergencia", [p.emergencyContactName, p.emergencyContactPhone].filter(Boolean).join(" · ")],
+                    ["Comunicaciones", p.communicationsConsent === true ? "Acepta recibir correos y WhatsApp" : p.communicationsConsent === false ? "No acepta envíos" : "No se le ha preguntado"],
                   ].map(([k, v]) => (
                     <div key={k as string}>
                       <dt className="text-ink-3">{k}</dt>

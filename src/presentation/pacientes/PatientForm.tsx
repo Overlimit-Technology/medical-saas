@@ -100,6 +100,9 @@ export default function PatientForm({
   const [saving, setSaving] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
+  // null = no se ha preguntado (no se envía nada masivo hasta que acepte).
+  const [consent, setConsent] = useState<boolean | null>(null);
+  const [consentTouched, setConsentTouched] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -107,6 +110,8 @@ export default function PatientForm({
       setErrors({});
       setApiError(null);
       setTouched(false);
+      setConsent(patient?.communicationsConsent ?? null);
+      setConsentTouched(false);
     }
   }, [open, patient]);
 
@@ -132,6 +137,8 @@ export default function PatientForm({
       phone: orNull(form.phone),
       email: orNull(form.email),
     };
+    const payload: Record<string, unknown> = body;
+    if (consentTouched) payload.communicationsConsent = consent;
     if (editing) {
       Object.assign(body, {
         birthDate: orNull(form.birthDate),
@@ -146,7 +153,7 @@ export default function PatientForm({
       const res = await fetch(editing ? `/api/patients/${patient!.id}` : "/api/patients", {
         method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify(payload),
       });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.ok) {
@@ -232,6 +239,26 @@ export default function PatientForm({
             </div>
           </>
         ) : null}
+        <fieldset className="rounded-xl border border-line px-3.5 py-3">
+          <legend className="px-1 text-sm font-medium text-ink">Comunicaciones</legend>
+          <label className="flex cursor-pointer items-start gap-3 text-sm text-ink">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-[rgb(var(--zs-accent-strong))]"
+              checked={consent === true}
+              onChange={(e) => {
+                setConsent(e.target.checked);
+                setConsentTouched(true);
+              }}
+            />
+            <span>
+              Acepta recibir comunicaciones por correo o WhatsApp (presupuestos, recordatorios, novedades).
+              <span className="mt-0.5 block text-xs text-ink-3">
+                {consent === null ? "Todavía no se le ha preguntado: no recibe envíos masivos." : consent ? "Recibe envíos masivos." : "No recibe envíos masivos."} Pregúntale y marca lo que diga (Ley 19.628).
+              </span>
+            </span>
+          </label>
+        </fieldset>
         {apiError ? (
           <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
             {apiError}

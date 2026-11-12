@@ -1,6 +1,7 @@
-import type { PatientDetail } from "@/domain/patients/entities/Patient";
+import type { PatientDetail as DomainPatientDetail } from "@/domain/patients/entities/Patient";
 
-export type { PatientDetail };
+/** Sesión 7: consentimiento de comunicaciones (null = no se ha preguntado). */
+export type PatientDetail = DomainPatientDetail & { communicationsConsent?: boolean | null; communicationsConsentAt?: string | null };
 
 export type PatientListItem = {
   id: string;

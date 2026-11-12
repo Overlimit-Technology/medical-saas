@@ -16,6 +16,8 @@ export type PatientInput = {
   city?: string | null;
   emergencyContactName?: string | null;
   emergencyContactPhone?: string | null;
+  /** Sesión 7: acepta recibir comunicaciones (correo/WhatsApp). null = no se ha preguntado. */
+  communicationsConsent?: boolean | null;
 };
 
 const BLOCKING_APPOINTMENT_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
@@ -141,6 +143,9 @@ export class PatientsService {
             city: input.city ?? null,
             emergencyContactName: input.emergencyContactName ?? null,
             emergencyContactPhone: input.emergencyContactPhone ?? null,
+            ...(input.communicationsConsent !== undefined
+              ? { communicationsConsent: input.communicationsConsent, communicationsConsentAt: input.communicationsConsent === null ? null : new Date() }
+              : {}),
           },
         });
       }
@@ -164,6 +169,8 @@ export class PatientsService {
         city: input.city ?? null,
         emergencyContactName: input.emergencyContactName ?? null,
         emergencyContactPhone: input.emergencyContactPhone ?? null,
+        communicationsConsent: input.communicationsConsent ?? null,
+        communicationsConsentAt: input.communicationsConsent == null ? null : new Date(),
       },
     });
   }
@@ -191,6 +198,10 @@ export class PatientsService {
     }
     if (input.emergencyContactPhone !== undefined) {
       data.emergencyContactPhone = input.emergencyContactPhone ?? null;
+    }
+    if (input.communicationsConsent !== undefined) {
+      data.communicationsConsent = input.communicationsConsent;
+      data.communicationsConsentAt = input.communicationsConsent === null ? null : new Date();
     }
 
     if (typeof input.run === "string") {

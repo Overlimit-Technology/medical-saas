@@ -1,0 +1,33 @@
+import { NextResponse } from "next/server";
+import { requireClinicSession } from "@/server/auth/requireSession";
+import { TareasService } from "@/server/tareas/TareasService";
+import { apiError } from "@/server/http/apiError";
+import { updateTaskSchema } from "../schemas";
+
+const notFound = (error: unknown) => error instanceof Error && error.message === "Tarea no encontrada.";
+
+/** PATCH /api/tareas/[id] -> editar, reprogramar, asignar, completar o deshacer. */
+export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+  try {
+    const session = await requireClinicSession();
+    const parsed = updateTaskSchema.safeParse(await req.json().catch(() => ({})));
+    if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." }, { status: 400 });
+    const item = await TareasService.update(session, params.id, parsed.data);
+    return NextResponse.json({ ok: true, item });
+  } catch (error) {
+    if (notFound(error)) return NextResponse.json({ ok: false, error: "Tarea no encontrada." }, { status: 404 });
+    return apiError(error, "No se pudo actualizar la tarea.");
+  }
+}
+
+/** DELETE /api/tareas/[id] -> borra una tarea manual (las automáticas se cierran solas). */
+export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+  try {
+    const session = await requireClinicSession();
+    await TareasService.remove(session, params.id);
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    if (notFound(error)) return NextResponse.json({ ok: false, error: "Tarea no encontrada." }, { status: 404 });
+    return apiError(error, "No se pudo borrar la tarea.");
+  }
+}

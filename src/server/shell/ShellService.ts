@@ -5,6 +5,7 @@ import { canUseCaja, type AccessContext } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
 import { PagosService } from "@/server/caja/PagosService";
 import { VacationsService } from "@/server/vacations/VacationsService";
+import { TareasService } from "@/server/tareas/TareasService";
 
 /**
  * Datos de la estructura base (barra lateral y widget): contadores de lo que espera acción.
@@ -69,7 +70,7 @@ export async function getShellSummary(session: ShellSession, now = new Date()) {
 
   const scope = { clinicId: session.clinicId, ...(isDoctor ? { doctorId: session.userId } : {}) };
 
-  const [agendaUnconfirmed, todayTotal, todaySeen, inBoxNow, pending, cash, openRecords, nextAppointment, vacations] =
+  const [agendaUnconfirmed, todayTotal, todaySeen, inBoxNow, pending, cash, openRecords, nextAppointment, vacations, tasksDue] =
     await Promise.all([
       !isDoctor && canAgenda
         ? prisma.appointment.count({
@@ -107,6 +108,7 @@ export async function getShellSummary(session: ShellSession, now = new Date()) {
           })
         : Promise.resolve(null),
       isAdmin ? VacationsService.listByClinic(session.clinicId) : Promise.resolve([]),
+      TareasService.dueCount({ ...session, permissions: session.permissions ?? [] }, now).catch(() => 0),
     ]);
 
   return {
@@ -116,6 +118,7 @@ export async function getShellSummary(session: ShellSession, now = new Date()) {
       cajaPending: pending.length,
       openRecords,
       vacationRequests: vacations.filter((v) => v.status === "pending").length,
+      tasksDue,
     },
     progress: canAgenda || isDoctor ? { seen: todaySeen, total: todayTotal, inBoxNow } : null,
     cash: cash ? { net: cash.net, pendingCount: pending.length } : null,
