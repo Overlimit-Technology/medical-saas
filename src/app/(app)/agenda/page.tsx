@@ -1,5 +1,5 @@
-import Agenda from "@/presentation/agenda/Agenda";
+import AgendaScreen from "@/presentation/agenda/nueva/AgendaScreen";
 
 export default function AgendaPage() {
-  return <Agenda />;
+  return <AgendaScreen />;
 }

@@ -1,5 +1,5 @@
-import Patients from "@/presentation/patients/Patients";
+import PacientesLista from "@/presentation/pacientes/PacientesLista";
 
-export default function PatientsPage() {
-    return <Patients />;
+export default function PacientesPage() {
+  return <PacientesLista />;
 }

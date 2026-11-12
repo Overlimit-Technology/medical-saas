@@ -8,7 +8,8 @@ const APPOINTMENT_STATUSES = new Set<AppointmentStatus>(Object.values(Appointmen
 const PAYMENT_STATUSES = new Set<PaymentStatus>(Object.values(PaymentStatus));
 
 const appointmentInclude = {
-  patient: true,
+  // Mínimo necesario para agendar (Ley 19.628): nombre, RUT y contacto; nada de dirección ni datos de salud.
+  patient: { select: { id: true, firstName: true, lastName: true, secondLastName: true, run: true, phone: true, email: true } },
   // Solo los datos publicos del doctor: nunca permisos, rol ni credenciales.
   doctor: { select: { id: true, email: true, profile: { select: { firstName: true, lastName: true } } } },
   box: true,

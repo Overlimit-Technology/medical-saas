@@ -1,0 +1,389 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, DoorOpen } from "lucide-react";
+import { Button, Card, Chip, EmptyState, ErrorState, IconButton, Select, Skeleton, cn, useToast } from "@/presentation/ui";
+import ChargePanel from "@/presentation/caja/ChargePanel";
+import { refreshShell } from "@/presentation/shell/useShell";
+import AppointmentForm, { type FormPrefill } from "./AppointmentForm";
+import AppointmentPanel from "./AppointmentPanel";
+import MonthGrid from "./MonthGrid";
+import TimeGrid, { type Column } from "./TimeGrid";
+import { addDays, chileMinutes, dateOf, labelDay, labelMonth, labelWeekday, dayNumber, mondayOf, parseHHMM, rangeFor, todayStr, toInstant } from "./time";
+import { STATUS_FILTERS, patientName, visibleState, type AgendaAppointment, type AgendaContext, type AgendaView, type LaneMode } from "./types";
+
+const VIEW_LABEL: Record<AgendaView, string> = { dia: "Día", semana: "Semana", mes: "Mes" };
+const PREF_KEY = "zs-agenda-prefs";
+
+/**
+ * Agenda (rediseño, sesión 5): día en carriles por profesional o por box, semana y mes;
+ * filtros visibles; huecos libres; quién está en box ahora; arrastrar para mover.
+ */
+export default function AgendaScreen() {
+  const toast = useToast();
+  const [ctx, setCtx] = useState<AgendaContext | null>(null);
+  const [ctxError, setCtxError] = useState(false);
+  const [view, setView] = useState<AgendaView>("dia");
+  const [date, setDate] = useState(todayStr());
+  const [laneMode, setLaneMode] = useState<LaneMode>("profesional");
+  const [doctorFilter, setDoctorFilter] = useState("");
+  const [boxFilter, setBoxFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("todas");
+  const [items, setItems] = useState<AgendaAppointment[]>([]);
+  const [status, setStatus] = useState<"loading" | "error" | "ready">("loading");
+  const [now, setNow] = useState(() => new Date());
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [charging, setCharging] = useState<string | null>(null);
+  const [form, setForm] = useState<{ open: boolean; prefill: FormPrefill | null; editing: AgendaAppointment | null }>({ open: false, prefill: null, editing: null });
+
+  // Preferencias de vista (por navegador)
+  useEffect(() => {
+    try {
+      const p = JSON.parse(window.localStorage.getItem(PREF_KEY) ?? "{}");
+      if (p.view) setView(p.view);
+      if (p.laneMode) setLaneMode(p.laneMode);
+    } catch {}
+  }, []);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PREF_KEY, JSON.stringify({ view, laneMode }));
+    } catch {}
+  }, [view, laneMode]);
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const loadCtx = useCallback(async () => {
+    try {
+      const res = await fetch("/api/agenda/contexto", { cache: "no-store" });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error();
+      setCtx(json.data);
+      setCtxError(false);
+      // Abrir una cita desde un enlace (/agenda?cita=ID) o agendar para un paciente (/agenda?paciente=ID)
+      const params = new URLSearchParams(window.location.search);
+      const cita = params.get("cita");
+      if (cita) setOpenId(cita);
+      const pacienteId = params.get("paciente");
+      if (pacienteId && json.data.can.edit) {
+        const r = await fetch(`/api/patients/${pacienteId}`, { cache: "no-store" });
+        const pj = await r.json().catch(() => null);
+        if (pj?.ok && pj.item) {
+          const p = pj.item;
+          const mins = Math.ceil(chileMinutes(new Date()) / 15) * 15;
+          setForm({
+            open: true,
+            editing: null,
+            prefill: { date: todayStr(), minutes: mins, patient: { id: p.id, firstName: p.firstName, lastName: p.lastName, run: p.run ?? "", phone: p.phone ?? null } },
+          });
+        }
+        window.history.replaceState(null, "", "/agenda");
+      }
+    } catch {
+      setCtxError(true);
+    }
+  }, []);
+
+  const range = useMemo(() => rangeFor(view, date), [view, date]);
+
+  const loadItems = useCallback(
+    async (silent = false) => {
+      if (!silent) setStatus("loading");
+      try {
+        const from = toInstant(range.from, 0).toISOString();
+        const to = toInstant(range.to, 0).toISOString();
+        const res = await fetch(`/api/appointments?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, { cache: "no-store" });
+        const json = await res.json();
+        if (!res.ok || !json.ok) throw new Error();
+        setItems(json.items ?? []);
+        setStatus("ready");
+      } catch {
+        if (!silent) setStatus("error");
+      }
+    },
+    [range.from, range.to],
+  );
+
+  useEffect(() => {
+    void loadCtx();
+  }, [loadCtx]);
+  useEffect(() => {
+    void loadItems();
+  }, [loadItems]);
+
+  // Si la cita abierta por enlace no está en la vista, saltar a su día.
+  const opened = items.find((a) => a.id === openId) ?? null;
+  useEffect(() => {
+    if (!openId || opened || status !== "ready") return;
+    fetch(`/api/appointments/${openId}`)
+      .then((r) => r.json())
+      .then((j) => {
+        if (j.ok && j.item) {
+          setView("dia");
+          setDate(dateOf(j.item.startAt));
+        }
+      })
+      .catch(() => undefined);
+  }, [openId, opened, status]);
+
+  const openMin = ctx ? parseHHMM(ctx.openingTime, 8 * 60) : 8 * 60;
+  const closeMin = ctx ? parseHHMM(ctx.closingTime, 20 * 60) : 20 * 60;
+  // Ampliar el horario si hay citas fuera de él (para no esconderlas).
+  const bounds = useMemo(() => {
+    let o = openMin;
+    let c = closeMin;
+    items.forEach((a) => {
+      o = Math.min(o, Math.floor(chileMinutes(a.startAt) / 60) * 60);
+      c = Math.max(c, Math.ceil(chileMinutes(a.endAt) / 60) * 60);
+    });
+    return { open: o, close: Math.min(c, 24 * 60) };
+  }, [items, openMin, closeMin]);
+
+  const statusMatch = STATUS_FILTERS.find((f) => f.key === statusFilter) ?? STATUS_FILTERS[0];
+  const filtered = items.filter((a) => (!doctorFilter || a.doctorId === doctorFilter) && (!boxFilter || a.boxId === boxFilter));
+  const visible = filtered.filter(statusMatch.match);
+  const dayItems = (d: string) => visible.filter((a) => dateOf(a.startAt) === d);
+  const counts = Object.fromEntries(
+    STATUS_FILTERS.map((f) => [f.key, filtered.filter((a) => (view === "dia" ? dateOf(a.startAt) === date : true) && f.match(a)).length]),
+  );
+
+  const today = todayStr();
+  const inBoxNow = items.filter((a) => visibleState(a, now).key === "enbox");
+
+  const columns: Column[] = useMemo(() => {
+    if (!ctx) return [];
+    if (view === "semana") {
+      const mon = mondayOf(date);
+      return Array.from({ length: 7 }, (_, i) => {
+        const d = addDays(mon, i);
+        return { id: `dia:${d}`, title: `${labelWeekday(d)} ${dayNumber(d)}`, date: d, items: dayItems(d) };
+      });
+    }
+    const list = dayItems(date);
+    if (laneMode === "box") {
+      return ctx.boxes
+        .filter((b) => !boxFilter || b.id === boxFilter)
+        .map((b) => ({ id: `box:${b.id}`, title: b.name, subtitle: `${list.filter((a) => a.boxId === b.id && a.status !== "CANCELLED").length} citas`, date, items: list.filter((a) => a.boxId === b.id) }));
+    }
+    return ctx.doctors
+      .filter((d) => !doctorFilter || d.id === doctorFilter)
+      .map((d) => ({ id: `doc:${d.id}`, title: d.name, subtitle: d.profession ?? `${list.filter((a) => a.doctorId === d.id && a.status !== "CANCELLED").length} citas`, date, items: list.filter((a) => a.doctorId === d.id) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ctx, view, date, laneMode, doctorFilter, boxFilter, items, statusFilter]);
+
+  const move = (dir: -1 | 1) => {
+    if (view === "dia") setDate(addDays(date, dir));
+    else if (view === "semana") setDate(addDays(date, 7 * dir));
+    else {
+      const [y, m] = date.split("-").map(Number);
+      const d = new Date(Date.UTC(y, m - 1 + dir, 1));
+      setDate(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01`);
+    }
+  };
+
+  const title = view === "dia" ? labelDay(date) : view === "semana" ? `Semana del ${dayNumber(mondayOf(date))} de ${labelMonth(mondayOf(date)).split(" ")[0].toLowerCase()}` : labelMonth(date);
+
+  const reload = () => {
+    void loadItems(true);
+    refreshShell();
+  };
+
+  const onMove = async (a: AgendaAppointment, col: Column, startMin: number) => {
+    const dur = chileMinutes(a.endAt) - chileMinutes(a.startAt);
+    const targetDate = col.date;
+    const body: Record<string, string> = {
+      startAt: toInstant(targetDate, startMin).toISOString(),
+      endAt: toInstant(targetDate, startMin + dur).toISOString(),
+    };
+    if (col.id.startsWith("doc:")) body.doctorId = col.id.slice(4);
+    if (col.id.startsWith("box:")) body.boxId = col.id.slice(4);
+    const before = { startAt: a.startAt, endAt: a.endAt, doctorId: a.doctorId, boxId: a.boxId };
+    // Mover en pantalla al tiro; si la API dice que choca, vuelve a su lugar.
+    setItems((list) => list.map((x) => (x.id === a.id ? { ...x, startAt: body.startAt, endAt: body.endAt, doctorId: body.doctorId ?? x.doctorId, boxId: body.boxId ?? x.boxId } : x)));
+    try {
+      const res = await fetch(`/api/appointments/${a.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const json = await res.json().catch(() => null);
+      if (res.status === 409) throw new Error("ese horario choca con otra cita del profesional, del box o del paciente");
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo mover.");
+      toast({
+        tone: "success",
+        message: `${patientName(a)} movida a las ${String(Math.floor(startMin / 60)).padStart(2, "0")}:${String(startMin % 60).padStart(2, "0")}.`,
+        action: {
+          label: "Deshacer",
+          onClick: async () => {
+            await fetch(`/api/appointments/${a.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(before) });
+            reload();
+          },
+        },
+      });
+      reload();
+    } catch (e) {
+      setItems((list) => list.map((x) => (x.id === a.id ? a : x)));
+      toast({ tone: "error", message: `No se movió: ${e instanceof Error ? e.message : "ese horario no está disponible"}`, durationMs: 7000 });
+    }
+  };
+
+  if (ctxError) {
+    return (
+      <Card>
+        <ErrorState title="No pudimos abrir la agenda" onRetry={() => void loadCtx()} />
+      </Card>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-bold text-ink">{ctx?.me.role === "DOCTOR" ? "Mi agenda" : "Agenda"}</h1>
+          <p className="mt-1 text-sm text-ink-2">{ctx?.can.edit ? "Toca una cita para confirmarla, cobrarla o moverla. Arrástrala para cambiarla de hora." : "Toca una cita para ver el detalle o atender."}</p>
+        </div>
+        {ctx?.can.edit ? (
+          <Button icon={CalendarPlus} onClick={() => setForm({ open: true, prefill: { date: view === "dia" ? date : today, minutes: Math.max(openMin, Math.ceil(chileMinutes(now) / 15) * 15) }, editing: null })}>
+            Agendar cita
+          </Button>
+        ) : null}
+      </header>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1">
+          <IconButton icon={ChevronLeft} label="Anterior" variant="secondary" size="sm" onClick={() => move(-1)} />
+          <Button size="sm" variant="secondary" onClick={() => setDate(today)}>Hoy</Button>
+          <IconButton icon={ChevronRight} label="Siguiente" variant="secondary" size="sm" onClick={() => move(1)} />
+        </div>
+        <h2 className="min-w-[200px] font-display text-lg font-bold text-ink">{title}</h2>
+        <div className="ml-auto flex rounded-full border border-line bg-surface p-1" role="tablist" aria-label="Vista">
+          {(Object.keys(VIEW_LABEL) as AgendaView[]).map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={view === v}
+              onClick={() => setView(v)}
+              className={cn("h-8 rounded-full px-4 text-sm font-medium transition-colors", view === v ? "bg-accent-strong text-white dark:text-canvas" : "text-ink-2 hover:text-ink")}
+            >
+              {VIEW_LABEL[v]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {ctx && ctx.doctors.length > 1 ? (
+          <Select size="sm" wrapperClassName="w-52" ariaLabel="Profesional" value={doctorFilter} onChange={setDoctorFilter} options={[{ value: "", label: "Todos los profesionales" }, ...ctx.doctors.map((d) => ({ value: d.id, label: d.name }))]} />
+        ) : null}
+        {ctx && ctx.boxes.length > 1 ? (
+          <Select size="sm" wrapperClassName="w-44" ariaLabel="Box" value={boxFilter} onChange={setBoxFilter} options={[{ value: "", label: "Todos los boxes" }, ...ctx.boxes.map((b) => ({ value: b.id, label: b.name }))]} />
+        ) : null}
+        {view === "dia" ? (
+          <div className="flex rounded-full border border-line bg-surface p-1" role="group" aria-label="Carriles">
+            {(["profesional", "box"] as LaneMode[]).map((m) => (
+              <button key={m} type="button" aria-pressed={laneMode === m} onClick={() => setLaneMode(m)} className={cn("h-7 rounded-full px-3 text-xs font-semibold", laneMode === m ? "bg-surface-2 text-ink" : "text-ink-3 hover:text-ink")}>
+                Por {m}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      {view !== "mes" ? (
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Filtrar por estado">
+          {STATUS_FILTERS.map((f) => (
+            <Chip key={f.key} label={f.label} count={status === "ready" ? counts[f.key] : undefined} selected={statusFilter === f.key} onClick={() => setStatusFilter(f.key)} />
+          ))}
+        </div>
+      ) : null}
+
+      {view === "dia" && date === today && inBoxNow.length ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-accent-strong/30 bg-accent-soft px-4 py-2.5 text-sm" role="status">
+          <DoorOpen className="h-4 w-4 text-accent-strong" aria-hidden />
+          <span className="font-semibold text-accent-strong">En box ahora:</span>
+          {inBoxNow.map((a) => (
+            <button key={a.id} type="button" onClick={() => setOpenId(a.id)} className="rounded-full bg-surface px-2.5 py-0.5 text-ink hover:underline">
+              {patientName(a)} · {a.box.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {!ctx || status === "loading" ? (
+        <Skeleton className="h-[520px] rounded-2xl" />
+      ) : status === "error" ? (
+        <Card><ErrorState title="No pudimos cargar las citas" onRetry={() => void loadItems()} /></Card>
+      ) : ctx.doctors.length === 0 || ctx.boxes.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={CalendarDays}
+            title={ctx.boxes.length === 0 ? "La sede todavía no tiene boxes" : "La sede todavía no tiene profesionales"}
+            description="Para agendar se necesita al menos un profesional y un box. El administrador los agrega en Equipo y en Configuración."
+          />
+        </Card>
+      ) : view === "mes" ? (
+        <MonthGrid gridStart={range.from} month={date} todayStr={today} items={filtered} onPickDay={(d) => { setDate(d); setView("dia"); }} />
+      ) : (
+        <>
+          <TimeGrid
+            columns={columns}
+            open={bounds.open}
+            close={bounds.close}
+            now={now}
+            todayStr={today}
+            canEdit={ctx.can.edit}
+            showGaps={statusFilter === "todas"}
+            columnWidth={view === "semana" ? 200 : 220}
+            onOpen={(a) => setOpenId(a.id)}
+            onCreate={(col, minutes) =>
+              setForm({
+                open: true,
+                editing: null,
+                prefill: { date: col.date, minutes, doctorId: col.id.startsWith("doc:") ? col.id.slice(4) : doctorFilter || undefined, boxId: col.id.startsWith("box:") ? col.id.slice(4) : boxFilter || undefined },
+              })
+            }
+            onMove={onMove}
+          />
+          {visible.length === 0 ? (
+            <p className="text-center text-sm text-ink-2">
+              {statusFilter === "todas" ? (view === "dia" ? "No hay citas este día." : "No hay citas esta semana.") : `No hay citas "${statusMatch.label.toLowerCase()}" en esta vista.`}
+              {ctx.can.edit && statusFilter === "todas" ? " Toca un espacio libre para agendar." : ""}
+            </p>
+          ) : null}
+        </>
+      )}
+
+      {ctx ? (
+        <AppointmentPanel
+          appointment={opened}
+          ctx={ctx}
+          now={now}
+          onClose={() => {
+            setOpenId(null);
+            if (window.location.search.includes("cita=")) window.history.replaceState(null, "", "/agenda");
+          }}
+          onChanged={reload}
+          onCharge={(id) => setCharging(id)}
+          onEdit={(a) => {
+            setOpenId(null);
+            setForm({ open: true, prefill: null, editing: a });
+          }}
+        />
+      ) : null}
+      {ctx ? (
+        <AppointmentForm
+          open={form.open}
+          ctx={ctx}
+          prefill={form.prefill}
+          editing={form.editing}
+          onClose={() => setForm({ open: false, prefill: null, editing: null })}
+          onSaved={(message, undo) => {
+            setForm({ open: false, prefill: null, editing: null });
+            toast({ tone: "success", message, action: undo ? { label: "Deshacer", onClick: async () => { await undo(); reload(); } } : undefined });
+            reload();
+          }}
+        />
+      ) : null}
+      <ChargePanel appointmentId={charging} onClose={() => setCharging(null)} onCharged={reload} />
+    </div>
+  );
+}

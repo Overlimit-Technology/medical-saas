@@ -39,13 +39,27 @@ export class PatientsService {
     };
 
     if (q) {
-      where.OR = [
-        { firstName: { contains: q, mode: "insensitive" } },
-        { lastName: { contains: q, mode: "insensitive" } },
-        { run: { contains: q, mode: "insensitive" } },
-        ...(normalizedQ ? [{ runNormalized: { contains: normalizedQ } }] : []),
-        { email: { contains: q, mode: "insensitive" } },
-      ];
+      // Cada palabra debe aparecer en algún campo: "juan perez" encuentra a Juan Pérez.
+      const terms = q.split(/\s+/).filter(Boolean).slice(0, 5);
+      where.AND = terms.map((term) => {
+        const normalizedTerm = normalizeId(term);
+        return {
+          OR: [
+            { firstName: { contains: term, mode: "insensitive" } },
+            { lastName: { contains: term, mode: "insensitive" } },
+            { secondLastName: { contains: term, mode: "insensitive" } },
+            { run: { contains: term, mode: "insensitive" } },
+            ...(normalizedTerm ? [{ runNormalized: { contains: normalizedTerm } }] : []),
+            { email: { contains: term, mode: "insensitive" } },
+            { phone: { contains: term } },
+          ],
+        } satisfies Prisma.PatientWhereInput;
+      });
+      if (normalizedQ && terms.length > 1 && /\d/.test(q)) {
+        // RUT escrito con espacios: también se busca completo.
+        where.OR = [{ AND: where.AND }, { runNormalized: { contains: normalizedQ } }];
+        delete where.AND;
+      }
     }
 
     const [items, total] = await Promise.all([
@@ -58,7 +72,32 @@ export class PatientsService {
       prisma.patient.count({ where }),
     ]);
 
-    return { items, total, page, pageSize };
+    // Próxima cita y última atención de cada paciente de la página (dos consultas agrupadas).
+    const ids = items.map((p) => p.id);
+    const now = new Date();
+    const [next, last] = ids.length
+      ? await Promise.all([
+          prisma.appointment.groupBy({
+            by: ["patientId"],
+            where: { clinicId: params.clinicId, patientId: { in: ids }, startAt: { gte: now }, status: { in: ["SCHEDULED", "CONFIRMED"] } },
+            _min: { startAt: true },
+          }),
+          prisma.appointment.groupBy({
+            by: ["patientId"],
+            where: { clinicId: params.clinicId, patientId: { in: ids }, status: "COMPLETED" },
+            _max: { startAt: true },
+          }),
+        ])
+      : [[], []];
+    const nextBy = new Map(next.map((r) => [r.patientId, r._min.startAt]));
+    const lastBy = new Map(last.map((r) => [r.patientId, r._max.startAt]));
+
+    return {
+      items: items.map((p) => ({ ...p, nextAppointmentAt: nextBy.get(p.id) ?? null, lastVisitAt: lastBy.get(p.id) ?? null })),
+      total,
+      page,
+      pageSize,
+    };
   }
 
   static async getById(clinicId: string, id: string) {

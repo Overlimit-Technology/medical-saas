@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { logClinicalAccess } from "@/server/audit/clinicalAccess";
 import { ClinicalRecordsService } from "@/server/clinical-records/ClinicalRecordsService";
 
 const createSchema = z.object({
@@ -27,11 +28,13 @@ export async function GET(req: Request) {
 
     if (appointmentId) {
       const items = await ClinicalRecordsService.listByAppointment(session.clinicId, appointmentId);
+      if (items.length) await logClinicalAccess(session, "fichas", { appointment: appointmentId });
       return NextResponse.json({ ok: true, items });
     }
 
     if (patientId) {
       const items = await ClinicalRecordsService.listByPatient(session.clinicId, patientId);
+      if (items.length) await logClinicalAccess(session, "fichas", { patient: patientId });
       return NextResponse.json({ ok: true, items });
     }
 

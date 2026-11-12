@@ -58,7 +58,7 @@ export default function AppShell({ children, aside }: { children: React.ReactNod
         <SidebarContent shell={shell} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} onOpenSearch={() => setSearch(true)} />
       </aside>
 
-      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-28 pt-5 sm:px-6 md:px-8 md:pb-8 md:pt-8">
+      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-28 pt-5 sm:px-6 md:px-8 md:pb-8 md:pt-8 xl:pr-20">
         {shell.profileError ? (
           <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning">
             No pudimos cargar tu menú. Tus datos están bien; puede ser la conexión.

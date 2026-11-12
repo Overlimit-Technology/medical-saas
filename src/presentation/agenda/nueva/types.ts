@@ -1,0 +1,64 @@
+import type { BadgeTone } from "@/presentation/ui";
+
+export type AgendaStatus = "SCHEDULED" | "CONFIRMED" | "COMPLETED" | "NO_SHOW" | "CANCELLED";
+
+export type AgendaAppointment = {
+  id: string;
+  startAt: string;
+  endAt: string;
+  status: AgendaStatus;
+  paymentStatus: "PENDING" | "PAID" | "WAIVED";
+  arrivedAt: string | null;
+  delayMinutes: number | null;
+  notes: string | null;
+  doctorId: string;
+  boxId: string;
+  patientId: string;
+  patient: { id: string; firstName: string; lastName: string; run?: string; phone?: string | null };
+  doctor: { id: string; email: string; profile: { firstName: string; lastName: string } | null };
+  box: { id: string; name: string };
+  treatmentPlan: { name: string; sessionIndex: number | null; totalSessions: number } | null;
+};
+
+export type AgendaContext = {
+  clinicName: string;
+  openingTime: string;
+  closingTime: string;
+  boxes: { id: string; name: string }[];
+  doctors: { id: string; name: string; profession: string | null }[];
+  me: { id: string; role: string };
+  can: { edit: boolean; caja: boolean; patients: boolean; clinical: boolean; attend: boolean };
+};
+
+export type AgendaView = "dia" | "semana" | "mes";
+export type LaneMode = "profesional" | "box";
+
+/** Estado visible: además del guardado, distingue "En sala de espera" y "En box" (llegó). */
+export type VisibleState = { key: string; label: string; tone: BadgeTone };
+
+export const STATUS_FILTERS: { key: string; label: string; match: (a: AgendaAppointment) => boolean }[] = [
+  { key: "todas", label: "Todas", match: (a) => a.status !== "CANCELLED" },
+  { key: "porconfirmar", label: "Por confirmar", match: (a) => a.status === "SCHEDULED" },
+  { key: "confirmadas", label: "Confirmadas", match: (a) => a.status === "CONFIRMED" },
+  { key: "llegaron", label: "Llegaron", match: (a) => Boolean(a.arrivedAt) && (a.status === "SCHEDULED" || a.status === "CONFIRMED") },
+  { key: "atendidas", label: "Atendidas", match: (a) => a.status === "COMPLETED" },
+  { key: "novinieron", label: "No vinieron", match: (a) => a.status === "NO_SHOW" },
+  { key: "canceladas", label: "Canceladas", match: (a) => a.status === "CANCELLED" },
+];
+
+export function visibleState(a: AgendaAppointment, now: Date): VisibleState {
+  if (a.status === "CANCELLED") return { key: "cancelada", label: "Cancelada", tone: "neutral" };
+  if (a.status === "COMPLETED") return { key: "atendida", label: "Atendida", tone: "neutral" };
+  if (a.status === "NO_SHOW") return { key: "novino", label: "No vino", tone: "danger" };
+  if (a.arrivedAt) {
+    const inSlot = new Date(a.startAt) <= now && new Date(a.endAt) > now;
+    return inSlot ? { key: "enbox", label: "En box", tone: "accent" } : { key: "sala", label: "En sala de espera", tone: "accent" };
+  }
+  if (a.delayMinutes) return { key: "demora", label: `Llega ${a.delayMinutes} min tarde`, tone: "warning" };
+  if (a.status === "CONFIRMED") return { key: "confirmada", label: "Confirmada", tone: "success" };
+  return { key: "porconfirmar", label: "Por confirmar", tone: "warning" };
+}
+
+export const patientName = (a: Pick<AgendaAppointment, "patient">) => `${a.patient.firstName} ${a.patient.lastName}`.trim();
+export const doctorName = (a: Pick<AgendaAppointment, "doctor">) =>
+  a.doctor.profile ? `${a.doctor.profile.firstName} ${a.doctor.profile.lastName}`.trim() : a.doctor.email;

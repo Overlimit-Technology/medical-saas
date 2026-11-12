@@ -12,7 +12,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 | 2 | Sistema de diseño | HECHA · sesión 2 · Opus 5.5 · 2026-11-11 |
 | 3 | Estructura base (barra lateral, caja, buscador, inicios) | HECHA · sesión 3 · Opus 5.5 · 2026-11-12 |
 | 4 | Seguridad y rutas | HECHA · sesión 4 · Opus 5.5 · 2026-11-12 |
-| 5 | Pantallas de la secretaria | EN CURSO · sesión 5 · Opus 5.5 · 2026-11-12 13:37 UTC (conversación manual; no tomar) |
+| 5 | Pantallas de la secretaria | HECHA · sesión 5 · Opus 5.5 · 2026-11-12 |
 | 6 | Pantallas del profesional y del admin | Pendiente |
 | 7 | Módulo de Tareas | Pendiente |
 | 8 | Perfiles personalizados | Pendiente |
@@ -43,23 +43,36 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 - Rutas en español con redirección desde las viejas (`/pacientes`, `/atenciones`, `/dictado`, `/interesados`, `/mensajes`, `/equipo`, `/plantillas`, `/configuracion/boxes`…). Configuración > Clínica vuelve a abrir los datos de la sede (`/configuracion/sede`).
 - En el código, "Caja" (cobros y pagos) e "Interesados" (comercial) quedaron separados; las APIs viejas `api/crm/*` siguen funcionando como alias.
 
+### Resumen de la sesión 5
+
+- Agenda nueva: día en carriles por profesional o por box, semana y mes; filtros visibles por profesional, box y estado (con contadores); huecos libres para agendar con un toque; "En box ahora"; arrastrar para cambiar hora, profesional o box; cancelar con motivo y "Deshacer". Llegada, demora, aviso al profesional y cobro quedaron en el panel de la cita, así que `/sala-de-espera` redirige a la Agenda.
+- Pacientes: búsqueda por nombre y apellido juntos, RUT, correo o teléfono, con próxima cita y última atención; ficha en una sola vista con pestañas (Resumen, Citas, Tratamientos, Pagos, Documentos e Historia clínica). Lo clínico solo lo ve el Administrador o el Profesional con atenciones, y cada lectura queda en `AuditLog`; la secretaria ve la lista de estudios sin imagen ni observación.
+- Caja con historial de días anteriores; Mensajes rediseñado (sin probar con datos: falta MongoDB). 4 tests de seguridad nuevos (18 en total); todos los tests y checks FHIR pasan.
+
 ## Bloqueados
 
 | Sesión | Qué falta | Qué hacer mientras tanto |
 |---|---|---|
 | 4 → 10 | **El reporte de QA con los hallazgos A-01 a A-06 y B-11 sigue sin estar en el repo.** La sesión 4 corrigió A-01 y los hallazgos de seguridad de la auditoría; A-02 a A-06 quedan sin verificar hasta que se suba el reporte. `docs/qa-documentacion-software/` solo tiene 9 imágenes del documento de onboarding. | Subir el reporte a esa carpeta; la sesión 10 verifica A-02 a A-06 contra él. |
-| 5, 6, 10 | No hay MongoDB en el entorno: el chat del equipo y la bandeja de mensajes muestran error y no se pueden probar con datos. | Rediseñar con el estado de error bien resuelto y dejar anotado que falta probar con datos. Para probarlos hace falta una variable `MONGODB_URI` de una base de pruebas. |
+| 5, 6, 10 | No hay MongoDB en el entorno: el chat del equipo y la bandeja de mensajes muestran error y no se pueden probar con datos. La sesión 5 rediseñó Mensajes con su estado de error, **sin probar con datos**. | Rediseñar con el estado de error bien resuelto y dejar anotado que falta probar con datos. Para probarlos hace falta una variable `MONGODB_URI` de una base de pruebas. |
 | todas | Gemini no está disponible (regla de `CLAUDE.md`). | Dejar el código listo, sin probar ni simular. |
 
 ## Notas entre sesiones
 
 - **Rutas nuevas** (sesión 4): todas las pantallas usan las rutas en español; las viejas redirigen (`next.config.mjs`). Las reglas de acceso están en `ROUTE_RULES` de `src/lib/navigation.ts`: si agregas una pantalla, agrégale su regla ahí.
-- **Sesión 5**: integra al Inicio o a la Agenda lo de `/sala-de-espera` (llegada, demora, avisar al profesional) y el detalle `/appointments/[id]` (fichas con PDF) en el panel de cita; después redirige esas dos rutas (decisiones.md D-65).
+- ~~**Sesión 5**: integra lo de `/sala-de-espera` y `/appointments/[id]`~~ Hecho: la sala de espera está en el panel de la cita y redirige a `/agenda` (D-74). `/appointments/[id]` se mantuvo para las fichas por cita (D-75): **sesión 6**, rediséñalo junto con las atenciones y redirígelo a `/agenda?cita=` cuando sus fichas vivan en otro lado.
+- **Sesión 6** (de la sesión 5):
+  - La regla de quién ve datos clínicos es `canSeeClinical` (`src/lib/navigation.ts`) y el registro de lecturas es `logClinicalAccess` (`src/server/audit/clinicalAccess.ts`). Úsalos en las APIs de atenciones, observaciones, dictado y `api/appointments/[id]/clinical-*` (hoy solo `api/clinical-records` e imagenología registran).
+  - `api/clinical-records` sigue autorizando por rol (ADMIN/DOCTOR), no por `CLINICAL_VISITS`; el Administrador ve la plantilla para crear fichas pero la API solo deja crear al Profesional.
+  - La pestaña "Historia clínica" de la ficha (`src/presentation/pacientes/HistoriaClinica.tsx`) usa los componentes viejos de `clinical-records` (lista, formulario, selector de plantilla): rediséñalos.
+  - El Profesional sin permiso `PATIENTS` no abre `/pacientes` (va a `/sin-acceso`); su acceso a pacientes es por la atención.
+- **Agenda** (`src/presentation/agenda/nueva/`): `/agenda?cita=ID` abre el panel de una cita y `/agenda?paciente=ID` abre "Agendar" con el paciente elegido. El panel (`AppointmentPanel`) y el formulario (`AppointmentForm`) se pueden reutilizar desde otras pantallas.
+- **Mensajes** (`src/presentation/mensajes/Mensajes.tsx`): rediseñado sin datos. Cuando haya `MONGODB_URI`, pruébalo (lista, enviar, filtros, celular).
 - **Tratamientos**: son por sede. Si cargas datos con SQL, después corre `SELECT zensya_assign_treatments_to_clinics();` (los seeds ya lo hacen).
 - **Tests de seguridad**: `npm run test:security` necesita el servidor arriba (puerto 3000 por defecto) y los datos de `npm run seed:test`; `npm run test:security:unit` no necesita servidor.
 
 - **Sesión 4**: cambia las rutas en `src/lib/navigation.ts` (un solo lugar) y agrega las redirecciones. `/dashboard/secretary`, `/clinic-dashboard` y `/dashboard/admin` siguen existiendo; redirígelas a `/inicio`. Las APIs nuevas ya responden 401/403 con `src/server/http/apiError.ts`: úsalo para corregir las antiguas.
-- **Sesión 5**: la Agenda ya no muestra la caja (solo "Ir a Caja"); borra `src/presentation/agenda/components/DailyCashPanel.tsx` y la lógica `dailyCash` de `AgendaViewModel` al rediseñarla. Para cobrar desde la cita usa `src/presentation/caja/ChargePanel.tsx`.
+- ~~**Sesión 5**: borra `DailyCashPanel` y usa `ChargePanel` para cobrar desde la cita.~~ Hecho (D-73).
 - **Sesión 7**: Tareas no está en el menú; agrégalo en `NAV_MODULES` con su contador cuando exista.
 - **Datos de prueba**: las horas del seed quedaron guardadas como si fueran UTC (una cita "08:30" se ve 05:30 en hora de Chile). La app muestra siempre hora de Chile; es el seed el que está corrido, no la app.
 - **Pruebas de API**: `npm run test:billing:api` y `test:dashboard:api` necesitan el servidor arriba y `BASE_URL=http://localhost:3000` (por defecto buscan el puerto 3013).

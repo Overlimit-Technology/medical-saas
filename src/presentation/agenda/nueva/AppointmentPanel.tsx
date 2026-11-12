@@ -1,0 +1,228 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { BellRing, CalendarCheck2, CalendarX2, Clock3, CreditCard, DoorOpen, FileText, MoveRight, Stethoscope, UserX } from "lucide-react";
+import { Avatar, Badge, Button, Chip, Field, SidePanel, SuccessCheck, Textarea, useToast } from "@/presentation/ui";
+import { refreshShell } from "@/presentation/shell/useShell";
+import { chileMinutes, hhmm, labelDay, dateOf } from "./time";
+import { doctorName, patientName, visibleState, type AgendaAppointment, type AgendaContext } from "./types";
+
+type Mode = "acciones" | "cancelar";
+
+const CANCEL_REASONS = ["Lo pidió el paciente", "No pudo venir", "Lo decidió la clínica", "Error al agendar"];
+
+/**
+ * Panel de una cita: todas las acciones en un solo lugar y sin salir de la Agenda.
+ * Cancelar pide el motivo y deja "Deshacer" en el aviso.
+ */
+export default function AppointmentPanel({
+  appointment,
+  ctx,
+  now,
+  onClose,
+  onChanged,
+  onCharge,
+  onEdit,
+}: {
+  appointment: AgendaAppointment | null;
+  ctx: AgendaContext;
+  now: Date;
+  onClose: () => void;
+  onChanged: () => void;
+  onCharge: (id: string) => void;
+  onEdit: (a: AgendaAppointment) => void;
+}) {
+  const toast = useToast();
+  const [mode, setMode] = useState<Mode>("acciones");
+  const [reason, setReason] = useState(CANCEL_REASONS[0]);
+  const [detail, setDetail] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [celebrate, setCelebrate] = useState(false);
+
+  useEffect(() => {
+    setMode("acciones");
+    setReason(CANCEL_REASONS[0]);
+    setDetail("");
+    setError(null);
+    setCelebrate(false);
+  }, [appointment?.id]);
+
+  if (!appointment) return <SidePanel open={false} onClose={onClose} title="">{null}</SidePanel>;
+  const a = appointment;
+  const st = visibleState(a, now);
+  const active = a.status === "SCHEDULED" || a.status === "CONFIRMED";
+  const isToday = dateOf(a.startAt) === new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" }).format(now);
+  const canEdit = ctx.can.edit;
+
+  const call = async (key: string, input: RequestInfo, init: RequestInit, okMsg?: string, undo?: () => Promise<Response>) => {
+    setBusy(key);
+    setError(null);
+    try {
+      const res = await fetch(input, { ...init, headers: { "Content-Type": "application/json", ...(init.headers ?? {}) } });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || json?.ok === false) throw new Error(json?.error ?? "No se pudo guardar. Intenta de nuevo.");
+      onChanged();
+      refreshShell();
+      if (okMsg)
+        toast({
+          tone: "success",
+          message: okMsg,
+          action: undo
+            ? {
+                label: "Deshacer",
+                onClick: async () => {
+                  await undo();
+                  onChanged();
+                  refreshShell();
+                },
+              }
+            : undefined,
+        });
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo guardar.");
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const patch = (body: Record<string, unknown>) => ({ method: "PATCH", body: JSON.stringify(body) });
+  const url = `/api/appointments/${a.id}`;
+  const arrival = (body: Record<string, unknown>) => ({ method: "POST", body: JSON.stringify(body) });
+
+  const confirm = async () => {
+    const ok = await call("confirm", url, patch({ status: "CONFIRMED" }), `Cita de ${patientName(a)} confirmada.`, () => fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "SCHEDULED" }) }));
+    if (ok) setCelebrate(true);
+  };
+
+  const cancel = async () => {
+    const previous = a.status;
+    const ok = await call(
+      "cancel",
+      url,
+      { method: "DELETE", body: JSON.stringify({ reason: detail.trim() ? `${reason}: ${detail.trim()}` : reason, cancelledBy: reason === "Lo pidió el paciente" || reason === "No pudo venir" ? "PATIENT" : "STAFF" }) },
+      `Cita de ${patientName(a)} cancelada. La hora quedó libre.`,
+      () => fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: previous }) }),
+    );
+    if (ok) onClose();
+  };
+
+  const start = chileMinutes(a.startAt);
+  const end = chileMinutes(a.endAt);
+
+  return (
+    <SidePanel
+      open
+      onClose={onClose}
+      title={patientName(a)}
+      description={`${labelDay(dateOf(a.startAt))} · ${hhmm(start)} a ${hhmm(end)}`}
+      footer={
+        mode === "cancelar" ? (
+          <>
+            <Button variant="ghost" onClick={() => setMode("acciones")}>Volver</Button>
+            <Button variant="danger" icon={CalendarX2} loading={busy === "cancel"} onClick={cancel}>Cancelar la cita</Button>
+          </>
+        ) : undefined
+      }
+    >
+      {mode === "cancelar" ? (
+        <div className="flex flex-col gap-5">
+          <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">
+            La hora de las {hhmm(start)} queda libre para otro paciente. Podrás deshacerlo desde el aviso.
+          </p>
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium text-ink">¿Por qué se cancela?</legend>
+            <div className="flex flex-wrap gap-2">
+              {CANCEL_REASONS.map((r) => <Chip key={r} label={r} selected={reason === r} onClick={() => setReason(r)} />)}
+            </div>
+          </fieldset>
+          <Field label="Detalle" optional>
+            <Textarea rows={2} maxLength={200} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Ej: reagendará la próxima semana" />
+          </Field>
+          {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-5">
+          <div className="flex items-center gap-3">
+            <Avatar name={patientName(a)} size={48} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold text-ink">{patientName(a)}</p>
+              <p className="truncate text-sm text-ink-2">{[a.patient.run, a.patient.phone].filter(Boolean).join(" · ") || "Sin teléfono registrado"}</p>
+            </div>
+            {celebrate ? <SuccessCheck play size={40} /> : <Badge tone={st.tone} dot>{st.label}</Badge>}
+          </div>
+
+          <dl className="grid grid-cols-2 gap-2 text-sm">
+            <div className="rounded-xl bg-surface-2 p-3"><dt className="text-ink-3">Profesional</dt><dd className="font-medium">{doctorName(a)}</dd></div>
+            <div className="rounded-xl bg-surface-2 p-3"><dt className="text-ink-3">Box</dt><dd className="font-medium">{a.box.name}</dd></div>
+            <div className="rounded-xl bg-surface-2 p-3">
+              <dt className="text-ink-3">Pago</dt>
+              <dd className="font-medium">{a.paymentStatus === "PAID" ? "Cobrada" : a.paymentStatus === "WAIVED" ? "Exenta" : "Pendiente"}</dd>
+            </div>
+            <div className="rounded-xl bg-surface-2 p-3">
+              <dt className="text-ink-3">Plan</dt>
+              <dd className="font-medium">{a.treatmentPlan ? `Sesión ${a.treatmentPlan.sessionIndex ?? "?"} de ${a.treatmentPlan.totalSessions}` : "Atención puntual"}</dd>
+            </div>
+          </dl>
+          {a.notes ? <p className="rounded-xl border border-line px-3 py-2 text-sm text-ink-2">{a.notes}</p> : null}
+
+          <div className="flex flex-col gap-2">
+            {canEdit && a.status === "SCHEDULED" ? (
+              <Button icon={CalendarCheck2} loading={busy === "confirm"} onClick={confirm} fullWidth>Confirmar cita</Button>
+            ) : null}
+            {canEdit && active && isToday && !a.arrivedAt ? (
+              <Button
+                variant={a.status === "CONFIRMED" ? "primary" : "secondary"}
+                icon={DoorOpen}
+                loading={busy === "arrived"}
+                fullWidth
+                onClick={() => call("arrived", `${url}/arrival`, arrival({ status: "ARRIVED", notify: true }), `${patientName(a)} llegó. Se avisó a ${doctorName(a)}.`, () => fetch(`${url}/arrival`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "WAITING" }) }))}
+              >
+                Llegó
+              </Button>
+            ) : null}
+            {canEdit && active && isToday && !a.arrivedAt ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line px-3 py-2">
+                <Clock3 className="h-4 w-4 text-ink-3" aria-hidden />
+                <span className="text-sm text-ink-2">Avisó que llega tarde:</span>
+                {[10, 15, 30].map((m) => (
+                  <Chip key={m} label={`${m} min`} selected={a.delayMinutes === m} onClick={() => void call(`delay${m}`, `${url}/arrival`, arrival({ status: "DELAYED", delayMinutes: m, notify: true }), `Se avisó a ${doctorName(a)} que ${patientName(a)} llega ${m} min tarde.`)} />
+                ))}
+              </div>
+            ) : null}
+            {canEdit && a.arrivedAt && active ? (
+              <Button variant="secondary" icon={BellRing} loading={busy === "notify"} fullWidth onClick={() => call("notify", `${url}/arrival`, arrival({ status: "ARRIVED", notify: true }), `Se volvió a avisar a ${doctorName(a)}.`)}>
+                Avisar otra vez al profesional
+              </Button>
+            ) : null}
+            {ctx.can.attend && active ? (
+              <Button icon={Stethoscope} fullWidth onClick={() => window.location.assign(`/atenciones/${a.id}`)}>Atender</Button>
+            ) : null}
+            {ctx.can.caja && a.status !== "CANCELLED" && a.paymentStatus === "PENDING" ? (
+              <Button variant="soft" icon={CreditCard} fullWidth onClick={() => onCharge(a.id)}>Cobrar</Button>
+            ) : null}
+            {canEdit && active ? (
+              <Button variant="secondary" icon={MoveRight} fullWidth onClick={() => onEdit(a)}>Mover o cambiar</Button>
+            ) : null}
+            {ctx.can.clinical || ctx.can.edit ? (
+              <Button variant="ghost" icon={FileText} fullWidth onClick={() => window.location.assign(`/appointments/${a.id}`)}>Ver detalle y fichas</Button>
+            ) : null}
+            {canEdit && active && new Date(a.startAt) <= now ? (
+              <Button variant="ghost" icon={UserX} loading={busy === "noshow"} fullWidth onClick={() => call("noshow", url, patch({ status: "NO_SHOW" }), `${patientName(a)} quedó como "No vino".`, () => fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: a.status }) }))}>
+                No vino
+              </Button>
+            ) : null}
+            {canEdit && active ? (
+              <Button variant="ghost" icon={CalendarX2} fullWidth className="text-danger hover:bg-danger-soft hover:text-danger" onClick={() => setMode("cancelar")}>Cancelar cita…</Button>
+            ) : null}
+          </div>
+          {a.paymentStatus === "PAID" ? <p className="text-center text-xs text-ink-3">Ya está cobrada.</p> : null}
+          {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+          {!canEdit && !ctx.can.attend ? <p className="text-sm text-ink-3">Solo puedes ver esta cita.</p> : null}
+        </div>
+      )}
+    </SidePanel>
+  );
+}

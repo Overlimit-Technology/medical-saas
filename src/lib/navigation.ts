@@ -67,6 +67,15 @@ export function canUseCaja(ctx: AccessContext) {
   return ctx.role === "SECRETARY" && perm(ctx, "AGENDA");
 }
 
+/**
+ * Quién ve datos clínicos de un paciente (fichas, imágenes y observaciones de estudios).
+ * Mínimo acceso (Ley 20.584): el Administrador y el Profesional con permiso de atenciones.
+ * La secretaria ve datos, citas, tratamientos, pagos y la lista de documentos, sin su contenido clínico.
+ */
+export function canSeeClinical(ctx: AccessContext) {
+  return isAdmin(ctx) || (ctx.role === "DOCTOR" && perm(ctx, "CLINICAL_VISITS"));
+}
+
 export const NAV_MODULES: NavModule[] = [
   { key: "inicio", label: "Inicio", href: "/inicio", icon: "Home", group: "diario", description: "Lo que tienes que hacer hoy", canAccess: () => true },
   {
@@ -247,7 +256,6 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/liquidaciones", check: isAdmin },
   { prefix: "/equipo", check: (ctx) => perm(ctx, "USERS") },
   { prefix: "/vacaciones", check: (ctx) => perm(ctx, "USERS") },
-  { prefix: "/sala-de-espera", check: (ctx) => ctx.role === "SECRETARY" },
   { prefix: "/configuracion/sede", check: isAdmin },
   { prefix: "/configuracion/boxes", check: (ctx) => perm(ctx, "BOXES") },
   { prefix: "/configuracion/tratamientos", check: (ctx) => perm(ctx, "TREATMENTS") },

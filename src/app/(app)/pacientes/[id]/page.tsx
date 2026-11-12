@@ -1,5 +1,5 @@
-import PatientDetail from "@/presentation/patients/detail/PatientDetail";
+import FichaPaciente from "@/presentation/pacientes/FichaPaciente";
 
-export default function PatientDetailPage() {
-  return <PatientDetail />;
+export default function FichaPacientePage({ params }: { params: { id: string } }) {
+  return <FichaPaciente id={params.id} />;
 }

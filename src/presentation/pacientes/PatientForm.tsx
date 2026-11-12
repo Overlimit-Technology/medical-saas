@@ -1,0 +1,244 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Button, Field, Input, Select } from "@/presentation/ui";
+import { SidePanel } from "@/presentation/ui";
+import { formatRun, isValidRun } from "@/lib/run";
+import type { PatientDetail } from "./types";
+
+type FormState = {
+  firstName: string;
+  lastName: string;
+  secondLastName: string;
+  run: string;
+  phone: string;
+  email: string;
+  birthDate: string;
+  gender: string;
+  address: string;
+  city: string;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+};
+
+const EMPTY: FormState = {
+  firstName: "",
+  lastName: "",
+  secondLastName: "",
+  run: "",
+  phone: "",
+  email: "",
+  birthDate: "",
+  gender: "",
+  address: "",
+  city: "",
+  emergencyContactName: "",
+  emergencyContactPhone: "",
+};
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE = /^\+?[\d\s()-]{8,20}$/;
+
+const GENDERS = [
+  { value: "", label: "Sin registrar" },
+  { value: "Femenino", label: "Femenino" },
+  { value: "Masculino", label: "Masculino" },
+  { value: "Intersexual", label: "Intersexual" },
+  { value: "Prefiere no decir", label: "Prefiere no decir" },
+];
+
+function fromPatient(p: PatientDetail | null): FormState {
+  if (!p) return EMPTY;
+  return {
+    firstName: p.firstName ?? "",
+    lastName: p.lastName ?? "",
+    secondLastName: p.secondLastName ?? "",
+    run: p.run ?? "",
+    phone: p.phone ?? "",
+    email: p.email ?? "",
+    birthDate: p.birthDate ? String(p.birthDate).slice(0, 10) : "",
+    gender: ({ female: "Femenino", male: "Masculino" } as Record<string, string>)[(p.gender ?? "").toLowerCase()] ?? p.gender ?? "",
+    address: p.address ?? "",
+    city: p.city ?? "",
+    emergencyContactName: p.emergencyContactName ?? "",
+    emergencyContactPhone: p.emergencyContactPhone ?? "",
+  };
+}
+
+function validate(f: FormState) {
+  const e: Partial<Record<keyof FormState, string>> = {};
+  if (!f.firstName.trim()) e.firstName = "Escribe el nombre.";
+  if (!f.lastName.trim()) e.lastName = "Escribe el primer apellido.";
+  if (!f.run.trim()) e.run = "Escribe el RUT, por ejemplo 12.345.678-5.";
+  else if (!isValidRun(f.run)) e.run = "Ese RUT no es válido. Revisa el dígito verificador (ej.: 12.345.678-5).";
+  if (f.email && !EMAIL.test(f.email.trim())) e.email = "Revisa el correo, por ejemplo nombre@correo.cl.";
+  if (f.phone && !PHONE.test(f.phone.trim())) e.phone = "Revisa el teléfono, por ejemplo +56 9 1234 5678.";
+  if (f.emergencyContactPhone && !PHONE.test(f.emergencyContactPhone.trim())) e.emergencyContactPhone = "Revisa el teléfono de emergencia.";
+  return e;
+}
+
+const orNull = (v: string) => (v.trim() ? v.trim() : null);
+
+/**
+ * Agregar o editar los datos de un paciente (panel lateral). Al crear pide lo mínimo;
+ * al editar muestra también nacimiento, dirección y contacto de emergencia.
+ */
+export default function PatientForm({
+  open,
+  patient,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  patient: PatientDetail | null;
+  onClose: () => void;
+  onSaved: (patient: { id: string; firstName: string; lastName: string }, warning?: string | null) => void;
+}) {
+  const editing = Boolean(patient);
+  const [form, setForm] = useState<FormState>(EMPTY);
+  const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
+  const [saving, setSaving] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [touched, setTouched] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setForm(fromPatient(patient));
+      setErrors({});
+      setApiError(null);
+      setTouched(false);
+    }
+  }, [open, patient]);
+
+  const set = (k: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setForm((f) => ({ ...f, [k]: value }));
+    if (touched) setErrors((prev) => ({ ...prev, [k]: undefined }));
+  };
+
+  const submit = async (ev?: React.FormEvent) => {
+    ev?.preventDefault();
+    setTouched(true);
+    const found = validate(form);
+    setErrors(found);
+    if (Object.keys(found).length) return;
+    setSaving(true);
+    setApiError(null);
+    const body: Record<string, string | null> = {
+      firstName: form.firstName.trim(),
+      lastName: form.lastName.trim(),
+      secondLastName: orNull(form.secondLastName),
+      run: formatRun(form.run),
+      phone: orNull(form.phone),
+      email: orNull(form.email),
+    };
+    if (editing) {
+      Object.assign(body, {
+        birthDate: orNull(form.birthDate),
+        gender: orNull(form.gender),
+        address: orNull(form.address),
+        city: orNull(form.city),
+        emergencyContactName: orNull(form.emergencyContactName),
+        emergencyContactPhone: orNull(form.emergencyContactPhone),
+      });
+    }
+    try {
+      const res = await fetch(editing ? `/api/patients/${patient!.id}` : "/api/patients", {
+        method: editing ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) {
+        setApiError(res.status === 409 ? "Ya hay un paciente con ese RUT en la sede. Búscalo en la lista." : json?.error ?? "No se pudo guardar. Prueba de nuevo.");
+        return;
+      }
+      onSaved(json.item, json.notificationWarning ?? null);
+    } catch {
+      setApiError("No se pudo guardar. Revisa la conexión y prueba de nuevo.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <SidePanel
+      open={open}
+      onClose={onClose}
+      title={editing ? "Editar datos del paciente" : "Agregar paciente"}
+      description={editing ? "Los cambios quedan guardados al tiro para toda la sede." : "Con nombre y RUT basta. El resto lo puedes completar después."}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>Cancelar</Button>
+          <Button onClick={() => void submit()} loading={saving}>{editing ? "Guardar cambios" : "Agregar paciente"}</Button>
+        </>
+      }
+    >
+      <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Nombre" required error={errors.firstName}>
+            <Input value={form.firstName} onChange={set("firstName")} autoComplete="off" autoFocus={!editing} />
+          </Field>
+          <Field label="Primer apellido" required error={errors.lastName}>
+            <Input value={form.lastName} onChange={set("lastName")} autoComplete="off" />
+          </Field>
+        </div>
+        <Field label="Segundo apellido" optional>
+          <Input value={form.secondLastName} onChange={set("secondLastName")} autoComplete="off" />
+        </Field>
+        <Field label="RUT" required hint="Con o sin puntos; el guion y el dígito se revisan solos." error={errors.run}>
+          <Input
+            value={form.run}
+            onChange={set("run")}
+            onBlur={() => form.run && isValidRun(form.run) && setForm((f) => ({ ...f, run: formatRun(f.run) }))}
+            inputMode="text"
+            autoComplete="off"
+            placeholder="12.345.678-5"
+          />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Teléfono" optional error={errors.phone}>
+            <Input value={form.phone} onChange={set("phone")} inputMode="tel" placeholder="+56 9 1234 5678" />
+          </Field>
+          <Field label="Correo" optional hint="Si lo escribes, le llega la bienvenida." error={errors.email}>
+            <Input value={form.email} onChange={set("email")} inputMode="email" type="email" placeholder="nombre@correo.cl" />
+          </Field>
+        </div>
+        {editing ? (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Fecha de nacimiento" optional>
+                <Input type="date" value={form.birthDate} onChange={set("birthDate")} />
+              </Field>
+              <Field label="Sexo asignado al nacer" optional>
+                <Select value={form.gender} onChange={(v) => setForm((f) => ({ ...f, gender: v }))} options={GENDERS} ariaLabel="Sexo asignado al nacer" />
+              </Field>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Dirección" optional>
+                <Input value={form.address} onChange={set("address")} />
+              </Field>
+              <Field label="Comuna o ciudad" optional>
+                <Input value={form.city} onChange={set("city")} />
+              </Field>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Contacto de emergencia" optional>
+                <Input value={form.emergencyContactName} onChange={set("emergencyContactName")} />
+              </Field>
+              <Field label="Teléfono de emergencia" optional error={errors.emergencyContactPhone}>
+                <Input value={form.emergencyContactPhone} onChange={set("emergencyContactPhone")} inputMode="tel" />
+              </Field>
+            </div>
+          </>
+        ) : null}
+        {apiError ? (
+          <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
+            {apiError}
+          </p>
+        ) : null}
+        <button type="submit" className="hidden" aria-hidden tabIndex={-1} />
+      </form>
+    </SidePanel>
+  );
+}

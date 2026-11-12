@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { logClinicalAccess } from "@/server/audit/clinicalAccess";
 import { ClinicalRecordsService } from "@/server/clinical-records/ClinicalRecordsService";
 
 const updateSchema = z.object({
@@ -18,6 +19,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     requireRole(session.role, ["ADMIN", "DOCTOR"]);
 
     const item = await ClinicalRecordsService.getById(params.id, session.clinicId);
+    await logClinicalAccess(session, "ficha", { record: params.id });
     return NextResponse.json({ ok: true, item });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Error al cargar ficha.";

@@ -3,6 +3,8 @@ import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { prisma } from "@/lib/prisma";
+import { canSeeClinical } from "@/lib/navigation";
+import { logClinicalAccess } from "@/server/audit/clinicalAccess";
 
 const createSchema = z.object({
   studyName: z.string().min(1),
@@ -23,7 +25,16 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       orderBy: { studiedAt: "desc" },
     });
 
-    return NextResponse.json({ ok: true, items });
+    // Sin permiso clínico: solo la lista (nombre, fecha, quién lo subió, estado), sin imagen ni observación.
+    if (!canSeeClinical(session)) {
+      return NextResponse.json({
+        ok: true,
+        restricted: true,
+        items: items.map((item) => ({ ...item, imageUrl: null, observation: null })),
+      });
+    }
+    if (items.length) await logClinicalAccess(session, "imagenologia", { patient: params.id });
+    return NextResponse.json({ ok: true, restricted: false, items });
   } catch (error) {
     return apiError(error, "Error al cargar imagenología");
   }

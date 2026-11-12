@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import type { PatientDetail, PatientAppointment } from "@/domain/patients/entities/Patient";
-import type { PatientTreatmentItem } from "./PatientDetailViewModel";
+import type { PatientTreatmentItem } from "./types";
 
 type ImagingStudy = {
   id: string;

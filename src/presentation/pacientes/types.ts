@@ -1,0 +1,89 @@
+import type { PatientDetail } from "@/domain/patients/entities/Patient";
+
+export type { PatientDetail };
+
+export type PatientListItem = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  secondLastName?: string | null;
+  run: string;
+  phone?: string | null;
+  email?: string | null;
+  createdAt: string;
+  nextAppointmentAt: string | null;
+  lastVisitAt: string | null;
+};
+
+export type FichaAppointment = {
+  id: string;
+  startAt: string;
+  endAt: string;
+  status: string;
+  paymentStatus?: string;
+  notes?: string | null;
+  doctor: { profile?: { firstName: string; lastName: string } | null; email?: string };
+};
+
+export type PatientTreatmentItem = {
+  id: string;
+  treatmentId: string;
+  treatmentName: string;
+  performedAt: string;
+  status: "in_progress" | "completed";
+  totalPayments: number;
+  paidPayments: number;
+  payments: { id: string; status: string; amount: number; recordedAt: string }[];
+};
+
+export type TreatmentPlanItem = {
+  id: string;
+  name: string;
+  status: "ACTIVE" | "COMPLETED" | "CANCELLED";
+  startsAt: string;
+  treatments: { id: string; name: string }[];
+  sessions: { total: number; completed: number; cancelled: number; noShow: number; nextSessionAt: string | null };
+};
+
+export type PaymentItem = {
+  id: string;
+  recordedAt: string;
+  status: "PENDING" | "PAID" | "WAIVED";
+  amount: number;
+  notes: string | null;
+  treatment: { id: string; name: string };
+};
+
+export type ImagingStudy = {
+  id: string;
+  studyName: string;
+  studiedAt: string;
+  doctorName: string;
+  status: string;
+  imageUrl: string | null;
+  observation: string | null;
+};
+
+export type Me = { role: string | null; permissions: string[]; isSuperAdmin: boolean };
+
+export const fullName = (p: { firstName: string; lastName: string; secondLastName?: string | null }) =>
+  [p.firstName, p.lastName, p.secondLastName ?? ""].join(" ").replace(/\s+/g, " ").trim();
+
+export function ageFrom(birthDate?: string | null) {
+  if (!birthDate) return null;
+  const b = new Date(birthDate);
+  if (Number.isNaN(b.getTime())) return null;
+  const t = new Date();
+  let age = t.getFullYear() - b.getFullYear();
+  const m = t.getMonth() - b.getMonth();
+  if (m < 0 || (m === 0 && t.getDate() < b.getDate())) age -= 1;
+  return age;
+}
+
+export const APPOINTMENT_STATUS: Record<string, { label: string; tone: "neutral" | "accent" | "success" | "warning" | "danger" }> = {
+  SCHEDULED: { label: "Por confirmar", tone: "neutral" },
+  CONFIRMED: { label: "Confirmada", tone: "accent" },
+  COMPLETED: { label: "Atendida", tone: "success" },
+  NO_SHOW: { label: "No vino", tone: "warning" },
+  CANCELLED: { label: "Cancelada", tone: "danger" },
+};

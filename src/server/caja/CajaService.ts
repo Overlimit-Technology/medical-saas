@@ -16,12 +16,15 @@ const personName = (p: { firstName: string; lastName: string } | null | undefine
   p ? `${p.firstName} ${p.lastName}`.trim() : fallback;
 
 export class CajaService {
-  static async getDay(clinicId: string, now = new Date()) {
-    const businessDate = todayString(now);
+  /** Caja de un día. Sin fecha (o con una futura) es la de hoy; los días pasados son solo para mirar. */
+  static async getDay(clinicId: string, now = new Date(), dateStr?: string | null) {
+    const today = todayString(now);
+    const businessDate = dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr) && dateStr < today ? dateStr : today;
+    const isToday = businessDate === today;
     const { start, end } = dayRange(businessDate);
     const [data, pending, closure] = await Promise.all([
       PagosService.getDailyCashSummary(clinicId, start, end),
-      pendingChargesToday(clinicId, now),
+      isToday ? pendingChargesToday(clinicId, now) : Promise.resolve([]),
       prisma.cashClosure.findUnique({
         where: { clinicId_businessDate: { clinicId, businessDate } },
         include: { closedBy: { select: { email: true, profile: { select: { firstName: true, lastName: true } } } } },
@@ -39,6 +42,7 @@ export class CajaService {
 
     return {
       businessDate,
+      isToday,
       totals: { income, expense, net: income - expense, paidCount: data.summary.paidCount },
       byMethod,
       movements: data.items.map((i) => ({ ...i, recordedAt: new Date(i.recordedAt).toISOString() })),

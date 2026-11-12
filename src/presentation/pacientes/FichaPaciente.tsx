@@ -1,0 +1,782 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  CalendarPlus,
+  ClipboardList,
+  FileDown,
+  FileImage,
+  Lock,
+  Mail,
+  Pencil,
+  Phone,
+  Trash2,
+  Upload,
+  Wallet,
+} from "lucide-react";
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  Chip,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  KpiCard,
+  List,
+  ListRow,
+  ProgressBar,
+  Select,
+  SidePanel,
+  Skeleton,
+  SkeletonRows,
+  Textarea,
+  cn,
+  formatCLP,
+  useConfirm,
+  useToast,
+} from "@/presentation/ui";
+import ChargePanel from "@/presentation/caja/ChargePanel";
+import { chileShortDate, chileTime } from "@/presentation/shell/format";
+import { canSeeClinical, canUseCaja } from "@/lib/navigation";
+import { hasPermission } from "@/lib/permissions";
+import PatientForm from "./PatientForm";
+import HistoriaClinica from "./HistoriaClinica";
+import { generatePatientPDF } from "./generatePatientPDF";
+import {
+  APPOINTMENT_STATUS,
+  ageFrom,
+  fullName,
+  type FichaAppointment,
+  type ImagingStudy,
+  type Me,
+  type PatientDetail,
+  type PatientTreatmentItem,
+  type PaymentItem,
+  type TreatmentPlanItem,
+} from "./types";
+
+type Tab = "resumen" | "citas" | "tratamientos" | "pagos" | "documentos" | "clinica";
+type Load<T> = { status: "idle" | "loading" | "error" | "ready"; data: T };
+
+const doctorLabel = (a: FichaAppointment) =>
+  a.doctor?.profile ? `${a.doctor.profile.firstName} ${a.doctor.profile.lastName}`.trim() : a.doctor?.email ?? "Profesional";
+
+function fileNumber(p: PatientDetail) {
+  const d = new Date(p.createdAt);
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}-${p.id.slice(-4).toUpperCase()}`;
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url, { cache: "no-store" });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.ok) throw new Error(json?.error ?? "Error");
+  return json as T;
+}
+
+/**
+ * Ficha del paciente en una sola vista (rediseño, sesión 5): datos, citas, tratamientos, pagos,
+ * documentos e historia clínica. Cada pestaña aparece solo si la persona tiene el permiso;
+ * lo clínico exige `canSeeClinical` y la API lo registra en AuditLog.
+ */
+export default function FichaPaciente({ id }: { id: string }) {
+  const router = useRouter();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [me, setMe] = useState<(Me & { name: string }) | null>(null);
+  const [patient, setPatient] = useState<Load<PatientDetail | null>>({ status: "loading", data: null });
+  const [tab, setTab] = useState<Tab>("resumen");
+  const [treatments, setTreatments] = useState<Load<PatientTreatmentItem[]>>({ status: "idle", data: [] });
+  const [plans, setPlans] = useState<Load<TreatmentPlanItem[]>>({ status: "idle", data: [] });
+  const [payments, setPayments] = useState<Load<PaymentItem[]>>({ status: "idle", data: [] });
+  const [studies, setStudies] = useState<Load<{ items: ImagingStudy[]; restricted: boolean }>>({ status: "idle", data: { items: [], restricted: true } });
+  const [editOpen, setEditOpen] = useState(false);
+  const [charging, setCharging] = useState<string | null>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [viewing, setViewing] = useState<ImagingStudy | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+
+  const can = useMemo(() => {
+    const ctx = { role: me?.role ?? null, permissions: me?.permissions ?? [], isSuperAdmin: me?.isSuperAdmin === true };
+    const p = (perm: Parameters<typeof hasPermission>[2]) => hasPermission(ctx.role, ctx.permissions, perm, ctx.isSuperAdmin);
+    return {
+      edit: p("PATIENTS"),
+      agenda: p("AGENDA"),
+      caja: canUseCaja(ctx),
+      clinical: canSeeClinical(ctx),
+      plans: p("AGENDA") || p("CLINICAL_VISITS"),
+      seguimiento: p("SEGUIMIENTO"),
+    };
+  }, [me]);
+
+  const loadPatient = useCallback(async () => {
+    setPatient((s) => ({ ...s, status: "loading" }));
+    try {
+      const json = await getJson<{ item: PatientDetail }>(`/api/patients/${id}`);
+      setPatient({ status: "ready", data: json.item });
+    } catch (e) {
+      setPatient({ status: e instanceof Error && e.message.includes("no encontrado") ? "ready" : "error", data: null });
+    }
+  }, [id]);
+
+  const loadTreatments = useCallback(async () => {
+    setTreatments((s) => ({ ...s, status: "loading" }));
+    try {
+      const json = await getJson<{ items: PatientTreatmentItem[] }>(`/api/patients/${id}/treatments`);
+      setTreatments({ status: "ready", data: json.items });
+    } catch {
+      setTreatments({ status: "error", data: [] });
+    }
+  }, [id]);
+
+  const loadPlans = useCallback(async () => {
+    setPlans((s) => ({ ...s, status: "loading" }));
+    try {
+      const json = await getJson<{ items: TreatmentPlanItem[] }>(`/api/treatment-plans?patientId=${encodeURIComponent(id)}`);
+      setPlans({ status: "ready", data: json.items });
+    } catch {
+      setPlans({ status: "error", data: [] });
+    }
+  }, [id]);
+
+  const loadPayments = useCallback(async () => {
+    setPayments((s) => ({ ...s, status: "loading" }));
+    try {
+      const json = await getJson<{ items: PaymentItem[] }>(`/api/caja/pagos?patientId=${encodeURIComponent(id)}`);
+      setPayments({ status: "ready", data: json.items });
+    } catch {
+      setPayments({ status: "error", data: [] });
+    }
+  }, [id]);
+
+  const loadStudies = useCallback(async () => {
+    setStudies((s) => ({ ...s, status: "loading" }));
+    try {
+      const json = await getJson<{ items: ImagingStudy[]; restricted?: boolean }>(`/api/patients/${id}/imaging`);
+      setStudies({ status: "ready", data: { items: json.items, restricted: json.restricted !== false } });
+    } catch {
+      setStudies((s) => ({ ...s, status: "error" }));
+    }
+  }, [id]);
+
+  useEffect(() => {
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.ok) setMe({ role: j.session?.role ?? null, permissions: j.session?.permissions ?? [], isSuperAdmin: j.session?.isSuperAdmin === true, name: j.profileName ?? "" });
+      })
+      .catch(() => undefined);
+    void loadPatient();
+    void loadTreatments();
+    const t = new URLSearchParams(window.location.search).get("tab") as Tab | null;
+    if (t) setTab(t);
+  }, [loadPatient, loadTreatments]);
+
+  // Cargar cada pestaña la primera vez que se abre.
+  useEffect(() => {
+    if (!me) return;
+    if (tab === "tratamientos" && can.plans && plans.status === "idle") void loadPlans();
+    if (tab === "pagos" && can.caja && payments.status === "idle") void loadPayments();
+    if (tab === "documentos" && studies.status === "idle") void loadStudies();
+  }, [tab, me, can, plans.status, payments.status, studies.status, loadPlans, loadPayments, loadStudies]);
+
+  const changeTab = (t: Tab) => {
+    setTab(t);
+    window.history.replaceState(null, "", t === "resumen" ? `/pacientes/${id}` : `/pacientes/${id}?tab=${t}`);
+  };
+
+  const now = new Date();
+  const p = patient.data;
+  const appts = useMemo(() => ((p?.appointments ?? []) as unknown as FichaAppointment[]), [p]);
+  const upcoming = appts
+    .filter((a) => new Date(a.startAt) >= now && (a.status === "SCHEDULED" || a.status === "CONFIRMED"))
+    .sort((a, b) => +new Date(a.startAt) - +new Date(b.startAt));
+  const past = appts.filter((a) => !upcoming.includes(a));
+  const toCharge = appts.filter(
+    (a) => a.paymentStatus === "PENDING" && a.status !== "CANCELLED" && a.status !== "NO_SHOW" && (a.status === "COMPLETED" || new Date(a.startAt) <= now),
+  );
+
+  const openAppointment = (a: FichaAppointment) => router.push(can.agenda ? `/agenda?cita=${a.id}` : `/appointments/${a.id}`);
+
+  const removePatient = async () => {
+    if (!p) return;
+    const ok = await confirm({
+      title: `¿Eliminar a ${fullName(p)}?`,
+      message: "Deja de aparecer en la lista y en el buscador. Sus citas pasadas, pagos y fichas se conservan. No se puede eliminar si tiene citas hoy o más adelante.",
+      confirmLabel: "Eliminar paciente",
+      tone: "danger",
+    });
+    if (!ok) return;
+    const res = await fetch(`/api/patients/${p.id}`, { method: "DELETE" });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.ok) {
+      toast({ tone: "error", message: json?.error ?? "No se pudo eliminar. Prueba de nuevo.", durationMs: 7000 });
+      return;
+    }
+    toast({ tone: "success", message: `${fullName(p)} fue eliminado de la lista.` });
+    router.push("/pacientes");
+  };
+
+  const downloadPdf = async () => {
+    if (!p) return;
+    setPdfBusy(true);
+    try {
+      const items = studies.status === "ready" ? studies.data.items : (await getJson<{ items: ImagingStudy[] }>(`/api/patients/${p.id}/imaging`).catch(() => ({ items: [] }))).items;
+      generatePatientPDF({ patient: p, appointments: p.appointments ?? [], treatments: treatments.data, studies: items });
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
+  if (patient.status === "loading" && !p) {
+    return (
+      <div className="mx-auto flex max-w-5xl flex-col gap-4">
+        <Skeleton className="h-28 rounded-2xl" />
+        <Skeleton className="h-10 w-2/3 rounded-full" />
+        <Skeleton className="h-72 rounded-2xl" />
+      </div>
+    );
+  }
+  if (patient.status === "error") {
+    return (
+      <Card className="mx-auto max-w-3xl">
+        <ErrorState title="No pudimos abrir la ficha" onRetry={() => void loadPatient()} />
+      </Card>
+    );
+  }
+  if (!p) {
+    return (
+      <Card className="mx-auto max-w-3xl">
+        <EmptyState
+          title="No encontramos a este paciente"
+          description="Puede que lo hayan eliminado o que sea de otra sede."
+          action={<Button variant="secondary" icon={ArrowLeft} onClick={() => router.push("/pacientes")}>Volver a pacientes</Button>}
+        />
+      </Card>
+    );
+  }
+
+  const age = ageFrom(p.birthDate ?? null);
+  const completed = appts.filter((a) => a.status === "COMPLETED").length;
+  const noShows = appts.filter((a) => a.status === "NO_SHOW").length;
+  const activeTreatments = treatments.data.filter((t) => t.status === "in_progress");
+
+  const TABS: { key: Tab; label: string; show: boolean; count?: number }[] = [
+    { key: "resumen", label: "Resumen", show: true },
+    { key: "citas", label: "Citas", show: true, count: appts.length },
+    { key: "tratamientos", label: "Tratamientos", show: true, count: activeTreatments.length || undefined },
+    { key: "pagos", label: "Pagos", show: can.caja, count: toCharge.length || undefined },
+    { key: "documentos", label: "Documentos", show: true },
+    { key: "clinica", label: "Historia clínica", show: can.clinical },
+  ];
+
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-5">
+      <nav aria-label="Ruta" className="flex items-center gap-2 text-sm text-ink-2">
+        <button type="button" onClick={() => router.push("/pacientes")} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 hover:bg-surface-2 hover:text-ink">
+          <ArrowLeft className="h-4 w-4" aria-hidden /> Pacientes
+        </button>
+      </nav>
+
+      <Card className="animate-rise">
+        <div className="flex flex-wrap items-start gap-4">
+          <Avatar name={fullName(p)} size={56} />
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">{fullName(p)}</h1>
+            <p className="mt-1 text-sm text-ink-2">
+              RUT {p.run}
+              {age !== null ? ` · ${age} años` : ""} · Ficha N° {fileNumber(p)}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              {p.phone ? (
+                <a href={`tel:${p.phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1.5 text-accent-strong hover:underline">
+                  <Phone className="h-3.5 w-3.5" aria-hidden /> {p.phone}
+                </a>
+              ) : null}
+              {p.email ? (
+                <a href={`mailto:${p.email}`} className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-accent-strong hover:underline">
+                  <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden /> <span className="truncate">{p.email}</span>
+                </a>
+              ) : null}
+            </div>
+          </div>
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            {can.agenda ? (
+              <Button icon={CalendarPlus} onClick={() => router.push(`/agenda?paciente=${p.id}`)}>Agendar cita</Button>
+            ) : null}
+            {can.edit ? (
+              <Button variant="secondary" icon={Pencil} onClick={() => setEditOpen(true)}>Editar datos</Button>
+            ) : null}
+          </div>
+        </div>
+      </Card>
+
+      <div className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1" role="tablist" aria-label="Secciones de la ficha">
+        {TABS.filter((t) => t.show).map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            onClick={() => changeTab(t.key)}
+            className={cn(
+              "relative -mb-px inline-flex h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm font-medium transition-colors",
+              tab === t.key ? "border-accent-strong text-ink" : "border-transparent text-ink-2 hover:text-ink",
+            )}
+          >
+            {t.key === "clinica" ? <Lock className="h-3.5 w-3.5" aria-hidden /> : null}
+            {t.label}
+            {t.count ? <span className="rounded-full bg-surface-2 px-1.5 text-xs tabular-nums text-ink-2">{t.count}</span> : null}
+          </button>
+        ))}
+      </div>
+
+      <div key={tab} className="animate-rise" role="tabpanel">
+        {tab === "resumen" ? (
+          <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <KpiCard label="Citas" value={appts.length} />
+              <KpiCard label="Atendidas" value={completed} />
+              <KpiCard label="No vino" value={noShows} lowerIsBetter />
+              <Card className="flex flex-col justify-center">
+                <p className="text-sm text-ink-2">Próxima cita</p>
+                <p className="mt-1 font-display text-lg font-bold text-ink">{upcoming[0] ? `${chileShortDate(upcoming[0].startAt)} · ${chileTime(upcoming[0].startAt)}` : "Sin agendar"}</p>
+              </Card>
+            </div>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Card>
+                <CardHeader title="Datos" action={can.edit ? <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setEditOpen(true)}>Editar</Button> : undefined} />
+                <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
+                  {[
+                    ["Nacimiento", p.birthDate ? `${new Date(String(p.birthDate)).toLocaleDateString("es-CL", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" })}${age !== null ? ` (${age} años)` : ""}` : null],
+                    ["Sexo asignado al nacer", p.gender ? ({ female: "Femenino", male: "Masculino", other: "Otro" } as Record<string, string>)[p.gender.toLowerCase()] ?? p.gender : null],
+                    ["Dirección", [p.address, p.city].filter(Boolean).join(", ")],
+                    ["Contacto de emergencia", [p.emergencyContactName, p.emergencyContactPhone].filter(Boolean).join(" · ")],
+                  ].map(([k, v]) => (
+                    <div key={k as string}>
+                      <dt className="text-ink-3">{k}</dt>
+                      <dd className="mt-0.5 text-ink">{v || <span className="text-ink-3">Sin registrar</span>}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Card>
+              <Card padded={false} className="overflow-hidden">
+                <div className="px-5 pt-5">
+                  <CardHeader title="Próximas citas" />
+                </div>
+                {upcoming.length ? (
+                  <List className="mt-3 rounded-none border-x-0 border-b-0 shadow-none">
+                    {upcoming.slice(0, 4).map((a, i) => (
+                      <ListRow
+                        key={a.id}
+                        index={i}
+                        onClick={() => openAppointment(a)}
+                        title={`${chileShortDate(a.startAt)} · ${chileTime(a.startAt)}`}
+                        meta={doctorLabel(a)}
+                        trailing={<Badge tone={APPOINTMENT_STATUS[a.status]?.tone ?? "neutral"}>{APPOINTMENT_STATUS[a.status]?.label ?? a.status}</Badge>}
+                      />
+                    ))}
+                  </List>
+                ) : (
+                  <EmptyState compact title="No tiene citas agendadas" action={can.agenda ? <Button size="sm" icon={CalendarPlus} onClick={() => router.push(`/agenda?paciente=${p.id}`)}>Agendar cita</Button> : undefined} />
+                )}
+              </Card>
+            </div>
+            {activeTreatments.length ? (
+              <Card>
+                <CardHeader title="Tratamientos en curso" action={<Button size="sm" variant="ghost" onClick={() => changeTab("tratamientos")}>Ver todos</Button>} />
+                <div className="mt-3 flex flex-col gap-3">
+                  {activeTreatments.slice(0, 3).map((t) => (
+                    <ProgressBar key={t.id} label={t.treatmentName} value={t.paidPayments} max={Math.max(1, t.totalPayments)} detail={`${t.paidPayments} de ${t.totalPayments} pagos`} />
+                  ))}
+                </div>
+              </Card>
+            ) : null}
+            {can.edit ? (
+              <Card className="border-danger/30">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-semibold text-ink">Eliminar paciente</h2>
+                    <p className="text-sm text-ink-2">Sale de la lista; su historial se conserva.</p>
+                  </div>
+                  <Button variant="danger" icon={Trash2} onClick={() => void removePatient()}>Eliminar…</Button>
+                </div>
+              </Card>
+            ) : null}
+          </div>
+        ) : null}
+
+        {tab === "citas" ? <CitasTab upcoming={upcoming} past={past} onOpen={openAppointment} canAgenda={can.agenda} onSchedule={() => router.push(`/agenda?paciente=${p.id}`)} /> : null}
+
+        {tab === "tratamientos" ? (
+          <div className="flex flex-col gap-4">
+            {can.plans ? (
+              <Card padded={false} className="overflow-hidden">
+                <div className="px-5 pt-5">
+                  <CardHeader title="Planes de sesiones" description="Sesiones agendadas en serie desde la Agenda." />
+                </div>
+                {plans.status === "loading" || plans.status === "idle" ? (
+                  <div className="p-5"><SkeletonRows rows={2} label="Cargando planes" /></div>
+                ) : plans.status === "error" ? (
+                  <ErrorState compact onRetry={() => void loadPlans()} />
+                ) : plans.data.length === 0 ? (
+                  <EmptyState compact title="Sin planes de sesiones" description="Al agendar, marca “Repetir como plan de sesiones”." />
+                ) : (
+                  <div className="flex flex-col gap-4 p-5">
+                    {plans.data.map((pl) => (
+                      <div key={pl.id} className="flex flex-col gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium text-ink">{pl.name}</span>
+                          <Badge tone={pl.status === "ACTIVE" ? "accent" : pl.status === "COMPLETED" ? "success" : "neutral"}>
+                            {pl.status === "ACTIVE" ? "En curso" : pl.status === "COMPLETED" ? "Terminado" : "Cancelado"}
+                          </Badge>
+                        </div>
+                        <ProgressBar
+                          label="Sesiones atendidas"
+                          value={pl.sessions.completed}
+                          max={Math.max(1, pl.sessions.total - pl.sessions.cancelled)}
+                          detail={pl.sessions.nextSessionAt ? `Próxima: ${chileShortDate(pl.sessions.nextSessionAt)} · ${chileTime(pl.sessions.nextSessionAt)}` : "Sin próxima sesión"}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            ) : null}
+            <Card padded={false} className="overflow-hidden">
+              <div className="px-5 pt-5">
+                <CardHeader
+                  title="Tratamientos y sus pagos"
+                  action={can.seguimiento ? <Button size="sm" variant="ghost" onClick={() => router.push(`/seguimiento?patientId=${p.id}`)}>Ver seguimiento</Button> : undefined}
+                />
+              </div>
+              {treatments.status === "loading" || treatments.status === "idle" ? (
+                <div className="p-5"><SkeletonRows rows={2} label="Cargando tratamientos" /></div>
+              ) : treatments.status === "error" ? (
+                <ErrorState compact onRetry={() => void loadTreatments()} />
+              ) : treatments.data.length === 0 ? (
+                <EmptyState compact icon={ClipboardList} title="Sin tratamientos registrados" />
+              ) : (
+                <div className="flex flex-col gap-4 p-5">
+                  {treatments.data.map((t) => (
+                    <div key={t.id} className="flex flex-col gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-ink">{t.treatmentName}</span>
+                        <Badge tone={t.status === "completed" ? "success" : "accent"}>{t.status === "completed" ? "Pagado" : "En curso"}</Badge>
+                        <span className="text-xs text-ink-3">Desde {chileShortDate(t.performedAt)}</span>
+                      </div>
+                      <ProgressBar label="Pagos" value={t.paidPayments} max={Math.max(1, t.totalPayments)} detail={`${t.paidPayments} de ${t.totalPayments}`} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
+        ) : null}
+
+        {tab === "pagos" && can.caja ? (
+          <div className="flex flex-col gap-4">
+            <Card padded={false} className="overflow-hidden">
+              <div className="px-5 pt-5">
+                <CardHeader title="Por cobrar" description="Citas que ya pasaron o se atendieron y siguen sin pago." />
+              </div>
+              {toCharge.length ? (
+                <List className="mt-3 rounded-none border-x-0 border-b-0 shadow-none">
+                  {toCharge.map((a, i) => (
+                    <ListRow
+                      key={a.id}
+                      index={i}
+                      title={`${chileShortDate(a.startAt)} · ${chileTime(a.startAt)}`}
+                      meta={doctorLabel(a)}
+                      trailing={<Button size="sm" icon={Wallet} onClick={() => setCharging(a.id)}>Cobrar</Button>}
+                    />
+                  ))}
+                </List>
+              ) : (
+                <EmptyState compact title="No tiene nada pendiente" description="Todas sus citas atendidas están cobradas." />
+              )}
+            </Card>
+            <PagosHistorial state={payments} onRetry={() => void loadPayments()} />
+          </div>
+        ) : null}
+
+        {tab === "documentos" ? (
+          <Card padded={false} className="overflow-hidden">
+            <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
+              <CardHeader title="Documentos" description="Estudios de imagen y el resumen del paciente en PDF." />
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="secondary" icon={FileDown} loading={pdfBusy} onClick={() => void downloadPdf()}>Resumen PDF</Button>
+                {can.edit ? <Button size="sm" icon={Upload} onClick={() => setUploadOpen(true)}>Subir estudio</Button> : null}
+              </div>
+            </div>
+            {studies.status === "loading" || studies.status === "idle" ? (
+              <div className="p-5"><SkeletonRows rows={3} label="Cargando documentos" /></div>
+            ) : studies.status === "error" ? (
+              <ErrorState compact onRetry={() => void loadStudies()} />
+            ) : studies.data.items.length === 0 ? (
+              <EmptyState compact icon={FileImage} title="Sin estudios todavía" description="Sube radiografías, ecografías u otros exámenes para tenerlos a mano." />
+            ) : (
+              <>
+                {studies.data.restricted ? (
+                  <p className="mx-5 mt-3 flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm text-ink-2">
+                    <Lock className="h-4 w-4 shrink-0" aria-hidden /> Ves la lista de estudios. La imagen y la observación las ve el equipo clínico.
+                  </p>
+                ) : null}
+                <List className="mt-3 rounded-none border-x-0 border-b-0 shadow-none">
+                  {studies.data.items.map((s, i) => (
+                    <ListRow
+                      key={s.id}
+                      index={i}
+                      leading={<FileImage className="h-5 w-5 shrink-0 text-ink-3" aria-hidden />}
+                      title={s.studyName}
+                      meta={`${chileShortDate(s.studiedAt)} · ${s.doctorName}`}
+                      onClick={!studies.data.restricted ? () => setViewing(s) : undefined}
+                      trailing={<Badge tone={s.status === "completado" ? "success" : "warning"}>{s.status === "completado" ? "Listo" : "Pendiente"}</Badge>}
+                    />
+                  ))}
+                </List>
+              </>
+            )}
+          </Card>
+        ) : null}
+
+        {tab === "clinica" && can.clinical ? (
+          <Card>
+            <HistoriaClinica patientId={p.id} patientName={fullName(p)} />
+          </Card>
+        ) : null}
+      </div>
+
+      <PatientForm
+        open={editOpen}
+        patient={p}
+        onClose={() => setEditOpen(false)}
+        onSaved={() => {
+          setEditOpen(false);
+          toast({ tone: "success", message: "Datos guardados." });
+          void loadPatient();
+        }}
+      />
+      <ChargePanel
+        appointmentId={charging}
+        onClose={() => setCharging(null)}
+        onCharged={() => {
+          void loadPatient();
+          if (payments.status !== "idle") void loadPayments();
+        }}
+      />
+      <UploadStudy
+        open={uploadOpen}
+        patientId={p.id}
+        uploaderName={me?.name || (me?.role === "DOCTOR" ? "Profesional" : "Recepción")}
+        onClose={() => setUploadOpen(false)}
+        onSaved={() => {
+          setUploadOpen(false);
+          toast({ tone: "success", message: "Estudio guardado en la ficha." });
+          void loadStudies();
+        }}
+      />
+      <SidePanel open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing?.studyName ?? "Estudio"} description={viewing ? `${chileShortDate(viewing.studiedAt)} · ${viewing.doctorName}` : undefined} width={640}>
+        {viewing ? (
+          <div className="flex flex-col gap-4">
+            {viewing.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={viewing.imageUrl} alt={`Imagen del estudio ${viewing.studyName}`} className="w-full rounded-xl border border-line object-contain" />
+            ) : (
+              <p className="text-sm text-ink-2">Este estudio no tiene imagen adjunta.</p>
+            )}
+            {viewing.observation ? (
+              <div>
+                <h3 className="text-sm font-semibold text-ink">Observación</h3>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-ink-2">{viewing.observation}</p>
+              </div>
+            ) : null}
+            {viewing.imageUrl ? (
+              <Button variant="secondary" onClick={() => window.open(viewing.imageUrl!, "_blank", "noopener")}>Abrir en tamaño completo</Button>
+            ) : null}
+          </div>
+        ) : null}
+      </SidePanel>
+    </div>
+  );
+}
+
+function CitasTab({
+  upcoming,
+  past,
+  onOpen,
+  canAgenda,
+  onSchedule,
+}: {
+  upcoming: FichaAppointment[];
+  past: FichaAppointment[];
+  onOpen: (a: FichaAppointment) => void;
+  canAgenda: boolean;
+  onSchedule: () => void;
+}) {
+  const [which, setWhich] = useState<"proximas" | "pasadas">(upcoming.length ? "proximas" : "pasadas");
+  const rows = which === "proximas" ? upcoming : past;
+  return (
+    <Card padded={false} className="overflow-hidden">
+      <div className="flex flex-wrap items-center gap-2 px-5 pt-5">
+        <Chip label="Próximas" count={upcoming.length} selected={which === "proximas"} onClick={() => setWhich("proximas")} />
+        <Chip label="Pasadas" count={past.length} selected={which === "pasadas"} onClick={() => setWhich("pasadas")} />
+        {canAgenda ? <Button size="sm" className="ml-auto" icon={CalendarPlus} onClick={onSchedule}>Agendar</Button> : null}
+      </div>
+      {rows.length === 0 ? (
+        <EmptyState compact title={which === "proximas" ? "No tiene citas próximas" : "Todavía no tiene citas pasadas"} />
+      ) : (
+        <List className="mt-3 rounded-none border-x-0 border-b-0 shadow-none">
+          {rows.map((a, i) => (
+            <ListRow
+              key={a.id}
+              index={i}
+              onClick={() => onOpen(a)}
+              title={`${chileShortDate(a.startAt)} · ${chileTime(a.startAt)}`}
+              meta={`${doctorLabel(a)}${a.paymentStatus === "PAID" ? " · Pagada" : a.paymentStatus === "WAIVED" ? " · Sin cobro" : ""}`}
+              trailing={<Badge tone={APPOINTMENT_STATUS[a.status]?.tone ?? "neutral"}>{APPOINTMENT_STATUS[a.status]?.label ?? a.status}</Badge>}
+            />
+          ))}
+        </List>
+      )}
+      <p className="px-5 pb-4 pt-2 text-xs text-ink-3">Se muestran las últimas 50 citas.</p>
+    </Card>
+  );
+}
+
+function PagosHistorial({ state, onRetry }: { state: Load<PaymentItem[]>; onRetry: () => void }) {
+  const paid = state.data.filter((x) => x.status === "PAID").reduce((s, x) => s + x.amount, 0);
+  const pending = state.data.filter((x) => x.status === "PENDING").reduce((s, x) => s + x.amount, 0);
+  return (
+    <Card padded={false} className="overflow-hidden">
+      <div className="px-5 pt-5">
+        <CardHeader title="Pagos de tratamientos" description={state.status === "ready" && state.data.length ? `Pagado ${formatCLP(paid)} · Pendiente ${formatCLP(pending)}` : undefined} />
+      </div>
+      {state.status === "loading" || state.status === "idle" ? (
+        <div className="p-5"><SkeletonRows rows={3} label="Cargando pagos" /></div>
+      ) : state.status === "error" ? (
+        <ErrorState compact onRetry={onRetry} />
+      ) : state.data.length === 0 ? (
+        <EmptyState compact icon={Wallet} title="Sin pagos registrados" />
+      ) : (
+        <List className="mt-3 rounded-none border-x-0 border-b-0 shadow-none">
+          {state.data.map((x, i) => (
+            <ListRow
+              key={x.id}
+              index={i}
+              title={x.treatment.name}
+              meta={`${chileShortDate(x.recordedAt)}${x.notes ? ` · ${x.notes}` : ""}`}
+              trailing={
+                <div className="flex items-center gap-2">
+                  <span className="tabular-nums text-ink">{formatCLP(x.amount)}</span>
+                  <Badge tone={x.status === "PAID" ? "success" : x.status === "WAIVED" ? "neutral" : "warning"}>
+                    {x.status === "PAID" ? "Pagado" : x.status === "WAIVED" ? "Exento" : "Pendiente"}
+                  </Badge>
+                </div>
+              }
+            />
+          ))}
+        </List>
+      )}
+    </Card>
+  );
+}
+
+function UploadStudy({
+  open,
+  patientId,
+  uploaderName,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  patientId: string;
+  uploaderName: string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [file, setFile] = useState<File | null>(null);
+  const [name, setName] = useState("");
+  const [status, setStatus] = useState("pendiente");
+  const [observation, setObservation] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) {
+      setFile(null);
+      setName("");
+      setStatus("pendiente");
+      setObservation("");
+      setError(null);
+    }
+  }, [open]);
+
+  const submit = async () => {
+    if (!file) return setError("Elige la imagen del estudio.");
+    if (!name.trim()) return setError("Escribe el nombre del estudio, por ejemplo “Radiografía panorámica”.");
+    setSaving(true);
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const up = await fetch("/api/imaging/upload", { method: "POST", body: fd });
+      const upJson = await up.json().catch(() => null);
+      if (!up.ok || !upJson?.ok || !upJson.assetUrl) throw new Error(upJson?.error ?? "No se pudo subir la imagen.");
+      const res = await fetch(`/api/patients/${patientId}/imaging`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ studyName: name.trim(), doctorName: uploaderName, status, imageUrl: upJson.assetUrl, observation: observation.trim() || null }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo guardar el estudio.");
+      onSaved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo guardar el estudio.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <SidePanel
+      open={open}
+      onClose={onClose}
+      title="Subir estudio"
+      description="Queda en la ficha del paciente. La imagen y la observación solo las ve el equipo clínico."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>Cancelar</Button>
+          <Button icon={Upload} loading={saving} onClick={() => void submit()}>Guardar estudio</Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <Field label="Imagen" required hint="JPG, PNG o WEBP.">
+          <div>
+            <input ref={fileRef} type="file" accept="image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <Button variant="secondary" icon={FileImage} onClick={() => fileRef.current?.click()}>
+              {file ? file.name : "Elegir archivo"}
+            </Button>
+          </div>
+        </Field>
+        <Field label="Nombre del estudio" required>
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Radiografía panorámica" />
+        </Field>
+        <Field label="Estado">
+          <Select value={status} onChange={setStatus} ariaLabel="Estado del estudio" options={[{ value: "pendiente", label: "Pendiente de revisar" }, { value: "completado", label: "Revisado" }]} />
+        </Field>
+        <Field label="Observación" optional>
+          <Textarea rows={3} value={observation} onChange={(e) => setObservation(e.target.value)} />
+        </Field>
+        {error ? <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">{error}</p> : null}
+      </div>
+    </SidePanel>
+  );
+}

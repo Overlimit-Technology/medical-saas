@@ -127,3 +127,34 @@ test("C-01: los tratamientos y precios son de cada sede (cambiar uno en Centro n
   const shared = norteList.items.filter((t) => centroIds.has(t.id));
   assert.equal(shared.length, 0, `Centro y Norte comparten ${shared.length} tratamientos (mismo registro)`);
 });
+
+// ── Sesión 5: ficha del paciente ──────────────────────────────────────────────
+const PACIENTE = "seed_cm_pat_ctro_18"; // Alonso Jorquera, sede Centro (seed:test)
+
+test("Sesión 5: la secretaria ve la lista de estudios de imagen, sin imagen ni observación", async () => {
+  const res = await api(SECRETARIA, `/api/patients/${PACIENTE}/imaging`);
+  assert.equal(res.status, 200);
+  const json = await res.json();
+  assert.equal(json.restricted, true);
+  for (const item of json.items) {
+    assert.equal(item.imageUrl, null);
+    assert.equal(item.observation, null);
+  }
+});
+
+test("Sesión 5: la secretaria no puede leer fichas clínicas; el Administrador sí", async () => {
+  assert.equal((await api(SECRETARIA, `/api/clinical-records?patientId=${PACIENTE}`)).status, 403);
+  assert.equal((await api(ADMIN, `/api/clinical-records?patientId=${PACIENTE}`)).status, 200);
+});
+
+test("Sesión 5: buscar con nombre y apellido encuentra al paciente", async () => {
+  const res = await api(SECRETARIA, `/api/patients?q=${encodeURIComponent("alonso jorquera")}`);
+  assert.equal(res.status, 200);
+  const json = await res.json();
+  assert.ok(json.items.some((p) => p.id === PACIENTE), "debe aparecer Alonso Jorquera");
+  assert.ok("nextAppointmentAt" in json.items[0] && "lastVisitAt" in json.items[0]);
+});
+
+test("Sesión 5: /sala-de-espera redirige a la Agenda", async () => {
+  assert.equal(await landing(SECRETARIA, "/sala-de-espera"), "/agenda");
+});

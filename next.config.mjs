@@ -4,7 +4,9 @@
 // y conservan los parámetros. Son temporales (307) mientras dura el rediseño, para que el navegador
 // no las guarde para siempre si alguna cambia otra vez.
 const RENAMES = [
-  ["/dashboard/secretary", "/sala-de-espera"],
+  ["/dashboard/secretary", "/agenda"],
+  // Sesión 5: llegada, demora, avisar y cobrar están en el panel de la cita de la Agenda.
+  ["/sala-de-espera", "/agenda"],
   ["/dashboard/admin", "/inicio"],
   ["/dashboard", "/inicio"],
   ["/clinic-dashboard", "/configuracion/sede"],

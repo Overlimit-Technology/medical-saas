@@ -117,7 +117,7 @@ export default function Inicio() {
           {data.role === "ADMIN" ? <AdminKpis a={data.admin} /> : null}
           <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
             <div className="flex min-w-0 flex-col gap-6">
-              {data.reception.canAgenda ? <TodayLanes r={data.reception} now={now} onCharge={setCharging} waitingRoom={data.role === "SECRETARY"} /> : null}
+              {data.reception.canAgenda ? <TodayLanes r={data.reception} now={now} onCharge={setCharging} /> : null}
               {data.role === "ADMIN" ? <HealthCard a={data.admin} /> : null}
             </div>
             <div className="flex flex-col gap-6">
@@ -179,15 +179,12 @@ function Chips({ reception, admin }: { reception: Reception; admin: AdminData | 
   );
 }
 
-function TodayLanes({ r, now, onCharge, waitingRoom }: { r: Reception; now: Date; onCharge: (id: string) => void; waitingRoom?: boolean }) {
+function TodayLanes({ r, now, onCharge }: { r: Reception; now: Date; onCharge: (id: string) => void }) {
   return (
     <Card padded={false} className="overflow-hidden animate-rise">
       <div className="flex items-start justify-between gap-3 px-5 pt-5">
         <CardHeader title="Agenda de hoy" description="Por profesional. Lo que está en box ahora aparece destacado." />
         <div className="flex shrink-0 flex-wrap justify-end gap-2">
-          {waitingRoom ? (
-            <Button size="sm" variant="ghost" onClick={() => window.location.assign("/sala-de-espera")}>Sala de espera</Button>
-          ) : null}
           <Button size="sm" variant="secondary" icon={CalendarDays} onClick={() => window.location.assign("/agenda")}>Abrir agenda</Button>
         </div>
       </div>
@@ -222,7 +219,7 @@ function TodayLanes({ r, now, onCharge, waitingRoom }: { r: Reception; now: Date
                         <span className="font-display text-sm font-bold tabular-nums">{chileTime(a.startAt)}</span>
                         <Badge tone={st.tone} dot>{st.label}</Badge>
                       </div>
-                      <a href={`/appointments/${a.id}`} className="mt-1 block truncate font-medium text-ink hover:underline">{a.patientName}</a>
+                      <a href={`/agenda?cita=${a.id}`} className="mt-1 block truncate font-medium text-ink hover:underline">{a.patientName}</a>
                       <div className="mt-0.5 flex items-center justify-between gap-2">
                         <span className="truncate text-xs text-ink-3">{a.boxName}</span>
                         {canCharge ? (
@@ -280,7 +277,7 @@ function OnlineBookings({ r }: { r: Reception }) {
       </div>
       <List className="rounded-none border-x-0 border-b-0 shadow-none">
         {r.onlineBookings.map((b, i) => (
-          <ListRow key={b.id} index={i} href={`/appointments/${b.id}`} title={b.patientName} meta={`${chileShortDate(b.startAt)} · ${chileTime(b.startAt)} · ${b.doctorName}`} />
+          <ListRow key={b.id} index={i} href={`/agenda?cita=${b.id}`} title={b.patientName} meta={`${chileShortDate(b.startAt)} · ${chileTime(b.startAt)} · ${b.doctorName}`} />
         ))}
       </List>
     </Card>
