@@ -1,5 +1,5 @@
-import AsistenteIa from "@/presentation/ai/AsistenteIa";
+import Dictado from "@/presentation/dictado/Dictado";
 
-export default function AsistenteIaPage() {
-  return <AsistenteIa />;
+export default function DictadoPage() {
+  return <Dictado />;
 }

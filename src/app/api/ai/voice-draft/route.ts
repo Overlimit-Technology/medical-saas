@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { prisma } from "@/lib/prisma";
 import { isAiRateLimited } from "@/server/ai/rateLimit";
 import {
   generateVoiceDraft,
@@ -43,7 +44,16 @@ export async function POST(req: Request) {
     }
 
     const base64 = Buffer.from(await audio.arrayBuffer()).toString("base64");
-    const result = await generateVoiceDraft({ mimeType: audio.type, base64 });
+    const appointmentId = form.get("appointmentId");
+    let patientNames: string[] = [];
+    if (typeof appointmentId === "string" && appointmentId) {
+      const appt = await prisma.appointment.findFirst({
+        where: { id: appointmentId, clinicId: session.clinicId, doctorId: session.userId },
+        select: { patient: { select: { firstName: true, lastName: true, secondLastName: true } } },
+      });
+      if (appt) patientNames = [appt.patient.firstName, appt.patient.lastName, appt.patient.secondLastName ?? "", ...appt.patient.firstName.split(/\s+/)];
+    }
+    const result = await generateVoiceDraft({ mimeType: audio.type, base64, patientNames });
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
     return apiError(error, "No se pudo procesar el audio.");

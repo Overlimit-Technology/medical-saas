@@ -1,0 +1,126 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { BarChart3, CalendarX2, CircleSlash, DoorOpen, Stethoscope, UserPlus, Wallet } from "lucide-react";
+import { Card, CardHeader, Chip, EmptyState, ErrorState, KpiCard, ProgressBar, Skeleton, formatCLP } from "@/presentation/ui";
+import type { ReportesData } from "@/server/reportes/ReportesService";
+
+type Periodo = "semana" | "mes" | "trimestre";
+const PERIODOS: { key: Periodo; label: string; prev: string }[] = [
+  { key: "semana", label: "Últimos 7 días", prev: "vs 7 días anteriores" },
+  { key: "mes", label: "Últimos 30 días", prev: "vs 30 días anteriores" },
+  { key: "trimestre", label: "Últimos 90 días", prev: "vs 90 días anteriores" },
+];
+
+const shortDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("es-CL", { day: "numeric", month: "short", timeZone: "UTC" });
+const pct = (n: number) => `${n}%`;
+
+/**
+ * Reportes del Administrador (sesión 6): ingresos, atenciones, inasistencias, cancelaciones,
+ * ocupación de boxes y pacientes nuevos, cada uno comparado con el período anterior del mismo largo.
+ */
+export default function Reportes() {
+  const [periodo, setPeriodo] = useState<Periodo>("mes");
+  const [data, setData] = useState<ReportesData | null>(null);
+  const [status, setStatus] = useState<"loading" | "error" | "ready">("loading");
+
+  const load = useCallback(async (p: Periodo) => {
+    setStatus("loading");
+    try {
+      const res = await fetch(`/api/reportes?periodo=${p}`, { cache: "no-store" });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error();
+      setData(json.data);
+      setStatus("ready");
+    } catch {
+      setStatus("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    void load(periodo);
+  }, [periodo, load]);
+
+  const cmp = PERIODOS.find((p) => p.key === periodo)!.prev;
+  const k = data?.kpis;
+  const p = data?.prev;
+  const maxDoctor = Math.max(1, ...(data?.byDoctor.map((d) => Math.max(d.completed, d.completedPrev)) ?? [1]));
+
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-bold text-ink">Reportes</h1>
+          <p className="mt-1 text-sm text-ink-2">
+            {data ? `Del ${shortDate(data.current.from)} al ${shortDate(data.current.to)}, comparado con el ${shortDate(data.previous.from)} al ${shortDate(data.previous.to)}.` : "Cómo va la sede comparado con el período anterior."}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Período">
+          {PERIODOS.map((x) => (
+            <Chip key={x.key} label={x.label} selected={periodo === x.key} onClick={() => setPeriodo(x.key)} />
+          ))}
+        </div>
+      </header>
+
+      {status === "error" ? (
+        <Card><ErrorState title="No pudimos calcular los reportes" onRetry={() => void load(periodo)} /></Card>
+      ) : status === "loading" || !k || !p || !data ? (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[124px] rounded-2xl" />)}
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <KpiCard highlight label="Ingresos (neto de egresos)" value={k.net} previous={p.net} format={formatCLP} comparisonLabel={cmp} icon={Wallet} />
+            <KpiCard label="Atenciones realizadas" value={k.completed} previous={p.completed} comparisonLabel={cmp} icon={Stethoscope} />
+            <KpiCard label="Ocupación de boxes" value={k.occupancy} previous={p.occupancy} format={pct} comparisonLabel={cmp} icon={DoorOpen} />
+            <KpiCard label="Inasistencias" value={k.noShow} previous={p.noShow} lowerIsBetter comparisonLabel={cmp} icon={CalendarX2} />
+            <KpiCard label="Cancelaciones" value={k.cancelled} previous={p.cancelled} lowerIsBetter comparisonLabel={cmp} icon={CircleSlash} />
+            <KpiCard label="Pacientes nuevos" value={k.newPatients} previous={p.newPatients} comparisonLabel={cmp} icon={UserPlus} />
+          </div>
+
+          <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
+            <Card>
+              <CardHeader title="Atenciones por profesional" description="Barra llena: este período. Entre paréntesis, el anterior." />
+              {data.byDoctor.length === 0 ? (
+                <EmptyState compact icon={BarChart3} title="Sin atenciones en estos períodos" />
+              ) : (
+                <div className="mt-4 flex flex-col gap-4">
+                  {data.byDoctor.map((d) => (
+                    <ProgressBar
+                      key={d.doctorId}
+                      label={d.name}
+                      value={d.completed}
+                      max={maxDoctor}
+                      detail={`${d.completed} atenciones (${d.completedPrev}) · ${d.noShow} no vinieron · ${d.cancelled} canceladas`}
+                    />
+                  ))}
+                </div>
+              )}
+            </Card>
+            <Card>
+              <CardHeader title="Detalle del período" />
+              <dl className="mt-3 grid gap-3 text-sm">
+                {[
+                  ["Cobrado", formatCLP(k.income), formatCLP(p.income)],
+                  ["Egresos", formatCLP(k.expense), formatCLP(p.expense)],
+                  ["Tasa de inasistencia", k.noShowRate === null ? "—" : `${k.noShowRate}%`, p.noShowRate === null ? "—" : `${p.noShowRate}%`],
+                  ["Boxes activos", String(data.boxes), ""],
+                ].map(([label, now, before]) => (
+                  <div key={label} className="flex items-baseline justify-between gap-3 border-b border-line pb-2 last:border-0">
+                    <dt className="text-ink-2">{label}</dt>
+                    <dd className="text-right">
+                      <span className="font-semibold tabular-nums text-ink">{now}</span>
+                      {before ? <span className="block text-xs text-ink-3">antes {before}</span> : null}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-4 text-xs text-ink-3">Ocupación: minutos agendados sobre boxes activos × horario de la sede, sin contar domingos.</p>
+            </Card>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

@@ -27,11 +27,11 @@ type Props = {
 };
 
 const SAVE_LABELS: Record<SaveState, { text: string; className: string }> = {
-  idle: { text: "Sin cambios", className: "text-slate-400" },
-  pending: { text: "Cambios sin guardar", className: "text-amber-600" },
-  saving: { text: "Guardando...", className: "text-[#0f8f98]" },
-  saved: { text: "Guardado", className: "text-emerald-600" },
-  error: { text: "No se pudo guardar", className: "text-rose-600" },
+  idle: { text: "Sin cambios", className: "text-ink-3" },
+  pending: { text: "Cambios sin guardar", className: "text-warning" },
+  saving: { text: "Guardando...", className: "text-accent-strong" },
+  saved: { text: "Guardado", className: "text-success" },
+  error: { text: "No se pudo guardar", className: "text-danger" },
 };
 
 function SaveIcon({ state }: { state: SaveState }) {
@@ -58,7 +58,7 @@ function ElapsedTimer({ startedAt, frozen }: { startedAt: string; frozen: boolea
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold tabular-nums transition-colors ${
-        frozen ? "bg-slate-100 text-slate-500" : "bg-[#19b3bc]/10 text-[#0f8f98]"
+        frozen ? "bg-surface-2 text-ink-2" : "bg-accent text-accent-strong"
       }`}
       title={`Consulta iniciada a las ${formatTime(startedAt)}`}
     >
@@ -79,25 +79,25 @@ export default function ConsultationHeader({
   const initials = `${patient.firstName.charAt(0)}${patient.lastName.charAt(0)}`.toUpperCase();
 
   return (
-    <header className="sticky top-0 z-30 -mx-8 -mt-8 mb-6 border-b border-slate-100 bg-white/85 px-8 py-4 backdrop-blur-md">
+    <header className="sticky top-0 z-30 -mx-8 -mt-8 mb-6 border-b border-line bg-surface px-8 py-4 backdrop-blur-md">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <Link
           href="/agenda"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition-all duration-200 hover:-translate-x-0.5 hover:bg-slate-100 hover:text-slate-700"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-3 transition-all duration-200 hover:-translate-x-0.5 hover:bg-surface-2 hover:text-ink"
           aria-label="Volver a la agenda"
         >
           <ArrowLeft size={17} />
         </Link>
 
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#19b3bc] to-[#0f8f98] text-sm font-bold text-white">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent-strong text-sm font-bold text-white">
           {initials}
         </div>
 
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-semibold leading-tight text-slate-900">
+          <h1 className="truncate text-lg font-semibold leading-tight text-ink">
             {patient.fullName}
           </h1>
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-3">
             <span className="tabular-nums">{patient.run}</span>
             {patient.age !== null && <span>· {patient.age} anos</span>}
             <span className="inline-flex items-center gap-1">

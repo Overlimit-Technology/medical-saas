@@ -77,8 +77,8 @@ export function parseDraft(raw: string): { draft: EvolutionDraft; transcript: st
   return { draft: { ...draft, camposFaltantes: Array.from(missing) }, transcript: transcripcion };
 }
 
-export async function generateEvolutionDraft(notes: string): Promise<EvolutionDraftResult> {
-  const { text, redactions } = redactSensitive(notes);
+export async function generateEvolutionDraft(notes: string, patientNames: string[] = []): Promise<EvolutionDraftResult> {
+  const { text, redactions } = redactSensitive(notes, patientNames);
 
   const response = await getAiProvider().generateJson({
     system: SYSTEM_PROMPT,

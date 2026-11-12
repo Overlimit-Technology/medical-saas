@@ -1,5 +1,5 @@
-import ClinicalVisits from "@/presentation/clinical-visits/ClinicalVisits";
+import Atenciones from "@/presentation/atenciones/Atenciones";
 
-export default function ClinicalVisitPage() {
-  return <ClinicalVisits />;
+export default function AtencionesPage() {
+  return <Atenciones />;
 }

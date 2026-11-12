@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { generateEvolutionDraft } from "@/server/ai/features/evolutionDraft";
 import { isAiRateLimited } from "@/server/ai/rateLimit";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,8 @@ const bodySchema = z.object({
     .trim()
     .min(10, "Escribe al menos una frase con las notas de la consulta.")
     .max(4000, "Las notas son demasiado largas (maximo 4000 caracteres)."),
+  /** Si el dictado es de una atención, se usa para borrar el nombre del paciente antes de enviarlo. */
+  appointmentId: z.string().min(1).optional().nullable(),
 });
 
 /**
@@ -39,7 +42,15 @@ export async function POST(req: Request) {
       );
     }
 
-    const result = await generateEvolutionDraft(parsed.data.notes);
+    let names: string[] = [];
+    if (parsed.data.appointmentId) {
+      const appt = await prisma.appointment.findFirst({
+        where: { id: parsed.data.appointmentId, clinicId: session.clinicId, doctorId: session.userId },
+        select: { patient: { select: { firstName: true, lastName: true, secondLastName: true } } },
+      });
+      if (appt) names = [appt.patient.firstName, appt.patient.lastName, appt.patient.secondLastName ?? "", ...appt.patient.firstName.split(/\s+/)];
+    }
+    const result = await generateEvolutionDraft(parsed.data.notes, names);
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
     return apiError(error, "No se pudo generar el borrador.");

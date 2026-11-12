@@ -37,7 +37,7 @@ export function ProfessionSelect({
 
   const selectValue = other ? OTHER : value.professionId;
   const inputClass =
-    "w-full rounded-xl border border-slate-200 bg-slate-50/40 px-3 py-2.5 text-sm transition-colors focus:border-blue-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100";
+    "w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-blue-100";
 
   return (
     <div className={className}>

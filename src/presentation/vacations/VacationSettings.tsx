@@ -27,9 +27,9 @@ type FormState = {
 };
 
 const STATUS_STYLES: Record<VacationItem["status"], string> = {
-  pending: "bg-amber-100 text-amber-700",
-  approved: "bg-emerald-100 text-emerald-700",
-  rejected: "bg-rose-100 text-rose-700",
+  pending: "bg-warning-soft text-warning",
+  approved: "bg-success-soft text-success",
+  rejected: "bg-danger-soft text-danger",
 };
 
 const STATUS_LABELS: Record<VacationItem["status"], string> = {
@@ -103,19 +103,19 @@ export default function VacationSettings() {
   const isInvalidSelection = exceedsMaxConsecutive || exceedsAvailable || selectedDays <= 0;
 
   const bannerTone = exceedsMaxConsecutive || exceedsAvailable
-    ? "bg-rose-50 border-rose-200 text-rose-700"
+    ? "bg-danger-soft border-danger/30 text-danger"
     : hasRange && remainingDays <= 2
-      ? "bg-amber-50 border-amber-200 text-amber-700"
-      : "bg-blue-50 border-blue-200 text-blue-700";
+      ? "bg-warning-soft border-warning/30 text-warning"
+      : "bg-accent-soft border-accent/30 text-accent-strong";
 
   return (
-    <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
+    <section className="rounded-[28px] border border-line bg-surface p-6 shadow-sm">
       <div className="mb-4">
-        <p className="text-sm text-slate-500">Configuracion personal</p>
-        <h2 className="text-xl font-semibold text-slate-900">Mis vacaciones</h2>
+        <p className="text-sm text-ink-2">Configuracion personal</p>
+        <h2 className="text-xl font-semibold text-ink">Mis vacaciones</h2>
       </div>
 
-      <form onSubmit={submit} className="grid gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-4">
+      <form onSubmit={submit} className="grid gap-3 rounded-2xl border border-line bg-surface-2 p-4">
         <div className={`rounded-xl border p-3 text-sm transition-colors ${bannerTone}`}>
           <div className="flex items-start gap-2">
             {hasRange ? <Hourglass className="mt-0.5 h-4 w-4 shrink-0" /> : <CalendarDays className="mt-0.5 h-4 w-4 shrink-0" />}
@@ -146,34 +146,34 @@ export default function VacationSettings() {
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <label className="grid gap-1 text-sm text-slate-600">
+          <label className="grid gap-1 text-sm text-ink-2">
             <span>Inicio</span>
             <input
               type="date"
               value={form.startDate}
               onChange={(event) => setForm((prev) => ({ ...prev, startDate: event.target.value }))}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-400"
+              className="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-ink-3"
               required
             />
           </label>
-          <label className="grid gap-1 text-sm text-slate-600">
+          <label className="grid gap-1 text-sm text-ink-2">
             <span>Termino</span>
             <input
               type="date"
               value={form.endDate}
               onChange={(event) => setForm((prev) => ({ ...prev, endDate: event.target.value }))}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-400"
+              className="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-ink-3"
               required
             />
           </label>
         </div>
-        <label className="grid gap-1 text-sm text-slate-600">
+        <label className="grid gap-1 text-sm text-ink-2">
           <span>Comentario (opcional)</span>
           <textarea
             value={form.note}
             onChange={(event) => setForm((prev) => ({ ...prev, note: event.target.value }))}
             rows={2}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-400"
+            className="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-ink-3"
             placeholder="Ej: vacaciones familiares"
           />
         </label>
@@ -181,26 +181,26 @@ export default function VacationSettings() {
           <button
             type="submit"
             disabled={saving || isInvalidSelection}
-            className="rounded-xl bg-[#19b3bc] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#159ea7] disabled:opacity-60"
+            className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-on-accent transition hover:bg-accent disabled:opacity-60"
           >
             {saving ? "Guardando..." : "Solicitar vacaciones"}
           </button>
         </div>
       </form>
 
-      {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}
+      {error && <p className="mt-3 text-sm text-danger">{error}</p>}
 
       <div className="mt-4 space-y-2">
-        {loading && <p className="text-sm text-slate-400">Cargando solicitudes...</p>}
-        {!loading && items.length === 0 && <p className="text-sm text-slate-400">Aun no tienes solicitudes de vacaciones.</p>}
+        {loading && <p className="text-sm text-ink-3">Cargando solicitudes...</p>}
+        {!loading && items.length === 0 && <p className="text-sm text-ink-3">Aun no tienes solicitudes de vacaciones.</p>}
         {items.map((item) => (
-          <article key={item.id} className="rounded-2xl border border-slate-200 bg-white px-4 py-3">
+          <article key={item.id} className="rounded-2xl border border-line bg-surface px-4 py-3">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-semibold text-slate-800">
+                <p className="text-sm font-semibold text-ink">
                   {item.startDate} al {item.endDate}
                 </p>
-                {item.note ? <p className="mt-1 text-xs text-slate-500">{item.note}</p> : null}
+                {item.note ? <p className="mt-1 text-xs text-ink-2">{item.note}</p> : null}
               </div>
               <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${STATUS_STYLES[item.status]}`}>
                 {STATUS_LABELS[item.status]}

@@ -3,8 +3,10 @@ import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { ConsultationsService } from "@/server/consultations/ConsultationsService";
 import { consultationDraftSchema } from "@/server/consultations/consultationSchemas";
+import { canSeeClinical } from "@/lib/navigation";
+import { logClinicalAccess } from "@/server/audit/clinicalAccess";
 
-/** Un doctor solo entra a sus propias citas; admin y secretaria ven las de la sede. */
+/** Un doctor solo entra a sus propias citas; el admin ve las de la sede. La secretaria no (datos clínicos). */
 function scopeFor(session: { role: string; userId: string; clinicId: string }) {
   return {
     clinicId: session.clinicId,
@@ -18,12 +20,14 @@ export async function GET(
 ) {
   try {
     const session = await requireClinicSession();
-    requireRole(session, ["ADMIN"], ["AGENDA", "CLINICAL_VISITS"]);
+    // Sesión 6: la consola trae antecedentes clínicos; solo quien puede ver datos clínicos (D-87).
+    if (!canSeeClinical(session)) throw new Error("Acceso denegado.");
 
     const item = await ConsultationsService.bootstrap({
       ...scopeFor(session),
       appointmentId: params.appointmentId,
     });
+    await logClinicalAccess(session, "atencion", { appointment: params.appointmentId });
 
     return NextResponse.json({ ok: true, item });
   } catch (error) {

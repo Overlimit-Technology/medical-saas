@@ -27,18 +27,18 @@ export default function KanbanColumn({ column, leads, isDragOver, onLeadClick, o
   return (
     <div
       className={`flex w-[280px] shrink-0 flex-col rounded-2xl border transition-colors ${
-        hovering && isDragOver ? "border-slate-300 bg-slate-100" : "border-transparent bg-slate-50/80"
+        hovering && isDragOver ? "border-line bg-surface-2" : "border-transparent bg-surface-2"
       }`}
       onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}
     >
       <div className="flex items-center gap-2.5 px-4 pb-3 pt-4">
         <span className="h-3 w-3 rounded-full" style={{ backgroundColor: column.color }} />
-        <span className="text-sm font-semibold text-slate-700">{column.name}</span>
+        <span className="text-sm font-semibold text-ink">{column.name}</span>
         <span className="ml-auto flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums" style={{ backgroundColor: `${column.color}15`, color: column.color }}>{leads.length}</span>
       </div>
       <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-2 pb-3">
         {leads.length === 0 && (
-          <div className="flex h-24 items-center justify-center rounded-xl border-2 border-dashed border-slate-200 text-xs text-slate-400">Sin leads</div>
+          <div className="flex h-24 items-center justify-center rounded-xl border-2 border-dashed border-line text-xs text-ink-3">Sin leads</div>
         )}
         {leads.map((lead) => (
           <KanbanCard

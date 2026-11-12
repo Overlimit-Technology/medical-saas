@@ -24,9 +24,9 @@ type ProfessionalLimit = {
 };
 
 const STATUS_STYLES: Record<VacationItem["status"], string> = {
-  pending: "bg-amber-100 text-amber-700",
-  approved: "bg-emerald-100 text-emerald-700",
-  rejected: "bg-rose-100 text-rose-700",
+  pending: "bg-warning-soft text-warning",
+  approved: "bg-success-soft text-success",
+  rejected: "bg-danger-soft text-danger",
 };
 
 const STATUS_LABELS: Record<VacationItem["status"], string> = {
@@ -107,22 +107,22 @@ export default function VacationsTeam() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-sm text-slate-500">Mi clinica</p>
-        <h1 className="text-2xl font-semibold text-slate-900">Vacaciones del equipo</h1>
+        <p className="text-sm text-ink-2">Mi clinica</p>
+        <h1 className="text-2xl font-semibold text-ink">Vacaciones del equipo</h1>
       </div>
 
-      <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">Configuracion por profesional</h2>
-        <p className="mt-1 text-sm text-slate-500">
+      <section className="rounded-[28px] border border-line bg-surface p-6 shadow-sm">
+        <h2 className="text-lg font-semibold text-ink">Configuracion por profesional</h2>
+        <p className="mt-1 text-sm text-ink-2">
           Define el campo &quot;Limite de dias permitidos&quot; para cada profesional.
         </p>
         <div className="mt-4 grid gap-2">
           {professionals.map((professional) => (
-            <div key={professional.userId} className="grid grid-cols-1 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 md:grid-cols-[minmax(0,1fr)_100px_150px_130px]">
+            <div key={professional.userId} className="grid grid-cols-1 items-center gap-3 rounded-2xl border border-line bg-surface-2 px-4 py-3 md:grid-cols-[minmax(0,1fr)_100px_150px_130px]">
               <div>
-                <p className="text-sm font-semibold text-slate-900">{professional.userName}</p>
-                <p className="text-xs text-slate-500">{professional.userEmail}</p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="text-sm font-semibold text-ink">{professional.userName}</p>
+                <p className="text-xs text-ink-2">{professional.userEmail}</p>
+                <p className="mt-1 text-xs text-ink-2">
                   Consumidos {professional.usedDays}/{professional.annualDays} dias - disponibles {professional.availableDays}
                 </p>
               </div>
@@ -137,13 +137,13 @@ export default function VacationsTeam() {
                     [professional.userId]: Number(event.target.value),
                   }))
                 }
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-400"
+                className="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-ink-3"
               />
-              <p className="text-xs text-slate-500">Limite de dias permitidos</p>
+              <p className="text-xs text-ink-2">Limite de dias permitidos</p>
               <button
                 type="button"
                 onClick={() => saveLimit(professional.userId)}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                className="rounded-xl border border-line bg-surface px-3 py-2 text-xs font-medium text-ink transition hover:bg-surface-2"
               >
                 Guardar limite
               </button>
@@ -152,10 +152,10 @@ export default function VacationsTeam() {
         </div>
       </section>
 
-      <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
+      <section className="rounded-[28px] border border-line bg-surface p-6 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-slate-500">Solicitudes de vacaciones por usuario en la clinica actual.</p>
-          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+          <p className="text-sm text-ink-2">Solicitudes de vacaciones por usuario en la clinica actual.</p>
+          <div className="inline-flex rounded-xl border border-line bg-surface-2 p-1">
             {(["all", "pending", "approved", "rejected"] as const).map((status) => (
               <button
                 key={status}
@@ -163,8 +163,8 @@ export default function VacationsTeam() {
                 onClick={() => setStatusFilter(status)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   statusFilter === status
-                    ? "bg-white text-slate-800 shadow-sm"
-                    : "text-slate-500 hover:text-slate-700"
+                    ? "bg-surface text-ink shadow-sm"
+                    : "text-ink-2 hover:text-ink"
                 }`}
               >
                 {status === "all" ? "Todos" : STATUS_LABELS[status]}
@@ -173,21 +173,21 @@ export default function VacationsTeam() {
           </div>
         </div>
 
-        {error && <p className="mb-3 text-sm text-rose-600">{error}</p>}
-        {loading && <p className="text-sm text-slate-400">Cargando vacaciones...</p>}
-        {!loading && filtered.length === 0 && <p className="text-sm text-slate-400">No hay solicitudes para mostrar.</p>}
+        {error && <p className="mb-3 text-sm text-danger">{error}</p>}
+        {loading && <p className="text-sm text-ink-3">Cargando vacaciones...</p>}
+        {!loading && filtered.length === 0 && <p className="text-sm text-ink-3">No hay solicitudes para mostrar.</p>}
 
         <div className="space-y-2">
           {filtered.map((item) => (
-            <article key={item.id} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+            <article key={item.id} className="rounded-2xl border border-line bg-surface-2 px-4 py-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">{item.userName}</p>
-                  <p className="text-xs text-slate-500">{item.userEmail}</p>
-                  <p className="mt-1 text-sm text-slate-700">
+                  <p className="text-sm font-semibold text-ink">{item.userName}</p>
+                  <p className="text-xs text-ink-2">{item.userEmail}</p>
+                  <p className="mt-1 text-sm text-ink">
                     {item.startDate} al {item.endDate}
                   </p>
-                  {item.note ? <p className="mt-1 text-xs text-slate-500">{item.note}</p> : null}
+                  {item.note ? <p className="mt-1 text-xs text-ink-2">{item.note}</p> : null}
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${STATUS_STYLES[item.status]}`}>
@@ -197,14 +197,14 @@ export default function VacationsTeam() {
                     <button
                       type="button"
                       onClick={() => updateStatus(item.id, "approved")}
-                      className="rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-50"
+                      className="rounded-lg border border-success/30 bg-surface px-2.5 py-1 text-[11px] font-medium text-success hover:bg-success-soft"
                     >
                       Aprobar
                     </button>
                     <button
                       type="button"
                       onClick={() => updateStatus(item.id, "rejected")}
-                      className="rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-50"
+                      className="rounded-lg border border-danger/30 bg-surface px-2.5 py-1 text-[11px] font-medium text-danger hover:bg-danger-soft"
                     >
                       Rechazar
                     </button>

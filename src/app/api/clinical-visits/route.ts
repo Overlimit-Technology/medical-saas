@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireClinicSession } from "@/server/auth/requireSession";
 import { ClinicalVisitsService } from "@/server/clinical-visits/ClinicalVisitsService";
 import { hasPermission } from "@/lib/permissions";
+import { logClinicalAccess } from "@/server/audit/clinicalAccess";
 
 const createSchema = z.object({
   patientId: z.string().min(1),
@@ -40,6 +41,7 @@ export async function GET(req: Request) {
       to,
     });
 
+    if (patientId && items.length) await logClinicalAccess(session, "atenciones", { patient: patientId });
     return NextResponse.json({ ok: true, items });
   } catch (error) {
     return apiError(error, "Failed to load clinical visits");

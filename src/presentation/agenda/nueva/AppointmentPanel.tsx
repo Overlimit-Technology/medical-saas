@@ -206,8 +206,8 @@ export default function AppointmentPanel({
             {canEdit && active ? (
               <Button variant="secondary" icon={MoveRight} fullWidth onClick={() => onEdit(a)}>Mover o cambiar</Button>
             ) : null}
-            {ctx.can.clinical || ctx.can.edit ? (
-              <Button variant="ghost" icon={FileText} fullWidth onClick={() => window.location.assign(`/appointments/${a.id}`)}>Ver detalle y fichas</Button>
+            {ctx.can.clinical ? (
+              <Button variant="ghost" icon={FileText} fullWidth onClick={() => window.location.assign(`/appointments/${a.id}`)}>Fichas de esta cita</Button>
             ) : null}
             {canEdit && active && new Date(a.startAt) <= now ? (
               <Button variant="ghost" icon={UserX} loading={busy === "noshow"} fullWidth onClick={() => call("noshow", url, patch({ status: "NO_SHOW" }), `${patientName(a)} quedó como "No vino".`, () => fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: a.status }) }))}>

@@ -24,10 +24,10 @@ function ClinicalRecordsSection({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-slate-900">Fichas clínicas</h2>
+        <h2 className="text-lg font-semibold text-ink">Fichas clínicas</h2>
       </div>
 
-      {state.loading && <p className="text-sm text-slate-400">Cargando fichas...</p>}
+      {state.loading && <p className="text-sm text-ink-3">Cargando fichas...</p>}
 
       {!state.loading && !state.isFormOpen && (
         <>
@@ -64,7 +64,7 @@ function ClinicalRecordsSection({
       )}
 
       {state.successMessage && (
-        <div className="animate-fade-in fixed bottom-6 right-6 z-50 rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-medium text-white shadow-lg shadow-emerald-500/30">
+        <div className="animate-fade-in fixed bottom-6 right-6 z-50 rounded-2xl bg-success px-4 py-3 text-sm font-medium text-white shadow-lg shadow-emerald-500/30">
           {state.successMessage}
         </div>
       )}
@@ -81,8 +81,8 @@ export default function AppointmentDetail() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm text-slate-500">Detalle cita</p>
-          <h1 className="text-2xl font-semibold text-slate-900">
+          <p className="text-sm text-ink-2">Detalle cita</p>
+          <h1 className="text-2xl font-semibold text-ink">
             {appointment
               ? `${appointment.patient.firstName} ${appointment.patient.lastName}`
               : "Cargando"}
@@ -91,35 +91,35 @@ export default function AppointmentDetail() {
         <div className="flex items-center gap-2">
           <Link
             href="/agenda"
-            className="rounded-full border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-100"
+            className="rounded-full border border-line px-4 py-2 text-sm text-ink-2 hover:bg-surface-2"
           >
             Volver
           </Link>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-        {loading && <p className="text-sm text-slate-400">Cargando...</p>}
-        {!loading && !appointment && <p className="text-sm text-slate-400">No encontrado</p>}
+      <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
+        {loading && <p className="text-sm text-ink-3">Cargando...</p>}
+        {!loading && !appointment && <p className="text-sm text-ink-3">No encontrado</p>}
         {appointment && (
-          <div className="grid gap-3 text-sm text-slate-600">
+          <div className="grid gap-3 text-sm text-ink-2">
             <p>
-              <span className="font-medium text-slate-900">Doctor:</span>{" "}
+              <span className="font-medium text-ink">Doctor:</span>{" "}
               {appointment.doctor.profile?.firstName} {appointment.doctor.profile?.lastName}
             </p>
             <p>
-              <span className="font-medium text-slate-900">Box:</span> {appointment.box.name}
+              <span className="font-medium text-ink">Box:</span> {appointment.box.name}
             </p>
             <p>
-              <span className="font-medium text-slate-900">Inicio:</span>{" "}
+              <span className="font-medium text-ink">Inicio:</span>{" "}
               {new Date(appointment.startAt).toLocaleString("es-CL")}
             </p>
             <p>
-              <span className="font-medium text-slate-900">Fin:</span>{" "}
+              <span className="font-medium text-ink">Fin:</span>{" "}
               {new Date(appointment.endAt).toLocaleString("es-CL")}
             </p>
             <p>
-              <span className="font-medium text-slate-900">Estado:</span> {appointment.status}
+              <span className="font-medium text-ink">Estado:</span> {appointment.status}
             </p>
           </div>
         )}

@@ -63,10 +63,10 @@ const STATUS_LABEL: Record<TaskStatus, string> = {
 };
 
 const STATUS_STYLE: Record<TaskStatus, string> = {
-  todo: "bg-slate-100 text-slate-600",
-  in_progress: "bg-blue-100 text-blue-700",
+  todo: "bg-surface-2 text-ink-2",
+  in_progress: "bg-accent-soft text-accent-strong",
   in_review: "bg-fuchsia-100 text-fuchsia-700",
-  done: "bg-emerald-100 text-emerald-700",
+  done: "bg-success-soft text-success",
 };
 
 const PRIORITY_LABEL: Record<TaskPriority, string> = {
@@ -76,9 +76,9 @@ const PRIORITY_LABEL: Record<TaskPriority, string> = {
 };
 
 const PRIORITY_STYLE: Record<TaskPriority, string> = {
-  low: "text-emerald-600",
-  medium: "text-amber-600",
-  high: "text-rose-600",
+  low: "text-success",
+  medium: "text-warning",
+  high: "text-danger",
 };
 
 const GROUP_LABEL: Record<TaskGroup, string> = {
@@ -234,40 +234,40 @@ export default function ProjectsModule() {
   if (loading) {
     return (
       <div className="flex h-full items-center justify-center">
-        <p className="text-sm text-slate-400">Cargando modulo de proyectos...</p>
+        <p className="text-sm text-ink-3">Cargando modulo de proyectos...</p>
       </div>
     );
   }
 
   return (
-    <div className="h-full overflow-y-auto bg-slate-100/60">
+    <div className="h-full overflow-y-auto bg-surface-2">
       <div className="p-4 sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="relative w-full max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search"
-              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 outline-none transition focus:border-slate-300"
+              className="w-full rounded-xl border border-line bg-surface py-2 pl-9 pr-3 text-sm text-ink outline-none transition focus:border-line"
             />
           </div>
           <button
             type="button"
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-600"
+            className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent shadow-sm transition hover:bg-accent"
           >
             <Plus className="h-4 w-4" />
             Add Project
           </button>
         </div>
 
-        <h2 className="mb-4 text-3xl font-semibold text-slate-900">Projects</h2>
+        <h2 className="mb-4 text-3xl font-semibold text-ink">Projects</h2>
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
-          <section className="rounded-3xl border border-slate-200 bg-white">
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-              <p className="text-sm font-semibold text-slate-700">Current Projects</p>
-              <ChevronDown className="h-4 w-4 text-slate-400" />
+          <section className="rounded-3xl border border-line bg-surface">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3">
+              <p className="text-sm font-semibold text-ink">Current Projects</p>
+              <ChevronDown className="h-4 w-4 text-ink-3" />
             </div>
             <div className="max-h-[650px] space-y-1 overflow-y-auto p-2">
               {projects.map((project) => {
@@ -279,22 +279,22 @@ export default function ProjectsModule() {
                     onClick={() => setSelectedProjectId(project.id)}
                     className={`w-full rounded-2xl border px-3 py-3 text-left transition ${
                       active
-                        ? "border-blue-100 bg-slate-50 shadow-sm"
-                        : "border-transparent hover:border-slate-200 hover:bg-slate-50"
+                        ? "border-accent/30 bg-surface-2 shadow-sm"
+                        : "border-transparent hover:border-line hover:bg-surface-2"
                     }`}
                   >
-                    <p className="text-[11px] text-slate-400">{project.code}</p>
-                    <p className="mt-1 text-sm font-semibold text-slate-800">{project.name}</p>
-                    {active && <p className="mt-1 text-xs text-blue-600">View details</p>}
+                    <p className="text-[11px] text-ink-3">{project.code}</p>
+                    <p className="mt-1 text-sm font-semibold text-ink">{project.name}</p>
+                    {active && <p className="mt-1 text-xs text-accent-strong">View details</p>}
                   </button>
                 );
               })}
             </div>
           </section>
 
-          <section className="rounded-3xl border border-slate-200 bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
-              <p className="text-base font-semibold text-slate-800">Tasks</p>
+          <section className="rounded-3xl border border-line bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+              <p className="text-base font-semibold text-ink">Tasks</p>
               <div className="flex items-center gap-2">
                 <ViewToggleButton active={view === "list"} onClick={() => setView("list")} icon={<List className="h-4 w-4" />} />
                 <ViewToggleButton active={view === "board"} onClick={() => setView("board")} icon={<LayoutGrid className="h-4 w-4" />} />
@@ -302,8 +302,8 @@ export default function ProjectsModule() {
                 <button
                   type="button"
                   onClick={() => setShowFilters((current) => !current)}
-                  className={`rounded-xl border p-2 text-slate-500 transition hover:bg-slate-50 ${
-                    showFilters ? "border-blue-300 bg-blue-50 text-blue-600" : "border-slate-200"
+                  className={`rounded-xl border p-2 text-ink-2 transition hover:bg-surface-2 ${
+                    showFilters ? "border-accent/30 bg-accent-soft text-accent-strong" : "border-line"
                   }`}
                 >
                   <Filter className="h-4 w-4" />
@@ -324,13 +324,13 @@ export default function ProjectsModule() {
               </div>
 
               {showFilters && (
-                <aside className="right-0 top-0 z-10 h-full w-full border-t border-slate-200 bg-white p-4 xl:absolute xl:w-[330px] xl:border-l xl:border-t-0">
+                <aside className="right-0 top-0 z-10 h-full w-full border-t border-line bg-surface p-4 xl:absolute xl:w-[330px] xl:border-l xl:border-t-0">
                   <div className="mb-4 flex items-center justify-between">
-                    <p className="text-lg font-semibold text-slate-800">Filters</p>
+                    <p className="text-lg font-semibold text-ink">Filters</p>
                     <button
                       type="button"
                       onClick={() => setShowFilters(false)}
-                      className="rounded-lg border border-slate-200 p-1.5 text-slate-400 transition hover:bg-slate-50"
+                      className="rounded-lg border border-line p-1.5 text-ink-3 transition hover:bg-surface-2"
                     >
                       <SlidersHorizontal className="h-4 w-4" />
                     </button>
@@ -348,7 +348,7 @@ export default function ProjectsModule() {
                     />
 
                     <div>
-                      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Task Group</p>
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-ink-3">Task Group</p>
                       <div className="space-y-2">
                         {(Object.keys(GROUP_LABEL) as TaskGroup[]).map((group) => (
                           <FilterCheckbox
@@ -369,7 +369,7 @@ export default function ProjectsModule() {
                     </div>
 
                     <div>
-                      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Priority</p>
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-ink-3">Priority</p>
                       <div className="space-y-2">
                         {(Object.keys(PRIORITY_LABEL) as TaskPriority[]).map((priority) => (
                           <FilterCheckbox
@@ -390,12 +390,12 @@ export default function ProjectsModule() {
                     </div>
 
                     <div>
-                      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Assignee</p>
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-ink-3">Assignee</p>
                       <input
                         value={filters.assigneeQuery}
                         onChange={(event) => setFilters((prev) => ({ ...prev, assigneeQuery: event.target.value }))}
                         placeholder="Search assignee"
-                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-300"
+                        className="w-full rounded-xl border border-line px-3 py-2 text-sm text-ink outline-none focus:border-line"
                       />
                     </div>
 
@@ -403,7 +403,7 @@ export default function ProjectsModule() {
                       <button
                         type="button"
                         onClick={() => setFilters(DEFAULT_FILTERS)}
-                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+                        className="w-full rounded-xl border border-line px-3 py-2 text-sm font-medium text-ink-2 transition hover:bg-surface-2"
                       >
                         Clear filters
                       </button>
@@ -434,8 +434,8 @@ function ViewToggleButton({
       onClick={onClick}
       className={`rounded-xl border p-2 transition ${
         active
-          ? "border-blue-300 bg-blue-50 text-blue-600"
-          : "border-slate-200 text-slate-500 hover:bg-slate-50"
+          ? "border-accent/30 bg-accent-soft text-accent-strong"
+          : "border-line text-ink-2 hover:bg-surface-2"
       }`}
     >
       {icon}
@@ -461,26 +461,26 @@ function TaskListView({
 function TaskGroupSection({ title, tasks }: { title: string; tasks: ProjectTask[] }) {
   return (
     <div>
-      <div className="mb-2 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">
+      <div className="mb-2 rounded-xl bg-surface-2 px-3 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-ink-2">
         {title}
       </div>
       <div className="space-y-2">
         {tasks.map((task) => (
-          <article key={task.id} className="grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-3 md:grid-cols-[minmax(0,1.6fr)_95px_95px_95px_90px_96px] md:items-center">
+          <article key={task.id} className="grid grid-cols-1 gap-2 rounded-2xl border border-line bg-surface px-3 py-3 md:grid-cols-[minmax(0,1.6fr)_95px_95px_95px_90px_96px] md:items-center">
             <div>
-              <p className="text-[10px] text-slate-400">Task Name</p>
-              <p className="text-sm font-medium text-slate-800">{task.taskName}</p>
+              <p className="text-[10px] text-ink-3">Task Name</p>
+              <p className="text-sm font-medium text-ink">{task.taskName}</p>
             </div>
             <TaskValue label="Estimate" value={`${task.estimateHours}h`} />
             <TaskValue label="Spent Time" value={`${task.spentHours}h`} />
             <div>
-              <p className="text-[10px] text-slate-400">Assignee</p>
-              <div className="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-[10px] font-semibold text-blue-700">
+              <p className="text-[10px] text-ink-3">Assignee</p>
+              <div className="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-accent-soft text-[10px] font-semibold text-accent-strong">
                 {initialsFromName(task.assignee)}
               </div>
             </div>
             <div>
-              <p className="text-[10px] text-slate-400">Priority</p>
+              <p className="text-[10px] text-ink-3">Priority</p>
               <p className={`text-xs font-semibold ${PRIORITY_STYLE[task.priority]}`}>{PRIORITY_LABEL[task.priority]}</p>
             </div>
             <span className={`w-fit rounded-full px-2.5 py-1 text-[11px] font-semibold ${STATUS_STYLE[task.status]}`}>
@@ -488,7 +488,7 @@ function TaskGroupSection({ title, tasks }: { title: string; tasks: ProjectTask[
             </span>
           </article>
         ))}
-        {tasks.length === 0 && <p className="py-4 text-center text-sm text-slate-400">No tasks in this group.</p>}
+        {tasks.length === 0 && <p className="py-4 text-center text-sm text-ink-3">No tasks in this group.</p>}
       </div>
     </div>
   );
@@ -497,8 +497,8 @@ function TaskGroupSection({ title, tasks }: { title: string; tasks: ProjectTask[
 function TaskValue({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[10px] text-slate-400">{label}</p>
-      <p className="text-xs font-semibold text-slate-700">{value}</p>
+      <p className="text-[10px] text-ink-3">{label}</p>
+      <p className="text-xs font-semibold text-ink">{value}</p>
     </div>
   );
 }
@@ -513,23 +513,23 @@ function TaskBoardView({
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-4">
       {order.map((status) => (
-        <div key={status} className="rounded-2xl border border-slate-200 bg-slate-50 p-2">
-          <div className="mb-2 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-slate-600">
+        <div key={status} className="rounded-2xl border border-line bg-surface-2 p-2">
+          <div className="mb-2 rounded-xl bg-surface px-3 py-2 text-xs font-semibold text-ink-2">
             {STATUS_LABEL[status]}
           </div>
           <div className="space-y-2">
             {tasksByStatus[status].map((task) => (
-              <article key={task.id} className="rounded-xl border border-slate-200 bg-white p-3">
-                <p className="text-[10px] text-slate-400">{task.code}</p>
-                <p className="mt-1 text-sm font-medium text-slate-800">{task.taskName}</p>
+              <article key={task.id} className="rounded-xl border border-line bg-surface p-3">
+                <p className="text-[10px] text-ink-3">{task.code}</p>
+                <p className="mt-1 text-sm font-medium text-ink">{task.taskName}</p>
                 <div className="mt-2 flex items-center justify-between text-xs">
                   <span className={PRIORITY_STYLE[task.priority]}>{PRIORITY_LABEL[task.priority]}</span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{task.estimateHours}h</span>
+                  <span className="rounded-full bg-surface-2 px-2 py-0.5 text-ink-2">{task.estimateHours}h</span>
                 </div>
               </article>
             ))}
             {tasksByStatus[status].length === 0 && (
-              <p className="rounded-xl border border-dashed border-slate-200 bg-white px-3 py-4 text-center text-xs text-slate-400">
+              <p className="rounded-xl border border-dashed border-line bg-surface px-3 py-4 text-center text-xs text-ink-3">
                 Empty
               </p>
             )}
@@ -545,19 +545,19 @@ function TaskTimelineView({ tasks }: { tasks: ProjectTask[] }) {
 
   return (
     <div className="overflow-x-auto">
-      <div className="min-w-[860px] rounded-2xl border border-slate-200 bg-white">
-        <div className="grid grid-cols-[220px_repeat(20,minmax(20px,1fr))] border-b border-slate-200 bg-slate-50 px-3 py-2">
-          <div className="text-xs font-semibold text-slate-600">First month (September)</div>
+      <div className="min-w-[860px] rounded-2xl border border-line bg-surface">
+        <div className="grid grid-cols-[220px_repeat(20,minmax(20px,1fr))] border-b border-line bg-surface-2 px-3 py-2">
+          <div className="text-xs font-semibold text-ink-2">First month (September)</div>
           {days.map((day) => (
-            <div key={day} className="text-center text-[10px] text-slate-400">
+            <div key={day} className="text-center text-[10px] text-ink-3">
               {day}
             </div>
           ))}
         </div>
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-line">
           {tasks.map((task) => (
             <div key={task.id} className="grid grid-cols-[220px_repeat(20,minmax(20px,1fr))] items-center px-3 py-2">
-              <div className="pr-2 text-xs text-slate-700">{task.taskName}</div>
+              <div className="pr-2 text-xs text-ink">{task.taskName}</div>
               {days.map((day) => {
                 const active =
                   day >= task.timelineStartDay &&
@@ -566,7 +566,7 @@ function TaskTimelineView({ tasks }: { tasks: ProjectTask[] }) {
                   <div key={day} className="px-[2px] py-[2px]">
                     <div
                       className={`h-5 rounded-sm ${
-                        active ? "bg-blue-300" : "bg-slate-100"
+                        active ? "bg-blue-300" : "bg-surface-2"
                       }`}
                     />
                   </div>
@@ -575,11 +575,11 @@ function TaskTimelineView({ tasks }: { tasks: ProjectTask[] }) {
             </div>
           ))}
           {tasks.length === 0 && (
-            <div className="px-3 py-8 text-center text-sm text-slate-400">No tasks available.</div>
+            <div className="px-3 py-8 text-center text-sm text-ink-3">No tasks available.</div>
           )}
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-between text-xs text-slate-400">
+      <div className="mt-3 flex items-center justify-between text-xs text-ink-3">
         <span className="inline-flex items-center gap-1">
           <CalendarDays className="h-3.5 w-3.5" />
           Timeline preview
@@ -603,11 +603,11 @@ function FilterSelect({
 }) {
   return (
     <label className="grid gap-1">
-      <span className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">{label}</span>
+      <span className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-3">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-300"
+        className="rounded-xl border border-line px-3 py-2 text-sm text-ink outline-none focus:border-line"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -629,12 +629,12 @@ function FilterCheckbox({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex items-center gap-2 text-sm text-slate-600">
+    <label className="flex items-center gap-2 text-sm text-ink-2">
       <input
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
-        className="h-4 w-4 rounded border-slate-300 text-blue-500 focus:ring-blue-400"
+        className="h-4 w-4 rounded border-line text-accent-strong focus:ring-blue-400"
       />
       <span>{label}</span>
     </label>

@@ -36,6 +36,8 @@ export function isAllowedAudioType(mimeType: string) {
 export async function generateVoiceDraft(input: {
   mimeType: string;
   base64: string;
+  /** Nombre y apellidos del paciente de la atención, para borrarlos de lo que vuelve. */
+  patientNames?: string[];
 }): Promise<EvolutionDraftResult> {
   const response = await getAiProvider().generateJsonFromAudio({
     system: SYSTEM_PROMPT,
@@ -44,10 +46,15 @@ export async function generateVoiceDraft(input: {
     audio: { mimeType: normalizeAudioMimeType(input.mimeType), base64: input.base64 },
   });
 
-  const { draft, transcript } = parseDraft(response.json);
+  const { draft: rawDraft, transcript } = parseDraft(response.json);
 
   // Segunda red de seguridad: el modelo ya reemplaza nombres, aqui se limpian identificadores sueltos.
-  const cleanTranscript = redactSensitive(transcript);
+  const names = input.patientNames ?? [];
+  const cleanTranscript = redactSensitive(transcript, names);
+  const draft = { ...rawDraft };
+  for (const key of ["motivoConsulta", "anamnesis", "examenClinico", "diagnosticoPresuntivo", "indicaciones"] as const) {
+    draft[key] = redactSensitive(draft[key] ?? "", names).text;
+  }
 
   return {
     draft,

@@ -9,17 +9,17 @@ export const STATUS_LABELS: Record<string, string> = {
 };
 
 export const STATUS_COLORS: Record<string, string> = {
-  SCHEDULED: "bg-cyan-50 text-cyan-700",
-  CONFIRMED: "bg-teal-50 text-teal-700",
-  COMPLETED: "bg-[#e8f8f9] text-[#0f8f98]",
-  CANCELLED: "bg-slate-100 text-slate-500",
-  NO_SHOW: "bg-red-50 text-red-600",
+  SCHEDULED: "bg-accent-soft text-accent-strong",
+  CONFIRMED: "bg-accent-soft text-accent-strong",
+  COMPLETED: "bg-[#e8f8f9] text-accent-strong",
+  CANCELLED: "bg-surface-2 text-ink-2",
+  NO_SHOW: "bg-danger-soft text-danger",
 };
 
 export const PAYMENT_COLORS: Record<string, string> = {
-  PAID: "text-[#0f8f98]",
-  PENDING: "text-cyan-700",
-  WAIVED: "text-slate-400",
+  PAID: "text-accent-strong",
+  PENDING: "text-accent-strong",
+  WAIVED: "text-ink-3",
 };
 
 export function formatCurrency(n: number) {
@@ -45,8 +45,8 @@ export function formatPaymentLabel(status: string) {
 
 export function DeltaBadge({
   value,
-  positiveClassName = "text-[#0f8f98]",
-  negativeClassName = "text-red-500",
+  positiveClassName = "text-accent-strong",
+  negativeClassName = "text-danger",
 }: {
   value: string;
   positiveClassName?: string;
@@ -86,38 +86,38 @@ export function StatCard({
     <div
       className={`animate-card-in rounded-2xl p-5 shadow-sm ${
         highlighted
-          ? "border border-[#19b3bc] bg-gradient-to-br from-[#19b3bc] to-[#0f8f98] text-white"
-          : "border border-slate-100 bg-white"
+          ? "border border-accent bg-gradient-to-br from-accent to-accent-strong text-white"
+          : "border border-line bg-surface"
       }`}
       style={{ animationDelay: `${delay}ms` }}
     >
       <div className="flex items-center justify-between">
         <p
           className={`text-xs font-medium uppercase tracking-wide ${
-            highlighted ? "text-white/80" : "text-slate-500"
+            highlighted ? "text-white/80" : "text-ink-2"
           }`}
         >
           {label}
         </p>
         <div
           className={`flex h-8 w-8 items-center justify-center rounded-lg ${
-            highlighted ? "bg-white/15 text-white" : iconColor
+            highlighted ? "bg-surface text-white" : iconColor
           }`}
         >
           <Icon size={16} />
         </div>
       </div>
-      <p className={`mt-3 text-2xl font-bold ${highlighted ? "text-white" : "text-slate-900"}`}>
+      <p className={`mt-3 text-2xl font-bold ${highlighted ? "text-white" : "text-ink"}`}>
         {value}
       </p>
       {delta ? (
         <div className="mt-1">
           <DeltaBadge
             value={delta}
-            positiveClassName={highlighted ? "text-white" : "text-[#0f8f98]"}
-            negativeClassName={highlighted ? "text-white/85" : "text-red-500"}
+            positiveClassName={highlighted ? "text-white" : "text-accent-strong"}
+            negativeClassName={highlighted ? "text-white/85" : "text-danger"}
           />
-          <span className={`ml-1 text-[10px] ${highlighted ? "text-white/70" : "text-slate-400"}`}>
+          <span className={`ml-1 text-[10px] ${highlighted ? "text-white/70" : "text-ink-3"}`}>
             vs mes anterior
           </span>
         </div>
@@ -127,9 +127,9 @@ export function StatCard({
 }
 
 export function SkeletonCard() {
-  return <div className="h-32 animate-pulse rounded-2xl bg-slate-100" />;
+  return <div className="h-32 animate-pulse rounded-2xl bg-surface-2" />;
 }
 
 export function SkeletonBlock({ h = "h-64" }: { h?: string }) {
-  return <div className={`${h} animate-pulse rounded-2xl bg-slate-100`} />;
+  return <div className={`${h} animate-pulse rounded-2xl bg-surface-2`} />;
 }

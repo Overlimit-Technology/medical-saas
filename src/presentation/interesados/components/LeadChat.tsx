@@ -111,7 +111,7 @@ export default function LeadChat({ lead, onSendMessage }: Props) {
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") handleSend(); }}
             placeholder={`Mensaje via ${CHANNEL_LABELS[lead.channel]}...`}
-            className="flex-1 rounded-xl border border-[#e8e5df] bg-white px-3 py-2 text-xs outline-none placeholder:text-[#9c9690] focus:border-[#9c9690]"
+            className="flex-1 rounded-xl border border-[#e8e5df] bg-surface px-3 py-2 text-xs outline-none placeholder:text-[#9c9690] focus:border-[#9c9690]"
           />
           <button
             type="button"

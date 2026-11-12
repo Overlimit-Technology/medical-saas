@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import RecordPreview from "./RecordPreview";
+import { Select } from "@/presentation/ui";
 
 type FieldDef = {
   id?: string;
@@ -53,12 +54,12 @@ export default function ClinicalRecordForm({
   const sortedFields = [...fields].sort((a, b) => a.position - b.position);
 
   return (
-    <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+    <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-slate-900">
+        <h3 className="text-lg font-semibold text-ink">
           {isEdit ? "Editar ficha" : "Nueva ficha"}: {templateName}
         </h3>
-        <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-600">
+        <label className="flex items-center gap-2 cursor-pointer text-sm text-ink-2">
           <input
             type="checkbox"
             checked={showPreview}
@@ -73,16 +74,16 @@ export default function ClinicalRecordForm({
         <form onSubmit={onSubmit} className={`grid gap-4 ${showPreview ? "w-1/2 min-w-0" : "w-full"}`}>
           {sortedFields.map((field) => (
             <div key={getFieldKey(field)}>
-              <label className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              <label className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-3">
                 {field.label}
-                {field.isRequired && <span className="text-rose-400"> *</span>}
+                {field.isRequired && <span className="text-danger"> *</span>}
               </label>
               {renderField(field, values[getFieldKey(field)] ?? "", onFieldChange)}
             </div>
           ))}
 
           {apiError && (
-            <div className="animate-fade-in rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-600">
+            <div className="animate-fade-in rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
               {apiError}
             </div>
           )}
@@ -91,14 +92,14 @@ export default function ClinicalRecordForm({
             <button
               type="button"
               onClick={onCancel}
-              className="flex-1 rounded-full border border-slate-200 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-800"
+              className="flex-1 rounded-full border border-line py-2.5 text-sm font-medium text-ink-2 transition-colors hover:border-line hover:text-ink"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 rounded-full bg-slate-900 py-2.5 text-sm font-semibold text-white transition-all hover:bg-slate-800 hover:shadow-lg hover:shadow-slate-900/20 disabled:cursor-not-allowed disabled:bg-slate-400 disabled:shadow-none"
+              className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-on-accent transition-all hover:bg-accent hover:shadow-lg hover:shadow-slate-900/20 disabled:cursor-not-allowed disabled:bg-ink-3 disabled:shadow-none"
             >
               {saving ? "Guardando..." : isEdit ? "Actualizar" : "Guardar"}
             </button>
@@ -130,7 +131,7 @@ function renderField(
 ) {
   const fieldId = field.id ?? `${field.label}-${field.position}`;
   const inputClass =
-    "w-full rounded-xl border border-slate-200 bg-slate-50/40 px-3 py-2.5 text-sm transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400";
+    "w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-accent";
 
   switch (field.fieldType) {
     case "TEXTAREA":
@@ -162,15 +163,13 @@ function renderField(
       );
     case "BOOLEAN":
       return (
-        <select
+        <Select
           value={value}
-          onChange={(e) => onChange(fieldId, e.target.value)}
-          className={inputClass}
-        >
-          <option value="">— Seleccionar —</option>
-          <option value="true">Sí</option>
-          <option value="false">No</option>
-        </select>
+          onChange={(v) => onChange(fieldId, v)}
+          ariaLabel={field.label}
+          placeholder="Seleccionar"
+          options={[{ value: "true", label: "Sí" }, { value: "false", label: "No" }]}
+        />
       );
     case "SELECT": {
       const options = (field.options ?? "")
@@ -178,18 +177,13 @@ function renderField(
         .map((o) => o.trim())
         .filter(Boolean);
       return (
-        <select
+        <Select
           value={value}
-          onChange={(e) => onChange(fieldId, e.target.value)}
-          className={inputClass}
-        >
-          <option value="">— Seleccionar —</option>
-          {options.map((opt) => (
-            <option key={opt} value={opt}>
-              {opt}
-            </option>
-          ))}
-        </select>
+          onChange={(v) => onChange(fieldId, v)}
+          ariaLabel={field.label}
+          placeholder="Seleccionar"
+          options={options.map((opt) => ({ value: opt, label: opt }))}
+        />
       );
     }
     default:

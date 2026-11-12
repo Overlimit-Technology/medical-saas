@@ -35,20 +35,20 @@ export default function Interesados() {
   const activeTabMeta = TABS.find((tab) => tab.key === activeTab) ?? TABS[0];
 
   return (
-    <div className="flex h-[calc(100vh-64px)] -mx-8 -my-8 bg-slate-50">
+    <div className="flex h-[calc(100vh-64px)] -mx-8 -my-8 bg-surface-2">
       <div className="min-w-0 flex-1 p-3 sm:p-4">
         <div className="flex h-full min-h-0 flex-col gap-2.5">
-          <section className="rounded-[24px] border border-slate-200 bg-white shadow-[0_12px_32px_-28px_rgba(15,23,42,0.28)]">
+          <section className="rounded-[24px] border border-line bg-surface shadow-[0_12px_32px_-28px_rgba(15,23,42,0.28)]">
             <div className="flex flex-col gap-3 px-4 py-3 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-[#e8f8f9] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0f8f98]">
+                  <span className="rounded-full bg-[#e8f8f9] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-accent-strong">
                     CRM
                   </span>
-                  <span className="hidden text-[11px] text-slate-400 sm:inline">/</span>
-                  <p className="text-[11px] text-slate-500">{activeTabMeta.description}</p>
+                  <span className="hidden text-[11px] text-ink-3 sm:inline">/</span>
+                  <p className="text-[11px] text-ink-2">{activeTabMeta.description}</p>
                 </div>
-                <h1 className="mt-1.5 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+                <h1 className="mt-1.5 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
                   {activeTabMeta.title}
                 </h1>
               </div>
@@ -65,8 +65,8 @@ export default function Interesados() {
                       onClick={() => setActiveTab(tab.key)}
                       className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition ${
                         isActive
-                          ? "border-[#19b3bc] bg-[#19b3bc] text-white shadow-sm"
-                          : "border-slate-200 bg-slate-50 text-slate-600 hover:border-[#19b3bc]/35 hover:bg-white hover:text-[#0f8f98]"
+                          ? "border-accent bg-accent text-on-accent shadow-sm"
+                          : "border-line bg-surface-2 text-ink-2 hover:border-accent hover:bg-surface hover:text-accent-strong"
                       }`}
                     >
                       <Icon className="h-4 w-4" strokeWidth={2} />
@@ -78,7 +78,7 @@ export default function Interesados() {
             </div>
           </section>
 
-          <section className="min-h-0 flex-1 overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-[0_18px_36px_-34px_rgba(15,23,42,0.3)]">
+          <section className="min-h-0 flex-1 overflow-hidden rounded-[24px] border border-line bg-surface shadow-[0_18px_36px_-34px_rgba(15,23,42,0.3)]">
             <div className="h-full min-h-0 overflow-hidden">{getActiveContent(activeTab)}</div>
           </section>
         </div>

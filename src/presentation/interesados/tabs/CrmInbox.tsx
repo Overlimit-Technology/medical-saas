@@ -40,7 +40,7 @@ type MetaMessage = {
 };
 
 const CHANNEL_LABELS: Record<MetaChannel, string> = { WHATSAPP: "WhatsApp", INSTAGRAM: "Instagram", MESSENGER: "Messenger" };
-const CHANNEL_STYLES: Record<MetaChannel, string> = { WHATSAPP: "bg-green-50 text-green-700", INSTAGRAM: "bg-pink-50 text-pink-700", MESSENGER: "bg-sky-50 text-sky-700" };
+const CHANNEL_STYLES: Record<MetaChannel, string> = { WHATSAPP: "bg-success-soft text-success", INSTAGRAM: "bg-pink-50 text-pink-700", MESSENGER: "bg-accent-soft text-accent-strong" };
 
 function formatTime(value: string) {
   return new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
@@ -200,26 +200,26 @@ export default function CrmInbox() {
   }
 
   if (loading) {
-    return <div className="flex h-full items-center justify-center"><p className="text-sm text-slate-400">Cargando inbox...</p></div>;
+    return <div className="flex h-full items-center justify-center"><p className="text-sm text-ink-3">Cargando inbox...</p></div>;
   }
 
   return (
     <div className="flex h-full overflow-hidden">
-      <div className="flex w-[290px] shrink-0 flex-col border-r border-slate-200 bg-white">
-        <div className="border-b border-slate-100 px-3 py-3">
+      <div className="flex w-[290px] shrink-0 flex-col border-r border-line bg-surface">
+        <div className="border-b border-line px-3 py-3">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{summary.total} conversaciones</span>
-            {summary.unread > 0 ? <span className="rounded-full bg-[#19b3bc] px-2 py-0.5 text-[10px] font-semibold text-white">{summary.unread}</span> : null}
+            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-2">{summary.total} conversaciones</span>
+            {summary.unread > 0 ? <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-on-accent">{summary.unread}</span> : null}
           </div>
           <div className="relative">
-            <svg className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-300 focus:bg-white"
+              className="w-full rounded-xl border border-line bg-surface-2 py-2 pl-8 pr-3 text-xs text-ink outline-none placeholder:text-ink-3 focus:border-line focus:bg-surface"
             />
           </div>
         </div>
@@ -234,45 +234,45 @@ export default function CrmInbox() {
                 key={conversation.id}
                 type="button"
                 onClick={() => setSelectedId(conversation.id)}
-                className={`w-full border-b border-slate-100 px-3 py-2.5 text-left transition ${selected ? "bg-slate-50" : "hover:bg-slate-50/70"}`}
+                className={`w-full border-b border-line px-3 py-2.5 text-left transition ${selected ? "bg-surface-2" : "hover:bg-surface-2"}`}
               >
                 <div className="flex items-start gap-2.5">
                   {conversation.contact.avatarUrl ? (
                     <Image src={conversation.contact.avatarUrl} alt="" width={32} height={32} className="h-8 w-8 rounded-full object-cover" />
                   ) : (
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600">{initials}</div>
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-[11px] font-semibold text-ink-2">{initials}</div>
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <p className="truncate text-xs font-semibold text-slate-800">{conversation.contact.displayName}</p>
-                      <span className="ml-auto text-[10px] text-slate-400">{conversation.lastMessageAt ? formatDateLabel(conversation.lastMessageAt) : ""}</span>
+                      <p className="truncate text-xs font-semibold text-ink">{conversation.contact.displayName}</p>
+                      <span className="ml-auto text-[10px] text-ink-3">{conversation.lastMessageAt ? formatDateLabel(conversation.lastMessageAt) : ""}</span>
                     </div>
                     <div className="mt-1 flex items-center gap-1.5">
                       <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${CHANNEL_STYLES[conversation.channel]}`}>{CHANNEL_LABELS[conversation.channel]}</span>
-                      {conversation.unreadCount > 0 ? <span className="rounded-full bg-slate-800 px-1.5 py-0.5 text-[9px] font-semibold text-white">{conversation.unreadCount}</span> : null}
+                      {conversation.unreadCount > 0 ? <span className="rounded-full bg-accent px-1.5 py-0.5 text-[9px] font-semibold text-on-accent">{conversation.unreadCount}</span> : null}
                     </div>
-                    <p className="mt-1 truncate text-[11px] text-slate-400">{conversation.lastMessageText || "Sin mensajes"}</p>
+                    <p className="mt-1 truncate text-[11px] text-ink-3">{conversation.lastMessageText || "Sin mensajes"}</p>
                   </div>
                 </div>
               </button>
             );
           })}
-          {filtered.length === 0 ? <p className="py-8 text-center text-xs text-slate-400">Sin conversaciones</p> : null}
+          {filtered.length === 0 ? <p className="py-8 text-center text-xs text-ink-3">Sin conversaciones</p> : null}
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col bg-slate-50/60">
+      <div className="flex min-w-0 flex-1 flex-col bg-surface-2">
         {active ? (
           <>
-            <div className="border-b border-slate-200 bg-white px-4 py-3">
+            <div className="border-b border-line bg-surface px-4 py-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-[11px] font-semibold text-ink-2">
                     {(active.contact.displayName || "?").split(/\s+/).slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join("")}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-800">{active.contact.displayName}</p>
-                    <p className="truncate text-[11px] text-slate-400">{active.contact.phone || active.contact.username || ""}</p>
+                    <p className="truncate text-sm font-semibold text-ink">{active.contact.displayName}</p>
+                    <p className="truncate text-[11px] text-ink-3">{active.contact.phone || active.contact.username || ""}</p>
                   </div>
                 </div>
                 <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${CHANNEL_STYLES[active.channel]}`}>{CHANNEL_LABELS[active.channel]}</span>
@@ -280,8 +280,8 @@ export default function CrmInbox() {
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 py-3">
-              {messagesLoading ? <p className="py-4 text-center text-xs text-slate-400">Cargando mensajes...</p> : null}
-              {!messagesLoading && messages.length === 0 ? <p className="py-10 text-center text-xs text-slate-400">Sin mensajes aun</p> : null}
+              {messagesLoading ? <p className="py-4 text-center text-xs text-ink-3">Cargando mensajes...</p> : null}
+              {!messagesLoading && messages.length === 0 ? <p className="py-10 text-center text-xs text-ink-3">Sin mensajes aun</p> : null}
 
               <div className="space-y-2.5">
                 {messages.map((message, index) => {
@@ -293,16 +293,16 @@ export default function CrmInbox() {
                     <div key={message.id}>
                       {showDay ? (
                         <div className="flex items-center gap-2 py-2">
-                          <div className="h-px flex-1 bg-slate-200" />
-                          <span className="text-[10px] font-medium text-slate-400">{formatDateLabel(message.createdAt)}</span>
-                          <div className="h-px flex-1 bg-slate-200" />
+                          <div className="h-px flex-1 bg-line" />
+                          <span className="text-[10px] font-medium text-ink-3">{formatDateLabel(message.createdAt)}</span>
+                          <div className="h-px flex-1 bg-line" />
                         </div>
                       ) : null}
 
                       <div className={`flex ${own ? "justify-end" : "justify-start"}`}>
-                        <div className={`max-w-[72%] rounded-2xl px-3 py-2 ${own ? "bg-slate-800 text-white" : "border border-slate-200 bg-white text-slate-700"}`}>
+                        <div className={`max-w-[72%] rounded-2xl px-3 py-2 ${own ? "bg-accent text-on-accent" : "border border-line bg-surface text-ink"}`}>
                           <p className="text-sm leading-6">{message.text}</p>
-                          <p className={`mt-1 text-right text-[10px] ${own ? "text-slate-300" : "text-slate-400"}`}>{formatTime(message.createdAt)}</p>
+                          <p className={`mt-1 text-right text-[10px] ${own ? "text-ink-3" : "text-ink-3"}`}>{formatTime(message.createdAt)}</p>
                           {own && message.status === "FAILED" ? (
                             <p className="mt-1 text-right text-[10px] text-rose-300" title={message.errorMessage ?? undefined}>
                               No enviado{message.errorMessage ? `: ${message.errorMessage}` : ""}
@@ -317,16 +317,16 @@ export default function CrmInbox() {
               </div>
             </div>
 
-            <div className="border-t border-slate-200 bg-white px-4 py-3">
-              {error ? <p className="mb-2 text-xs text-rose-500">{error}</p> : null}
-              {suggestionNote ? <p className="mb-2 text-xs text-amber-600">{suggestionNote}</p> : null}
+            <div className="border-t border-line bg-surface px-4 py-3">
+              {error ? <p className="mb-2 text-xs text-danger">{error}</p> : null}
+              {suggestionNote ? <p className="mb-2 text-xs text-warning">{suggestionNote}</p> : null}
               <div className="flex items-end gap-2.5">
                 <textarea
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   rows={2}
                   placeholder={`Responder por ${CHANNEL_LABELS[active.channel]}...`}
-                  className="min-h-[42px] flex-1 resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-300 focus:bg-white"
+                  className="min-h-[42px] flex-1 resize-none rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-3 focus:border-line focus:bg-surface"
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
@@ -334,10 +334,10 @@ export default function CrmInbox() {
                     }
                   }}
                 />
-                <button type="button" onClick={() => void handleSuggest()} disabled={suggesting || sending || messages.length === 0} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 transition hover:border-[#19b3bc] hover:text-[#0f9ea8] disabled:opacity-50">
+                <button type="button" onClick={() => void handleSuggest()} disabled={suggesting || sending || messages.length === 0} className="rounded-xl border border-line bg-surface px-3 py-2 text-sm font-medium text-ink-2 transition hover:border-accent hover:text-accent-strong disabled:opacity-50">
                   {suggesting ? "Pensando..." : "Sugerir con IA"}
                 </button>
-                <button type="button" onClick={() => void handleSend()} disabled={sending || !draft.trim()} className="rounded-xl bg-[#19b3bc] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#159ea7] disabled:bg-slate-300">
+                <button type="button" onClick={() => void handleSend()} disabled={sending || !draft.trim()} className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-on-accent transition hover:bg-accent disabled:bg-ink-3">
                   {sending ? "..." : "Enviar"}
                 </button>
               </div>
@@ -346,8 +346,8 @@ export default function CrmInbox() {
         ) : (
           <div className="flex h-full items-center justify-center text-center">
             <div>
-              <p className="text-sm font-medium text-slate-600">Selecciona una conversacion</p>
-              <p className="mt-1 text-xs text-slate-400">WhatsApp, Instagram y Messenger</p>
+              <p className="text-sm font-medium text-ink-2">Selecciona una conversacion</p>
+              <p className="mt-1 text-xs text-ink-3">WhatsApp, Instagram y Messenger</p>
             </div>
           </div>
         )}

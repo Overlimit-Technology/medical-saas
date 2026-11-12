@@ -292,7 +292,10 @@ function AdminKpis({ a }: { a: AdminData }) {
       <div style={{ ["--i" as string]: 1 }}><KpiCard label="Ingresos del mes" value={k.incomeMonth.value} previous={k.incomeMonth.previous} comparisonLabel="vs mismos días del mes pasado" format={formatCLP} icon={TrendingUp} /></div>
       <div style={{ ["--i" as string]: 2 }}><KpiCard label="Atendidos esta semana" value={k.seenWeek.value} previous={k.seenWeek.previous} comparisonLabel="vs semana pasada" icon={CalendarCheck2} /></div>
       <div style={{ ["--i" as string]: 3 }}><KpiCard label="No vinieron esta semana" value={k.noShowWeek.value} previous={k.noShowWeek.previous} lowerIsBetter comparisonLabel="vs semana pasada" icon={UserX} /></div>
-      <div style={{ ["--i" as string]: 4 }}><KpiCard label="Ocupación de boxes hoy" value={k.boxOccupancy} format={(n) => `${Math.round(n)}%`} icon={Percent} /></div>
+      <div style={{ ["--i" as string]: 4 }}><KpiCard label="Ocupación de boxes hoy" value={k.boxOccupancy} format={(n) => `${Math.round(n)}%`} icon={Percent} onClick={() => window.location.assign("/reportes")} /></div>
+      <p className="text-sm text-ink-2 sm:col-span-2 lg:col-span-5">
+        <a href="/reportes" className="font-medium text-accent-strong hover:underline">Ver reportes completos</a> (7, 30 o 90 días contra el período anterior).
+      </p>
     </section>
   );
 }
@@ -358,7 +361,7 @@ function DoctorHome({ d, now }: { d: DoctorData; now: Date }) {
           </span>
         ) : null}
         <span style={{ ["--i" as string]: 2 }}>
-          <ActionChip icon={Mic} href="/dictado" label="Dictar por voz" />
+          <ActionChip icon={Mic} href={next ? `/atenciones/${next.id}?dictar=1` : "/dictado"} label="Dictar por voz" />
         </span>
       </div>
 
@@ -375,7 +378,7 @@ function DoctorHome({ d, now }: { d: DoctorData; now: Date }) {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button icon={Stethoscope} onClick={() => window.location.assign(`/atenciones/${next.id}`)}>Atender</Button>
-                  <Button variant="secondary" icon={Mic} onClick={() => window.location.assign("/dictado")}>Dictar</Button>
+                  <Button variant="secondary" icon={Mic} onClick={() => window.location.assign(`/atenciones/${next.id}?dictar=1`)}>Atender y dictar</Button>
                 </div>
               </div>
             </Card>

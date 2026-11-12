@@ -5,10 +5,10 @@ import { formatCurrency } from "@/presentation/dashboard/shared";
 import type { ProfessionalInvoiceView } from "@/server/professional-payouts/ProfessionalInvoicesService";
 
 const STATUS_STYLE: Record<ProfessionalInvoiceView["status"], string> = {
-  PENDING: "bg-amber-50 text-amber-700",
-  ISSUED: "bg-sky-50 text-sky-700",
-  PAID: "bg-emerald-50 text-emerald-700",
-  CANCELLED: "bg-slate-100 text-slate-500",
+  PENDING: "bg-warning-soft text-warning",
+  ISSUED: "bg-accent-soft text-accent-strong",
+  PAID: "bg-success-soft text-success",
+  CANCELLED: "bg-surface-2 text-ink-2",
 };
 
 const STATUS_LABEL: Record<ProfessionalInvoiceView["status"], string> = {
@@ -69,35 +69,35 @@ function ReceiverForm({ onSaved }: { onSaved: () => void }) {
   };
 
   return (
-    <div className="flex flex-col gap-2 rounded-[18px] border border-slate-200 bg-slate-50/80 px-3.5 py-3 lg:flex-row lg:items-end">
-      <label className="flex min-w-0 flex-1 flex-col gap-1 text-[12px] font-medium text-slate-500">
+    <div className="flex flex-col gap-2 rounded-[18px] border border-line bg-surface-2 px-3.5 py-3 lg:flex-row lg:items-end">
+      <label className="flex min-w-0 flex-1 flex-col gap-1 text-[12px] font-medium text-ink-2">
         Razon social (receptor de la boleta)
         <input
           id="invoice-legal-name"
           value={legalName}
           onChange={(event) => setLegalName(event.target.value)}
-          className="h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-[14px] text-slate-700 outline-none focus:border-[#19b3bc]"
+          className="h-10 rounded-xl border border-line bg-surface px-3.5 text-[14px] text-ink outline-none focus:border-accent"
         />
       </label>
-      <label className="flex flex-col gap-1 text-[12px] font-medium text-slate-500 lg:w-[200px]">
+      <label className="flex flex-col gap-1 text-[12px] font-medium text-ink-2 lg:w-[200px]">
         RUT de la empresa
         <input
           id="invoice-tax-id"
           value={taxId}
           onChange={(event) => setTaxId(event.target.value)}
           placeholder="76.123.456-7"
-          className="h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-[14px] text-slate-700 outline-none focus:border-[#19b3bc]"
+          className="h-10 rounded-xl border border-line bg-surface px-3.5 text-[14px] text-ink outline-none focus:border-accent"
         />
       </label>
       <button
         type="button"
         onClick={() => void save()}
         disabled={saving}
-        className="h-10 rounded-xl border border-[#0f9ea8] px-4 text-[13px] font-semibold text-[#0f9ea8] transition hover:bg-[#f2fbfb] disabled:opacity-60"
+        className="h-10 rounded-xl border border-accent px-4 text-[13px] font-semibold text-accent-strong transition hover:bg-[#f2fbfb] disabled:opacity-60"
       >
         {saving ? "Guardando..." : "Guardar"}
       </button>
-      {message ? <p className="text-[12px] text-slate-600 lg:self-center">{message}</p> : null}
+      {message ? <p className="text-[12px] text-ink-2 lg:self-center">{message}</p> : null}
     </div>
   );
 }
@@ -155,10 +155,10 @@ export default function InvoiceBoard({
   const rateWarning = invoices.find((invoice) => !invoice.rateMatchesLegal);
 
   return (
-    <section className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-col gap-1 border-b border-slate-100 px-5 py-4">
-        <h2 className="text-[16px] font-semibold text-slate-900">Boletas de honorarios del mes</h2>
-        <p className="text-[12px] text-slate-500">
+    <section className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-sm">
+      <div className="flex flex-col gap-1 border-b border-line px-5 py-4">
+        <h2 className="text-[16px] font-semibold text-ink">Boletas de honorarios del mes</h2>
+        <p className="text-[12px] text-ink-2">
           {invoices.length === 0
             ? "Aun no hay boletas. Se crean al cerrar el mes y avisar a los profesionales."
             : `${pendingCount} pendientes, ${issuedCount} emitidas, ${paidCount} pagadas.`}
@@ -169,22 +169,22 @@ export default function InvoiceBoard({
         <ReceiverForm onSaved={() => void load()} />
 
         {rateWarning && rateWarning.legalRatePercent !== null ? (
-          <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12px] text-amber-800">
+          <p className="rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-[12px] text-warning">
             La retencion del SII para este ano es {rateWarning.legalRatePercent}% y esta
             configurada en {rateWarning.siiPercentage}%. Ajustala en el campo % SII y vuelve a cerrar el mes.
           </p>
         ) : null}
 
         {error ? (
-          <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-[12px] text-red-700">
+          <p className="rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-[12px] text-danger">
             {error}
           </p>
         ) : null}
 
         {invoices.length > 0 ? (
-          <div className="overflow-x-auto rounded-[18px] border border-slate-200">
+          <div className="overflow-x-auto rounded-[18px] border border-line">
             <table className="min-w-full text-left text-sm">
-              <thead className="bg-slate-50 text-[11px] uppercase tracking-[0.12em] text-slate-400">
+              <thead className="bg-surface-2 text-[11px] uppercase tracking-[0.12em] text-ink-3">
                 <tr>
                   <th className="px-4 py-2.5">Profesional</th>
                   <th className="px-4 py-2.5">Monto boleta</th>
@@ -200,18 +200,18 @@ export default function InvoiceBoard({
                   const busy = busyId === invoice.id;
                   const closed = invoice.status === "PAID" || invoice.status === "CANCELLED";
                   return (
-                    <tr key={invoice.id} className="border-t border-slate-100 align-top">
+                    <tr key={invoice.id} className="border-t border-line align-top">
                       <td className="px-4 py-3">
-                        <p className="text-[13px] font-medium text-slate-900">{invoice.doctorName}</p>
-                        <p className="text-[12px] text-slate-500">{invoice.specialty}</p>
+                        <p className="text-[13px] font-medium text-ink">{invoice.doctorName}</p>
+                        <p className="text-[12px] text-ink-2">{invoice.specialty}</p>
                       </td>
-                      <td className="px-4 py-3 text-[13px] text-slate-800">
+                      <td className="px-4 py-3 text-[13px] text-ink">
                         {formatCurrency(invoice.baseAmount)}
                       </td>
-                      <td className="px-4 py-3 text-[13px] text-slate-600">
+                      <td className="px-4 py-3 text-[13px] text-ink-2">
                         {formatCurrency(invoice.siiRetentionAmount)}
                       </td>
-                      <td className="px-4 py-3 text-[13px] font-semibold text-[#0f9ea8]">
+                      <td className="px-4 py-3 text-[13px] font-semibold text-accent-strong">
                         {formatCurrency(invoice.netAmount)}
                       </td>
                       <td className="px-4 py-3">
@@ -221,10 +221,10 @@ export default function InvoiceBoard({
                           {STATUS_LABEL[invoice.status]}
                         </span>
                         {invoice.invoiceNumber ? (
-                          <p className="mt-1 text-[11px] text-slate-500">N° {invoice.invoiceNumber}</p>
+                          <p className="mt-1 text-[11px] text-ink-2">N° {invoice.invoiceNumber}</p>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3 text-[12px] text-slate-600">
+                      <td className="px-4 py-3 text-[12px] text-ink-2">
                         {invoice.delegationActive && invoice.delegationUntil
                           ? `Hasta ${new Date(invoice.delegationUntil).toLocaleDateString("es-CL")}`
                           : "No autorizada"}
@@ -244,7 +244,7 @@ export default function InvoiceBoard({
                                     [invoice.id]: event.target.value.replace(/\D/g, "").slice(0, 10),
                                   }))
                                 }
-                                className="h-8 w-[110px] rounded-lg border border-slate-200 px-2.5 text-[12px] outline-none focus:border-[#19b3bc]"
+                                className="h-8 w-[110px] rounded-lg border border-line px-2.5 text-[12px] outline-none focus:border-accent"
                               />
                               <button
                                 type="button"
@@ -255,7 +255,7 @@ export default function InvoiceBoard({
                                     invoiceNumber: numbers[invoice.id],
                                   })
                                 }
-                                className="h-8 rounded-lg border border-slate-200 px-2.5 text-[12px] font-medium text-slate-700 hover:border-slate-300 disabled:opacity-50"
+                                className="h-8 rounded-lg border border-line px-2.5 text-[12px] font-medium text-ink hover:border-line disabled:opacity-50"
                               >
                                 Registrar
                               </button>
@@ -266,7 +266,7 @@ export default function InvoiceBoard({
                               type="button"
                               disabled={busy}
                               onClick={() => void run(invoice.id, { action: "status", status: "PAID" })}
-                              className="h-8 rounded-lg bg-[#0f9ea8] px-2.5 text-[12px] font-semibold text-white hover:bg-[#0b8e97] disabled:opacity-50"
+                              className="h-8 rounded-lg bg-accent px-2.5 text-[12px] font-semibold text-on-accent hover:bg-[#0b8e97] disabled:opacity-50"
                             >
                               Marcar pagada
                             </button>
@@ -278,7 +278,7 @@ export default function InvoiceBoard({
                               onClick={() =>
                                 void run(invoice.id, { action: "status", status: "CANCELLED" })
                               }
-                              className="h-8 rounded-lg border border-slate-200 px-2.5 text-[12px] font-medium text-slate-500 hover:border-slate-300 disabled:opacity-50"
+                              className="h-8 rounded-lg border border-line px-2.5 text-[12px] font-medium text-ink-2 hover:border-line disabled:opacity-50"
                             >
                               Anular
                             </button>
@@ -292,7 +292,7 @@ export default function InvoiceBoard({
             </table>
           </div>
         ) : loading ? (
-          <p className="text-[12px] text-slate-500">Cargando...</p>
+          <p className="text-[12px] text-ink-2">Cargando...</p>
         ) : null}
       </div>
     </section>

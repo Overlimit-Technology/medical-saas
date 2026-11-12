@@ -13,7 +13,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 | 3 | Estructura base (barra lateral, caja, buscador, inicios) | HECHA · sesión 3 · Opus 5.5 · 2026-11-12 |
 | 4 | Seguridad y rutas | HECHA · sesión 4 · Opus 5.5 · 2026-11-12 |
 | 5 | Pantallas de la secretaria | HECHA · sesión 5 · Opus 5.5 · 2026-11-12 |
-| 6 | Pantallas del profesional y del admin | EN CURSO · sesión 6 · Opus 5.5 · 2026-11-12 15:35 UTC (conversación manual; no tomar) |
+| 6 | Pantallas del profesional y del admin | EN CURSO · sesión 6 · Opus 5.5 · 2026-11-12 19:28 UTC (conversación manual; no tomar) |
 | 7 | Módulo de Tareas | Pendiente |
 | 8 | Perfiles personalizados | Pendiente |
 | 9 | Pantallas secundarias | Pendiente |

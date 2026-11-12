@@ -46,38 +46,38 @@ export default function SectionField({
   };
 
   const fieldClassName =
-    "w-full resize-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-700 transition-all duration-200 placeholder:text-slate-300 focus:border-[#19b3bc] focus:outline-none focus:ring-2 focus:ring-[#19b3bc]/15 disabled:bg-slate-50 disabled:text-slate-500";
+    "w-full resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-ink transition-all duration-200 placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent disabled:bg-surface-2 disabled:text-ink-2";
 
   return (
     <div className="group">
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
         <label
           htmlFor={`section-${sectionKey}`}
-          className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500"
+          className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-2"
         >
           {meta.label}
         </label>
 
         {meta.isPrivate && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+          <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-2">
             <Lock size={10} /> Interna
           </span>
         )}
 
         {inherited && (
-          <span className="animate-pop-in inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+          <span className="animate-pop-in inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-warning">
             <History size={10} /> Heredado
           </span>
         )}
 
         {value.trim() && (
-          <span className="ml-auto text-[11px] tabular-nums text-slate-300">
+          <span className="ml-auto text-[11px] tabular-nums text-ink-3">
             {value.trim().length}
           </span>
         )}
       </div>
 
-      <p className="mb-2 text-xs text-slate-400">{meta.hint}</p>
+      <p className="mb-2 text-xs text-ink-3">{meta.hint}</p>
 
       {isSingleLine ? (
         <input
@@ -109,7 +109,7 @@ export default function SectionField({
               key={phrase}
               type="button"
               onClick={() => appendPhrase(phrase)}
-              className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500 transition-all duration-200 hover:-translate-y-px hover:border-[#19b3bc]/50 hover:text-[#0f8f98]"
+              className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-2 transition-all duration-200 hover:-translate-y-px hover:border-accent hover:text-accent-strong"
             >
               + {phrase}
             </button>

@@ -1,472 +1,294 @@
 "use client";
 
+import { useMemo, useState } from "react";
+import { ArrowLeft, ArrowRight, ChevronDown, Download, Mail, RefreshCw, Save } from "lucide-react";
 import {
-  ChevronDown,
-  ChevronUp,
-  Coins,
-  Download,
-  Mail,
-  Percent,
-  RefreshCw,
-  Save,
-  Stethoscope,
-  Users,
-} from "lucide-react";
-import { formatCurrency } from "@/presentation/dashboard/shared";
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  KpiCard,
+  Select,
+  Skeleton,
+  Stepper,
+  SuccessCheck,
+  cn,
+  formatCLP,
+  useConfirm,
+  useToast,
+  type Step,
+} from "@/presentation/ui";
 import InvoiceBoard from "./InvoiceBoard";
 import { useLiquidacionesViewModel } from "./LiquidacionesViewModel";
 
-function SummaryMetric({
-  label,
-  value,
-  icon: Icon,
-  emphasized = false,
-}: {
-  label: string;
-  value: string | number;
-  icon: typeof Users;
-  emphasized?: boolean;
-}) {
-  return (
-    <div
-      className={`flex min-w-0 items-start justify-between gap-3 px-4 py-3 ${
-        emphasized ? "bg-[#f2fbfb]" : "bg-white"
-      }`}
-    >
-      <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-          {label}
-        </p>
-        <p
-          className={`mt-1.5 truncate text-[18px] font-semibold leading-none tracking-tight ${
-            emphasized ? "text-[#0f9ea8]" : "text-slate-900"
-          }`}
-        >
-          {value}
-        </p>
-      </div>
-      <div
-        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-          emphasized ? "bg-[#0f9ea8]/10 text-[#0f9ea8]" : "bg-slate-100 text-slate-500"
-        }`}
-      >
-        <Icon className="h-3.5 w-3.5" />
-      </div>
-    </div>
-  );
+const STEPS: Step[] = [
+  { key: "horas", label: "Horas", description: "Sesiones del mes" },
+  { key: "ajustes", label: "Ajustes", description: "Porcentajes" },
+  { key: "revisar", label: "Revisar", description: "Montos finales" },
+  { key: "aprobar", label: "Aprobar", description: "Cerrar y avisar" },
+];
+
+/** Últimos 12 meses (el actual primero) para elegir el período. */
+function monthOptions() {
+  const out: { value: string; label: string }[] = [];
+  const d = new Date();
+  for (let i = 0; i < 12; i++) {
+    const x = new Date(d.getFullYear(), d.getMonth() - i, 1);
+    const value = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`;
+    const label = new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric" }).format(x);
+    out.push({ value, label: label.charAt(0).toUpperCase() + label.slice(1) });
+  }
+  return out;
 }
 
-function InlineFeedback({
-  tone,
-  message,
-}: {
-  tone: "success" | "warning" | "error";
-  message: string;
-}) {
-  const toneClasses =
-    tone === "error"
-      ? "border-rose-200 bg-rose-50 text-rose-700"
-      : tone === "warning"
-        ? "border-amber-200 bg-amber-50 text-amber-800"
-        : "border-emerald-200 bg-emerald-50 text-emerald-700";
+const pct = (n: number) => `${Number(n.toFixed(2))}%`;
 
-  return (
-    <div className={`rounded-xl border px-3 py-2 text-[12px] ${toneClasses}`}>{message}</div>
-  );
-}
-
+/**
+ * Liquidaciones (rediseño, sesión 6, hallazgo M-11): un flujo en pasos con un solo botón
+ * "Siguiente": Horas → Ajustes → Revisar → Aprobar. Misma lógica y API que antes.
+ */
 export default function Liquidaciones() {
   const { state, actions } = useLiquidacionesViewModel();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [step, setStep] = useState(0);
+  const [open, setOpen] = useState<string[]>([]);
+  const [sent, setSent] = useState(false);
+  const months = useMemo(monthOptions, []);
+  const monthLabel = months.find((m) => m.value === state.month)?.label ?? state.currentMonthLabel;
 
   if (state.roleLoading) {
     return (
-      <div className="mx-auto max-w-7xl">
-        <div className="space-y-3 animate-pulse">
-          <div className="h-28 rounded-[22px] bg-slate-200" />
-          <div className="h-24 rounded-[22px] bg-slate-200" />
-          <div className="h-[420px] rounded-[22px] bg-slate-200" />
-        </div>
+      <div className="mx-auto flex max-w-5xl flex-col gap-4">
+        <Skeleton className="h-24 rounded-2xl" />
+        <Skeleton className="h-96 rounded-2xl" />
       </div>
     );
   }
-
   if (!state.hasAccess) {
     return (
-      <div className="mx-auto max-w-4xl">
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800 shadow-sm">
-          No tienes acceso a esta seccion. Redirigiendo...
-        </div>
-      </div>
+      <Card className="mx-auto max-w-3xl">
+        <EmptyState title="Solo el Administrador ve las liquidaciones" />
+      </Card>
     );
   }
 
+  const next = async () => {
+    // Al salir de Ajustes con cambios, se guardan primero (si hay error, no se avanza).
+    if (step === 1 && state.hasUnsavedChanges) {
+      if (state.clinicPercentageError || state.siiPercentageError) return;
+      await actions.saveSettings();
+      toast({ tone: "success", message: "Porcentajes guardados." });
+    }
+    if (step === 3) return;
+    setStep((s) => Math.min(3, s + 1));
+  };
+
+  const closeMonth = async () => {
+    const ok = await confirm({
+      title: `¿Cerrar ${monthLabel} y avisar a los profesionales?`,
+      message: `Se envía a cada profesional el detalle de su liquidación por correo (${state.summary.activeProfessionals} profesionales, ${formatCLP(state.summary.netAmount)} en total). Puedes volver a enviarlo si cambias algo.`,
+      confirmLabel: "Cerrar mes y avisar",
+    });
+    if (!ok) return;
+    await actions.sendEmails();
+    setSent(true);
+  };
+
+  const toggle = (id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
+
   return (
-    <div className="mx-auto flex max-w-[1280px] flex-col gap-2.5">
-      <section className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm">
-        <div className="px-5 py-4">
-          <div className="flex flex-col gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-[19px] font-semibold tracking-tight text-slate-900">
-                  Liquidaciones
-                </h1>
-                <span className="inline-flex items-center rounded-full bg-[#eef7f7] px-2.5 py-1 text-[12px] font-medium text-[#0f9ea8]">
-                  {state.clinicLabel ?? "Sede actual"}
-                </span>
-              </div>
-              <p className="mt-1 text-[13px] text-slate-500">Pago mensual por profesional</p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <label className="flex flex-col gap-1 text-sm text-slate-500">
-                <input
-                  type="month"
-                  value={state.month}
-                  onChange={(event) => actions.setMonth(event.target.value)}
-                  className="h-10 min-w-[180px] rounded-xl border border-slate-200 bg-white px-3.5 text-[14px] text-slate-700 outline-none transition focus:border-[#19b3bc] focus:ring-2 focus:ring-[#19b3bc]/10"
-                />
-              </label>
-
-              <button
-                type="button"
-                onClick={() => {
-                  void actions.refresh();
-                }}
-                disabled={state.loading}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-[13px] font-medium text-slate-700 transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <RefreshCw className={`h-4 w-4 ${state.loading ? "animate-spin" : ""}`} />
-                Actualizar
-              </button>
-
-              <button
-                type="button"
-                onClick={actions.exportToExcel}
-                disabled={state.loading || !state.rows.length}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-[13px] font-medium text-slate-700 transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <Download className="h-4 w-4" />
-                Exportar Excel
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  void actions.sendEmails();
-                }}
-                disabled={state.loading || state.sendingEmails || !state.rows.length}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#0f9ea8] px-4 text-[13px] font-semibold text-white transition hover:bg-[#0b8e97] disabled:cursor-not-allowed disabled:bg-[#19b3bc]/45 whitespace-nowrap"
-              >
-                <Mail className="h-4 w-4" />
-                {state.sendingEmails ? "Enviando..." : "Cerrar mes y avisar a profesionales"}
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-3 rounded-[18px] border border-slate-200 bg-slate-50/80 px-3.5 py-3">
-            <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-              <div className="flex min-w-0 flex-1 flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
-                <div className="flex flex-wrap items-center gap-3 lg:gap-4">
-                  <label className="flex items-center gap-2.5 text-[12px] font-medium text-slate-500">
-                    <span className="whitespace-nowrap">% Clínica</span>
-                    <input
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="0.01"
-                      value={state.draftClinicPercentage}
-                      onChange={(event) => actions.setDraftClinicPercentage(event.target.value)}
-                      className={`h-8 w-24 rounded-lg border bg-white px-2.5 text-[13px] text-slate-800 outline-none transition ${
-                        state.clinicPercentageError
-                          ? "border-rose-300 focus:border-rose-400 focus:ring-2 focus:ring-rose-100"
-                          : "border-slate-200 focus:border-[#19b3bc] focus:ring-2 focus:ring-[#19b3bc]/10"
-                      }`}
-                    />
-                  </label>
-
-                  <div className="hidden h-6 w-px bg-slate-200 lg:block" />
-
-                  <label className="flex items-center gap-2.5 text-[12px] font-medium text-slate-500">
-                    <span className="whitespace-nowrap">% SII</span>
-                    <input
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="0.01"
-                      value={state.draftSiiPercentage}
-                      onChange={(event) => actions.setDraftSiiPercentage(event.target.value)}
-                      className={`h-8 w-24 rounded-lg border bg-white px-2.5 text-[13px] text-slate-800 outline-none transition ${
-                        state.siiPercentageError
-                          ? "border-rose-300 focus:border-rose-400 focus:ring-2 focus:ring-rose-100"
-                          : "border-slate-200 focus:border-[#19b3bc] focus:ring-2 focus:ring-[#19b3bc]/10"
-                      }`}
-                    />
-                  </label>
-                </div>
-
-                <p className="text-[12px] leading-5 text-slate-500">
-                  Los descuentos se recalculan en pantalla al instante y solo se persisten al
-                  guardar.
-                </p>
-              </div>
-
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={actions.resetSettings}
-                  disabled={!state.hasUnsavedChanges || state.saving}
-                  className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[12px] font-medium text-slate-700 transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  Restablecer
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void actions.saveSettings();
-                  }}
-                  disabled={state.saveDisabled}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#0f9ea8] px-3.5 py-2 text-[12px] font-semibold text-white transition hover:bg-[#0b8e97] disabled:cursor-not-allowed disabled:bg-[#19b3bc]/45"
-                >
-                  <Save className="h-3.5 w-3.5" />
-                  {state.saving ? "Guardando..." : "Guardar"}
-                </button>
-              </div>
-            </div>
-
-            {state.saveError || state.successMessage || state.emailFeedback ? (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {state.saveError ? (
-                  <InlineFeedback tone="error" message={state.saveError} />
-                ) : null}
-                {state.successMessage ? (
-                  <InlineFeedback tone="success" message={state.successMessage} />
-                ) : null}
-                {state.emailFeedback ? (
-                  <InlineFeedback
-                    tone={state.emailFeedback.kind}
-                    message={state.emailFeedback.message}
-                  />
-                ) : null}
-              </div>
-            ) : null}
-          </div>
+    <div className="mx-auto flex max-w-5xl flex-col gap-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-bold text-ink">Liquidaciones</h1>
+          <p className="mt-1 text-sm text-ink-2">Calcula y aprueba el pago a cada profesional{state.clinicLabel ? ` de ${state.clinicLabel}` : ""}.</p>
         </div>
-      </section>
+        <div className="flex items-center gap-2">
+          <Select
+            size="sm"
+            wrapperClassName="w-48"
+            ariaLabel="Mes"
+            value={state.month}
+            onChange={(v) => {
+              actions.setMonth(v);
+              setStep(0);
+              setSent(false);
+            }}
+            options={months}
+          />
+          <Button size="sm" variant="ghost" icon={RefreshCw} onClick={() => void actions.refresh()} aria-label="Actualizar">Actualizar</Button>
+        </div>
+      </header>
 
-      {state.loading && !state.rows.length ? (
-        <section className="overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-sm">
-          <div className="grid grid-cols-2 gap-px bg-slate-200 md:grid-cols-3 xl:grid-cols-6">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <div key={index} className="h-[76px] animate-pulse bg-white" />
-            ))}
-          </div>
-        </section>
-      ) : null}
+      <Card>
+        <Stepper steps={STEPS} current={step} onStepClick={(i) => setStep(i)} />
+      </Card>
 
       {state.error ? (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] text-rose-700 shadow-sm">
-          {state.error}
-        </div>
-      ) : null}
+        <Card><ErrorState title="No pudimos calcular las liquidaciones" description={state.error} onRetry={() => void actions.refresh()} /></Card>
+      ) : state.loading ? (
+        <Skeleton className="h-80 rounded-2xl" />
+      ) : (
+        <div key={step} className="animate-rise">
+          {step === 0 ? (
+            <Card padded={false} className="overflow-hidden">
+              <div className="px-5 pt-5">
+                <CardHeader title={`Sesiones de ${monthLabel}`} description="Atenciones cerradas de cada profesional y lo que se cobró por ellas. Toca uno para ver el detalle por tratamiento." />
+              </div>
+              {state.isEmptyMonth ? (
+                <EmptyState compact title="Este mes no hay sesiones atendidas" description="Elige otro mes arriba o vuelve cuando haya atenciones cerradas." />
+              ) : (
+                <ul className="mt-3 divide-y divide-line border-t border-line">
+                  {state.rows.map((r) => {
+                    const isOpen = open.includes(r.doctorId);
+                    return (
+                      <li key={r.doctorId}>
+                        <button type="button" onClick={() => toggle(r.doctorId)} aria-expanded={isOpen} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-surface-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-medium text-ink">{r.name}</p>
+                            <p className="truncate text-sm text-ink-2">{r.specialty || "Profesional"}</p>
+                          </div>
+                          <span className="text-sm tabular-nums text-ink-2">{r.sessionCount} sesiones</span>
+                          <span className="w-28 text-right font-semibold tabular-nums text-ink">{formatCLP(r.grossAmount)}</span>
+                          <ChevronDown className={cn("h-4 w-4 text-ink-3 transition-transform", isOpen && "rotate-180")} aria-hidden />
+                        </button>
+                        {isOpen ? (
+                          <div className="bg-surface-2/60 px-5 py-3">
+                            {r.treatments.length === 0 ? (
+                              <p className="text-sm text-ink-3">Sin detalle.</p>
+                            ) : (
+                              <dl className="grid gap-1.5 text-sm">
+                                {r.treatments.map((t) => (
+                                  <div key={t.treatmentId} className="flex justify-between gap-3">
+                                    <dt className="text-ink-2">{t.name} · {t.sessionCount}</dt>
+                                    <dd className="tabular-nums text-ink">{formatCLP(t.grossAmount)}</dd>
+                                  </div>
+                                ))}
+                              </dl>
+                            )}
+                          </div>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Card>
+          ) : null}
 
-      <section className="overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-sm">
-        <div className="grid grid-cols-2 divide-x divide-y divide-slate-200 md:grid-cols-3 xl:grid-cols-6 xl:divide-y-0">
-          <SummaryMetric
-            label="Profesionales"
-            value={state.summary.activeProfessionals}
-            icon={Users}
-          />
-          <SummaryMetric
-            label="Sesiones"
-            value={state.summary.sessions}
-            icon={Stethoscope}
-          />
-          <SummaryMetric
-            label="Bruto"
-            value={formatCurrency(state.summary.grossAmount)}
-            icon={Coins}
-          />
-          <SummaryMetric
-            label="Clínica"
-            value={formatCurrency(state.summary.clinicRetentionAmount)}
-            icon={Percent}
-          />
-          <SummaryMetric
-            label="SII"
-            value={formatCurrency(state.summary.siiRetentionAmount)}
-            icon={Percent}
-          />
-          <SummaryMetric
-            label="Neto"
-            value={formatCurrency(state.summary.netAmount)}
-            icon={Coins}
-            emphasized
-          />
-        </div>
-      </section>
+          {step === 1 ? (
+            <Card>
+              <CardHeader title="Porcentajes" description="Se aplican a todos los profesionales de la sede. Los montos de Revisar se recalculan al tiro." />
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <Field label="Retención de la clínica (%)" hint="Lo que se queda la clínica de lo cobrado." error={state.clinicPercentageError}>
+                  <Input inputMode="decimal" value={state.draftClinicPercentage} onChange={(e) => actions.setDraftClinicPercentage(e.target.value)} trailing="%" />
+                </Field>
+                <Field label="Retención de boleta SII (%)" hint="Retención de honorarios del año." error={state.siiPercentageError}>
+                  <Input inputMode="decimal" value={state.draftSiiPercentage} onChange={(e) => actions.setDraftSiiPercentage(e.target.value)} trailing="%" />
+                </Field>
+              </div>
+              {state.saveError ? <p role="alert" className="mt-3 text-sm text-danger">{state.saveError}</p> : null}
+              {state.hasUnsavedChanges ? (
+                <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-ink-2">
+                  <Badge tone="warning" dot>Sin guardar</Badge> Se guardan al tocar “Siguiente”.
+                  <Button size="sm" variant="ghost" onClick={actions.resetSettings}>Volver a los guardados</Button>
+                  <Button size="sm" variant="secondary" icon={Save} loading={state.saving} disabled={state.saveDisabled} onClick={() => void actions.saveSettings()}>Guardar ahora</Button>
+                </div>
+              ) : null}
+            </Card>
+          ) : null}
 
-      <section className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-200 px-5 py-3.5">
-          <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <h2 className="text-[16px] font-semibold tracking-tight text-slate-900">
-                Liquidación del mes
-              </h2>
-              <p className="mt-0.5 text-[13px] text-slate-500">
-                Solo considera citas con pago ligado a la cita en estado pagado.
-              </p>
+          {step === 2 ? (
+            <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <KpiCard label="Profesionales" value={state.summary.activeProfessionals} />
+                <KpiCard label="Sesiones" value={state.summary.sessions} />
+                <KpiCard label="Cobrado" value={state.summary.grossAmount} format={formatCLP} />
+                <KpiCard highlight label="A pagar" value={state.summary.netAmount} format={formatCLP} />
+              </div>
+              <Card padded={false} className="overflow-hidden">
+                <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
+                  <CardHeader title="Montos por profesional" description={`Clínica ${formatCLP(state.summary.clinicRetentionAmount)} · SII ${formatCLP(state.summary.siiRetentionAmount)}`} />
+                  <Button size="sm" variant="secondary" icon={Download} onClick={actions.exportToExcel} disabled={state.isEmptyMonth}>Exportar a Excel</Button>
+                </div>
+                {state.isEmptyMonth ? (
+                  <EmptyState compact title="No hay nada que liquidar este mes" />
+                ) : (
+                  <div className="mt-3 overflow-x-auto">
+                    <table className="w-full min-w-[560px] text-sm">
+                      <caption className="sr-only">Montos por profesional</caption>
+                      <thead className="bg-surface-2/80 text-left text-xs uppercase tracking-wide text-ink-3">
+                        <tr>
+                          <th className="px-5 py-2.5 font-semibold">Profesional</th>
+                          <th className="px-3 py-2.5 text-right font-semibold">Cobrado</th>
+                          <th className="px-3 py-2.5 text-right font-semibold">Clínica</th>
+                          <th className="px-3 py-2.5 text-right font-semibold">SII</th>
+                          <th className="px-5 py-2.5 text-right font-semibold">A pagar</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {state.rows.map((r) => (
+                          <tr key={r.doctorId}>
+                            <td className="px-5 py-3"><span className="font-medium text-ink">{r.name}</span><span className="block text-xs text-ink-3">{r.sessionCount} sesiones · {pct(r.netPercentage)} neto</span></td>
+                            <td className="px-3 py-3 text-right tabular-nums text-ink-2">{formatCLP(r.grossAmount)}</td>
+                            <td className="px-3 py-3 text-right tabular-nums text-ink-2">−{formatCLP(r.clinicRetentionAmount)}</td>
+                            <td className="px-3 py-3 text-right tabular-nums text-ink-2">−{formatCLP(r.siiRetentionAmount)}</td>
+                            <td className="px-5 py-3 text-right font-semibold tabular-nums text-ink">{formatCLP(r.netAmount)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Card>
             </div>
+          ) : null}
 
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full border border-slate-200 px-2.5 py-1 text-[12px] font-medium text-slate-700">
-                {state.currentMonthLabel}
-              </span>
-              <span className="inline-flex items-center rounded-full border border-slate-200 px-2.5 py-1 text-[12px] font-medium text-slate-700">
-                {state.summary.activeProfessionals} profesionales
-              </span>
+          {step === 3 ? (
+            <div className="flex flex-col gap-4">
+              <Card className="flex flex-col items-center gap-3 py-8 text-center">
+                {sent && state.emailFeedback?.kind === "success" ? (
+                  <>
+                    <SuccessCheck play size={64} />
+                    <h2 className="font-display text-xl font-bold text-ink">{monthLabel} cerrado</h2>
+                    <p className="max-w-md text-sm text-ink-2">{state.emailFeedback.message}</p>
+                  </>
+                ) : (
+                  <>
+                    <h2 className="font-display text-xl font-bold text-ink">Cerrar {monthLabel}</h2>
+                    <p className="max-w-md text-sm text-ink-2">
+                      {state.summary.activeProfessionals} profesionales · {formatCLP(state.summary.netAmount)} a pagar. Cada uno recibe por correo el detalle y debe emitir su boleta.
+                    </p>
+                    {state.emailFeedback ? (
+                      <p role="status" className={cn("max-w-md rounded-xl px-3.5 py-2.5 text-sm", state.emailFeedback.kind === "error" ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning")}>{state.emailFeedback.message}</p>
+                    ) : null}
+                    <Button size="lg" icon={Mail} loading={state.sendingEmails} disabled={state.isEmptyMonth} onClick={() => void closeMonth()}>Cerrar mes y avisar</Button>
+                  </>
+                )}
+              </Card>
+              <InvoiceBoard month={state.month} refreshToken={state.sendingEmails ? 1 : 0} />
             </div>
-          </div>
+          ) : null}
         </div>
+      )}
 
-        {state.isEmptyMonth ? (
-          <div className="border-b border-slate-200 bg-amber-50/70 px-5 py-2.5 text-[12px] text-amber-800">
-            No hay liquidación para este mes. Se muestran igualmente todos los profesionales
-            activos de la sede con montos en cero.
-          </div>
-        ) : null}
-
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-50 text-[10px] uppercase tracking-[0.16em] text-slate-400">
-              <tr>
-                <th className="px-5 py-2.5 font-semibold">Profesional</th>
-                <th className="px-4 py-2.5 font-semibold">Especialidad</th>
-                <th className="px-4 py-2.5 font-semibold">Atenciones</th>
-                <th className="px-4 py-2.5 font-semibold">Bruto</th>
-                <th className="px-4 py-2.5 font-semibold">Desc. Clínica</th>
-                <th className="px-4 py-2.5 font-semibold">Desc. SII</th>
-                <th className="px-4 py-2.5 font-semibold">Neto</th>
-                <th className="px-5 py-2.5 font-semibold text-right">Detalle</th>
-              </tr>
-            </thead>
-            <tbody>
-              {state.rows.map((row) => {
-                const expanded = state.expandedDoctorIds.includes(row.doctorId);
-
-                return (
-                  <FragmentRow
-                    key={row.doctorId}
-                    row={row}
-                    expanded={expanded}
-                    onToggle={() => actions.toggleDoctor(row.doctorId)}
-                  />
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <InvoiceBoard month={state.month} refreshToken={state.sendingEmails ? 1 : 0} />
+      {/* Un solo botón principal para avanzar */}
+      <div className="sticky bottom-20 z-10 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface/95 px-4 py-3 shadow-card backdrop-blur md:bottom-4">
+        <Button variant="ghost" icon={ArrowLeft} disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>Atrás</Button>
+        <span className="hidden text-sm text-ink-3 sm:block">Paso {step + 1} de {STEPS.length}</span>
+        {step < 3 ? (
+          <Button iconRight={ArrowRight} loading={state.saving} disabled={step === 1 && Boolean(state.clinicPercentageError || state.siiPercentageError)} onClick={() => void next()}>
+            Siguiente
+          </Button>
+        ) : (
+          <span className="text-sm text-ink-2">Último paso</span>
+        )}
+      </div>
     </div>
-  );
-}
-
-function FragmentRow({
-  row,
-  expanded,
-  onToggle,
-}: {
-  row: ReturnType<typeof useLiquidacionesViewModel>["state"]["rows"][number];
-  expanded: boolean;
-  onToggle: () => void;
-}) {
-  const initial = row.name.charAt(0).toUpperCase();
-
-  return (
-    <>
-      <tr className="border-b border-slate-100 align-middle transition hover:bg-slate-50/70">
-        <td className="px-5 py-2.5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#d9f6f4] text-[11px] font-semibold text-[#0f9ea8]">
-              {initial}
-            </div>
-            <div className="min-w-0">
-              <div className="truncate text-[14px] font-semibold leading-5 text-slate-900">
-                {row.name}
-              </div>
-              <div className="text-[12px] leading-4 text-slate-500">
-                {row.treatments.length} tratamientos
-              </div>
-            </div>
-          </div>
-        </td>
-        <td className="px-4 py-2.5 text-[13px] text-slate-600">
-          {row.specialty || "Sin especialidad"}
-        </td>
-        <td className="px-4 py-2.5 text-[13px] font-semibold text-slate-900">{row.sessionCount}</td>
-        <td className="px-4 py-2.5 text-[13px] font-semibold text-slate-900">
-          {formatCurrency(row.grossAmount)}
-        </td>
-        <td className="px-4 py-2.5 text-[13px] text-slate-600">
-          -{formatCurrency(row.clinicRetentionAmount).replace(/^-/, "")}
-        </td>
-        <td className="px-4 py-2.5 text-[13px] text-slate-600">
-          -{formatCurrency(row.siiRetentionAmount).replace(/^-/, "")}
-        </td>
-        <td className="px-4 py-2.5 text-[13px] font-semibold text-[#0f9ea8]">
-          {formatCurrency(row.netAmount)}
-        </td>
-        <td className="px-5 py-2.5 text-right">
-          <button
-            type="button"
-            onClick={onToggle}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900"
-          >
-            {expanded ? "Ocultar" : "Ver detalle"}
-            {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-          </button>
-        </td>
-      </tr>
-
-      {expanded ? (
-        <tr className="border-b border-slate-100 bg-slate-50/60">
-          <td colSpan={8} className="px-5 py-3">
-            {row.treatments.length > 0 ? (
-              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-[10px] uppercase tracking-[0.14em] text-slate-400">
-                    <tr>
-                      <th className="px-4 py-2 font-semibold">Tratamiento</th>
-                      <th className="px-4 py-2 font-semibold">Sesiones</th>
-                      <th className="px-4 py-2 font-semibold">Bruto acumulado</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {row.treatments.map((treatment) => (
-                      <tr key={treatment.treatmentId} className="border-t border-slate-100">
-                        <td className="px-4 py-2 text-[13px] font-medium text-slate-800">
-                          {treatment.name}
-                        </td>
-                        <td className="px-4 py-2 text-[13px] text-slate-600">
-                          {treatment.sessionCount}
-                        </td>
-                        <td className="px-4 py-2 text-[13px] font-medium text-slate-900">
-                          {formatCurrency(treatment.grossAmount)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-3 text-[12px] text-slate-500">
-                Este profesional no tiene sesiones liquidables en el mes seleccionado.
-              </div>
-            )}
-          </td>
-        </tr>
-      ) : null}
-    </>
   );
 }

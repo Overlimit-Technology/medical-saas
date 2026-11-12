@@ -28,8 +28,8 @@ test("el Profesional sí entra a lo suyo", () => {
   }
 });
 
-test("la consola de una atención se puede ver con agenda (modo lectura), la lista de atenciones solo el Profesional", () => {
-  assert.equal(canAccessRoute("/atenciones/cita-1", secretaria), true);
+test("la secretaria no entra a la consola de una atención (datos clínicos) ni a la lista de atenciones", () => {
+  assert.equal(canAccessRoute("/atenciones/cita-1", secretaria), false); // sesión 6: datos clínicos
   assert.equal(canAccessRoute("/atenciones", secretaria), false);
 });
 

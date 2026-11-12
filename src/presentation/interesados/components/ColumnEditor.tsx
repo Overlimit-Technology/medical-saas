@@ -71,7 +71,7 @@ export default function ColumnEditor({ columns, onAdd, onUpdate, onDelete, onReo
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-[#1a1a1a]/20 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl shadow-[#1a1a1a]/10 animate-modal-in max-h-[80vh] overflow-y-auto">
+      <div className="relative z-10 w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl shadow-[#1a1a1a]/10 animate-modal-in max-h-[80vh] overflow-y-auto">
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-[#1a1a1a]">Configurar Columnas</h2>
           <button type="button" onClick={onClose} className="rounded-lg p-1 text-[#9c9690] hover:bg-[#f3f1ec] hover:text-[#6b6560]">
@@ -106,7 +106,7 @@ export default function ColumnEditor({ columns, onAdd, onUpdate, onDelete, onReo
                     type="text"
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
-                    className="flex-1 rounded border border-[#e8e5df] bg-white px-2 py-1 text-xs outline-none"
+                    className="flex-1 rounded border border-[#e8e5df] bg-surface px-2 py-1 text-xs outline-none"
                     autoFocus
                   />
                   <input
@@ -115,7 +115,7 @@ export default function ColumnEditor({ columns, onAdd, onUpdate, onDelete, onReo
                     onChange={(e) => setEditColor(e.target.value)}
                     className="h-6 w-6 cursor-pointer rounded border border-[#e8e5df]"
                   />
-                  <button type="button" onClick={saveEdit} className="text-[11px] font-medium text-emerald-600 hover:underline">OK</button>
+                  <button type="button" onClick={saveEdit} className="text-[11px] font-medium text-success hover:underline">OK</button>
                   <button type="button" onClick={() => setEditingId(null)} className="text-[11px] text-[#9c9690] hover:underline">X</button>
                 </>
               ) : (
@@ -133,7 +133,7 @@ export default function ColumnEditor({ columns, onAdd, onUpdate, onDelete, onReo
                       }
                       if (await confirmDialog({ title: `Eliminar columna "${col.name}"`, message: "Los leads se moveran a la primera columna.", confirmLabel: "Eliminar", tone: "danger" })) onDelete(col.id);
                     }}
-                    className="text-[11px] text-[#9c9690] hover:text-rose-500"
+                    className="text-[11px] text-[#9c9690] hover:text-danger"
                   >
                     Eliminar
                   </button>
@@ -153,7 +153,7 @@ export default function ColumnEditor({ columns, onAdd, onUpdate, onDelete, onReo
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") handleAdd(); }}
               placeholder="Nombre de la columna"
-              className="flex-1 rounded-lg border border-[#e8e5df] bg-white px-3 py-2 text-xs outline-none placeholder:text-[#9c9690]"
+              className="flex-1 rounded-lg border border-[#e8e5df] bg-surface px-3 py-2 text-xs outline-none placeholder:text-[#9c9690]"
             />
             <input
               type="color"

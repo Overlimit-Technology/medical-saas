@@ -1,8 +1,11 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, ArrowRight, Loader2, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Loader2, Mic, X } from "lucide-react";
+import { Button, SidePanel, useToast } from "@/presentation/ui";
+import DictationPanel, { type DraftFields } from "@/presentation/dictado/DictationPanel";
+import type { ConsultationSectionKey } from "@/domain/consultations/entities/Consultation";
 import { CONSULTATION_STAGES } from "./consultation.constants";
 import { useConsultationViewModel } from "./ConsultationViewModel";
 import ClosedSummary from "./components/ClosedSummary";
@@ -24,14 +27,14 @@ type Props = {
 function ConsoleSkeleton() {
   return (
     <div className="animate-fade-in space-y-4">
-      <div className="h-16 rounded-2xl bg-slate-100" />
-      <div className="h-20 rounded-2xl bg-slate-100" />
+      <div className="h-16 rounded-2xl bg-surface-2" />
+      <div className="h-20 rounded-2xl bg-surface-2" />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-3">
-          <div className="h-40 rounded-2xl bg-slate-100" />
-          <div className="h-64 rounded-2xl bg-slate-100" />
+          <div className="h-40 rounded-2xl bg-surface-2" />
+          <div className="h-64 rounded-2xl bg-surface-2" />
         </div>
-        <div className="h-80 rounded-2xl bg-slate-100" />
+        <div className="h-80 rounded-2xl bg-surface-2" />
       </div>
     </div>
   );
@@ -51,22 +54,56 @@ export default function ConsultationConsole({ appointmentId }: Props) {
   const [observedRecords, setObservedRecords] = useState<number | null>(null);
 
   const handleRecordsCount = useCallback((count: number) => setObservedRecords(count), []);
+  const toast = useToast();
+  // Dictado por voz dentro de la atención (A-N11): a un clic, y directo con ?dictar=1.
+  const [dictating, setDictating] = useState(false);
+  const [wantsDictation, setWantsDictation] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("dictar") === "1") setWantsDictation(true);
+  }, []);
+  useEffect(() => {
+    if (wantsDictation && state.isStarted && state.canWrite && !state.isClosed) {
+      setDictating(true);
+      setWantsDictation(false);
+    }
+  }, [wantsDictation, state.isStarted, state.canWrite, state.isClosed]);
+
+  const applyDictation = (fields: DraftFields) => {
+    const map: Array<[keyof DraftFields, ConsultationSectionKey]> = [
+      ["motivoConsulta", "chiefComplaint"],
+      ["anamnesis", "anamnesis"],
+      ["examenClinico", "physicalExam"],
+      ["diagnosticoPresuntivo", "diagnosis"],
+      ["indicaciones", "indications"],
+    ];
+    let filled = 0;
+    for (const [from, to] of map) {
+      const value = fields[from]?.trim();
+      if (!value) continue;
+      const current = (state.draft?.sections?.[to] ?? "").trim();
+      actions.setSection(to, current ? `${current}\n\n${value}` : value);
+      filled += 1;
+    }
+    setDictating(false);
+    actions.goToStage("assessment");
+    toast({ tone: "success", message: filled ? `Borrador pasado a la ficha (${filled} secciones). Revísalo antes de cerrar la atención.` : "El borrador venía vacío; no se cambió nada." });
+  };
 
   if (state.loading) return <ConsoleSkeleton />;
 
   if (state.loadError || !state.bootstrap) {
     return (
-      <div className="animate-rise-in mx-auto max-w-lg rounded-3xl border border-slate-100 bg-white p-8 text-center shadow-sm">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-rose-500">
+      <div className="animate-rise-in mx-auto max-w-lg rounded-3xl border border-line bg-surface p-8 text-center shadow-sm">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-danger-soft text-danger">
           <AlertCircle size={22} />
         </span>
-        <h1 className="mt-4 text-lg font-semibold text-slate-900">No se pudo abrir la consulta</h1>
-        <p className="mt-1.5 text-sm text-slate-500">
+        <h1 className="mt-4 text-lg font-semibold text-ink">No se pudo abrir la consulta</h1>
+        <p className="mt-1.5 text-sm text-ink-2">
           {state.loadError ?? "La cita no esta disponible para tu usuario."}
         </p>
         <Link
           href="/agenda"
-          className="mt-6 inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
+          className="mt-6 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent"
         >
           <ArrowLeft size={15} /> Volver a la agenda
         </Link>
@@ -84,7 +121,7 @@ export default function ConsultationConsole({ appointmentId }: Props) {
     return (
       <div className="py-4">
         {state.actionError && (
-          <div className="animate-fade-in mx-auto mb-4 max-w-3xl rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <div className="animate-fade-in mx-auto mb-4 max-w-3xl rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
             {state.actionError}
           </div>
         )}
@@ -107,6 +144,9 @@ export default function ConsultationConsole({ appointmentId }: Props) {
 
   return (
     <div className="pb-8">
+      <SidePanel open={dictating} onClose={() => setDictating(false)} title="Dictar la ficha" description={`${bootstrap.patient.fullName} · lo que dictes queda como borrador para revisar`} width={560}>
+        <DictationPanel appointmentId={appointmentId} onApply={applyDictation} />
+      </SidePanel>
       <ConsultationHeader
         patient={bootstrap.patient}
         appointment={bootstrap.appointment}
@@ -115,7 +155,12 @@ export default function ConsultationConsole({ appointmentId }: Props) {
         isClosed={state.isClosed}
       />
 
-      <div className="mb-6 rounded-2xl border border-slate-100 bg-white px-5 py-5 shadow-sm">
+      {!readOnly && !state.isClosed ? (
+        <div className="mb-3 flex justify-end">
+          <Button icon={Mic} variant="soft" onClick={() => setDictating(true)}>Dictar por voz</Button>
+        </div>
+      ) : null}
+      <div className="mb-6 rounded-2xl border border-line bg-surface px-5 py-5 shadow-sm">
         <StageRail
           current={state.stage}
           currentIndex={state.stageIndex}
@@ -127,13 +172,13 @@ export default function ConsultationConsole({ appointmentId }: Props) {
       </div>
 
       {state.actionError && (
-        <div className="animate-fade-in mb-5 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3">
-          <AlertCircle size={16} className="mt-0.5 shrink-0 text-rose-500" />
-          <p className="flex-1 text-sm text-rose-700">{state.actionError}</p>
+        <div className="animate-fade-in mb-5 flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3">
+          <AlertCircle size={16} className="mt-0.5 shrink-0 text-danger" />
+          <p className="flex-1 text-sm text-danger">{state.actionError}</p>
           <button
             type="button"
             onClick={actions.dismissError}
-            className="shrink-0 text-rose-400 transition-colors hover:text-rose-600"
+            className="shrink-0 text-danger transition-colors hover:text-danger"
             aria-label="Cerrar aviso"
           >
             <X size={15} />
@@ -142,13 +187,13 @@ export default function ConsultationConsole({ appointmentId }: Props) {
       )}
 
       {readOnly && (
-        <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="mb-5 rounded-2xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning">
           Estas viendo la consulta en modo lectura. Solo el profesional que atiende puede editarla.
         </div>
       )}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+        <div className="min-w-0 rounded-2xl border border-line bg-surface p-6 shadow-sm">
           {state.stage === "intake" && (
             <StageIntake
               bootstrap={bootstrap}
@@ -212,17 +257,17 @@ export default function ConsultationConsole({ appointmentId }: Props) {
             />
           )}
 
-          <div className="mt-8 flex items-center justify-between gap-3 border-t border-slate-100 pt-5">
+          <div className="mt-8 flex items-center justify-between gap-3 border-t border-line pt-5">
             <button
               type="button"
               onClick={actions.goPrevious}
               disabled={isFirstStage}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition-all duration-200 hover:-translate-x-0.5 hover:border-slate-300 disabled:pointer-events-none disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2.5 text-sm font-semibold text-ink-2 transition-all duration-200 hover:-translate-x-0.5 hover:border-line disabled:pointer-events-none disabled:opacity-40"
             >
               <ArrowLeft size={15} /> Anterior
             </button>
 
-            <span className="text-xs tabular-nums text-slate-400">
+            <span className="text-xs tabular-nums text-ink-3">
               Etapa {state.stageIndex + 1} de {CONSULTATION_STAGES.length}
             </span>
 
@@ -230,7 +275,7 @@ export default function ConsultationConsole({ appointmentId }: Props) {
               type="button"
               onClick={actions.goNext}
               disabled={isLastStage}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#19b3bc] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:translate-x-0.5 hover:bg-[#159ea7] hover:shadow-lg hover:shadow-[#19b3bc]/25 disabled:pointer-events-none disabled:bg-slate-200 disabled:shadow-none"
+              className="inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent shadow-sm transition-all duration-200 hover:translate-x-0.5 hover:bg-accent hover:shadow-lg hover:shadow-accent/25 disabled:pointer-events-none disabled:bg-line disabled:shadow-none"
             >
               {state.saveState === "saving" ? (
                 <Loader2 size={15} className="animate-spin" />

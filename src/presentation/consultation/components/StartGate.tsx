@@ -27,7 +27,7 @@ function ArrivalChip({ bootstrap }: Props) {
 
   if (arrivedAt) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success">
         <DoorOpen size={13} /> En sala desde {formatTime(arrivedAt)}
       </span>
     );
@@ -35,14 +35,14 @@ function ArrivalChip({ bootstrap }: Props) {
 
   if (delayMinutes) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-xs font-semibold text-warning">
         <Timer size={13} /> Avisa {delayMinutes} min de demora
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs font-semibold text-ink-2">
       <Timer size={13} /> Sin registro de llegada
     </span>
   );
@@ -62,12 +62,12 @@ export default function StartGate(props: Props) {
 
   return (
     <div className="animate-rise-in mx-auto w-full max-w-3xl">
-      <div className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-xl shadow-slate-900/5">
-        <div className="relative bg-gradient-to-br from-[#19b3bc] to-[#0f8f98] px-8 py-9 text-white">
+      <div className="overflow-hidden rounded-3xl border border-line bg-surface shadow-xl shadow-slate-900/5">
+        <div className="relative bg-gradient-to-br from-accent to-accent-strong px-8 py-9 text-white">
           <div className="absolute inset-0 opacity-10 [background-image:radial-gradient(circle_at_20%_20%,white_1px,transparent_1px)] [background-size:22px_22px]" />
 
           <div className="relative flex flex-wrap items-center gap-5">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-2xl font-bold backdrop-blur-sm ring-1 ring-white/25">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-surface text-2xl font-bold backdrop-blur-sm ring-1 ring-white/25">
               {initials}
             </div>
 
@@ -114,14 +114,14 @@ export default function StartGate(props: Props) {
             ].map((item, index) => (
               <div
                 key={item.label}
-                className="animate-rise-in rounded-2xl bg-slate-50 px-4 py-3.5"
+                className="animate-rise-in rounded-2xl bg-surface-2 px-4 py-3.5"
                 style={{ animationDelay: `${80 + index * 60}ms` }}
               >
-                <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-3">
                   <item.icon size={11} /> {item.label}
                 </p>
-                <p className="mt-1 truncate text-sm font-semibold text-slate-800">{item.value}</p>
-                <p className="truncate text-xs text-slate-400">{item.caption}</p>
+                <p className="mt-1 truncate text-sm font-semibold text-ink">{item.value}</p>
+                <p className="truncate text-xs text-ink-3">{item.caption}</p>
               </div>
             ))}
           </div>
@@ -129,49 +129,49 @@ export default function StartGate(props: Props) {
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <ArrivalChip {...props} />
             {history.totalVisits > 0 ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs font-semibold text-ink-2">
                 <BadgeCheck size={13} /> {history.totalVisits} atenciones previas
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#19b3bc]/10 px-3 py-1 text-xs font-semibold text-[#0f8f98]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-strong">
                 <BadgeCheck size={13} /> Primera atencion
               </span>
             )}
           </div>
 
           {history.carriedAllergies?.trim() && (
-            <div className="animate-rise-in mt-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-rose-700">
+            <div className="animate-rise-in mt-5 rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3">
+              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-danger">
                 <TriangleAlert size={13} /> Alergias registradas
               </p>
-              <p className="mt-1 text-sm text-rose-800">{history.carriedAllergies}</p>
+              <p className="mt-1 text-sm text-danger">{history.carriedAllergies}</p>
             </div>
           )}
 
           {lastVisit && (
-            <div className="mt-4 rounded-2xl border border-slate-100 px-4 py-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <div className="mt-4 rounded-2xl border border-line px-4 py-3">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">
                 Ultima consulta · {formatRelative(lastVisit.startedAt)}
               </p>
-              <p className="mt-1 text-sm text-slate-700">
+              <p className="mt-1 text-sm text-ink">
                 {lastVisit.diagnosis ?? lastVisit.chiefComplaint ?? "Sin registro clinico"}
               </p>
             </div>
           )}
 
           {isCancelled ? (
-            <p className="mt-6 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            <p className="mt-6 rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
               Esta cita esta cancelada. Reagendala desde la agenda para poder atenderla.
             </p>
           ) : !canWrite ? (
-            <p className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <p className="mt-6 rounded-2xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning">
               Solo el profesional que atiende puede iniciar la consulta. Estas viendo la ficha en
               modo lectura.
             </p>
           ) : (
             <>
               {isFinished && (
-                <p className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                <p className="mt-6 rounded-2xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning">
                   Esta cita ya figura como cerrada. Si necesitas complementarla, al iniciar se
                   abrira una nueva consulta sobre la misma cita.
                 </p>
@@ -181,7 +181,7 @@ export default function StartGate(props: Props) {
                 type="button"
                 onClick={onStart}
                 disabled={starting}
-                className="group relative mt-6 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#19b3bc] px-6 py-4 text-base font-semibold text-white shadow-lg shadow-[#19b3bc]/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#159ea7] hover:shadow-xl hover:shadow-[#19b3bc]/35 disabled:translate-y-0 disabled:cursor-wait disabled:bg-[#19b3bc]/60 disabled:shadow-none"
+                className="group relative mt-6 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-accent px-6 py-4 text-base font-semibold text-on-accent shadow-lg shadow-accent/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-accent hover:shadow-xl hover:shadow-accent/35 disabled:translate-y-0 disabled:cursor-wait disabled:bg-accent disabled:shadow-none"
               >
                 {starting ? (
                   <>
@@ -195,7 +195,7 @@ export default function StartGate(props: Props) {
                 )}
               </button>
 
-              <p className="mt-3 text-center text-xs text-slate-400">
+              <p className="mt-3 text-center text-xs text-ink-3">
                 Se registra la hora de inicio y todo lo que escribas queda guardado como borrador
                 hasta que cierres la atencion.
               </p>

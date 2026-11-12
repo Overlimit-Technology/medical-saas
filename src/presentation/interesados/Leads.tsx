@@ -18,7 +18,7 @@ export default function Leads() {
   if (!state.loaded) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <p className="text-sm text-slate-400">Cargando pipeline...</p>
+        <p className="text-sm text-ink-3">Cargando pipeline...</p>
       </div>
     );
   }
@@ -26,28 +26,28 @@ export default function Leads() {
   return (
     <div className="leads-module flex h-full flex-col">
       {/* Toolbar */}
-      <div className="shrink-0 border-b border-slate-200/60 bg-white px-4 py-2.5">
+      <div className="shrink-0 border-b border-line bg-surface px-4 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-ink-3">
               {state.stats.total} leads &middot; {state.stats.inProcess} activos &middot; {state.stats.conversionRate}% conversion
             </p>
-            <div className="hidden items-center gap-3 border-l border-slate-200 pl-3 xl:flex">
-              <MiniStat label="Ganados" value={state.stats.wonCount} color="text-emerald-600" />
-              <MiniStat label="Perdidos" value={state.stats.lostCount} color="text-red-500" />
-              <MiniStat label="Pipeline" value={`$${state.stats.totalBudget.toLocaleString("es-CL")}`} color="text-slate-700" />
+            <div className="hidden items-center gap-3 border-l border-line pl-3 xl:flex">
+              <MiniStat label="Ganados" value={state.stats.wonCount} color="text-success" />
+              <MiniStat label="Perdidos" value={state.stats.lostCount} color="text-danger" />
+              <MiniStat label="Pipeline" value={`$${state.stats.totalBudget.toLocaleString("es-CL")}`} color="text-ink" />
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+            <div className="inline-flex rounded-lg border border-line bg-surface-2 p-0.5">
               <button
                 type="button"
                 onClick={() => actions.setViewMode("kanban")}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all duration-150 ${
                   state.viewMode === "kanban"
-                    ? "bg-white text-slate-800 shadow-sm"
-                    : "text-slate-500 hover:text-slate-700"
+                    ? "bg-surface text-ink shadow-sm"
+                    : "text-ink-2 hover:text-ink"
                 }`}
               >
                 Kanban
@@ -57,8 +57,8 @@ export default function Leads() {
                 onClick={() => actions.setViewMode("table")}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all duration-150 ${
                   state.viewMode === "table"
-                    ? "bg-white text-slate-800 shadow-sm"
-                    : "text-slate-500 hover:text-slate-700"
+                    ? "bg-surface text-ink shadow-sm"
+                    : "text-ink-2 hover:text-ink"
                 }`}
               >
                 Tabla
@@ -68,7 +68,7 @@ export default function Leads() {
             <button
               type="button"
               onClick={() => actions.setShowColumnEditor(true)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-slate-50 hover:text-slate-700"
+              className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 transition hover:bg-surface-2 hover:text-ink"
             >
               Columnas
             </button>
@@ -76,7 +76,7 @@ export default function Leads() {
             <button
               type="button"
               onClick={actions.openCreateForm}
-              className="rounded-lg bg-slate-800 px-4 py-1.5 text-xs font-medium text-white transition hover:bg-slate-700"
+              className="rounded-lg bg-accent px-4 py-1.5 text-xs font-medium text-on-accent transition hover:bg-slate-700"
             >
               + Nuevo Lead
             </button>
@@ -85,7 +85,7 @@ export default function Leads() {
       </div>
 
       {/* Channel filter */}
-      <div className="shrink-0 border-b border-slate-100 bg-slate-50/50 px-4 py-2">
+      <div className="shrink-0 border-b border-line bg-surface-2 px-4 py-2">
         <ChannelFilter
           selected={state.filters.channel}
           counts={state.stats.byChannel}
@@ -97,10 +97,10 @@ export default function Leads() {
 
       {/* Follow-ups alert */}
       {state.followUps.length > 0 && (
-        <div className="shrink-0 border-b border-amber-200/60 bg-amber-50/70 px-4 py-2">
+        <div className="shrink-0 border-b border-warning/30 bg-warning-soft px-4 py-2">
           <div className="flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-amber-500"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            <span className="text-[11px] font-medium text-amber-700">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-warning"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span className="text-[11px] font-medium text-warning">
               {state.followUps.length} seguimiento{state.followUps.length > 1 ? "s" : ""}
             </span>
             <div className="flex gap-1.5 overflow-x-auto">
@@ -108,13 +108,13 @@ export default function Leads() {
                 <button
                   key={f.id} type="button"
                   onClick={() => actions.setSelectedLeadId(f.id)}
-                  className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-medium text-amber-700 shadow-sm ring-1 ring-amber-200/60 hover:bg-amber-50 transition"
+                  className="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-[10px] font-medium text-warning shadow-sm ring-1 ring-amber-200/60 hover:bg-warning-soft transition"
                 >
                   {f.name}
-                  <span className="ml-1 tabular-nums text-amber-400">{new Date(f.followUpDate).toLocaleDateString("es-CL", { day: "numeric", month: "short" })}</span>
+                  <span className="ml-1 tabular-nums text-warning">{new Date(f.followUpDate).toLocaleDateString("es-CL", { day: "numeric", month: "short" })}</span>
                 </button>
               ))}
-              {state.followUps.length > 4 && <span className="self-center text-[10px] text-amber-400">+{state.followUps.length - 4}</span>}
+              {state.followUps.length > 4 && <span className="self-center text-[10px] text-warning">+{state.followUps.length - 4}</span>}
             </div>
           </div>
         </div>
@@ -191,8 +191,8 @@ export default function Leads() {
 function MiniStat({ label, value, color }: { label: string; value: string | number; color?: string }) {
   return (
     <div className="flex items-baseline gap-1.5">
-      <span className={`text-sm font-semibold tabular-nums ${color ?? "text-slate-800"}`}>{value}</span>
-      <span className="text-[10px] text-slate-400">{label}</span>
+      <span className={`text-sm font-semibold tabular-nums ${color ?? "text-ink"}`}>{value}</span>
+      <span className="text-[10px] text-ink-3">{label}</span>
     </div>
   );
 }

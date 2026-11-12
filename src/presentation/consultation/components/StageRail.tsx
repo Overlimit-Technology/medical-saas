@@ -33,9 +33,9 @@ export default function StageRail({
   return (
     <nav aria-label="Etapas de la consulta" className="relative">
       {/* Riel de fondo y avance, centrados en la fila de circulos. */}
-      <div className="pointer-events-none absolute left-0 right-0 top-[22px] hidden h-0.5 bg-slate-100 md:block">
+      <div className="pointer-events-none absolute left-0 right-0 top-[22px] hidden h-0.5 bg-surface-2 md:block">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-[#19b3bc] to-[#0f8f98] transition-[width] duration-500 ease-out"
+          className="h-full rounded-full bg-gradient-to-r from-accent to-accent-strong transition-[width] duration-500 ease-out"
           style={{ width: `${lineProgress}%` }}
         />
       </div>
@@ -62,14 +62,14 @@ export default function StageRail({
                 className="group flex w-full flex-col items-center gap-2 disabled:cursor-not-allowed"
               >
                 <span
-                  className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 bg-white transition-all duration-300 ${
+                  className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 bg-surface transition-all duration-300 ${
                     isCurrent
-                      ? "animate-pulse-ring scale-110 border-[#19b3bc] text-[#19b3bc] shadow-lg shadow-[#19b3bc]/25"
+                      ? "animate-pulse-ring scale-110 border-accent text-accent-strong shadow-lg shadow-accent/25"
                       : isCovered
-                        ? "border-[#19b3bc] bg-[#19b3bc] text-white"
+                        ? "border-accent bg-accent text-on-accent"
                         : isPast
-                          ? "border-slate-300 text-slate-400"
-                          : "border-slate-200 text-slate-300 group-hover:border-[#19b3bc]/40 group-hover:text-[#19b3bc]/60"
+                          ? "border-line text-ink-3"
+                          : "border-line text-ink-3 group-hover:border-accent group-hover:text-accent/60"
                   }`}
                 >
                   {isCovered && !isCurrent ? (
@@ -78,7 +78,7 @@ export default function StageRail({
                     <Icon size={18} strokeWidth={2.2} />
                   )}
 
-                  <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[9px] font-bold text-slate-400 ring-1 ring-slate-200">
+                  <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-surface text-[9px] font-bold text-ink-3 ring-1 ring-line">
                     {index + 1}
                   </span>
                 </span>
@@ -86,7 +86,7 @@ export default function StageRail({
                 <span className="min-w-0 text-center">
                   <span
                     className={`block truncate text-[11px] font-semibold uppercase tracking-wide transition-colors duration-200 md:text-xs ${
-                      isCurrent ? "text-[#0f8f98]" : isCovered ? "text-slate-700" : "text-slate-400"
+                      isCurrent ? "text-accent-strong" : isCovered ? "text-ink" : "text-ink-3"
                     }`}
                   >
                     {stage.label}

@@ -1,0 +1,112 @@
+import { prisma } from "@/lib/prisma";
+import { addDaysToDateString, weekdayOf } from "@/lib/chileTime";
+import { dayRange, todayString } from "@/server/shell/ShellService";
+
+/**
+ * Reportes del Administrador (sesión 6): cada indicador del período comparado con el período
+ * anterior del mismo largo (p. ej. últimos 30 días contra los 30 anteriores). Sin datos clínicos.
+ */
+export type Periodo = "semana" | "mes" | "trimestre";
+const DAYS: Record<Periodo, number> = { semana: 7, mes: 30, trimestre: 90 };
+
+const minutesOf = (hhmm: string | null | undefined, fallback: number) => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(hhmm ?? "");
+  return m ? Number(m[1]) * 60 + Number(m[2]) : fallback;
+};
+const personName = (p: { firstName: string; lastName: string } | null | undefined, fallback = "") =>
+  p ? `${p.firstName} ${p.lastName}`.trim() : fallback;
+
+type Range = { from: string; to: string; start: Date; end: Date };
+
+function rangeOf(fromStr: string, toStrInclusive: string): Range {
+  return { from: fromStr, to: toStrInclusive, start: dayRange(fromStr).start, end: dayRange(toStrInclusive).end };
+}
+
+/** Días de atención del rango: se excluyen los domingos (supuesto simple, anotado en decisiones.md). */
+function workingDays(r: Range) {
+  let n = 0;
+  for (let d = r.from; d <= r.to; d = addDaysToDateString(d, 1)) if (weekdayOf(d) !== 0) n += 1;
+  return n;
+}
+
+async function metrics(clinicId: string, r: Range, boxes: number, dayMinutes: number) {
+  const [payments, movements, byStatus, booked, newPatients, perDoctor] = await Promise.all([
+    prisma.paymentHistory.aggregate({
+      _sum: { amount: true },
+      where: { status: "PAID", recordedAt: { gte: r.start, lt: r.end }, patientTreatment: { patient: { clinicId } } },
+    }),
+    prisma.cashMovement.groupBy({ by: ["type"], _sum: { amount: true }, where: { clinicId, recordedAt: { gte: r.start, lt: r.end } } }),
+    prisma.appointment.groupBy({ by: ["status"], _count: { _all: true }, where: { clinicId, startAt: { gte: r.start, lt: r.end } } }),
+    prisma.appointment.findMany({
+      where: { clinicId, startAt: { gte: r.start, lt: r.end }, status: { in: ["SCHEDULED", "CONFIRMED", "COMPLETED"] } },
+      select: { startAt: true, endAt: true },
+    }),
+    prisma.patient.count({ where: { clinicId, createdAt: { gte: r.start, lt: r.end } } }),
+    prisma.appointment.groupBy({
+      by: ["doctorId", "status"],
+      _count: { _all: true },
+      where: { clinicId, startAt: { gte: r.start, lt: r.end }, status: { in: ["COMPLETED", "NO_SHOW", "CANCELLED"] } },
+    }),
+  ]);
+  const count = (s: string) => byStatus.find((x) => x.status === s)?._count._all ?? 0;
+  const income = Number(payments._sum.amount ?? 0) + Number(movements.find((x) => x.type === "INCOME")?._sum.amount ?? 0);
+  const expense = Number(movements.find((x) => x.type === "EXPENSE")?._sum.amount ?? 0);
+  const completed = count("COMPLETED");
+  const noShow = count("NO_SHOW");
+  const bookedMin = booked.reduce((s, a) => s + Math.max(0, (a.endAt.getTime() - a.startAt.getTime()) / 60000), 0);
+  const capacity = boxes * dayMinutes * workingDays(r);
+  return {
+    income,
+    expense,
+    net: income - expense,
+    completed,
+    noShow,
+    cancelled: count("CANCELLED"),
+    noShowRate: completed + noShow > 0 ? Math.round((noShow / (completed + noShow)) * 100) : null,
+    occupancy: capacity > 0 ? Math.min(100, Math.round((bookedMin / capacity) * 100)) : null,
+    newPatients,
+    perDoctor,
+  };
+}
+
+export async function getReportes(clinicId: string, periodo: Periodo, now = new Date()) {
+  const n = DAYS[periodo];
+  const today = todayString(now);
+  const current = rangeOf(addDaysToDateString(today, -(n - 1)), today);
+  const previous = rangeOf(addDaysToDateString(current.from, -n), addDaysToDateString(current.from, -1));
+
+  const [clinic, boxes] = await Promise.all([
+    prisma.clinic.findUnique({ where: { id: clinicId }, select: { openingTime: true, closingTime: true } }),
+    prisma.box.count({ where: { clinicId, isActive: true } }),
+  ]);
+  const dayMinutes = Math.max(0, minutesOf(clinic?.closingTime, 20 * 60) - minutesOf(clinic?.openingTime, 8 * 60));
+  const [cur, prev] = await Promise.all([metrics(clinicId, current, boxes, dayMinutes), metrics(clinicId, previous, boxes, dayMinutes)]);
+
+  // Por profesional: atendidas, inasistencias y canceladas, con las atendidas del período anterior.
+  const doctorIds = Array.from(new Set([...cur.perDoctor, ...prev.perDoctor].map((x) => x.doctorId)));
+  const doctors = doctorIds.length
+    ? await prisma.user.findMany({ where: { id: { in: doctorIds } }, select: { id: true, email: true, profile: { select: { firstName: true, lastName: true } } } })
+    : [];
+  const pick = (rows: typeof cur.perDoctor, id: string, s: string) => rows.find((x) => x.doctorId === id && x.status === s)?._count._all ?? 0;
+  const byDoctor = doctorIds
+    .map((id) => {
+      const d = doctors.find((x) => x.id === id);
+      return {
+        doctorId: id,
+        name: personName(d?.profile, d?.email ?? "Profesional"),
+        completed: pick(cur.perDoctor, id, "COMPLETED"),
+        completedPrev: pick(prev.perDoctor, id, "COMPLETED"),
+        noShow: pick(cur.perDoctor, id, "NO_SHOW"),
+        cancelled: pick(cur.perDoctor, id, "CANCELLED"),
+      };
+    })
+    .sort((a, b) => b.completed - a.completed);
+
+  const strip = ({ perDoctor: _p, ...rest }: typeof cur) => {
+    void _p;
+    return rest;
+  };
+  return { periodo, current: { from: current.from, to: current.to }, previous: { from: previous.from, to: previous.to }, kpis: strip(cur), prev: strip(prev), byDoctor, boxes };
+}
+
+export type ReportesData = Awaited<ReturnType<typeof getReportes>>;

@@ -43,7 +43,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
       onClick={() => void handleCopy()}
       disabled={!value}
       aria-label={`Copiar ${label}`}
-      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[12px] font-medium text-slate-600 transition hover:border-[#19b3bc] hover:text-[#0f9ea8] disabled:cursor-not-allowed disabled:opacity-50"
+      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[12px] font-medium text-ink-2 transition hover:border-accent hover:text-accent-strong disabled:cursor-not-allowed disabled:opacity-50"
     >
       {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
       {copied ? "Copiado" : "Copiar"}
@@ -53,12 +53,12 @@ function CopyButton({ value, label }: { value: string; label: string }) {
 
 function Field({ label, value, copyValue }: { label: string; value: string; copyValue?: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3.5 py-2.5">
       <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-3">
           {label}
         </p>
-        <p className="mt-1 break-words text-[14px] font-medium text-slate-900">
+        <p className="mt-1 break-words text-[14px] font-medium text-ink">
           {value || "Sin definir"}
         </p>
       </div>
@@ -104,15 +104,15 @@ function InvoiceCard({
   };
 
   return (
-    <section className="overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+    <section className="overflow-hidden rounded-[22px] border border-line bg-surface shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
         <div className="min-w-0">
-          <h2 className="text-[16px] font-semibold text-slate-900">Boleta de {invoice.monthLabel}</h2>
-          <p className="mt-0.5 text-[12px] text-slate-500">
+          <h2 className="text-[16px] font-semibold text-ink">Boleta de {invoice.monthLabel}</h2>
+          <p className="mt-0.5 text-[12px] text-ink-2">
             {invoice.sessionCount} atenciones liquidadas
           </p>
         </div>
-        <span className="rounded-full bg-[#eef7f7] px-3 py-1 text-[12px] font-semibold text-[#0f9ea8]">
+        <span className="rounded-full bg-[#eef7f7] px-3 py-1 text-[12px] font-semibold text-accent-strong">
           {STATUS_LABEL[invoice.status]}
           {invoice.invoiceNumber ? ` · N° ${invoice.invoiceNumber}` : ""}
         </span>
@@ -120,11 +120,11 @@ function InvoiceCard({
 
       <div className="grid gap-5 px-5 py-4 lg:grid-cols-2">
         <div className="flex flex-col gap-2.5">
-          <p className="text-[12px] font-semibold text-slate-500">
+          <p className="text-[12px] font-semibold text-ink-2">
             Paso 1. Copia estos datos en el formulario del SII
           </p>
           {!invoice.receiver.complete ? (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12px] text-amber-800">
+            <p className="rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-[12px] text-warning">
               La clinica aun no configuro su razon social y RUT. Pideselos a un administrador.
             </p>
           ) : null}
@@ -139,8 +139,8 @@ function InvoiceCard({
         </div>
 
         <div className="flex flex-col gap-2.5">
-          <p className="text-[12px] font-semibold text-slate-500">Lo que vas a recibir</p>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-[13px] text-slate-700">
+          <p className="text-[12px] font-semibold text-ink-2">Lo que vas a recibir</p>
+          <div className="rounded-xl border border-line bg-surface-2 px-3.5 py-3 text-[13px] text-ink">
             <div className="flex justify-between py-0.5">
               <span>Monto bruto de la boleta</span>
               <strong>{formatCurrency(invoice.baseAmount)}</strong>
@@ -149,32 +149,32 @@ function InvoiceCard({
               <span>Retencion SII ({formatPercent(invoice.siiPercentage)})</span>
               <strong>- {formatCurrency(invoice.siiRetentionAmount)}</strong>
             </div>
-            <div className="mt-1 flex justify-between border-t border-slate-200 pt-2 text-[14px] text-[#0f9ea8]">
+            <div className="mt-1 flex justify-between border-t border-line pt-2 text-[14px] text-accent-strong">
               <span>Liquido a recibir</span>
               <strong>{formatCurrency(invoice.netAmount)}</strong>
             </div>
           </div>
           {!invoice.rateMatchesLegal && invoice.legalRatePercent !== null ? (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12px] text-amber-800">
+            <p className="rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-[12px] text-warning">
               El SII retiene {formatPercent(invoice.legalRatePercent)} en este ano y la clinica tiene
               configurado {formatPercent(invoice.siiPercentage)}. El liquido real puede diferir.
             </p>
           ) : null}
 
-          <p className="mt-1 text-[12px] font-semibold text-slate-500">
+          <p className="mt-1 text-[12px] font-semibold text-ink-2">
             Paso 2. Emite la boleta en el SII
           </p>
           <a
             href={SII_GUIDE_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#0f9ea8] px-4 text-[13px] font-semibold text-white transition hover:bg-[#0b8e97]"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-[13px] font-semibold text-on-accent transition hover:bg-[#0b8e97]"
           >
             <ExternalLink className="h-4 w-4" />
             Abrir guia del SII para emitir
           </a>
 
-          <p className="mt-1 text-[12px] font-semibold text-slate-500">
+          <p className="mt-1 text-[12px] font-semibold text-ink-2">
             Paso 3. Registra el numero de tu boleta
           </p>
           <div className="flex gap-2">
@@ -185,7 +185,7 @@ function InvoiceCard({
               onChange={(event) => setInvoiceNumber(event.target.value.replace(/\D/g, "").slice(0, 10))}
               placeholder="N° de boleta"
               disabled={closed || busy}
-              className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 text-[14px] text-slate-700 outline-none transition focus:border-[#19b3bc] focus:ring-2 focus:ring-[#19b3bc]/10 disabled:bg-slate-50"
+              className="h-10 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 text-[14px] text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent disabled:bg-surface-2"
             />
             <button
               type="button"
@@ -197,21 +197,21 @@ function InvoiceCard({
                   "Boleta registrada."
                 )
               }
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#0f9ea8] px-4 text-[13px] font-semibold text-[#0f9ea8] transition hover:bg-[#f2fbfb] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-accent px-4 text-[13px] font-semibold text-accent-strong transition hover:bg-[#f2fbfb] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <FileText className="h-4 w-4" />
               Ya la emiti
             </button>
           </div>
-          {message ? <p className="text-[12px] text-slate-600">{message}</p> : null}
+          {message ? <p className="text-[12px] text-ink-2">{message}</p> : null}
         </div>
       </div>
 
-      <div className="border-t border-slate-100 bg-slate-50/70 px-5 py-4">
+      <div className="border-t border-line bg-surface-2 px-5 py-4">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-start gap-2.5">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-            <p className="text-[12px] text-slate-600">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" />
+            <p className="text-[12px] text-ink-2">
               Si prefieres que la clinica emita tu boleta, autoriza a un usuario de la clinica en
               la Oficina Virtual del SII (dura hasta un ano) y registra aqui la fecha de termino.
               {invoice.delegationActive && invoice.delegationUntil
@@ -226,7 +226,7 @@ function InvoiceCard({
               min={today}
               value={delegationDate}
               onChange={(event) => setDelegationDate(event.target.value)}
-              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-700 outline-none focus:border-[#19b3bc]"
+              className="h-9 rounded-xl border border-line bg-surface px-3 text-[13px] text-ink outline-none focus:border-accent"
             />
             <button
               type="button"
@@ -238,7 +238,7 @@ function InvoiceCard({
                   "Autorizacion registrada."
                 )
               }
-              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-[12px] font-medium text-slate-700 transition hover:border-slate-300 disabled:opacity-50"
+              className="h-9 rounded-xl border border-line bg-surface px-3 text-[12px] font-medium text-ink transition hover:border-line disabled:opacity-50"
             >
               Guardar
             </button>
@@ -250,7 +250,7 @@ function InvoiceCard({
                   setDelegationDate("");
                   void send("/api/professional-payouts/delegation", { until: null }, "Autorizacion retirada.");
                 }}
-                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-[12px] font-medium text-slate-700 transition hover:border-slate-300 disabled:opacity-50"
+                className="h-9 rounded-xl border border-line bg-surface px-3 text-[12px] font-medium text-ink transition hover:border-line disabled:opacity-50"
               >
                 Quitar
               </button>
@@ -297,8 +297,8 @@ export default function MisBoletas() {
     <div className="mx-auto flex max-w-[1100px] flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[19px] font-semibold tracking-tight text-slate-900">Mi boleta de honorarios</h1>
-          <p className="mt-1 text-[13px] text-slate-500">
+          <h1 className="text-[19px] font-semibold tracking-tight text-ink">Mi boleta de honorarios</h1>
+          <p className="mt-1 text-[13px] text-ink-2">
             Copia los datos, emite la boleta en el SII y registra su numero.
           </p>
         </div>
@@ -308,14 +308,14 @@ export default function MisBoletas() {
             type="month"
             value={month}
             onChange={(event) => setMonth(event.target.value)}
-            className="h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-[14px] text-slate-700 outline-none focus:border-[#19b3bc]"
+            className="h-10 rounded-xl border border-line bg-surface px-3.5 text-[14px] text-ink outline-none focus:border-accent"
           />
           <button
             type="button"
             onClick={() => void load(month)}
             disabled={loading}
             aria-label="Actualizar"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-slate-300 disabled:opacity-60"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-ink-2 hover:border-line disabled:opacity-60"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           </button>
@@ -323,13 +323,13 @@ export default function MisBoletas() {
       </div>
 
       {error ? (
-        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
+        <p className="rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-[13px] text-danger">
           {error}
         </p>
       ) : null}
 
       {!loading && !error && invoices.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-[13px] text-slate-500">
+        <p className="rounded-xl border border-dashed border-line bg-surface px-4 py-6 text-center text-[13px] text-ink-2">
           No tienes una boleta pendiente para este mes. Aparecera cuando la clinica cierre el mes.
         </p>
       ) : null}

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/permissions";
-import { canUseCaja } from "@/lib/navigation";
+import { canSeeClinical, canUseCaja } from "@/lib/navigation";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { DoctorsService } from "@/server/doctors/DoctorsService";
 import { apiError } from "@/server/http/apiError";
@@ -44,7 +44,7 @@ export async function GET() {
           edit: !isDoctor && hasPermission(session.role, session.permissions, "AGENDA", sa),
           caja: canUseCaja(session),
           patients: hasPermission(session.role, session.permissions, "PATIENTS", sa),
-          clinical: hasPermission(session.role, session.permissions, "CLINICAL_VISITS", sa),
+          clinical: canSeeClinical(session),
           attend: isDoctor && hasPermission(session.role, session.permissions, "CLINICAL_VISITS", sa),
         },
       },

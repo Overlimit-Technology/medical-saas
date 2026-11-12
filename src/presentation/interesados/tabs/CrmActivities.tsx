@@ -51,7 +51,7 @@ export default function CrmActivities() {
   }, [leads, filter]);
 
   if (loading) {
-    return <div className="flex h-full items-center justify-center"><p className="text-sm text-slate-400">Cargando actividades...</p></div>;
+    return <div className="flex h-full items-center justify-center"><p className="text-sm text-ink-3">Cargando actividades...</p></div>;
   }
 
   const FILTERS = [
@@ -71,19 +71,19 @@ export default function CrmActivities() {
               type="button"
               onClick={() => setFilter(item.key)}
               className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                filter === item.key ? "bg-[#19b3bc] text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                filter === item.key ? "bg-accent text-on-accent" : "bg-surface-2 text-ink-2 hover:bg-line"
               }`}
             >
               {item.label}
             </button>
           ))}
-          <span className="ml-auto text-[11px] text-slate-400">{activities.length} actividades</span>
+          <span className="ml-auto text-[11px] text-ink-3">{activities.length} actividades</span>
         </div>
 
         <div className="relative">
-          <div className="absolute bottom-0 left-[15px] top-0 w-px bg-slate-200" />
+          <div className="absolute bottom-0 left-[15px] top-0 w-px bg-line" />
           <div className="space-y-1.5">
-            {activities.length === 0 ? <p className="py-10 text-center text-sm text-slate-400">No hay actividades registradas.</p> : null}
+            {activities.length === 0 ? <p className="py-10 text-center text-sm text-ink-3">No hay actividades registradas.</p> : null}
             {activities.slice(0, 100).map((row, idx) => {
               const prev = activities[idx - 1];
               const currentDate = new Date(row.activity.createdAt).toLocaleDateString("es-CL");
@@ -94,20 +94,20 @@ export default function CrmActivities() {
                 <div key={row.activity.id}>
                   {showDateHeader ? (
                     <div className="relative flex items-center gap-2.5 py-2">
-                      <div className="z-10 flex h-[30px] w-[30px] items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-500">
+                      <div className="z-10 flex h-[30px] w-[30px] items-center justify-center rounded-full bg-surface-2 text-[10px] font-semibold text-ink-2">
                         {new Date(row.activity.createdAt).toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit" })}
                       </div>
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{currentDate}</span>
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-2">{currentDate}</span>
                     </div>
                   ) : null}
 
                   <div className="relative flex items-start gap-2.5 py-1.5">
                     <ActivityIcon type={row.activity.type} />
-                    <article className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+                    <article className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 py-2.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-xs font-semibold text-slate-800">{row.leadName}</p>
+                        <p className="text-xs font-semibold text-ink">{row.leadName}</p>
                         <ActivityBadge type={row.activity.type} />
-                        <span className="ml-auto text-[10px] text-slate-400">
+                        <span className="ml-auto text-[10px] text-ink-3">
                           {new Date(row.activity.createdAt).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}
                         </span>
                       </div>
@@ -126,29 +126,29 @@ export default function CrmActivities() {
 
 function ActivityIcon({ type }: { type: string }) {
   const base = "z-10 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full";
-  if (type === "moved") return <div className={`${base} bg-blue-50 text-blue-500`}>→</div>;
-  if (type === "created") return <div className={`${base} bg-emerald-50 text-emerald-500`}>+</div>;
-  if (type === "note") return <div className={`${base} bg-amber-50 text-amber-500`}>✎</div>;
-  return <div className={`${base} bg-slate-100 text-slate-400`}>•</div>;
+  if (type === "moved") return <div className={`${base} bg-accent-soft text-accent-strong`}>→</div>;
+  if (type === "created") return <div className={`${base} bg-success-soft text-success`}>+</div>;
+  if (type === "note") return <div className={`${base} bg-warning-soft text-warning`}>✎</div>;
+  return <div className={`${base} bg-surface-2 text-ink-3`}>•</div>;
 }
 
 function ActivityBadge({ type }: { type: string }) {
   const styles: Record<string, string> = {
-    moved: "bg-blue-50 text-blue-600",
-    created: "bg-emerald-50 text-emerald-600",
-    note: "bg-amber-50 text-amber-600",
+    moved: "bg-accent-soft text-accent-strong",
+    created: "bg-success-soft text-success",
+    note: "bg-warning-soft text-warning",
   };
   const labels: Record<string, string> = { moved: "Movido", created: "Nuevo", note: "Nota" };
-  return <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${styles[type] ?? "bg-slate-100 text-slate-500"}`}>{labels[type] ?? type}</span>;
+  return <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${styles[type] ?? "bg-surface-2 text-ink-2"}`}>{labels[type] ?? type}</span>;
 }
 
 function ActivityDescription({ activity }: { activity: LeadActivity }) {
   if (activity.type === "moved") {
-    return <p className="mt-1 text-xs text-slate-500"><span className="text-slate-600">{activity.fromValue}</span><span className="mx-1 text-slate-300">→</span><span className="font-medium text-slate-700">{activity.toValue}</span></p>;
+    return <p className="mt-1 text-xs text-ink-2"><span className="text-ink-2">{activity.fromValue}</span><span className="mx-1 text-ink-3">→</span><span className="font-medium text-ink">{activity.toValue}</span></p>;
   }
   if (activity.type === "created") {
-    return <p className="mt-1 text-xs text-slate-500">Lead creado via <span className="font-medium text-slate-700">{activity.toValue}</span></p>;
+    return <p className="mt-1 text-xs text-ink-2">Lead creado via <span className="font-medium text-ink">{activity.toValue}</span></p>;
   }
-  if (activity.type === "note") return <p className="mt-1 line-clamp-2 text-xs text-slate-500">{activity.toValue}</p>;
-  return <p className="mt-1 text-xs text-slate-500">{activity.toValue}</p>;
+  if (activity.type === "note") return <p className="mt-1 line-clamp-2 text-xs text-ink-2">{activity.toValue}</p>;
+  return <p className="mt-1 text-xs text-ink-2">{activity.toValue}</p>;
 }

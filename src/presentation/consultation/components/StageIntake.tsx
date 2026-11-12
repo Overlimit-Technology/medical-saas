@@ -46,24 +46,24 @@ export default function StageIntake({ bootstrap, draft, readOnly, onSectionChang
     <StagePanel stage={stage}>
       <div className="space-y-5">
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="animate-rise-in rounded-2xl border border-slate-100 bg-white p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+          <div className="animate-rise-in rounded-2xl border border-line bg-surface p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">
               Llegada
             </p>
-            <p className="mt-2 flex items-center gap-2 text-sm font-medium text-slate-700">
+            <p className="mt-2 flex items-center gap-2 text-sm font-medium text-ink">
               {appointment.arrivedAt ? (
                 <>
-                  <DoorOpen size={15} className="text-emerald-600" />
+                  <DoorOpen size={15} className="text-success" />
                   En sala desde las {formatTime(appointment.arrivedAt)}
                 </>
               ) : appointment.delayMinutes ? (
                 <>
-                  <Timer size={15} className="text-amber-600" />
+                  <Timer size={15} className="text-warning" />
                   Aviso de {appointment.delayMinutes} min de demora
                 </>
               ) : (
                 <>
-                  <Timer size={15} className="text-slate-300" />
+                  <Timer size={15} className="text-ink-3" />
                   Recepcion no registro la llegada
                 </>
               )}
@@ -71,13 +71,13 @@ export default function StageIntake({ bootstrap, draft, readOnly, onSectionChang
           </div>
 
           <div
-            className="animate-rise-in rounded-2xl border border-slate-100 bg-white p-4"
+            className="animate-rise-in rounded-2xl border border-line bg-surface p-4"
             style={{ animationDelay: "60ms" }}
           >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">
               Antecedente de la cita
             </p>
-            <p className="mt-2 text-sm font-medium text-slate-700">
+            <p className="mt-2 text-sm font-medium text-ink">
               {appointment.treatmentPlan
                 ? `${appointment.treatmentPlan.name} · sesion ${appointment.treatmentPlan.sessionIndex ?? "?"} de ${appointment.treatmentPlan.totalSessions}`
                 : history.totalVisits > 0
@@ -88,9 +88,9 @@ export default function StageIntake({ bootstrap, draft, readOnly, onSectionChang
         </div>
 
         {(allergiesInherited || medicationInherited) && (
-          <div className="animate-rise-in flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
-            <TriangleAlert size={15} className="mt-0.5 shrink-0 text-amber-600" />
-            <p className="text-xs leading-relaxed text-amber-800">
+          <div className="animate-rise-in flex items-start gap-2.5 rounded-2xl border border-warning/30 bg-warning-soft px-4 py-3">
+            <TriangleAlert size={15} className="mt-0.5 shrink-0 text-warning" />
+            <p className="text-xs leading-relaxed text-warning">
               Alergias y farmacos vienen de la ultima consulta que los registro. Confirmalos con el
               paciente y corrigelos si cambiaron: se guardan de nuevo con la atencion de hoy.
             </p>

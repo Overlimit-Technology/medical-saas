@@ -53,16 +53,16 @@ function SignaturePlaceholder({
         <img
           src={signatureUrl}
           alt={label}
-          className="h-12 w-40 border-b border-slate-300 object-contain"
+          className="h-12 w-40 border-b border-line object-contain"
         />
       ) : (
-        <div className="flex h-12 w-40 items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50">
-          <span className="text-[10px] text-slate-400">{label}</span>
+        <div className="flex h-12 w-40 items-center justify-center rounded-lg border-2 border-dashed border-line bg-surface-2">
+          <span className="text-[10px] text-ink-3">{label}</span>
         </div>
       )}
-      {name && <p className="text-[10px] text-slate-500">{name}</p>}
-      <p className="text-[9px] text-slate-400">Nombre: ___________________________</p>
-      <p className="text-[9px] text-slate-400">Fecha: ____________________________</p>
+      {name && <p className="text-[10px] text-ink-2">{name}</p>}
+      <p className="text-[9px] text-ink-3">Nombre: ___________________________</p>
+      <p className="text-[9px] text-ink-3">Fecha: ____________________________</p>
     </div>
   );
 }
@@ -80,12 +80,12 @@ export default function TemplatePreview({
 
   return (
     <div className="sticky top-0">
-      <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+      <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-ink-3">
         Vista previa PDF
       </p>
-      <div className="rounded-xl border border-slate-200 bg-slate-100/60 p-3">
+      <div className="rounded-xl border border-line bg-surface-2 p-3">
         <div
-          className="rounded-lg bg-white p-6 shadow-sm"
+          className="rounded-lg bg-surface p-6 shadow-sm"
           style={{ minHeight: "480px" }}
         >
           <div className="flex flex-col justify-between" style={{ minHeight: "460px" }}>
@@ -96,47 +96,47 @@ export default function TemplatePreview({
                   {clinicLogo ? (
                     <img src={clinicLogo} alt="Logo" className="h-14 max-w-[144px] object-contain" />
                   ) : (
-                    <div className="flex h-14 w-36 items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50">
-                      <span className="text-[10px] text-slate-400">Logo Clínica</span>
+                    <div className="flex h-14 w-36 items-center justify-center rounded-lg border-2 border-dashed border-line bg-surface-2">
+                      <span className="text-[10px] text-ink-3">Logo Clínica</span>
                     </div>
                   )}
                 </div>
               )}
 
-              <h3 className="text-center text-base font-bold text-slate-900">
+              <h3 className="text-center text-base font-bold text-ink">
                 {templateName}
               </h3>
 
-              <hr className="border-slate-200" />
+              <hr className="border-line" />
 
-              <div className="space-y-0.5 text-[11px] text-slate-500">
+              <div className="space-y-0.5 text-[11px] text-ink-2">
                 <p>
-                  <span className="font-semibold text-slate-600">Paciente:</span> Juan Pérez González
+                  <span className="font-semibold text-ink-2">Paciente:</span> Juan Pérez González
                 </p>
                 <p>
-                  <span className="font-semibold text-slate-600">Doctor:</span> Dra. María López Fuentes
+                  <span className="font-semibold text-ink-2">Doctor:</span> Dra. María López Fuentes
                 </p>
                 <p>
-                  <span className="font-semibold text-slate-600">Fecha:</span>{" "}
+                  <span className="font-semibold text-ink-2">Fecha:</span>{" "}
                   {new Date().toLocaleDateString("es-CL")}
                 </p>
               </div>
 
-              <hr className="border-slate-200" />
+              <hr className="border-line" />
 
               <div className="space-y-3">
                 {regularFields.map((field, idx) => (
                   <div key={idx}>
-                    <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                    <p className="text-[9px] font-bold uppercase tracking-wider text-ink-3">
                       {field.label || "Campo sin nombre"}
                     </p>
-                    <p className="text-xs text-slate-800">
+                    <p className="text-xs text-ink">
                       {getSampleValue(field.fieldType, field.options)}
                     </p>
                   </div>
                 ))}
                 {regularFields.length === 0 && signatureFields.length === 0 && (
-                  <p className="text-[11px] italic text-slate-400">
+                  <p className="text-[11px] italic text-ink-3">
                     Agrega campos para ver la previsualización
                   </p>
                 )}
@@ -145,7 +145,7 @@ export default function TemplatePreview({
 
             {/* Footer area */}
             <div className="mt-6 space-y-4">
-              <hr className="border-slate-200" />
+              <hr className="border-line" />
 
               {signatureFields.length > 0 ? (
                 <div className={`flex ${signatureFields.length > 1 ? "justify-around" : "justify-center"} gap-4 pt-2`}>
@@ -165,7 +165,7 @@ export default function TemplatePreview({
                 />
               )}
 
-              <p className="text-center text-[8px] text-slate-300">
+              <p className="text-center text-[8px] text-ink-3">
                 Generado el {new Date().toLocaleString("es-CL")} — Página 1 de 1
               </p>
             </div>

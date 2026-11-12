@@ -28,6 +28,7 @@ export type ModuleKey =
   | "interesados"
   | "chat"
   | "misBoletas"
+  | "reportes"
   | "liquidaciones"
   | "equipo"
   | "configuracion";
@@ -170,6 +171,16 @@ export const NAV_MODULES: NavModule[] = [
     canAccess: (ctx) => ctx.role === "DOCTOR",
   },
   {
+    key: "reportes",
+    label: "Reportes",
+    href: "/reportes",
+    icon: "BarChart3",
+    group: "administracion",
+    description: "Ingresos, atenciones, inasistencias y ocupación comparados con el período anterior",
+    // El permiso REPORTES llega con los perfiles (sesión 8); mientras tanto, solo el Administrador.
+    canAccess: isAdmin,
+  },
+  {
     key: "liquidaciones",
     label: "Liquidaciones",
     href: "/liquidaciones",
@@ -246,14 +257,15 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/caja", check: canUseCaja },
   { prefix: "/pacientes", check: (ctx) => perm(ctx, "PATIENTS") },
   { prefix: "/seguimiento", check: (ctx) => perm(ctx, "SEGUIMIENTO") },
-  // La consola de una atención: la abre quien atiende; agenda puede verla en modo lectura (igual que su API).
-  { prefix: "/atenciones/", check: anyOf("AGENDA", "CLINICAL_VISITS") },
+  // La consola de una atención trae datos clínicos: solo quien puede verlos (sesión 6, D-87).
+  { prefix: "/atenciones/", check: (ctx) => canSeeClinical(ctx) },
   { prefix: "/atenciones", exact: true, check: (ctx) => ctx.role === "DOCTOR" && perm(ctx, "CLINICAL_VISITS") },
   { prefix: "/dictado", check: (ctx) => ctx.role === "DOCTOR" && perm(ctx, "CLINICAL_VISITS") },
   { prefix: "/mensajes", check: (ctx) => perm(ctx, "CHAT_META") },
   { prefix: "/interesados", check: (ctx) => perm(ctx, "LEADS") },
   { prefix: "/mis-boletas", check: (ctx) => ctx.role === "DOCTOR" },
   { prefix: "/liquidaciones", check: isAdmin },
+  { prefix: "/reportes", check: isAdmin },
   { prefix: "/equipo", check: (ctx) => perm(ctx, "USERS") },
   { prefix: "/vacaciones", check: (ctx) => perm(ctx, "USERS") },
   { prefix: "/configuracion/sede", check: isAdmin },

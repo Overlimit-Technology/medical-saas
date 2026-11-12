@@ -10,7 +10,7 @@ type Props = {
 export default function TemplateSelector({ templates, onSelect }: Props) {
   if (templates.length === 0) {
     return (
-      <p className="text-sm text-slate-400">No hay plantillas disponibles.</p>
+      <p className="text-sm text-ink-3">No hay plantillas disponibles.</p>
     );
   }
 
@@ -21,7 +21,7 @@ export default function TemplateSelector({ templates, onSelect }: Props) {
           key={t.id}
           type="button"
           onClick={() => onSelect(t.id)}
-          className="rounded-full border border-slate-200 px-3.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800"
+          className="rounded-full border border-line px-3.5 py-1.5 text-sm font-medium text-ink-2 transition-colors hover:border-line hover:bg-surface-2 hover:text-ink"
         >
           + {t.name}
         </button>

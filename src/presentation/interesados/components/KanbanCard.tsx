@@ -63,7 +63,7 @@ export default function KanbanCard({ lead, columnColor, onClick, onDragStart, on
       onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", lead.id); onDragStart(); }}
       onDragEnd={onDragEnd}
       onClick={onClick}
-      className="group relative cursor-pointer overflow-hidden rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:shadow-md active:opacity-80"
+      className="group relative cursor-pointer overflow-hidden rounded-xl border border-line bg-surface p-4 shadow-sm transition hover:shadow-md active:opacity-80"
     >
       {/* Left color accent */}
       <div className="absolute left-0 top-0 h-full w-1 rounded-l-xl" style={{ backgroundColor: columnColor }} />
@@ -71,7 +71,7 @@ export default function KanbanCard({ lead, columnColor, onClick, onDragStart, on
       <div className="pl-2">
         {/* Top: name + priority + menu */}
         <div className="flex items-start justify-between gap-2">
-          <p className="text-[13px] font-semibold text-slate-800 leading-snug">{lead.name || "Sin nombre"}</p>
+          <p className="text-[13px] font-semibold text-ink leading-snug">{lead.name || "Sin nombre"}</p>
           <div className="flex items-center gap-1">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white" style={{ backgroundColor: PRIORITY_COLORS[lead.priority] }} title={lead.priority} />
             {/* Context menu button */}
@@ -79,16 +79,16 @@ export default function KanbanCard({ lead, columnColor, onClick, onDragStart, on
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }}
-                className="rounded p-0.5 text-slate-300 opacity-0 transition group-hover:opacity-100 hover:bg-slate-100 hover:text-slate-500"
+                className="rounded p-0.5 text-ink-3 opacity-0 transition group-hover:opacity-100 hover:bg-surface-2 hover:text-ink-2"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
               </button>
               {menuOpen && (
-                <div className="absolute right-0 top-6 z-20 w-36 rounded-lg border border-slate-200 bg-white py-1 shadow-lg" onClick={(e) => e.stopPropagation()}>
-                  <button type="button" onClick={() => { setMenuOpen(false); onArchive(); }} className="flex w-full items-center px-3 py-1.5 text-left text-[11px] text-slate-600 hover:bg-slate-50">
+                <div className="absolute right-0 top-6 z-20 w-36 rounded-lg border border-line bg-surface py-1 shadow-lg" onClick={(e) => e.stopPropagation()}>
+                  <button type="button" onClick={() => { setMenuOpen(false); onArchive(); }} className="flex w-full items-center px-3 py-1.5 text-left text-[11px] text-ink-2 hover:bg-surface-2">
                     Archivar
                   </button>
-                  <button type="button" onClick={async () => { setMenuOpen(false); if (await confirmDialog({ title: "Eliminar este lead", message: "Esta accion no se puede deshacer.", confirmLabel: "Eliminar", tone: "danger" })) onDelete(); }} className="flex w-full items-center px-3 py-1.5 text-left text-[11px] text-rose-500 hover:bg-rose-50">
+                  <button type="button" onClick={async () => { setMenuOpen(false); if (await confirmDialog({ title: "Eliminar este lead", message: "Esta accion no se puede deshacer.", confirmLabel: "Eliminar", tone: "danger" })) onDelete(); }} className="flex w-full items-center px-3 py-1.5 text-left text-[11px] text-danger hover:bg-danger-soft">
                     Eliminar
                   </button>
                 </div>
@@ -97,13 +97,13 @@ export default function KanbanCard({ lead, columnColor, onClick, onDragStart, on
           </div>
         </div>
 
-        {lead.company && <p className="mt-1 text-xs text-slate-400 leading-tight">{lead.company}</p>}
-        {lead.mainNote && <p className="mt-1.5 line-clamp-2 text-xs text-slate-500 leading-relaxed">{lead.mainNote}</p>}
+        {lead.company && <p className="mt-1 text-xs text-ink-3 leading-tight">{lead.company}</p>}
+        {lead.mainNote && <p className="mt-1.5 line-clamp-2 text-xs text-ink-2 leading-relaxed">{lead.mainNote}</p>}
         {lead.aiScore != null && lead.aiTemperature ? (
           <span
             title={lead.aiSummary ?? "Analisis IA"}
             className={`mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-              lead.aiTemperature === "HOT" ? "bg-rose-50 text-rose-600" : lead.aiTemperature === "WARM" ? "bg-amber-50 text-amber-700" : "bg-sky-50 text-sky-700"
+              lead.aiTemperature === "HOT" ? "bg-danger-soft text-danger" : lead.aiTemperature === "WARM" ? "bg-warning-soft text-warning" : "bg-accent-soft text-accent-strong"
             }`}
           >
             IA {lead.aiScore} · {lead.aiTemperature === "HOT" ? "Caliente" : lead.aiTemperature === "WARM" ? "Tibio" : "Frio"}
@@ -117,17 +117,17 @@ export default function KanbanCard({ lead, columnColor, onClick, onDragStart, on
               const color = getTagColor(tag);
               return <span key={tag} className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ backgroundColor: color.bg, color: color.text }}>{tag}</span>;
             })}
-            {lead.tags.length > 3 && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-400">+{lead.tags.length - 3}</span>}
+            {lead.tags.length > 3 && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-medium text-ink-3">+{lead.tags.length - 3}</span>}
           </div>
         )}
 
         {/* Bottom: channel + budget + avatar */}
         <div className="mt-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
+            <span className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-1.5 py-0.5 text-[10px] font-semibold text-ink-2">
               {CHANNEL_ICONS[lead.channel] || "?"} <span className="font-normal">{CHANNEL_LABELS[lead.channel]}</span>
             </span>
-            {budget !== null && budget > 0 && <span className="text-[11px] font-medium tabular-nums text-slate-500">${budget.toLocaleString("es-CL")}</span>}
+            {budget !== null && budget > 0 && <span className="text-[11px] font-medium tabular-nums text-ink-2">${budget.toLocaleString("es-CL")}</span>}
           </div>
           <div className="flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold text-white" style={{ backgroundColor: columnColor }} title={lead.name}>{initials}</div>
         </div>

@@ -21,7 +21,7 @@ const minutesOf = (hhmm: string | null | undefined, fallback: number) => {
   return h * 60 + m;
 };
 
-const appointmentSelect = {
+export const appointmentSelect = {
   id: true,
   startAt: true,
   endAt: true,
@@ -34,7 +34,7 @@ const appointmentSelect = {
   box: { select: { id: true, name: true } },
 } as const;
 
-function serializeAppointment(a: {
+export function serializeAppointment(a: {
   id: string;
   startAt: Date;
   endAt: Date;

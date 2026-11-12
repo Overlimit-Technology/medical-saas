@@ -13,9 +13,9 @@ type Insight = {
 
 const TEMPERATURE_LABEL = { HOT: "Caliente", WARM: "Tibio", COLD: "Frio" } as const;
 const TEMPERATURE_STYLE = {
-  HOT: "bg-rose-50 text-rose-600",
-  WARM: "bg-amber-50 text-amber-700",
-  COLD: "bg-sky-50 text-sky-700",
+  HOT: "bg-danger-soft text-danger",
+  WARM: "bg-warning-soft text-warning",
+  COLD: "bg-accent-soft text-accent-strong",
 } as const;
 
 function fromLead(lead: Lead): Insight {
@@ -70,42 +70,42 @@ export default function LeadAiInsight({ lead }: { lead: Lead }) {
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Analisis IA</p>
+        <p className="text-[10px] font-bold uppercase tracking-widest text-ink-3">Analisis IA</p>
         <button
           type="button"
           onClick={() => void analyze()}
           disabled={loading || lead.converted}
-          className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 transition hover:border-[#19b3bc] hover:text-[#0f9ea8] disabled:opacity-50"
+          className="rounded-lg border border-line bg-surface px-2 py-1 text-[11px] font-medium text-ink-2 transition hover:border-accent hover:text-accent-strong disabled:opacity-50"
         >
           {loading ? "Analizando..." : hasInsight ? "Reanalizar" : "Analizar con IA"}
         </button>
       </div>
 
       {hasInsight && insight.temperature ? (
-        <div className="rounded-lg bg-slate-50 p-3">
+        <div className="rounded-lg bg-surface-2 p-3">
           <div className="flex items-center gap-2">
             <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TEMPERATURE_STYLE[insight.temperature]}`}>
               {TEMPERATURE_LABEL[insight.temperature]}
             </span>
-            <span className="text-sm font-semibold tabular-nums text-slate-800">{insight.score}/100</span>
+            <span className="text-sm font-semibold tabular-nums text-ink">{insight.score}/100</span>
           </div>
-          {insight.summary ? <p className="mt-2 text-xs leading-relaxed text-slate-600">{insight.summary}</p> : null}
+          {insight.summary ? <p className="mt-2 text-xs leading-relaxed text-ink-2">{insight.summary}</p> : null}
           {insight.nextAction ? (
-            <p className="mt-2 text-xs font-medium text-slate-800">Siguiente paso: {insight.nextAction}</p>
+            <p className="mt-2 text-xs font-medium text-ink">Siguiente paso: {insight.nextAction}</p>
           ) : null}
           {insight.scoredAt ? (
-            <p className="mt-2 text-[10px] text-slate-400">
+            <p className="mt-2 text-[10px] text-ink-3">
               Analizado el {new Date(insight.scoredAt).toLocaleDateString("es-CL")}. Es una sugerencia, no una decision.
             </p>
           ) : null}
         </div>
       ) : (
-        <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
+        <p className="rounded-lg bg-surface-2 p-3 text-xs text-ink-2">
           Aun no se analiza. La IA estima la probabilidad de que este contacto agende y sugiere el siguiente paso.
         </p>
       )}
 
-      {error ? <p className="mt-1.5 text-xs text-rose-500">{error}</p> : null}
+      {error ? <p className="mt-1.5 text-xs text-danger">{error}</p> : null}
     </div>
   );
 }
