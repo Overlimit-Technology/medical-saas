@@ -14,7 +14,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 | 4 | Seguridad y rutas | HECHA · sesión 4 · Opus 5.5 · 2026-11-12 |
 | 5 | Pantallas de la secretaria | HECHA · sesión 5 · Opus 5.5 · 2026-11-12 |
 | 6 | Pantallas del profesional y del admin | HECHA · sesión 6 · Opus 5.5 · 2026-11-12 |
-| 7 | Módulo de Tareas | Pendiente |
+| 7 | Módulo de Tareas | EN CURSO · sesión 7 · Opus 5.5 · 2026-11-12 21:08 UTC (conversación manual; no tomar) |
 | 8 | Perfiles personalizados | Pendiente |
 | 9 | Pantallas secundarias | Pendiente |
 | 10 | QA final | Pendiente |
