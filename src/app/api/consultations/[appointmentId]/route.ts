@@ -32,8 +32,8 @@ export async function GET(
     return NextResponse.json({ ok: true, item });
   } catch (error) {
     const message = error instanceof Error ? error.message : "No se pudo cargar la consulta.";
-    const status = message.includes("no encontrada") ? 404 : 400;
-    return NextResponse.json({ ok: false, error: message }, { status });
+    if (message.includes("no encontrada")) return NextResponse.json({ ok: false, error: message }, { status: 404 });
+    return apiError(error, "No se pudo cargar la consulta.");
   }
 }
 

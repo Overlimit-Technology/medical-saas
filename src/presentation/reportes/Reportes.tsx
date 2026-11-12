@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { BarChart3, CalendarX2, CircleSlash, DoorOpen, Stethoscope, UserPlus, Wallet } from "lucide-react";
-import { Card, CardHeader, Chip, EmptyState, ErrorState, KpiCard, ProgressBar, Skeleton, formatCLP } from "@/presentation/ui";
+import { Card, CardHeader, Chip, EmptyState, ErrorState, KpiCard, Skeleton, formatCLP } from "@/presentation/ui";
 import type { ReportesData } from "@/server/reportes/ReportesService";
 
 type Periodo = "semana" | "mes" | "trimestre";
@@ -81,21 +81,27 @@ export default function Reportes() {
 
           <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
             <Card>
-              <CardHeader title="Atenciones por profesional" description="Barra llena: este período. Entre paréntesis, el anterior." />
+              <CardHeader title="Atenciones por profesional" description="Barra gruesa: este período. Barra fina: el período anterior." />
               {data.byDoctor.length === 0 ? (
                 <EmptyState compact icon={BarChart3} title="Sin atenciones en estos períodos" />
               ) : (
-                <div className="mt-4 flex flex-col gap-4">
+                <ul className="mt-4 flex flex-col gap-4">
                   {data.byDoctor.map((d) => (
-                    <ProgressBar
-                      key={d.doctorId}
-                      label={d.name}
-                      value={d.completed}
-                      max={maxDoctor}
-                      detail={`${d.completed} atenciones (${d.completedPrev}) · ${d.noShow} no vinieron · ${d.cancelled} canceladas`}
-                    />
+                    <li key={d.doctorId}>
+                      <div className="flex items-baseline justify-between gap-3 text-sm">
+                        <span className="truncate font-medium text-ink">{d.name}</span>
+                        <span className="shrink-0 tabular-nums text-ink">
+                          <strong>{d.completed}</strong> <span className="text-ink-3">(antes {d.completedPrev})</span>
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex flex-col gap-1" aria-hidden>
+                        <div className="h-2 rounded-full bg-surface-2"><div className="h-2 rounded-full bg-accent transition-[width] duration-slow" style={{ width: `${(d.completed / maxDoctor) * 100}%` }} /></div>
+                        <div className="h-1 rounded-full bg-surface-2"><div className="h-1 rounded-full bg-ink-3/50" style={{ width: `${(d.completedPrev / maxDoctor) * 100}%` }} /></div>
+                      </div>
+                      <p className="mt-1 text-xs text-ink-3">{d.noShow} no vinieron · {d.cancelled} canceladas</p>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
             </Card>
             <Card>

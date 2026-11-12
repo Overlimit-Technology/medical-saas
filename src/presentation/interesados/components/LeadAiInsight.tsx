@@ -50,7 +50,7 @@ export default function LeadAiInsight({ lead }: { lead: Lead }) {
         body: JSON.stringify({ leadId: lead.id }),
       });
       const json = await res.json();
-      if (!json.ok) throw new Error(json.error ?? "No se pudo analizar el lead.");
+      if (!json.ok) throw new Error(json.error ?? "No se pudo analizar al interesado.");
       setInsight({
         score: json.score.score,
         temperature: json.score.temperature,
@@ -59,7 +59,7 @@ export default function LeadAiInsight({ lead }: { lead: Lead }) {
         scoredAt: json.score.scoredAt,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo analizar el lead.");
+      setError(err instanceof Error ? err.message : "No se pudo analizar al interesado.");
     } finally {
       setLoading(false);
     }

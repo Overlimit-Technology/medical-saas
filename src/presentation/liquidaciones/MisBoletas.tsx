@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Check, Copy, ExternalLink, FileText, RefreshCw, ShieldCheck } from "lucide-react";
 import { formatCurrency } from "@/presentation/dashboard/shared";
+import { Select } from "@/presentation/ui";
+import { monthOptions } from "./months";
 import type { ProfessionalInvoiceView } from "@/server/professional-payouts/ProfessionalInvoicesService";
 
 // Guia oficial del SII para emitir una boleta de honorarios electronica.
@@ -112,7 +114,7 @@ function InvoiceCard({
             {invoice.sessionCount} atenciones liquidadas
           </p>
         </div>
-        <span className="rounded-full bg-[#eef7f7] px-3 py-1 text-[12px] font-semibold text-accent-strong">
+        <span className="rounded-full bg-accent-soft px-3 py-1 text-[12px] font-semibold text-accent-strong">
           {STATUS_LABEL[invoice.status]}
           {invoice.invoiceNumber ? ` · N° ${invoice.invoiceNumber}` : ""}
         </span>
@@ -168,7 +170,7 @@ function InvoiceCard({
             href={SII_GUIDE_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-[13px] font-semibold text-on-accent transition hover:bg-[#0b8e97]"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-[13px] font-semibold text-on-accent transition hover:bg-accent"
           >
             <ExternalLink className="h-4 w-4" />
             Abrir guia del SII para emitir
@@ -197,7 +199,7 @@ function InvoiceCard({
                   "Boleta registrada."
                 )
               }
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-accent px-4 text-[13px] font-semibold text-accent-strong transition hover:bg-[#f2fbfb] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-accent px-4 text-[13px] font-semibold text-accent-strong transition hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-50"
             >
               <FileText className="h-4 w-4" />
               Ya la emiti
@@ -297,19 +299,13 @@ export default function MisBoletas() {
     <div className="mx-auto flex max-w-[1100px] flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[19px] font-semibold tracking-tight text-ink">Mi boleta de honorarios</h1>
-          <p className="mt-1 text-[13px] text-ink-2">
+          <h1 className="font-display text-3xl font-bold text-ink">Mis boletas</h1>
+          <p className="mt-1 text-sm text-ink-2">
             Copia los datos, emite la boleta en el SII y registra su numero.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <input
-            id="mis-boletas-month"
-            type="month"
-            value={month}
-            onChange={(event) => setMonth(event.target.value)}
-            className="h-10 rounded-xl border border-line bg-surface px-3.5 text-[14px] text-ink outline-none focus:border-accent"
-          />
+          <Select size="sm" wrapperClassName="w-48" ariaLabel="Mes" value={month} onChange={setMonth} options={monthOptions()} />
           <button
             type="button"
             onClick={() => void load(month)}

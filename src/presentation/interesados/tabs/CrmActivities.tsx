@@ -147,7 +147,7 @@ function ActivityDescription({ activity }: { activity: LeadActivity }) {
     return <p className="mt-1 text-xs text-ink-2"><span className="text-ink-2">{activity.fromValue}</span><span className="mx-1 text-ink-3">→</span><span className="font-medium text-ink">{activity.toValue}</span></p>;
   }
   if (activity.type === "created") {
-    return <p className="mt-1 text-xs text-ink-2">Lead creado via <span className="font-medium text-ink">{activity.toValue}</span></p>;
+    return <p className="mt-1 text-xs text-ink-2">Interesado creado vía <span className="font-medium text-ink">{activity.toValue}</span></p>;
   }
   if (activity.type === "note") return <p className="mt-1 line-clamp-2 text-xs text-ink-2">{activity.toValue}</p>;
   return <p className="mt-1 text-xs text-ink-2">{activity.toValue}</p>;

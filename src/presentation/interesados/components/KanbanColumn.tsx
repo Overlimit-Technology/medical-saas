@@ -38,7 +38,7 @@ export default function KanbanColumn({ column, leads, isDragOver, onLeadClick, o
       </div>
       <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-2 pb-3">
         {leads.length === 0 && (
-          <div className="flex h-24 items-center justify-center rounded-xl border-2 border-dashed border-line text-xs text-ink-3">Sin leads</div>
+          <div className="flex h-24 items-center justify-center rounded-xl border-2 border-dashed border-line text-xs text-ink-3">Nadie en esta etapa</div>
         )}
         {leads.map((lead) => (
           <KanbanCard

@@ -7,6 +7,7 @@ import type { PipelineColumn } from "@/domain/leads/entities/Pipeline";
 import LeadChat from "./LeadChat";
 import LeadAiInsight from "./LeadAiInsight";
 import { useConfirm } from "@/presentation/common/dialogs";
+import { Select } from "@/presentation/ui";
 
 type Props = {
   lead: Lead;
@@ -65,7 +66,7 @@ export default function LeadDetailPanel({ lead, columns, doctors, onClose, onEdi
         </div>
         <div className="ml-3 flex items-center gap-1.5">
           <button type="button" onClick={onEdit} className="rounded-lg border border-line px-2.5 py-1 text-[11px] font-medium text-ink-2 hover:bg-surface-2">Editar</button>
-          <button type="button" onClick={onClose} className="ml-1 rounded-lg p-1 text-ink-3 hover:bg-surface-2 hover:text-ink-2">
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="ml-1 rounded-lg p-1 text-ink-3 hover:bg-surface-2 hover:text-ink-2">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           </button>
         </div>
@@ -120,9 +121,7 @@ export default function LeadDetailPanel({ lead, columns, doctors, onClose, onEdi
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-ink-3">Estado</p>
-                <select value={lead.columnId} onChange={(e) => onMoveLead(lead.id, e.target.value)} className="w-full rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-ink outline-none">
-                  {columns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+                <Select size="sm" ariaLabel="Etapa" value={lead.columnId} onChange={(v) => onMoveLead(lead.id, v)} options={columns.map((c) => ({ value: c.id, label: c.name }))} />
                 {currentCol && (
                   <div className="mt-1 flex items-center gap-1">
                     <span className="h-2 w-2 rounded-full" style={{ backgroundColor: currentCol.color }} />
@@ -201,7 +200,7 @@ export default function LeadDetailPanel({ lead, columns, doctors, onClose, onEdi
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-ink">
                       {act.type === "moved" && <>Movido de <strong>{act.fromValue}</strong> a <strong>{act.toValue}</strong></>}
-                      {act.type === "created" && <>Lead creado</>}
+                      {act.type === "created" && <>Interesado creado</>}
                       {act.type === "converted" && <>Convertido a paciente</>}
                       {act.type === "archived" && <>Archivado</>}
                       {act.type === "unarchived" && <>Desarchivado</>}

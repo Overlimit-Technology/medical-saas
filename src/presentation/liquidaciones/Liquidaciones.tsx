@@ -23,6 +23,7 @@ import {
   type Step,
 } from "@/presentation/ui";
 import InvoiceBoard from "./InvoiceBoard";
+import { monthOptions } from "./months";
 import { useLiquidacionesViewModel } from "./LiquidacionesViewModel";
 
 const STEPS: Step[] = [
@@ -32,18 +33,6 @@ const STEPS: Step[] = [
   { key: "aprobar", label: "Aprobar", description: "Cerrar y avisar" },
 ];
 
-/** Últimos 12 meses (el actual primero) para elegir el período. */
-function monthOptions() {
-  const out: { value: string; label: string }[] = [];
-  const d = new Date();
-  for (let i = 0; i < 12; i++) {
-    const x = new Date(d.getFullYear(), d.getMonth() - i, 1);
-    const value = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`;
-    const label = new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric" }).format(x);
-    out.push({ value, label: label.charAt(0).toUpperCase() + label.slice(1) });
-  }
-  return out;
-}
 
 const pct = (n: number) => `${Number(n.toFixed(2))}%`;
 
@@ -58,7 +47,7 @@ export default function Liquidaciones() {
   const [step, setStep] = useState(0);
   const [open, setOpen] = useState<string[]>([]);
   const [sent, setSent] = useState(false);
-  const months = useMemo(monthOptions, []);
+  const months = useMemo(() => monthOptions(), []);
   const monthLabel = months.find((m) => m.value === state.month)?.label ?? state.currentMonthLabel;
 
   if (state.roleLoading) {
@@ -153,7 +142,7 @@ export default function Liquidaciones() {
                             <p className="truncate font-medium text-ink">{r.name}</p>
                             <p className="truncate text-sm text-ink-2">{r.specialty || "Profesional"}</p>
                           </div>
-                          <span className="text-sm tabular-nums text-ink-2">{r.sessionCount} sesiones</span>
+                          <span className="text-sm tabular-nums text-ink-2">{r.sessionCount} {r.sessionCount === 1 ? "sesión" : "sesiones"}</span>
                           <span className="w-28 text-right font-semibold tabular-nums text-ink">{formatCLP(r.grossAmount)}</span>
                           <ChevronDown className={cn("h-4 w-4 text-ink-3 transition-transform", isOpen && "rotate-180")} aria-hidden />
                         </button>

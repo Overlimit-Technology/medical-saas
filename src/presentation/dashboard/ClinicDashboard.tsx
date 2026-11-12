@@ -135,7 +135,7 @@ export default function ClinicDashboard() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-sm text-ink-2 capitalize">{today}</p>
+          <p className="text-sm text-ink-2">{today.charAt(0).toUpperCase() + today.slice(1)}</p>
           <h1 className="text-2xl font-bold text-ink">
             Mi clínica
             {clinic.city && <span className="ml-2 text-base font-normal text-ink-3">· {clinic.city}</span>}

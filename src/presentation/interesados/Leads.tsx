@@ -30,12 +30,12 @@ export default function Leads() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-[11px] text-ink-3">
-              {state.stats.total} leads &middot; {state.stats.inProcess} activos &middot; {state.stats.conversionRate}% conversion
+              {state.stats.total} interesados &middot; {state.stats.inProcess} en proceso &middot; {state.stats.conversionRate}% llegan a paciente
             </p>
             <div className="hidden items-center gap-3 border-l border-line pl-3 xl:flex">
               <MiniStat label="Ganados" value={state.stats.wonCount} color="text-success" />
               <MiniStat label="Perdidos" value={state.stats.lostCount} color="text-danger" />
-              <MiniStat label="Pipeline" value={`$${state.stats.totalBudget.toLocaleString("es-CL")}`} color="text-ink" />
+              <MiniStat label="En el embudo" value={`$${state.stats.totalBudget.toLocaleString("es-CL")}`} color="text-ink" />
             </div>
           </div>
 
@@ -50,7 +50,7 @@ export default function Leads() {
                     : "text-ink-2 hover:text-ink"
                 }`}
               >
-                Kanban
+                Tablero
               </button>
               <button
                 type="button"
@@ -78,7 +78,7 @@ export default function Leads() {
               onClick={actions.openCreateForm}
               className="rounded-lg bg-accent px-4 py-1.5 text-xs font-medium text-on-accent transition hover:bg-slate-700"
             >
-              + Nuevo Lead
+              + Agregar interesado
             </button>
           </div>
         </div>
@@ -157,7 +157,7 @@ export default function Leads() {
             onConvert={async () => {
               if (!(await confirmDialog({ title: "Convertir lead en paciente", message: "Se creara un nuevo registro de paciente.", confirmLabel: "Convertir" }))) return;
               const res = await actions.convertLead(state.selectedLead!.id);
-              if (res.ok) toast({ message: "Lead convertido a paciente exitosamente.", tone: "success" });
+              if (res.ok) toast({ message: "Listo: ahora es paciente.", tone: "success" });
             }}
             onMoveLead={actions.moveLead}
             onAddNote={actions.addNote}

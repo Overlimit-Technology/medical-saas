@@ -4,6 +4,7 @@ import { useRef } from "react";
 import type { DoctorOption } from "@/domain/leads/entities/Lead";
 import type { PipelineColumn } from "@/domain/leads/entities/Pipeline";
 import type { LeadFilters as FiltersType } from "../LeadsViewModel";
+import { Select } from "@/presentation/ui";
 
 type Props = {
   filters: FiltersType;
@@ -40,7 +41,6 @@ export default function LeadFilters({ filters, columns, tags, doctors, onFilters
     e.target.value = "";
   };
 
-  const selectClass = "rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-ink-2 outline-none transition focus:border-line focus:ring-1 focus:ring-line";
   const hasFilters = filters.search || filters.sector || filters.columnId || filters.priority || filters.tag || filters.doctorId;
 
   return (
@@ -50,27 +50,18 @@ export default function LeadFilters({ filters, columns, tags, doctors, onFilters
         <svg className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
-        <input type="text" value={filters.search} onChange={(e) => set("search", e.target.value)} placeholder="Buscar lead..."
+        <input type="text" value={filters.search} onChange={(e) => set("search", e.target.value)} placeholder="Buscar interesado…" aria-label="Buscar interesado"
           className="w-48 rounded-lg border border-line bg-surface py-1.5 pl-8 pr-3 text-xs text-ink-2 outline-none transition placeholder:text-ink-3 focus:border-line focus:ring-1 focus:ring-line" />
       </div>
 
       {doctors.length > 0 && (
-        <select value={filters.doctorId} onChange={(e) => set("doctorId", e.target.value)} className={selectClass}>
-          <option value="">Medico</option>
-          {doctors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-        </select>
+        <Select size="sm" wrapperClassName="w-44" ariaLabel="Profesional" value={filters.doctorId} onChange={(v) => set("doctorId", v)} options={[{ value: "", label: "Todos los profesionales" }, ...doctors.map((d) => ({ value: d.id, label: d.name }))]} />
       )}
 
-      <select value={filters.columnId} onChange={(e) => set("columnId", e.target.value)} className={selectClass}>
-        <option value="">Etapa</option>
-        {columns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-      </select>
+      <Select size="sm" wrapperClassName="w-40" ariaLabel="Etapa" value={filters.columnId} onChange={(v) => set("columnId", v)} options={[{ value: "", label: "Todas las etapas" }, ...columns.map((c) => ({ value: c.id, label: c.name }))]} />
 
       {tags.length > 0 && (
-        <select value={filters.tag} onChange={(e) => set("tag", e.target.value)} className={selectClass}>
-          <option value="">Etiqueta</option>
-          {tags.map((t) => <option key={t} value={t}>{t}</option>)}
-        </select>
+        <Select size="sm" wrapperClassName="w-40" ariaLabel="Etiqueta" value={filters.tag} onChange={(v) => set("tag", v)} options={[{ value: "", label: "Todas las etiquetas" }, ...tags.map((t) => ({ value: t, label: t }))]} />
       )}
 
       {hasFilters && (

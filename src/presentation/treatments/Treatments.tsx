@@ -1,5 +1,8 @@
 "use client";
 
+import { Button, Input } from "@/presentation/ui";
+import { Plus, Search } from "lucide-react";
+
 import { DeleteIconButton } from "@/presentation/common/DeleteIconButton";
 import { useTreatmentsViewModel, formatPrice } from "./TreatmentsViewModel";
 
@@ -30,41 +33,23 @@ export default function Treatments() {
   return (
     <div className="mx-auto max-w-6xl">
       {/* ── Panel principal ── */}
-      <div className="rounded-2xl border border-line bg-surface px-6 pb-6 pt-5 shadow-sm">
-        {/* Encabezado */}
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-ink">Tratamientos</h1>
-            <div className="mt-1 flex items-center gap-2">
-              <span className="text-xs text-ink-3">{state.totalLabel}</span>
-              {state.headerHint && (
-                <span className="text-xs text-ink-3">&middot; {state.headerHint}</span>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="relative">
-              <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-              <input
-                value={state.query}
-                onChange={(e) => actions.setQuery(e.target.value)}
-                placeholder="Buscar"
-                className="w-48 rounded-full border border-line bg-surface-2 py-2 pl-9 pr-4 text-sm outline-none transition-all focus:w-64 focus:border-accent/30 focus:bg-surface focus:ring-2 focus:ring-blue-100"
-              />
-            </div>
-          </div>
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-bold text-ink">Tratamientos</h1>
+          <p className="mt-1 text-sm text-ink-2">
+            Lo que se cobra en esta sede y su precio. {state.totalLabel}
+            {state.headerHint ? <> · {state.headerHint}</> : null}
+          </p>
         </div>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <div className="min-w-0 sm:w-64">
+            <Input icon={Search} type="search" value={state.query} onChange={(e) => actions.setQuery(e.target.value)} placeholder="Buscar tratamiento" aria-label="Buscar tratamiento" />
+          </div>
+          <Button icon={Plus} onClick={actions.openCreateModal}>Agregar tratamiento</Button>
+        </div>
+      </header>
 
-        {/* Toolbar */}
-        <div className="mt-4 flex items-center gap-2 border-b border-line pb-3">
-          <button
-            onClick={actions.openCreateModal}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-2 transition-colors hover:border-line hover:bg-surface-2 hover:text-ink"
-            aria-label="Nuevo tratamiento"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-          </button>
-        </div>
+      <div className="rounded-2xl border border-line bg-surface px-6 pb-6 pt-2 shadow-card">
 
         {/* Tabla */}
         <div className="mt-0 overflow-x-auto">

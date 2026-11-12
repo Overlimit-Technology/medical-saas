@@ -93,7 +93,7 @@ function ReceiverForm({ onSaved }: { onSaved: () => void }) {
         type="button"
         onClick={() => void save()}
         disabled={saving}
-        className="h-10 rounded-xl border border-accent px-4 text-[13px] font-semibold text-accent-strong transition hover:bg-[#f2fbfb] disabled:opacity-60"
+        className="h-10 rounded-xl border border-accent px-4 text-[13px] font-semibold text-accent-strong transition hover:bg-accent-soft disabled:opacity-60"
       >
         {saving ? "Guardando..." : "Guardar"}
       </button>
@@ -266,7 +266,7 @@ export default function InvoiceBoard({
                               type="button"
                               disabled={busy}
                               onClick={() => void run(invoice.id, { action: "status", status: "PAID" })}
-                              className="h-8 rounded-lg bg-accent px-2.5 text-[12px] font-semibold text-on-accent hover:bg-[#0b8e97] disabled:opacity-50"
+                              className="h-8 rounded-lg bg-accent px-2.5 text-[12px] font-semibold text-on-accent hover:bg-accent disabled:opacity-50"
                             >
                               Marcar pagada
                             </button>

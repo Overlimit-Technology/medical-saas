@@ -13,7 +13,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 | 3 | Estructura base (barra lateral, caja, buscador, inicios) | HECHA · sesión 3 · Opus 5.5 · 2026-11-12 |
 | 4 | Seguridad y rutas | HECHA · sesión 4 · Opus 5.5 · 2026-11-12 |
 | 5 | Pantallas de la secretaria | HECHA · sesión 5 · Opus 5.5 · 2026-11-12 |
-| 6 | Pantallas del profesional y del admin | EN CURSO · sesión 6 · Opus 5.5 · 2026-11-12 19:28 UTC (conversación manual; no tomar) |
+| 6 | Pantallas del profesional y del admin | HECHA · sesión 6 · Opus 5.5 · 2026-11-12 |
 | 7 | Módulo de Tareas | Pendiente |
 | 8 | Perfiles personalizados | Pendiente |
 | 9 | Pantallas secundarias | Pendiente |
@@ -49,13 +49,19 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 - Pacientes: búsqueda por nombre y apellido juntos, RUT, correo o teléfono, con próxima cita y última atención; ficha en una sola vista con pestañas (Resumen, Citas, Tratamientos, Pagos, Documentos e Historia clínica). Lo clínico solo lo ve el Administrador o el Profesional con atenciones, y cada lectura queda en `AuditLog`; la secretaria ve la lista de estudios sin imagen ni observación.
 - Caja con historial de días anteriores; Mensajes rediseñado (sin probar con datos: falta MongoDB). 4 tests de seguridad nuevos (18 en total); todos los tests y checks FHIR pasan.
 
+### Resumen de la sesión 6
+
+- Profesional: "Atenciones" muestra el próximo paciente con "Atender" y "Atender y dictar", las fichas sin cerrar bien visibles y sus pacientes de hoy. El dictado por voz quedó dentro de la atención: el borrador se revisa campo por campo y solo pasa a la ficha cuando el profesional lo decide. Antes de enviar texto a la IA se borra el nombre del paciente (además de RUT, correo y teléfono).
+- Administrador: Liquidaciones en 4 pasos con un solo "Siguiente"; Reportes nuevo con 6 indicadores contra el período anterior; Equipo, Boxes, Tratamientos, Sede, Plantillas e Interesados con el sistema de diseño. Interesados ya está en español.
+- Seguridad: la secretaria ya no lee la consola clínica de una atención y cada apertura queda en `AuditLog`. 3 tests nuevos (21 de seguridad); todos los tests y checks FHIR pasan.
+
 ## Bloqueados
 
 | Sesión | Qué falta | Qué hacer mientras tanto |
 |---|---|---|
 | 4 → 10 | **El reporte de QA con los hallazgos A-01 a A-06 y B-11 sigue sin estar en el repo.** La sesión 4 corrigió A-01 y los hallazgos de seguridad de la auditoría; A-02 a A-06 quedan sin verificar hasta que se suba el reporte. `docs/qa-documentacion-software/` solo tiene 9 imágenes del documento de onboarding. | Subir el reporte a esa carpeta; la sesión 10 verifica A-02 a A-06 contra él. |
 | 5, 6, 10 | No hay MongoDB en el entorno: el chat del equipo y la bandeja de mensajes muestran error y no se pueden probar con datos. La sesión 5 rediseñó Mensajes con su estado de error, **sin probar con datos**. | Rediseñar con el estado de error bien resuelto y dejar anotado que falta probar con datos. Para probarlos hace falta una variable `MONGODB_URI` de una base de pruebas. |
-| todas | Gemini no está disponible (regla de `CLAUDE.md`). | Dejar el código listo, sin probar ni simular. |
+| todas | Gemini no está disponible (regla de `CLAUDE.md`). La sesión 6 conectó el dictado a la atención y la anonimización del nombre del paciente **sin probarlos contra la IA**. | Dejar el código listo, sin probar ni simular. Con la IA disponible: probar dictar → revisar → pasar a la ficha. |
 
 ## Notas entre sesiones
 
@@ -66,6 +72,11 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
   - `api/clinical-records` sigue autorizando por rol (ADMIN/DOCTOR), no por `CLINICAL_VISITS`; el Administrador ve la plantilla para crear fichas pero la API solo deja crear al Profesional.
   - La pestaña "Historia clínica" de la ficha (`src/presentation/pacientes/HistoriaClinica.tsx`) usa los componentes viejos de `clinical-records` (lista, formulario, selector de plantilla): rediséñalos.
   - El Profesional sin permiso `PATIENTS` no abre `/pacientes` (va a `/sin-acceso`); su acceso a pacientes es por la atención.
+- **Sesión 7 y siguientes** (de la sesión 6):
+  - Pantallas nuevas: `src/presentation/atenciones`, `dictado` (`DictationPanel` es reutilizable), `reportes`, y `liquidaciones/Liquidaciones.tsx` en pasos. APIs nuevas: `api/atenciones` y `api/reportes`.
+  - Para pasar colores fijos a tokens en una pantalla vieja: `python3 scripts/rediseno-tokens.py archivo.tsx ...` (D-93). Revisa el resultado en claro y oscuro; los colores hex que no conoce los deja igual. Úsalo en las pantallas que te toquen (sesión 9: super-admin, reserva, login).
+  - Reportes y Liquidaciones usan "solo Administrador"; la sesión 8 debe cambiarlos a los permisos `REPORTES` y `LIQUIDACIONES` en `src/lib/navigation.ts`, `api/reportes` y la API de liquidaciones.
+  - Al iniciar una atención en pruebas se crea una "ficha sin cerrar" (la de Josefa Salazar quedó así en la base local); es dato de prueba.
 - **Agenda** (`src/presentation/agenda/nueva/`): `/agenda?cita=ID` abre el panel de una cita y `/agenda?paciente=ID` abre "Agendar" con el paciente elegido. El panel (`AppointmentPanel`) y el formulario (`AppointmentForm`) se pueden reutilizar desde otras pantallas.
 - **Mensajes** (`src/presentation/mensajes/Mensajes.tsx`): rediseñado sin datos. Cuando haya `MONGODB_URI`, pruébalo (lista, enviar, filtros, celular).
 - **Tratamientos**: son por sede. Si cargas datos con SQL, después corre `SELECT zensya_assign_treatments_to_clinics();` (los seeds ya lo hacen).

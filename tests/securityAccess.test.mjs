@@ -158,3 +158,29 @@ test("Sesión 5: buscar con nombre y apellido encuentra al paciente", async () =
 test("Sesión 5: /sala-de-espera redirige a la Agenda", async () => {
   assert.equal(await landing(SECRETARIA, "/sala-de-espera"), "/agenda");
 });
+
+// ── Sesión 6: profesional y administrador ─────────────────────────────────────
+const CITA_DOCTOR = "seed_cm_appt_ctro_general_12_2"; // cita de hoy del Profesional general (seed:test)
+
+test("Sesión 6: la secretaria no abre la consola de una atención (trae datos clínicos)", async () => {
+  assert.equal((await api(SECRETARIA, `/api/consultations/${CITA_DOCTOR}`)).status, 403);
+  assert.equal(await landing(SECRETARIA, `/atenciones/${CITA_DOCTOR}`), "/sin-acceso");
+});
+
+test("Sesión 6: el Profesional ve su próximo paciente, sus pacientes de hoy y sus fichas sin cerrar", async () => {
+  const res = await api(DOCTOR, "/api/atenciones");
+  assert.equal(res.status, 200);
+  const { data } = await res.json();
+  assert.ok(Array.isArray(data.today) && Array.isArray(data.open) && "next" in data);
+  assert.equal((await api(SECRETARIA, "/api/atenciones")).status, 403);
+});
+
+test("Sesión 6: los reportes son solo del Administrador", async () => {
+  assert.equal((await api(SECRETARIA, "/api/reportes")).status, 403);
+  assert.equal((await api(DOCTOR, "/api/reportes")).status, 403);
+  const res = await api(ADMIN, "/api/reportes?periodo=semana");
+  assert.equal(res.status, 200);
+  const { data } = await res.json();
+  assert.equal(data.periodo, "semana");
+  assert.ok("completed" in data.kpis && "completed" in data.prev);
+});

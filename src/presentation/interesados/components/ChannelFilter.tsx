@@ -77,7 +77,7 @@ const CHANNELS: { key: LeadChannel | ""; label: string; icon: React.ReactNode; c
   },
   {
     key: "email",
-    label: "Email",
+    label: "Correo",
     color: "text-accent-strong",
     bg: "bg-accent-soft",
     icon: (

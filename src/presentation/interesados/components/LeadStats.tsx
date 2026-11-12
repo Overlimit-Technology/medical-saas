@@ -30,7 +30,7 @@ function StatCard({ label, value, sub, color }: { label: string; value: string; 
 export default function LeadStats({ stats }: Props) {
   return (
     <div className="mb-4 grid shrink-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-      <StatCard label="Total Leads" value={String(stats.total)} />
+      <StatCard label="Interesados" value={String(stats.total)} />
       <StatCard label="En Proceso" value={String(stats.inProcess)} />
       <StatCard label="Ganados" value={String(stats.wonCount)} sub={`$${stats.wonBudget.toLocaleString("es-CL")}`} color="text-success" />
       <StatCard label="Conversion" value={`${stats.conversionRate}%`} sub={`${stats.wonCount}/${stats.wonCount + stats.lostCount} cerrados`} />

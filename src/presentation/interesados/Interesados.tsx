@@ -23,11 +23,11 @@ type TabMeta = {
 };
 
 const TABS: TabMeta[] = [
-  { key: "pipeline", label: "Pipeline", title: "Pipeline", description: "Oportunidades y seguimiento comercial.", icon: KanbanSquare },
-  { key: "inbox", label: "Inbox", title: "Inbox", description: "Conversaciones y respuesta por canal.", icon: MessageSquareText },
-  { key: "dashboard", label: "Dashboard", title: "Dashboard", description: "Resumen y rendimiento del CRM.", icon: BarChart3 },
-  { key: "activities", label: "Actividades", title: "Actividades", description: "Timeline y cambios recientes.", icon: Activity },
-  { key: "contacts", label: "Contactos", title: "Contactos", description: "Base comercial filtrable.", icon: Users2 },
+  { key: "pipeline", label: "Embudo", title: "Embudo", description: "Personas interesadas y en qué etapa están.", icon: KanbanSquare },
+  { key: "inbox", label: "Conversaciones", title: "Conversaciones", description: "Lo que escribieron por cada canal.", icon: MessageSquareText },
+  { key: "dashboard", label: "Resumen", title: "Resumen", description: "Cuántos llegan, cuántos se agendan y de dónde vienen.", icon: BarChart3 },
+  { key: "activities", label: "Actividades", title: "Actividades", description: "Lo último que pasó con cada interesado.", icon: Activity },
+  { key: "contacts", label: "Contactos", title: "Contactos", description: "Todos los interesados, con filtros.", icon: Users2 },
 ];
 
 export default function Interesados() {
@@ -35,20 +35,20 @@ export default function Interesados() {
   const activeTabMeta = TABS.find((tab) => tab.key === activeTab) ?? TABS[0];
 
   return (
-    <div className="flex h-[calc(100vh-64px)] -mx-8 -my-8 bg-surface-2">
-      <div className="min-w-0 flex-1 p-3 sm:p-4">
+    <div className="flex h-[calc(100dvh-8.5rem)] min-h-[560px] md:h-[calc(100dvh-4rem)]">
+      <div className="min-w-0 flex-1">
         <div className="flex h-full min-h-0 flex-col gap-2.5">
           <section className="rounded-[24px] border border-line bg-surface shadow-[0_12px_32px_-28px_rgba(15,23,42,0.28)]">
             <div className="flex flex-col gap-3 px-4 py-3 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-[#e8f8f9] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-accent-strong">
-                    CRM
+                  <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-accent-strong">
+                    Interesados
                   </span>
                   <span className="hidden text-[11px] text-ink-3 sm:inline">/</span>
                   <p className="text-[11px] text-ink-2">{activeTabMeta.description}</p>
                 </div>
-                <h1 className="mt-1.5 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+                <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                   {activeTabMeta.title}
                 </h1>
               </div>

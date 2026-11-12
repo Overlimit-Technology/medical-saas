@@ -68,7 +68,7 @@ export default function CrmDashboard() {
 
     const recentTasks = active.slice(0, 6).map((lead) => ({
       id: lead.id,
-      name: lead.name || "Lead sin nombre",
+      name: lead.name || "Sin nombre",
       channel: CHANNEL_LABELS[lead.channel] ?? lead.channel,
       status: data.columns.find((column) => column.id === lead.columnId)?.name ?? "Sin estado",
       budget: lead.estimatedBudget ? `$${Number(lead.estimatedBudget).toLocaleString("es-CL")}` : "Sin presupuesto",
@@ -98,7 +98,7 @@ export default function CrmDashboard() {
           <KpiCard label="Ganados" value={stats.wonCount} color="text-success" />
           <KpiCard label="Perdidos" value={stats.lostCount} color="text-danger" />
           <KpiCard label="Conversion" value={`${stats.conversionRate}%`} />
-          <KpiCard label="Pipeline" value={`$${stats.totalBudget.toLocaleString("es-CL")}`} />
+          <KpiCard label="En el embudo" value={`$${stats.totalBudget.toLocaleString("es-CL")}`} />
         </div>
 
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_0.85fr]">
@@ -204,7 +204,7 @@ function CompactInfo({ label, value }: { label: string; value: string }) {
 
 function MiniMetric({ label, value, tone = "default" }: { label: string; value: string; tone?: "default" | "accent" }) {
   return (
-    <div className={`rounded-xl px-3 py-3 ${tone === "accent" ? "bg-[#e8f8f9]" : "bg-surface-2"}`}>
+    <div className={`rounded-xl px-3 py-3 ${tone === "accent" ? "bg-accent-soft" : "bg-surface-2"}`}>
       <p className="text-[10px] uppercase tracking-[0.12em] text-ink-3">{label}</p>
       <p className={`mt-1 text-sm font-semibold ${tone === "accent" ? "text-accent-strong" : "text-ink"}`}>{value}</p>
     </div>
