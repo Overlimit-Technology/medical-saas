@@ -1,4 +1,4 @@
-import { PaymentStatus, CashMovementType } from "@prisma/client";
+import { PaymentStatus, CashMovementType, type PaymentMethod } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export type CreateCrmPaymentInput = {
@@ -154,6 +154,7 @@ export class CrmService {
         status: row.status as "PENDING" | "PAID" | "WAIVED",
         amount: toNumber(row.amount),
         notes: row.notes,
+        method: row.method,
         patientName,
         treatmentName: row.patientTreatment.treatment.name,
         movementType: "PAYMENT" as const,
@@ -167,6 +168,7 @@ export class CrmService {
       status: "PAID" as const,
       amount: row.type === "EXPENSE" ? -toNumber(row.amount) : toNumber(row.amount),
       notes: row.description,
+      method: row.method,
       patientName: "",
       treatmentName: "",
       movementType: row.type as "INCOME" | "EXPENSE",
@@ -274,6 +276,7 @@ export class CrmService {
     type: "INCOME" | "EXPENSE";
     description: string;
     amount: number;
+    method?: PaymentMethod | null;
   }) {
     if (!input.description.trim()) {
       throw new Error("La descripcion es obligatoria.");
@@ -289,6 +292,7 @@ export class CrmService {
         type: input.type as CashMovementType,
         description: input.description.trim(),
         amount: input.amount,
+        method: input.method ?? null,
         recordedAt: new Date(),
       },
     });

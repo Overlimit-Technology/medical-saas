@@ -19,6 +19,7 @@ const appointmentUpdateSchema = z.object({
   paymentTreatmentId: z.string().min(1).optional(),
   paymentAmount: z.coerce.number().positive().optional(),
   paymentNotes: z.string().max(250).optional().nullable(),
+  paymentMethod: z.enum(["CASH", "DEBIT", "CREDIT", "TRANSFER", "OTHER"]).optional().nullable(),
   notes: z.string().optional().nullable(),
 });
 
@@ -211,6 +212,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
         treatmentId: parsed.data.paymentTreatmentId!,
         status: parsed.data.paymentStatus!,
         amount: parsed.data.paymentAmount!,
+        method: parsed.data.paymentMethod,
         notes: parsed.data.paymentNotes ?? null,
       });
     }

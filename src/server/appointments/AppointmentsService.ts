@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { AppointmentStatus, PaymentStatus, Prisma } from "@prisma/client";
+import { AppointmentStatus, PaymentStatus, Prisma, type PaymentMethod } from "@prisma/client";
 import { AuditService } from "@/server/audit/AuditService";
 
 const CONFLICT_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
@@ -135,6 +135,8 @@ export type AppointmentPaymentInput = {
   treatmentId: string;
   status: string;
   amount: number;
+  /** Medio de pago (opcional). Si no viene, se conserva el que tenía. */
+  method?: PaymentMethod | null;
   notes?: string | null;
   performedAt?: Date | null;
   recordedAt?: Date | null;
@@ -347,6 +349,7 @@ export class AppointmentsService {
                 recordedAt: nextRecordedAt,
                 status: nextStatus,
                 amount: input.amount,
+                ...(input.method !== undefined ? { method: input.method } : {}),
                 notes: input.notes ?? null,
               },
             },
@@ -365,6 +368,7 @@ export class AppointmentsService {
               recordedAt,
               status: nextStatus,
               amount: input.amount,
+              method: input.method ?? null,
               notes: input.notes ?? null,
               patientTreatment: {
                 create: {

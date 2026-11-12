@@ -96,8 +96,8 @@ export function KpiCard({ label, value, format, previous, comparisonLabel = "vs 
           </span>
           {comparisonLabel}
         </span>
-      ) : value !== null ? (
-        <span className="mt-2 text-xs text-ink-3">Sin período anterior para comparar</span>
+      ) : value !== null && previous !== undefined ? (
+        <span className="mt-2 text-xs text-ink-3">Sin datos del período anterior para comparar</span>
       ) : null}
     </Tag>
   );

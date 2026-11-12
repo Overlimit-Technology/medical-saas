@@ -79,6 +79,15 @@ enum TemplateType {
   ATTENDANCE_CERTIFICATE
 }
 
+// Medio de pago de un cobro o movimiento de caja (sesion 3 del rediseno). Opcional: lo antiguo queda sin medio.
+enum PaymentMethod {
+  CASH
+  DEBIT
+  CREDIT
+  TRANSFER
+  OTHER
+}
+
 enum CashMovementType {
   INCOME
   EXPENSE
@@ -114,7 +123,7 @@ model User {
 
   // Email como username principal, único en la BD
   email String @unique
-  
+
   // Campos típicos que usa Auth.js/NextAuth (no son obligatorios para auth propia)
   // name: nombre visible (por ejemplo si tuvieras OAuth o datos básicos)
   name          String?
@@ -159,23 +168,24 @@ model User {
   // Relaciones usadas por Auth.js/NextAuth si guardas sesiones en base de datos
   // - sessions: permite múltiples sesiones simultáneas (mismo usuario en varios dispositivos)
   // - accounts: para vincular proveedores OAuth (Google, Apple, etc.)
-  sessions             Session[]
-  accounts             Account[]
-  clinicMemberships    ClinicMembership[]
-  doctorProfile        DoctorProfile?
-  appointmentsAsDoctor Appointment[]      @relation("AppointmentDoctor")
-  appointmentsCreated  Appointment[]      @relation("AppointmentCreatedBy")
-  observationsAsDoctor Observation[]      @relation("ObservationDoctor")
-  clinicalVisits       ClinicalVisit[]
-  internalAlertsCreated InternalAlert[]          @relation("InternalAlertCreatedBy")
-  internalAlertsAsDoctor InternalAlert[]         @relation("InternalAlertDoctor")
-  internalAlertReceipts InternalAlertRecipient[]
-  clinicalRecordsAsDoctor ClinicalRecord[]       @relation("ClinicalRecordDoctor")
-  formTemplatesOwned      FormTemplate[]         @relation("FormTemplateOwner")
-  assignedLeads           CrmLead[]              @relation("LeadAssignedDoctor")
-  cashMovementsCreated    CashMovement[]         @relation("CashMovementCreatedBy")
-  treatmentPlansCreated   TreatmentPlan[]        @relation("TreatmentPlanCreatedBy")
-  professionalInvoices ProfessionalInvoice[] @relation("ProfessionalInvoiceDoctor")
+  sessions                Session[]
+  accounts                Account[]
+  clinicMemberships       ClinicMembership[]
+  doctorProfile           DoctorProfile?
+  appointmentsAsDoctor    Appointment[]            @relation("AppointmentDoctor")
+  appointmentsCreated     Appointment[]            @relation("AppointmentCreatedBy")
+  observationsAsDoctor    Observation[]            @relation("ObservationDoctor")
+  clinicalVisits          ClinicalVisit[]
+  internalAlertsCreated   InternalAlert[]          @relation("InternalAlertCreatedBy")
+  internalAlertsAsDoctor  InternalAlert[]          @relation("InternalAlertDoctor")
+  internalAlertReceipts   InternalAlertRecipient[]
+  clinicalRecordsAsDoctor ClinicalRecord[]         @relation("ClinicalRecordDoctor")
+  formTemplatesOwned      FormTemplate[]           @relation("FormTemplateOwner")
+  assignedLeads           CrmLead[]                @relation("LeadAssignedDoctor")
+  cashMovementsCreated    CashMovement[]           @relation("CashMovementCreatedBy")
+  cashClosures            CashClosure[]            @relation("CashClosureClosedBy")
+  treatmentPlansCreated   TreatmentPlan[]          @relation("TreatmentPlanCreatedBy")
+  professionalInvoices    ProfessionalInvoice[]    @relation("ProfessionalInvoiceDoctor")
 }
 
 model UserProfile {
@@ -272,19 +282,19 @@ model VerificationToken {
 }
 
 model Clinic {
-  id           String   @id @default(cuid())
-  name         String
-  city         String
-  address      String?
-  phone        String?
-  email        String?
+  id                    String              @id @default(cuid())
+  name                  String
+  city                  String
+  address               String?
+  phone                 String?
+  email                 String?
   // Datos del receptor de las boletas de honorarios (razon social y RUT de la empresa).
-  legalName    String?
-  taxId        String?
-  logo         String?
-  openingTime  String?  @default("08:00")
-  closingTime  String?  @default("20:00")
-  isActive     Boolean  @default(true)
+  legalName             String?
+  taxId                 String?
+  logo                  String?
+  openingTime           String?             @default("08:00")
+  closingTime           String?             @default("20:00")
+  isActive              Boolean             @default(true)
   // Datos comerciales (los usa el panel de facturacion del super admin).
   billingStatus         ClinicBillingStatus @default(TRIAL)
   planName              String?
@@ -292,27 +302,28 @@ model Clinic {
   trialEndsAt           DateTime?
   subscriptionStartedAt DateTime?
   canceledAt            DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
 
-  memberships     ClinicMembership[]
-  patients        Patient[]
-  boxes           Box[]
-  appointments    Appointment[]
-  clinicalVisits  ClinicalVisit[]
-  observations    Observation[]
-  internalAlerts  InternalAlert[]
-  fhirLinks       FhirLink[]
-  formTemplates   FormTemplate[]
-  clinicalRecords ClinicalRecord[]
-  settings        ClinicSettings?
-  leadColumns     LeadColumn[]
-  crmLeads        CrmLead[]
-  cashMovements   CashMovement[]
-  treatmentPlans  TreatmentPlan[]
-  patientImaging  PatientImaging[]
-  teamCategories  TeamCategory[]
-  professions     Profession[]
+  memberships          ClinicMembership[]
+  patients             Patient[]
+  boxes                Box[]
+  appointments         Appointment[]
+  clinicalVisits       ClinicalVisit[]
+  observations         Observation[]
+  internalAlerts       InternalAlert[]
+  fhirLinks            FhirLink[]
+  formTemplates        FormTemplate[]
+  clinicalRecords      ClinicalRecord[]
+  settings             ClinicSettings?
+  leadColumns          LeadColumn[]
+  crmLeads             CrmLead[]
+  cashMovements        CashMovement[]
+  cashClosures         CashClosure[]
+  treatmentPlans       TreatmentPlan[]
+  patientImaging       PatientImaging[]
+  teamCategories       TeamCategory[]
+  professions          Profession[]
   professionalInvoices ProfessionalInvoice[]
 }
 
@@ -406,34 +417,34 @@ model Patient {
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
-  clinic          Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  appointments    Appointment[]
-  clinicalVisits  ClinicalVisit[]
-  observations    Observation[]
+  clinic            Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  appointments      Appointment[]
+  clinicalVisits    ClinicalVisit[]
+  observations      Observation[]
   patientTreatments PatientTreatment[]
-  clinicalRecords ClinicalRecord[]
-  treatmentPlans  TreatmentPlan[]
-  patientImaging  PatientImaging[]
+  clinicalRecords   ClinicalRecord[]
+  treatmentPlans    TreatmentPlan[]
+  patientImaging    PatientImaging[]
 
-  @@index([clinicId, isActive])
   @@unique([clinicId, runNormalized])
+  @@index([clinicId, isActive])
   @@index([clinicId, lastName])
 }
 
 model DoctorProfile {
-  id            String   @id @default(cuid())
-  userId        String   @unique
-  rut           String
-  rutNormalized String   @unique
-  specialty     String?
+  id                 String    @id @default(cuid())
+  userId             String    @unique
+  rut                String
+  rutNormalized      String    @unique
+  specialty          String?
   // Profesion (catalogo global o propia de la sede). `specialty` queda como detalle libre.
-  professionId  String?
-  bio           String?
-  isActive      Boolean  @default(true)
+  professionId       String?
+  bio                String?
+  isActive           Boolean   @default(true)
   // Fecha hasta la que el profesional autorizo a la clinica a emitir su boleta en el SII.
   siiDelegationUntil DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   profession Profession? @relation(fields: [professionId], references: [id], onDelete: SetNull)
@@ -452,7 +463,7 @@ model Profession {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  clinic  Clinic?          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  clinic  Clinic?         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   doctors DoctorProfile[]
 
   @@unique([clinicId, slug])
@@ -475,19 +486,19 @@ model Box {
 }
 
 model Appointment {
-  id            String            @id @default(cuid())
-  clinicId      String
-  patientId     String
-  doctorId      String
-  boxId         String
-  treatmentPlanId String?
+  id               String            @id @default(cuid())
+  clinicId         String
+  patientId        String
+  doctorId         String
+  boxId            String
+  treatmentPlanId  String?
   planSessionIndex Int?
-  startAt       DateTime
-  endAt         DateTime
-  status        AppointmentStatus @default(SCHEDULED)
-  paymentStatus PaymentStatus     @default(PENDING)
-  notes         String?
-  createdBy     String?
+  startAt          DateTime
+  endAt            DateTime
+  status           AppointmentStatus @default(SCHEDULED)
+  paymentStatus    PaymentStatus     @default(PENDING)
+  notes            String?
+  createdBy        String?
 
   // Sala de espera (recepcion). El estado se deriva de estos campos:
   // arrivedAt != null -> en sala; delayMinutes != null -> con demora; si no -> en espera.
@@ -495,15 +506,15 @@ model Appointment {
   delayMinutes      Int? // demora estimada informada por el paciente
   arrivalNotifiedAt DateTime? // ultima vez que se aviso al profesional
 
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  clinic         Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patient        Patient         @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  doctor         User            @relation("AppointmentDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
-  box            Box             @relation(fields: [boxId], references: [id], onDelete: Restrict)
-  treatmentPlan  TreatmentPlan?  @relation(fields: [treatmentPlanId], references: [id], onDelete: SetNull)
-  createdByUser   User?           @relation("AppointmentCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  clinic          Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient         Patient          @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor          User             @relation("AppointmentDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
+  box             Box              @relation(fields: [boxId], references: [id], onDelete: Restrict)
+  treatmentPlan   TreatmentPlan?   @relation(fields: [treatmentPlanId], references: [id], onDelete: SetNull)
+  createdByUser   User?            @relation("AppointmentCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
   clinicalVisits  ClinicalVisit[]
   clinicalRecords ClinicalRecord[]
   paymentHistory  PaymentHistory?
@@ -560,9 +571,9 @@ model Observation {
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
 
-  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patient      Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  doctor       User          @relation("ObservationDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
+  clinic        Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient       Patient        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor        User           @relation("ObservationDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
   clinicalVisit ClinicalVisit? @relation(fields: [clinicalVisitId], references: [id], onDelete: SetNull)
 
   @@index([clinicId, patientId, effectiveAt])
@@ -586,20 +597,20 @@ model AuditLog {
 
 model InternalAlert {
   id            String            @id @default(cuid())
-  clinicId       String
-  createdById    String
-  doctorId       String?
-  eventType      InternalAlertType @default(CUSTOM)
-  title          String
-  message        String
-  referenceType  String?
-  referenceId    String?
-  createdAt      DateTime          @default(now())
-  updatedAt      DateTime          @updatedAt
+  clinicId      String
+  createdById   String
+  doctorId      String?
+  eventType     InternalAlertType @default(CUSTOM)
+  title         String
+  message       String
+  referenceType String?
+  referenceId   String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
 
-  clinic     Clinic                  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  createdBy  User                    @relation("InternalAlertCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  doctor     User?                   @relation("InternalAlertDoctor", fields: [doctorId], references: [id], onDelete: SetNull)
+  clinic     Clinic                   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdBy  User                     @relation("InternalAlertCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  doctor     User?                    @relation("InternalAlertDoctor", fields: [doctorId], references: [id], onDelete: SetNull)
   recipients InternalAlertRecipient[]
 
   @@index([clinicId, createdAt])
@@ -628,13 +639,13 @@ model InternalAlertRecipient {
 
 model Treatment {
   // Tratamientos disponibles en la clínica y su precio
-  id    String  @id @default(cuid())
+  id                String                   @id @default(cuid())
   // Nombre del tratamiento
-  name  String  @unique
+  name              String                   @unique
   // Precio del tratamiento
-  price Decimal @db.Decimal(10, 2)
+  price             Decimal                  @db.Decimal(10, 2)
   patientTreatments PatientTreatment[]
-  treatmentPlans   TreatmentPlanTreatment[]
+  treatmentPlans    TreatmentPlanTreatment[]
 }
 
 model TreatmentPlan {
@@ -650,9 +661,9 @@ model TreatmentPlan {
   createdAt DateTime            @default(now())
   updatedAt DateTime            @updatedAt
 
-  clinic        Clinic                  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patient       Patient                 @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  createdByUser User?                   @relation("TreatmentPlanCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  clinic        Clinic                   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient       Patient                  @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  createdByUser User?                    @relation("TreatmentPlanCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
   treatments    TreatmentPlanTreatment[]
   appointments  Appointment[]
 
@@ -674,15 +685,15 @@ model TreatmentPlanTreatment {
 }
 
 model PatientTreatment {
-  id          String    @id @default(cuid())
+  id          String   @id @default(cuid())
   patientId   String
   treatmentId String
-  performedAt DateTime  @default(now())
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  performedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  patient   Patient         @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  treatment Treatment       @relation(fields: [treatmentId], references: [id], onDelete: Restrict)
+  patient   Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  treatment Treatment        @relation(fields: [treatmentId], references: [id], onDelete: Restrict)
   payments  PaymentHistory[]
 
   @@index([patientId, performedAt])
@@ -690,18 +701,19 @@ model PatientTreatment {
 }
 
 model PaymentHistory {
-  id                 String        @id @default(cuid())
+  id                 String         @id @default(cuid())
   patientTreatmentId String
-  appointmentId      String?       @unique
-  recordedAt         DateTime      @default(now())
-  status             PaymentStatus @default(PENDING)
-  amount             Decimal       @db.Decimal(10, 2)
+  appointmentId      String?        @unique
+  recordedAt         DateTime       @default(now())
+  status             PaymentStatus  @default(PENDING)
+  amount             Decimal        @db.Decimal(10, 2)
+  method             PaymentMethod?
   notes              String?
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
 
   patientTreatment PatientTreatment @relation(fields: [patientTreatmentId], references: [id], onDelete: Cascade)
-  appointment      Appointment?    @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  appointment      Appointment?     @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
 
   @@index([patientTreatmentId, recordedAt])
   @@index([status])
@@ -716,10 +728,10 @@ model ClinicalVisit {
   startedAt     DateTime @default(now())
   createdAt     DateTime @default(now())
 
-  clinic      Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  doctor      User         @relation(fields: [doctorId], references: [id], onDelete: Restrict)
-  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient      Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor       User          @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  appointment  Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
   observations Observation[]
 
   @@index([clinicId, doctorId, startedAt])
@@ -773,11 +785,11 @@ model ClinicalRecord {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  clinic      Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  appointment Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
-  template    FormTemplate  @relation(fields: [templateId], references: [id], onDelete: Restrict)
-  patient     Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  doctor      User          @relation("ClinicalRecordDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
+  clinic      Clinic                @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  appointment Appointment?          @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  template    FormTemplate          @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  patient     Patient               @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor      User                  @relation("ClinicalRecordDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
   values      ClinicalRecordValue[]
 
   @@index([clinicId, appointmentId])
@@ -840,9 +852,9 @@ model CrmLead {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  clinic         Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  column         LeadColumn         @relation(fields: [columnId], references: [id], onDelete: Restrict)
-  assignedDoctor User?              @relation("LeadAssignedDoctor", fields: [assignedDoctorId], references: [id], onDelete: SetNull)
+  clinic         Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  column         LeadColumn        @relation(fields: [columnId], references: [id], onDelete: Restrict)
+  assignedDoctor User?             @relation("LeadAssignedDoctor", fields: [assignedDoctorId], references: [id], onDelete: SetNull)
   notes          CrmLeadNote[]
   messages       CrmLeadMessage[]
   activities     CrmLeadActivity[]
@@ -887,6 +899,7 @@ model CashMovement {
   type        CashMovementType
   description String
   amount      Decimal          @db.Decimal(10, 2)
+  method      PaymentMethod?
   recordedAt  DateTime         @default(now())
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
@@ -995,11 +1008,36 @@ enum ClinicBillingStatus {
 // Costos mensuales de operar la plataforma (infraestructura, IA, correo...). Solo lo ve el super admin.
 model PlatformCost {
   id          String   @id @default(cuid())
-  month       String   // "YYYY-MM"
+  month       String // "YYYY-MM"
   category    String
   description String?
   amount      Decimal  @db.Decimal(12, 2)
   createdAt   DateTime @default(now())
 
   @@index([month])
+}
+
+// Cierre de caja del dia por sede. Guarda quien cerro, cuando y los totales de ese momento.
+// Una fila por sede y dia; cerrar de nuevo actualiza la misma fila.
+model CashClosure {
+  id             String   @id @default(cuid())
+  clinicId       String
+  businessDate   String // dia local de Chile, YYYY-MM-DD
+  closedById     String
+  closedAt       DateTime @default(now())
+  totalIncome    Decimal  @db.Decimal(12, 2)
+  totalExpense   Decimal  @db.Decimal(12, 2)
+  totalsByMethod Json     @default("{}")
+  paidCount      Int      @default(0)
+  pendingCount   Int      @default(0)
+  pendingAmount  Decimal  @default(0) @db.Decimal(12, 2)
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  clinic   Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  closedBy User   @relation("CashClosureClosedBy", fields: [closedById], references: [id], onDelete: Restrict)
+
+  @@unique([clinicId, businessDate])
+  @@index([clinicId, closedAt])
 }

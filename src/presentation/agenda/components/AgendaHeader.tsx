@@ -41,7 +41,6 @@ export default function AgendaHeader({
   canManageStatusColors,
   periodLabel,
   dailyCashLoading,
-  onSetActiveView,
   onSetAgendaMode,
   onSetDoctorViewMode,
   onSetSelectedDoctorId,
@@ -74,30 +73,13 @@ export default function AgendaHeader({
 
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {canManageDailyCash && (
-            <div className="flex items-center rounded-full border border-slate-200 bg-slate-50 p-1">
-              <button
-                type="button"
-                onClick={() => onSetActiveView("agenda")}
-                className={`rounded-full px-3 py-1 font-medium transition-colors ${
-                  activeView === "agenda"
-                    ? "bg-[#19b3bc] text-white"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Agenda
-              </button>
-              <button
-                type="button"
-                onClick={() => onSetActiveView("dailyCash")}
-                className={`rounded-full px-3 py-1 font-medium transition-colors ${
-                  activeView === "dailyCash"
-                    ? "bg-[#19b3bc] text-white"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Caja del dia
-              </button>
-            </div>
+            // La caja tiene su propia pantalla (rediseño, sesión 3). Este enlace reemplaza la pestaña "Caja del dia".
+            <a
+              href="/caja"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 font-medium text-accent-strong transition-colors hover:bg-surface-2"
+            >
+              Ir a Caja
+            </a>
           )}
 
           {activeView === "agenda" ? (

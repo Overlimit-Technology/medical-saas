@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { homePathFor } from "@/lib/navigation";
 import { cookies } from "next/headers";
 import { readMgSession } from "@/server/auth/mgSession";
 import { ClinicsService } from "@/server/clinics/ClinicsService";
@@ -34,14 +35,7 @@ export async function POST(req: Request) {
     exp: session.exp, // aligned to mg_session
   });
 
-  const roleHome =
-    session.role === "ADMIN"
-      ? session.isSuperAdmin
-        ? "/super-admin"
-        : "/clinic-dashboard"
-      : session.role === "SECRETARY"
-        ? "/dashboard/secretary"
-        : "/dashboard";
+  const roleHome = homePathFor(session.role, session.isSuperAdmin === true);
 
   const res = NextResponse.json({ ok: true, redirectTo: roleHome }, { status: 200 });
 

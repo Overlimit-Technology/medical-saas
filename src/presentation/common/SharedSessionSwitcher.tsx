@@ -145,7 +145,7 @@ export default function SharedSessionSwitcher({ collapsed }: { collapsed: boolea
   };
 
   const baseBtn =
-    "flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left text-[13px] font-medium leading-4 text-white/90 transition-colors hover:bg-white/10 hover:text-white";
+    "flex min-h-[44px] w-full items-center gap-3 rounded-full px-3.5 py-2 text-left text-sm font-medium leading-4 text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink";
 
   const current = info.profiles.find((p) => p.active);
 
@@ -163,7 +163,7 @@ export default function SharedSessionSwitcher({ collapsed }: { collapsed: boolea
             {!collapsed && (
               <span className="min-w-0 flex-1">
                 <span className="block">Cambiar de usuario</span>
-                <span className="block truncate text-[10px] text-white/70">{current?.name}</span>
+                <span className="block truncate text-xs text-ink-3">{current?.name}</span>
               </span>
             )}
           </button>

@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import type { PaymentMethod } from "@prisma/client";
 import { CrmService } from "@/server/crm/CrmService";
+
+const PAYMENT_METHODS: PaymentMethod[] = ["CASH", "DEBIT", "CREDIT", "TRANSFER", "OTHER"];
 
 export async function POST(req: Request) {
   try {
@@ -8,11 +11,13 @@ export async function POST(req: Request) {
     requireRole(session.role, ["SECRETARY", "ADMIN"]);
 
     const body = await req.json();
-    const { type, description, amount } = body as {
+    const { type, description, amount, method } = body as {
       type?: string;
       description?: string;
       amount?: number;
+      method?: string | null;
     };
+    const paymentMethod = method && PAYMENT_METHODS.includes(method as PaymentMethod) ? (method as PaymentMethod) : null;
 
     if (!type || !["INCOME", "EXPENSE"].includes(type)) {
       return NextResponse.json(
@@ -41,6 +46,7 @@ export async function POST(req: Request) {
       type: type as "INCOME" | "EXPENSE",
       description: description.trim(),
       amount,
+      method: paymentMethod,
     });
 
     return NextResponse.json({ ok: true, movement: result });

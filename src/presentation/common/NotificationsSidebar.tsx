@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
-import { Bell, ChevronLeft, ChevronRight, Inbox, RefreshCw, X } from "lucide-react";
+import { Bell, ChevronRight, Inbox, RefreshCw, X } from "lucide-react";
 import NotificationSidebarListItem from "@/presentation/notifications/NotificationSidebarListItem";
 import { buildNotificationSidebarSections } from "@/presentation/notifications/internal-alerts.mapper";
 import { useInternalAlertsFeed } from "@/presentation/notifications/useInternalAlertsFeed";
@@ -267,7 +267,18 @@ function SidebarContent({
 export default function NotificationsSidebar() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
-  const [isDesktopCollapsed, setIsDesktopCollapsed] = useState(false);
+  const [isDesktopCollapsed, setIsDesktopCollapsedState] = useState(true);
+  useEffect(() => {
+    try {
+      setIsDesktopCollapsedState(window.localStorage.getItem("zs-notif-open") !== "1");
+    } catch {}
+  }, []);
+  const setIsDesktopCollapsed = (collapsed: boolean) => {
+    setIsDesktopCollapsedState(collapsed);
+    try {
+      window.localStorage.setItem("zs-notif-open", collapsed ? "0" : "1");
+    } catch {}
+  };
   const { state, actions } = useInternalAlertsFeed();
 
   const isNotificationsPage =
@@ -295,7 +306,7 @@ export default function NotificationsSidebar() {
 
   return (
     <>
-      <div className="pointer-events-none fixed bottom-6 right-6 z-40 flex xl:hidden">
+      <div className="pointer-events-none fixed bottom-24 right-4 z-40 flex md:bottom-6 md:right-6 xl:hidden">
         <button
           type="button"
           onClick={() => setIsOpen((current) => !current)}
@@ -348,10 +359,16 @@ export default function NotificationsSidebar() {
         <button
           type="button"
           onClick={() => setIsDesktopCollapsed(false)}
-          className="fixed right-4 top-24 z-40 hidden h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-[0_18px_40px_-28px_rgba(15,23,42,0.28)] transition hover:border-slate-300 hover:text-slate-900 xl:flex"
-          aria-label="Mostrar sidebar de notificaciones"
+          className="fixed right-5 top-5 z-40 hidden h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-ink-2 shadow-card transition hover:text-ink xl:flex"
+          aria-label={state.unreadCount > 0 ? `Notificaciones: ${state.unreadCount} sin leer` : "Notificaciones"}
+          title="Notificaciones"
         >
-          <ChevronLeft className="h-3.5 w-3.5" />
+          <Bell className="h-[18px] w-[18px]" />
+          {state.unreadCount > 0 ? (
+            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white">
+              {state.unreadCount > 99 ? "99+" : state.unreadCount}
+            </span>
+          ) : null}
         </button>
       ) : null}
 

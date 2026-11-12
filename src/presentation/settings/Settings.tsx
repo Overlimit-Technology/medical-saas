@@ -151,7 +151,7 @@ function AdminSettings() {
           title="Clinica"
           description="Datos institucionales, boxes y equipo"
           color="bg-indigo-500"
-          onClick={() => window.location.assign("/clinic-dashboard")}
+          onClick={() => window.location.assign("/inicio")}
         />
         <ModuleCard
           icon={Mail}

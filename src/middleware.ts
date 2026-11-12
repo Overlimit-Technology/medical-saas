@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { hasPermission, type UserPermission } from "@/lib/permissions";
+import { canUseCaja, homePathFor } from "@/lib/navigation";
 
 function base64urlToUint8Array(b64url: string) {
   const b64 = b64url.replaceAll("-", "+").replaceAll("_", "/");
@@ -97,6 +98,8 @@ function isValidClinicPayload(
 
 const PROTECTED_PREFIXES = [
   "/super-admin",
+  "/inicio",
+  "/caja",
   "/dashboard",
   "/clinic-dashboard",
   "/configuracion",
@@ -145,16 +148,9 @@ function canAccess(
 }
 
 function roleHomePath(role: unknown, isSuperAdmin: boolean) {
-  switch (role) {
-    case "ADMIN":
-      // /dashboard/admin es la consola de super admin. El admin de clinica va a
-      // /clinic-dashboard (mismo mapeo que /api/clinics/select).
-      return isSuperAdmin ? "/super-admin" : "/clinic-dashboard";
-    case "SECRETARY":
-      return "/dashboard/secretary";
-    default:
-      return "/dashboard";
-  }
+  // Un solo Inicio para todos (arquitectura.md): /inicio. El super admin va a su consola.
+  // Mismo mapeo que /api/clinics/select.
+  return homePathFor(typeof role === "string" ? role : null, isSuperAdmin);
 }
 
 function resolveLegacySoftwarePath() {
@@ -288,12 +284,11 @@ export async function middleware(req: NextRequest) {
       return NextResponse.redirect(url);
     }
 
+    // El inicio antiguo del Profesional pasa al Inicio nuevo (la sesión 4 redirige las demás rutas viejas).
     if (pathname === "/dashboard" || pathname === "/dashboard/") {
-      if (roleHome !== "/dashboard") {
-        const url = req.nextUrl.clone();
-        url.pathname = roleHome;
-        return NextResponse.redirect(url);
-      }
+      const url = req.nextUrl.clone();
+      url.pathname = roleHome;
+      return NextResponse.redirect(url);
     }
 
     if (isSuperAdmin && pathname.startsWith("/dashboard/admin")) {
@@ -309,6 +304,15 @@ export async function middleware(req: NextRequest) {
     }
 
     if (pathname.startsWith("/dashboard/secretary") && sessionPayload?.role !== "SECRETARY") {
+      const url = req.nextUrl.clone();
+      url.pathname = roleHome;
+      return NextResponse.redirect(url);
+    }
+
+    if (
+      pathname.startsWith("/caja") &&
+      !canUseCaja({ role: sessionPayload?.role as string | undefined, permissions, isSuperAdmin })
+    ) {
       const url = req.nextUrl.clone();
       url.pathname = roleHome;
       return NextResponse.redirect(url);
@@ -453,6 +457,8 @@ export const config = {
     "/change-password",
     "/select-clinic",
     "/super-admin/:path*",
+    "/inicio/:path*",
+    "/caja/:path*",
     "/dashboard/:path*",
     "/clinic-dashboard/:path*",
     "/configuracion/:path*",

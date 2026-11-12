@@ -121,3 +121,14 @@ Se activa con `<html data-theme="dark">` (lo pone `ThemeToggle`). **Por ahora la
 ## Qué cambió en las pantallas actuales
 
 Solo lo global: fuente Lexend (Syne en títulos), idioma `es`, fondo `canvas`, barras de desplazamiento, foco visible con contorno turquesa, la regla de "reducir movimiento", y el aspecto de diálogos, avisos y `Select`. El resto de cada pantalla se rediseña en las sesiones 3 a 9.
+
+## Estructura de la app (sesión 3)
+
+| Pieza | Archivo | Qué hace |
+|---|---|---|
+| Navegación | `src/lib/navigation.ts` | Módulos, quién los ve, contador de cada uno, accesos del celular e inicio de cada rol |
+| Armazón | `src/presentation/shell/AppShell.tsx` | Barra lateral (se achica a íconos y lo recuerda), barra inferior + "Más" en el celular y buscador |
+| Datos del armazón | `src/presentation/shell/useShell.ts` | Perfil, sedes, menú visible y contadores (cada minuto y al volver a la pestaña). Llama `refreshShell()` después de cobrar o cambiar algo que mueva un contador |
+| Fechas | `src/presentation/shell/format.ts` | Hora y fecha siempre en hora de Chile, y el saludo según la hora |
+| Cobrar | `src/presentation/caja/ChargePanel.tsx` | `<ChargePanel appointmentId={id} onClose onCharged />` desde cualquier pantalla |
+

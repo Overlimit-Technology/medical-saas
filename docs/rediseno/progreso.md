@@ -10,7 +10,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 |---|---|---|
 | 1 | Auditoría y arquitectura | HECHA · sesión 1 · Fable 5.2 · 2026-11-11 |
 | 2 | Sistema de diseño | HECHA · sesión 2 · Opus 5.5 · 2026-11-11 |
-| 3 | Estructura base (barra lateral, caja, buscador, inicios) | EN CURSO · sesión 3 · Opus 5.5 · 2026-11-12 04:48 UTC (conversación manual; no tomar) |
+| 3 | Estructura base (barra lateral, caja, buscador, inicios) | HECHA · sesión 3 · Opus 5.5 · 2026-11-12 |
 | 4 | Seguridad y rutas | Pendiente |
 | 5 | Pantallas de la secretaria | Pendiente |
 | 6 | Pantallas del profesional y del admin | Pendiente |
@@ -31,6 +31,12 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 - Hay 20 componentes base listos en `src/presentation/ui/` y una vitrina en `/dev/design-system` para verlos funcionando (incluye las animaciones de completar tarea, cerrar caja y confirmar cita).
 - Las pantallas antiguas solo cambiaron de fuente y de aspecto en diálogos y `Select`; se rediseñan desde la sesión 3. Guía: `sistema-diseno.md`; referencias: `referencias.md`.
 
+### Resumen de la sesión 3
+
+- Barra lateral nueva (menú por rol, contadores, tarjeta "Hoy", selector de sede, buscador `Ctrl/⌘ + K`) y barra inferior en el celular con 4 accesos + "Más". Todo sale de `src/lib/navigation.ts`.
+- Todos entran a un Inicio por rol con saludo, chips de lo pendiente y datos reales; el Administrador ve ingresos, atendidos, inasistencias y ocupación comparados con el período anterior.
+- La Caja tiene su propia pantalla: lista de cobros pendientes, cobrar desde cualquier lado con medio de pago y "Deshacer", ingresos, egresos y un cierre que ahora sí queda guardado (migración `20261112050000_add_payment_method_and_cash_closure`).
+
 ## Bloqueados
 
 | Sesión | Qué falta | Qué hacer mientras tanto |
@@ -40,6 +46,12 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 | todas | Gemini no está disponible (regla de `CLAUDE.md`). | Dejar el código listo, sin probar ni simular. |
 
 ## Notas entre sesiones
+
+- **Sesión 4**: cambia las rutas en `src/lib/navigation.ts` (un solo lugar) y agrega las redirecciones. `/dashboard/secretary`, `/clinic-dashboard` y `/dashboard/admin` siguen existiendo; redirígelas a `/inicio`. Las APIs nuevas ya responden 401/403 con `src/server/http/apiError.ts`: úsalo para corregir las antiguas.
+- **Sesión 5**: la Agenda ya no muestra la caja (solo "Ir a Caja"); borra `src/presentation/agenda/components/DailyCashPanel.tsx` y la lógica `dailyCash` de `AgendaViewModel` al rediseñarla. Para cobrar desde la cita usa `src/presentation/caja/ChargePanel.tsx`.
+- **Sesión 7**: Tareas no está en el menú; agrégalo en `NAV_MODULES` con su contador cuando exista.
+- **Datos de prueba**: las horas del seed quedaron guardadas como si fueran UTC (una cita "08:30" se ve 05:30 en hora de Chile). La app muestra siempre hora de Chile; es el seed el que está corrido, no la app.
+- **Pruebas de API**: `npm run test:billing:api` y `test:dashboard:api` necesitan el servidor arriba y `BASE_URL=http://localhost:3000` (por defecto buscan el puerto 3013).
 
 - **Entorno, cada vez que empieces**: comprueba `pg_isready`. Si no responde: `service postgresql start`. Cuando el proceso de la sesión se reinicia, Postgres y cualquier servidor de la app se caen.
 - **Script de inicio del entorno**: se corrigió el 2026-11-11 (antes no entraba a la carpeta del repo y no instalaba ni migraba nada). Ahora instala dependencias, migra, sincroniza el esquema y carga los datos de prueba. Corre sobre la rama que venga clonada: **después de hacer checkout de `rediseno`, repite `npx prisma migrate deploy` y `npx prisma db push`** por si la rama trae migraciones nuevas.
