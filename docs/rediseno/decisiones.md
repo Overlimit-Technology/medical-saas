@@ -209,3 +209,13 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-128 | La campana muestra **solo los avisos de la sede activa**. | QA-07, mínimo acceso entre sedes (Ley 19.628). | Mostrar los de todas las sedes de la persona. |
 | D-129 | Los avisos (toasts) salen **arriba**; con un menú largo el cuadro "Hoy" de la barra lateral solo aparece en pantallas altas (≥ 1000 px). | QA-08 y QA-05: tapaban botones y el menú del Administrador. | Achicar el menú. |
 | D-130 | Si no se puede enviar el correo de bienvenida, la persona **no se crea** (la clave temporal solo viaja por correo), pero el mensaje dice qué pasó y qué hacer, arriba del formulario. | QA-06, sin cambiar la seguridad del alta. | Mostrar la clave temporal al Administrador. |
+
+## Después de la sesión 10 · Pendientes del QA · 2026-11-13
+
+| # | Decisión | Por qué | Alternativa descartada |
+|---|---|---|---|
+| D-131 | El choque de horario dice **con quién y a qué hora** (profesional, box o paciente) y el formulario marca las horas ocupadas antes de guardar. | QA-14. | Solo "Conflicto de cita". |
+| D-132 | `GET /api/users` entrega RUN, teléfono y firma del personal **solo al Administrador**; quien tiene el permiso Equipo sin ser Administrador ve nombre, correo, rol y fecha. | QA-17, mínimo acceso (Ley 19.628). | Quitarle Equipo a la Secretaria (perdería funciones). |
+| D-133 | Sin perfil asignado, quien **no tiene Agenda pero sí Caja** (y no es Profesional ni Administrador) ve el Inicio de **Finanzas**. | QA-26: veía una recepción vacía. | Obligar a asignar un perfil. |
+| D-134 | "Eliminar paciente" se llama **"Quitar de la lista"** y es un botón secundario; el servidor ya lo desactivaba sin borrar historia (solo borra si no tiene ningún registro). | QA-25: el nombre asustaba y no decía la verdad. | Restringirlo al Administrador (la Secretaria perdería una función). |
+| D-135 | Token nuevo **`on-danger`** (texto sobre rojo): blanco en claro, casi negro en oscuro (7,3:1). Lo usan el botón `danger` y el contador rojo. | QA-24. | Oscurecer el rojo del modo oscuro (cambia todos los textos de error). |

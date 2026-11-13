@@ -68,8 +68,8 @@ export default function Doctors() {
                 <th className="px-4 py-3 font-medium">Nombre</th>
                 <th className="px-4 py-3 font-medium">Correo</th>
                 <th className="px-4 py-3 font-medium">Rol</th>
-                <th className="px-4 py-3 font-medium">RUN</th>
-                <th className="px-4 py-3 font-medium">Fecha</th>
+                {isAdminUser ? <th className="px-4 py-3 font-medium">RUN</th> : null}
+                <th className="px-4 py-3 font-medium">Desde</th>
                 <th className="px-4 py-3 font-medium" />
               </tr>
             </thead>
@@ -130,7 +130,7 @@ export default function Doctors() {
                         {getRoleLabel(user.role, user.isSuperAdmin)}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-ink-2">{rut}</td>
+                    {isAdminUser ? <td className="px-4 py-3 text-ink-2">{rut}</td> : null}
                     <td className="px-4 py-3">
                       <span className="text-ink-3">
                         {user.createdAt ? formatRelativeDate(user.createdAt) : "-"}

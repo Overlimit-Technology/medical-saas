@@ -5,12 +5,15 @@ import type {
 import { CONSULTATION_VITALS } from "@/domain/consultations/entities/ConsultationCodes";
 import { CONSULTATION_STAGES, type ConsultationStageKey } from "./consultation.constants";
 
-const dateFormatter = new Intl.DateTimeFormat("es-CL", { dateStyle: "medium" });
+// QA sesión 10: hora de Chile y en 24 h, como el resto de la app.
+const dateFormatter = new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeZone: "America/Santiago" });
 const dateTimeFormatter = new Intl.DateTimeFormat("es-CL", {
   dateStyle: "medium",
   timeStyle: "short",
+  hourCycle: "h23",
+  timeZone: "America/Santiago",
 });
-const timeFormatter = new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit" });
+const timeFormatter = new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" });
 const currencyFormatter = new Intl.NumberFormat("es-CL", {
   style: "currency",
   currency: "CLP",

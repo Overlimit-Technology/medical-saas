@@ -28,7 +28,7 @@ export default function ClinicalRecordsList({ records, patientName, clinicLogo, 
       templateName: record.template.name,
       patientName,
       doctorName,
-      date: new Date(record.createdAt).toLocaleString("es-CL"),
+      date: new Date(record.createdAt).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short", hourCycle: "h23", timeZone: "America/Santiago" }),
       clinicLogo: record.template.includeLogo === false ? null : (clinicLogo ?? null),
       doctorSignatureUrl: record.doctor.profile?.signatureUrl ?? null,
       fields: sortedValues.map((v) => ({
@@ -58,7 +58,7 @@ export default function ClinicalRecordsList({ records, patientName, clinicLogo, 
               <div>
                 <h4 className="font-medium text-ink">{record.template.name}</h4>
                 <p className="mt-0.5 text-xs text-ink-3">
-                  {doctorName} &middot; {new Date(record.createdAt).toLocaleString("es-CL")}
+                  {doctorName} &middot; {new Date(record.createdAt).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short", hourCycle: "h23", timeZone: "America/Santiago" })}
                 </p>
               </div>
               <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>

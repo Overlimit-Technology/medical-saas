@@ -125,7 +125,17 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json({ ok: true, items });
+    // QA sesión 10 (mínimo acceso): RUN, teléfono y firma del personal solo para el Administrador.
+    const admin = session.role === "ADMIN" || session.isSuperAdmin === true;
+    const visible = admin
+      ? items
+      : items.map((u) => ({
+          ...u,
+          profile: u.profile ? { ...u.profile, rut: null, phone: null, signatureUrl: null } : null,
+          doctorProfile: u.doctorProfile ? { ...u.doctorProfile, rut: null, rutNormalized: null } : null,
+        }));
+
+    return NextResponse.json({ ok: true, items: visible });
   } catch (error) {
     return apiError(error, "No se pudieron cargar los usuarios.");
   }

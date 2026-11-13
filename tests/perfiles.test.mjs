@@ -138,3 +138,11 @@ test("QA sesión 10: el Contador abre el cobro de una cita desde Caja, sin datos
   // Otra sede no ve la cita.
   assert.equal((await api([ADMIN, "MediGest Norte"], `/api/caja/citas/${CITA}`)).status, 404);
 });
+
+test("QA sesión 10: en Equipo, el RUN y el teléfono del personal solo los ve el Administrador", async () => {
+  const sec = await (await api(SECRETARIA, "/api/users")).json();
+  assert.ok(sec.items.length > 0);
+  assert.ok(sec.items.every((u) => (u.profile?.rut ?? null) === null && (u.profile?.phone ?? null) === null && (u.doctorProfile?.rut ?? null) === null));
+  const adm = await (await api(ADMIN, "/api/users")).json();
+  assert.ok(adm.items.some((u) => u.profile?.rut || u.doctorProfile?.rut), "el Administrador sí ve el RUN");
+});

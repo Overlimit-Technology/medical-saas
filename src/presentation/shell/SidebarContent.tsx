@@ -149,7 +149,7 @@ function TodayWidget({ summary, longMenu }: { summary: NonNullable<Shell["summar
         <a href="/caja" className={cn("flex items-baseline justify-between gap-2 rounded-md hover:bg-surface-2/60", p && p.total > 0 && "mt-2.5 border-t border-line pt-2.5")}>
           <span className="text-xs font-medium text-ink-2">
             Caja del día
-            {summary.cash.pendingCount ? <span className="block text-ink-3">{summary.cash.pendingCount} por cobrar</span> : null}
+            {summary.cash.pendingCount ? <span className="block text-ink-3">{summary.cash.pendingCount} por cobrar hoy</span> : null}
           </span>
           <span className="font-display text-base font-bold tabular-nums text-ink">{formatCLP(summary.cash.net)}</span>
         </a>

@@ -87,12 +87,21 @@ export default function StageIntake({ bootstrap, draft, readOnly, onSectionChang
           </div>
         </div>
 
+        {/* QA sesión 10: el motivo de consulta va primero (antes se escribía en "Alergias"). */}
+        <SectionField
+          sectionKey="chiefComplaint"
+          value={draft.sections.chiefComplaint ?? ""}
+          readOnly={readOnly}
+          quickPhrases={COMPLAINT_PHRASES}
+          onChange={onSectionChange}
+        />
+
         {(allergiesInherited || medicationInherited) && (
           <div className="animate-rise-in flex items-start gap-2.5 rounded-2xl border border-warning/30 bg-warning-soft px-4 py-3">
             <TriangleAlert size={15} className="mt-0.5 shrink-0 text-warning" />
             <p className="text-xs leading-relaxed text-warning">
-              Alergias y farmacos vienen de la última consulta que los registro. Confirmalos con el
-              paciente y corrigelos si cambiaron: se guardan de nuevo con la atención de hoy.
+              Alergias y fármacos vienen de la última consulta que los registró. Confírmalos con el
+              paciente y corrígelos si cambiaron: se guardan de nuevo con la atención de hoy.
             </p>
           </div>
         )}
@@ -116,13 +125,6 @@ export default function StageIntake({ bootstrap, draft, readOnly, onSectionChang
           />
         </div>
 
-        <SectionField
-          sectionKey="chiefComplaint"
-          value={draft.sections.chiefComplaint ?? ""}
-          readOnly={readOnly}
-          quickPhrases={COMPLAINT_PHRASES}
-          onChange={onSectionChange}
-        />
       </div>
     </StagePanel>
   );

@@ -456,11 +456,28 @@ export class AppointmentsService {
           { patientId: input.patientId },
         ],
       },
-      select: { id: true },
+      select: {
+        startAt: true,
+        endAt: true,
+        doctorId: true,
+        boxId: true,
+        doctor: { select: { profile: { select: { firstName: true, lastName: true } } } },
+        box: { select: { name: true } },
+      },
     });
 
     if (conflict) {
-      throw new Error("Conflicto de cita.");
+      // QA sesión 10: decir con qué choca (profesional, box o paciente) y a qué hora.
+      const hm = new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" });
+      const range = `de ${hm.format(conflict.startAt)} a ${hm.format(conflict.endAt)}`;
+      const doctor = conflict.doctor.profile ? `${conflict.doctor.profile.firstName} ${conflict.doctor.profile.lastName}`.trim() : "El profesional";
+      const detail =
+        conflict.doctorId === input.doctorId
+          ? `${doctor} ya tiene una cita ${range}.`
+          : conflict.boxId === input.boxId
+            ? `${conflict.box.name} está ocupado ${range}.`
+            : `El paciente ya tiene otra cita ${range}.`;
+      throw new Error(`Conflicto de agenda: ${detail}`);
     }
   }
 

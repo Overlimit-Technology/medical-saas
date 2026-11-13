@@ -101,3 +101,22 @@ test("las vacaciones rechazadas no bloquean ni cuentan como días usados", async
   const own = await VacationsService.listOwn(CENTRO, DOCTOR);
   assert.equal(own.find((v) => v.id === req.id)?.status, "rejected");
 });
+
+test("QA sesión 10: un choque de horario dice con quién choca y a qué hora", async () => {
+  const day = workday(45);
+  const input = {
+    clinicId: CENTRO,
+    patientId: PACIENTE,
+    doctorId: DOCTOR,
+    boxId: BOX,
+    startAt: chileLocalToDate(day, "21:00"),
+    endAt: chileLocalToDate(day, "21:30"),
+    createdBy: DOCTOR,
+  };
+  const first = await AppointmentsService.create(input as never);
+  created.appts.push(first.id);
+  await assert.rejects(
+    () => AppointmentsService.create({ ...input, startAt: chileLocalToDate(day, "21:15"), endAt: chileLocalToDate(day, "21:45") } as never),
+    /Conflicto de agenda: .+ ya tiene una cita de 21:00 a 21:30\./,
+  );
+});

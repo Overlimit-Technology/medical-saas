@@ -114,14 +114,14 @@ Un revisor independiente (que no participó en el diseño) usó la app como pers
 
 - **0 críticos**: no hubo fuga de datos clínicos ni entre sedes (Secretaria y Contador reciben "No tienes acceso" o 403 en lo clínico; el Administrador en otra sede recibe 404). Sin desborde horizontal en 27 pantallas a 390 px.
 - **6 altos, todos corregidos y verificados**: el Contador no podía cobrar ni abrir Liquidaciones, el Profesional no podía ver la historia de un paciente, el chat mostraba un texto técnico, el menú del Administrador quedaba tapado y "Agregar persona" fallaba sin explicar (D-124 a D-130).
-- **Medios y bajos**: corregidos los avisos por sede, modo oscuro, toasts que tapaban botones, mensaje de pacientes atrasados, roles en español, "Reprogramar", "Mis vacaciones" y ~150 textos con tildes. Quedan pendientes 9 (lista en `qa-final.md`), ninguno bloquea una tarea.
+- **Medios y bajos**: todos corregidos salvo uno (QA-13, un dato de prueba): avisos por sede, modo oscuro, toasts que tapaban botones, pacientes atrasados, roles en español, "Reprogramar", "Mis vacaciones", ~150 textos con tildes, horas ocupadas al agendar, calendario en la Agenda, RUN del personal solo para el Administrador, horas en 24 h, "Quitar de la lista", Inicio de Finanzas por defecto y contraste en oscuro (D-131 a D-135).
 - Clics desde el Inicio: agendar 10, marcar llegada 3, cobrar 6, agregar paciente 3, aprobar vacaciones 2, cerrar una consulta 5, pedir vacaciones 4 (ahora uno menos: "Mis vacaciones" abre directo la pestaña).
 
 ### Pendientes para después del rediseño
 
 1. Probar con servicios reales: correo (`GMAIL_USER`, `APP_PASSWORD_GMAIL`), MongoDB (`MONGODB_URI`) y Gemini.
 2. Subir el reporte de QA original y verificar A-02 a A-06.
-3. Hallazgos medios/bajos pendientes de `qa-final.md` (selector de fecha en la Agenda, horas ocupadas marcadas al agendar, entre otros).
+3. Asignar el perfil "Contador" al usuario de prueba (QA-13) si se quiere que el menú diga "Contador".
 4. Pasar los modales propios de Equipo, Boxes, Tratamientos, Plantillas y Sede a `SidePanel`.
 5. Corregir las horas del seed de prueba (se guardaron como UTC).
 6. Revisar con el equipo legal si el portal del paciente debe mostrar la historia clínica (requiere identificación más fuerte).

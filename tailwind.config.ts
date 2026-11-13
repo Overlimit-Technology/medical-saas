@@ -26,6 +26,7 @@ const config: Config = {
         ink: { DEFAULT: token("ink"), 2: token("ink-2"), 3: token("ink-3") },
         accent: { DEFAULT: token("accent"), strong: token("accent-strong"), soft: token("accent-soft") },
         "on-accent": token("on-accent"),
+        "on-danger": token("on-danger"),
         success: { DEFAULT: token("success"), soft: token("success-soft") },
         warning: { DEFAULT: token("warning"), soft: token("warning-soft") },
         danger: { DEFAULT: token("danger"), soft: token("danger-soft") },

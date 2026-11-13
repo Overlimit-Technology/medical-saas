@@ -79,6 +79,10 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 - Se corrigieron y volvieron a probar los 6 altos (el Contador ya cobra y abre Liquidaciones, el Profesional ve la historia de sus pacientes, el chat explica cuando no está disponible, el menú del Administrador ya no queda tapado, "Agregar persona" dice qué pasó) y la mayoría de los medios (avisos por sede, modo oscuro en el menú, avisos arriba, roles y tildes). Quedan 9 medios/bajos anotados.
 - Todo pasa: build, lint, `npx eslint src --quiet`, 127 tests y los 4 checks FHIR. Resumen de todo el rediseño (antes y después de cada pantalla, migraciones creadas y pendientes): `resumen-final.md`.
 
+### Después de la sesión 10 (pendientes del QA)
+
+- Se corrigieron los 9 medios y bajos que quedaban (horas ocupadas y choque explicado al agendar, calendario en la Agenda, RUN del personal solo para el Administrador, consulta con el motivo primero y en 24 h, "por cobrar hoy", contraste en oscuro, "Quitar de la lista", Inicio de Finanzas, campana en el celular, aviso al agendar). Decisiones D-131 a D-135. 129 tests, build, lint y FHIR pasan.
+
 ## Bloqueados
 
 | Sesión | Qué falta | Qué hacer mientras tanto |

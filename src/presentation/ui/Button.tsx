@@ -26,7 +26,7 @@ const VARIANT: Record<ButtonVariant, string> = {
   secondary: "border border-line bg-surface text-ink hover:bg-surface-2",
   ghost: "text-ink-2 hover:bg-surface-2 hover:text-ink",
   soft: "bg-accent-soft text-accent-strong hover:brightness-[0.97]",
-  danger: "bg-danger text-white hover:brightness-110 active:brightness-95",
+  danger: "bg-danger text-on-danger hover:brightness-110 active:brightness-95",
 };
 
 const SQUARE: Record<ButtonSize, string> = { sm: "h-9 w-9", md: "h-11 w-11", lg: "h-12 w-12" };

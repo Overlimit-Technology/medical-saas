@@ -158,7 +158,10 @@ export async function getInicio(session: ShellSession, firstName: string, now = 
 
   // Sesión 8: Inicio según el perfil (cargo) de la persona en esta sede.
   const access = await prisma.user.findUnique({ where: { id: session.userId }, select: { accessProfile: { select: { clinicId: true, homeVariant: true } } } });
-  const variant = access?.accessProfile && access.accessProfile.clinicId === session.clinicId ? access.accessProfile.homeVariant : null;
+  const profileVariant = access?.accessProfile && access.accessProfile.clinicId === session.clinicId ? access.accessProfile.homeVariant : null;
+  // QA sesión 10: sin perfil asignado, quien no tiene Agenda pero sí Caja (p. ej. un Contador) ve el Inicio de Finanzas
+  // en vez de una recepción vacía.
+  const variant = profileVariant ?? (!isAdmin && session.role !== "DOCTOR" && !canAgenda && caja ? "finanzas" : null);
 
   // Tareas de hoy (sesión 7): las mías vencidas y de hoy, para todos los roles.
   const tasks = await TareasService.today({ ...session, permissions: session.permissions ?? [] }, now).catch(() => ({ total: 0, items: [] }));

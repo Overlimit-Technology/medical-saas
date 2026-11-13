@@ -55,7 +55,7 @@ function SidebarHeader({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#dff8f4,#effcf8)] text-[#129f97]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-strong">
               <Bell className="h-4 w-4" />
             </div>
             <h2 className="text-[15px] font-semibold tracking-tight text-ink">
@@ -69,7 +69,7 @@ function SidebarHeader({
 
         <div className="flex shrink-0 items-center gap-1">
           {unreadCount > 0 ? (
-            <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-[#17c2b2]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#129f97]">
+            <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent-strong">
               {unreadCount}
             </span>
           ) : null}
@@ -131,7 +131,7 @@ function SidebarSection({
       </div>
 
       {items.length > 0 ? (
-        <div className="space-y-0.5 rounded-[24px] bg-white/70 px-1.5 py-1.5 shadow-[0_20px_48px_-42px_rgba(15,23,42,0.32)] backdrop-blur-sm">
+        <div className="space-y-0.5 rounded-[24px] bg-surface/70 px-1.5 py-1.5 shadow-[0_20px_48px_-42px_rgba(15,23,42,0.32)] backdrop-blur-sm">
           {items.map((item, index) => (
             <NotificationSidebarListItem
               key={item.id}
@@ -197,7 +197,7 @@ function SidebarContent({
         onCollapse={onCollapse}
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto bg-[linear-gradient(180deg,#f5f9fc_0%,#f8fafc_20%,#f3f7fb_100%)] pb-2">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-canvas pb-2">
         {loading ? (
           <LoadingState />
         ) : !hasVisibleAlerts && error ? (
@@ -307,14 +307,15 @@ export default function NotificationsSidebar() {
 
   return (
     <>
-      <div className="pointer-events-none fixed bottom-24 right-4 z-40 flex md:bottom-6 md:right-6 xl:hidden">
+      {/* QA sesión 10: en el celular la campana va arriba a la derecha y ya no tapa las listas. */}
+      <div className="pointer-events-none fixed right-3 top-3 z-40 flex md:bottom-6 md:right-6 md:top-auto xl:hidden">
         <button
           type="button"
           onClick={() => setIsOpen((current) => !current)}
-          className="pointer-events-auto inline-flex items-center rounded-full border border-line bg-white/95 p-3 text-ink shadow-[0_24px_50px_-28px_rgba(15,23,42,0.4)] backdrop-blur transition-all hover:-translate-y-0.5 hover:border-line hover:shadow-[0_30px_60px_-30px_rgba(15,23,42,0.45)]"
+          className="pointer-events-auto inline-flex items-center rounded-full border border-line bg-surface/95 p-1 text-ink shadow-card backdrop-blur transition-all hover:-translate-y-0.5 md:p-3"
           aria-label={isOpen ? "Cerrar notificaciones" : "Abrir notificaciones"}
         >
-          <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-[linear-gradient(135deg,#fff7ed,#ffedd5)] text-warning">
+          <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-warning-soft text-warning md:h-10 md:w-10">
             <Bell className="h-5 w-5" />
             {state.unreadCount > 0 ? (
               <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-on-accent">
@@ -334,7 +335,7 @@ export default function NotificationsSidebar() {
       />
 
       <aside
-        className={`fixed right-0 top-0 z-50 flex h-screen w-[292px] max-w-[calc(100vw-14px)] flex-col border-l border-line bg-[linear-gradient(180deg,#f7fbfd_0%,#f4f8fb_100%)] shadow-[0_30px_90px_-40px_rgba(15,23,42,0.32)] transition-transform duration-300 xl:hidden ${
+        className={`fixed right-0 top-0 z-50 flex h-screen w-[292px] max-w-[calc(100vw-14px)] flex-col border-l border-line bg-canvas shadow-[0_30px_90px_-40px_rgba(15,23,42,0.32)] transition-transform duration-300 xl:hidden ${
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
         aria-hidden={!isOpen}
@@ -377,7 +378,7 @@ export default function NotificationsSidebar() {
         className={`hidden h-screen shrink-0 overflow-hidden bg-surface transition-[width,border-color] duration-300 xl:flex xl:flex-col ${
           isDesktopCollapsed
             ? "w-0 border-l border-transparent"
-            : "w-[292px] border-l border-line bg-[linear-gradient(180deg,#f7fbfd_0%,#f4f8fb_100%)]"
+            : "w-[292px] border-l border-line bg-canvas"
         }`}
         aria-hidden={isDesktopCollapsed}
       >

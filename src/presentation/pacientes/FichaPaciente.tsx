@@ -207,19 +207,19 @@ export default function FichaPaciente({ id }: { id: string }) {
   const removePatient = async () => {
     if (!p) return;
     const ok = await confirm({
-      title: `¿Eliminar a ${fullName(p)}?`,
+      title: `¿Quitar a ${fullName(p)} de la lista?`,
       message: "Deja de aparecer en la lista y en el buscador. Sus citas pasadas, pagos y fichas se conservan. No se puede eliminar si tiene citas hoy o más adelante.",
-      confirmLabel: "Eliminar paciente",
+      confirmLabel: "Quitar de la lista",
       tone: "danger",
     });
     if (!ok) return;
     const res = await fetch(`/api/patients/${p.id}`, { method: "DELETE" });
     const json = await res.json().catch(() => null);
     if (!res.ok || !json?.ok) {
-      toast({ tone: "error", message: json?.error ?? "No se pudo eliminar. Prueba de nuevo.", durationMs: 7000 });
+      toast({ tone: "error", message: json?.error ?? "No se pudo quitar. Prueba de nuevo.", durationMs: 7000 });
       return;
     }
-    toast({ tone: "success", message: `${fullName(p)} fue eliminado de la lista.` });
+    toast({ tone: "success", message: `${fullName(p)} salió de la lista. Su historia se conserva.` });
     router.push("/pacientes");
   };
 
@@ -402,13 +402,13 @@ export default function FichaPaciente({ id }: { id: string }) {
               </Card>
             ) : null}
             {can.edit ? (
-              <Card className="border-danger/30">
+              <Card>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-semibold text-ink">Eliminar paciente</h2>
-                    <p className="text-sm text-ink-2">Sale de la lista; su historial se conserva.</p>
+                    <h2 className="font-semibold text-ink">Quitar de la lista</h2>
+                    <p className="text-sm text-ink-2">Para pacientes que ya no se atienden aquí. Su historia, citas y pagos se conservan (Ley 20.584).</p>
                   </div>
-                  <Button variant="danger" icon={Trash2} onClick={() => void removePatient()}>Eliminar…</Button>
+                  <Button variant="secondary" icon={Trash2} onClick={() => void removePatient()}>Quitar de la lista…</Button>
                 </div>
               </Card>
             ) : null}

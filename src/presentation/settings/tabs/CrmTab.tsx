@@ -248,7 +248,7 @@ export default function CrmTab() {
       </form>
 
       {success && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-2xl bg-success px-4 py-3 text-sm font-medium text-white shadow-lg shadow-emerald-500/30">
+        <div className="fixed bottom-6 right-6 z-50 rounded-2xl bg-success px-4 py-3 text-sm font-medium text-white shadow-lg shadow-success/30">
           {success}
         </div>
       )}

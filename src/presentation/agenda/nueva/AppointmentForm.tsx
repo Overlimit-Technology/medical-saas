@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarPlus, Repeat, Search, UserPlus, UserRound, X } from "lucide-react";
 import { Button, Chip, Field, Input, Select, SidePanel, Textarea, formatCLP } from "@/presentation/ui";
 import { refreshShell } from "@/presentation/shell/useShell";
-import { chileMinutes, dateOf, hhmm, parseHHMM, toInstant } from "./time";
+import { chileMinutes, dateOf, hhmm, labelDay, parseHHMM, toInstant } from "./time";
 import { patientName, type AgendaAppointment, type AgendaContext } from "./types";
 
 export type FormPrefill = { date: string; minutes: number; doctorId?: string; boxId?: string; patient?: PatientHit };
@@ -112,6 +112,41 @@ export default function AppointmentForm({
     return out;
   }, [openMin, closeMin]);
 
+  // QA sesión 10: citas de ese día, para marcar las horas en que el profesional o el box ya están ocupados.
+  const [dayItems, setDayItems] = useState<AgendaAppointment[]>([]);
+  useEffect(() => {
+    if (!open || !date) return setDayItems([]);
+    let cancelled = false;
+    const from = toInstant(date, 0).toISOString();
+    const to = toInstant(date, 24 * 60).toISOString();
+    fetch(`/api/appointments?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (!cancelled) setDayItems(j?.ok ? j.items ?? [] : []);
+      })
+      .catch(() => !cancelled && setDayItems([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [open, date]);
+
+  const busyLabel = useMemo(() => {
+    const map = new Map<string, string>();
+    const active = dayItems.filter((a) => a.id !== editing?.id && a.status !== "CANCELLED" && a.status !== "NO_SHOW");
+    for (const s of slots) {
+      const m = parseHHMM(s, 0);
+      for (const a of active) {
+        const start = chileMinutes(a.startAt);
+        const end = chileMinutes(a.endAt);
+        if (m < end && m + duration > start) {
+          if (doctorId && a.doctorId === doctorId) { map.set(s, "Profesional ocupado"); break; }
+          if (boxId && a.boxId === boxId) { map.set(s, "Box ocupado"); break; }
+        }
+      }
+    }
+    return map;
+  }, [dayItems, slots, duration, doctorId, boxId, editing?.id]);
+
   const save = async () => {
     setError(null);
     if (!editing && !patient && !newPatient) return setError("Elige un paciente o agrega uno nuevo.");
@@ -134,7 +169,7 @@ export default function AppointmentForm({
         });
         const json = await res.json().catch(() => null);
         if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo mover la cita.");
-        onSaved(`Cita de ${patientName(editing)} movida al ${date.split("-").reverse().join("-")} a las ${time}.`, () =>
+        onSaved(`Cita de ${patientName(editing)} movida al ${labelDay(date).toLowerCase()}, ${time}.`, () =>
           fetch(`/api/appointments/${editing.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(before) }),
         );
         return;
@@ -185,12 +220,12 @@ export default function AppointmentForm({
       if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo agendar.");
       const newId = json.item?.id as string | undefined;
       onSaved(
-        `Cita agendada: ${date.split("-").reverse().join("-")} a las ${time}.`,
+        `Cita de ${newPatient ? `${np.firstName.trim()} ${np.lastName.trim()}` : patient ? `${patient.firstName} ${patient.lastName}` : "el paciente"} agendada: ${labelDay(date).toLowerCase()}, ${time}.`,
         newId ? () => fetch(`/api/appointments/${newId}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: "Agendada por error (deshacer)" }) }) : undefined,
       );
     } catch (e) {
       const msg = e instanceof Error ? e.message : "No se pudo guardar.";
-      setError(/conflict|conflicto|ocupad/i.test(msg) ? `Ese horario ya está ocupado: ${msg}` : msg);
+      setError(/conflict|conflicto|ocupad/i.test(msg) ? `Ese horario no está libre. ${msg.replace(/^Conflicto de (agenda|cita)[.:]?\s*/i, "")}`.trim() : msg);
     } finally {
       setSaving(false);
       refreshShell();
@@ -268,7 +303,7 @@ export default function AppointmentForm({
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Día"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-          <Field label="Hora"><Select value={time} onChange={setTime} options={slots.map((s) => ({ value: s, label: s }))} placeholder="Elige" /></Field>
+          <Field label="Hora" hint={busyLabel.size ? "Las horas marcadas chocan con otra cita." : undefined}><Select value={time} onChange={setTime} options={slots.map((s) => ({ value: s, label: s, hint: busyLabel.get(s) }))} placeholder="Elige" /></Field>
         </div>
         <fieldset>
           <legend className="mb-2 text-sm font-medium text-ink">Duración</legend>

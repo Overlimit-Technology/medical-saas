@@ -165,7 +165,7 @@ export default function RecordPreview({
               )}
 
               <p className="text-center text-[8px] text-ink-3">
-                Generado el {new Date().toLocaleString("es-CL")} — Página 1 de 1
+                Generado el {new Date().toLocaleString("es-CL", { hourCycle: "h23", timeZone: "America/Santiago" })} — Página 1 de 1
               </p>
             </div>
           </div>

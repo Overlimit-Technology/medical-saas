@@ -105,7 +105,7 @@ export function CountBadge({ value, tone = "accent" }: { value: number; tone?: "
     <span
       className={cn(
         "ml-auto min-w-[22px] rounded-full px-1.5 text-center text-xs font-semibold tabular-nums leading-[22px] animate-pop",
-        tone === "danger" ? "bg-danger text-white" : "bg-accent text-on-accent",
+        tone === "danger" ? "bg-danger text-on-danger" : "bg-accent text-on-accent",
       )}
     >
       {value > 99 ? "99+" : value}

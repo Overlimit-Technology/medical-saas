@@ -50,7 +50,7 @@ export default function ProfileTab() {
             )}
             <h2 className="mt-4 text-xl font-semibold text-ink">{fullName}</h2>
             <p className="mt-1 text-sm text-ink-2">{form.email}</p>
-            <div className="mt-4 rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-strong">
+            <div className="mt-4 rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-accent-strong">
               {clinicLabel}
             </div>
           </div>
@@ -151,7 +151,7 @@ export default function ProfileTab() {
       </div>
 
       {success && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-2xl bg-success px-4 py-3 text-sm font-medium text-white shadow-lg shadow-emerald-500/30">
+        <div className="fixed bottom-6 right-6 z-50 rounded-2xl bg-success px-4 py-3 text-sm font-medium text-white shadow-lg shadow-success/30">
           {success}
         </div>
       )}

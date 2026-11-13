@@ -195,7 +195,7 @@ export async function exportRecordPdf(data: ExportData) {
     doc.setFont("helvetica", "normal");
     doc.setTextColor(180, 180, 180);
     doc.text(
-      `Generado el ${new Date().toLocaleString("es-CL")} — Página ${i} de ${pageCount}`,
+      `Generado el ${new Date().toLocaleString("es-CL", { hourCycle: "h23", timeZone: "America/Santiago" })} — Página ${i} de ${pageCount}`,
       marginLeft,
       doc.internal.pageSize.getHeight() - 10
     );

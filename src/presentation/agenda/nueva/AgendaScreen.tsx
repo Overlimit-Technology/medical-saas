@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, DoorOpen } from "lucide-react";
 import { Button, Card, Chip, EmptyState, ErrorState, IconButton, Select, Skeleton, cn, useToast } from "@/presentation/ui";
 import ChargePanel from "@/presentation/caja/ChargePanel";
@@ -25,6 +25,7 @@ export default function AgendaScreen() {
   const [ctxError, setCtxError] = useState(false);
   const [view, setView] = useState<AgendaView>("dia");
   const [date, setDate] = useState(todayStr());
+  const datePicker = useRef<HTMLInputElement>(null);
   const [laneMode, setLaneMode] = useState<LaneMode>("profesional");
   const [doctorFilter, setDoctorFilter] = useState("");
   const [boxFilter, setBoxFilter] = useState("");
@@ -261,7 +262,38 @@ export default function AgendaScreen() {
           <Button size="sm" variant="secondary" onClick={() => setDate(today)}>Hoy</Button>
           <IconButton icon={ChevronRight} label="Siguiente" variant="secondary" size="sm" onClick={() => move(1)} />
         </div>
-        <h2 className="min-w-[200px] font-display text-lg font-bold text-ink">{title}</h2>
+        {/* QA sesión 10: tocar la fecha abre un calendario para saltar a cualquier día. */}
+        <div className="relative min-w-[200px]">
+          <h2 className="font-display text-lg font-bold text-ink">
+            <button
+              type="button"
+              onClick={() => {
+                const el = datePicker.current;
+                if (!el) return;
+                try {
+                  el.showPicker();
+                } catch {
+                  el.focus();
+                }
+              }}
+              className="inline-flex items-center gap-2 rounded-full px-2 py-1 hover:bg-surface-2"
+              title="Elegir otra fecha"
+            >
+              {title}
+              <CalendarDays className="h-4 w-4 text-ink-3" aria-hidden />
+              <span className="sr-only">(elegir otra fecha)</span>
+            </button>
+          </h2>
+          <input
+            ref={datePicker}
+            type="date"
+            value={date}
+            onChange={(e) => e.target.value && setDate(e.target.value)}
+            className="pointer-events-none absolute bottom-0 left-2 h-px w-px opacity-0"
+            tabIndex={-1}
+            aria-hidden
+          />
+        </div>
         <div className="ml-auto flex rounded-full border border-line bg-surface p-1" role="tablist" aria-label="Vista">
           {(Object.keys(VIEW_LABEL) as AgendaView[]).map((v) => (
             <button

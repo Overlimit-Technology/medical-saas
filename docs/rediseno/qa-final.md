@@ -154,10 +154,18 @@ Se corrigieron **los 6 altos** y la mayoría de los medios. La vuelta 2 los volv
 | QA-10 | Corregido | Atenciones dice "Tienes N pacientes atrasados sin atender" cuando corresponde. | — |
 | QA-11 | Corregido en lo principal | Tildes y eñes en consulta, chat, reserva pública, boletas, configuración, super-admin e interesados (~150 textos); "female/male" se muestra en español. Pueden quedar textos sueltos. | — |
 | QA-12 | Corregido | Configuración > Perfil muestra "Secretaria / Profesional / Administrador". | — |
-| QA-13 | Pendiente (dato de prueba) | El menú ya muestra el nombre del perfil cuando la persona lo tiene asignado; el Contador de prueba quedó sin perfil asignado porque `npm run test:perfiles` lo desasigna al terminar. | — |
+| QA-13 | Pendiente (dato de prueba; el Inicio ya se corrigió, ver QA-26) | El menú ya muestra el nombre del perfil cuando la persona lo tiene asignado; el Contador de prueba quedó sin perfil asignado porque `npm run test:perfiles` lo desasigna al terminar. | — |
 | QA-16 | Corregido | "Mis vacaciones" abre directo la pestaña Vacaciones (también para el Administrador, en "Mi cuenta"). | — |
-| QA-19 | Corregido en parte | "1 atención previa" (singular). La hora en 12 h de la consulta queda pendiente. | — |
 | QA-20 | Corregido | "Agregar persona" en botón y formulario; rol "Administrador". | — |
 | QA-21 | Corregido | Tras "Llegó" ya no se ofrece "Confirmar cita". | — |
 | QA-22 | Corregido | "Mover o cambiar" pasó a "Reprogramar". | — |
-| QA-14, 15, 17, 18, 23, 24, 25, 26, 27 | **Pendientes** (medios y bajos) | Choque de horario sin explicar y horas ocupadas sin marcar; selector de fecha en la Agenda; qué ve la Secretaria en Equipo; orden de campos de la consulta; diferencia de "Cobros" entre Tareas y Caja; contraste de dos etiquetas en oscuro; "Eliminar paciente" para la Secretaria; hueco en el Inicio del Contador; texto del aviso al agendar. | — |
+| QA-14 | Corregido (después de la sesión 10) | Al agendar, la lista de horas marca "Profesional ocupado" o "Box ocupado"; si igual choca, el mensaje dice con quién y a qué hora ("Emilia Navarro ya tiene una cita de 08:30 a 09:00"). | Test en `npm run test:vacaciones`; captura del formulario. |
+| QA-15 | Corregido (después) | Tocar la fecha de la Agenda abre un calendario para saltar a cualquier día. | — |
+| QA-17 | Corregido (después) | El RUN, teléfono y firma del personal solo los recibe el Administrador (API y pantalla); la columna "Fecha" pasó a "Desde". | Test en `npm run test:perfiles`. |
+| QA-18 | Corregido (después) | El motivo de consulta va primero en la consulta; alergias y fármacos después. | — |
+| QA-19 | Corregido | "1 atención previa" en singular; consulta e Historia clínica en 24 h y hora de Chile. | — |
+| QA-23 | Corregido (después) | Caja, Inicio y barra lateral dicen "por cobrar hoy"; Caja enlaza "Cobros de otros días" (Tareas). | — |
+| QA-24 | Corregido (después) | Etiqueta de sede con fondo suave; botones rojos con texto oscuro en modo oscuro (token `on-danger`, 7,3:1); panel de avisos sin colores fijos. | Contraste calculado. |
+| QA-25 | Corregido (después) | "Eliminar paciente" pasó a "Quitar de la lista" (botón secundario): explica que la historia, citas y pagos se conservan (ya era así en el servidor). | — |
+| QA-26 | Corregido (después) | Quien no tiene Agenda pero sí Caja, sin perfil asignado, ve el Inicio de Finanzas. En el celular la campana va arriba a la derecha. | Capturas. |
+| QA-27 | Corregido (después) | "Cita de Alonso Jorquera agendada: viernes 20 de noviembre, 14:00." | — |

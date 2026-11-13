@@ -182,7 +182,12 @@ export default function Caja() {
         {isToday ? (
         <Card padded={false} id="por-cobrar" className="overflow-hidden">
           <div className="px-5 pt-5">
-            <CardHeader title="Por cobrar" description="Citas de hoy que ya empezaron o ya llegaron y siguen sin cobrar." />
+            {/* QA sesión 10: aclara la diferencia con "Cobros" de Tareas (que incluye días anteriores). */}
+            <CardHeader
+              title="Por cobrar hoy"
+              description="Citas de hoy que ya empezaron o ya llegaron y siguen sin cobrar."
+              action={<a href="/tareas" className="whitespace-nowrap text-sm font-medium text-accent-strong hover:underline">Cobros de otros días</a>}
+            />
           </div>
           {status === "loading" || !day ? (
             <div className="space-y-2 px-5 pb-5">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-14" />)}</div>

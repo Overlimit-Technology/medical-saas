@@ -164,7 +164,7 @@ function Chips({ reception, admin }: { reception: Reception; admin: AdminData | 
   if (reception.unconfirmed > 0)
     chips.push(<ActionChip key="u" tone="warning" icon={CalendarClock} href="/agenda" label={`${reception.unconfirmed} ${reception.unconfirmed === 1 ? "cita" : "citas"} sin confirmar (hoy y mañana)`} />);
   if (reception.pending.length > 0)
-    chips.push(<ActionChip key="p" tone="accent" icon={Wallet} href="/caja" label={`${reception.pending.length} por cobrar`} />);
+    chips.push(<ActionChip key="p" tone="accent" icon={Wallet} href="/caja" label={`${reception.pending.length} por cobrar hoy`} />);
   if (reception.onlineBookings.length > 0)
     chips.push(<ActionChip key="o" icon={Globe} href="/agenda" label={`${reception.onlineBookings.length} ${reception.onlineBookings.length === 1 ? "reserva online" : "reservas online"} por confirmar`} />);
   if (admin && admin.vacationRequests > 0)

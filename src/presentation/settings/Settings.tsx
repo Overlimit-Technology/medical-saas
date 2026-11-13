@@ -297,7 +297,7 @@ function ModuleCard({
       className="group flex flex-col items-center gap-4 rounded-[28px] border border-line bg-surface p-8 shadow-sm transition-all hover:border-line hover:shadow-md"
     >
       <div
-        className={`flex h-16 w-16 items-center justify-center rounded-2xl ${color} text-white shadow-lg transition-transform group-hover:scale-105`}
+        className={`flex h-16 w-16 items-center justify-center rounded-2xl ${color} text-on-accent shadow-lg transition-transform group-hover:scale-105`}
       >
         <Icon className="h-8 w-8" strokeWidth={1.8} />
       </div>

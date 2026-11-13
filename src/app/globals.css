@@ -26,6 +26,7 @@
   --zs-warning-soft: 254 240 214;
   --zs-danger: 190 18 60;
   --zs-danger-soft: 255 228 232;
+  --zs-on-danger: 255 255 255;   /* texto sobre rojo (QA sesión 10) */
   --zs-shadow: 13 27 42;
   --zs-glass: 255 255 255;
 
@@ -57,6 +58,7 @@
   --zs-warning-soft: 66 44 6;
   --zs-danger: 251 113 133;
   --zs-danger-soft: 76 14 30;
+  --zs-on-danger: 26 6 12;       /* en oscuro el rojo es claro: texto oscuro (≥ 7:1) */
   --zs-shadow: 0 0 0;
   --zs-glass: 21 33 49;
 }
