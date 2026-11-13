@@ -3,7 +3,16 @@ import { prisma } from "@/lib/prisma";
 import { getMongoDb } from "@/lib/mongodb";
 import { findSendingConnection, readConnectionToken } from "./metaConnections";
 import { isProduction } from "./metaEnv";
-import { sendInstagramText, sendMessengerText, sendWhatsAppText } from "./metaGraph";
+import { sendInstagramText, sendMessengerText, sendWhatsAppTemplateMessage, sendWhatsAppText } from "./metaGraph";
+import {
+  TemplateError,
+  auditTemplateSend,
+  dailyTemplateRecipientLimit,
+  renderTemplate,
+  resolveApprovedTemplate,
+  sanitizeTemplateParam,
+} from "./metaTemplates";
+import { isRateLimited } from "./webhookGuards";
 
 export type MetaChannel = "WHATSAPP" | "INSTAGRAM" | "MESSENGER";
 export type MetaConversationStatus = "OPEN" | "PENDING" | "RESOLVED";
@@ -60,6 +69,8 @@ type MetaMessageDoc = {
   errorMessage?: string | null;
   // Clave de idempotencia del envio (la genera la interfaz): un doble clic no duplica el mensaje.
   clientMessageId?: string | null;
+  // Plantilla de WhatsApp usada para enviar (fuera de la ventana de 24 h).
+  template?: { name: string; language: string } | null;
   externalMessageId: string | null;
   attachments: Array<{
     type: string;
@@ -103,6 +114,7 @@ export type MetaMessageItem = {
   text: string;
   status: MetaMessageStatus;
   errorMessage: string | null;
+  templateName: string | null;
   createdAt: string;
 };
 
@@ -276,6 +288,7 @@ function mapMessage(doc: MetaMessageDoc): MetaMessageItem {
     text: doc.text,
     status: doc.status,
     errorMessage: doc.errorMessage ?? null,
+    templateName: doc.template?.name ?? null,
     createdAt: doc.createdAt.toISOString(),
   };
 }
@@ -601,9 +614,8 @@ export class MetaChatService {
       lastInboundAt = lastInbound?.createdAt ?? null;
     }
     if (!lastInboundAt || Date.now() - lastInboundAt.getTime() > CUSTOMER_SERVICE_WINDOW_MS) {
-      // TODO(plantillas): fuera de la ventana solo se puede enviar una plantilla aprobada (metaTemplates.ts).
-      throw new Error(
-        `Pasaron mas de 24 horas desde el ultimo mensaje del contacto. ${channelName} solo permite responder dentro de ese plazo.`
+            throw new Error(
+        `Pasaron mas de 24 horas desde el ultimo mensaje del contacto. ${channelName} solo permite responder dentro de ese plazo${conversation.channel === "WHATSAPP" ? ". Envia una plantilla aprobada para retomar la conversacion" : ""}.`
       );
     }
 
@@ -687,6 +699,131 @@ export class MetaChatService {
       throw new Error("No se pudo guardar el mensaje.");
     }
 
+    return mapMessage(saved);
+  }
+
+  // Envia una plantilla aprobada: permite escribir fuera de la ventana de 24 h (y dentro de ella tambien).
+  static async sendTemplate(input: {
+    clinicId: string;
+    userId: string;
+    conversationId: string;
+    templateName: string;
+    language: string;
+    params: string[];
+    clientMessageId?: string | null;
+  }) {
+    await ensureMetaAccess(input.clinicId, input.userId);
+    await ensureIndexes();
+    const conversation = await findConversationById(input.clinicId, input.conversationId);
+    if (conversation.channel !== "WHATSAPP") {
+      throw new TemplateError("Las plantillas solo existen en WhatsApp.", 400, "CHANNEL_NOT_SUPPORTED");
+    }
+    const messages = await getMetaMessagesCollection();
+    const conversations = await getMetaConversationsCollection();
+    const clientMessageId = input.clientMessageId?.trim() || null;
+
+    if (clientMessageId) {
+      const previous = await messages.findOne({ clinicId: input.clinicId, conversationId: conversation._id, clientMessageId });
+      if (previous) return mapMessage(previous);
+    }
+
+    const connection = await findSendingConnection(input.clinicId, conversation.channel, conversation.metaThreadId);
+    if (!connection || !connection.phoneNumberId) {
+      throw new TemplateError("WhatsApp no esta conectado. Conectalo en Configuracion > CRM.", 409, "NOT_CONNECTED");
+    }
+    const token = readConnectionToken(connection);
+    if (!token.ok) throw new TemplateError(`No se puede enviar por WhatsApp: ${token.reason}`, 409, "TOKEN_UNAVAILABLE");
+
+    const template = await resolveApprovedTemplate(input.clinicId, connection, input.templateName, input.language);
+    const params = input.params.map(sanitizeTemplateParam);
+    if (params.length !== template.variableCount || params.some((value) => !value)) {
+      throw new TemplateError(
+        template.variableCount === 0
+          ? "Esta plantilla no lleva variables."
+          : `Completa las ${template.variableCount} variables de la plantilla.`,
+        400,
+        "PARAMS_INVALID"
+      );
+    }
+
+    // Limites: rafaga por sede y destinatarios unicos de las ultimas 24 h (250 al inicio, informe 05 s.5).
+    if (isRateLimited(`tpl-send:${input.clinicId}`, 60)) {
+      throw new TemplateError("Estas enviando demasiadas plantillas por minuto. Espera un momento.", 429, "RATE_LIMITED");
+    }
+    const since = new Date(Date.now() - CUSTOMER_SERVICE_WINDOW_MS);
+    const recent = await messages
+      .find({ clinicId: input.clinicId, channel: "WHATSAPP", direction: "OUTBOUND", template: { $exists: true }, createdAt: { $gte: since } })
+      .limit(5000)
+      .toArray();
+    const recipients = new Set(recent.map((row) => row.conversationId.toHexString()));
+    const limit = dailyTemplateRecipientLimit();
+    if (!recipients.has((conversation._id as ObjectId).toHexString()) && recipients.size >= limit) {
+      throw new TemplateError(
+        `Llegaste al limite de ${limit} contactos distintos en 24 horas con plantillas. Meta lo sube al verificar tu empresa.`,
+        429,
+        "RECIPIENT_LIMIT"
+      );
+    }
+
+    const now = new Date();
+    const senderLabel = await getUserDisplayLabel(input.userId);
+    const text = renderTemplate(template.body, params);
+
+    let insertedId: ObjectId;
+    try {
+      const result = await messages.insertOne({
+        conversationId: conversation._id,
+        clinicId: input.clinicId,
+        channel: "WHATSAPP",
+        direction: "OUTBOUND",
+        senderType: "USER",
+        senderUserId: input.userId,
+        senderLabel,
+        text,
+        status: "QUEUED",
+        errorMessage: null,
+        clientMessageId,
+        template: { name: template.name, language: template.language },
+        externalMessageId: null,
+        attachments: [],
+        createdAt: now,
+        rawPayload: null,
+      });
+      insertedId = result.insertedId;
+    } catch (error) {
+      if (clientMessageId && isDuplicateKey(error)) {
+        const previous = await messages.findOne({ clinicId: input.clinicId, conversationId: conversation._id, clientMessageId });
+        if (previous) return mapMessage(previous);
+      }
+      throw error;
+    }
+
+    try {
+      const externalMessageId = await sendWhatsAppTemplateMessage({
+        phoneNumberId: connection.phoneNumberId,
+        token: token.token,
+        to: conversation.contact.externalUserId,
+        name: template.name,
+        language: template.language,
+        bodyParameters: params,
+      });
+      await messages.updateOne({ _id: insertedId }, { $set: { externalMessageId } });
+      await messages.updateOne({ _id: insertedId, status: "QUEUED" }, { $set: { status: "SENT" satisfies MetaMessageStatus } });
+      if (externalMessageId) await reconcilePendingStatuses(input.clinicId, externalMessageId);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "Meta rechazo la plantilla.";
+      await messages.updateOne({ _id: insertedId }, { $set: { status: "FAILED" satisfies MetaMessageStatus, errorMessage: reason } });
+      throw new TemplateError(`No se pudo enviar la plantilla: ${reason}`, 400, "SEND_FAILED");
+    }
+
+    await conversations.updateOne(
+      { _id: conversation._id, clinicId: input.clinicId },
+      { $set: { assignedToUserId: input.userId, assignedToLabel: senderLabel, updatedAt: now, lastMessageText: text, lastMessageAt: now, unreadCount: 0 } }
+    );
+    await auditTemplateSend(input.clinicId, input.userId, template.name, input.conversationId);
+
+    const saved = await messages.findOne({ _id: insertedId });
+    if (!saved) throw new Error("No se pudo guardar el mensaje.");
     return mapMessage(saved);
   }
 

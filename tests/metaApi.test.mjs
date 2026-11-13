@@ -325,3 +325,110 @@ test("eliminacion de datos: firma invalida o ausente: 400 y no se registra nada"
   const unknown = await fetch(`${BASE}/eliminacion-de-datos?codigo=ABCDEF0123456789`);
   assert.match(await unknown.text(), /No encontramos/);
 });
+
+// ---------- Plantillas de WhatsApp ----------
+
+test("plantillas: lista solo para ADMIN/CHAT_META, sin sesion 401 y el doctor 403", async () => {
+  assert.equal((await call(null, "/api/chat-meta/templates")).status, 401);
+  assert.equal((await call(doctor, "/api/chat-meta/templates")).status, 403);
+  const res = await call(centro, "/api/chat-meta/templates");
+  const body = await res.json();
+  assert.equal(res.status, 200, JSON.stringify(body));
+  const names = body.items.map((t) => t.name);
+  assert.ok(names.includes("recordatorio_cita") && names.includes("promo_limpieza"));
+  const rec = body.items.find((t) => t.name === "recordatorio_cita");
+  assert.equal(rec.status, "APPROVED");
+  assert.equal(rec.variableCount, 3);
+  assert.equal(body.items.find((t) => t.name === "oferta_vieja").rejectedReason, "INVALID_FORMAT");
+  // Aislamiento: la otra sede no tiene WhatsApp conectado.
+  const other = await call(norte, "/api/chat-meta/templates");
+  assert.equal(other.status, 409);
+});
+
+test("plantillas: crear es solo ADMIN, valida el formato y nace en revision", async () => {
+  const name = `prueba_${RUN}`;
+  const secretary = await login("secretaria.centro.seed@medigest.test", CENTRO);
+  assert.equal((await call(secretary, "/api/chat-meta/templates")).status, 200);
+  const denied = await call(secretary, "/api/chat-meta/templates", { method: "POST", body: { name, category: "UTILITY", language: "es", body: "Hola mundo" } });
+  assert.equal(denied.status, 403);
+
+  const bad = [
+    { name: "Con Mayusculas", category: "UTILITY", language: "es", body: "Hola" },
+    { name, category: "UTILITY", language: "es", body: "{{1}} hola", examples: ["Ana"] },
+    { name, category: "UTILITY", language: "es", body: "Hola {{1}} y {{3}} listo", examples: ["a", "b"] },
+    { name, category: "UTILITY", language: "es", body: "Hola {{1}} que tal", examples: [] },
+    { name, category: "OTRA", language: "es", body: "Hola" },
+    { name, category: "UTILITY", language: "en", body: "Hola" },
+  ];
+  for (const payload of bad) {
+    const res = await call(centro, "/api/chat-meta/templates", { method: "POST", body: payload });
+    assert.equal(res.status, 400, JSON.stringify(payload));
+  }
+  assert.equal(fake.state().calls.some((c) => c.method === "POST" && c.path.endsWith("/message_templates")), false);
+
+  const ok = await call(centro, "/api/chat-meta/templates", { method: "POST", body: { name, category: "UTILITY", language: "es", body: "Hola {{1}}, tu control es el {{2}}.", examples: ["Ana", "lunes 10:00"] } });
+  const created = await ok.json();
+  assert.equal(ok.status, 201, JSON.stringify(created));
+  assert.equal(created.template.status, "PENDING");
+  const sent = fake.state().calls.find((c) => c.method === "POST" && c.path.endsWith("/message_templates"));
+  assert.deepEqual(sent.body.components[0].example, { body_text: [["Ana", "lunes 10:00"]] });
+
+  const dup = await call(centro, "/api/chat-meta/templates", { method: "POST", body: { name, category: "UTILITY", language: "es", body: "Hola de nuevo" } });
+  assert.equal(dup.status, 400);
+  assert.match((await dup.json()).error, /Ya existe/);
+
+  const audit = await db.query(`select 1 from "AuditLog" where event = 'META_TEMPLATE_CREATE' and detail like $1`, [`%plantilla=${name}%`]);
+  assert.equal(audit.rowCount, 1);
+
+  // Aparece en la lista como "En revision" y, aprobada por Meta, como aprobada.
+  const list = await (await call(centro, "/api/chat-meta/templates?fresh=1")).json();
+  assert.equal(list.items.find((t) => t.name === name).status, "PENDING");
+  await fetch("http://127.0.0.1:4010/__control/approve", { method: "POST", body: JSON.stringify({ name }) });
+  const after = await (await call(centro, "/api/chat-meta/templates?fresh=1")).json();
+  assert.equal(after.items.find((t) => t.name === name).status, "APPROVED");
+});
+
+test("plantillas: enviar fuera de la ventana de 24 h, validaciones, idempotencia y aislamiento", async () => {
+  const list = await (await call(centro, "/api/chat-meta/conversations")).json();
+  const conv = list.items.find((c) => c.contact.externalUserId === "56990000009");
+  assert.ok(new Date(conv.windowExpiresAt).getTime() < Date.now(), "la ventana debe estar cerrada");
+  const url = "/api/chat-meta/templates/send";
+  const base = { conversationId: conv.id, templateName: "recordatorio_cita", language: "es" };
+
+  assert.equal((await call(null, url, { method: "POST", body: { ...base, params: ["a", "b", "c"] } })).status, 401);
+  assert.equal((await call(doctor, url, { method: "POST", body: { ...base, params: ["a", "b", "c"] } })).status, 403);
+  assert.equal((await call(norte, url, { method: "POST", body: { ...base, params: ["a", "b", "c"] } })).status, 400);
+
+  // Plantilla en revision o inexistente: no se envia.
+  const pending = await call(centro, url, { method: "POST", body: { ...base, templateName: "promo_limpieza", params: [] } });
+  assert.equal(pending.status, 409);
+  const missing = await call(centro, url, { method: "POST", body: { ...base, templateName: "no_existe", params: [] } });
+  assert.equal(missing.status, 404);
+  // Variables incompletas.
+  const few = await call(centro, url, { method: "POST", body: { ...base, params: ["Ana", "Sede Centro"] } });
+  assert.equal(few.status, 400);
+  assert.match((await few.json()).error, /3 variables/);
+  assert.equal(fake.state().calls.some((c) => c.body?.type === "template"), false);
+
+  const payload = { ...base, params: ["Ana", "Sede Centro", "lunes\n10:00"], clientMessageId: `tpl-${RUN}-aaaa` };
+  const res = await call(centro, url, { method: "POST", body: payload });
+  const body = await res.json();
+  assert.equal(res.status, 201, JSON.stringify(body));
+  assert.equal(body.item.status, "SENT");
+  assert.equal(body.item.templateName, "recordatorio_cita");
+  assert.match(body.item.text, /^Hola Ana, te recordamos tu cita en Sede Centro el lunes 10:00\./);
+
+  const again = await (await call(centro, url, { method: "POST", body: payload })).json();
+  assert.equal(again.item.id, body.item.id);
+  const sends = fake.state().calls.filter((c) => c.body?.type === "template");
+  assert.equal(sends.length, 1);
+  assert.equal(sends[0].hasToken, true);
+  assert.equal(sends[0].body.to, "56990000009");
+  assert.deepEqual(sends[0].body.template.components[0].parameters.map((p) => p.text), ["Ana", "Sede Centro", "lunes 10:00"]);
+
+  const msgs = await (await call(centro, `/api/chat-meta/messages?conversationId=${conv.id}`)).json();
+  assert.ok(msgs.items.some((m) => m.id === body.item.id && m.templateName === "recordatorio_cita"));
+  const audit = await db.query(`select detail from "AuditLog" where event = 'META_TEMPLATE_SEND' and detail like $1`, [`%conversacion=${conv.id}%`]);
+  assert.ok(audit.rowCount >= 1);
+  assert.doesNotMatch(audit.rows[0].detail, /56990000009|Ana/, "el registro no guarda telefono ni datos del paciente");
+});

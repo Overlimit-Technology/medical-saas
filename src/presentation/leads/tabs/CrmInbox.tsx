@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import { TemplateSendModal, WindowBanner, useNow } from "@/presentation/chat-meta/MetaWindow";
 
 type MetaChannel = "WHATSAPP" | "INSTAGRAM" | "MESSENGER";
 type MetaConversationStatus = "OPEN" | "PENDING" | "RESOLVED";
@@ -13,6 +14,7 @@ type MetaConversation = {
   unreadCount: number;
   lastMessageText: string | null;
   lastMessageAt: string | null;
+  windowExpiresAt: string | null;
   assignedToUserId: string | null;
   assignedToLabel: string | null;
   contact: {
@@ -36,6 +38,7 @@ type MetaMessage = {
   text: string;
   status: string;
   errorMessage?: string | null;
+  templateName?: string | null;
   createdAt: string;
 };
 
@@ -66,6 +69,8 @@ export default function CrmInbox() {
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const now = useNow();
   const [suggesting, setSuggesting] = useState(false);
   const [suggestionNote, setSuggestionNote] = useState<string | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -144,8 +149,10 @@ export default function CrmInbox() {
 
   const active = filtered.find((conversation) => conversation.id === selectedId) ?? conversations.find((conversation) => conversation.id === selectedId) ?? null;
 
+  const windowClosed = active ? !active.windowExpiresAt || new Date(active.windowExpiresAt).getTime() <= now : false;
+
   async function handleSend() {
-    if (!active || !draft.trim()) return;
+    if (!active || !draft.trim() || windowClosed) return;
     setSending(true);
     try {
       const response = await fetch("/api/chat-meta/messages", {
@@ -301,6 +308,9 @@ export default function CrmInbox() {
 
                       <div className={`flex ${own ? "justify-end" : "justify-start"}`}>
                         <div className={`max-w-[72%] rounded-2xl px-3 py-2 ${own ? "bg-slate-800 text-white" : "border border-slate-200 bg-white text-slate-700"}`}>
+                          {message.templateName ? (
+                            <p className="mb-0.5 text-[10px] font-medium uppercase tracking-wide opacity-70">Plantilla: {message.templateName}</p>
+                          ) : null}
                           <p className="text-sm leading-6">{message.text}</p>
                           <p className={`mt-1 text-right text-[10px] ${own ? "text-slate-300" : "text-slate-400"}`}>{formatTime(message.createdAt)}</p>
                           {own && message.status === "FAILED" ? (
@@ -318,6 +328,13 @@ export default function CrmInbox() {
             </div>
 
             <div className="border-t border-slate-200 bg-white px-4 py-3">
+              <WindowBanner
+                windowExpiresAt={active.windowExpiresAt}
+                now={now}
+                isWhatsApp={active.channel === "WHATSAPP"}
+                onOpenTemplates={() => setShowTemplates(true)}
+                compact
+              />
               {error ? <p className="mb-2 text-xs text-rose-500">{error}</p> : null}
               {suggestionNote ? <p className="mb-2 text-xs text-amber-600">{suggestionNote}</p> : null}
               <div className="flex items-end gap-2.5">
@@ -325,6 +342,7 @@ export default function CrmInbox() {
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   rows={2}
+                  disabled={windowClosed}
                   placeholder={`Responder por ${CHANNEL_LABELS[active.channel]}...`}
                   className="min-h-[42px] flex-1 resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-300 focus:bg-white"
                   onKeyDown={(e) => {
@@ -334,10 +352,10 @@ export default function CrmInbox() {
                     }
                   }}
                 />
-                <button type="button" onClick={() => void handleSuggest()} disabled={suggesting || sending || messages.length === 0} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 transition hover:border-[#19b3bc] hover:text-[#0f9ea8] disabled:opacity-50">
+                <button type="button" onClick={() => void handleSuggest()} disabled={suggesting || sending || windowClosed || messages.length === 0} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 transition hover:border-[#19b3bc] hover:text-[#0f9ea8] disabled:opacity-50">
                   {suggesting ? "Pensando..." : "Sugerir con IA"}
                 </button>
-                <button type="button" onClick={() => void handleSend()} disabled={sending || !draft.trim()} className="rounded-xl bg-[#19b3bc] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#159ea7] disabled:bg-slate-300">
+                <button type="button" onClick={() => void handleSend()} disabled={sending || windowClosed || !draft.trim()} className="rounded-xl bg-[#19b3bc] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#159ea7] disabled:bg-slate-300">
                   {sending ? "..." : "Enviar"}
                 </button>
               </div>
@@ -352,6 +370,14 @@ export default function CrmInbox() {
           </div>
         )}
       </div>
+      {showTemplates && active ? (
+        <TemplateSendModal
+          conversationId={active.id}
+          contactName={active.contact.displayName}
+          onClose={() => setShowTemplates(false)}
+          onSent={(item) => setMessages((prev) => [...prev, item as unknown as MetaMessage])}
+        />
+      ) : null}
     </div>
   );
 }

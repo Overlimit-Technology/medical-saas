@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
+import WhatsAppTemplatesCard from "./WhatsAppTemplatesCard";
 
 // Tarjeta "WhatsApp Business" de Configuracion > CRM: conecta la sede con Embedded Signup de Meta.
 // El SDK de Facebook solo se carga al pulsar "Conectar WhatsApp" (nunca en el resto de la app).
@@ -323,6 +324,7 @@ export default function WhatsAppConnectionCard() {
   const canConnect = Boolean(state?.configured && state.embeddedSignup) && busy === null;
 
   return (
+    <>
     <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -454,5 +456,7 @@ export default function WhatsAppConnectionCard() {
         Meta cobra los mensajes directamente a tu cuenta de WhatsApp Business. Agrega un medio de pago en WhatsApp Manager.
       </p>
     </section>
+    {connection?.status === "CONNECTED" && <WhatsAppTemplatesCard key={connection.id} />}
+    </>
   );
 }

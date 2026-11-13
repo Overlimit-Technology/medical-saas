@@ -6,6 +6,8 @@
 //
 // Codigos de prueba para el canje: FAKE_CODE_A (WABA 1000000000000001, numero 2000000000000001) y
 // FAKE_CODE_B (WABA 1000000000000002, numero 2000000000000002). Cada code se puede usar una sola vez.
+// Plantillas: GET/POST /{waba}/message_templates (nacen PENDING; POST /__control/approve {name} las aprueba) y
+// POST /{phone}/messages con type "template" (solo plantillas APPROVED con la cantidad exacta de variables).
 // Control: GET /__control/calls, POST /__control/reset, POST /__control/config {failRegister, failSend, failSubscribe}.
 //
 // CLI: node tests/fakes/fakeGraphServer.mjs [puerto] (por defecto 4010; FAKE_APP_SECRET define el secreto).
@@ -22,9 +24,20 @@ export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "
   let state;
   const runId = Date.now().toString(36); // los IDs reales de Meta nunca se repiten entre ejecuciones
   const reset = () => {
-    state = { calls: [], usedCodes: new Set(), tokens: new Map(), counter: 0, config: {} };
+    state = { calls: [], usedCodes: new Set(), tokens: new Map(), counter: 0, config: {}, templates: new Map() };
   };
   reset();
+
+  const seedTemplates = () => [
+    { id: "t1", name: "recordatorio_cita", status: "APPROVED", category: "UTILITY", language: "es", components: [{ type: "BODY", text: "Hola {{1}}, te recordamos tu cita en {{2}} el {{3}}. Responde este mensaje si necesitas cambiarla." }] },
+    { id: "t2", name: "bienvenida_paciente", status: "APPROVED", category: "UTILITY", language: "es", components: [{ type: "BODY", text: "Hola, gracias por escribirnos. Estamos para ayudarte con tu atencion." }] },
+    { id: "t3", name: "promo_limpieza", status: "PENDING", category: "MARKETING", language: "es", components: [{ type: "BODY", text: "Esta semana limpieza dental con descuento. Reserva tu hora." }] },
+    { id: "t4", name: "oferta_vieja", status: "REJECTED", rejected_reason: "INVALID_FORMAT", category: "MARKETING", language: "es", components: [{ type: "BODY", text: "Oferta {{1}}" }] },
+  ];
+  const templatesFor = (waba) => {
+    if (!state.templates.has(waba)) state.templates.set(waba, seedTemplates());
+    return state.templates.get(waba);
+  };
 
   const graphError = (res, status, code, subcode, message) => {
     res.writeHead(status, { "Content-Type": "application/json" });
@@ -46,6 +59,10 @@ export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "
     if (url.pathname.startsWith("/__control")) {
       if (url.pathname === "/__control/calls") return json(res, state.calls);
       if (url.pathname === "/__control/reset") return reset(), json(res, { ok: true });
+      if (url.pathname === "/__control/approve") {
+        for (const list of state.templates.values()) for (const t of list) if (t.name === body?.name) t.status = body?.status ?? "APPROVED";
+        return json(res, { ok: true });
+      }
       if (url.pathname === "/__control/config") return Object.assign(state.config, body), json(res, state.config);
       return json(res, {}, 404);
     }
@@ -87,9 +104,34 @@ export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "
       if (!/^\d{6}$/.test(body?.pin ?? "")) return graphError(res, 400, 100, null, "Invalid pin.");
       return json(res, { success: true });
     }
+    if ((match = path.match(/^(\d+)\/message_templates$/))) {
+      if (match[1] !== access.waba) return graphError(res, 400, 100, 33, "Unsupported request.");
+      const list = templatesFor(access.waba);
+      if (req.method === "GET") return json(res, { data: list });
+      if (req.method === "POST") {
+        if (state.config.failTemplateCreate) return graphError(res, 400, 200, null, "(#200) Requires whatsapp_business_management permission");
+        if (!/^[a-z0-9_]{1,512}$/.test(body?.name ?? "")) return graphError(res, 400, 100, null, "Invalid template name.");
+        if (list.some((t) => t.name === body.name && t.language === body.language)) {
+          return graphError(res, 400, 100, 2388023, "Content in this language already exists.");
+        }
+        const text = body.components?.find((c) => c.type === "BODY")?.text;
+        if (!text) return graphError(res, 400, 100, null, "Body is required.");
+        const created = { id: `t${runId}${++state.counter}`, name: body.name, status: state.config.autoApprove ? "APPROVED" : "PENDING", category: body.category, language: body.language, components: body.components };
+        list.push(created);
+        return json(res, { id: created.id, status: created.status, category: created.category });
+      }
+    }
     if ((match = path.match(/^(\d+)\/messages$/)) && req.method === "POST") {
       if (match[1] !== access.phone) return graphError(res, 400, 100, 33, "Unsupported post request.");
       if (state.config.failSend) return graphError(res, 400, 131047, null, "Re-engagement message");
+      if (body?.type === "template") {
+        const wanted = body.template ?? {};
+        const template = templatesFor(access.waba).find((t) => t.name === wanted.name && t.language === wanted.language?.code);
+        if (!template || template.status !== "APPROVED") return graphError(res, 400, 132001, null, "Template name does not exist in the translation");
+        const expected = new Set((template.components[0].text.match(/\{\{\d+\}\}/g) ?? [])).size;
+        const given = wanted.components?.[0]?.parameters?.length ?? 0;
+        if (expected !== given) return graphError(res, 400, 132000, null, "Number of parameters does not match the expected number of params");
+      }
       state.lastMessageId = `wamid.FAKE${runId}_${++state.counter}`;
       return json(res, {
         messaging_product: "whatsapp",

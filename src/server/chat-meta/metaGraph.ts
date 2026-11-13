@@ -50,6 +50,13 @@ export function friendlyGraphMessage(code: number | null, subcode: number | null
   if (code === 133005) return "El PIN de verificacion en dos pasos del numero no coincide. Desactiva la verificacion en dos pasos del numero en WhatsApp Manager e intenta de nuevo.";
   if (code === 133010) return "El numero no esta registrado en WhatsApp Cloud API todavia. Reintenta la conexion.";
   if (code === 133015) return "El numero se elimino hace poco; Meta pide esperar unos minutos antes de registrarlo de nuevo.";
+  if (subcode === 2388023) return "Ya existe una plantilla con ese nombre en ese idioma. Cambia el nombre.";
+  if (code === 132001) return "La plantilla no existe o no esta aprobada en ese idioma.";
+  if (code === 132000) return "La cantidad de variables no coincide con la plantilla.";
+  if (code === 132012) return "El formato de una variable no es valido para la plantilla.";
+  if (code === 132015 || code === 132016) return "Meta pauso o deshabilito esta plantilla por baja calidad. Usa otra plantilla.";
+  if (code === 131049) return "Meta no entrego el mensaje para mantener una buena experiencia del contacto. Intenta mas tarde.";
+  if (code === 131026) return "El mensaje no se pudo entregar: el numero no tiene WhatsApp o no acepto los terminos.";
   if (code === 200 || code === 10) return `Falta un permiso de Meta (revisa App Review y los permisos del flujo): ${fallback}`;
   if (code === 131030) return "Numero no permitido: con el numero de prueba solo puedes escribir a los numeros registrados en Meta.";
   if (code === 131047) return "Pasaron mas de 24 horas desde el ultimo mensaje del contacto; WhatsApp exige una plantilla aprobada.";
@@ -174,8 +181,71 @@ export async function sendWhatsAppText(input: { phoneNumberId: string; token: st
   return data.messages?.[0]?.id ?? null;
 }
 
-// TODO(plantillas): enviar fuera de la ventana de 24 h exige una plantilla aprobada.
-// Estructura prevista (POST /{phone}/messages con type "template"); ver metaTemplates.ts.
+// ---------- Plantillas (WhatsApp Business Management API) ----------
+
+export type GraphTemplateComponent = { type: string; text?: string; format?: string };
+export type GraphTemplate = {
+  id?: string;
+  name: string;
+  status: string;
+  category: string;
+  language: string;
+  rejected_reason?: string;
+  components?: GraphTemplateComponent[];
+};
+
+// GET /{WABA_ID}/message_templates (permiso whatsapp_business_management).
+export async function listMessageTemplates(wabaId: string, token: string) {
+  const data = await graphRequest<{ data?: GraphTemplate[] }>(`${wabaId}/message_templates`, {
+    token,
+    query: { fields: "name,status,category,language,components,rejected_reason", limit: "100" },
+  });
+  return (data.data ?? []).filter((item) => item && typeof item.name === "string");
+}
+
+// POST /{WABA_ID}/message_templates: la plantilla nace en PENDING hasta que Meta la revisa.
+export async function createMessageTemplate(
+  wabaId: string,
+  token: string,
+  body: { name: string; category: "UTILITY" | "MARKETING"; language: string; components: Array<Record<string, unknown>> }
+) {
+  const data = await graphRequest<{ id?: string; status?: string; category?: string }>(`${wabaId}/message_templates`, {
+    token,
+    method: "POST",
+    body,
+  });
+  if (!data.id) throw new MetaGraphError("Meta no confirmo la creacion de la plantilla.", null, null);
+  return { id: data.id, status: data.status ?? "PENDING", category: data.category ?? body.category };
+}
+
+// POST /{PHONE_NUMBER_ID}/messages con type "template" (permite escribir fuera de la ventana de 24 h).
+export async function sendWhatsAppTemplateMessage(input: {
+  phoneNumberId: string;
+  token: string;
+  to: string;
+  name: string;
+  language: string;
+  bodyParameters: string[];
+}) {
+  const data = await graphRequest<{ messages?: Array<{ id?: string }> }>(`${input.phoneNumberId}/messages`, {
+    token: input.token,
+    method: "POST",
+    body: {
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to: input.to,
+      type: "template",
+      template: {
+        name: input.name,
+        language: { code: input.language },
+        ...(input.bodyParameters.length
+          ? { components: [{ type: "body", parameters: input.bodyParameters.map((text) => ({ type: "text", text })) }] }
+          : {}),
+      },
+    },
+  });
+  return data.messages?.[0]?.id ?? null;
+}
 
 // Messenger e Instagram: el informe 05 marca como NO VERIFICADO el detalle del flujo v4/v5 para
 // Pages/Instagram, asi que estas funciones quedan listas pero sin camino de conexion todavia.

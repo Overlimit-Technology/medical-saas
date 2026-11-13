@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireClinicSession, requireRole, type SessionContext } from "@/server/auth/requireSession";
 import { MetaApiError, describeUnexpected } from "./embeddedSignup";
 import { MetaNotConfiguredError } from "./metaEnv";
+import { TemplateError } from "./metaTemplates";
 
 // Utilidades de las rutas /api/meta/*: autenticacion de ADMIN y respuestas de error coherentes.
 
@@ -18,7 +19,8 @@ export function authStatus(error: unknown) {
   return error instanceof Error ? (AUTH_MESSAGES[error.message] ?? null) : null;
 }
 
-export function errorResponse(error: unknown, fallback: string) {
+// exposeMessage: los errores simples de la bandeja (conversacion no encontrada...) se muestran con 400, como en /api/chat-meta/messages.
+export function errorResponse(error: unknown, fallback: string, options: { exposeMessage?: boolean } = {}) {
   const status = authStatus(error);
   if (status && error instanceof Error) {
     return NextResponse.json({ ok: false, error: error.message }, { status });
@@ -29,6 +31,9 @@ export function errorResponse(error: unknown, fallback: string) {
       { status: 503 }
     );
   }
+  if (error instanceof TemplateError) {
+    return NextResponse.json({ ok: false, code: error.code, error: error.message }, { status: error.status });
+  }
   if (error instanceof MetaApiError) {
     return NextResponse.json(
       { ok: false, code: error.code, error: error.message },
@@ -37,6 +42,9 @@ export function errorResponse(error: unknown, fallback: string) {
   }
   const cipher = describeUnexpected(error);
   if (cipher) return NextResponse.json({ ok: false, code: "SECRET_BOX", error: cipher }, { status: 503 });
+  if (options.exposeMessage && error instanceof Error && !(error instanceof TypeError)) {
+    return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+  }
   console.error("[meta-api]", error instanceof Error ? error.message : error);
   return NextResponse.json({ ok: false, error: fallback }, { status: 500 });
 }
@@ -53,4 +61,18 @@ export async function requireMetaAdmin(req: Request, options: { mutating: boolea
   const session = await requireClinicSession();
   requireRole(session, ["ADMIN"]);
   return session;
+}
+
+// ADMIN o quien tenga el permiso CHAT_META (bandeja). Mismo origen en peticiones que modifican datos.
+export async function requireMetaChat(req: Request, options: { mutating: boolean }): Promise<SessionContext> {
+  if (options.mutating) assertSameOrigin(req);
+  const session = await requireClinicSession();
+  requireRole(session, ["ADMIN"], "CHAT_META");
+  return session;
+}
+
+function assertSameOrigin(req: Request) {
+  const origin = req.headers.get("origin");
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  if (origin && host && new URL(origin).host !== host) throw new Error("Acceso denegado.");
 }

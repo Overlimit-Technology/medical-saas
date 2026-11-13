@@ -124,3 +124,11 @@ export async function findSendingConnection(clinicId: string, channel: MetaChann
   }
   return connections[0] ?? null;
 }
+
+// Conexion de WhatsApp de la sede para consultar o crear plantillas (las plantillas viven en la WABA).
+export async function findConnectionForTemplates(clinicId: string) {
+  return prisma.metaConnection.findFirst({
+    where: { clinicId, channel: "WHATSAPP", status: "CONNECTED", wabaId: { not: null } },
+    orderBy: { createdAt: "asc" },
+  });
+}

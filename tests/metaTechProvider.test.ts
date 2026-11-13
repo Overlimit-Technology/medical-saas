@@ -14,6 +14,15 @@ import { friendlyGraphMessage } from "../src/server/chat-meta/metaGraph";
 import { asMetaId, isValidMetaSignature, parseMetaWebhook, signMetaBody } from "../src/server/chat-meta/metaWebhook";
 import { processMetaWebhook } from "../src/server/chat-meta/processMetaWebhook";
 import { isValidConfirmationCode, newConfirmationCode, parseSignedRequest } from "../src/server/chat-meta/dataDeletion";
+import {
+  TemplateValidationError,
+  countVariables,
+  createTemplateSchema,
+  dailyTemplateRecipientLimit,
+  renderTemplate,
+  sanitizeTemplateParam,
+  toPublicTemplate,
+} from "../src/server/chat-meta/metaTemplates";
 import { isRateLimited, resetRateLimit } from "../src/server/chat-meta/webhookGuards";
 import { SecretBoxError, decryptSecret, encryptSecret, parseEncryptionKey } from "../src/lib/secretBox";
 import type { MetaRouteResolver } from "../src/server/chat-meta/metaConnections";
@@ -320,4 +329,41 @@ test("codigo de confirmacion: 16 hex en mayusculas y unico", () => {
   assert.ok(isValidConfirmationCode(a));
   assert.notEqual(a, newConfirmationCode());
   assert.equal(isValidConfirmationCode("zz"), false);
+});
+
+// ---------- Plantillas de WhatsApp (funciones puras) ----------
+
+test("plantillas: variables consecutivas, validacion de formato y vista previa", () => {
+  assert.equal(countVariables("Hola {{1}}, cita {{2}} y {{1}}"), 2);
+  assert.throws(() => countVariables("Hola {{1}} y {{3}}"), TemplateValidationError);
+  const ok = createTemplateSchema.safeParse({ name: "recordatorio_cita", category: "UTILITY", body: "Hola {{1}}, te esperamos.", examples: ["Ana"] });
+  assert.equal(ok.success, true);
+  assert.equal(ok.success && ok.data.language, "es");
+  for (const bad of [
+    { name: "Mayus", category: "UTILITY", body: "Hola", examples: [] },
+    { name: "a_b", category: "OTRA", body: "Hola", examples: [] },
+    { name: "a_b", category: "UTILITY", body: "{{1}} hola", examples: ["x"] },
+    { name: "a_b", category: "UTILITY", body: "Hola {{1}} ok", examples: [] },
+    { name: "a_b", category: "UTILITY", body: "x".repeat(1025), examples: [] },
+  ]) {
+    assert.equal(createTemplateSchema.safeParse(bad).success, false, JSON.stringify(bad).slice(0, 60));
+  }
+  assert.equal(renderTemplate("Hola {{1}} el {{2}}", ["Ana", "lunes"]), "Hola Ana el lunes");
+  assert.equal(sanitizeTemplateParam("a\n\tb    c"), "a b c");
+});
+
+test("plantillas: normaliza lo que devuelve Meta y el limite diario es configurable", () => {
+  const t = toPublicTemplate({ id: "1", name: "x", status: "REJECTED", category: "MARKETING", language: "es", rejected_reason: "INVALID_FORMAT", components: [{ type: "BODY", text: "Hola {{1}} ok" }] });
+  assert.equal(t.statusLabel, "Rechazada");
+  assert.equal(t.categoryLabel, "Marketing");
+  assert.equal(t.variableCount, 1);
+  assert.equal(t.rejectedReason, "INVALID_FORMAT");
+  assert.equal(toPublicTemplate({ name: "y", status: "RARO", category: "UTILITY", language: "es" }).status, "OTHER");
+  const saved = process.env.META_TEMPLATE_DAILY_RECIPIENTS_LIMIT;
+  delete process.env.META_TEMPLATE_DAILY_RECIPIENTS_LIMIT;
+  assert.equal(dailyTemplateRecipientLimit(), 250);
+  process.env.META_TEMPLATE_DAILY_RECIPIENTS_LIMIT = "5";
+  assert.equal(dailyTemplateRecipientLimit(), 5);
+  if (saved === undefined) delete process.env.META_TEMPLATE_DAILY_RECIPIENTS_LIMIT;
+  else process.env.META_TEMPLATE_DAILY_RECIPIENTS_LIMIT = saved;
 });

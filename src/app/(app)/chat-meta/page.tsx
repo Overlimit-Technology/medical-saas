@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { TemplateSendModal, WindowBanner } from "@/presentation/chat-meta/MetaWindow";
 
 type MetaChannel = "WHATSAPP" | "INSTAGRAM" | "MESSENGER";
 type MetaConversationStatus = "OPEN" | "PENDING" | "RESOLVED";
@@ -39,6 +40,7 @@ type MetaMessage = {
   text: string;
   status: MetaMessageStatus;
   errorMessage?: string | null;
+  templateName?: string | null;
   createdAt: string;
 };
 
@@ -50,14 +52,6 @@ const MESSAGE_STATUS_LABELS: Record<MetaMessageStatus, string> = {
   READ: "leido",
   FAILED: "no enviado",
 };
-
-// Tiempo restante de la ventana de 24 h para responder con texto libre.
-function formatWindow(msLeft: number) {
-  const totalMinutes = Math.max(0, Math.floor(msLeft / 60000));
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
-}
 
 type MetaConversationsPayload = {
   ok: boolean;
@@ -209,6 +203,7 @@ export default function ChatMetaPage() {
   const [loading, setLoading] = useState(true);
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [sending, setSending] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<MetaMessage[]>([]);
   const [summary, setSummary] = useState({
@@ -660,6 +655,11 @@ export default function ChatMetaPage() {
                                     {message.senderLabel}
                                   </span>
                                 </div>
+                                {message.templateName ? (
+                                  <p className="mb-1 text-[10px] font-medium uppercase tracking-wide opacity-70">
+                                    Plantilla: {message.templateName}
+                                  </p>
+                                ) : null}
                                 <p className="text-sm leading-6">{message.text}</p>
                                 <div className="mt-2 flex items-center justify-end gap-2">
                                   <p
@@ -690,16 +690,12 @@ export default function ChatMetaPage() {
                   </div>
 
                   <div className="shrink-0 rounded-[30px] border border-white/80 bg-white/90 p-3 shadow-[0_22px_60px_-42px_rgba(15,23,42,0.35)] backdrop-blur">
-                    {windowOpen ? (
-                      <div className="mb-3 rounded-[20px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700">
-                        Ventana de respuesta abierta: quedan {formatWindow(windowMsLeft)} para responder con texto libre.
-                      </div>
-                    ) : (
-                      <div className="mb-3 rounded-[20px] border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
-                        La ventana de 24 horas se cerro: Meta solo permite responder con una plantilla aprobada.
-                        Las plantillas estaran disponibles pronto. Podras escribir de nuevo cuando el contacto envie otro mensaje.
-                      </div>
-                    )}
+                    <WindowBanner
+                      windowExpiresAt={activeConversation.windowExpiresAt}
+                      now={now}
+                      isWhatsApp={activeConversation.channel === "WHATSAPP"}
+                      onOpenTemplates={() => setShowTemplates(true)}
+                    />
 
                     <div className="flex flex-col gap-3 md:flex-row md:items-end">
                       <textarea
@@ -811,6 +807,17 @@ export default function ChatMetaPage() {
           )}
         </aside>
       </div>
+      {showTemplates && activeConversation ? (
+        <TemplateSendModal
+          conversationId={activeConversation.id}
+          contactName={activeConversation.contact.displayName}
+          onClose={() => setShowTemplates(false)}
+          onSent={(item) => {
+            setMessages((current) => [...current, item as unknown as MetaMessage]);
+            void loadConversations(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
