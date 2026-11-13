@@ -1,5 +1,19 @@
 # Cuentas de prueba y datos de ejemplo
 
+## Cuentas simples para mirar la app (opcional)
+
+Después de cargar los datos de prueba, `node scripts/cuentas-simples.mjs` deja solo estas 4 cuentas para entrar (sede **MediGest Centro**), todas con la clave `test123`:
+
+| Rol | Correo |
+|---|---|
+| Administrador (Centro y Norte) | `admin@medigest.cl` |
+| Secretaria | `secretaria@medigest.cl` |
+| Profesional | `profesional@medigest.cl` |
+| Contador (perfil "Contador") | `contador@medigest.cl` |
+
+Las demás cuentas no se borran (tienen citas, fichas y pagos de prueba): quedan sin poder entrar. Los tests automáticos usan las cuentas de abajo, así que no corras este script en la base donde corres los tests.
+
+
 Para Development, Preview y bases locales. **Nunca** para producción. Todos los datos son inventados.
 
 ## Clave
