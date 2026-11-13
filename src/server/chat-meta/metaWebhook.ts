@@ -8,6 +8,14 @@ export type MetaRouteTarget =
   | { kind: "MESSENGER"; pageId: string }
   | { kind: "INSTAGRAM"; accountId: string };
 
+// Medio adjunto de WhatsApp: solo se guarda el id; el archivo se descarga bajo demanda con el token de la sede.
+export type InboundMedia = {
+  kind: "image" | "audio" | "video" | "document" | "sticker";
+  mediaId: string;
+  mimeType: string | null;
+  filename: string | null;
+};
+
 export type InboundMetaEvent = {
   channel: MetaChannel;
   target: MetaRouteTarget;
@@ -15,6 +23,7 @@ export type InboundMetaEvent = {
   displayName: string | null;
   phone: string | null;
   text: string;
+  media?: InboundMedia | null;
   externalMessageId: string | null;
   occurredAt: Date | undefined;
   metaAccountId: string | null;
@@ -110,6 +119,23 @@ function whatsappMessageText(message: Json): string | null {
   }
 }
 
+const MEDIA_KINDS = ["image", "audio", "video", "document", "sticker"] as const;
+
+export function whatsappMedia(message: Json): InboundMedia | null {
+  const type = asString(message.type);
+  const kind = MEDIA_KINDS.find((item) => item === type);
+  if (!kind) return null;
+  const body = asRecord(message[kind]);
+  const mediaId = asMetaId(body?.id);
+  if (!body || !mediaId) return null;
+  return {
+    kind,
+    mediaId,
+    mimeType: asString(body.mime_type)?.slice(0, 100) ?? null,
+    filename: asString(body.filename)?.slice(0, 200) ?? null,
+  };
+}
+
 const ATTACHMENT_LABELS: Record<string, string> = {
   image: "[Imagen]",
   video: "[Video]",
@@ -174,6 +200,7 @@ function parseWhatsApp(payload: Json) {
           displayName: asString(asRecord(contact?.profile)?.name),
           phone: from,
           text,
+          media: whatsappMedia(message),
           externalMessageId: asString(message.id),
           occurredAt: Number.isFinite(timestamp) && timestamp > 0 ? new Date(timestamp * 1000) : undefined,
           metaAccountId: displayPhone,

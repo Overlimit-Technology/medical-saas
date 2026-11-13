@@ -432,3 +432,52 @@ test("plantillas: enviar fuera de la ventana de 24 h, validaciones, idempotencia
   assert.ok(audit.rowCount >= 1);
   assert.doesNotMatch(audit.rows[0].detail, /56990000009|Ana/, "el registro no guarda telefono ni datos del paciente");
 });
+
+// ---------- Medios ----------
+
+test("medios: se reciben por webhook, se abren con el token de la sede y respetan tipo, tamano y aislamiento", async () => {
+  const mediaMessage = (mediaId, mime, n, extra = {}) => ({
+    object: "whatsapp_business_account",
+    entry: [{
+      id: WABA_A,
+      changes: [{
+        field: "messages",
+        value: {
+          messaging_product: "whatsapp",
+          metadata: { display_phone_number: "56911112222", phone_number_id: PHONE_A },
+          contacts: [{ profile: { name: "Paciente Medios" }, wa_id: "56990000077" }],
+          messages: [{ from: "56990000077", id: `wamid.MEDIA${RUN}_${n}`, timestamp: String(Math.floor(Date.now() / 1000)), type: "image", image: { id: mediaId, mime_type: mime, ...extra } }],
+        },
+      }],
+    }],
+  });
+  for (const [n, id, mime] of [[1, "3000000000000001", "image/jpeg"], [2, "3000000000000002", "application/pdf"], [3, "3000000000000003", "application/x-msdownload"]]) {
+    const res = await sendSignedWebhook(BASE, mediaMessage(id, mime, n, n === 1 ? { caption: "foto" } : {}), APP_SECRET);
+    assert.equal(res.status, 200);
+  }
+
+  const list = await (await call(centro, "/api/chat-meta/conversations")).json();
+  const conv = list.items.find((c) => c.contact.externalUserId === "56990000077");
+  const msgs = (await (await call(centro, `/api/chat-meta/messages?conversationId=${conv.id}`)).json()).items;
+  assert.equal(msgs.length, 3);
+  assert.deepEqual(msgs[0].attachments.map((a) => a.type), ["image"]);
+  assert.match(msgs[0].text, /\[Imagen\] foto/);
+  assert.equal(JSON.stringify(msgs).includes("3000000000000001"), false, "la API no expone el id interno del medio");
+
+  const media = (id, cookie = centro, index = 0) => call(cookie, `/api/chat-meta/media?messageId=${id}&index=${index}`);
+  const ok = await media(msgs[0].id);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get("content-type"), "image/jpeg");
+  assert.equal(ok.headers.get("x-content-type-options"), "nosniff");
+  assert.match(ok.headers.get("cache-control"), /no-store/);
+  assert.ok((await ok.arrayBuffer()).byteLength > 10);
+  assert.ok(fake.state().calls.some((c) => c.path === "/__media/3000000000000001" && c.hasToken));
+
+  assert.equal((await media(msgs[1].id)).status, 413);
+  assert.equal((await media(msgs[2].id)).status, 415);
+  assert.equal((await media(msgs[0].id, centro, 3)).status, 400);
+  assert.equal((await media(msgs[0].id, null)).status, 401);
+  assert.equal((await media(msgs[0].id, doctor)).status, 403);
+  assert.equal((await media(msgs[0].id, norte)).status, 400);
+  assert.equal((await media("no-es-un-id")).status, 400);
+});

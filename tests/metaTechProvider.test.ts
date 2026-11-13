@@ -11,7 +11,7 @@ import {
 } from "../src/server/chat-meta/MetaChatService";
 import { getGraphBaseUrl, getMetaEnvStatus, safeEqual } from "../src/server/chat-meta/metaEnv";
 import { friendlyGraphMessage } from "../src/server/chat-meta/metaGraph";
-import { asMetaId, isValidMetaSignature, parseMetaWebhook, signMetaBody } from "../src/server/chat-meta/metaWebhook";
+import { asMetaId, whatsappMedia, isValidMetaSignature, parseMetaWebhook, signMetaBody } from "../src/server/chat-meta/metaWebhook";
 import { processMetaWebhook } from "../src/server/chat-meta/processMetaWebhook";
 import { isValidConfirmationCode, newConfirmationCode, parseSignedRequest } from "../src/server/chat-meta/dataDeletion";
 import {
@@ -23,6 +23,7 @@ import {
   sanitizeTemplateParam,
   toPublicTemplate,
 } from "../src/server/chat-meta/metaTemplates";
+import { ALLOWED_MEDIA_TYPES, MediaError, baseMimeType, downloadWhatsAppMedia, isTrustedMediaUrl } from "../src/server/chat-meta/metaMedia";
 import { isRateLimited, resetRateLimit } from "../src/server/chat-meta/webhookGuards";
 import { SecretBoxError, decryptSecret, encryptSecret, parseEncryptionKey } from "../src/lib/secretBox";
 import type { MetaRouteResolver } from "../src/server/chat-meta/metaConnections";
@@ -366,4 +367,52 @@ test("plantillas: normaliza lo que devuelve Meta y el limite diario es configura
   assert.equal(dailyTemplateRecipientLimit(), 5);
   if (saved === undefined) delete process.env.META_TEMPLATE_DAILY_RECIPIENTS_LIMIT;
   else process.env.META_TEMPLATE_DAILY_RECIPIENTS_LIMIT = saved;
+});
+
+// ---------- Medios (imagen, audio, documento) ----------
+
+test("medios: el webhook extrae el id del medio y descarta ids no numericos", () => {
+  const msg = (type: string, body: Record<string, unknown>) => ({ from: "56911112222", id: "wamid.M", timestamp: "1", type, [type]: body });
+  assert.deepEqual(whatsappMedia(msg("image", { id: "3000000000000001", mime_type: "image/jpeg", caption: "hola" })), {
+    kind: "image", mediaId: "3000000000000001", mimeType: "image/jpeg", filename: null,
+  });
+  assert.equal(whatsappMedia(msg("document", { id: "3000000000000002", mime_type: "application/pdf", filename: "receta.pdf" }))?.filename, "receta.pdf");
+  assert.equal(whatsappMedia(msg("audio", { id: "../etc/passwd" })), null);
+  assert.equal(whatsappMedia(msg("text", { body: "hola" })), null);
+});
+
+test("medios: solo se descargan desde hosts de Meta y con tipos permitidos", () => {
+  resetEnv();
+  assert.equal(isTrustedMediaUrl("https://lookaside.fbsbx.com/whatsapp_business/attachments/?mid=1"), true);
+  assert.equal(isTrustedMediaUrl("https://evil.example.com/x"), false);
+  assert.equal(isTrustedMediaUrl("http://lookaside.fbsbx.com/x"), false);
+  assert.equal(isTrustedMediaUrl("https://169.254.169.254/latest/meta-data"), false);
+  assert.equal(baseMimeType("audio/ogg; codecs=opus"), "audio/ogg");
+  assert.ok(ALLOWED_MEDIA_TYPES["image/jpeg"] && !ALLOWED_MEDIA_TYPES["text/html"] && !ALLOWED_MEDIA_TYPES["application/x-msdownload"]);
+});
+
+test("medios: descarga con token, rechaza tipos no permitidos, tamano declarado y exceso en el flujo", async () => {
+  const { startFakeGraph } = await import("./fakes/fakeGraphServer.mjs");
+  const fake = await startFakeGraph({ port: 0 });
+  fake.state().tokens.set("TOKEN_MEDIA", { waba: "1", phone: "2" });
+  env.META_GRAPH_BASE_URL = fake.url;
+  try {
+    const ok = await downloadWhatsAppMedia("3000000000000001", "TOKEN_MEDIA");
+    assert.equal(ok.mimeType, "image/jpeg");
+    assert.ok(ok.data.length > 10 && ok.inline);
+    assert.ok(fake.state().calls.filter((c: any) => c.path === "/__media/3000000000000001").every((c: any) => c.hasToken));
+
+    await assert.rejects(downloadWhatsAppMedia("3000000000000003", "TOKEN_MEDIA"), (e: any) => e.status === 415);
+    await assert.rejects(downloadWhatsAppMedia("3000000000000002", "TOKEN_MEDIA"), (e: any) => e.status === 413);
+    await assert.rejects(downloadWhatsAppMedia("3000000000000001", "TOKEN_INVALIDO"), (e: any) => e instanceof MediaError);
+    await assert.rejects(downloadWhatsAppMedia("abc", "TOKEN_MEDIA"), (e: any) => e.status === 400);
+
+    // Meta no declara el tamano: se corta al pasar el tope mientras se lee.
+    env.META_MEDIA_MAX_MB = "0.001";
+    await assert.rejects(downloadWhatsAppMedia("3000000000000004", "TOKEN_MEDIA"), (e: any) => e.status === 413);
+  } finally {
+    delete env.META_MEDIA_MAX_MB;
+    resetEnv();
+    await fake.close();
+  }
 });

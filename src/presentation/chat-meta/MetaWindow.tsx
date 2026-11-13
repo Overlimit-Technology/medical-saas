@@ -304,3 +304,71 @@ export function TemplateSendModal({
     </div>
   );
 }
+
+export type MessageAttachment = { index: number; type: string; mimeType: string | null; name: string | null };
+
+const ATTACHMENT_NAMES: Record<string, string> = {
+  image: "Imagen",
+  audio: "Audio",
+  video: "Video",
+  document: "Documento",
+  sticker: "Sticker",
+};
+
+// Adjuntos recibidos por WhatsApp: se descargan bajo demanda con el token de la sede (no se guardan en ZENSYA).
+export function MessageAttachments({ messageId, attachments }: { messageId: string; attachments?: MessageAttachment[] }) {
+  const [failed, setFailed] = useState<Record<number, boolean>>({});
+  if (!attachments?.length) return null;
+  return (
+    <div className="mb-1 space-y-1.5">
+      {attachments.map((item) => {
+        const src = `/api/chat-meta/media?messageId=${encodeURIComponent(messageId)}&index=${item.index}`;
+        const label = item.name || ATTACHMENT_NAMES[item.type] || "Adjunto";
+        if (failed[item.index]) {
+          return (
+            <p key={item.index} className="rounded-xl bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-700">
+              No se pudo abrir el adjunto (puede haber expirado o ser demasiado grande).
+            </p>
+          );
+        }
+        if (item.type === "image" || item.type === "sticker") {
+          return (
+            <a key={item.index} href={src} target="_blank" rel="noreferrer">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={src}
+                alt={label}
+                loading="lazy"
+                onError={() => setFailed((current) => ({ ...current, [item.index]: true }))}
+                className="max-h-56 max-w-full rounded-xl"
+              />
+            </a>
+          );
+        }
+        if (item.type === "audio") {
+          return (
+            <audio
+              key={item.index}
+              controls
+              preload="none"
+              src={src}
+              onError={() => setFailed((current) => ({ ...current, [item.index]: true }))}
+              className="h-9 max-w-full"
+            />
+          );
+        }
+        return (
+          <a
+            key={item.index}
+            href={src}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-black/10 px-2.5 py-1.5 text-xs font-medium underline-offset-2 hover:underline"
+          >
+            {label} (abrir)
+          </a>
+        );
+      })}
+    </div>
+  );
+}

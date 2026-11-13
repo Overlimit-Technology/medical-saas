@@ -101,6 +101,7 @@ export async function processMetaWebhook(
         username: profile?.username ?? undefined,
         avatarUrl: profile?.avatarUrl ?? undefined,
         text: event.text,
+        media: event.media ?? null,
         occurredAt: event.occurredAt,
         externalMessageId: event.externalMessageId,
         metaThreadId: event.metaThreadId,

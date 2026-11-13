@@ -77,6 +77,8 @@ type MetaMessageDoc = {
     url: string | null;
     mimeType: string | null;
     name: string | null;
+    // Id del medio en Meta: el archivo se descarga bajo demanda (/api/chat-meta/media), no se guarda aqui.
+    mediaId?: string | null;
   }>;
   createdAt: Date;
   rawPayload: Record<string, unknown> | null;
@@ -115,6 +117,7 @@ export type MetaMessageItem = {
   status: MetaMessageStatus;
   errorMessage: string | null;
   templateName: string | null;
+  attachments: Array<{ index: number; type: string; mimeType: string | null; name: string | null }>;
   createdAt: string;
 };
 
@@ -289,6 +292,9 @@ function mapMessage(doc: MetaMessageDoc): MetaMessageItem {
     status: doc.status,
     errorMessage: doc.errorMessage ?? null,
     templateName: doc.template?.name ?? null,
+    attachments: (doc.attachments ?? []).flatMap((item, index) =>
+      item.mediaId ? [{ index, type: item.type, mimeType: item.mimeType, name: item.name }] : []
+    ),
     createdAt: doc.createdAt.toISOString(),
   };
 }
@@ -837,6 +843,7 @@ export class MetaChatService {
     avatarUrl?: string | null;
     notes?: string | null;
     text: string;
+    media?: { kind: string; mediaId: string; mimeType: string | null; filename: string | null } | null;
     occurredAt?: Date;
     externalMessageId?: string | null;
     metaThreadId?: string | null;
@@ -890,7 +897,9 @@ export class MetaChatService {
         text,
         status: "RECEIVED",
         externalMessageId: input.externalMessageId ?? null,
-        attachments: [],
+        attachments: input.media
+          ? [{ type: input.media.kind, url: null, mimeType: input.media.mimeType, name: input.media.filename, mediaId: input.media.mediaId }]
+          : [],
         createdAt,
         rawPayload: input.rawPayload ?? null,
       });
@@ -923,6 +932,18 @@ export class MetaChatService {
     }
 
     return { item: mapMessage(saved), duplicate: false };
+  }
+
+  // Datos para descargar un medio: solo de mensajes de la sede indicada.
+  static async findAttachment(clinicId: string, userId: string, messageId: string, index: number) {
+    await ensureMetaAccess(clinicId, userId);
+    if (!ObjectId.isValid(messageId)) throw new Error("Mensaje no valido.");
+    const messages = await getMetaMessagesCollection();
+    const message = await messages.findOne({ _id: new ObjectId(messageId), clinicId });
+    const attachment = message?.attachments?.[index];
+    if (!message || !attachment?.mediaId) throw new Error("Adjunto no encontrado.");
+    const conversation = await findConversationById(clinicId, message.conversationId.toHexString());
+    return { attachment, channel: message.channel, metaThreadId: conversation.metaThreadId };
   }
 
   static async findContact(clinicId: string, channel: MetaChannel, externalUserId: string) {

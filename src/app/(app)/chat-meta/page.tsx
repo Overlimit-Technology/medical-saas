@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { TemplateSendModal, WindowBanner } from "@/presentation/chat-meta/MetaWindow";
+import { MessageAttachments, TemplateSendModal, WindowBanner, type MessageAttachment } from "@/presentation/chat-meta/MetaWindow";
 
 type MetaChannel = "WHATSAPP" | "INSTAGRAM" | "MESSENGER";
 type MetaConversationStatus = "OPEN" | "PENDING" | "RESOLVED";
@@ -41,6 +41,7 @@ type MetaMessage = {
   status: MetaMessageStatus;
   errorMessage?: string | null;
   templateName?: string | null;
+  attachments?: MessageAttachment[];
   createdAt: string;
 };
 
@@ -660,6 +661,7 @@ export default function ChatMetaPage() {
                                     Plantilla: {message.templateName}
                                   </p>
                                 ) : null}
+                                <MessageAttachments messageId={message.id} attachments={message.attachments} />
                                 <p className="text-sm leading-6">{message.text}</p>
                                 <div className="mt-2 flex items-center justify-end gap-2">
                                   <p

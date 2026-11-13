@@ -20,6 +20,15 @@ const WABAS = {
   FAKE_CODE_B: { waba: "1000000000000002", phone: "2000000000000002", display: "+56 9 3333 4444", name: "Clinica Prueba B" },
 };
 
+// Medios de prueba: id -> tipo y tamano declarado (null = Meta no lo declara) y cuerpo.
+const JPEG = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==", "base64");
+export const FAKE_MEDIA = {
+  "3000000000000001": { mime: "image/jpeg", size: JPEG.length, body: JPEG },
+  "3000000000000002": { mime: "application/pdf", size: 99 * 1024 * 1024, body: Buffer.from("%PDF-1.4") },
+  "3000000000000003": { mime: "application/x-msdownload", size: 10, body: Buffer.from("MZ") },
+  "3000000000000004": { mime: "image/png", size: null, body: Buffer.alloc(2048, 1) },
+};
+
 export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "fake-app-secret" } = {}) {
   let state;
   const runId = Date.now().toString(36); // los IDs reales de Meta nunca se repiten entre ejecuciones
@@ -67,6 +76,15 @@ export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "
       return json(res, {}, 404);
     }
 
+    if (url.pathname.startsWith("/__media/")) {
+      if (!state.tokens.get(bearer)) return graphError(res, 401, 190, null, "Invalid OAuth access token.");
+      const media = FAKE_MEDIA[url.pathname.slice("/__media/".length)];
+      if (!media) return graphError(res, 404, 100, null, "Media not found.");
+      state.calls.push({ method: req.method, path: url.pathname, query: {}, body: null, hasToken: true });
+      res.writeHead(200, { "Content-Type": media.mime });
+      return res.end(media.body);
+    }
+
     // /vXX/<ruta>
     const path = url.pathname.replace(/^\/v\d+\.\d+\//, "");
     state.calls.push({ method: req.method, path, query: Object.fromEntries(url.searchParams), body, hasToken: Boolean(bearer) });
@@ -89,6 +107,16 @@ export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "
     if (!access) return graphError(res, 401, 190, null, "Invalid OAuth access token.");
 
     let match;
+    if ((match = path.match(/^(\d{16})$/)) && req.method === "GET" && FAKE_MEDIA[match[1]]) {
+      const media = FAKE_MEDIA[match[1]];
+      return json(res, {
+        messaging_product: "whatsapp",
+        id: match[1],
+        mime_type: media.mime,
+        ...(media.size === null ? {} : { file_size: media.size }),
+        url: `http://127.0.0.1:${server.address().port}/__media/${match[1]}`,
+      });
+    }
     if ((match = path.match(/^(\d+)\/subscribed_apps$/))) {
       if (match[1] !== access.waba) return graphError(res, 400, 100, 33, "Unsupported get request.");
       if (state.config.failSubscribe) return graphError(res, 400, 200, null, "(#200) Requires whatsapp_business_management permission");

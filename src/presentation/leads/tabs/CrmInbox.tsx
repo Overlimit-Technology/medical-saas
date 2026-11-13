@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { TemplateSendModal, WindowBanner, useNow } from "@/presentation/chat-meta/MetaWindow";
+import { MessageAttachments, TemplateSendModal, WindowBanner, useNow, type MessageAttachment } from "@/presentation/chat-meta/MetaWindow";
 
 type MetaChannel = "WHATSAPP" | "INSTAGRAM" | "MESSENGER";
 type MetaConversationStatus = "OPEN" | "PENDING" | "RESOLVED";
@@ -39,6 +39,7 @@ type MetaMessage = {
   status: string;
   errorMessage?: string | null;
   templateName?: string | null;
+  attachments?: MessageAttachment[];
   createdAt: string;
 };
 
@@ -311,6 +312,7 @@ export default function CrmInbox() {
                           {message.templateName ? (
                             <p className="mb-0.5 text-[10px] font-medium uppercase tracking-wide opacity-70">Plantilla: {message.templateName}</p>
                           ) : null}
+                          <MessageAttachments messageId={message.id} attachments={message.attachments} />
                           <p className="text-sm leading-6">{message.text}</p>
                           <p className={`mt-1 text-right text-[10px] ${own ? "text-slate-300" : "text-slate-400"}`}>{formatTime(message.createdAt)}</p>
                           {own && message.status === "FAILED" ? (
