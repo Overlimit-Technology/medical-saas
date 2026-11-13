@@ -119,17 +119,17 @@ export default function SuperAdminUsers({ data }: { data: SuperAdminPlatformData
         />
       </div>
 
-      {error && <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
+      {error && <div className="rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">{error}</div>}
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-xl border border-line bg-surface p-4 shadow-sm">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
           <div className="relative min-w-[240px] flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar nombre, email o clinica..."
-              className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none transition focus:border-[#0e88ab] focus:bg-white"
+              className="h-10 w-full rounded-lg border border-line bg-surface-2 pl-9 pr-3 text-sm outline-none transition focus:border-[#0e88ab] focus:bg-surface"
             />
           </div>
           <Select
@@ -173,7 +173,7 @@ export default function SuperAdminUsers({ data }: { data: SuperAdminPlatformData
         </div>
 
         {selectedIds.length > 0 && (
-          <div className="mt-4 rounded-lg border border-cyan-100 bg-cyan-50 px-3 py-2 text-sm font-semibold text-cyan-800">
+          <div className="mt-4 rounded-lg border border-accent/30 bg-accent-soft px-3 py-2 text-sm font-semibold text-accent-strong">
             {selectedIds.length} usuario{selectedIds.length === 1 ? "" : "s"} seleccionado{selectedIds.length === 1 ? "" : "s"}
           </div>
         )}
@@ -182,11 +182,11 @@ export default function SuperAdminUsers({ data }: { data: SuperAdminPlatformData
       {filtered.length === 0 ? (
         <EmptyState title="Sin resultados">Ajusta los filtros para ver usuarios.</EmptyState>
       ) : (
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <section className="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1040px] text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50 text-xs uppercase tracking-[0.08em] text-slate-400">
+                <tr className="border-b border-line bg-surface-2 text-xs uppercase tracking-[0.08em] text-ink-3">
                   <th className="w-10 px-4 py-3">
                     <input
                       type="checkbox"
@@ -210,7 +210,7 @@ export default function SuperAdminUsers({ data }: { data: SuperAdminPlatformData
                   return (
                     <tr
                       key={user.id}
-                      className={`border-b border-slate-100 last:border-b-0 ${selectedIds.includes(user.id) ? "bg-cyan-50/70" : ""}`}
+                      className={`border-b border-line last:border-b-0 ${selectedIds.includes(user.id) ? "bg-accent-soft" : ""}`}
                     >
                       <td className="px-4 py-4">
                         <input
@@ -226,15 +226,15 @@ export default function SuperAdminUsers({ data }: { data: SuperAdminPlatformData
                             {getInitials(displayUserName(user))}
                           </div>
                           <div>
-                            <p className="font-semibold text-slate-950">{displayUserName(user)}</p>
-                            <p className="text-xs text-slate-500">{user.email}</p>
-                            <p className="mt-0.5 text-xs text-slate-400">
+                            <p className="font-semibold text-ink">{displayUserName(user)}</p>
+                            <p className="text-xs text-ink-2">{user.email}</p>
+                            <p className="mt-0.5 text-xs text-ink-3">
                               Creado {formatDate(user.createdAt)}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-4 text-slate-600">
+                      <td className="px-4 py-4 text-ink-2">
                         {user.clinicNames.length > 0 ? user.clinicNames.join(", ") : "Sin clinica"}
                       </td>
                       <td className="px-4 py-4">
@@ -243,10 +243,10 @@ export default function SuperAdminUsers({ data }: { data: SuperAdminPlatformData
                       <td className="px-4 py-4">
                         <Badge tone={statusTone(user.status)}>{user.status}</Badge>
                       </td>
-                      <td className="px-4 py-4 text-slate-600">
+                      <td className="px-4 py-4 text-ink-2">
                         {user.usesNewPlatform ? "Nuevo" : "Clasico"}
                       </td>
-                      <td className="px-4 py-4 text-slate-600">
+                      <td className="px-4 py-4 text-ink-2">
                         {user.isSuperAdmin ? "Todos" : user.permissions.length}
                       </td>
                       <td className="px-4 py-4">
@@ -259,7 +259,7 @@ export default function SuperAdminUsers({ data }: { data: SuperAdminPlatformData
                                 status: user.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE",
                               })
                             }
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink transition hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <Power className="h-3.5 w-3.5" />
                             {user.status === "ACTIVE" ? "Suspender" : "Activar"}
@@ -268,7 +268,7 @@ export default function SuperAdminUsers({ data }: { data: SuperAdminPlatformData
                             type="button"
                             disabled={busy || user.isSuperAdmin}
                             onClick={() => void patchUser(user, { usesNewPlatform: !user.usesNewPlatform })}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink transition hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <Laptop className="h-3.5 w-3.5" />
                             Cambiar

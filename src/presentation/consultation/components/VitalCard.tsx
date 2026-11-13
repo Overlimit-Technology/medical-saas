@@ -45,7 +45,7 @@ export default function VitalCard({ vitalKey, value, previous, readOnly, onChang
 
   return (
     <div
-      className={`group relative rounded-2xl border bg-surface p-3.5 transition-all duration-200 hover:shadow-md hover:shadow-slate-900/5 ${styles.ring}`}
+      className={`group relative rounded-2xl border bg-surface p-3.5 transition-all duration-200 hover:shadow-md hover:shadow-ink/5 ${styles.ring}`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -75,7 +75,7 @@ export default function VitalCard({ vitalKey, value, previous, readOnly, onChang
           placeholder="--"
           onChange={(event) => onChange(vitalKey, event.target.value)}
           aria-label={`${meta.label} en ${meta.unit}`}
-          className={`w-full min-w-0 border-0 bg-transparent p-0 text-2xl font-semibold tabular-nums outline-none transition-colors placeholder:text-slate-200 focus:ring-0 disabled:text-ink-3 ${styles.text} [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
+          className={`w-full min-w-0 border-0 bg-transparent p-0 text-2xl font-semibold tabular-nums outline-none transition-colors placeholder:text-ink-3/50 focus:ring-0 disabled:text-ink-3 ${styles.text} [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
         />
         <span className="shrink-0 text-xs font-medium text-ink-3">{meta.unit}</span>
       </div>

@@ -4,6 +4,8 @@ import { hasPermission } from "@/lib/permissions";
 import { canSeeClinical, canUseCaja } from "@/lib/navigation";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { DoctorsService } from "@/server/doctors/DoctorsService";
+import { VacationsService } from "@/server/vacations/VacationsService";
+import { addDaysToDateString, chileDateString } from "@/lib/chileTime";
 import { apiError } from "@/server/http/apiError";
 
 export const dynamic = "force-dynamic";
@@ -19,10 +21,13 @@ export async function GET() {
     const sa = session.isSuperAdmin === true;
     const isDoctor = session.role === "DOCTOR";
 
-    const [clinic, boxes, doctors] = await Promise.all([
+    // Sesión 9 (B-11): vacaciones aprobadas de los profesionales (60 días atrás a 180 adelante).
+    const today = chileDateString(new Date());
+    const [clinic, boxes, doctors, vacations] = await Promise.all([
       prisma.clinic.findUnique({ where: { id: session.clinicId }, select: { openingTime: true, closingTime: true, name: true } }),
       prisma.box.findMany({ where: { clinicId: session.clinicId, isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
       isDoctor ? DoctorsService.listForUser(session.clinicId, session.userId) : DoctorsService.list(session.clinicId),
+      VacationsService.approvedInRange(session.clinicId, addDaysToDateString(today, -60), addDaysToDateString(today, 180)),
     ]);
 
     const doctorList = (Array.isArray(doctors) ? doctors : doctors ? [doctors] : []).map((d) => ({
@@ -40,6 +45,7 @@ export async function GET() {
         boxes,
         doctors: doctorList.sort((a, b) => a.name.localeCompare(b.name, "es")),
         me: { id: session.userId, role: session.role },
+        vacations: vacations.filter((v) => doctorList.some((d) => d.id === v.userId)),
         can: {
           edit: !isDoctor && hasPermission(session.role, session.permissions, "AGENDA", sa),
           caja: canUseCaja(session),

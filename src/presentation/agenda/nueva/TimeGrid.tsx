@@ -7,7 +7,7 @@ import { freeGaps, placeOverlaps } from "./layout";
 import { chileMinutes, hhmm } from "./time";
 import { patientName, visibleState, type AgendaAppointment } from "./types";
 
-export type Column = { id: string; title: string; subtitle?: string; items: AgendaAppointment[]; date: string };
+export type Column = { id: string; title: string; subtitle?: string; items: AgendaAppointment[]; date: string; blockedLabel?: string };
 
 const PPM = 1.3; // pixeles por minuto (78 px por hora)
 const SNAP = 15;
@@ -87,7 +87,7 @@ export default function TimeGrid({
         {columns.map((col, ci) => {
           const isToday = col.date === todayStr;
           const placed = placeOverlaps(col.items);
-          const gaps = showGaps && canEdit ? freeGaps(col.items, open, close, isToday ? nowMin : col.date < todayStr ? close : open) : [];
+          const gaps = showGaps && canEdit && !col.blockedLabel ? freeGaps(col.items, open, close, isToday ? nowMin : col.date < todayStr ? close : open) : [];
           return (
             <div key={col.id} className="shrink-0 border-r border-line last:border-r-0" style={{ width: columnWidth }}>
               <div className={cn("sticky top-0 z-[2] flex h-14 flex-col justify-center border-b border-line bg-surface px-3", isToday && columns.length === 7 && "bg-accent-soft")}>
@@ -99,6 +99,15 @@ export default function TimeGrid({
                 className="relative"
                 style={{ height, backgroundImage: `repeating-linear-gradient(to bottom, rgb(var(--zs-line) / 0.7) 0, rgb(var(--zs-line) / 0.7) 1px, transparent 1px, transparent ${60 * PPM}px)`, backgroundPositionY: `${((Math.ceil(open / 60) * 60 - open) * PPM) % (60 * PPM)}px` }}
               >
+                {col.blockedLabel ? (
+                  <div
+                    className="pointer-events-none absolute inset-0 flex items-start justify-center pt-6"
+                    style={{ backgroundImage: "repeating-linear-gradient(135deg, rgb(var(--zs-line) / 0.55) 0, rgb(var(--zs-line) / 0.55) 6px, transparent 6px, transparent 14px)" }}
+                    aria-hidden
+                  >
+                    <span className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink-2 shadow-card">{col.blockedLabel}</span>
+                  </div>
+                ) : null}
                 {gaps.map((g) => (
                   <button
                     key={`gap-${g.start}`}

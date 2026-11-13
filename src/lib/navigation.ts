@@ -221,7 +221,8 @@ export const NAV_MODULES: NavModule[] = [
     icon: "Settings",
     group: "administracion",
     description: "Datos de la sede, boxes, tratamientos, reserva online y correos",
-    canAccess: isAdmin,
+    // Sesión 9: también quien administra boxes o tratamientos (p. ej. perfil Coordinador clínico).
+    canAccess: (ctx) => isAdmin(ctx) || (ctx.role !== "DOCTOR" && (perm(ctx, "BOXES") || perm(ctx, "TREATMENTS"))),
   },
 ];
 

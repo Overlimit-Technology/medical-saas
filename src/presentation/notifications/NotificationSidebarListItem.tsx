@@ -18,26 +18,26 @@ function resolveToneStyles(tone: NotificationPanelTone) {
       // Paleta de marca: se usa para avisos que exigen accion inmediata
       // (paciente en sala). Es el unico tono que resalta la tarjeta completa.
       return {
-        dot: "bg-[#19b3bc]",
-        icon: "bg-[#e8f8f9] text-[#0f8f98]",
-        container: "border border-[#19b3bc]/30 bg-[#e8f8f9]",
+        dot: "bg-accent",
+        icon: "bg-[#e8f8f9] text-accent-strong",
+        container: "border border-accent bg-[#e8f8f9]",
       };
     case "info":
       return {
-        dot: "bg-cyan-500",
-        icon: "bg-amber-50 text-amber-500",
+        dot: "bg-accent",
+        icon: "bg-warning-soft text-warning",
         container: "bg-white/80",
       };
     case "warning":
       return {
-        dot: "bg-rose-500",
-        icon: "bg-rose-50 text-rose-500",
+        dot: "bg-danger",
+        icon: "bg-danger-soft text-danger",
         container: "bg-white/80",
       };
     default:
       return {
-        dot: "bg-emerald-500",
-        icon: "bg-emerald-50 text-emerald-500",
+        dot: "bg-success",
+        icon: "bg-success-soft text-success",
         container: "bg-white/80",
       };
   }
@@ -86,7 +86,7 @@ export default function NotificationSidebarListItem({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
-              <h3 className="truncate text-[12px] font-medium leading-4 text-slate-900 transition-colors group-hover:text-slate-950">
+              <h3 className="truncate text-[12px] font-medium leading-4 text-ink transition-colors group-hover:text-ink">
                 {item.title}
               </h3>
               {!item.isRead ? (
@@ -95,13 +95,13 @@ export default function NotificationSidebarListItem({
             </div>
 
             {secondaryText ? (
-              <p className="mt-0.5 truncate text-[11px] leading-4 text-slate-500">
+              <p className="mt-0.5 truncate text-[11px] leading-4 text-ink-2">
                 {secondaryText}
               </p>
             ) : null}
           </div>
 
-          <span className="shrink-0 whitespace-nowrap pl-1 text-[10px] font-medium text-slate-400">
+          <span className="shrink-0 whitespace-nowrap pl-1 text-[10px] font-medium text-ink-3">
             {item.timeLabel}
           </span>
         </div>
@@ -112,7 +112,7 @@ export default function NotificationSidebarListItem({
   return (
     <article
       className={`notifications-sidebar-item group rounded-[18px] px-2 py-2 transition-all duration-200 hover:shadow-[0_12px_24px_-24px_rgba(15,23,42,0.28)] ${
-        item.isRead ? "bg-white/80 hover:bg-white" : `${styles.container} hover:brightness-[0.98]`
+        item.isRead ? "bg-white/80 hover:bg-surface" : `${styles.container} hover:brightness-[0.98]`
       }`}
       style={style}
     >
@@ -130,7 +130,7 @@ export default function NotificationSidebarListItem({
             type="button"
             onClick={() => onMarkAsRead(item.id)}
             disabled={isMarking}
-            className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium text-ink-3 transition hover:bg-surface-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
           >
             <CheckCheck className="h-3 w-3" />
             {isMarking ? "Guardando..." : "Marcar leída"}

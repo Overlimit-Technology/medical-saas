@@ -46,7 +46,7 @@ export default function ClosedSummary({ bootstrap, result }: Props) {
 
   return (
     <div className="animate-rise-in mx-auto w-full max-w-2xl py-6">
-      <div className="overflow-hidden rounded-3xl border border-line bg-surface shadow-xl shadow-slate-900/5">
+      <div className="overflow-hidden rounded-3xl border border-line bg-surface shadow-xl shadow-ink/5">
         <div
           className={`px-8 py-9 text-center text-white ${
             isNoShow
@@ -54,7 +54,7 @@ export default function ClosedSummary({ bootstrap, result }: Props) {
               : "bg-gradient-to-br from-accent to-accent-strong"
           }`}
         >
-          <span className="animate-pop-in mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-surface ring-1 ring-white/25">
+          <span className="animate-pop-in mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
             {isNoShow ? <UserX size={30} /> : <CheckCircle2 size={30} />}
           </span>
           <h1 className="mt-4 text-2xl font-semibold">

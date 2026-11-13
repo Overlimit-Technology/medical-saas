@@ -36,19 +36,19 @@ export function useChangePasswordViewModel() {
     const errors: FieldErrors = {};
 
     if (!currentPassword.trim()) {
-      errors.currentPassword = "Ingresa tu contrasena actual.";
+      errors.currentPassword = "Ingresa tu contraseña actual.";
     }
 
     if (newPassword.length < 8) {
-      errors.newPassword = "La nueva contrasena debe tener al menos 8 caracteres.";
+      errors.newPassword = "La nueva contraseña debe tener al menos 8 caracteres.";
     } else if (newPassword === currentPassword) {
-      errors.newPassword = "La nueva contrasena debe ser distinta.";
+      errors.newPassword = "La nueva contraseña debe ser distinta.";
     }
 
     if (!confirmPassword.trim()) {
-      errors.confirmPassword = "Confirma la nueva contrasena.";
+      errors.confirmPassword = "Confirma la nueva contraseña.";
     } else if (confirmPassword !== newPassword) {
-      errors.confirmPassword = "Las contrasenas no coinciden.";
+      errors.confirmPassword = "Las contraseñas no coinciden.";
     }
 
     setFieldErrors(errors);
@@ -66,7 +66,7 @@ export function useChangePasswordViewModel() {
       router.push(session.isSuperAdmin ? "/super-admin" : "/elegir-sede");
     } catch (error) {
       setFormError(
-        error instanceof Error ? error.message : "No se pudo actualizar la contrasena."
+        error instanceof Error ? error.message : "No se pudo actualizar la contraseña."
       );
     } finally {
       setLoading(false);

@@ -1,3 +1,4 @@
+import { VacationsService } from "@/server/vacations/VacationsService";
 import { prisma } from "@/lib/prisma";
 import {
   AppointmentStatus,
@@ -357,6 +358,12 @@ export class TreatmentPlansService {
           throw new Error(
             `Conflicto de agenda en la sesion ${sessionIndex + 1}. Ajusta horario, box o profesional.`
           );
+        }
+        // Sesión 9 (B-11): ninguna sesión del plan cae en vacaciones aprobadas del profesional.
+        try {
+          await VacationsService.assertNotOnVacation(input.clinicId, input.doctorId, sessionStart);
+        } catch (error) {
+          throw new Error(`Sesión ${sessionIndex + 1}: ${error instanceof Error ? error.message.replace(/^Conflicto: /, "") : "el profesional no atiende ese día"} Conflicto de agenda.`);
         }
 
         await tx.appointment.create({

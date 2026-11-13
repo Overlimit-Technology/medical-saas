@@ -20,6 +20,8 @@ const bodySchema = z.object({
   consent: z.boolean().refine((value) => value === true, {
     message: "Debes aceptar el uso de tus datos para reservar.",
   }),
+  // Sesión 9: consentimiento opcional para recordatorios y novedades (solo se guarda en pacientes nuevos).
+  communications: z.boolean().optional(),
   // Campo trampa para bots: las personas no lo ven ni lo llenan.
   website: z.string().max(0).optional(),
 });
@@ -57,6 +59,7 @@ export async function POST(req: Request, { params }: { params: { key: string } }
         run: parsed.data.run,
         phone: parsed.data.phone,
         email: parsed.data.email || undefined,
+        communicationsConsent: parsed.data.communications === true,
       },
     });
 

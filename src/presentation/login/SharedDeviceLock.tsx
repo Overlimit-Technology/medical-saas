@@ -59,11 +59,11 @@ export default function SharedDeviceLock({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 text-slate-700">
-        <Lock className="h-4 w-4 text-[#19b3bc]" />
+      <div className="flex items-center gap-2 text-ink">
+        <Lock className="h-4 w-4 text-accent-strong" />
         <h2 className="text-sm font-semibold">Equipo compartido bloqueado</h2>
       </div>
-      <p className="text-sm text-slate-500">Elige tu perfil e ingresa tu contrasena para continuar.</p>
+      <p className="text-sm text-ink-2">Elige tu perfil e ingresa tu contrasena para continuar.</p>
 
       {selected === null ? (
         <ul className="space-y-2">
@@ -72,14 +72,14 @@ export default function SharedDeviceLock({
               <button
                 type="button"
                 onClick={() => { setError(null); setSelected(profile); }}
-                className="flex w-full items-center gap-3 rounded-xl border border-slate-200 px-3 py-2.5 text-left hover:border-[#19b3bc]"
+                className="flex w-full items-center gap-3 rounded-xl border border-line px-3 py-2.5 text-left hover:border-accent"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#19b3bc] text-sm font-semibold text-white">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-semibold text-on-accent">
                   {profile.name.charAt(0).toUpperCase()}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-slate-800">{profile.name}</span>
-                  <span className="block text-xs text-slate-500">{ROLE_LABEL[profile.role] ?? profile.role}</span>
+                  <span className="block truncate text-sm font-medium text-ink">{profile.name}</span>
+                  <span className="block text-xs text-ink-2">{ROLE_LABEL[profile.role] ?? profile.role}</span>
                 </span>
               </button>
             </li>
@@ -88,7 +88,7 @@ export default function SharedDeviceLock({
             <button
               type="button"
               onClick={() => { setError(null); setSelected("new"); }}
-              className="flex w-full items-center gap-3 rounded-xl border border-dashed border-slate-300 px-3 py-2.5 text-left text-sm text-slate-600 hover:border-[#19b3bc]"
+              className="flex w-full items-center gap-3 rounded-xl border border-dashed border-line px-3 py-2.5 text-left text-sm text-ink-2 hover:border-accent"
             >
               <UserPlus className="h-4 w-4" /> Agregar otro profesional
             </button>
@@ -112,12 +112,12 @@ export default function SharedDeviceLock({
       )}
 
       {selected !== null && (
-        <button type="button" onClick={() => setSelected(null)} className="text-xs text-slate-500 underline">
+        <button type="button" onClick={() => setSelected(null)} className="text-xs text-ink-2 underline">
           Volver a la lista
         </button>
       )}
 
-      <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-100 pt-3 text-xs text-slate-500">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-3 text-xs text-ink-2">
         <button type="button" onClick={onUseNormalLogin} className="underline">Inicio de sesion normal</button>
         <button type="button" onClick={() => void leaveSharedMode()} className="underline">Quitar modo compartido de este equipo</button>
       </div>

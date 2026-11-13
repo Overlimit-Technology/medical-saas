@@ -40,10 +40,10 @@ export function PageHeader({
     <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div>
         {eyebrow && (
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">{eyebrow}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-3">{eyebrow}</p>
         )}
-        <h1 className="mt-1 text-3xl font-semibold tracking-normal text-slate-950">{title}</h1>
-        {description && <p className="mt-2 max-w-2xl text-sm text-slate-500">{description}</p>}
+        <h1 className="mt-1 text-3xl font-semibold tracking-normal text-ink">{title}</h1>
+        {description && <p className="mt-2 max-w-2xl text-sm text-ink-2">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -64,22 +64,22 @@ export function StatTile({
   tone?: "teal" | "cyan" | "emerald" | "amber" | "violet" | "rose" | "slate";
 }) {
   const toneClass = {
-    teal: "bg-teal-50 text-teal-700 ring-teal-100",
-    cyan: "bg-cyan-50 text-cyan-700 ring-cyan-100",
-    emerald: "bg-emerald-50 text-emerald-700 ring-emerald-100",
-    amber: "bg-amber-50 text-amber-700 ring-amber-100",
-    violet: "bg-violet-50 text-violet-700 ring-violet-100",
-    rose: "bg-rose-50 text-rose-700 ring-rose-100",
-    slate: "bg-slate-100 text-slate-700 ring-slate-200",
+    teal: "bg-accent-soft text-accent-strong ring-teal-100",
+    cyan: "bg-accent-soft text-accent-strong ring-cyan-100",
+    emerald: "bg-success-soft text-success ring-emerald-100",
+    amber: "bg-warning-soft text-warning ring-amber-100",
+    violet: "bg-accent-soft text-accent-strong ring-violet-100",
+    rose: "bg-danger-soft text-danger ring-rose-100",
+    slate: "bg-surface-2 text-ink ring-line",
   }[tone];
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-xl border border-line bg-surface p-5 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">{label}</p>
-          <p className="mt-2 text-3xl font-bold leading-none text-slate-950">{value}</p>
-          {sub && <p className="mt-2 text-sm text-slate-500">{sub}</p>}
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-2">{label}</p>
+          <p className="mt-2 text-3xl font-bold leading-none text-ink">{value}</p>
+          {sub && <p className="mt-2 text-sm text-ink-2">{sub}</p>}
         </div>
         <div className={`rounded-lg p-2.5 ring-1 ${toneClass}`}>
           <Icon className="h-5 w-5" />
@@ -97,13 +97,13 @@ export function Badge({
   tone?: "teal" | "cyan" | "emerald" | "amber" | "violet" | "rose" | "slate";
 }) {
   const toneClass = {
-    teal: "bg-teal-50 text-teal-700 ring-teal-200",
-    cyan: "bg-cyan-50 text-cyan-700 ring-cyan-200",
-    emerald: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-    amber: "bg-amber-50 text-amber-700 ring-amber-200",
-    violet: "bg-violet-50 text-violet-700 ring-violet-200",
-    rose: "bg-rose-50 text-rose-700 ring-rose-200",
-    slate: "bg-slate-100 text-slate-700 ring-slate-200",
+    teal: "bg-accent-soft text-accent-strong ring-teal-200",
+    cyan: "bg-accent-soft text-accent-strong ring-cyan-200",
+    emerald: "bg-success-soft text-success ring-emerald-200",
+    amber: "bg-warning-soft text-warning ring-amber-200",
+    violet: "bg-accent-soft text-accent-strong ring-violet-200",
+    rose: "bg-danger-soft text-danger ring-rose-200",
+    slate: "bg-surface-2 text-ink ring-line",
   }[tone];
 
   return (
@@ -121,18 +121,18 @@ export function ProgressBar({
   tone?: "teal" | "cyan" | "emerald" | "amber" | "violet" | "rose" | "slate";
 }) {
   const barClass = {
-    teal: "bg-teal-500",
-    cyan: "bg-cyan-500",
-    emerald: "bg-emerald-500",
+    teal: "bg-accent",
+    cyan: "bg-accent",
+    emerald: "bg-success",
     amber: "bg-amber-500",
-    violet: "bg-violet-500",
-    rose: "bg-rose-500",
-    slate: "bg-slate-500",
+    violet: "bg-accent",
+    rose: "bg-danger",
+    slate: "bg-ink-3",
   }[tone];
   const safeValue = Math.max(0, Math.min(100, value));
 
   return (
-    <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+    <div className="h-2 overflow-hidden rounded-full bg-surface-2">
       <div className={`h-full rounded-full ${barClass}`} style={{ width: `${safeValue}%` }} />
     </div>
   );
@@ -140,9 +140,9 @@ export function ProgressBar({
 
 export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-200 bg-white px-6 py-10 text-center">
-      <p className="text-sm font-semibold text-slate-700">{title}</p>
-      {children && <div className="mt-1 text-sm text-slate-500">{children}</div>}
+    <div className="rounded-xl border border-dashed border-line bg-surface px-6 py-10 text-center">
+      <p className="text-sm font-semibold text-ink">{title}</p>
+      {children && <div className="mt-1 text-sm text-ink-2">{children}</div>}
     </div>
   );
 }

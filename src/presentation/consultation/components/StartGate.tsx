@@ -62,12 +62,12 @@ export default function StartGate(props: Props) {
 
   return (
     <div className="animate-rise-in mx-auto w-full max-w-3xl">
-      <div className="overflow-hidden rounded-3xl border border-line bg-surface shadow-xl shadow-slate-900/5">
+      <div className="overflow-hidden rounded-3xl border border-line bg-surface shadow-xl shadow-ink/5">
         <div className="relative bg-gradient-to-br from-accent to-accent-strong px-8 py-9 text-white">
           <div className="absolute inset-0 opacity-10 [background-image:radial-gradient(circle_at_20%_20%,white_1px,transparent_1px)] [background-size:22px_22px]" />
 
           <div className="relative flex flex-wrap items-center gap-5">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-surface text-2xl font-bold backdrop-blur-sm ring-1 ring-white/25">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-2xl font-bold backdrop-blur-sm ring-1 ring-white/25">
               {initials}
             </div>
 

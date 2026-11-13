@@ -15,18 +15,18 @@ function resolveToneStyles(tone: NotificationPanelTone) {
   switch (tone) {
     case "info":
       return {
-        badge: "bg-sky-100 text-sky-700",
-        icon: "bg-sky-50 text-sky-600",
+        badge: "bg-accent-soft text-accent-strong",
+        icon: "bg-accent-soft text-accent-strong",
       };
     case "warning":
       return {
-        badge: "bg-amber-100 text-amber-700",
-        icon: "bg-amber-50 text-amber-600",
+        badge: "bg-warning-soft text-warning",
+        icon: "bg-warning-soft text-warning",
       };
     default:
       return {
-        badge: "bg-slate-100 text-slate-700",
-        icon: "bg-slate-100 text-slate-600",
+        badge: "bg-surface-2 text-ink",
+        icon: "bg-surface-2 text-ink-2",
       };
   }
 }
@@ -60,8 +60,8 @@ export default function NotificationPanelCard({
 
   return (
     <article
-      className={`rounded-[28px] border bg-white p-5 shadow-[0_24px_55px_-42px_rgba(15,23,42,0.28)] transition ${
-        item.isRead ? "border-slate-200" : "border-amber-200 bg-amber-50/30"
+      className={`rounded-[28px] border bg-surface p-5 shadow-[0_24px_55px_-42px_rgba(15,23,42,0.28)] transition ${
+        item.isRead ? "border-line" : "border-warning/30 bg-warning-soft"
       }`}
     >
       <div className="flex items-start gap-4">
@@ -75,15 +75,15 @@ export default function NotificationPanelCard({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-semibold text-slate-900">{item.title}</h3>
+                <h3 className="text-base font-semibold text-ink">{item.title}</h3>
                 {!item.isRead ? (
                   <span className="inline-flex h-2.5 w-2.5 rounded-full bg-amber-500" />
                 ) : null}
               </div>
-              <p className="mt-2 text-sm leading-6 text-slate-600">{item.description}</p>
+              <p className="mt-2 text-sm leading-6 text-ink-2">{item.description}</p>
             </div>
 
-            <span className="shrink-0 text-xs text-slate-400">{item.timeLabel}</span>
+            <span className="shrink-0 text-xs text-ink-3">{item.timeLabel}</span>
           </div>
 
           {item.metadata.length > 0 ? (
@@ -91,7 +91,7 @@ export default function NotificationPanelCard({
               {item.metadata.map((meta) => (
                 <span
                   key={meta}
-                  className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600"
+                  className="inline-flex rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-ink-2"
                 >
                   {meta}
                 </span>
@@ -108,7 +108,7 @@ export default function NotificationPanelCard({
               </span>
               <span
                 className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                  item.isRead ? "bg-slate-100 text-slate-500" : "bg-slate-900 text-white"
+                  item.isRead ? "bg-surface-2 text-ink-2" : "bg-accent text-on-accent"
                 }`}
               >
                 {item.isRead ? "Leída" : "Nueva"}
@@ -121,7 +121,7 @@ export default function NotificationPanelCard({
                   type="button"
                   onClick={() => onMarkAsRead(item.id)}
                   disabled={isMarking}
-                  className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm font-medium text-ink transition hover:border-line hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <CheckCheck className="h-4 w-4" />
                   {isMarking ? "Guardando..." : "Marcar como leída"}
@@ -131,7 +131,7 @@ export default function NotificationPanelCard({
               {item.href && item.primaryAction ? (
                 <Link
                   href={item.href}
-                  className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-slate-800"
+                  className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1.5 text-sm font-medium text-on-accent transition hover:bg-accent"
                 >
                   {item.primaryAction}
                   <ExternalLink className="h-4 w-4" />

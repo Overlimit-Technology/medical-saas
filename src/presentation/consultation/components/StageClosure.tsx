@@ -670,7 +670,7 @@ export default function StageClosure({
               type="button"
               disabled={locked}
               onClick={() => setConfirming(true)}
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-on-accent shadow-lg shadow-slate-900/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-accent disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-ink-3 disabled:shadow-none"
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-on-accent shadow-lg shadow-ink/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-accent disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-ink-3 disabled:shadow-none"
             >
               <ShieldCheck size={16} />
               {isNoShow ? "Cerrar como ausencia" : "Cerrar consulta"}

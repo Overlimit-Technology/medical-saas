@@ -44,14 +44,14 @@ const TEMPLATE_ICONS: Record<EmailTemplateType, React.ReactNode> = {
 };
 
 const TEMPLATE_COLORS: Record<EmailTemplateType, string> = {
-  APPOINTMENT_CONFIRMATION: "bg-emerald-50 text-emerald-600",
-  APPOINTMENT_REMINDER: "bg-amber-50 text-amber-600",
-  APPOINTMENT_CANCELLATION: "bg-rose-50 text-rose-500",
-  PATIENT_WELCOME: "bg-blue-50 text-blue-600",
-  USER_WELCOME: "bg-violet-50 text-violet-600",
-  PAYMENT_UPDATE: "bg-cyan-50 text-cyan-600",
-  PROFESSIONAL_PAYOUT: "bg-teal-50 text-teal-600",
-  INTERNAL_ALERT: "bg-slate-100 text-slate-500",
+  APPOINTMENT_CONFIRMATION: "bg-success-soft text-success",
+  APPOINTMENT_REMINDER: "bg-warning-soft text-warning",
+  APPOINTMENT_CANCELLATION: "bg-danger-soft text-danger",
+  PATIENT_WELCOME: "bg-accent-soft text-accent-strong",
+  USER_WELCOME: "bg-accent-soft text-accent-strong",
+  PAYMENT_UPDATE: "bg-accent-soft text-accent-strong",
+  PROFESSIONAL_PAYOUT: "bg-accent-soft text-accent-strong",
+  INTERNAL_ALERT: "bg-surface-2 text-ink-2",
 };
 
 const RECOMMENDED = new Set<EmailTemplateType>([
@@ -238,8 +238,8 @@ export default function EmailTab() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white p-12">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#19b3bc]/20 border-t-[#19b3bc]" />
+      <div className="flex items-center justify-center rounded-2xl border border-line bg-surface p-12">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-accent border-t-[#19b3bc]" />
       </div>
     );
   }
@@ -251,7 +251,7 @@ export default function EmailTab() {
     return (
       <div className="space-y-4">
         {error && (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <div className="rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
             {error}
           </div>
         )}
@@ -260,21 +260,21 @@ export default function EmailTab() {
           <button
             type="button"
             onClick={() => setEditing(null)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-line text-ink-2 hover:bg-surface-2"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
           <div className="flex-1">
-            <h3 className="text-base font-semibold text-slate-900">{meta.label}</h3>
-            <p className="text-xs text-slate-500">{meta.description}</p>
+            <h3 className="text-base font-semibold text-ink">{meta.label}</h3>
+            <p className="text-xs text-ink-2">{meta.description}</p>
           </div>
           <button
             type="button"
             onClick={() => setPreviewMode((v) => !v)}
             className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition-all ${
               previewMode
-                ? "border-[#19b3bc] bg-[#19b3bc]/10 text-[#19b3bc]"
-                : "border-slate-200 text-slate-500 hover:bg-slate-50"
+                ? "border-accent bg-accent text-accent-strong"
+                : "border-line text-ink-2 hover:bg-surface-2"
             }`}
           >
             {previewMode ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -284,45 +284,45 @@ export default function EmailTab() {
 
         {previewMode ? (
           /* Preview en frame de email simulado */
-          <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
+          <section className="overflow-hidden rounded-[28px] border border-line bg-surface shadow-sm">
             {/* Header simulado de cliente de email */}
-            <div className="border-b border-slate-100 bg-slate-50 px-6 py-3">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <span className="font-medium text-slate-500">De:</span>
+            <div className="border-b border-line bg-surface-2 px-6 py-3">
+              <div className="flex items-center gap-2 text-xs text-ink-3">
+                <span className="font-medium text-ink-2">De:</span>
                 <span>noreply@tuclínica.cl</span>
               </div>
-              <div className="mt-1 flex items-center gap-2 text-xs text-slate-400">
-                <span className="font-medium text-slate-500">Para:</span>
+              <div className="mt-1 flex items-center gap-2 text-xs text-ink-3">
+                <span className="font-medium text-ink-2">Para:</span>
                 <span>paciente@email.com</span>
               </div>
-              <div className="mt-1.5 text-sm font-semibold text-slate-800">
+              <div className="mt-1.5 text-sm font-semibold text-ink">
                 {interpolatePlain(subject, editing)}
               </div>
             </div>
             {/* Cuerpo del email */}
             <div className="px-6 py-6">
               <div
-                className="prose prose-sm max-w-none text-sm leading-relaxed text-slate-700"
+                className="prose prose-sm max-w-none text-sm leading-relaxed text-ink"
                 dangerouslySetInnerHTML={{ __html: interpolatePreview(body, editing) }}
               />
             </div>
           </section>
         ) : (
           <>
-            <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
-              <label className="grid gap-2 text-sm text-slate-600">
+            <section className="rounded-[28px] border border-line bg-surface p-6 shadow-sm">
+              <label className="grid gap-2 text-sm text-ink-2">
                 <span className="font-medium">Asunto del email</span>
                 <input
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="Asunto del email"
-                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none focus:border-slate-400"
+                  className="w-full rounded-2xl border border-line px-4 py-3 text-sm text-ink outline-none focus:border-ink-3"
                 />
               </label>
             </section>
 
-            <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
-              <p className="mb-3 text-sm font-medium text-slate-600">Mensaje</p>
+            <section className="rounded-[28px] border border-line bg-surface p-6 shadow-sm">
+              <p className="mb-3 text-sm font-medium text-ink-2">Mensaje</p>
               <WysiwygEditor
                 key={editorKeyRef.current}
                 content={body}
@@ -333,11 +333,11 @@ export default function EmailTab() {
           </>
         )}
 
-        <div className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
+        <div className="flex items-center justify-between rounded-2xl border border-line bg-surface-2 px-4 py-3">
           <button
             type="button"
             onClick={handleResetToDefault}
-            className="text-xs text-slate-500 hover:text-slate-700"
+            className="text-xs text-ink-2 hover:text-ink"
           >
             Restaurar predeterminado
           </button>
@@ -345,7 +345,7 @@ export default function EmailTab() {
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="rounded-2xl bg-[#19b3bc] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#159ea7] disabled:cursor-not-allowed disabled:bg-[#19b3bc]/45"
+            className="rounded-2xl bg-accent px-5 py-3 text-sm font-medium text-on-accent transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:bg-accent"
           >
             {saving ? "Guardando..." : "Guardar"}
           </button>
@@ -366,39 +366,39 @@ export default function EmailTab() {
   return (
     <div className="space-y-4">
       {error && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
           {error}
         </div>
       )}
 
       {/* Banner recomendado — solo si los emails clave están desactivados */}
       {recommendedInactive.length > 0 && (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
-          <Sparkles className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-500" />
+        <div className="flex items-start gap-3 rounded-2xl border border-warning/30 bg-warning-soft px-5 py-4">
+          <Sparkles className="mt-0.5 h-4 w-4 flex-shrink-0 text-warning" />
           <div>
-            <p className="text-sm font-medium text-amber-800">
+            <p className="text-sm font-medium text-warning">
               Activa estos 2 emails para reducir los no-shows
             </p>
-            <p className="mt-0.5 text-xs text-amber-600">
+            <p className="mt-0.5 text-xs text-warning">
               La confirmacion y el recordatorio de cita son los mas efectivos para que los pacientes lleguen.
             </p>
           </div>
         </div>
       )}
 
-      <section className="rounded-[28px] border border-slate-200 bg-white shadow-sm">
+      <section className="rounded-[28px] border border-line bg-surface shadow-sm">
         {/* Header con contador */}
-        <div className="flex items-center gap-3 border-b border-slate-100 px-6 py-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50">
-            <Mail className="h-5 w-5 text-blue-600" />
+        <div className="flex items-center gap-3 border-b border-line px-6 py-5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft">
+            <Mail className="h-5 w-5 text-accent-strong" />
           </div>
           <div className="flex-1">
-            <h3 className="text-base font-semibold text-slate-900">Emails automaticos</h3>
-            <p className="text-xs text-slate-500">
+            <h3 className="text-base font-semibold text-ink">Emails automaticos</h3>
+            <p className="text-xs text-ink-2">
               Activa o desactiva cada email. Personaliza el texto si lo necesitas.
             </p>
           </div>
-          <div className="flex-shrink-0 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
+          <div className="flex-shrink-0 rounded-xl bg-surface-2 px-3 py-1.5 text-xs font-medium text-ink-2">
             {totalEnabled} de {EMAIL_TEMPLATE_TYPES.length} activos
           </div>
         </div>
@@ -408,12 +408,12 @@ export default function EmailTab() {
           <div key={group.label}>
             {/* Separador de grupo */}
             <div
-              className={`flex items-center gap-3 px-6 py-2.5 ${groupIdx === 0 ? "" : "border-t border-slate-100"}`}
+              className={`flex items-center gap-3 px-6 py-2.5 ${groupIdx === 0 ? "" : "border-t border-line"}`}
             >
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
                 {group.label}
               </span>
-              <div className="flex-1 border-t border-slate-100" />
+              <div className="flex-1 border-t border-line" />
             </div>
 
             {group.types.map((eventType) => {
@@ -438,24 +438,24 @@ export default function EmailTab() {
                   {/* Info */}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="text-sm font-medium text-slate-900">{meta.label}</p>
+                      <p className="text-sm font-medium text-ink">{meta.label}</p>
                       {isRecommended && (
-                        <span className="flex items-center gap-0.5 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-600 ring-1 ring-amber-200">
+                        <span className="flex items-center gap-0.5 rounded-full bg-warning-soft px-2 py-0.5 text-[10px] font-semibold text-warning ring-1 ring-amber-200">
                           <Sparkles className="h-2.5 w-2.5" />
                           Recomendado
                         </span>
                       )}
                       {isCustomized && isEnabled && (
-                        <span className="rounded-full bg-[#19b3bc]/10 px-2 py-0.5 text-[10px] font-medium text-[#19b3bc]">
+                        <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-accent-strong">
                           Personalizado
                         </span>
                       )}
                     </div>
-                    <p className="truncate text-xs text-slate-400">{meta.description}</p>
+                    <p className="truncate text-xs text-ink-3">{meta.description}</p>
                     <button
                       type="button"
                       onClick={() => openEditor(eventType)}
-                      className="mt-0.5 flex items-center gap-0.5 text-[11px] font-medium text-[#19b3bc] hover:text-[#159ea7]"
+                      className="mt-0.5 flex items-center gap-0.5 text-[11px] font-medium text-accent-strong hover:text-accent-strong"
                     >
                       Personalizar mensaje
                       <ChevronRight className="h-3 w-3" />
@@ -470,9 +470,9 @@ export default function EmailTab() {
                     title={isEnabled ? "Desactivar" : "Activar"}
                   >
                     {isEnabled ? (
-                      <ToggleRight className="h-7 w-7 text-[#19b3bc]" />
+                      <ToggleRight className="h-7 w-7 text-accent-strong" />
                     ) : (
-                      <ToggleLeft className="h-7 w-7 text-slate-300" />
+                      <ToggleLeft className="h-7 w-7 text-ink-3" />
                     )}
                   </button>
                 </div>
@@ -483,7 +483,7 @@ export default function EmailTab() {
       </section>
 
       {success && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-medium text-white shadow-lg shadow-emerald-500/30">
+        <div className="fixed bottom-6 right-6 z-50 rounded-2xl bg-success px-4 py-3 text-sm font-medium text-white shadow-lg shadow-emerald-500/30">
           {success}
         </div>
       )}

@@ -44,8 +44,8 @@ function Legend({
             onClick={() => onToggle(s.key)}
             aria-pressed={!off}
             title={off ? "Mostrar serie" : "Ocultar serie"}
-            className={`flex items-center gap-1.5 rounded-md px-1.5 py-0.5 transition hover:bg-slate-100 ${
-              off ? "text-slate-400 line-through" : "text-slate-600"
+            className={`flex items-center gap-1.5 rounded-md px-1.5 py-0.5 transition hover:bg-surface-2 ${
+              off ? "text-ink-3 line-through" : "text-ink-2"
             }`}
           >
             <i className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: off ? "#cbd5e1" : s.color }} />
@@ -83,21 +83,21 @@ function Tooltip({
   const flip = leftPct > 60;
   return (
     <div
-      className="pointer-events-none absolute top-2 z-10 min-w-[150px] rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-lg"
+      className="pointer-events-none absolute top-2 z-10 min-w-[150px] rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-lg"
       style={flip ? { right: `${100 - leftPct + 2}%` } : { left: `${leftPct + 2}%` }}
     >
-      <p className="mb-1 font-semibold text-slate-800">{point.tooltipLabel ?? point.label}</p>
+      <p className="mb-1 font-semibold text-ink">{point.tooltipLabel ?? point.label}</p>
       {series
         .filter((s) => !hidden.has(s.key))
         .map((s) => {
           const v = point.values[s.key];
           return (
-            <p key={s.key} className="flex items-center justify-between gap-4 text-slate-600">
+            <p key={s.key} className="flex items-center justify-between gap-4 text-ink-2">
               <span className="flex items-center gap-1.5">
                 <i className="inline-block h-2 w-2 rounded-sm" style={{ background: s.color }} />
                 {s.label}
               </span>
-              <span className="font-semibold tabular-nums text-slate-900">
+              <span className="font-semibold tabular-nums text-ink">
                 {v === null || v === undefined ? "-" : (s.format ?? String)(v)}
               </span>
             </p>
@@ -353,17 +353,17 @@ export function DonutChart({
                 }
                 onMouseEnter={() => setHover(s.key)}
                 onMouseLeave={() => setHover(null)}
-                className={`flex w-full items-center justify-between gap-3 rounded-md px-2 py-1 text-left transition hover:bg-slate-100 ${
-                  off ? "text-slate-400 line-through" : "text-slate-700"
+                className={`flex w-full items-center justify-between gap-3 rounded-md px-2 py-1 text-left transition hover:bg-surface-2 ${
+                  off ? "text-ink-3 line-through" : "text-ink"
                 }`}
               >
                 <span className="flex items-center gap-2">
                   <i className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: off ? "#cbd5e1" : s.color }} />
                   {s.label}
                 </span>
-                <span className="tabular-nums text-slate-900">
+                <span className="tabular-nums text-ink">
                   <b>{valueFormat(s.value)}</b>
-                  {s.sub && <span className="ml-2 text-xs text-slate-500">{s.sub}</span>}
+                  {s.sub && <span className="ml-2 text-xs text-ink-2">{s.sub}</span>}
                 </span>
               </button>
             </li>

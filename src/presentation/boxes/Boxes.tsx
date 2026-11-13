@@ -157,7 +157,7 @@ export default function Boxes() {
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-ink/30 backdrop-blur-sm transition-opacity" onClick={closeModal} />
-          <div className="relative w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl shadow-slate-900/10 animate-modal-in">
+          <div className="relative w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl shadow-ink/10 animate-modal-in">
             <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-surface-2">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-ink"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>
             </div>
@@ -181,7 +181,7 @@ export default function Boxes() {
                     if (nameError) setNameError(null);
                   }}
                   placeholder="Ej: Box 1"
-                  className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-blue-100 ${nameError ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
+                  className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${nameError ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
                 />
                 {nameError && <p className="mt-1 text-[11px] text-danger">{nameError}</p>}
               </div>
@@ -196,7 +196,7 @@ export default function Boxes() {
                 <button type="button" onClick={closeModal} className="flex-1 rounded-full border border-line py-2.5 text-sm font-medium text-ink-2 transition-colors hover:border-line hover:text-ink">
                   Cancelar
                 </button>
-                <button type="submit" disabled={saving || !name.trim()} className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-on-accent transition-all hover:bg-accent hover:shadow-lg hover:shadow-slate-900/20 disabled:cursor-not-allowed disabled:bg-ink-3 disabled:shadow-none">
+                <button type="submit" disabled={saving || !name.trim()} className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-on-accent transition-all hover:bg-accent hover:shadow-lg hover:shadow-ink/20 disabled:cursor-not-allowed disabled:bg-ink-3 disabled:shadow-none">
                   {saving ? "Guardando..." : selected ? "Actualizar" : "Guardar"}
                 </button>
               </div>
@@ -216,7 +216,7 @@ export default function Boxes() {
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-ink/30 backdrop-blur-sm transition-opacity" onClick={dismissDeleteModal} />
-          <div className="relative w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl shadow-slate-900/10 animate-modal-in">
+          <div className="relative w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl shadow-ink/10 animate-modal-in">
             <h3 className="text-lg font-semibold text-ink">Eliminar box</h3>
             <p className="mt-2 text-sm text-ink-2">
               ¿Estás seguro de eliminar el box <span className="font-medium text-ink">{deleteTarget.name}</span>?

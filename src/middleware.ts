@@ -118,7 +118,6 @@ const PROTECTED_PREFIXES = [
   "/configuracion",
   "/plantillas",
   "/notificaciones",
-  "/portal-paciente",
 ];
 
 function getPermissions(value: unknown) {
@@ -307,7 +306,6 @@ export const config = {
     "/configuracion/:path*",
     "/plantillas/:path*",
     "/notificaciones/:path*",
-    "/portal-paciente/:path*",
     "/legacy-access/:path*",
   ],
 };

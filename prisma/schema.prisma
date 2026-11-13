@@ -192,6 +192,8 @@ model User {
   professionalInvoices    ProfessionalInvoice[]    @relation("ProfessionalInvoiceDoctor")
   tasksAssigned           Task[]                   @relation("TaskAssignedTo")
   tasksCreated            Task[]                   @relation("TaskCreatedBy")
+  vacationRequests        VacationRequest[]        @relation("VacationRequestUser")
+  vacationLimits          VacationLimit[]
 }
 
 model UserProfile {
@@ -335,6 +337,9 @@ model Clinic {
   tasks                Task[]
   taskRuleSettings     TaskRuleSetting[]
   accessProfiles       AccessProfile[]
+  vacationRequests     VacationRequest[]
+  vacationLimits       VacationLimit[]
+  portalAccesses       PatientPortalAccess[]
 }
 
 model ClinicSettings {
@@ -431,7 +436,7 @@ model Patient {
   // Los envíos masivos solo van a quien tiene true (Ley 19.628 / 21.719).
   communicationsConsent   Boolean?
   communicationsConsentAt DateTime?
-  clinic                  Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  clinic                  Clinic                @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   appointments            Appointment[]
   clinicalVisits          ClinicalVisit[]
   observations            Observation[]
@@ -441,6 +446,7 @@ model Patient {
   patientImaging          PatientImaging[]
   tasks                   Task[]
   taskItems               TaskItem[]
+  portalAccesses          PatientPortalAccess[]
 
   @@unique([clinicId, runNormalized])
   @@index([clinicId, isActive])
@@ -1226,4 +1232,72 @@ model AccessProfile {
 
   @@unique([clinicId, name])
   @@index([clinicId])
+}
+
+// ─── Vacaciones (sesión 9) ───────────────────────────────────────────────────
+// Antes vivían como JSON dentro de InternalAlert (referenceType VACATION / VACATION_LIMIT).
+// La migración 20261113020000 las copia aquí (legacyAlertId) sin borrar las alertas originales.
+// Las aprobadas bloquean la agenda del profesional (hallazgo B-11).
+
+enum VacationRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model VacationRequest {
+  id            String                @id @default(cuid())
+  clinicId      String
+  userId        String
+  // Días de Chile "AAAA-MM-DD", inclusive.
+  startDate     String
+  endDate       String
+  note          String?
+  status        VacationRequestStatus @default(PENDING)
+  reviewerId    String?
+  reviewedAt    DateTime?
+  legacyAlertId String?               @unique
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  user   User   @relation("VacationRequestUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, status])
+  @@index([userId, startDate])
+}
+
+model VacationLimit {
+  clinicId           String
+  userId             String
+  maxConsecutiveDays Int
+  updatedBy          String?
+  updatedAt          DateTime @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([clinicId, userId])
+}
+
+// ─── Portal del paciente (sesión 9) ──────────────────────────────────────────
+// Acceso por enlace personal que el equipo genera desde la ficha y entrega al paciente (por su
+// WhatsApp o en persona). Solo se guarda el hash del token; vence y se puede revocar.
+// El portal muestra citas, pagos y preferencias; NO muestra la ficha clínica (necesita una
+// identificación más fuerte que un enlace).
+model PatientPortalAccess {
+  id          String    @id @default(cuid())
+  clinicId    String
+  patientId   String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  lastUsedAt  DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  clinic  Clinic  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
 }

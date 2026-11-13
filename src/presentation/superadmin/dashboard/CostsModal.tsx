@@ -60,7 +60,7 @@ export default function CostsModal({ onClose, onChanged }: { onClose: () => void
 
   return (
     <Modal title="Costos de plataforma" onClose={onClose} wide>
-      <p className="mb-3 text-sm text-slate-500">
+      <p className="mb-3 text-sm text-ink-2">
         Son los costos de operar toda la plataforma (infraestructura, IA, correo...). Con ellos se calcula el margen mensual.
       </p>
       <form onSubmit={add} className="grid items-end gap-3 sm:grid-cols-[130px_1fr_130px_auto]">
@@ -79,14 +79,14 @@ export default function CostsModal({ onClose, onChanged }: { onClose: () => void
       </form>
 
       {error && (
-        <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <p role="alert" className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
 
-      <div className="mt-4 max-h-80 overflow-y-auto rounded-lg border border-slate-100">
+      <div className="mt-4 max-h-80 overflow-y-auto rounded-lg border border-line">
         <table className="w-full text-left text-sm">
-          <thead className="sticky top-0 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+          <thead className="sticky top-0 bg-surface-2 text-xs uppercase tracking-wide text-ink-2">
             <tr>
               <th className="px-3 py-2">Mes</th>
               <th className="px-3 py-2">Categoria</th>
@@ -94,15 +94,15 @@ export default function CostsModal({ onClose, onChanged }: { onClose: () => void
               <th className="px-3 py-2" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line">
             {items === null && (
               <tr>
-                <td colSpan={4} className="px-3 py-4 text-slate-500">Cargando...</td>
+                <td colSpan={4} className="px-3 py-4 text-ink-2">Cargando...</td>
               </tr>
             )}
             {items?.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-3 py-4 text-slate-500">Sin costos registrados en los ultimos 13 meses.</td>
+                <td colSpan={4} className="px-3 py-4 text-ink-2">Sin costos registrados en los ultimos 13 meses.</td>
               </tr>
             )}
             {items?.map((c) => (
@@ -142,16 +142,16 @@ export default function CostsModal({ onClose, onChanged }: { onClose: () => void
                       >
                         Guardar
                       </button>
-                      <button type="button" className="text-sm text-slate-500" onClick={() => setEditing(null)}>
+                      <button type="button" className="text-sm text-ink-2" onClick={() => setEditing(null)}>
                         Cancelar
                       </button>
                     </>
                   ) : confirmDelete === c.id ? (
                     <>
-                      <span className="mr-2 text-xs text-slate-500">Eliminar este costo?</span>
+                      <span className="mr-2 text-xs text-ink-2">Eliminar este costo?</span>
                       <button
                         type="button"
-                        className="mr-2 text-sm font-semibold text-rose-600"
+                        className="mr-2 text-sm font-semibold text-danger"
                         disabled={busy}
                         onClick={() =>
                           void run(async () => {
@@ -162,7 +162,7 @@ export default function CostsModal({ onClose, onChanged }: { onClose: () => void
                       >
                         Si, eliminar
                       </button>
-                      <button type="button" className="text-sm text-slate-500" onClick={() => setConfirmDelete(null)}>
+                      <button type="button" className="text-sm text-ink-2" onClick={() => setConfirmDelete(null)}>
                         No
                       </button>
                     </>
@@ -171,7 +171,7 @@ export default function CostsModal({ onClose, onChanged }: { onClose: () => void
                       <button type="button" className="mr-3 text-sm font-semibold text-[#0e88ab]" onClick={() => setEditing({ id: c.id, amount: String(c.amount) })}>
                         Editar
                       </button>
-                      <button type="button" className="text-sm font-semibold text-rose-600" onClick={() => setConfirmDelete(c.id)}>
+                      <button type="button" className="text-sm font-semibold text-danger" onClick={() => setConfirmDelete(c.id)}>
                         Eliminar
                       </button>
                     </>

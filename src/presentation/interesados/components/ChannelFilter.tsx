@@ -155,7 +155,7 @@ export default function ChannelFilter({ selected, counts, onChange }: Props) {
               ml-0.5 min-w-[18px] rounded-full px-1.5 py-0.5 text-center text-[10px] font-semibold tabular-nums leading-none
               transition-colors duration-200
               ${isActive
-                ? `${ch.color} bg-surface`
+                ? `${ch.color} bg-white/60`
                 : "text-ink-3 bg-surface-2 group-hover:bg-line"
               }
             `}>

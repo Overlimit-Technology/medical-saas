@@ -22,7 +22,7 @@ export function DeleteIconButton({
       title={title ?? ariaLabel}
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex h-8 w-8 items-center justify-center rounded-full border border-rose-200 text-rose-600 transition hover:border-rose-300 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-full border border-danger/30 text-danger transition hover:border-danger/30 hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
     >
       <svg
         aria-hidden="true"

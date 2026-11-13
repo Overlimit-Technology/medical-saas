@@ -75,7 +75,7 @@ export default function SharedSessionsTab() {
     void save({ enabled });
   };
 
-  if (!config) return <p className="text-sm text-slate-500">{error ?? "Cargando..."}</p>;
+  if (!config) return <p className="text-sm text-ink-2">{error ?? "Cargando..."}</p>;
 
   const idleInvalid = !Number.isInteger(draft.idleMinutes) || draft.idleMinutes < 2 || draft.idleMinutes > 60;
   const hoursInvalid = !Number.isInteger(draft.maxHours) || draft.maxHours < 1 || draft.maxHours > 12;
@@ -83,16 +83,16 @@ export default function SharedSessionsTab() {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
+      <section className="rounded-2xl border border-line bg-surface p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Sesiones multiples en equipos compartidos</h2>
-            <p className="mt-1 max-w-[62ch] text-sm text-slate-500">
+            <h2 className="text-base font-semibold text-ink">Sesiones multiples en equipos compartidos</h2>
+            <p className="mt-1 max-w-[62ch] text-sm text-ink-2">
               Permite que varios profesionales usen el mismo computador por turnos y cambien de sesion con un clic, sin
               cerrar y abrir sesion cada vez. Esta apagado por defecto y cada equipo se activa aparte desde el menu lateral.
             </p>
           </div>
-          <label htmlFor="shared-enabled" className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+          <label htmlFor="shared-enabled" className="flex cursor-pointer items-center gap-2 text-sm font-medium text-ink">
             <input
               id="shared-enabled"
               type="checkbox"
@@ -105,13 +105,13 @@ export default function SharedSessionsTab() {
           </label>
         </div>
 
-        <div className="mt-4 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+        <div className="mt-4 flex gap-2 rounded-xl border border-warning/30 bg-warning-soft p-3 text-xs leading-5 text-warning">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           <p>{SHARED_ADMIN_WARNING}</p>
         </div>
 
         <div className="mt-4 flex flex-wrap items-end gap-4">
-          <label htmlFor="shared-idle" className="flex flex-col gap-1 text-xs font-medium text-slate-500">
+          <label htmlFor="shared-idle" className="flex flex-col gap-1 text-xs font-medium text-ink-2">
             Minutos de inactividad para bloquear (2 a 60)
             <input
               id="shared-idle"
@@ -120,10 +120,10 @@ export default function SharedSessionsTab() {
               max={60}
               value={Number.isNaN(draft.idleMinutes) ? "" : draft.idleMinutes}
               onChange={(e) => setDraft((d) => ({ ...d, idleMinutes: e.target.valueAsNumber }))}
-              className="h-10 w-48 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700"
+              className="h-10 w-48 rounded-xl border border-line bg-surface px-3 text-sm text-ink"
             />
           </label>
-          <label htmlFor="shared-hours" className="flex flex-col gap-1 text-xs font-medium text-slate-500">
+          <label htmlFor="shared-hours" className="flex flex-col gap-1 text-xs font-medium text-ink-2">
             Horas maximas sin reingresar la contrasena (1 a 12)
             <input
               id="shared-hours"
@@ -132,25 +132,25 @@ export default function SharedSessionsTab() {
               max={12}
               value={Number.isNaN(draft.maxHours) ? "" : draft.maxHours}
               onChange={(e) => setDraft((d) => ({ ...d, maxHours: e.target.valueAsNumber }))}
-              className="h-10 w-48 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700"
+              className="h-10 w-48 rounded-xl border border-line bg-surface px-3 text-sm text-ink"
             />
           </label>
           <button
             type="button"
             disabled={saving || !dirty || idleInvalid || hoursInvalid}
             onClick={() => void save({ idleMinutes: draft.idleMinutes, maxHours: draft.maxHours })}
-            className="h-10 rounded-xl bg-[#19b3bc] px-4 text-sm font-semibold text-white hover:bg-[#159ea7] disabled:opacity-50"
+            className="h-10 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent disabled:opacity-50"
           >
             Guardar
           </button>
         </div>
-        <p className="mt-2 text-[11px] text-slate-500">
+        <p className="mt-2 text-[11px] text-ink-2">
           Los administradores de sede siempre reingresan su contrasena al volver a su perfil. Los cambios aplican a los
           equipos en su proxima accion.
         </p>
 
-        {saved ? <p className="mt-3 text-sm text-emerald-600">Cambios guardados.</p> : null}
-        {error ? <p className="mt-3 text-sm text-rose-600">{error}</p> : null}
+        {saved ? <p className="mt-3 text-sm text-success">Cambios guardados.</p> : null}
+        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
       </section>
     </div>
   );

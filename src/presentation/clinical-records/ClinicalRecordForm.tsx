@@ -99,7 +99,7 @@ export default function ClinicalRecordForm({
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-on-accent transition-all hover:bg-accent hover:shadow-lg hover:shadow-slate-900/20 disabled:cursor-not-allowed disabled:bg-ink-3 disabled:shadow-none"
+              className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-on-accent transition-all hover:bg-accent hover:shadow-lg hover:shadow-ink/20 disabled:cursor-not-allowed disabled:bg-ink-3 disabled:shadow-none"
             >
               {saving ? "Guardando..." : isEdit ? "Actualizar" : "Guardar"}
             </button>
@@ -131,7 +131,7 @@ function renderField(
 ) {
   const fieldId = field.id ?? `${field.label}-${field.position}`;
   const inputClass =
-    "w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-accent";
+    "w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent";
 
   switch (field.fieldType) {
     case "TEXTAREA":

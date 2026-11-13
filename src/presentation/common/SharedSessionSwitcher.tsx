@@ -169,7 +169,7 @@ export default function SharedSessionSwitcher({ collapsed }: { collapsed: boolea
           </button>
 
           <ProfileMenu open={open} anchorRef={btnRef} collapsed={collapsed} onClose={() => setOpen(false)}>
-              <p className="px-2 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Perfiles en este equipo</p>
+              <p className="px-2 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-ink-3">Perfiles en este equipo</p>
               <ul className="space-y-0.5">
                 {info.profiles.map((profile) => (
                   <li key={profile.userId}>
@@ -179,24 +179,24 @@ export default function SharedSessionSwitcher({ collapsed }: { collapsed: boolea
                       aria-current={profile.active ? "true" : undefined}
                       disabled={busy}
                       onClick={() => switchTo(profile)}
-                      className={`flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-sm ${profile.active ? "bg-[#19b3bc]/10 text-[#0f8f98]" : "hover:bg-slate-50"}`}
+                      className={`flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-sm ${profile.active ? "bg-accent text-accent-strong" : "hover:bg-surface-2"}`}
                     >
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#19b3bc] text-[11px] font-semibold text-white">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-on-accent">
                         {profile.name.charAt(0).toUpperCase()}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{profile.name}</span>
-                        <span className="block text-[11px] text-slate-500">
+                        <span className="block text-[11px] text-ink-2">
                           {ROLE_LABEL[profile.role] ?? profile.role}
                           {profile.active ? " - activo" : profile.requiresPassword ? " - pide contrasena" : ""}
                         </span>
                       </span>
-                      {!profile.active && profile.requiresPassword && <Lock className="h-3.5 w-3.5 text-slate-400" />}
+                      {!profile.active && profile.requiresPassword && <Lock className="h-3.5 w-3.5 text-ink-3" />}
                     </button>
                   </li>
                 ))}
               </ul>
-              <div className="my-2 border-t border-slate-100" />
+              <div className="my-2 border-t border-line" />
               <MenuButton icon={UserPlus} onClick={() => { setOpen(false); setError(null); setModal({ kind: "add" }); }}>Agregar otro profesional</MenuButton>
               <MenuButton icon={Lock} onClick={() => void run(() => post("/api/auth/device/lock"))}>Bloquear pantalla</MenuButton>
               <form action="/api/auth/logout" method="post">
@@ -221,7 +221,7 @@ export default function SharedSessionSwitcher({ collapsed }: { collapsed: boolea
               >
                 Desactivar modo compartido
               </MenuButton>
-              {error && <p className="px-2 pt-1 text-xs text-rose-600">{error}</p>}
+              {error && <p className="px-2 pt-1 text-xs text-danger">{error}</p>}
           </ProfileMenu>
         </>
       )}
@@ -278,9 +278,9 @@ function MenuButton({
       type={submit ? "submit" : "button"}
       role="menuitem"
       onClick={onClick}
-      className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+      className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-sm text-ink hover:bg-surface-2"
     >
-      <Icon className="h-4 w-4 text-slate-400" />
+      <Icon className="h-4 w-4 text-ink-3" />
       {children}
     </button>
   );
@@ -315,7 +315,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   if (!target || !mounted) return null;
   return createPortal(
     <div
-      className={`fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 transition-opacity duration-200 motion-reduce:transition-none ${visible ? "opacity-100" : "opacity-0"}`}
+      className={`fixed inset-0 z-[10000] flex items-center justify-center bg-ink/50 p-4 transition-opacity duration-200 motion-reduce:transition-none ${visible ? "opacity-100" : "opacity-0"}`}
       style={{ fontFamily: "var(--font-geist-sans), system-ui, sans-serif" }}
     >
       <div
@@ -324,11 +324,11 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 text-slate-800 shadow-2xl outline-none transition duration-200 motion-reduce:transition-none ${visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-95 opacity-0"}`}
+        className={`max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-surface p-6 text-ink shadow-2xl outline-none transition duration-200 motion-reduce:transition-none ${visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-95 opacity-0"}`}
       >
         <div className="mb-3 flex items-start justify-between gap-3">
-          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-          <button type="button" onClick={requestClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100" aria-label="Cerrar">
+          <h2 className="text-base font-semibold text-ink">{title}</h2>
+          <button type="button" onClick={requestClose} className="rounded-lg p-1 text-ink-3 hover:bg-surface-2" aria-label="Cerrar">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -476,7 +476,7 @@ function ProfileMenu({
         visibility: pos ? "visible" : "hidden",
         fontFamily: "var(--font-geist-sans), system-ui, sans-serif",
       }}
-      className={`z-[10000] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 text-slate-800 shadow-xl transition duration-150 ease-out motion-reduce:transition-none ${visible && pos ? "scale-100 opacity-100" : "scale-95 opacity-0"}`}
+      className={`z-[10000] overflow-y-auto rounded-2xl border border-line bg-surface p-2 text-ink shadow-xl transition duration-150 ease-out motion-reduce:transition-none ${visible && pos ? "scale-100 opacity-100" : "scale-95 opacity-0"}`}
     >
       {children}
     </div>,
@@ -484,8 +484,8 @@ function ProfileMenu({
   );
 }
 
-const inputClass = "h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-[#19b3bc]";
-const primaryClass = "h-10 w-full rounded-xl bg-[#19b3bc] text-sm font-semibold text-white hover:bg-[#159ea7] disabled:opacity-50";
+const inputClass = "h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-accent";
+const primaryClass = "h-10 w-full rounded-xl bg-accent text-sm font-semibold text-on-accent hover:bg-accent disabled:opacity-50";
 
 function ActivateForm({ busy, error, onSubmit }: { busy: boolean; error: string | null; onSubmit: (password: string) => void }) {
   const [accepted, setAccepted] = useState(false);
@@ -498,21 +498,21 @@ function ActivateForm({ busy, error, onSubmit }: { busy: boolean; error: string 
         if (accepted && password) onSubmit(password);
       }}
     >
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+      <div className="rounded-xl border border-warning/30 bg-warning-soft p-3 text-xs leading-5 text-warning">
         <p className="mb-1 flex items-center gap-1.5 font-semibold"><ShieldAlert className="h-4 w-4" />Aviso de riesgos</p>
         <ul className="list-disc space-y-1 pl-4">
           {SHARED_RISK_POINTS.map((point) => <li key={point}>{point}</li>)}
         </ul>
       </div>
-      <label className="flex items-start gap-2 text-sm text-slate-700">
+      <label className="flex items-start gap-2 text-sm text-ink">
         <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0f9ea8]" />
         Entiendo los riesgos y los acepto.
       </label>
-      <label className="block text-xs font-medium text-slate-500">
+      <label className="block text-xs font-medium text-ink-2">
         Reingresa tu contrasena para confirmar
         <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={`${inputClass} mt-1`} />
       </label>
-      {error && <p className="text-sm text-rose-600">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
       <button type="submit" disabled={busy || !accepted || !password} className={primaryClass}>
         {busy ? "Activando..." : "Activar en este equipo"}
       </button>
@@ -545,18 +545,18 @@ export function CredentialsForm({
         onSubmit(email, password);
       }}
     >
-      {description && <p className="text-sm text-slate-500">{description}</p>}
+      {description && <p className="text-sm text-ink-2">{description}</p>}
       {askEmail && (
-        <label className="block text-xs font-medium text-slate-500">
+        <label className="block text-xs font-medium text-ink-2">
           Correo electronico
           <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={`${inputClass} mt-1`} />
         </label>
       )}
-      <label className="block text-xs font-medium text-slate-500">
+      <label className="block text-xs font-medium text-ink-2">
         Contrasena
         <input type="password" autoComplete="current-password" autoFocus={!askEmail} value={password} onChange={(e) => setPassword(e.target.value)} className={`${inputClass} mt-1`} />
       </label>
-      {error && <p className="text-sm text-rose-600">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
       <button type="submit" disabled={busy || !password || (askEmail && !email)} className={primaryClass}>
         {busy ? "Verificando..." : submitLabel}
       </button>

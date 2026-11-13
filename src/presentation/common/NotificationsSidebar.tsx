@@ -24,12 +24,12 @@ function LoadingState() {
 function EmptyState({ message }: { message: string }) {
   return (
     <div className="px-3 py-3">
-      <div className="rounded-[22px] bg-white px-4 py-5 text-left shadow-[0_18px_40px_-36px_rgba(15,23,42,0.35)]">
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+      <div className="rounded-[22px] bg-surface px-4 py-5 text-left shadow-[0_18px_40px_-36px_rgba(15,23,42,0.35)]">
+        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-ink-2">
           <Inbox className="h-4 w-4" />
         </div>
-        <h3 className="mt-3 text-[13px] font-medium text-slate-900">Todo tranquilo</h3>
-        <p className="mt-1 text-[11px] leading-5 text-slate-500">{message}</p>
+        <h3 className="mt-3 text-[13px] font-medium text-ink">Todo tranquilo</h3>
+        <p className="mt-1 text-[11px] leading-5 text-ink-2">{message}</p>
       </div>
     </div>
   );
@@ -58,11 +58,11 @@ function SidebarHeader({
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#dff8f4,#effcf8)] text-[#129f97]">
               <Bell className="h-4 w-4" />
             </div>
-            <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">
+            <h2 className="text-[15px] font-semibold tracking-tight text-ink">
               Notificaciones
             </h2>
           </div>
-          <p className="mt-2 pl-10 text-[11px] leading-4 text-slate-500">
+          <p className="mt-2 pl-10 text-[11px] leading-4 text-ink-2">
             Resumen corto y reciente
           </p>
         </div>
@@ -76,7 +76,7 @@ function SidebarHeader({
           <button
             type="button"
             onClick={onRefresh}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-surface text-ink-3 transition hover:bg-surface-2 hover:text-ink"
             aria-label="Actualizar notificaciones"
           >
             <RefreshCw className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`} />
@@ -86,7 +86,7 @@ function SidebarHeader({
             <button
               type="button"
               onClick={onCollapse}
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-surface text-ink-3 transition hover:bg-surface-2 hover:text-ink"
               aria-label="Ocultar sidebar de notificaciones"
             >
               <ChevronRight className="h-3 w-3" />
@@ -97,7 +97,7 @@ function SidebarHeader({
             <button
               type="button"
               onClick={onClose}
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-surface text-ink-3 transition hover:bg-surface-2 hover:text-ink"
               aria-label="Cerrar panel"
             >
               <X className="h-3 w-3" />
@@ -127,7 +127,7 @@ function SidebarSection({
   return (
     <section className="px-3 pb-1 pt-3">
       <div className="mb-2 px-1">
-        <h3 className="text-[11px] font-medium text-slate-500">{title}</h3>
+        <h3 className="text-[11px] font-medium text-ink-2">{title}</h3>
       </div>
 
       {items.length > 0 ? (
@@ -147,7 +147,7 @@ function SidebarSection({
           ))}
         </div>
       ) : (
-        <div className="rounded-[20px] bg-white px-3.5 py-3 text-[11px] leading-5 text-slate-500 shadow-[0_16px_32px_-30px_rgba(15,23,42,0.24)]">
+        <div className="rounded-[20px] bg-surface px-3.5 py-3 text-[11px] leading-5 text-ink-2 shadow-[0_16px_32px_-30px_rgba(15,23,42,0.24)]">
           {emptyMessage}
         </div>
       )}
@@ -202,7 +202,7 @@ function SidebarContent({
           <LoadingState />
         ) : !hasVisibleAlerts && error ? (
           <div className="px-3 py-3">
-            <div className="rounded-[20px] bg-rose-50 px-3.5 py-3 text-[11px] leading-5 text-rose-700">
+            <div className="rounded-[20px] bg-danger-soft px-3.5 py-3 text-[11px] leading-5 text-danger">
               {error}
             </div>
           </div>
@@ -212,7 +212,7 @@ function SidebarContent({
           <>
             {error ? (
               <div className="px-3 pt-2.5">
-                <div className="rounded-[18px] bg-amber-50 px-3.5 py-2.5 text-[11px] leading-5 text-amber-800">
+                <div className="rounded-[18px] bg-warning-soft px-3.5 py-2.5 text-[11px] leading-5 text-warning">
                   {error}
                 </div>
               </div>
@@ -228,7 +228,7 @@ function SidebarContent({
               />
             ) : hasRecent ? (
               <div className="px-3 pb-1 pt-2.5">
-                <div className="rounded-[18px] bg-emerald-50 px-3.5 py-2.5 text-[11px] font-medium text-emerald-700">
+                <div className="rounded-[18px] bg-success-soft px-3.5 py-2.5 text-[11px] font-medium text-success">
                   Todo al día. No tienes alertas sin leer.
                 </div>
               </div>
@@ -243,7 +243,7 @@ function SidebarContent({
                 onMarkAsRead={onMarkAsRead}
               />
             ) : hasUnread ? null : (
-              <div className="px-4 py-2.5 text-[11px] text-slate-500">
+              <div className="px-4 py-2.5 text-[11px] text-ink-2">
                 No hay historial reciente para mostrar.
               </div>
             )}
@@ -254,7 +254,7 @@ function SidebarContent({
       <div className="bg-transparent px-4 py-2.5">
         <Link
           href="/notificaciones"
-          className="inline-flex items-center gap-1 rounded-full px-1 text-[11px] font-medium text-slate-500 transition hover:text-slate-900"
+          className="inline-flex items-center gap-1 rounded-full px-1 text-[11px] font-medium text-ink-2 transition hover:text-ink"
         >
           Ver bandeja completa
           <ChevronRight className="h-3 w-3" />
@@ -311,13 +311,13 @@ export default function NotificationsSidebar() {
         <button
           type="button"
           onClick={() => setIsOpen((current) => !current)}
-          className="pointer-events-auto inline-flex items-center rounded-full border border-slate-200 bg-white/95 p-3 text-slate-800 shadow-[0_24px_50px_-28px_rgba(15,23,42,0.4)] backdrop-blur transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_30px_60px_-30px_rgba(15,23,42,0.45)]"
+          className="pointer-events-auto inline-flex items-center rounded-full border border-line bg-white/95 p-3 text-ink shadow-[0_24px_50px_-28px_rgba(15,23,42,0.4)] backdrop-blur transition-all hover:-translate-y-0.5 hover:border-line hover:shadow-[0_30px_60px_-30px_rgba(15,23,42,0.45)]"
           aria-label={isOpen ? "Cerrar notificaciones" : "Abrir notificaciones"}
         >
-          <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-[linear-gradient(135deg,#fff7ed,#ffedd5)] text-amber-600">
+          <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-[linear-gradient(135deg,#fff7ed,#ffedd5)] text-warning">
             <Bell className="h-5 w-5" />
             {state.unreadCount > 0 ? (
-              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-900 px-1 text-[10px] font-bold text-white">
+              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-on-accent">
                 {state.unreadCount}
               </span>
             ) : null}
@@ -326,7 +326,7 @@ export default function NotificationsSidebar() {
       </div>
 
       <div
-        className={`fixed inset-0 z-40 bg-slate-900/20 transition-opacity duration-300 xl:hidden ${
+        className={`fixed inset-0 z-40 bg-ink/20 transition-opacity duration-300 xl:hidden ${
           isOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
         }`}
         onClick={() => setIsOpen(false)}
@@ -334,7 +334,7 @@ export default function NotificationsSidebar() {
       />
 
       <aside
-        className={`fixed right-0 top-0 z-50 flex h-screen w-[292px] max-w-[calc(100vw-14px)] flex-col border-l border-slate-200/60 bg-[linear-gradient(180deg,#f7fbfd_0%,#f4f8fb_100%)] shadow-[0_30px_90px_-40px_rgba(15,23,42,0.32)] transition-transform duration-300 xl:hidden ${
+        className={`fixed right-0 top-0 z-50 flex h-screen w-[292px] max-w-[calc(100vw-14px)] flex-col border-l border-line bg-[linear-gradient(180deg,#f7fbfd_0%,#f4f8fb_100%)] shadow-[0_30px_90px_-40px_rgba(15,23,42,0.32)] transition-transform duration-300 xl:hidden ${
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
         aria-hidden={!isOpen}
@@ -374,10 +374,10 @@ export default function NotificationsSidebar() {
       ) : null}
 
       <aside
-        className={`hidden h-screen shrink-0 overflow-hidden bg-white transition-[width,border-color] duration-300 xl:flex xl:flex-col ${
+        className={`hidden h-screen shrink-0 overflow-hidden bg-surface transition-[width,border-color] duration-300 xl:flex xl:flex-col ${
           isDesktopCollapsed
             ? "w-0 border-l border-transparent"
-            : "w-[292px] border-l border-slate-200/60 bg-[linear-gradient(180deg,#f7fbfd_0%,#f4f8fb_100%)]"
+            : "w-[292px] border-l border-line bg-[linear-gradient(180deg,#f7fbfd_0%,#f4f8fb_100%)]"
         }`}
         aria-hidden={isDesktopCollapsed}
       >

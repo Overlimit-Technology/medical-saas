@@ -27,6 +27,8 @@ export type AgendaContext = {
   boxes: { id: string; name: string }[];
   doctors: { id: string; name: string; profession: string | null }[];
   me: { id: string; role: string };
+  /** Vacaciones aprobadas (días AAAA-MM-DD, inclusive): bloquean el carril del profesional. */
+  vacations: { userId: string; startDate: string; endDate: string }[];
   can: { edit: boolean; caja: boolean; patients: boolean; clinical: boolean; attend: boolean };
 };
 

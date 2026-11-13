@@ -15,14 +15,14 @@ function SettingCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="rounded-xl border border-line bg-surface p-5 shadow-sm">
       <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cyan-50 text-[#0e88ab]">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent-soft text-[#0e88ab]">
           <Icon className="h-5 w-5" />
         </div>
-        <h2 className="text-base font-semibold text-slate-950">{title}</h2>
+        <h2 className="text-base font-semibold text-ink">{title}</h2>
       </div>
-      <div className="mt-5 divide-y divide-slate-100">{children}</div>
+      <div className="mt-5 divide-y divide-line">{children}</div>
     </section>
   );
 }
@@ -38,15 +38,15 @@ function SettingLine({
 }) {
   const content = (
     <div className="flex items-center justify-between gap-4 py-3 text-sm">
-      <span className="text-slate-500">{label}</span>
-      <span className="text-right font-semibold text-slate-900">{value}</span>
+      <span className="text-ink-2">{label}</span>
+      <span className="text-right font-semibold text-ink">{value}</span>
     </div>
   );
 
   if (!href) return content;
 
   return (
-    <Link href={href} className="block transition hover:bg-slate-50">
+    <Link href={href} className="block transition hover:bg-surface-2">
       {content}
     </Link>
   );

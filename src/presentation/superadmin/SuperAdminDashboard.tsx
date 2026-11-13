@@ -29,6 +29,7 @@ import CreateClinicModal from "./dashboard/CreateClinicModal";
 import { BarChart, DonutChart, LineChart } from "./dashboard/charts";
 import { STATUS_COLOR, STATUS_LABEL, api, clp, clpShort, dateLabel, monthLabel, num, pct, signedPct, statusTone } from "./dashboard/format";
 import { btnGhost, btnPrimary, inputClass } from "./dashboard/ui";
+import { Select as ZsSelect } from "@/presentation/ui";
 
 type Filters = { months: 3 | 6 | 12; plan: string; status: string; city: string; q: string };
 const DEFAULT_FILTERS: Filters = { months: 6, plan: "", status: "", city: "", q: "" };
@@ -37,10 +38,10 @@ const PLAN_COLORS = ["#0e88ab", "#8b5cf6", "#10b981", "#f59e0b", "#f43f5e", "#64
 
 function Card({ title, subtitle, children, className = "" }: { title: string; subtitle?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`rounded-xl border border-slate-200 bg-white p-5 shadow-sm ${className}`}>
+    <section className={`rounded-xl border border-line bg-surface p-5 shadow-sm ${className}`}>
       <div className="mb-3">
-        <h2 className="text-base font-semibold text-slate-950">{title}</h2>
-        {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
+        <h2 className="text-base font-semibold text-ink">{title}</h2>
+        {subtitle && <p className="text-xs text-ink-2">{subtitle}</p>}
       </div>
       {children}
     </section>
@@ -48,18 +49,18 @@ function Card({ title, subtitle, children, className = "" }: { title: string; su
 }
 
 function TopList({ rows, empty, value, sub, onOpen }: { rows: DashClinicRow[]; empty: string; value: (r: DashClinicRow) => string; sub: (r: DashClinicRow) => string; onOpen: (id: string) => void }) {
-  if (rows.length === 0) return <p className="text-sm text-slate-500">{empty}</p>;
+  if (rows.length === 0) return <p className="text-sm text-ink-2">{empty}</p>;
   return (
     <ol className="space-y-1">
       {rows.map((r, i) => (
         <li key={r.id}>
-          <button type="button" onClick={() => onOpen(r.id)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-slate-50">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600">{i + 1}</span>
+          <button type="button" onClick={() => onOpen(r.id)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-surface-2">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-bold text-ink-2">{i + 1}</span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-slate-900">{r.name}</span>
-              <span className="block truncate text-xs text-slate-500">{sub(r)}</span>
+              <span className="block truncate text-sm font-semibold text-ink">{r.name}</span>
+              <span className="block truncate text-xs text-ink-2">{sub(r)}</span>
             </span>
-            <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-900">{value(r)}</span>
+            <span className="shrink-0 text-sm font-semibold tabular-nums text-ink">{value(r)}</span>
           </button>
         </li>
       ))}
@@ -186,7 +187,7 @@ export default function SuperAdminDashboard() {
     return (
       <div className="space-y-4">
         <PageHeader eyebrow="Super Admin" title="Dashboard" />
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">
+        <div role="alert" className="rounded-xl border border-danger/30 bg-danger-soft p-5 text-sm text-danger">
           {error}
           <div className="mt-3">
             <button type="button" className={btnGhost} onClick={() => refresh()}>
@@ -223,7 +224,7 @@ export default function SuperAdminDashboard() {
       />
 
       {toast && (
-        <div role="status" className="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
+        <div role="status" className="flex items-center justify-between gap-3 rounded-lg border border-success/30 bg-success-soft px-4 py-2 text-sm text-success">
           {toast}
           <button type="button" onClick={() => setToast(null)} aria-label="Cerrar aviso">
             <X className="h-4 w-4" />
@@ -231,53 +232,32 @@ export default function SuperAdminDashboard() {
         </div>
       )}
       {error && data && (
-        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">
+        <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft px-4 py-2 text-sm text-danger">
           {error} (se muestran los ultimos datos cargados)
         </div>
       )}
 
       {/* Filtros */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm" aria-label="Filtros">
+      <section className="rounded-xl border border-line bg-surface p-4 shadow-sm" aria-label="Filtros">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[auto_1fr_1fr_1fr_1.4fr_auto]">
-          <div className="flex rounded-lg border border-slate-200 p-0.5" role="group" aria-label="Rango de meses">
+          <div className="flex rounded-lg border border-line p-0.5" role="group" aria-label="Rango de meses">
             {([3, 6, 12] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 aria-pressed={range === m}
                 onClick={() => setFilter("months", m)}
-                className={`flex-1 rounded-md px-3 py-1.5 text-sm font-semibold transition ${range === m ? "bg-[#0e88ab] text-white" : "text-slate-600 hover:bg-slate-100"}`}
+                className={`flex-1 rounded-md px-3 py-1.5 text-sm font-semibold transition ${range === m ? "bg-[#0e88ab] text-white" : "text-ink-2 hover:bg-surface-2"}`}
               >
                 {m} meses
               </button>
             ))}
           </div>
-          <select aria-label="Plan" className={inputClass} value={filters.plan} onChange={(e) => setFilter("plan", e.target.value)}>
-            <option value="">Todos los planes</option>
-            {optionsRef.current.plans.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-          <select aria-label="Estado comercial" className={inputClass} value={filters.status} onChange={(e) => setFilter("status", e.target.value)}>
-            <option value="">Todos los estados</option>
-            <option value="TRIAL">En prueba</option>
-            <option value="ACTIVE">Activa</option>
-            <option value="PAST_DUE">Morosa</option>
-            <option value="CANCELED">Cancelada</option>
-            <option value="SUSPENDED">Sin acceso (suspendida)</option>
-          </select>
-          <select aria-label="Ciudad" className={inputClass} value={filters.city} onChange={(e) => setFilter("city", e.target.value)}>
-            <option value="">Todas las ciudades</option>
-            {optionsRef.current.cities.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+          <ZsSelect size="sm" wrapperClassName="w-44" ariaLabel="Plan" value={filters.plan} onChange={(v) => setFilter("plan", v)} options={[{ value: "", label: "Todos los planes" }, ...optionsRef.current.plans.map((p) => ({ value: p, label: p }))]} />
+          <ZsSelect size="sm" wrapperClassName="w-52" ariaLabel="Estado comercial" value={filters.status} onChange={(v) => setFilter("status", v)} options={[{ value: "", label: "Todos los estados" }, { value: "TRIAL", label: "En prueba" }, { value: "ACTIVE", label: "Activa" }, { value: "PAST_DUE", label: "Morosa" }, { value: "CANCELED", label: "Cancelada" }, { value: "SUSPENDED", label: "Sin acceso (suspendida)" }]} />
+          <ZsSelect size="sm" wrapperClassName="w-44" ariaLabel="Ciudad" value={filters.city} onChange={(v) => setFilter("city", v)} options={[{ value: "", label: "Todas las ciudades" }, ...optionsRef.current.cities.map((c) => ({ value: c, label: c }))]} />
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
             <input
               type="search"
               aria-label="Buscar sede por nombre"
@@ -292,7 +272,7 @@ export default function SuperAdminDashboard() {
             Limpiar
           </button>
         </div>
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-ink-2">
           {data ? `${data.totals.filteredClinics} de ${data.totals.allClinics} sedes` : "Cargando..."}. MRR, estados y trials son de hoy;
           altas, bajas y graficas cubren los ultimos {range} meses.
           {data?.filtersActive && " Con filtros de sede no se muestran costos ni margen: los costos son de toda la plataforma."}
@@ -302,7 +282,7 @@ export default function SuperAdminDashboard() {
       {!data ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true" aria-label="Cargando">
           {Array.from({ length: 8 }, (_, i) => (
-            <div key={i} className="h-28 animate-pulse rounded-xl bg-white shadow-sm" />
+            <div key={i} className="h-28 animate-pulse rounded-xl bg-surface shadow-sm" />
           ))}
         </div>
       ) : data.totals.allClinics === 0 ? (
@@ -419,7 +399,7 @@ export default function SuperAdminDashboard() {
             </Card>
             <Card title="MRR por plan" subtitle="Sedes que pagan hoy. Haz clic para filtrar por plan">
               {data.planDistribution.length === 0 ? (
-                <p className="text-sm text-slate-500">Ninguna sede paga con estos filtros.</p>
+                <p className="text-sm text-ink-2">Ninguna sede paga con estos filtros.</p>
               ) : (
                 <DonutChart
                   ariaLabel="MRR por plan"
@@ -471,11 +451,11 @@ export default function SuperAdminDashboard() {
           </div>
 
           {/* Tabla */}
-          <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+          <section className="rounded-xl border border-line bg-surface shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
               <div>
-                <h2 className="text-base font-semibold text-slate-950">Sedes y clientes</h2>
-                <p className="text-sm text-slate-500">Ordena por columna, abre el detalle o usa el menu de acciones de cada fila.</p>
+                <h2 className="text-base font-semibold text-ink">Sedes y clientes</h2>
+                <p className="text-sm text-ink-2">Ordena por columna, abre el detalle o usa el menu de acciones de cada fila.</p>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {(["ACTIVE", "TRIAL", "PAST_DUE", "CANCELED"] as const).map((s) => (

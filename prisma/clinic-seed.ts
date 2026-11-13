@@ -100,7 +100,7 @@ async function main() {
   // Cada sede tiene su catálogo de tratamientos: reparte los que todavía no tienen sede.
   await prisma.$queryRawUnsafe("SELECT zensya_assign_treatments_to_clinics()");
   // Sesión 8: CAJA a secretarias con AGENDA y TAREAS a todos (mismo traspaso que la migración).
-  await prisma.$queryRawUnsafe("SELECT zensya_backfill_permissions()");
+  await prisma.$executeRawUnsafe("SELECT zensya_backfill_permissions()");
 
   console.log("✅ Memberships ensured for users:", [
     admin.email,

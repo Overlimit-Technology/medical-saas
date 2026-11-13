@@ -79,7 +79,7 @@ export default function ClinicsTable({
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[960px] text-left text-sm">
-        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+        <thead className="bg-surface-2 text-xs uppercase tracking-wide text-ink-2">
           <tr>
             {COLUMNS.map((c) => {
               const active = sort.key === c.key;
@@ -93,7 +93,7 @@ export default function ClinicsTable({
                   <button
                     type="button"
                     onClick={() => setSort((s) => ({ key: c.key, dir: s.key === c.key && s.dir === "asc" ? "desc" : "asc" }))}
-                    className={`inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-900 ${active ? "text-slate-900" : ""}`}
+                    className={`inline-flex items-center gap-1 uppercase tracking-wide hover:text-ink ${active ? "text-ink" : ""}`}
                   >
                     {c.label}
                     {active ? sort.dir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" /> : <ChevronsUpDown className="h-3 w-3 opacity-40" />}
@@ -106,17 +106,17 @@ export default function ClinicsTable({
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-line">
           {sorted.map((r) => (
             <tr
               key={r.id}
               onClick={() => onOpen(r.id)}
-              className={`cursor-pointer transition hover:bg-slate-50 ${selectedId === r.id ? "bg-cyan-50/60" : ""}`}
+              className={`cursor-pointer transition hover:bg-surface-2 ${selectedId === r.id ? "bg-accent-soft" : ""}`}
             >
               <td className="px-4 py-3">
                 <button
                   type="button"
-                  className="text-left font-semibold text-slate-900 hover:text-[#0e88ab]"
+                  className="text-left font-semibold text-ink hover:text-[#0e88ab]"
                   onClick={(e) => {
                     e.stopPropagation();
                     onOpen(r.id);
@@ -124,24 +124,24 @@ export default function ClinicsTable({
                 >
                   {r.name}
                 </button>
-                <p className="text-xs text-slate-500">{r.city}</p>
+                <p className="text-xs text-ink-2">{r.city}</p>
               </td>
-              <td className="px-4 py-3 text-slate-700">{r.plan}</td>
+              <td className="px-4 py-3 text-ink">{r.plan}</td>
               <td className="px-4 py-3">
                 <div className="flex flex-wrap gap-1">
                   <Badge tone={statusTone(r.billingStatus)}>{STATUS_LABEL[r.billingStatus]}</Badge>
                   {!r.isActive && <Badge tone="rose">Sin acceso</Badge>}
                 </div>
               </td>
-              <td className="px-4 py-3 text-right tabular-nums">{r.paying ? clp(r.monthlyPrice) : r.monthlyPrice > 0 ? <span className="text-slate-400">{clp(r.monthlyPrice)}</span> : "-"}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{r.paying ? clp(r.monthlyPrice) : r.monthlyPrice > 0 ? <span className="text-ink-3">{clp(r.monthlyPrice)}</span> : "-"}</td>
               <td className="px-4 py-3 text-right tabular-nums">{num(r.patients)}</td>
               <td className="px-4 py-3 text-right tabular-nums">{num(r.appointmentsMonth)}</td>
               <td className="px-4 py-3 text-right tabular-nums" title="Activos / entraron en los ultimos 30 dias">
-                {r.activeUsers} <span className="text-xs text-slate-400">({r.activeUsers30d} en 30 d)</span>
+                {r.activeUsers} <span className="text-xs text-ink-3">({r.activeUsers30d} en 30 d)</span>
               </td>
-              <td className="px-4 py-3 text-slate-600">
+              <td className="px-4 py-3 text-ink-2">
                 {r.billingStatus === "TRIAL" ? (
-                  <span className={r.trialDaysLeft !== null && r.trialDaysLeft <= 7 ? "font-semibold text-amber-700" : ""}>
+                  <span className={r.trialDaysLeft !== null && r.trialDaysLeft <= 7 ? "font-semibold text-warning" : ""}>
                     {r.trialDaysLeft === null ? "-" : r.trialDaysLeft < 0 ? `Vencio hace ${-r.trialDaysLeft} d` : `Vence en ${r.trialDaysLeft} d`}
                   </span>
                 ) : (

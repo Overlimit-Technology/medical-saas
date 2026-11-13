@@ -55,7 +55,7 @@ export default function WysiwygEditor({
     editorProps: {
       attributes: {
         class:
-          "prose prose-sm max-w-none min-h-[220px] px-4 py-3 outline-none focus:outline-none text-slate-900 [&_p]:my-1 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:mt-3 [&_h2]:mb-1 [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:mt-2 [&_h3]:mb-1 [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0 [&_a]:text-[#19b3bc] [&_a]:underline",
+          "prose prose-sm max-w-none min-h-[220px] px-4 py-3 outline-none focus:outline-none text-ink [&_p]:my-1 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:mt-3 [&_h2]:mb-1 [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:mt-2 [&_h3]:mb-1 [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0 [&_a]:text-accent-strong [&_a]:underline",
       },
     },
   });
@@ -82,9 +82,9 @@ export default function WysiwygEditor({
   };
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div className="overflow-hidden rounded-2xl border border-line bg-surface">
       {/* Toolbar — fila única */}
-      <div className="flex flex-wrap items-center gap-0.5 border-b border-slate-200 bg-slate-50 px-2 py-2">
+      <div className="flex flex-wrap items-center gap-0.5 border-b border-line bg-surface-2 px-2 py-2">
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBold().run()}
           active={editor.isActive("bold")}
@@ -100,7 +100,7 @@ export default function WysiwygEditor({
           <Italic className="h-4 w-4" />
         </ToolbarButton>
 
-        <div className="mx-1 h-5 w-px bg-slate-200" />
+        <div className="mx-1 h-5 w-px bg-line" />
 
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
@@ -117,7 +117,7 @@ export default function WysiwygEditor({
           <Heading3 className="h-4 w-4" />
         </ToolbarButton>
 
-        <div className="mx-1 h-5 w-px bg-slate-200" />
+        <div className="mx-1 h-5 w-px bg-line" />
 
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBulletList().run()}
@@ -134,7 +134,7 @@ export default function WysiwygEditor({
           <ListOrdered className="h-4 w-4" />
         </ToolbarButton>
 
-        <div className="mx-1 h-5 w-px bg-slate-200" />
+        <div className="mx-1 h-5 w-px bg-line" />
 
         <ToolbarButton
           onClick={() => editor.chain().focus().setTextAlign("left").run()}
@@ -158,7 +158,7 @@ export default function WysiwygEditor({
           <AlignRight className="h-4 w-4" />
         </ToolbarButton>
 
-        <div className="mx-1 h-5 w-px bg-slate-200" />
+        <div className="mx-1 h-5 w-px bg-line" />
 
         <ToolbarButton
           onClick={() => setShowLinkInput((v) => !v)}
@@ -182,13 +182,13 @@ export default function WysiwygEditor({
                   setLinkUrl("");
                 }
               }}
-              className="rounded border border-slate-200 px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-[#19b3bc]"
+              className="rounded border border-line px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-accent"
               autoFocus
             />
             <button
               type="button"
               onClick={applyLink}
-              className="rounded bg-[#19b3bc] px-2 py-1 text-xs font-medium text-white hover:bg-[#159ea7]"
+              className="rounded bg-accent px-2 py-1 text-xs font-medium text-on-accent hover:bg-accent"
             >
               ✓
             </button>
@@ -198,7 +198,7 @@ export default function WysiwygEditor({
                 setShowLinkInput(false);
                 setLinkUrl("");
               }}
-              className="rounded bg-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-300"
+              className="rounded bg-line px-2 py-1 text-xs font-medium text-ink-2 hover:bg-ink-3"
             >
               ✕
             </button>
@@ -228,8 +228,8 @@ export default function WysiwygEditor({
 
       {/* Variables — integradas en el editor */}
       {variables && variables.length > 0 && (
-        <div className="border-t border-slate-100 bg-slate-50 px-3 py-2.5">
-          <p className="mb-2 text-[11px] font-medium text-slate-400">
+        <div className="border-t border-line bg-surface-2 px-3 py-2.5">
+          <p className="mb-2 text-[11px] font-medium text-ink-3">
             Insertar dato del paciente
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -239,7 +239,7 @@ export default function WysiwygEditor({
                 type="button"
                 onClick={() => insertVariable(v.key)}
                 title={`Ejemplo: ${v.example}`}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-[#19b3bc] hover:bg-[#19b3bc]/5 hover:text-[#19b3bc]"
+                className="rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-2 transition hover:border-accent hover:bg-accent hover:text-accent-strong"
               >
                 {v.label}
               </button>
@@ -272,8 +272,8 @@ function ToolbarButton({
       title={title}
       className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
         active
-          ? "bg-[#19b3bc]/10 text-[#19b3bc]"
-          : "text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+          ? "bg-accent text-accent-strong"
+          : "text-ink-2 hover:bg-surface-2 hover:text-ink"
       } ${disabled ? "cursor-not-allowed opacity-30" : ""}`}
     >
       {children}

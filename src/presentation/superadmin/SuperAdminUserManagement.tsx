@@ -175,17 +175,17 @@ export default function SuperAdminUserManagement() {
     <div className="space-y-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <span className="inline-flex rounded-full bg-[#19b3bc]/10 px-3 py-1 text-xs font-semibold text-[#0f8f98]">
+          <span className="inline-flex rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-strong">
             Solo Super Admin
           </span>
-          <h1 className="mt-3 text-2xl font-bold text-slate-900">Gestionar Usuarios</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="mt-3 text-2xl font-bold text-ink">Gestionar Usuarios</h1>
+          <p className="mt-1 text-sm text-ink-2">
             Administra sedes, acceso al sistema y el software que usa cada usuario.
           </p>
         </div>
         <Link
           href="/configuracion/sede"
-          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
+          className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-ink shadow-sm transition hover:border-line hover:bg-surface-2"
         >
           <ArrowLeft size={16} />
           Volver a Mi clínica
@@ -200,16 +200,16 @@ export default function SuperAdminUserManagement() {
       </div>
 
       {error && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
           {error}
         </div>
       )}
 
-      <section className="rounded-3xl border border-slate-100 bg-white p-6 shadow-sm">
-        <div className="flex flex-col gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
+      <section className="rounded-3xl border border-line bg-surface p-6 shadow-sm">
+        <div className="flex flex-col gap-3 border-b border-line pb-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm font-semibold text-slate-900">Nivel 1 · Sedes</p>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="text-sm font-semibold text-ink">Nivel 1 · Sedes</p>
+            <p className="mt-1 text-sm text-ink-2">
               Selecciona una sede para ver y administrar sus usuarios.
             </p>
           </div>
@@ -217,7 +217,7 @@ export default function SuperAdminUserManagement() {
             <button
               type="button"
               onClick={clearClinic}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+              className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-medium text-ink transition hover:border-line hover:bg-surface-2"
             >
               <ArrowLeft size={16} />
               Ver todas las sedes
@@ -226,9 +226,9 @@ export default function SuperAdminUserManagement() {
         </div>
 
         {loadingClinics ? (
-          <p className="py-6 text-sm text-slate-500">Cargando sedes...</p>
+          <p className="py-6 text-sm text-ink-2">Cargando sedes...</p>
         ) : clinics.length === 0 ? (
-          <p className="py-6 text-sm text-slate-500">No hay sedes registradas.</p>
+          <p className="py-6 text-sm text-ink-2">No hay sedes registradas.</p>
         ) : (
           <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {clinics.map((clinic) => {
@@ -240,16 +240,16 @@ export default function SuperAdminUserManagement() {
                   onClick={() => openClinic(clinic.id)}
                   className={`rounded-2xl border p-5 text-left transition ${
                     selected
-                      ? "border-[#19b3bc] bg-cyan-50 shadow-sm"
-                      : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm"
+                      ? "border-accent bg-accent-soft shadow-sm"
+                      : "border-line bg-surface hover:border-line hover:shadow-sm"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <p className="text-base font-semibold text-slate-900">{clinic.name}</p>
-                      <p className="mt-1 text-sm text-slate-500">{clinic.city}</p>
+                      <p className="text-base font-semibold text-ink">{clinic.name}</p>
+                      <p className="mt-1 text-sm text-ink-2">{clinic.city}</p>
                     </div>
-                    <ArrowRight className={selected ? "text-[#19b3bc]" : "text-slate-300"} size={18} />
+                    <ArrowRight className={selected ? "text-accent-strong" : "text-ink-3"} size={18} />
                   </div>
                   <div className="mt-5 grid grid-cols-3 gap-2">
                     <MiniStat label="Total" value={clinic.totalUsers} />
@@ -264,28 +264,28 @@ export default function SuperAdminUserManagement() {
       </section>
 
       {selectedClinic && (
-        <section className="rounded-3xl border border-slate-100 bg-white p-6 shadow-sm">
-          <div className="flex flex-col gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <section className="rounded-3xl border border-line bg-surface p-6 shadow-sm">
+          <div className="flex flex-col gap-3 border-b border-line pb-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold text-slate-900">Nivel 2 · Usuarios de la sede</p>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="text-sm font-semibold text-ink">Nivel 2 · Usuarios de la sede</p>
+              <p className="mt-1 text-sm text-ink-2">
                 {selectedClinic.name} · {selectedClinic.city}
               </p>
             </div>
-            <div className="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+            <div className="inline-flex rounded-full bg-surface-2 px-3 py-1 text-xs font-semibold text-ink-2">
               {users.length} usuario{users.length === 1 ? "" : "s"}
             </div>
           </div>
 
           {loadingUsers ? (
-            <p className="py-6 text-sm text-slate-500">Cargando usuarios de la sede...</p>
+            <p className="py-6 text-sm text-ink-2">Cargando usuarios de la sede...</p>
           ) : users.length === 0 ? (
-            <p className="py-6 text-sm text-slate-500">Esta sede no tiene usuarios activos asignados.</p>
+            <p className="py-6 text-sm text-ink-2">Esta sede no tiene usuarios activos asignados.</p>
           ) : (
             <div className="mt-6 overflow-x-auto">
               <table className="w-full min-w-[860px] text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-400">
+                  <tr className="border-b border-line text-[11px] uppercase tracking-wider text-ink-3">
                     <th className="px-4 py-3 font-medium">Usuario</th>
                     <th className="px-4 py-3 font-medium">Rol</th>
                     <th className="px-4 py-3 font-medium">Estado</th>
@@ -297,15 +297,15 @@ export default function SuperAdminUserManagement() {
                   {users.map((user) => {
                     const busy = pendingActionId === user.id;
                     return (
-                      <tr key={user.id} className="border-b border-slate-50 last:border-b-0">
+                      <tr key={user.id} className="border-b border-line last:border-b-0">
                         <td className="px-4 py-4">
                           <div>
-                            <p className="font-medium text-slate-900">{getDisplayName(user)}</p>
-                            <p className="mt-0.5 text-xs text-slate-500">{user.email}</p>
+                            <p className="font-medium text-ink">{getDisplayName(user)}</p>
+                            <p className="mt-0.5 text-xs text-ink-2">{user.email}</p>
                           </div>
                         </td>
                         <td className="px-4 py-4">
-                          <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                          <span className="inline-flex rounded-full bg-surface-2 px-2.5 py-1 text-xs font-medium text-ink">
                             {user.isSuperAdmin ? "Super Admin" : ROLE_LABELS[user.role]}
                           </span>
                         </td>
@@ -313,8 +313,8 @@ export default function SuperAdminUserManagement() {
                           <span
                             className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
                               user.status === "ACTIVE"
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-amber-50 text-amber-700"
+                                ? "bg-success-soft text-success"
+                                : "bg-warning-soft text-warning"
                             }`}
                           >
                             {user.status === "ACTIVE" ? "Activo" : "Inactivo"}
@@ -324,8 +324,8 @@ export default function SuperAdminUserManagement() {
                           <span
                             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
                               user.usesNewPlatform
-                                ? "bg-cyan-50 text-cyan-700"
-                                : "bg-slate-100 text-slate-700"
+                                ? "bg-accent-soft text-accent-strong"
+                                : "bg-surface-2 text-ink"
                             }`}
                           >
                             <Laptop size={12} />
@@ -339,7 +339,7 @@ export default function SuperAdminUserManagement() {
                                 type="button"
                                 disabled={busy}
                                 onClick={() => void updateUser(user.id, { status: "SUSPENDED" })}
-                                className="rounded-full border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60"
+                                className="rounded-full border border-warning/30 bg-warning-soft px-3 py-2 text-xs font-semibold text-warning transition hover:bg-warning-soft disabled:cursor-not-allowed disabled:opacity-60"
                               >
                                 Deshabilitar
                               </button>
@@ -348,7 +348,7 @@ export default function SuperAdminUserManagement() {
                                 type="button"
                                 disabled={busy}
                                 onClick={() => void updateUser(user.id, { status: "ACTIVE" })}
-                                className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60"
+                                className="rounded-full border border-success/30 bg-success-soft px-3 py-2 text-xs font-semibold text-success transition hover:bg-success-soft disabled:cursor-not-allowed disabled:opacity-60"
                               >
                                 Activar
                               </button>
@@ -360,7 +360,7 @@ export default function SuperAdminUserManagement() {
                               onClick={() =>
                                 void updateUser(user.id, { usesNewPlatform: !user.usesNewPlatform })
                               }
-                              className="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                              className="rounded-full border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink transition hover:border-line hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-60"
                             >
                               {user.usesNewPlatform ? "Enviar al software nuevo" : "Volver a Zensya"}
                             </button>
@@ -391,18 +391,18 @@ function SummaryCard({
   accent: "cyan" | "blue" | "emerald" | "amber";
 }) {
   const styles = {
-    cyan: "border-cyan-100 bg-cyan-50 text-cyan-700",
-    blue: "border-blue-100 bg-blue-50 text-blue-700",
-    emerald: "border-emerald-100 bg-emerald-50 text-emerald-700",
-    amber: "border-amber-100 bg-amber-50 text-amber-700",
+    cyan: "border-accent/30 bg-accent-soft text-accent-strong",
+    blue: "border-accent/30 bg-accent-soft text-accent-strong",
+    emerald: "border-success/30 bg-success-soft text-success",
+    amber: "border-warning/30 bg-warning-soft text-warning",
   } as const;
 
   return (
-    <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm text-slate-500">{label}</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">{value}</p>
+          <p className="text-sm text-ink-2">{label}</p>
+          <p className="mt-2 text-3xl font-bold text-ink">{value}</p>
         </div>
         <div className={`rounded-2xl border p-3 ${styles[accent]}`}>
           <Icon size={20} />
@@ -414,9 +414,9 @@ function SummaryCard({
 
 function MiniStat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-xl bg-slate-50 px-3 py-2">
-      <p className="text-[11px] uppercase tracking-wide text-slate-400">{label}</p>
-      <p className="mt-1 text-sm font-semibold text-slate-900">{value}</p>
+    <div className="rounded-xl bg-surface-2 px-3 py-2">
+      <p className="text-[11px] uppercase tracking-wide text-ink-3">{label}</p>
+      <p className="mt-1 text-sm font-semibold text-ink">{value}</p>
     </div>
   );
 }

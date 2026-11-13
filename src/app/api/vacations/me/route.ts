@@ -28,11 +28,11 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = createVacationSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Revisa las fechas." }, { status: 400 });
     }
 
     if (parsed.data.endDate < parsed.data.startDate) {
-      return NextResponse.json({ ok: false, error: "La fecha de termino debe ser mayor o igual a inicio." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "La fecha de término no puede ser antes del inicio." }, { status: 400 });
     }
 
     const summary = await VacationsService.getVacationSummary(session.clinicId, session.userId);
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     );
     if (selectedBusinessDays > summary.maxConsecutiveDays) {
       return NextResponse.json(
-        { ok: false, error: `No puedes solicitar mas de ${summary.maxConsecutiveDays} dias seguidos.` },
+        { ok: false, error: `No puedes pedir más de ${summary.maxConsecutiveDays} días seguidos.` },
         { status: 400 }
       );
     }

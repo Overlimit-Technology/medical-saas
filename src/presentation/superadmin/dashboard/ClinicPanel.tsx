@@ -88,31 +88,31 @@ export default function ClinicPanel({
   const actions = actionMenu(target, onPick).filter((a) => !a.hidden);
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-slate-900/30" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex justify-end bg-ink/30" onClick={onClose}>
       <aside
-        className="flex h-full w-full max-w-md flex-col overflow-y-auto bg-white shadow-2xl"
+        className="flex h-full w-full max-w-md flex-col overflow-y-auto bg-surface shadow-2xl"
         role="dialog"
         aria-label={`Detalle de ${row.name}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
-            <h2 className="truncate text-lg font-semibold text-slate-950">{row.name}</h2>
-            <p className="text-sm text-slate-500">{row.city}</p>
+            <h2 className="truncate text-lg font-semibold text-ink">{row.name}</h2>
+            <p className="text-sm text-ink-2">{row.city}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               <Badge tone={statusTone(row.billingStatus)}>{STATUS_LABEL[row.billingStatus]}</Badge>
               {!row.isActive && <Badge tone="rose">Sin acceso</Badge>}
               <Badge tone="slate">{row.plan}</Badge>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Cerrar detalle" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100">
+          <button type="button" onClick={onClose} aria-label="Cerrar detalle" className="rounded-lg p-1.5 text-ink-2 hover:bg-surface-2">
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="space-y-6 px-5 py-5">
           <section>
-            <h3 className="mb-2 text-sm font-semibold text-slate-900">Resumen</h3>
+            <h3 className="mb-2 text-sm font-semibold text-ink">Resumen</h3>
             <dl className="grid grid-cols-2 gap-3 text-sm">
               {[
                 ["Precio mensual", row.monthlyPrice > 0 ? clp(row.monthlyPrice) : "-"],
@@ -127,23 +127,23 @@ export default function ClinicPanel({
                 ["Usuarios activos", `${row.activeUsers} de ${row.users}`],
                 ["Entraron en 30 dias", num(row.activeUsers30d)],
               ].map(([k, v]) => (
-                <div key={k} className="rounded-lg bg-slate-50 px-3 py-2">
-                  <dt className="text-xs text-slate-500">{k}</dt>
-                  <dd className="font-semibold text-slate-900">{v}</dd>
+                <div key={k} className="rounded-lg bg-surface-2 px-3 py-2">
+                  <dt className="text-xs text-ink-2">{k}</dt>
+                  <dd className="font-semibold text-ink">{v}</dd>
                 </div>
               ))}
             </dl>
           </section>
 
           <section>
-            <h3 className="mb-2 text-sm font-semibold text-slate-900">Acciones</h3>
+            <h3 className="mb-2 text-sm font-semibold text-ink">Acciones</h3>
             <div className="flex flex-wrap gap-2">
               {actions.map((a) => (
                 <button
                   key={a.label}
                   type="button"
                   onClick={a.onClick}
-                  className={`${btnGhost} ${a.danger ? "!border-rose-200 !text-rose-600 hover:!bg-rose-50" : ""}`}
+                  className={`${btnGhost} ${a.danger ? "!border-danger/30 !text-danger hover:!bg-danger-soft" : ""}`}
                 >
                   {a.label}
                 </button>
@@ -152,7 +152,7 @@ export default function ClinicPanel({
           </section>
 
           <section>
-            <h3 className="mb-2 text-sm font-semibold text-slate-900">Editar datos comerciales</h3>
+            <h3 className="mb-2 text-sm font-semibold text-ink">Editar datos comerciales</h3>
             <form onSubmit={save} className="space-y-3">
               <Field label="Nombre">
                 <input className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} maxLength={120} />
@@ -168,7 +168,7 @@ export default function ClinicPanel({
                   <input className={inputClass} type="number" min={0} step={1} value={form.monthlyPrice} onChange={(e) => setForm({ ...form, monthlyPrice: e.target.value })} />
                 </Field>
               </div>
-              {formError && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{formError}</p>}
+              {formError && <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{formError}</p>}
               <button type="submit" className={btnPrimary} disabled={saving}>
                 {saving ? "Guardando..." : "Guardar cambios"}
               </button>
@@ -176,20 +176,20 @@ export default function ClinicPanel({
           </section>
 
           <section>
-            <h3 className="mb-2 text-sm font-semibold text-slate-900">Usuarios de la sede</h3>
-            {error && <p className="text-sm text-rose-600">{error}</p>}
-            {!detail && !error && <p className="text-sm text-slate-500">Cargando...</p>}
-            {detail && detail.users.length === 0 && <p className="text-sm text-slate-500">Esta sede no tiene usuarios.</p>}
-            <ul className="divide-y divide-slate-100 text-sm">
+            <h3 className="mb-2 text-sm font-semibold text-ink">Usuarios de la sede</h3>
+            {error && <p className="text-sm text-danger">{error}</p>}
+            {!detail && !error && <p className="text-sm text-ink-2">Cargando...</p>}
+            {detail && detail.users.length === 0 && <p className="text-sm text-ink-2">Esta sede no tiene usuarios.</p>}
+            <ul className="divide-y divide-line text-sm">
               {detail?.users.map((u) => (
                 <li key={u.id} className="flex items-center justify-between gap-3 py-2">
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-slate-900">{u.name || u.email}</p>
-                    <p className="truncate text-xs text-slate-500">
+                    <p className="truncate font-medium text-ink">{u.name || u.email}</p>
+                    <p className="truncate text-xs text-ink-2">
                       {u.email} - {ROLE_LABEL[u.role] ?? u.role}
                     </p>
                   </div>
-                  <div className="shrink-0 text-right text-xs text-slate-500">
+                  <div className="shrink-0 text-right text-xs text-ink-2">
                     <Badge tone={u.status === "ACTIVE" ? "emerald" : "slate"}>{u.status === "ACTIVE" ? "Activo" : "Inactivo"}</Badge>
                     <p className="mt-1">{u.lastLoginAt ? `Entro ${dateTimeLabel(u.lastLoginAt)}` : "Nunca entro"}</p>
                   </div>
@@ -199,13 +199,13 @@ export default function ClinicPanel({
           </section>
 
           <section>
-            <h3 className="mb-2 text-sm font-semibold text-slate-900">Historial de cambios</h3>
-            {detail && detail.history.length === 0 && <p className="text-sm text-slate-500">Sin cambios registrados desde este panel.</p>}
+            <h3 className="mb-2 text-sm font-semibold text-ink">Historial de cambios</h3>
+            {detail && detail.history.length === 0 && <p className="text-sm text-ink-2">Sin cambios registrados desde este panel.</p>}
             <ul className="space-y-2 text-sm">
               {detail?.history.map((h) => (
-                <li key={h.id} className="flex justify-between gap-3 rounded-lg border border-slate-100 px-3 py-2">
-                  <span className="text-slate-800">{EVENT_LABEL[h.event] ?? h.event}</span>
-                  <span className="shrink-0 text-xs text-slate-500">
+                <li key={h.id} className="flex justify-between gap-3 rounded-lg border border-line px-3 py-2">
+                  <span className="text-ink">{EVENT_LABEL[h.event] ?? h.event}</span>
+                  <span className="shrink-0 text-xs text-ink-2">
                     {dateTimeLabel(h.occurredAt)} - {h.author}
                   </span>
                 </li>

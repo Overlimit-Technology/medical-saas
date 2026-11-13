@@ -72,8 +72,8 @@ function ContactAvatar({
     <div
       className={`flex items-center justify-center font-semibold ${
         selected
-          ? "bg-[linear-gradient(135deg,#f8fafc,#e2e8f0)] text-slate-800"
-          : "bg-[linear-gradient(135deg,#dbeafe,#eff6ff)] text-sky-700"
+          ? "bg-[linear-gradient(135deg,#f8fafc,#e2e8f0)] text-ink"
+          : "bg-[linear-gradient(135deg,#dbeafe,#eff6ff)] text-accent-strong"
       } ${className}`}
     >
       {getInitials(contact)}
@@ -89,40 +89,40 @@ export default function Chat() {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       {state.error && (
-        <div className="mb-4 rounded-[24px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="mb-4 rounded-[24px] border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
           {state.error}
         </div>
       )}
 
-      <div className="grid h-full min-h-0 flex-1 overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-[0_28px_70px_-52px_rgba(15,23,42,0.45)] lg:grid-cols-[296px_minmax(0,1fr)] 2xl:grid-cols-[312px_minmax(0,1fr)]">
+      <div className="grid h-full min-h-0 flex-1 overflow-hidden rounded-[24px] border border-line bg-surface shadow-[0_28px_70px_-52px_rgba(15,23,42,0.45)] lg:grid-cols-[296px_minmax(0,1fr)] 2xl:grid-cols-[312px_minmax(0,1fr)]">
         {/* ── Contact list ── */}
-        <section className="flex min-h-0 flex-col overflow-hidden border-r border-slate-200 bg-[linear-gradient(180deg,#ffffff,rgba(248,250,252,0.96))]">
-          <div className="border-b border-slate-200 px-4 py-3.5">
+        <section className="flex min-h-0 flex-col overflow-hidden border-r border-line bg-[linear-gradient(180deg,#ffffff,rgba(248,250,252,0.96))]">
+          <div className="border-b border-line px-4 py-3.5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h1 className="text-xl font-semibold tracking-tight text-slate-900">Mensajes</h1>
-                <p className="mt-1 text-xs text-slate-500">
+                <h1 className="text-xl font-semibold tracking-tight text-ink">Mensajes</h1>
+                <p className="mt-1 text-xs text-ink-2">
                   {state.clinicLabel} - recientes primero
                 </p>
               </div>
-              <div className="flex items-center gap-2.5 text-[11px] text-slate-500">
+              <div className="flex items-center gap-2.5 text-[11px] text-ink-2">
                 <span>
-                  Contactos <span className="font-semibold text-slate-900">{state.contacts.length}</span>
+                  Contactos <span className="font-semibold text-ink">{state.contacts.length}</span>
                 </span>
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                <span className="h-1.5 w-1.5 rounded-full bg-success" />
                 <span>
-                  En linea <span className="font-semibold text-slate-900">{state.onlineCount}</span>
+                  En linea <span className="font-semibold text-ink">{state.onlineCount}</span>
                 </span>
               </div>
             </div>
 
-            <label className="mt-3 flex items-center gap-2.5 rounded-[18px] border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-slate-400 transition focus-within:border-slate-300 focus-within:bg-white">
+            <label className="mt-3 flex items-center gap-2.5 rounded-[18px] border border-line bg-surface-2 px-3.5 py-2.5 text-ink-3 transition focus-within:border-line focus-within:bg-surface">
               <SearchIcon />
               <input
                 value={state.search}
                 onChange={(e) => actions.setSearch(e.target.value)}
                 placeholder="Buscar por nombre, correo o rol"
-                className="w-full bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
+                className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-3"
               />
             </label>
           </div>
@@ -131,13 +131,13 @@ export default function Chat() {
             {state.loading && (
               <div className="space-y-2.5">
                 {[1, 2, 3, 4].map((item) => (
-                  <div key={item} className="animate-pulse rounded-[20px] border border-slate-100 bg-white px-3 py-3">
+                  <div key={item} className="animate-pulse rounded-[20px] border border-line bg-surface px-3 py-3">
                     <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-full bg-slate-200" />
+                      <div className="h-10 w-10 rounded-full bg-line" />
                       <div className="min-w-0 flex-1">
-                        <div className="h-4 w-32 rounded bg-slate-200" />
-                        <div className="mt-2 h-3 w-24 rounded bg-slate-100" />
-                        <div className="mt-2 h-3 w-40 rounded bg-slate-100" />
+                        <div className="h-4 w-32 rounded bg-line" />
+                        <div className="mt-2 h-3 w-24 rounded bg-surface-2" />
+                        <div className="mt-2 h-3 w-40 rounded bg-surface-2" />
                       </div>
                     </div>
                   </div>
@@ -146,9 +146,9 @@ export default function Chat() {
             )}
 
             {!state.loading && state.filteredContacts.length === 0 && (
-              <div className="rounded-[28px] border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center">
-                <p className="text-sm font-medium text-slate-700">Sin contactos para mostrar</p>
-                <p className="mt-2 text-sm text-slate-500">
+              <div className="rounded-[28px] border border-dashed border-line bg-surface-2 px-4 py-10 text-center">
+                <p className="text-sm font-medium text-ink">Sin contactos para mostrar</p>
+                <p className="mt-2 text-sm text-ink-2">
                   Cuando existan mas usuarios activos en esta sede apareceran aqui.
                 </p>
               </div>
@@ -164,8 +164,8 @@ export default function Chat() {
                     onClick={() => actions.setSelectedId(contact.id)}
                     className={`w-full rounded-[20px] border px-3 py-3 text-left transition ${
                       selected
-                        ? "border-slate-300 bg-slate-50 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.4)]"
-                        : "border-transparent bg-transparent hover:border-slate-200 hover:bg-slate-50"
+                        ? "border-line bg-surface-2 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.4)]"
+                        : "border-transparent bg-transparent hover:border-line hover:bg-surface-2"
                     }`}
                   >
                     <div className="flex items-start gap-3">
@@ -173,31 +173,31 @@ export default function Chat() {
                         <ContactAvatar contact={contact} selected={selected} />
                         <span
                           className={`absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full border-2 border-white ${
-                            contact.isOnline ? "bg-emerald-500" : "bg-slate-300"
+                            contact.isOnline ? "bg-success" : "bg-ink-3"
                           }`}
                         />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-slate-900">
+                            <p className="truncate text-sm font-semibold text-ink">
                               {getDisplayName(contact)}
                             </p>
-                            <p className="mt-0.5 truncate text-[13px] text-slate-500">
+                            <p className="mt-0.5 truncate text-[13px] text-ink-2">
                               {getContactSubtitle(contact)}
                             </p>
                           </div>
-                          <span className="shrink-0 text-[11px] text-slate-400">
+                          <span className="shrink-0 text-[11px] text-ink-3">
                             {formatContactActivity(contact.lastMessageAt, contact.isOnline)}
                           </span>
                         </div>
                         <div className="mt-2 flex items-center gap-2">
                           <span
                             className={`inline-flex h-2 w-2 rounded-full ${
-                              contact.isOnline ? "bg-emerald-500" : "bg-slate-300"
+                              contact.isOnline ? "bg-success" : "bg-ink-3"
                             }`}
                           />
-                          <p className="truncate text-[13px] text-slate-500">
+                          <p className="truncate text-[13px] text-ink-2">
                             {getContactLastMessagePreview(contact)}
                           </p>
                         </div>
@@ -219,18 +219,18 @@ export default function Chat() {
           onDrop={state.selectedContact ? actions.handleDrop : undefined}
         >
           {state.dragging && state.selectedContact && (
-            <div className="absolute inset-0 z-50 flex items-center justify-center rounded-[32px] border-2 border-dashed border-sky-400 bg-sky-50/90 backdrop-blur-sm">
+            <div className="absolute inset-0 z-50 flex items-center justify-center rounded-[32px] border-2 border-dashed border-accent bg-accent-soft backdrop-blur-sm">
               <div className="text-center">
-                <PaperclipIcon className="mx-auto h-10 w-10 text-sky-500" />
-                <p className="mt-3 text-base font-semibold text-sky-700">Suelta el archivo aqui</p>
-                <p className="mt-1 text-sm text-sky-500">Imagenes, PDFs, documentos (max 10MB)</p>
+                <PaperclipIcon className="mx-auto h-10 w-10 text-accent-strong" />
+                <p className="mt-3 text-base font-semibold text-accent-strong">Suelta el archivo aqui</p>
+                <p className="mt-1 text-sm text-accent-strong">Imagenes, PDFs, documentos (max 10MB)</p>
               </div>
             </div>
           )}
 
           {state.selectedContact ? (
             <>
-              <div className="border-b border-slate-200 px-4 py-3">
+              <div className="border-b border-line px-4 py-3">
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex min-w-0 items-center gap-3">
                     <ContactAvatar
@@ -238,15 +238,15 @@ export default function Chat() {
                       className="h-12 w-12 rounded-full text-sm"
                     />
                     <div className="min-w-0">
-                      <h2 className="truncate text-lg font-semibold tracking-tight text-slate-900 sm:text-xl">
+                      <h2 className="truncate text-lg font-semibold tracking-tight text-ink sm:text-xl">
                         {getDisplayName(state.selectedContact)}
                       </h2>
-                      <div className="mt-1 flex flex-wrap items-center gap-2.5 text-[13px] text-slate-500">
+                      <div className="mt-1 flex flex-wrap items-center gap-2.5 text-[13px] text-ink-2">
                         <span
                           className={`rounded-full px-2.5 py-1 text-xs font-medium ${
                             state.selectedContact.isOnline
-                              ? "bg-emerald-100 text-emerald-700"
-                              : "bg-slate-200 text-slate-600"
+                              ? "bg-success-soft text-success"
+                              : "bg-line text-ink-2"
                           }`}
                         >
                           {state.selectedContact.isOnline ? "En linea" : "Desconectado"}
@@ -262,13 +262,13 @@ export default function Chat() {
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 py-3.5">
                   <div className="space-y-3.5">
                     {state.messagesLoading && (
-                      <div className="rounded-[28px] border border-slate-200 bg-white px-4 py-5 text-sm text-slate-500">
+                      <div className="rounded-[28px] border border-line bg-surface px-4 py-5 text-sm text-ink-2">
                         Cargando mensajes...
                       </div>
                     )}
 
                     {!state.messagesLoading && state.messages.length === 0 && (
-                      <div className="rounded-[28px] border border-dashed border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">
+                      <div className="rounded-[28px] border border-dashed border-line bg-surface px-4 py-10 text-center text-sm text-ink-2">
                         Aun no hay mensajes con este usuario.
                       </div>
                     )}
@@ -285,11 +285,11 @@ export default function Chat() {
                         <div key={message.id} className="space-y-3.5">
                           {showDayDivider && (
                             <div className="flex items-center gap-3 py-2">
-                              <div className="h-px flex-1 bg-slate-200" />
-                              <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-500">
+                              <div className="h-px flex-1 bg-line" />
+                              <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-2">
                                 {formatMessageDayLabel(message.createdAt)}
                               </span>
-                              <div className="h-px flex-1 bg-slate-200" />
+                              <div className="h-px flex-1 bg-line" />
                             </div>
                           )}
 
@@ -307,8 +307,8 @@ export default function Chat() {
                               <div
                                 className={`rounded-[22px] border px-4 py-2.5 shadow-[0_20px_40px_-34px_rgba(15,23,42,0.35)] ${
                                   own
-                                    ? "border-slate-800 bg-slate-800 text-white"
-                                    : "border-slate-200 bg-white text-slate-700"
+                                    ? "border-accent bg-accent text-on-accent"
+                                    : "border-line bg-surface text-ink"
                                 }`}
                               >
                                 <div className="space-y-2">
@@ -328,12 +328,12 @@ export default function Chat() {
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm transition ${
-                                        own ? "bg-white/10 hover:bg-white/20" : "bg-slate-50 hover:bg-slate-100"
+                                        own ? "bg-white/10 hover:bg-white/20" : "bg-surface-2 hover:bg-surface-2"
                                       }`}
                                     >
                                       <div
                                         className={`flex h-11 w-11 items-center justify-center rounded-2xl ${
-                                          own ? "bg-white/10" : "bg-slate-200"
+                                          own ? "bg-white/10" : "bg-line"
                                         }`}
                                       >
                                         <FileIcon className="h-5 w-5 shrink-0" />
@@ -341,7 +341,7 @@ export default function Chat() {
                                       <div className="min-w-0 flex-1">
                                         <p className="truncate font-medium">{message.attachmentName}</p>
                                         {message.attachmentSize != null && (
-                                          <p className={`text-xs ${own ? "text-slate-300" : "text-slate-400"}`}>
+                                          <p className={`text-xs ${own ? "text-ink-3" : "text-ink-3"}`}>
                                             {formatFileSize(message.attachmentSize)}
                                           </p>
                                         )}
@@ -356,7 +356,7 @@ export default function Chat() {
                                   )}
                                 </div>
                               </div>
-                              <p className="mt-2 px-1 text-[11px] text-slate-400">
+                              <p className="mt-2 px-1 text-[11px] text-ink-3">
                                 {formatMessageTime(message.createdAt)}
                               </p>
                             </div>
@@ -368,9 +368,9 @@ export default function Chat() {
                   </div>
                 </div>
 
-                <div className="border-t border-slate-200 bg-white/90 p-2.5">
+                <div className="border-t border-line bg-white/90 p-2.5">
                   {state.selectedFile && (
-                    <div className="mb-2.5 flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                    <div className="mb-2.5 flex items-center gap-3 rounded-2xl border border-line bg-surface-2 px-3.5 py-2.5">
                       {state.filePreviewUrl ? (
                         <img
                           src={state.filePreviewUrl}
@@ -378,22 +378,22 @@ export default function Chat() {
                           className="h-14 w-14 rounded-2xl object-cover"
                         />
                       ) : (
-                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-200">
-                          <FileIcon className="h-6 w-6 text-slate-500" />
+                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-line">
+                          <FileIcon className="h-6 w-6 text-ink-2" />
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-slate-700">
+                        <p className="truncate text-sm font-medium text-ink">
                           {state.selectedFile.name}
                         </p>
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-ink-3">
                           {formatFileSize(state.selectedFile.size)}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={actions.clearSelectedFile}
-                        className="rounded-full p-1 text-slate-400 transition hover:bg-slate-200 hover:text-slate-600"
+                        className="rounded-full p-1 text-ink-3 transition hover:bg-line hover:text-ink-2"
                       >
                         <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -413,7 +413,7 @@ export default function Chat() {
                       type="button"
                       onClick={() => refs.fileInputRef.current?.click()}
                       disabled={state.sending}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface text-ink-2 transition hover:bg-surface-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
                       title="Adjuntar archivo (clic, arrastrar o pegar imagen)"
                     >
                       <PaperclipIcon />
@@ -424,19 +424,19 @@ export default function Chat() {
                       onPaste={actions.handlePaste}
                       rows={1}
                       placeholder={`Escribe un mensaje para ${state.selectedContact.firstName || "este contacto"}...`}
-                      className="min-h-[56px] flex-1 resize-none rounded-[20px] border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-700 outline-none transition focus:border-slate-300 focus:bg-white"
+                      className="min-h-[56px] flex-1 resize-none rounded-[20px] border border-line bg-surface-2 px-3.5 py-3 text-sm text-ink outline-none transition focus:border-line focus:bg-surface"
                     />
                     <button
                       type="button"
                       onClick={actions.handleSendMessage}
                       disabled={state.sending || (!state.draft.trim() && !state.selectedFile)}
-                      className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-3.5 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+                      className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-accent px-3.5 text-sm font-medium text-on-accent transition hover:bg-accent disabled:cursor-not-allowed disabled:bg-ink-3"
                     >
                       <SendIcon />
                       {state.sending ? "Enviando..." : "Enviar"}
                     </button>
                   </div>
-                  <p className="mt-2 px-1 text-[11px] text-slate-400">
+                  <p className="mt-2 px-1 text-[11px] text-ink-3">
                     Arrastra, haz clic en el clip o pega una imagen con Ctrl+V.
                   </p>
                 </div>
@@ -444,9 +444,9 @@ export default function Chat() {
             </>
           ) : (
             <div className="flex h-full min-h-[72vh] items-center justify-center px-6 text-center">
-              <div className="max-w-md rounded-[32px] border border-dashed border-slate-200 bg-white/90 px-8 py-10 shadow-sm">
-                <p className="text-lg font-semibold text-slate-900">Selecciona un contacto</p>
-                <p className="mt-2 text-sm text-slate-500">
+              <div className="max-w-md rounded-[32px] border border-dashed border-line bg-white/90 px-8 py-10 shadow-sm">
+                <p className="text-lg font-semibold text-ink">Selecciona un contacto</p>
+                <p className="mt-2 text-sm text-ink-2">
                   La conversacion aparecera aqui cuando elijas un usuario de la sede.
                 </p>
               </div>

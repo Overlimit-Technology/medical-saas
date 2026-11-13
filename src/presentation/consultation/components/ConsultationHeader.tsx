@@ -79,7 +79,7 @@ export default function ConsultationHeader({
   const initials = `${patient.firstName.charAt(0)}${patient.lastName.charAt(0)}`.toUpperCase();
 
   return (
-    <header className="sticky top-0 z-30 -mx-8 -mt-8 mb-6 border-b border-line bg-surface px-8 py-4 backdrop-blur-md">
+    <header className="sticky top-0 z-30 -mx-8 -mt-8 mb-6 border-b border-line bg-white/85 px-8 py-4 backdrop-blur-md">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <Link
           href="/agenda"

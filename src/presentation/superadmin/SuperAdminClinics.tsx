@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { SuperAdminClinicRow, SuperAdminPlatformData } from "./platformTypes";
 import { MODULE_COLORS, PLATFORM_MODULES, moduleLabel } from "./platformConstants";
+import { Select as ZsSelect } from "@/presentation/ui";
 import {
   Badge,
   displayUserName,
@@ -44,18 +45,18 @@ function ClinicCard({ clinic, onOpen }: { clinic: SuperAdminClinicRow; onOpen: (
     <button
       type="button"
       onClick={onOpen}
-      className="group rounded-xl border border-slate-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:border-cyan-200 hover:shadow-md"
+      className="group rounded-xl border border-line bg-surface text-left shadow-sm transition hover:-translate-y-0.5 hover:border-accent/30 hover:shadow-md"
     >
       <div className="h-1 rounded-t-xl bg-[#0e88ab]" />
       <div className="p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-cyan-50 text-lg font-black text-[#0e88ab]">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-lg font-black text-[#0e88ab]">
               {clinic.name.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-base font-bold text-slate-950">{clinic.name}</p>
-              <p className="mt-1 truncate text-sm text-slate-500">{clinic.city || "Sin ciudad"}</p>
+              <p className="truncate text-base font-bold text-ink">{clinic.name}</p>
+              <p className="mt-1 truncate text-sm text-ink-2">{clinic.city || "Sin ciudad"}</p>
             </div>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -80,7 +81,7 @@ function ClinicCard({ clinic, onOpen }: { clinic: SuperAdminClinicRow; onOpen: (
             </span>
           ))}
           {clinic.activeModules.length > 4 && (
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
+            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink-2">
               +{clinic.activeModules.length - 4}
             </span>
           )}
@@ -88,14 +89,14 @@ function ClinicCard({ clinic, onOpen }: { clinic: SuperAdminClinicRow; onOpen: (
 
         <div className="mt-5">
           <div className="mb-1.5 flex justify-between text-xs">
-            <span className="font-medium text-slate-500">Registros en BD</span>
-            <span className="font-semibold text-slate-700">{formatNumber(clinic.resources.totalRecords)}</span>
+            <span className="font-medium text-ink-2">Registros en BD</span>
+            <span className="font-semibold text-ink">{formatNumber(clinic.resources.totalRecords)}</span>
           </div>
           <ProgressBar value={clinic.resources.usagePercent} tone="teal" />
         </div>
       </div>
-      <div className="flex items-center justify-between rounded-b-xl border-t border-slate-100 bg-slate-50 px-5 py-3">
-        <span className="text-xs text-slate-500">Creada {formatDate(clinic.createdAt)}</span>
+      <div className="flex items-center justify-between rounded-b-xl border-t border-line bg-surface-2 px-5 py-3">
+        <span className="text-xs text-ink-2">Creada {formatDate(clinic.createdAt)}</span>
         <span className="text-xs font-semibold text-[#0e88ab] transition group-hover:translate-x-0.5">Configurar</span>
       </div>
     </button>
@@ -104,9 +105,9 @@ function ClinicCard({ clinic, onOpen }: { clinic: SuperAdminClinicRow; onOpen: (
 
 function MiniStat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="rounded-lg bg-slate-50 px-3 py-2 text-center">
-      <p className="text-lg font-bold leading-none text-slate-950">{value}</p>
-      <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">{label}</p>
+    <div className="rounded-lg bg-surface-2 px-3 py-2 text-center">
+      <p className="text-lg font-bold leading-none text-ink">{value}</p>
+      <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-3">{label}</p>
     </div>
   );
 }
@@ -127,7 +128,7 @@ function DetailTabs({
   ];
 
   return (
-    <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+    <div className="flex gap-1 overflow-x-auto border-b border-line">
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const selected = active === tab.id;
@@ -139,7 +140,7 @@ function DetailTabs({
             className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition ${
               selected
                 ? "border-[#0e88ab] text-[#0e88ab]"
-                : "border-transparent text-slate-500 hover:text-slate-800"
+                : "border-transparent text-ink-2 hover:text-ink"
             }`}
           >
             <Icon className="h-4 w-4" />
@@ -161,17 +162,17 @@ function ClinicDetail({ clinic, onBack }: { clinic: SuperAdminClinicRow; onBack:
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-ink-2 transition hover:bg-surface-2"
           >
             <ChevronLeft className="h-4 w-4" />
             Clinicas
           </button>
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-cyan-50 text-lg font-black text-[#0e88ab]">
+          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-accent-soft text-lg font-black text-[#0e88ab]">
             {clinic.name.charAt(0).toUpperCase()}
           </div>
           <div>
-            <h1 className="text-2xl font-semibold text-slate-950">{clinic.name}</h1>
-            <p className="text-sm text-slate-500">
+            <h1 className="text-2xl font-semibold text-ink">{clinic.name}</h1>
+            <p className="text-sm text-ink-2">
               {clinic.city || "Sin ciudad"} - creada {formatDate(clinic.createdAt)}
             </p>
           </div>
@@ -182,7 +183,7 @@ function ClinicDetail({ clinic, onBack }: { clinic: SuperAdminClinicRow; onBack:
         </div>
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <section className="rounded-xl border border-line bg-surface shadow-sm">
         <DetailTabs active={tab} onChange={setTab} />
         <div className="p-5">
           {tab === "overview" && <ClinicOverview clinic={clinic} />}
@@ -207,17 +208,17 @@ function ClinicOverview({ clinic }: { clinic: SuperAdminClinicRow }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-        <div className="rounded-xl border border-slate-200 p-4">
-          <h3 className="text-sm font-semibold text-slate-950">Equipo activo</h3>
+        <div className="rounded-xl border border-line p-4">
+          <h3 className="text-sm font-semibold text-ink">Equipo activo</h3>
           <div className="mt-4 grid grid-cols-3 gap-3">
             <MiniStat label="Admins" value={clinic.admins} />
             <MiniStat label="Medicos" value={clinic.doctors} />
             <MiniStat label="Recepcion" value={clinic.secretaries} />
           </div>
         </div>
-        <div className="rounded-xl border border-slate-200 p-4">
-          <h3 className="text-sm font-semibold text-slate-950">Uso relativo de datos</h3>
-          <p className="mt-2 text-3xl font-bold text-slate-950">{clinic.resources.usagePercent}%</p>
+        <div className="rounded-xl border border-line p-4">
+          <h3 className="text-sm font-semibold text-ink">Uso relativo de datos</h3>
+          <p className="mt-2 text-3xl font-bold text-ink">{clinic.resources.usagePercent}%</p>
           <ProgressBar value={clinic.resources.usagePercent} tone={clinic.resources.usagePercent > 75 ? "rose" : "teal"} />
         </div>
       </div>
@@ -231,15 +232,15 @@ function ClinicModules({ clinic }: { clinic: SuperAdminClinicRow }) {
       {PLATFORM_MODULES.map((module) => {
         const active = clinic.activeModules.includes(module.key);
         return (
-          <div key={module.key} className="rounded-xl border border-slate-200 p-4">
+          <div key={module.key} className="rounded-xl border border-line p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-semibold text-slate-950">{module.label}</p>
-                <p className="mt-1 text-xs text-slate-500">{module.description}</p>
+                <p className="text-sm font-semibold text-ink">{module.label}</p>
+                <p className="mt-1 text-xs text-ink-2">{module.description}</p>
               </div>
               <Badge tone={active ? "teal" : "slate"}>{active ? "Activo" : "Sin acceso"}</Badge>
             </div>
-            <div className="mt-3 text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">
+            <div className="mt-3 text-xs font-semibold uppercase tracking-[0.08em] text-ink-3">
               {module.category}
             </div>
           </div>
@@ -258,7 +259,7 @@ function ClinicUsers({ clinic }: { clinic: SuperAdminClinicRow }) {
     <div className="overflow-x-auto">
       <table className="w-full min-w-[760px] text-left text-sm">
         <thead>
-          <tr className="border-b border-slate-100 text-xs uppercase tracking-[0.08em] text-slate-400">
+          <tr className="border-b border-line text-xs uppercase tracking-[0.08em] text-ink-3">
             <th className="px-3 py-3 font-semibold">Usuario</th>
             <th className="px-3 py-3 font-semibold">Rol</th>
             <th className="px-3 py-3 font-semibold">Estado</th>
@@ -268,15 +269,15 @@ function ClinicUsers({ clinic }: { clinic: SuperAdminClinicRow }) {
         </thead>
         <tbody>
           {clinic.users.map((user) => (
-            <tr key={user.id} className="border-b border-slate-100 last:border-b-0">
+            <tr key={user.id} className="border-b border-line last:border-b-0">
               <td className="px-3 py-3">
                 <div className="flex items-center gap-3">
                   <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0e88ab] text-xs font-bold text-white">
                     {getInitials(displayUserName(user))}
                   </div>
                   <div>
-                    <p className="font-semibold text-slate-950">{displayUserName(user)}</p>
-                    <p className="text-xs text-slate-500">{user.email}</p>
+                    <p className="font-semibold text-ink">{displayUserName(user)}</p>
+                    <p className="text-xs text-ink-2">{user.email}</p>
                   </div>
                 </div>
               </td>
@@ -288,8 +289,8 @@ function ClinicUsers({ clinic }: { clinic: SuperAdminClinicRow }) {
               <td className="px-3 py-3">
                 <Badge tone={user.status === "ACTIVE" ? "emerald" : "amber"}>{user.status}</Badge>
               </td>
-              <td className="px-3 py-3 text-slate-600">{user.usesNewPlatform ? "Nuevo" : "Clasico"}</td>
-              <td className="px-3 py-3 text-slate-500">{user.lastLoginAt ? formatDate(user.lastLoginAt) : "Sin login"}</td>
+              <td className="px-3 py-3 text-ink-2">{user.usesNewPlatform ? "Nuevo" : "Clasico"}</td>
+              <td className="px-3 py-3 text-ink-2">{user.lastLoginAt ? formatDate(user.lastLoginAt) : "Sin login"}</td>
             </tr>
           ))}
         </tbody>
@@ -315,9 +316,9 @@ function ClinicResources({ clinic }: { clinic: SuperAdminClinicRow }) {
   return (
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
       {rows.map(([label, value]) => (
-        <div key={label} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">{label}</p>
-          <p className="mt-2 text-2xl font-bold text-slate-950">{formatNumber(value)}</p>
+        <div key={label} className="rounded-xl border border-line bg-surface-2 p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-3">{label}</p>
+          <p className="mt-2 text-2xl font-bold text-ink">{formatNumber(value)}</p>
         </div>
       ))}
     </div>
@@ -327,8 +328,8 @@ function ClinicResources({ clinic }: { clinic: SuperAdminClinicRow }) {
 function ClinicSettings({ clinic }: { clinic: SuperAdminClinicRow }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <div className="rounded-xl border border-slate-200 p-4">
-        <h3 className="text-sm font-semibold text-slate-950">General</h3>
+      <div className="rounded-xl border border-line p-4">
+        <h3 className="text-sm font-semibold text-ink">General</h3>
         <dl className="mt-4 space-y-3 text-sm">
           <SettingLine label="Nombre" value={clinic.name} />
           <SettingLine label="Ciudad" value={clinic.city || "Sin ciudad"} />
@@ -336,8 +337,8 @@ function ClinicSettings({ clinic }: { clinic: SuperAdminClinicRow }) {
           <SettingLine label="Plan operativo" value={clinic.plan} />
         </dl>
       </div>
-      <div className="rounded-xl border border-slate-200 p-4">
-        <h3 className="text-sm font-semibold text-slate-950">Auditoria</h3>
+      <div className="rounded-xl border border-line p-4">
+        <h3 className="text-sm font-semibold text-ink">Auditoria</h3>
         <dl className="mt-4 space-y-3 text-sm">
           <SettingLine label="Creada" value={formatDate(clinic.createdAt)} />
           <SettingLine label="Actualizada" value={formatDate(clinic.updatedAt)} />
@@ -351,9 +352,9 @@ function ClinicSettings({ clinic }: { clinic: SuperAdminClinicRow }) {
 
 function SettingLine({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-3 last:border-b-0 last:pb-0">
-      <dt className="text-slate-500">{label}</dt>
-      <dd className="font-semibold text-slate-900">{value}</dd>
+    <div className="flex items-center justify-between gap-4 border-b border-line pb-3 last:border-b-0 last:pb-0">
+      <dt className="text-ink-2">{label}</dt>
+      <dd className="font-semibold text-ink">{value}</dd>
     </div>
   );
 }
@@ -396,27 +397,30 @@ export default function SuperAdminClinics({ data }: { data: SuperAdminPlatformDa
         <StatTile label="Registros" value={formatNumber(data.stats.totalRecords)} icon={Database} tone="violet" />
       </div>
 
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:flex-row md:items-center">
+      <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-sm md:flex-row md:items-center">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Buscar clinica o ciudad..."
-            className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none transition focus:border-[#0e88ab] focus:bg-white"
+            className="h-10 w-full rounded-lg border border-line bg-surface-2 pl-9 pr-3 text-sm outline-none transition focus:border-[#0e88ab] focus:bg-surface"
           />
         </div>
-        <select
+        <ZsSelect
+          size="sm"
+          wrapperClassName="w-44"
+          ariaLabel="Plan"
           value={plan}
-          onChange={(event) => setPlan(event.target.value)}
-          className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[#0e88ab]"
-        >
-          <option value="all">Todos los planes</option>
-          <option value="Trial">Trial</option>
-          <option value="Starter">Starter</option>
-          <option value="Pro">Pro</option>
-          <option value="Inactiva">Inactiva</option>
-        </select>
+          onChange={setPlan}
+          options={[
+            { value: "all", label: "Todos los planes" },
+            { value: "Trial", label: "Trial" },
+            { value: "Starter", label: "Starter" },
+            { value: "Pro", label: "Pro" },
+            { value: "Inactiva", label: "Inactiva" },
+          ]}
+        />
       </div>
 
       {filtered.length === 0 ? (

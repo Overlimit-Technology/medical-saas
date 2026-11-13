@@ -66,21 +66,21 @@ export default function BookingTab() {
   };
 
   if (!settings) {
-    return <p className="text-sm text-slate-500">{error ?? "Cargando..."}</p>;
+    return <p className="text-sm text-ink-2">{error ?? "Cargando..."}</p>;
   }
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
+      <section className="rounded-2xl border border-line bg-surface p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Reserva online para pacientes</h2>
-            <p className="mt-1 max-w-[60ch] text-sm text-slate-500">
+            <h2 className="text-base font-semibold text-ink">Reserva online para pacientes</h2>
+            <p className="mt-1 max-w-[60ch] text-sm text-ink-2">
               Los pacientes eligen profesional y hora en una pagina publica, con ayuda de un asistente de IA. Cada
               reserva llega a la agenda como pendiente de confirmacion y recepcion recibe un aviso.
             </p>
           </div>
-          <label htmlFor="booking-enabled" className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+          <label htmlFor="booking-enabled" className="flex cursor-pointer items-center gap-2 text-sm font-medium text-ink">
             <input
               id="booking-enabled"
               type="checkbox"
@@ -94,7 +94,7 @@ export default function BookingTab() {
         </div>
 
         <div className="mt-4 flex flex-wrap items-end gap-4">
-          <label htmlFor="booking-slot" className="flex flex-col gap-1 text-xs font-medium text-slate-500">
+          <label htmlFor="booking-slot" className="flex flex-col gap-1 text-xs font-medium text-ink-2">
             Duracion de cada hora
             <Select
               id="booking-slot"
@@ -108,14 +108,14 @@ export default function BookingTab() {
         </div>
 
         {settings.url ? (
-          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Enlace publico</p>
-            <p className="mt-1 break-all text-sm text-slate-800">{settings.url}</p>
+          <div className="mt-4 rounded-xl border border-line bg-surface-2 p-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">Enlace publico</p>
+            <p className="mt-1 break-all text-sm text-ink">{settings.url}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => void copy()}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:border-[#19b3bc]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink hover:border-accent"
               >
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? "Copiado" : "Copiar enlace"}
@@ -124,7 +124,7 @@ export default function BookingTab() {
                 href={settings.url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:border-[#19b3bc]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink hover:border-accent"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 Abrir
@@ -133,19 +133,19 @@ export default function BookingTab() {
                 type="button"
                 disabled={saving}
                 onClick={() => void save({ regenerateKey: true })}
-                className="h-8 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-500 hover:border-slate-300 disabled:opacity-50"
+                className="h-8 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink-2 hover:border-line disabled:opacity-50"
               >
                 Cambiar enlace
               </button>
             </div>
-            <p className="mt-2 text-[11px] text-slate-500">
+            <p className="mt-2 text-[11px] text-ink-2">
               Si cambias el enlace, el anterior deja de funcionar. Las horas respetan el horario de la sede (lunes a
               sabado) y los boxes activos.
             </p>
           </div>
         ) : null}
 
-        {error ? <p className="mt-3 text-sm text-rose-600">{error}</p> : null}
+        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
       </section>
     </div>
   );

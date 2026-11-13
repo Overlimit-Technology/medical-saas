@@ -27,9 +27,9 @@ function TrialProgress({ trial }: { trial: SuperAdminTrialRow }) {
   return (
     <div className="min-w-[150px]">
       <ProgressBar value={pct} tone={tone} />
-      <div className="mt-1 flex justify-between text-xs text-slate-500">
+      <div className="mt-1 flex justify-between text-xs text-ink-2">
         <span>Dia {trial.usedDays} de {trial.totalDays}</span>
-        <span className={trial.remainingDays <= 7 ? "font-semibold text-amber-700" : ""}>
+        <span className={trial.remainingDays <= 7 ? "font-semibold text-warning" : ""}>
           {trial.remainingDays}d restantes
         </span>
       </div>
@@ -63,19 +63,19 @@ export default function SuperAdminTrials({ data }: { data: SuperAdminPlatformDat
       </div>
 
       {expiringSoon.length > 0 && (
-        <section className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+        <section className="flex flex-col gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-warning sm:flex-row sm:items-center sm:justify-between">
           <div className="flex gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
             <div>
               <p className="font-semibold">
                 {expiringSoon.length} trial{expiringSoon.length === 1 ? "" : "s"} por vencer
               </p>
-              <p className="text-sm text-amber-800">{expiringSoon.map((trial) => trial.clinicName).join(", ")}</p>
+              <p className="text-sm text-warning">{expiringSoon.map((trial) => trial.clinicName).join(", ")}</p>
             </div>
           </div>
           <a
             href={`mailto:${expiringSoon[0].contactEmail}`}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-800 transition hover:bg-amber-100"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-warning/30 bg-surface px-3 py-2 text-sm font-semibold text-warning transition hover:bg-warning-soft"
           >
             <Mail className="h-4 w-4" />
             Contactar primero
@@ -83,7 +83,7 @@ export default function SuperAdminTrials({ data }: { data: SuperAdminPlatformDat
         </section>
       )}
 
-      <div className="flex w-fit rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
+      <div className="flex w-fit rounded-lg border border-line bg-surface p-1 shadow-sm">
         {[
           ["all", "Todos"],
           ["active", "Activos"],
@@ -95,7 +95,7 @@ export default function SuperAdminTrials({ data }: { data: SuperAdminPlatformDat
             type="button"
             onClick={() => setFilter(value as TrialFilter)}
             className={`rounded-md px-3 py-2 text-sm font-semibold transition ${
-              filter === value ? "bg-[#0e88ab] text-white" : "text-slate-600 hover:bg-slate-100"
+              filter === value ? "bg-[#0e88ab] text-white" : "text-ink-2 hover:bg-surface-2"
             }`}
           >
             {label}
@@ -103,11 +103,11 @@ export default function SuperAdminTrials({ data }: { data: SuperAdminPlatformDat
         ))}
       </div>
 
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[940px] text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50 text-xs uppercase tracking-[0.08em] text-slate-400">
+              <tr className="border-b border-line bg-surface-2 text-xs uppercase tracking-[0.08em] text-ink-3">
                 <th className="px-5 py-3 font-semibold">Clinica</th>
                 <th className="px-5 py-3 font-semibold">Contacto</th>
                 <th className="px-5 py-3 font-semibold">Periodo</th>
@@ -118,31 +118,31 @@ export default function SuperAdminTrials({ data }: { data: SuperAdminPlatformDat
             </thead>
             <tbody>
               {filtered.map((trial) => (
-                <tr key={trial.clinicId} className="border-b border-slate-100 last:border-b-0">
+                <tr key={trial.clinicId} className="border-b border-line last:border-b-0">
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-cyan-50 text-sm font-black text-[#0e88ab]">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-sm font-black text-[#0e88ab]">
                         {trial.clinicName.charAt(0).toUpperCase()}
                       </div>
                       <div>
-                        <p className="font-semibold text-slate-950">{trial.clinicName}</p>
-                        <p className="text-xs text-slate-500">{trial.totalUsers} usuarios</p>
+                        <p className="font-semibold text-ink">{trial.clinicName}</p>
+                        <p className="text-xs text-ink-2">{trial.totalUsers} usuarios</p>
                       </div>
                     </div>
                   </td>
                   <td className="px-5 py-4">
-                    <p className="font-semibold text-slate-800">{trial.contactName}</p>
-                    <p className="text-xs text-slate-500">{trial.contactEmail}</p>
+                    <p className="font-semibold text-ink">{trial.contactName}</p>
+                    <p className="text-xs text-ink-2">{trial.contactEmail}</p>
                   </td>
-                  <td className="px-5 py-4 text-slate-600">
+                  <td className="px-5 py-4 text-ink-2">
                     <p>{formatDate(trial.startAt)}</p>
-                    <p className="text-xs text-slate-400">{formatDate(trial.endAt)}</p>
+                    <p className="text-xs text-ink-3">{formatDate(trial.endAt)}</p>
                   </td>
                   <td className="px-5 py-4">
                     {trial.status === "active" ? (
                       <TrialProgress trial={trial} />
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-slate-500">
+                      <span className="inline-flex items-center gap-1.5 text-ink-2">
                         <CheckCircle2 className="h-4 w-4" />
                         Ciclo cerrado
                       </span>
@@ -155,13 +155,13 @@ export default function SuperAdminTrials({ data }: { data: SuperAdminPlatformDat
                     <div className="flex justify-end gap-2">
                       <a
                         href={`mailto:${trial.contactEmail}`}
-                        className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                        className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink transition hover:bg-surface-2"
                       >
                         Contactar
                       </a>
                       <Link
                         href="/super-admin/clinicas"
-                        className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                        className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink transition hover:bg-surface-2"
                       >
                         Ver clinica
                       </Link>

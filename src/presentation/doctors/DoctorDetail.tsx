@@ -248,7 +248,7 @@ export default function DoctorDetail({ userId }: { userId: string }) {
             type="checkbox"
             checked={deleteConfirmChecked}
             onChange={(event) => setDeleteConfirmChecked(event.target.checked)}
-            className="h-4 w-4 rounded border-line text-ink focus:ring-slate-500"
+            className="h-4 w-4 rounded border-line text-ink focus:ring-accent"
           />
           Confirmo quiero eliminarlo
         </label>

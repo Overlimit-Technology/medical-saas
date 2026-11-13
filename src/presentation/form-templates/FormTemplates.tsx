@@ -182,7 +182,7 @@ export default function FormTemplates() {
                 value={state.query}
                 onChange={(e) => actions.setQuery(e.target.value)}
                 placeholder="Buscar"
-                className="w-48 rounded-full border border-line bg-surface-2 py-2 pl-9 pr-4 text-sm outline-none transition-all focus:w-64 focus:border-accent/30 focus:bg-surface focus:ring-2 focus:ring-blue-100"
+                className="w-48 rounded-full border border-line bg-surface-2 py-2 pl-9 pr-4 text-sm outline-none transition-all focus:w-64 focus:border-accent/30 focus:bg-surface focus:ring-2 focus:ring-accent/25"
               />
             </div>
           )}
@@ -336,7 +336,7 @@ export default function FormTemplates() {
       {state.isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-ink/30 backdrop-blur-sm transition-opacity" onClick={actions.closeModal} />
-          <div className={`relative w-full ${state.showPreview ? "max-w-6xl" : "max-w-2xl"} max-h-[90vh] overflow-y-auto rounded-2xl bg-surface p-6 shadow-2xl shadow-slate-900/10 animate-modal-in`}>
+          <div className={`relative w-full ${state.showPreview ? "max-w-6xl" : "max-w-2xl"} max-h-[90vh] overflow-y-auto rounded-2xl bg-surface p-6 shadow-2xl shadow-ink/10 animate-modal-in`}>
             <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-surface-2">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-ink"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></svg>
             </div>
@@ -375,7 +375,7 @@ export default function FormTemplates() {
                   value={state.form.name}
                   onChange={(e) => actions.handleFieldChange("name", e.target.value)}
                   placeholder="Ej: Ficha General"
-                  className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-blue-100 ${state.errors.name ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
+                  className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.name ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
                 />
                 {state.errors.name && <p className="mt-1 text-[11px] text-danger">{state.errors.name}</p>}
               </div>
@@ -386,7 +386,7 @@ export default function FormTemplates() {
                   value={state.form.description}
                   onChange={(e) => actions.handleFieldChange("description", e.target.value)}
                   placeholder="Descripción opcional"
-                  className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-accent"
+                  className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent"
                 />
               </div>
 
@@ -433,7 +433,7 @@ export default function FormTemplates() {
                             value={field.label}
                             onChange={(e) => actions.updateField(idx, { label: e.target.value })}
                             placeholder="Nombre del campo"
-                            className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-blue-100"
+                            className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                           />
                           <Select
                             size="sm"
@@ -478,7 +478,7 @@ export default function FormTemplates() {
                               value={field.options ?? ""}
                               onChange={(e) => actions.updateField(idx, { options: e.target.value })}
                               placeholder="Opciones separadas por coma (ej: Leve, Moderado, Severo)"
-                              className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-blue-100"
+                              className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
                             />
                           </div>
                         )}
@@ -523,7 +523,7 @@ export default function FormTemplates() {
                 <button type="button" onClick={actions.closeModal} className="flex-1 rounded-full border border-line py-2.5 text-sm font-medium text-ink-2 transition-colors hover:border-line hover:text-ink">
                   Cancelar
                 </button>
-                <button type="submit" disabled={state.isSubmitDisabled} className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-on-accent transition-all hover:bg-accent hover:shadow-lg hover:shadow-slate-900/20 disabled:cursor-not-allowed disabled:bg-ink-3 disabled:shadow-none">
+                <button type="submit" disabled={state.isSubmitDisabled} className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-on-accent transition-all hover:bg-accent hover:shadow-lg hover:shadow-ink/20 disabled:cursor-not-allowed disabled:bg-ink-3 disabled:shadow-none">
                   {state.saving ? "Guardando..." : state.selected ? "Actualizar" : "Guardar"}
                 </button>
               </div>
@@ -555,7 +555,7 @@ export default function FormTemplates() {
       {state.deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-ink/30 backdrop-blur-sm transition-opacity" onClick={actions.dismissDeleteModal} />
-          <div className="relative w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl shadow-slate-900/10 animate-modal-in">
+          <div className="relative w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl shadow-ink/10 animate-modal-in">
             <h3 className="text-lg font-semibold text-ink">Eliminar plantilla</h3>
             <p className="mt-2 text-sm text-ink-2">
               ¿Estás seguro de eliminar la plantilla <span className="font-medium text-ink">{state.deleteTarget.name}</span>?

@@ -107,12 +107,12 @@ export default function ClinicTab() {
   };
 
   const fieldClassName =
-    "w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none focus:border-slate-400";
+    "w-full rounded-2xl border border-line px-4 py-3 text-sm text-ink outline-none focus:border-ink-3";
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white p-12">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#19b3bc]/20 border-t-[#19b3bc]" />
+      <div className="flex items-center justify-center rounded-2xl border border-line bg-surface p-12">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-accent border-t-[#19b3bc]" />
       </div>
     );
   }
@@ -120,13 +120,13 @@ export default function ClinicTab() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
           {error}
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="rounded-[28px] border border-line bg-surface p-6 shadow-sm">
           <div className="flex flex-col items-center text-center">
             {form.logo ? (
               <img
@@ -135,24 +135,24 @@ export default function ClinicTab() {
                 className="h-24 w-24 rounded-2xl object-contain"
               />
             ) : (
-              <div className="flex h-24 w-24 items-center justify-center rounded-2xl bg-[#19b3bc]/10 text-3xl font-semibold text-[#19b3bc]">
+              <div className="flex h-24 w-24 items-center justify-center rounded-2xl bg-accent text-3xl font-semibold text-accent-strong">
                 {form.name.charAt(0).toUpperCase() || "C"}
               </div>
             )}
-            <h2 className="mt-4 text-lg font-semibold text-slate-900">{form.name || "Mi clinica"}</h2>
-            <p className="mt-1 text-sm text-slate-500">{form.city || "Ciudad"}</p>
+            <h2 className="mt-4 text-lg font-semibold text-ink">{form.name || "Mi clinica"}</h2>
+            <p className="mt-1 text-sm text-ink-2">{form.city || "Ciudad"}</p>
             {(form.openingTime || form.closingTime) && (
-              <div className="mt-3 rounded-full bg-[#19b3bc]/10 px-3 py-1 text-xs font-medium text-[#0f8f98]">
+              <div className="mt-3 rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-strong">
                 {form.openingTime} - {form.closingTime}
               </div>
             )}
           </div>
         </section>
 
-        <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="rounded-[28px] border border-line bg-surface p-6 shadow-sm">
           <form onSubmit={handleSubmit} className="grid gap-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <label className="grid gap-2 text-sm text-slate-600">
+              <label className="grid gap-2 text-sm text-ink-2">
                 <span>Nombre de la clinica</span>
                 <input
                   value={form.name}
@@ -160,7 +160,7 @@ export default function ClinicTab() {
                   className={fieldClassName}
                 />
               </label>
-              <label className="grid gap-2 text-sm text-slate-600">
+              <label className="grid gap-2 text-sm text-ink-2">
                 <span>Ciudad</span>
                 <input
                   value={form.city}
@@ -170,7 +170,7 @@ export default function ClinicTab() {
               </label>
             </div>
 
-            <label className="grid gap-2 text-sm text-slate-600">
+            <label className="grid gap-2 text-sm text-ink-2">
               <span>Direccion</span>
               <input
                 value={form.address}
@@ -181,7 +181,7 @@ export default function ClinicTab() {
             </label>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <label className="grid gap-2 text-sm text-slate-600">
+              <label className="grid gap-2 text-sm text-ink-2">
                 <span>Telefono</span>
                 <input
                   type="tel"
@@ -191,7 +191,7 @@ export default function ClinicTab() {
                   className={fieldClassName}
                 />
               </label>
-              <label className="grid gap-2 text-sm text-slate-600">
+              <label className="grid gap-2 text-sm text-ink-2">
                 <span>Correo de la clinica</span>
                 <input
                   type="email"
@@ -204,7 +204,7 @@ export default function ClinicTab() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <label className="grid gap-2 text-sm text-slate-600">
+              <label className="grid gap-2 text-sm text-ink-2">
                 <span>Hora de apertura</span>
                 <input
                   type="time"
@@ -213,7 +213,7 @@ export default function ClinicTab() {
                   className={fieldClassName}
                 />
               </label>
-              <label className="grid gap-2 text-sm text-slate-600">
+              <label className="grid gap-2 text-sm text-ink-2">
                 <span>Hora de cierre</span>
                 <input
                   type="time"
@@ -224,7 +224,7 @@ export default function ClinicTab() {
               </label>
             </div>
 
-            <label className="grid gap-2 text-sm text-slate-600">
+            <label className="grid gap-2 text-sm text-ink-2">
               <span>Logo (URL)</span>
               <input
                 value={form.logo}
@@ -234,11 +234,11 @@ export default function ClinicTab() {
               />
             </label>
 
-            <div className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
+            <div className="flex items-center justify-between rounded-2xl border border-line bg-surface-2 px-4 py-3">
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-2xl bg-[#19b3bc] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#159ea7] disabled:cursor-not-allowed disabled:bg-[#19b3bc]/45"
+                className="rounded-2xl bg-accent px-5 py-3 text-sm font-medium text-on-accent transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:bg-accent"
               >
                 {saving ? "Guardando..." : "Guardar"}
               </button>
@@ -250,7 +250,7 @@ export default function ClinicTab() {
       <TeamCategoryManager />
 
       {success && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-medium text-white shadow-lg shadow-emerald-500/30">
+        <div className="fixed bottom-6 right-6 z-50 rounded-2xl bg-success px-4 py-3 text-sm font-medium text-white shadow-lg shadow-emerald-500/30">
           {success}
         </div>
       )}
@@ -339,21 +339,21 @@ function TeamCategoryManager() {
   };
 
   return (
-    <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
+    <section className="rounded-[28px] border border-line bg-surface p-6 shadow-sm">
       <div className="mb-4 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50">
-          <Users className="h-5 w-5 text-indigo-600" />
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft">
+          <Users className="h-5 w-5 text-accent-strong" />
         </div>
         <div>
-          <h3 className="text-base font-semibold text-slate-900">Equipos de trabajo</h3>
-          <p className="text-xs text-slate-500">
+          <h3 className="text-base font-semibold text-ink">Equipos de trabajo</h3>
+          <p className="text-xs text-ink-2">
             Define los equipos disponibles (ej. Kinesiologia, Enfermeria)
           </p>
         </div>
       </div>
 
       {teamError && (
-        <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+        <div className="mb-4 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger">
           {teamError}
         </div>
       )}
@@ -363,7 +363,7 @@ function TeamCategoryManager() {
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="Nombre del equipo"
-          className="flex-1 rounded-2xl border border-slate-200 px-4 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-400"
+          className="flex-1 rounded-2xl border border-line px-4 py-2.5 text-sm text-ink outline-none focus:border-ink-3"
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -375,7 +375,7 @@ function TeamCategoryManager() {
           type="button"
           onClick={() => void handleCreate()}
           disabled={creating || !newName.trim()}
-          className="flex items-center gap-1.5 rounded-2xl bg-[#19b3bc] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#159ea7] disabled:cursor-not-allowed disabled:bg-[#19b3bc]/45"
+          className="flex items-center gap-1.5 rounded-2xl bg-accent px-4 py-2.5 text-sm font-medium text-on-accent transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:bg-accent"
         >
           <Plus className="h-4 w-4" />
           {creating ? "Creando..." : "Agregar"}
@@ -384,18 +384,18 @@ function TeamCategoryManager() {
 
       {loadingTeams ? (
         <div className="mt-4 flex justify-center py-4">
-          <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#19b3bc]/20 border-t-[#19b3bc]" />
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-accent border-t-[#19b3bc]" />
         </div>
       ) : teams.length > 0 ? (
-        <div className="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-200">
+        <div className="mt-4 divide-y divide-line rounded-2xl border border-line">
           {teams.map((team) => (
             <div key={team.id} className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm font-medium text-slate-800">{team.name}</span>
+              <span className="text-sm font-medium text-ink">{team.name}</span>
               <button
                 type="button"
                 onClick={() => void handleDelete(team.id)}
                 disabled={deletingId === team.id}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-500 disabled:opacity-50"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-50"
                 title="Eliminar equipo"
               >
                 <Trash2 className="h-4 w-4" />
@@ -404,7 +404,7 @@ function TeamCategoryManager() {
           ))}
         </div>
       ) : (
-        <p className="mt-4 text-center text-xs text-slate-400">
+        <p className="mt-4 text-center text-xs text-ink-3">
           No hay equipos configurados. Agrega uno para que tus profesionales puedan seleccionarlo.
         </p>
       )}

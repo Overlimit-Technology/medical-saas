@@ -269,7 +269,7 @@ export default function ClinicDashboard() {
               </div>
               <div className="h-2 rounded-full bg-surface-2">
                 <div
-                  className="h-2 rounded-full bg-blue-400 transition-all duration-500"
+                  className="h-2 rounded-full bg-accent transition-all duration-500"
                   style={{
                     width: `${modules.users.total > 0 ? (modules.users.doctors / modules.users.total) * 100 : 0}%`,
                   }}
@@ -445,7 +445,7 @@ export default function ClinicDashboard() {
                       <input
                         value={profileForm[key]}
                         onChange={(e) => actions.handleProfileFieldChange(key, e.target.value)}
-                        className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-blue-100"
+                        className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25"
                       />
                     ) : (
                       <p className="text-sm text-ink">

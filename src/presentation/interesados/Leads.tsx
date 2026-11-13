@@ -76,7 +76,7 @@ export default function Leads() {
             <button
               type="button"
               onClick={actions.openCreateForm}
-              className="rounded-lg bg-accent px-4 py-1.5 text-xs font-medium text-on-accent transition hover:bg-slate-700"
+              className="rounded-lg bg-accent px-4 py-1.5 text-xs font-medium text-on-accent transition hover:bg-accent-strong"
             >
               + Agregar interesado
             </button>

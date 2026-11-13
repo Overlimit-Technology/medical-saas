@@ -46,16 +46,16 @@ function MrrChart({ months }: { months: BillingMetrics["months"] }) {
             <rect x={x - barW - 2} y={base - h(m.mrr)} width={barW} height={h(m.mrr)} rx={3} className="fill-teal-500">
               <title>{`${m.month} MRR ${clp(m.mrr)}`}</title>
             </rect>
-            <rect x={x + 2} y={base - h(m.costs)} width={barW} height={h(m.costs)} rx={3} className="fill-slate-300">
+            <rect x={x + 2} y={base - h(m.costs)} width={barW} height={h(m.costs)} rx={3} className="fill-line">
               <title>{`${m.month} costos ${clp(m.costs)}`}</title>
             </rect>
-            <text x={x} y={H - 8} textAnchor="middle" className="fill-slate-500 text-[11px]">
+            <text x={x} y={H - 8} textAnchor="middle" className="fill-ink-3 text-[11px]">
               {monthLabel(m.month)}
             </text>
           </g>
         );
       })}
-      <line x1={pad.l} x2={W - pad.r} y1={H - pad.b} y2={H - pad.b} className="stroke-slate-200" />
+      <line x1={pad.l} x2={W - pad.r} y1={H - pad.b} y2={H - pad.b} className="stroke-line" />
     </svg>
   );
 }
@@ -97,42 +97,42 @@ export default function SuperAdminBilling({ data }: { data: BillingMetrics }) {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-2">
+        <section className="rounded-xl border border-line bg-surface p-5 shadow-sm xl:col-span-2">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-slate-900">MRR y costos por mes</h2>
-            <div className="flex items-center gap-3 text-xs text-slate-500">
-              <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-sm bg-teal-500" />MRR</span>
-              <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-sm bg-slate-300" />Costos</span>
+            <h2 className="text-base font-semibold text-ink">MRR y costos por mes</h2>
+            <div className="flex items-center gap-3 text-xs text-ink-2">
+              <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-sm bg-accent" />MRR</span>
+              <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-sm bg-ink-3" />Costos</span>
             </div>
           </div>
           <MrrChart months={data.months} />
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">Estado</h2>
+        <section className="rounded-xl border border-line bg-surface p-5 shadow-sm">
+          <h2 className="text-base font-semibold text-ink">Estado</h2>
           <dl className="mt-3 space-y-2 text-sm">
-            <div className="flex justify-between"><dt className="text-slate-500">Altas del mes</dt><dd className="font-semibold">{cur.newClinics} ({clp(cur.newMrr)})</dd></div>
-            <div className="flex justify-between"><dt className="text-slate-500">Pago atrasado</dt><dd className="font-semibold">{data.pastDueClinics} ({clp(data.mrrAtRisk)})</dd></div>
-            <div className="flex justify-between"><dt className="text-slate-500">En trial</dt><dd className="font-semibold">{data.trialClinics}</dd></div>
-            <div className="flex justify-between"><dt className="text-slate-500">Trials por vencer (7 dias)</dt><dd className="font-semibold">{data.trialsExpiringSoon}</dd></div>
-            <div className="flex justify-between"><dt className="text-slate-500">Canceladas</dt><dd className="font-semibold">{data.canceledClinics}</dd></div>
+            <div className="flex justify-between"><dt className="text-ink-2">Altas del mes</dt><dd className="font-semibold">{cur.newClinics} ({clp(cur.newMrr)})</dd></div>
+            <div className="flex justify-between"><dt className="text-ink-2">Pago atrasado</dt><dd className="font-semibold">{data.pastDueClinics} ({clp(data.mrrAtRisk)})</dd></div>
+            <div className="flex justify-between"><dt className="text-ink-2">En trial</dt><dd className="font-semibold">{data.trialClinics}</dd></div>
+            <div className="flex justify-between"><dt className="text-ink-2">Trials por vencer (7 dias)</dt><dd className="font-semibold">{data.trialsExpiringSoon}</dd></div>
+            <div className="flex justify-between"><dt className="text-ink-2">Canceladas</dt><dd className="font-semibold">{data.canceledClinics}</dd></div>
           </dl>
-          <h3 className="mt-5 text-sm font-semibold text-slate-900">Por plan</h3>
+          <h3 className="mt-5 text-sm font-semibold text-ink">Por plan</h3>
           <ul className="mt-2 space-y-1 text-sm">
-            {data.byPlan.length === 0 && <li className="text-slate-500">Sin sedes que paguen.</li>}
+            {data.byPlan.length === 0 && <li className="text-ink-2">Sin sedes que paguen.</li>}
             {data.byPlan.map((p) => (
               <li key={p.plan} className="flex justify-between">
-                <span className="text-slate-600">{p.plan} ({p.clinics})</span>
+                <span className="text-ink-2">{p.plan} ({p.clinics})</span>
                 <span className="font-semibold">{clp(p.mrr)}</span>
               </li>
             ))}
           </ul>
-          <h3 className="mt-5 text-sm font-semibold text-slate-900">Costos del mes</h3>
+          <h3 className="mt-5 text-sm font-semibold text-ink">Costos del mes</h3>
           <ul className="mt-2 space-y-1 text-sm">
-            {data.costsByCategory.length === 0 && <li className="text-slate-500">Sin costos registrados.</li>}
+            {data.costsByCategory.length === 0 && <li className="text-ink-2">Sin costos registrados.</li>}
             {data.costsByCategory.map((c) => (
               <li key={c.category} className="flex justify-between">
-                <span className="text-slate-600">{c.category}</span>
+                <span className="text-ink-2">{c.category}</span>
                 <span className="font-semibold">{clp(c.amount)}</span>
               </li>
             ))}
@@ -140,14 +140,14 @@ export default function SuperAdminBilling({ data }: { data: BillingMetrics }) {
         </section>
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-4">
-          <Wallet className="h-4 w-4 text-slate-500" />
-          <h2 className="text-base font-semibold text-slate-900">Sedes</h2>
+      <section className="rounded-xl border border-line bg-surface shadow-sm">
+        <div className="flex items-center gap-2 border-b border-line px-5 py-4">
+          <Wallet className="h-4 w-4 text-ink-2" />
+          <h2 className="text-base font-semibold text-ink">Sedes</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-xs uppercase tracking-wide text-ink-2">
               <tr>
                 <th className="px-5 py-3">Sede</th>
                 <th className="px-5 py-3">Plan</th>
@@ -156,21 +156,21 @@ export default function SuperAdminBilling({ data }: { data: BillingMetrics }) {
                 <th className="px-5 py-3">Trial hasta</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line">
               {data.clinics.map((c) => (
                 <tr key={c.id}>
-                  <td className="px-5 py-3 font-medium text-slate-900">{c.name}</td>
-                  <td className="px-5 py-3 text-slate-600">{c.plan}</td>
+                  <td className="px-5 py-3 font-medium text-ink">{c.name}</td>
+                  <td className="px-5 py-3 text-ink-2">{c.plan}</td>
                   <td className="px-5 py-3"><Badge tone={statusTone(c.status)}>{STATUS_LABEL[c.status] ?? c.status}</Badge></td>
                   <td className="px-5 py-3 text-right tabular-nums">{c.paying ? clp(c.monthlyPrice) : "-"}</td>
-                  <td className="px-5 py-3 text-slate-600">{c.trialEndsAt ? new Date(c.trialEndsAt).toLocaleDateString("es-CL") : "-"}</td>
+                  <td className="px-5 py-3 text-ink-2">{c.trialEndsAt ? new Date(c.trialEndsAt).toLocaleDateString("es-CL") : "-"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </section>
-      <p className="flex items-center gap-1 text-xs text-slate-400"><TrendingUp className="h-3 w-3" /> Calculado {new Date(data.generatedAt).toLocaleString("es-CL")}</p>
+      <p className="flex items-center gap-1 text-xs text-ink-3"><TrendingUp className="h-3 w-3" /> Calculado {new Date(data.generatedAt).toLocaleString("es-CL")}</p>
     </div>
   );
 }

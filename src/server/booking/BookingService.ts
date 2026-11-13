@@ -1,3 +1,4 @@
+import { VacationsService } from "@/server/vacations/VacationsService";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { normalizeId } from "@/lib/normalize";
@@ -45,6 +46,8 @@ export type BookingPatientInput = {
   run: string;
   phone: string;
   email?: string;
+  /** Sesión 9: acepta recordatorios y novedades. Solo se guarda al crear el paciente. */
+  communicationsConsent?: boolean;
 };
 
 export class BookingError extends Error {}
@@ -179,6 +182,10 @@ export class BookingService {
       select: { doctorId: true, boxId: true, startAt: true, endAt: true },
     });
 
+    // Sesión 9 (B-11): los días de vacaciones aprobadas del profesional no se ofrecen.
+    const vacations = await VacationsService.approvedInRange(clinic.clinicId, dates[0], dates[dates.length - 1]);
+    const onVacation = (doctorId: string, date: string) => vacations.some((v) => v.userId === doctorId && v.startDate <= date && v.endDate >= date);
+
     const open = timeToMinutes(clinic.openingTime, 8 * 60);
     const close = timeToMinutes(clinic.closingTime, 20 * 60);
     const step = clinic.slotMinutes;
@@ -197,6 +204,7 @@ export class BookingService {
 
         for (const doctor of doctors) {
           if (overlapping.some((item) => item.doctorId === doctor.id)) continue;
+          if (onVacation(doctor.id, date)) continue;
           slots.push({
             doctorId: doctor.id,
             date,
@@ -279,6 +287,9 @@ export class BookingService {
             runNormalized,
             phone: patient.phone.trim(),
             email: patient.email?.trim() || null,
+            // Se le preguntó en el formulario: queda registrado lo que respondió (sí o no).
+            communicationsConsent: patient.communicationsConsent === true,
+            communicationsConsentAt: new Date(),
           },
           select: { id: true, isActive: true },
         });

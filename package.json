@@ -27,7 +27,9 @@
     "test:tareas": "node --test tests/tareas.test.mjs",
     "test:tareas:unit": "tsx --test tests/tareasUnit.test.ts tests/tareasRules.test.ts",
     "test:perfiles": "node --test tests/perfiles.test.mjs",
-    "test:perfiles:unit": "tsx --test tests/perfilesUnit.test.ts"
+    "test:perfiles:unit": "tsx --test tests/perfilesUnit.test.ts",
+    "test:vacaciones": "tsx --test tests/vacaciones.test.ts",
+    "test:portal": "node --test tests/portal.test.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.1.0",

@@ -16,7 +16,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 | 6 | Pantallas del profesional y del admin | HECHA · sesión 6 · Opus 5.5 · 2026-11-12 |
 | 7 | Módulo de Tareas | HECHA · sesión 7 · Opus 5.5 · 2026-11-12 |
 | 8 | Perfiles personalizados | HECHA · sesión 8 · Opus 5.5 · 2026-11-13 |
-| 9 | Pantallas secundarias | EN CURSO · sesión 9 · Opus 5.5 · 2026-11-13 01:22 UTC (conversación manual; no tomar) |
+| 9 | Pantallas secundarias | HECHA · sesión 9 · Opus 5.5 · 2026-11-13 |
 | 10 | QA final | Pendiente |
 
 ### Resumen de la sesión 1
@@ -67,6 +67,12 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 - Permisos nuevos Caja, Liquidaciones, Reportes y Tareas, con traspaso: nadie perdió nada (Caja a toda secretaria con Agenda, Tareas a todos). Inicio de Finanzas para el Contador y Comercial para Marketing.
 - Mínimo legal: la ficha clínica solo para profesionales de salud que atienden; si se pide para otro cargo, se explica y no se da. 13 tests nuevos: el Contador recibe 403 en 7 APIs clínicas y "sin acceso" en 7 rutas, y los perfiles respetan la sede.
 
+### Resumen de la sesión 9
+
+- Vacaciones con tabla propia (las solicitudes antiguas se traspasaron sin borrar nada) y, cuando se aprueban, la agenda del profesional queda bloqueada esos días: no se le puede agendar ni mover citas, no aparece en la reserva online y en la Agenda su columna sale rayada "De vacaciones". Pantallas de Vacaciones del equipo y Mis vacaciones rediseñadas.
+- Portal del paciente por enlace personal (se crea desde la ficha y se manda por WhatsApp): ve sus horas, las confirma o cancela hasta 2 horas antes, reserva otra y elige si quiere avisos; nada clínico. Login, elegir sede, cambiar contraseña, reserva online (con consentimiento opcional para pacientes nuevos) y Configuración según permisos con el sistema de diseño.
+- Toda la app usa los colores del sistema (incluido super-admin) y no queda ningún `<select>` nativo. 9 tests nuevos (`npm run test:vacaciones` y `npm run test:portal`); todos los tests y checks FHIR pasan.
+
 ## Bloqueados
 
 | Sesión | Qué falta | Qué hacer mientras tanto |
@@ -78,6 +84,11 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 
 ## Notas entre sesiones
 
+- **Sesión 10** (de la sesión 9):
+  - Tests nuevos: `npm run test:vacaciones` (contra la base local, sin servidor: traspaso, bloqueo de agenda, planes y reserva) y `npm run test:portal` (con servidor y `BASE_URL`). La reserva online de Centro quedó encendida **solo en la base local** con la clave de prueba `prueba-centro` (`/reservar/prueba-centro`); en una base nueva actívala en Configuración > Reserva online.
+  - Portal del paciente: no muestra historia clínica a propósito (D-116). Si se quiere, hace falta una identificación más fuerte (por ejemplo, código por correo), que no se puede probar aquí (no hay correo).
+  - Las citas que ya estaban agendadas antes de aprobar unas vacaciones no se cancelan solas (D-114): se ven sobre la franja rayada para moverlas a mano.
+  - Quedan pantallas viejas que usan tokens pero modales propios en vez de `SidePanel` (Equipo, Boxes, Tratamientos, Plantillas, Sede): funcionan y se ven bien en claro y oscuro; si sobra tiempo, pásalas a `SidePanel`.
 - **Rutas nuevas** (sesión 4): todas las pantallas usan las rutas en español; las viejas redirigen (`next.config.mjs`). Las reglas de acceso están en `ROUTE_RULES` de `src/lib/navigation.ts`: si agregas una pantalla, agrégale su regla ahí.
 - ~~**Sesión 5**: integra lo de `/sala-de-espera` y `/appointments/[id]`~~ Hecho: la sala de espera está en el panel de la cita y redirige a `/agenda` (D-74). `/appointments/[id]` se mantuvo para las fichas por cita (D-75): **sesión 6**, rediséñalo junto con las atenciones y redirígelo a `/agenda?cita=` cuando sus fichas vivan en otro lado.
 - **Sesión 6** (de la sesión 5):
@@ -85,10 +96,10 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
   - `api/clinical-records` sigue autorizando por rol (ADMIN/DOCTOR), no por `CLINICAL_VISITS`; el Administrador ve la plantilla para crear fichas pero la API solo deja crear al Profesional.
   - La pestaña "Historia clínica" de la ficha (`src/presentation/pacientes/HistoriaClinica.tsx`) usa los componentes viejos de `clinical-records` (lista, formulario, selector de plantilla): rediséñalos.
   - El Profesional sin permiso `PATIENTS` no abre `/pacientes` (va a `/sin-acceso`); su acceso a pacientes es por la atención.
-- **Sesión 9** (de la sesión 8): Configuración no aparece en el menú de quien no es Administrador aunque tenga `BOXES` o `TREATMENTS` (perfil Coordinador): sus pantallas sí abren por URL (`/configuracion/boxes`, `/configuracion/tratamientos`); al rediseñar Configuración, muéstrale esas secciones. La lista de módulos del super-admin (`PLATFORM_MODULES`) todavía no incluye los 4 permisos nuevos.
+- ~~**Sesión 9** (de la sesión 8)~~ Hecho: Configuración no aparece en el menú de quien no es Administrador aunque tenga `BOXES` o `TREATMENTS` (perfil Coordinador): sus pantallas sí abren por URL (`/configuracion/boxes`, `/configuracion/tratamientos`); al rediseñar Configuración, muéstrale esas secciones. La lista de módulos del super-admin (`PLATFORM_MODULES`) todavía no incluye los 4 permisos nuevos.
 - **Sesión 10** (de la sesión 8): para el revisor, el Contador de prueba es `contador.centro.test@medigest.test` (perfil "Contador" creado con el asistente en Centro). Tests: `npm run test:perfiles` (servidor) y `npm run test:perfiles:unit`.
 - ~~**Sesión 8** (de la sesión 7)~~ Hecho: permiso `TAREAS` creado y entregado a todos (D-105). crea el permiso `TAREAS` y entrégalo a todos; cambia `canAccess` de "tareas" en `src/lib/navigation.ts` y la regla de `/tareas`. Los permisos especiales de tareas (`RECEPCION`, `CAJA`, `ADMIN`) están en `src/lib/tasks/visibility.ts`: si cambian los perfiles, revísalos ahí. Las reglas automáticas están en `src/server/tareas/rules.ts` (una función por regla).
-- **Sesión 9** (de la sesión 7): la reserva online pública debería preguntar el consentimiento de comunicaciones (`Patient.communicationsConsent`); hoy solo se marca en la ficha.
+- ~~**Sesión 9** (de la sesión 7)~~ Hecho: la reserva online pública debería preguntar el consentimiento de comunicaciones (`Patient.communicationsConsent`); hoy solo se marca en la ficha.
 - **Tests de Tareas**: `npm run test:tareas:unit` (lógica y reglas contra la base local, sin servidor) y `npm run test:tareas` (API, con servidor y `BASE_URL`).
 - **Sesión 7 y siguientes** (de la sesión 6):
   - Pantallas nuevas: `src/presentation/atenciones`, `dictado` (`DictationPanel` es reutilizable), `reportes`, y `liquidaciones/Liquidaciones.tsx` en pasos. APIs nuevas: `api/atenciones` y `api/reportes`.

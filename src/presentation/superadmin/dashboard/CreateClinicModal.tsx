@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { api } from "./format";
 import { Field, Modal, btnGhost, btnPrimary, inputClass } from "./ui";
+import { Select as ZsSelect } from "@/presentation/ui";
 
 type Created = { clinic: { id: string; name: string }; admin: { email: string }; temporaryPassword: string };
 
@@ -77,15 +78,15 @@ export default function CreateClinicModal({
   if (created) {
     return (
       <Modal title="Sede creada" onClose={finish}>
-        <div className="space-y-3 text-sm text-slate-600">
+        <div className="space-y-3 text-sm text-ink-2">
           <p>
-            Se creo <b className="text-slate-900">{created.clinic.name}</b> con el administrador{" "}
-            <b className="text-slate-900">{created.admin.email}</b>.
+            Se creo <b className="text-ink">{created.clinic.name}</b> con el administrador{" "}
+            <b className="text-ink">{created.admin.email}</b>.
           </p>
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
-            <p className="font-medium text-amber-900">Clave temporal (se muestra una sola vez)</p>
+          <div className="rounded-lg border border-warning/30 bg-warning-soft p-3">
+            <p className="font-medium text-warning">Clave temporal (se muestra una sola vez)</p>
             <div className="mt-2 flex items-center gap-2">
-              <code className="flex-1 rounded bg-white px-3 py-2 font-mono text-base text-slate-900 select-all">{created.temporaryPassword}</code>
+              <code className="flex-1 rounded bg-surface px-3 py-2 font-mono text-base text-ink select-all">{created.temporaryPassword}</code>
               <button
                 type="button"
                 className={btnGhost}
@@ -97,7 +98,7 @@ export default function CreateClinicModal({
                 {copied ? "Copiada" : "Copiar"}
               </button>
             </div>
-            <p className="mt-2 text-xs text-amber-800">
+            <p className="mt-2 text-xs text-warning">
               No se envio por correo. Entregala por un canal seguro: el usuario debera cambiarla al entrar por primera vez.
             </p>
           </div>
@@ -133,10 +134,7 @@ export default function CreateClinicModal({
             <input className={inputClass} type="number" min={0} step={1} value={form.monthlyPrice} onChange={set("monthlyPrice")} />
           </Field>
           <Field label="Estado comercial inicial">
-            <select className={inputClass} value={form.billingStatus} onChange={set("billingStatus")}>
-              <option value="TRIAL">En prueba</option>
-              <option value="ACTIVE">Activa (empieza a pagar hoy)</option>
-            </select>
+            <ZsSelect ariaLabel="Estado de facturación" value={form.billingStatus} onChange={(v) => setForm((f) => ({ ...f, billingStatus: v as "TRIAL" | "ACTIVE" }))} options={[{ value: "TRIAL", label: "En prueba" }, { value: "ACTIVE", label: "Activa (empieza a pagar hoy)" }]} />
           </Field>
           {form.billingStatus === "TRIAL" && (
             <Field label="Dias de prueba" hint="Entre 1 y 90.">
@@ -145,8 +143,8 @@ export default function CreateClinicModal({
           )}
         </div>
 
-        <fieldset className="rounded-lg border border-slate-200 p-3">
-          <legend className="px-1 text-sm font-semibold text-slate-800">Primer usuario administrador</legend>
+        <fieldset className="rounded-lg border border-line p-3">
+          <legend className="px-1 text-sm font-semibold text-ink">Primer usuario administrador</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Nombre">
               <input className={inputClass} value={form.firstName} onChange={set("firstName")} required maxLength={80} />
@@ -163,7 +161,7 @@ export default function CreateClinicModal({
         </fieldset>
 
         {error && (
-          <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
             {error}
           </p>
         )}

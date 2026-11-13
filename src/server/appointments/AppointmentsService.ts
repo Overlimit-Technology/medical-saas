@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { AppointmentStatus, PaymentStatus, Prisma, type PaymentMethod } from "@prisma/client";
 import { AuditService } from "@/server/audit/AuditService";
+import { VacationsService } from "@/server/vacations/VacationsService";
 
 const CONFLICT_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
 
@@ -209,6 +210,8 @@ export class AppointmentsService {
       });
     }
     await this.assertNoConflicts(input);
+    // Sesión 9 (B-11): no se agenda a un profesional en vacaciones aprobadas.
+    await VacationsService.assertNotOnVacation(input.clinicId, input.doctorId, input.startAt);
 
     const item = await prisma.appointment.create({
       data: {
@@ -264,6 +267,9 @@ export class AppointmentsService {
       notes: input.notes ?? current.notes,
       excludeId: id,
     } as AppointmentInput & { excludeId: string });
+    if (input.startAt !== undefined || input.doctorId !== undefined) {
+      await VacationsService.assertNotOnVacation(next.clinicId, next.doctorId, next.startAt);
+    }
 
     const item = await prisma.appointment.update({
       where: { id },

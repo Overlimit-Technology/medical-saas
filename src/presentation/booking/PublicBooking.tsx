@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Select } from "@/presentation/ui";
 import { CalendarCheck, Clock, MapPin, Phone, Send, Sparkles } from "lucide-react";
 import { isValidRun } from "@/lib/run";
 
@@ -66,6 +67,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
     email: "",
     consent: false,
     website: "",
+    communications: false,
   });
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -178,6 +180,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
           phone: form.phone,
           email: form.email,
           consent: form.consent,
+          communications: form.communications,
           website: form.website,
         }),
       });
@@ -192,12 +195,12 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
   };
 
   const inputClass =
-    "h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-[15px] text-slate-900 outline-none transition focus:border-[#19b3bc] focus:ring-2 focus:ring-[#19b3bc]/20";
+    "h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-[15px] text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent";
 
   if (loadError) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md items-center px-4">
-        <p className="w-full rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-700">
+        <p className="w-full rounded-2xl border border-line bg-surface p-6 text-center text-ink">
           {loadError}
         </p>
       </main>
@@ -207,7 +210,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
   if (!clinic) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
-        <p className="text-slate-500">Cargando...</p>
+        <p className="text-ink-2">Cargando...</p>
       </main>
     );
   }
@@ -215,14 +218,14 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
   if (confirmation) {
     return (
       <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-4 px-4 py-10">
-        <div className="rounded-3xl border border-emerald-200 bg-white p-7 text-center shadow-sm">
-          <CalendarCheck className="mx-auto h-10 w-10 text-emerald-600" />
-          <h1 className="mt-3 text-xl font-semibold text-slate-900">Recibimos tu reserva</h1>
-          <p className="mt-2 text-[15px] capitalize text-slate-700">{confirmation.when}</p>
-          <p className="text-[15px] text-slate-700">
+        <div className="rounded-3xl border border-success/30 bg-surface p-7 text-center shadow-sm">
+          <CalendarCheck className="mx-auto h-10 w-10 text-success" />
+          <h1 className="mt-3 text-xl font-semibold text-ink">Recibimos tu reserva</h1>
+          <p className="mt-2 text-[15px] capitalize text-ink">{confirmation.when}</p>
+          <p className="text-[15px] text-ink">
             {confirmation.doctorName} · {confirmation.clinicName}
           </p>
-          <p className="mt-4 rounded-xl bg-slate-50 p-3 text-[13px] text-slate-600">
+          <p className="mt-4 rounded-xl bg-surface-2 p-3 text-[13px] text-ink-2">
             Recepcion confirmara tu hora. Si necesitas cambiarla, llama a la clinica
             {clinic.phone ? ` al ${clinic.phone}` : ""}.
           </p>
@@ -235,7 +238,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 px-4 py-8">
-      <header className="rounded-3xl bg-[#0f9ea8] p-6 text-white">
+      <header className="rounded-3xl bg-accent p-6 text-on-accent">
         <h1 className="text-2xl font-semibold tracking-tight">Reserva tu hora</h1>
         <p className="mt-1 text-[15px] text-white/90">{clinic.name}</p>
         <div className="mt-3 flex flex-col gap-1 text-[13px] text-white/90">
@@ -257,12 +260,12 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
 
       {!selected ? (
         <>
-          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="flex items-center gap-2 text-[15px] font-semibold text-slate-900">
-              <Sparkles className="h-4 w-4 text-[#0f9ea8]" />
+          <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
+            <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+              <Sparkles className="h-4 w-4 text-accent-strong" />
               Cuentanos que necesitas
             </h2>
-            <p className="mt-1 text-[13px] text-slate-500">
+            <p className="mt-1 text-[13px] text-ink-2">
               Por ejemplo: &quot;una hora con ortodoncia el jueves en la tarde&quot;. No escribas datos personales aqui.
             </p>
 
@@ -273,8 +276,8 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
                     key={`${item.role}-${index}`}
                     className={`max-w-[88%] rounded-2xl px-3.5 py-2 text-[14px] ${
                       item.role === "user"
-                        ? "self-end bg-[#0f9ea8] text-white"
-                        : "self-start border border-slate-200 bg-slate-50 text-slate-800"
+                        ? "self-end bg-accent text-on-accent"
+                        : "self-start border border-line bg-surface-2 text-ink"
                     }`}
                   >
                     {item.text}
@@ -300,7 +303,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
                 type="button"
                 onClick={() => void ask()}
                 disabled={asking || !input.trim()}
-                className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-[#0f9ea8] px-4 text-[14px] font-semibold text-white transition hover:bg-[#0b8e97] disabled:bg-[#19b3bc]/45"
+                className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-accent px-4 text-[14px] font-semibold text-on-accent transition hover:bg-[#0b8e97] disabled:bg-accent"
               >
                 <Send className="h-4 w-4" />
                 {asking ? "Buscando..." : "Buscar"}
@@ -308,45 +311,39 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
             </div>
           </section>
 
-          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-[15px] font-semibold text-slate-900">O elige tu mismo</h2>
+          <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
+            <h2 className="text-[15px] font-semibold text-ink">O elige tu mismo</h2>
             <div className="mt-3 flex flex-wrap items-end gap-2">
-              <label htmlFor="booking-doctor" className="flex min-w-[200px] flex-1 flex-col gap-1 text-[12px] font-medium text-slate-500">
+              <label htmlFor="booking-doctor" className="flex min-w-[200px] flex-1 flex-col gap-1 text-[12px] font-medium text-ink-2">
                 Profesional
-                <select
+                <Select
                   id="booking-doctor"
+                  ariaLabel="Profesional"
                   value={manualDoctor}
-                  onChange={(event) => setManualDoctor(event.target.value)}
-                  className={inputClass}
-                >
-                  <option value="">Cualquiera</option>
-                  {doctors.map((doctor) => (
-                    <option key={doctor.id} value={doctor.id}>
-                      {doctor.name} · {doctor.specialty}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setManualDoctor}
+                  options={[{ value: "", label: "Cualquiera" }, ...doctors.map((doctor) => ({ value: doctor.id, label: `${doctor.name} · ${doctor.specialty}` }))]}
+                />
               </label>
               <button
                 type="button"
                 onClick={() => void loadManualSlots(manualDoctor)}
                 disabled={slotsLoading}
-                className="h-11 rounded-xl border border-[#0f9ea8] px-4 text-[14px] font-semibold text-[#0f9ea8] transition hover:bg-[#f2fbfb] disabled:opacity-60"
+                className="h-11 rounded-xl border border-accent px-4 text-[14px] font-semibold text-accent-strong transition hover:bg-[#f2fbfb] disabled:opacity-60"
               >
                 {slotsLoading ? "Cargando..." : "Ver horas"}
               </button>
             </div>
           </section>
 
-          {message ? <p className="rounded-xl bg-amber-50 px-4 py-3 text-[13px] text-amber-800">{message}</p> : null}
+          {message ? <p className="rounded-xl bg-warning-soft px-4 py-3 text-[13px] text-warning">{message}</p> : null}
 
           {shownSlots.length > 0 ? (
-            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 className="text-[15px] font-semibold text-slate-900">Horas disponibles</h2>
+            <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
+              <h2 className="text-[15px] font-semibold text-ink">Horas disponibles</h2>
               <div className="mt-3 flex flex-col gap-4">
                 {groupByDay(shownSlots).map(([date, daySlots]) => (
                   <div key={date}>
-                    <p className="text-[13px] font-medium capitalize text-slate-600">{formatDay(date)}</p>
+                    <p className="text-[13px] font-medium capitalize text-ink-2">{formatDay(date)}</p>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {daySlots.map((slot) => (
                         <button
@@ -356,10 +353,10 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
                             setSelected(slot);
                             setFormError(null);
                           }}
-                          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-[13px] transition hover:border-[#19b3bc] hover:bg-[#f2fbfb]"
+                          className="rounded-xl border border-line bg-surface px-3 py-2 text-left text-[13px] transition hover:border-accent hover:bg-[#f2fbfb]"
                         >
-                          <span className="block text-[15px] font-semibold text-slate-900">{slot.time}</span>
-                          <span className="block text-slate-500">
+                          <span className="block text-[15px] font-semibold text-ink">{slot.time}</span>
+                          <span className="block text-ink-2">
                             {slot.doctorName ?? doctorName.get(slot.doctorId) ?? "Profesional"}
                           </span>
                         </button>
@@ -372,11 +369,11 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
           ) : null}
         </>
       ) : (
-        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-[15px] font-semibold text-slate-900">Confirma tus datos</h2>
-              <p className="mt-1 text-[14px] capitalize text-slate-700">
+              <h2 className="text-[15px] font-semibold text-ink">Confirma tus datos</h2>
+              <p className="mt-1 text-[14px] capitalize text-ink">
                 {formatDay(selected.date)}, {selected.time} ·{" "}
                 {selected.doctorName ?? doctorName.get(selected.doctorId) ?? "Profesional"}
               </p>
@@ -384,30 +381,30 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
             <button
               type="button"
               onClick={() => setSelected(null)}
-              className="text-[13px] font-medium text-[#0f9ea8] underline underline-offset-2"
+              className="text-[13px] font-medium text-accent-strong underline underline-offset-2"
             >
               Cambiar hora
             </button>
           </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label htmlFor="bk-first" className="flex flex-col gap-1 text-[12px] font-medium text-slate-500">
+            <label htmlFor="bk-first" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
               Nombre
               <input id="bk-first" autoComplete="given-name" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className={inputClass} />
             </label>
-            <label htmlFor="bk-last" className="flex flex-col gap-1 text-[12px] font-medium text-slate-500">
+            <label htmlFor="bk-last" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
               Apellido
               <input id="bk-last" autoComplete="family-name" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className={inputClass} />
             </label>
-            <label htmlFor="bk-run" className="flex flex-col gap-1 text-[12px] font-medium text-slate-500">
+            <label htmlFor="bk-run" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
               RUN
               <input id="bk-run" inputMode="text" placeholder="12.345.678-5" value={form.run} onChange={(e) => setForm({ ...form, run: e.target.value })} className={inputClass} />
             </label>
-            <label htmlFor="bk-phone" className="flex flex-col gap-1 text-[12px] font-medium text-slate-500">
+            <label htmlFor="bk-phone" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
               Telefono
               <input id="bk-phone" type="tel" autoComplete="tel" placeholder="+56 9 1234 5678" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={inputClass} />
             </label>
-            <label htmlFor="bk-email" className="flex flex-col gap-1 text-[12px] font-medium text-slate-500 sm:col-span-2">
+            <label htmlFor="bk-email" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2 sm:col-span-2">
               Correo (opcional, para enviarte la confirmacion)
               <input id="bk-email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputClass} />
             </label>
@@ -419,28 +416,38 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
             <input id="bk-website" tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
           </div>
 
-          <label htmlFor="bk-consent" className="mt-4 flex cursor-pointer items-start gap-2.5 text-[13px] text-slate-600">
+          <label htmlFor="bk-consent" className="mt-4 flex cursor-pointer items-start gap-2.5 text-[13px] text-ink-2">
             <input
               id="bk-consent"
               type="checkbox"
               checked={form.consent}
               onChange={(e) => setForm({ ...form, consent: e.target.checked })}
-              className="mt-0.5 h-4 w-4 accent-[#0f9ea8]"
+              className="mt-0.5 h-4 w-4 accent-[rgb(var(--zs-accent-strong))]"
             />
             Acepto que {clinic.name} use mis datos para gestionar esta reserva y contactarme.
           </label>
+          <label htmlFor="bk-communications" className="mt-3 flex cursor-pointer items-start gap-2.5 text-[13px] text-ink-2">
+            <input
+              id="bk-communications"
+              type="checkbox"
+              checked={form.communications}
+              onChange={(e) => setForm({ ...form, communications: e.target.checked })}
+              className="mt-0.5 h-4 w-4 accent-[rgb(var(--zs-accent-strong))]"
+            />
+            <span>Quiero recibir recordatorios y novedades de {clinic.name} por correo o WhatsApp. <span className="text-ink-3">(Opcional, puedes cambiarlo cuando quieras.)</span></span>
+          </label>
 
-          {formError ? <p className="mt-3 rounded-xl bg-rose-50 px-4 py-2.5 text-[13px] text-rose-700">{formError}</p> : null}
+          {formError ? <p className="mt-3 rounded-xl bg-danger-soft px-4 py-2.5 text-[13px] text-danger">{formError}</p> : null}
 
           <button
             type="button"
             onClick={() => void submit()}
             disabled={submitting}
-            className="mt-4 h-12 w-full rounded-xl bg-[#0f9ea8] text-[15px] font-semibold text-white transition hover:bg-[#0b8e97] disabled:bg-[#19b3bc]/45"
+            className="mt-4 h-12 w-full rounded-xl bg-accent text-[15px] font-semibold text-on-accent transition hover:bg-[#0b8e97] disabled:bg-accent"
           >
             {submitting ? "Reservando..." : "Confirmar reserva"}
           </button>
-          <p className="mt-2 text-center text-[12px] text-slate-500">
+          <p className="mt-2 text-center text-[12px] text-ink-2">
             Recepcion confirmara tu hora. No se cobra nada al reservar.
           </p>
         </section>

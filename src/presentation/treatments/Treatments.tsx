@@ -129,7 +129,7 @@ export default function Treatments() {
       {state.isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-ink/30 backdrop-blur-sm transition-opacity" onClick={actions.closeModal} />
-          <div className="relative w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl shadow-slate-900/10 animate-modal-in">
+          <div className="relative w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl shadow-ink/10 animate-modal-in">
             <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-surface-2">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-ink"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></svg>
             </div>
@@ -150,7 +150,7 @@ export default function Treatments() {
                   value={state.form.name}
                   onChange={(e) => actions.handleFieldChange("name", e.target.value)}
                   placeholder="Ej: Limpieza dental"
-                  className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-blue-100 ${state.errors.name ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
+                  className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.name ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
                 />
                 {state.errors.name && <p className="mt-1 text-[11px] text-danger">{state.errors.name}</p>}
               </div>
@@ -166,7 +166,7 @@ export default function Treatments() {
                     value={state.form.price}
                     onChange={(e) => actions.handleFieldChange("price", e.target.value)}
                     placeholder="0"
-                    className={`w-full rounded-xl border bg-surface-2 py-2.5 pl-7 pr-3 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-blue-100 ${state.errors.price ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
+                    className={`w-full rounded-xl border bg-surface-2 py-2.5 pl-7 pr-3 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.price ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
                   />
                 </div>
                 {state.errors.price && <p className="mt-1 text-[11px] text-danger">{state.errors.price}</p>}
@@ -182,7 +182,7 @@ export default function Treatments() {
                 <button type="button" onClick={actions.closeModal} className="flex-1 rounded-full border border-line py-2.5 text-sm font-medium text-ink-2 transition-colors hover:border-line hover:text-ink">
                   Cancelar
                 </button>
-                <button type="submit" disabled={state.isSubmitDisabled} className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-on-accent transition-all hover:bg-accent hover:shadow-lg hover:shadow-slate-900/20 disabled:cursor-not-allowed disabled:bg-ink-3 disabled:shadow-none">
+                <button type="submit" disabled={state.isSubmitDisabled} className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-on-accent transition-all hover:bg-accent hover:shadow-lg hover:shadow-ink/20 disabled:cursor-not-allowed disabled:bg-ink-3 disabled:shadow-none">
                   {state.saving ? "Guardando..." : state.selected ? "Actualizar" : "Guardar"}
                 </button>
               </div>
@@ -202,7 +202,7 @@ export default function Treatments() {
       {state.deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-ink/30 backdrop-blur-sm transition-opacity" onClick={actions.dismissDeleteModal} />
-          <div className="relative w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl shadow-slate-900/10 animate-modal-in">
+          <div className="relative w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl shadow-ink/10 animate-modal-in">
             <h3 className="text-lg font-semibold text-ink">Eliminar tratamiento</h3>
             <p className="mt-2 text-sm text-ink-2">
               ¿Estás seguro de eliminar el tratamiento <span className="font-medium text-ink">{state.deleteTarget.name}</span>?

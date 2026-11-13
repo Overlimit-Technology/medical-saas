@@ -46,6 +46,7 @@ import { chileShortDate, chileTime } from "@/presentation/shell/format";
 import { canSeeClinical, canUseCaja } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
 import PatientForm from "./PatientForm";
+import PortalAccess from "./PortalAccess";
 import HistoriaClinica from "./HistoriaClinica";
 import { generatePatientPDF } from "./generatePatientPDF";
 import {
@@ -312,6 +313,7 @@ export default function FichaPaciente({ id }: { id: string }) {
             {can.edit ? (
               <Button variant="secondary" icon={Pencil} onClick={() => setEditOpen(true)}>Editar datos</Button>
             ) : null}
+            {can.edit ? <PortalAccess patientId={p.id} firstName={p.firstName} phone={p.phone ?? null} /> : null}
           </div>
         </div>
       </Card>

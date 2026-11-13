@@ -4,16 +4,16 @@ export type PlatformRole = "SUPER_ADMIN" | "ADMIN" | "DOCTOR" | "SECRETARY";
 
 export const ROLE_LABELS: Record<PlatformRole, string> = {
   SUPER_ADMIN: "Super Admin",
-  ADMIN: "Admin Clinica",
-  DOCTOR: "Medico",
-  SECRETARY: "Recepcionista",
+  ADMIN: "Administrador de clínica",
+  DOCTOR: "Profesional de salud",
+  SECRETARY: "Secretaria",
 };
 
 export const ROLE_DESCRIPTIONS: Record<PlatformRole, string> = {
   SUPER_ADMIN: "Acceso total a la plataforma",
-  ADMIN: "Gestion operativa de una clinica",
-  DOCTOR: "Agenda, pacientes y atencion clinica",
-  SECRETARY: "Agenda, pacientes y recepcion",
+  ADMIN: "Gestión operativa de una clínica",
+  DOCTOR: "Agenda, pacientes y atención clínica",
+  SECRETARY: "Agenda, pacientes y recepción",
 };
 
 export const PLATFORM_MODULES: Array<{
@@ -27,7 +27,7 @@ export const PLATFORM_MODULES: Array<{
     key: "AGENDA",
     slug: "agenda",
     label: "Agenda",
-    description: "Citas, horarios y estados de atencion",
+    description: "Citas, horarios y estados de atención",
     category: "core",
   },
   {
@@ -40,22 +40,22 @@ export const PLATFORM_MODULES: Array<{
   {
     key: "CLINICAL_VISITS",
     slug: "citas-clinicas",
-    label: "Cita clinica",
-    description: "Atencion, evoluciones y registros clinicos",
+    label: "Atención clínica",
+    description: "Atención, evoluciones y registros clínicos",
     category: "core",
   },
   {
     key: "LEADS",
     slug: "crm",
-    label: "CRM",
-    description: "Pipeline comercial y seguimiento de leads",
+    label: "Interesados",
+    description: "Embudo comercial y seguimiento de interesados",
     category: "growth",
   },
   {
     key: "CHAT",
     slug: "chat",
-    label: "Mensajeria",
-    description: "Comunicacion interna del equipo",
+    label: "Chat del equipo",
+    description: "Comunicación interna del equipo",
     category: "ops",
   },
   {
@@ -69,14 +69,14 @@ export const PLATFORM_MODULES: Array<{
     key: "USERS",
     slug: "usuarios",
     label: "Usuarios",
-    description: "Administracion de perfiles y permisos",
+    description: "Administración de perfiles y permisos",
     category: "ops",
   },
   {
     key: "TREATMENTS",
     slug: "tratamientos",
     label: "Tratamientos",
-    description: "Catalogo de prestaciones y precios",
+    description: "Catálogo de prestaciones y precios",
     category: "ops",
   },
   {
@@ -90,8 +90,36 @@ export const PLATFORM_MODULES: Array<{
     key: "SEGUIMIENTO",
     slug: "seguimiento",
     label: "Seguimiento",
-    description: "Control posterior a la atencion",
+    description: "Control posterior a la atención",
     category: "growth",
+  },
+  {
+    key: "CAJA",
+    slug: "caja",
+    label: "Caja",
+    description: "Cobros, pagos y cierre del día",
+    category: "core",
+  },
+  {
+    key: "LIQUIDACIONES",
+    slug: "liquidaciones",
+    label: "Liquidaciones",
+    description: "Pagos a profesionales y boletas",
+    category: "ops",
+  },
+  {
+    key: "REPORTES",
+    slug: "reportes",
+    label: "Reportes",
+    description: "Indicadores de la sede contra el período anterior",
+    category: "ops",
+  },
+  {
+    key: "TAREAS",
+    slug: "tareas",
+    label: "Tareas",
+    description: "Pendientes del equipo, manuales y automáticas",
+    category: "ops",
   },
 ];
 

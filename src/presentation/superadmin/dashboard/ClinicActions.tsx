@@ -131,7 +131,7 @@ export function ActionDialog({
         </Field>
       )}
       {kind === "end_trial_convert" && target.monthlyPrice <= 0 && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
+        <p className="rounded-lg bg-warning-soft px-3 py-2 text-warning">
           Esta sede no tiene precio mensual. Edita el plan y el precio antes de convertir la prueba.
         </p>
       )}

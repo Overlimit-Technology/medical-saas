@@ -167,9 +167,17 @@ export default function AgendaScreen() {
         .filter((b) => !boxFilter || b.id === boxFilter)
         .map((b) => ({ id: `box:${b.id}`, title: b.name, subtitle: `${list.filter((a) => a.boxId === b.id && a.status !== "CANCELLED").length} citas`, date, items: list.filter((a) => a.boxId === b.id) }));
     }
+    const onVacation = (userId: string) => (ctx.vacations ?? []).some((v) => v.userId === userId && v.startDate <= date && v.endDate >= date);
     return ctx.doctors
       .filter((d) => !doctorFilter || d.id === doctorFilter)
-      .map((d) => ({ id: `doc:${d.id}`, title: d.name, subtitle: d.profession ?? `${list.filter((a) => a.doctorId === d.id && a.status !== "CANCELLED").length} citas`, date, items: list.filter((a) => a.doctorId === d.id) }));
+      .map((d) => ({
+        id: `doc:${d.id}`,
+        title: d.name,
+        subtitle: onVacation(d.id) ? "De vacaciones" : d.profession ?? `${list.filter((a) => a.doctorId === d.id && a.status !== "CANCELLED").length} citas`,
+        date,
+        items: list.filter((a) => a.doctorId === d.id),
+        blockedLabel: onVacation(d.id) ? "De vacaciones" : undefined,
+      }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctx, view, date, laneMode, doctorFilter, boxFilter, items, statusFilter]);
 
@@ -205,7 +213,7 @@ export default function AgendaScreen() {
     try {
       const res = await fetch(`/api/appointments/${a.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const json = await res.json().catch(() => null);
-      if (res.status === 409) throw new Error("ese horario choca con otra cita del profesional, del box o del paciente");
+      if (res.status === 409) throw new Error(/vacaciones/i.test(json?.error ?? "") ? String(json.error).replace(/^Conflicto: /, "") : "ese horario choca con otra cita del profesional, del box o del paciente");
       if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo mover.");
       toast({
         tone: "success",

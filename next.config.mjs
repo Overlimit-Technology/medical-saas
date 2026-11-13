@@ -28,6 +28,8 @@ const RENAMES = [
   ["/notifications", "/notificaciones"],
   ["/select-clinic", "/elegir-sede"],
   ["/change-password", "/cambiar-clave"],
+  // Sesión 9: el portal real se abre con el enlace personal que se crea desde la ficha (/portal/[token]).
+  ["/portal-paciente", "/pacientes"],
 ];
 
 const nextConfig = {

@@ -8,7 +8,7 @@ import { formatNumber, PageHeader, ProgressBar, StatTile } from "./SuperAdminPri
 type ResourceTab = "database" | "operations";
 
 function tabClass(active: boolean) {
-  return active ? "bg-[#0e88ab] text-white" : "text-slate-600 hover:bg-slate-100";
+  return active ? "bg-[#0e88ab] text-white" : "text-ink-2 hover:bg-surface-2";
 }
 
 export default function SuperAdminResources({ data }: { data: SuperAdminPlatformData }) {
@@ -33,7 +33,7 @@ export default function SuperAdminResources({ data }: { data: SuperAdminPlatform
         title="Recursos"
         description="Monitoreo operativo construido desde registros reales de la base por clinica."
         actions={
-          <div className="flex rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
+          <div className="flex rounded-lg border border-line bg-surface p-1 shadow-sm">
             <button type="button" onClick={() => setTab("database")} className={`rounded-md px-3 py-2 text-sm font-semibold ${tabClass(tab === "database")}`}>
               Base de datos
             </button>
@@ -62,20 +62,20 @@ export default function SuperAdminResources({ data }: { data: SuperAdminPlatform
 
 function DatabaseResources({ data }: { data: SuperAdminPlatformData }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-100 px-5 py-4">
-        <h2 className="text-base font-semibold text-slate-950">Carga de base por clinica</h2>
-        <p className="mt-1 text-sm text-slate-500">Pacientes, citas, fichas, observaciones y otros registros persistidos.</p>
+    <section className="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
+      <div className="border-b border-line px-5 py-4">
+        <h2 className="text-base font-semibold text-ink">Carga de base por clinica</h2>
+        <p className="mt-1 text-sm text-ink-2">Pacientes, citas, fichas, observaciones y otros registros persistidos.</p>
       </div>
-      <div className="divide-y divide-slate-100">
+      <div className="divide-y divide-line">
         {data.clinics.map((clinic) => (
           <div key={clinic.id} className="grid gap-4 p-5 lg:grid-cols-[240px_1fr_180px] lg:items-center">
             <div>
               <div className="flex items-center gap-2">
-                <span className={`h-2.5 w-2.5 rounded-full ${clinic.isActive ? "bg-emerald-500" : "bg-rose-500"}`} />
-                <p className="font-semibold text-slate-950">{clinic.name}</p>
+                <span className={`h-2.5 w-2.5 rounded-full ${clinic.isActive ? "bg-success" : "bg-danger"}`} />
+                <p className="font-semibold text-ink">{clinic.name}</p>
               </div>
-              <p className="mt-1 text-xs text-slate-500">{clinic.city || "Sin ciudad"}</p>
+              <p className="mt-1 text-xs text-ink-2">{clinic.city || "Sin ciudad"}</p>
             </div>
 
             <div className="grid gap-3 md:grid-cols-4">
@@ -86,12 +86,12 @@ function DatabaseResources({ data }: { data: SuperAdminPlatformData }) {
             </div>
 
             <div>
-              <div className="mb-1 flex justify-between text-xs text-slate-500">
+              <div className="mb-1 flex justify-between text-xs text-ink-2">
                 <span>Total</span>
                 <span>{formatNumber(clinic.resources.totalRecords)}</span>
               </div>
               <ProgressBar value={clinic.resources.usagePercent} tone={clinic.resources.usagePercent > 75 ? "rose" : "teal"} />
-              <p className="mt-1 text-xs text-slate-500">{clinic.resources.usagePercent}% relativo</p>
+              <p className="mt-1 text-xs text-ink-2">{clinic.resources.usagePercent}% relativo</p>
             </div>
           </div>
         ))}
@@ -102,15 +102,15 @@ function DatabaseResources({ data }: { data: SuperAdminPlatformData }) {
 
 function OperationalResources({ data }: { data: SuperAdminPlatformData }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-100 px-5 py-4">
-        <h2 className="text-base font-semibold text-slate-950">Uso operativo por clinica</h2>
-        <p className="mt-1 text-sm text-slate-500">Senales de actividad que ya existen en la base: leads, caja, alertas y plantillas.</p>
+    <section className="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
+      <div className="border-b border-line px-5 py-4">
+        <h2 className="text-base font-semibold text-ink">Uso operativo por clinica</h2>
+        <p className="mt-1 text-sm text-ink-2">Senales de actividad que ya existen en la base: leads, caja, alertas y plantillas.</p>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[880px] text-left text-sm">
           <thead>
-            <tr className="border-b border-slate-100 bg-slate-50 text-xs uppercase tracking-[0.08em] text-slate-400">
+            <tr className="border-b border-line bg-surface-2 text-xs uppercase tracking-[0.08em] text-ink-3">
               <th className="px-5 py-3 font-semibold">Clinica</th>
               <th className="px-5 py-3 font-semibold">Leads</th>
               <th className="px-5 py-3 font-semibold">Movimientos caja</th>
@@ -131,10 +131,10 @@ function OperationalResources({ data }: { data: SuperAdminPlatformData }) {
               );
               const pct = Math.round((activityScore / maxScore) * 100);
               return (
-                <tr key={clinic.id} className="border-b border-slate-100 last:border-b-0">
+                <tr key={clinic.id} className="border-b border-line last:border-b-0">
                   <td className="px-5 py-4">
-                    <p className="font-semibold text-slate-950">{clinic.name}</p>
-                    <p className="text-xs text-slate-500">{clinic.plan}</p>
+                    <p className="font-semibold text-ink">{clinic.name}</p>
+                    <p className="text-xs text-ink-2">{clinic.plan}</p>
                   </td>
                   <td className="px-5 py-4">{formatNumber(clinic.resources.leads)}</td>
                   <td className="px-5 py-4">{formatNumber(clinic.resources.cashMovements)}</td>
@@ -144,7 +144,7 @@ function OperationalResources({ data }: { data: SuperAdminPlatformData }) {
                   <td className="px-5 py-4">
                     <div className="w-[140px]">
                       <ProgressBar value={pct} tone="violet" />
-                      <p className="mt-1 text-xs text-slate-500">{pct}% relativo</p>
+                      <p className="mt-1 text-xs text-ink-2">{pct}% relativo</p>
                     </div>
                   </td>
                 </tr>
@@ -159,12 +159,12 @@ function OperationalResources({ data }: { data: SuperAdminPlatformData }) {
 
 function Metric({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg bg-slate-50 px-3 py-2">
+    <div className="rounded-lg bg-surface-2 px-3 py-2">
       <div className="flex items-center gap-2">
-        {label === "Pacientes" ? <Users className="h-4 w-4 text-slate-400" /> : label === "Citas" ? <Activity className="h-4 w-4 text-slate-400" /> : label === "Fichas" ? <FileText className="h-4 w-4 text-slate-400" /> : <Server className="h-4 w-4 text-slate-400" />}
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">{label}</p>
+        {label === "Pacientes" ? <Users className="h-4 w-4 text-ink-3" /> : label === "Citas" ? <Activity className="h-4 w-4 text-ink-3" /> : label === "Fichas" ? <FileText className="h-4 w-4 text-ink-3" /> : <Server className="h-4 w-4 text-ink-3" />}
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-3">{label}</p>
       </div>
-      <p className="mt-2 text-xl font-bold text-slate-950">{formatNumber(value)}</p>
+      <p className="mt-2 text-xl font-bold text-ink">{formatNumber(value)}</p>
     </div>
   );
 }

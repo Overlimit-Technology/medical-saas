@@ -12,7 +12,7 @@ MAP = [
   (r"text-gray-(?:600|500)", "text-ink-2"),
   (r"text-gray-(?:400|300)", "text-ink-3"),
   # Fondos
-  (r"bg-white(?:/\d+)?", "bg-surface"),
+  (r"bg-white", "bg-surface"),  # bg-white/NN (vidrio sobre color) se deja igual
   (r"bg-slate-(?:50|100)(?:/\d+)?", "bg-surface-2"),
   (r"bg-gray-(?:50|100)(?:/\d+)?", "bg-surface-2"),
   (r"bg-slate-200(?:/\d+)?", "bg-line"),

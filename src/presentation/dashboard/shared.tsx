@@ -101,7 +101,7 @@ export function StatCard({
         </p>
         <div
           className={`flex h-8 w-8 items-center justify-center rounded-lg ${
-            highlighted ? "bg-surface text-white" : iconColor
+            highlighted ? "bg-white/15 text-white" : iconColor
           }`}
         >
           <Icon size={16} />

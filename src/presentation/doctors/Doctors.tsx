@@ -155,7 +155,7 @@ export default function Doctors() {
       {state.isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 py-6 sm:items-center">
           <div className="absolute inset-0 bg-ink/30 backdrop-blur-sm transition-opacity" onClick={actions.closeModal} />
-          <div className="relative flex max-h-[calc(100vh-3rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-surface p-6 shadow-2xl shadow-slate-900/10 animate-modal-in">
+          <div className="relative flex max-h-[calc(100vh-3rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-surface p-6 shadow-2xl shadow-ink/10 animate-modal-in">
             <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-surface-2">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-ink"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" /></svg>
             </div>
@@ -202,7 +202,7 @@ export default function Doctors() {
                     value={state.form.firstName}
                     onChange={(e) => actions.handleFieldChange("firstName", e.target.value)}
                     placeholder="Nombre"
-                    className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-blue-100 ${state.errors.firstName ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
+                    className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.firstName ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
                   />
                   {state.errors.firstName && <p className="mt-1 text-[11px] text-danger">{state.errors.firstName}</p>}
                 </div>
@@ -212,7 +212,7 @@ export default function Doctors() {
                     value={state.form.lastName}
                     onChange={(e) => actions.handleFieldChange("lastName", e.target.value)}
                     placeholder="Apellido"
-                    className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-blue-100 ${state.errors.lastName ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
+                    className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.lastName ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
                   />
                   {state.errors.lastName && <p className="mt-1 text-[11px] text-danger">{state.errors.lastName}</p>}
                 </div>
@@ -224,7 +224,7 @@ export default function Doctors() {
                   value={state.form.email}
                   onChange={(e) => actions.handleFieldChange("email", e.target.value)}
                   placeholder="correo@ejemplo.com"
-                  className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-blue-100 ${state.errors.email ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
+                  className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.email ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
                 />
                 {state.errors.email && <p className="mt-1 text-[11px] text-danger">{state.errors.email}</p>}
               </div>
@@ -235,7 +235,7 @@ export default function Doctors() {
                   value={state.form.rut}
                   onChange={(e) => actions.handleFieldChange("rut", e.target.value)}
                   placeholder="12.345.678-5"
-                  className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-blue-100 ${state.errors.rut ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
+                  className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.rut ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
                 />
                 {state.errors.rut && <p className="mt-1 text-[11px] text-danger">{state.errors.rut}</p>}
               </div>
@@ -255,7 +255,7 @@ export default function Doctors() {
                     value={state.form.specialty}
                     onChange={(e) => actions.handleFieldChange("specialty", e.target.value)}
                     placeholder="Opcional"
-                    className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-blue-100"
+                    className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25"
                   />
                 </div>
               )}
@@ -270,7 +270,7 @@ export default function Doctors() {
                     return (
                       <label key={clinic.id} className="flex cursor-pointer items-center justify-between rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink transition-colors hover:border-line">
                         <span>{clinic.name} · {clinic.city}</span>
-                        <input type="checkbox" checked={checked} onChange={() => actions.toggleClinic(clinic.id)} className="h-4 w-4 accent-slate-900" />
+                        <input type="checkbox" checked={checked} onChange={() => actions.toggleClinic(clinic.id)} className="h-4 w-4 accent-[rgb(var(--zs-accent-strong))]" />
                       </label>
                     );
                   })}
@@ -293,7 +293,7 @@ export default function Doctors() {
                           type="checkbox"
                           checked={checked}
                           onChange={() => actions.togglePermission(permission.key)}
-                          className="h-4 w-4 accent-slate-900"
+                          className="h-4 w-4 accent-[rgb(var(--zs-accent-strong))]"
                         />
                       </label>
                     );
@@ -311,7 +311,7 @@ export default function Doctors() {
                 <button type="button" onClick={actions.closeModal} className="flex-1 rounded-full border border-line py-2.5 text-sm font-medium text-ink-2 transition-colors hover:border-line hover:text-ink">
                   Cancelar
                 </button>
-                <button type="submit" disabled={state.isSubmitDisabled} className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-on-accent transition-all hover:bg-accent hover:shadow-lg hover:shadow-slate-900/20 disabled:cursor-not-allowed disabled:bg-ink-3 disabled:shadow-none">
+                <button type="submit" disabled={state.isSubmitDisabled} className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-on-accent transition-all hover:bg-accent hover:shadow-lg hover:shadow-ink/20 disabled:cursor-not-allowed disabled:bg-ink-3 disabled:shadow-none">
                   {state.saving ? "Guardando..." : "Guardar"}
                 </button>
               </div>
@@ -329,7 +329,7 @@ export default function Doctors() {
       {state.deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-ink/30 backdrop-blur-sm transition-opacity" onClick={actions.dismissDeleteModal} />
-          <div className="relative w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl shadow-slate-900/10 animate-modal-in">
+          <div className="relative w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl shadow-ink/10 animate-modal-in">
             <h3 className="text-lg font-semibold text-ink">Eliminar usuario</h3>
             <p className="mt-2 text-sm text-ink-2">
               ¿Estás seguro de eliminar al usuario {state.deleteTarget.profile?.firstName} {state.deleteTarget.profile?.lastName}?
