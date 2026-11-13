@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Select from "@/presentation/common/Select";
 import { useToast } from "@/presentation/common/dialogs";
 
 // Plantillas de WhatsApp de la sede (Configuracion > CRM): lista con estado de aprobacion y creacion de nuevas.
@@ -150,20 +151,30 @@ export default function WhatsAppTemplatesCard() {
                 className={inputClass}
               />
             </label>
-            <label className="block">
+            <div>
               <span className="text-xs font-medium text-slate-600">Categoria</span>
-              <select value={category} onChange={(e) => setCategory(e.target.value as "UTILITY" | "MARKETING")} className={inputClass}>
-                <option value="UTILITY">Utilidad (recordatorios, confirmaciones)</option>
-                <option value="MARKETING">Marketing (promociones)</option>
-              </select>
-            </label>
-            <label className="block">
+              <Select
+                value={category}
+                onChange={(value) => setCategory(value as "UTILITY" | "MARKETING")}
+                options={[
+                  { value: "UTILITY", label: "Utilidad", hint: "recordatorios" },
+                  { value: "MARKETING", label: "Marketing", hint: "promociones" },
+                ]}
+                wrapperClassName="mt-1"
+              />
+            </div>
+            <div>
               <span className="text-xs font-medium text-slate-600">Idioma</span>
-              <select value={language} onChange={(e) => setLanguage(e.target.value as "es" | "es_CL")} className={inputClass}>
-                <option value="es">Espanol</option>
-                <option value="es_CL">Espanol (Chile)</option>
-              </select>
-            </label>
+              <Select
+                value={language}
+                onChange={(value) => setLanguage(value as "es" | "es_CL")}
+                options={[
+                  { value: "es", label: "Espanol" },
+                  { value: "es_CL", label: "Espanol (Chile)" },
+                ]}
+                wrapperClassName="mt-1"
+              />
+            </div>
           </div>
           <label className="block">
             <span className="text-xs font-medium text-slate-600">
