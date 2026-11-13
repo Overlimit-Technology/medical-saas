@@ -283,3 +283,45 @@ test("reconexion tras desconectar y envio con ventana cerrada: falla con mensaje
   assert.equal(send.status, 400);
   assert.match((await send.json()).error, /24 horas/);
 });
+
+// ---------- Eliminacion de datos ----------
+
+import { createHmac } from "node:crypto";
+const signedRequest = (payload, secret) => {
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return `${createHmac("sha256", secret).update(body, "utf8").digest("base64url")}.${body}`;
+};
+const postDeletion = (signed) =>
+  fetch(`${BASE}/api/meta/data-deletion`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ signed_request: signed }).toString(),
+  });
+
+test("eliminacion de datos: pagina publica, callback firmado registra y devuelve codigo", async () => {
+  const page = await fetch(`${BASE}/eliminacion-de-datos`, { redirect: "manual" });
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /Eliminaci/);
+
+  const res = await postDeletion(signedRequest({ algorithm: "HMAC-SHA256", user_id: `9${RUN}`.slice(0, 15) }, APP_SECRET));
+  const body = await res.json();
+  assert.equal(res.status, 200, JSON.stringify(body));
+  assert.match(body.confirmation_code, /^[0-9A-F]{16}$/);
+  assert.ok(body.url.endsWith(`/eliminacion-de-datos?codigo=${body.confirmation_code}`));
+
+  const status = await (await fetch(body.url)).text();
+  assert.match(status, new RegExp(body.confirmation_code));
+  const audit = await db.query(`select 1 from "AuditLog" where event = 'META_DATA_DELETION_REQUEST' and detail like $1`, [`code=${body.confirmation_code};%`]);
+  assert.equal(audit.rowCount, 1);
+  await db.query(`delete from "AuditLog" where event = 'META_DATA_DELETION_REQUEST' and detail like $1`, [`code=${body.confirmation_code};%`]);
+});
+
+test("eliminacion de datos: firma invalida o ausente: 400 y no se registra nada", async () => {
+  const before = (await db.query(`select count(*)::int n from "AuditLog" where event = 'META_DATA_DELETION_REQUEST'`)).rows[0].n;
+  assert.equal((await postDeletion(signedRequest({ algorithm: "HMAC-SHA256", user_id: "123" }, "otro-secreto"))).status, 400);
+  assert.equal((await postDeletion("")).status, 400);
+  const after = (await db.query(`select count(*)::int n from "AuditLog" where event = 'META_DATA_DELETION_REQUEST'`)).rows[0].n;
+  assert.equal(after, before);
+  const unknown = await fetch(`${BASE}/eliminacion-de-datos?codigo=ABCDEF0123456789`);
+  assert.match(await unknown.text(), /No encontramos/);
+});

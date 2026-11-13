@@ -1,6 +1,6 @@
 // Pruebas unitarias del metodo B (sin Meta real, sin Mongo). Ejecutar: npm run test:meta
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import test from "node:test";
 import { ObjectId } from "mongodb";
 import { InMemoryChatDb } from "../src/server/chat-meta/testing/inMemoryMongo";
@@ -13,6 +13,7 @@ import { getGraphBaseUrl, getMetaEnvStatus, safeEqual } from "../src/server/chat
 import { friendlyGraphMessage } from "../src/server/chat-meta/metaGraph";
 import { asMetaId, isValidMetaSignature, parseMetaWebhook, signMetaBody } from "../src/server/chat-meta/metaWebhook";
 import { processMetaWebhook } from "../src/server/chat-meta/processMetaWebhook";
+import { isValidConfirmationCode, newConfirmationCode, parseSignedRequest } from "../src/server/chat-meta/dataDeletion";
 import { isRateLimited, resetRateLimit } from "../src/server/chat-meta/webhookGuards";
 import { SecretBoxError, decryptSecret, encryptSecret, parseEncryptionKey } from "../src/lib/secretBox";
 import type { MetaRouteResolver } from "../src/server/chat-meta/metaConnections";
@@ -293,4 +294,30 @@ test("estado de entrega antes de guardar el ID externo: se aplica al reconciliar
   assert.equal((await messages.findOne({ _id })).status, "DELIVERED");
   assert.equal(await count(db, "meta_chat_pending_statuses"), 0);
   setMetaChatDbForTests(null);
+});
+
+// ---------- Eliminacion de datos (signed_request) ----------
+
+function signedRequest(payload: Record<string, unknown>, secret: string) {
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const sig = createHmac("sha256", secret).update(body, "utf8").digest("base64url");
+  return `${sig}.${body}`;
+}
+
+test("signed_request: firma valida devuelve el user_id; firma, algoritmo o id invalidos se rechazan", () => {
+  const good = signedRequest({ algorithm: "HMAC-SHA256", user_id: "1234567890", issued_at: 1 }, "secreto");
+  assert.deepEqual(parseSignedRequest(good, "secreto"), { userId: "1234567890" });
+  assert.equal(parseSignedRequest(good, "otro-secreto"), null);
+  assert.equal(parseSignedRequest(good + "x", "secreto"), null);
+  assert.equal(parseSignedRequest("sin-punto", "secreto"), null);
+  assert.equal(parseSignedRequest(signedRequest({ algorithm: "HS1", user_id: "1" }, "secreto"), "secreto"), null);
+  assert.equal(parseSignedRequest(signedRequest({ algorithm: "HMAC-SHA256", user_id: "abc; drop" }, "secreto"), "secreto"), null);
+  assert.equal(parseSignedRequest(good, ""), null);
+});
+
+test("codigo de confirmacion: 16 hex en mayusculas y unico", () => {
+  const a = newConfirmationCode();
+  assert.ok(isValidConfirmationCode(a));
+  assert.notEqual(a, newConfirmationCode());
+  assert.equal(isValidConfirmationCode("zz"), false);
 });
