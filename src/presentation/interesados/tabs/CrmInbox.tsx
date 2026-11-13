@@ -186,7 +186,7 @@ export default function CrmInbox() {
         setDraft(data.suggestion.reply);
         setSuggestionNote(
           data.suggestion.needsHuman
-            ? `Sugerida por IA. Requiere revision humana${data.suggestion.reason ? `: ${data.suggestion.reason}` : "."}`
+            ? `Sugerida por IA. Requiere revisión humana${data.suggestion.reason ? `: ${data.suggestion.reason}` : "."}`
             : "Sugerida por IA. Revisa antes de enviar."
         );
       } else {

@@ -15,6 +15,9 @@ import {
 import type { ConsultationBootstrap } from "@/domain/consultations/entities/Consultation";
 import { formatCurrency, formatDateTime, formatRelative } from "../consultation.utils";
 
+/** QA sesión 10: el sexo guardado en inglés ("female") se muestra en español. */
+const genderLabel = (g: string) => ({ female: "Femenino", male: "Masculino", other: "Otro" } as Record<string, string>)[g.toLowerCase()] ?? g;
+
 type Props = {
   bootstrap: ConsultationBootstrap;
 };
@@ -90,18 +93,18 @@ export default function ContextRail({ bootstrap }: Props) {
           <div className="flex items-baseline justify-between gap-3">
             <dt className="text-xs text-ink-3">Edad</dt>
             <dd className="font-medium text-ink">
-              {patient.age !== null ? `${patient.age} anos` : "Sin registro"}
+              {patient.age !== null ? `${patient.age} años` : "Sin registro"}
             </dd>
           </div>
           {patient.gender && (
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-xs text-ink-3">Sexo</dt>
-              <dd className="font-medium text-ink">{patient.gender}</dd>
+              <dd className="font-medium text-ink">{genderLabel(patient.gender)}</dd>
             </div>
           )}
           {patient.phone && (
             <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-xs text-ink-3">Telefono</dt>
+              <dt className="text-xs text-ink-3">Teléfono</dt>
               <dd className="font-medium tabular-nums text-ink">{patient.phone}</dd>
             </div>
           )}
@@ -129,7 +132,7 @@ export default function ContextRail({ bootstrap }: Props) {
       </RailSection>
 
       {history.carriedMedication?.trim() && (
-        <RailSection title="Medicacion actual" icon={AlertTriangle} defaultOpen={false}>
+        <RailSection title="Medicación actual" icon={AlertTriangle} defaultOpen={false}>
           <p className="whitespace-pre-line text-sm leading-relaxed text-ink-2">
             {history.carriedMedication}
           </p>
@@ -163,7 +166,7 @@ export default function ContextRail({ bootstrap }: Props) {
                     {entry.chiefComplaint}
                   </p>
                 ) : (
-                  <p className="mt-0.5 text-sm text-ink-3">Sin registro clinico</p>
+                  <p className="mt-0.5 text-sm text-ink-3">Sin diagnóstico ni motivo anotado</p>
                 )}
                 <p className="mt-0.5 text-[11px] text-ink-3">{entry.doctorName}</p>
               </li>
@@ -217,7 +220,7 @@ export default function ContextRail({ bootstrap }: Props) {
                   </div>
                   <p className="mt-1 text-[11px] text-ink-3">
                     {plan.completedSessions} de {plan.totalSessions} sesiones
-                    {plan.nextSessionAt ? ` · proxima ${formatDateTime(plan.nextSessionAt)}` : ""}
+                    {plan.nextSessionAt ? ` · próxima ${formatDateTime(plan.nextSessionAt)}` : ""}
                   </p>
                 </li>
               );

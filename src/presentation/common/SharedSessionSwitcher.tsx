@@ -40,7 +40,7 @@ async function post(url: string, body?: unknown) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-  if (!res.ok || json.ok === false) throw new Error(json.error ?? "No se pudo completar la accion.");
+  if (!res.ok || json.ok === false) throw new Error(json.error ?? "No se pudo completar la acción.");
   return json;
 }
 
@@ -128,7 +128,7 @@ export default function SharedSessionSwitcher({ collapsed }: { collapsed: boolea
       await fn();
       reloadApp();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo completar la accion.");
+      setError(err instanceof Error ? err.message : "No se pudo completar la acción.");
       setBusy(false);
     }
   };
@@ -188,7 +188,7 @@ export default function SharedSessionSwitcher({ collapsed }: { collapsed: boolea
                         <span className="block truncate font-medium">{profile.name}</span>
                         <span className="block text-[11px] text-ink-2">
                           {ROLE_LABEL[profile.role] ?? profile.role}
-                          {profile.active ? " - activo" : profile.requiresPassword ? " - pide contrasena" : ""}
+                          {profile.active ? " - activo" : profile.requiresPassword ? " - pide contraseña" : ""}
                         </span>
                       </span>
                       {!profile.active && profile.requiresPassword && <Lock className="h-3.5 w-3.5 text-ink-3" />}
@@ -200,7 +200,7 @@ export default function SharedSessionSwitcher({ collapsed }: { collapsed: boolea
               <MenuButton icon={UserPlus} onClick={() => { setOpen(false); setError(null); setModal({ kind: "add" }); }}>Agregar otro profesional</MenuButton>
               <MenuButton icon={Lock} onClick={() => void run(() => post("/api/auth/device/lock"))}>Bloquear pantalla</MenuButton>
               <form action="/api/auth/logout" method="post">
-                <MenuButton icon={LogOut} submit>Cerrar mi sesion</MenuButton>
+                <MenuButton icon={LogOut} submit>Cerrar mi sesión</MenuButton>
               </form>
               <form action="/api/auth/logout" method="post">
                 <input type="hidden" name="scope" value="all" />
@@ -212,7 +212,7 @@ export default function SharedSessionSwitcher({ collapsed }: { collapsed: boolea
                   setOpen(false);
                   const ok = await confirmDialog({
                     title: "Desactivar modo compartido",
-                    message: "Se cerraran las sesiones de los demas perfiles de este equipo y se desactivara el modo compartido. Tu sesion sigue abierta.",
+                    message: "Se cerraran las sesiones de los demas perfiles de este equipo y se desactivara el modo compartido. Tu sesión sigue abierta.",
                     confirmLabel: "Desactivar",
                     tone: "danger",
                   });
@@ -242,7 +242,7 @@ export default function SharedSessionSwitcher({ collapsed }: { collapsed: boolea
             busy={busy}
             error={error}
             submitLabel="Agregar y cambiar"
-            description="El profesional inicia sesion con su correo y contrasena. Tu sesion queda guardada en este equipo."
+            description="El profesional inicia sesión con su correo y contraseña. Tu sesión queda guardada en este equipo."
             onSubmit={(email, password) => run(() => post("/api/auth/device/add", { email, password }))}
           />
         </Modal>
@@ -253,7 +253,7 @@ export default function SharedSessionSwitcher({ collapsed }: { collapsed: boolea
             busy={busy}
             error={error}
             submitLabel="Cambiar de usuario"
-            description="Por seguridad debes ingresar tu contrasena para volver a tu sesion."
+            description="Por seguridad debes ingresar tu contraseña para volver a tu sesión."
             onSubmit={(_email, password) => run(() => post("/api/auth/switch", { userId: modal.profile.userId, password }))}
           />
         </Modal>
@@ -509,7 +509,7 @@ function ActivateForm({ busy, error, onSubmit }: { busy: boolean; error: string 
         Entiendo los riesgos y los acepto.
       </label>
       <label className="block text-xs font-medium text-ink-2">
-        Reingresa tu contrasena para confirmar
+        Reingresa tu contraseña para confirmar
         <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={`${inputClass} mt-1`} />
       </label>
       {error && <p className="text-sm text-danger">{error}</p>}
@@ -548,7 +548,7 @@ export function CredentialsForm({
       {description && <p className="text-sm text-ink-2">{description}</p>}
       {askEmail && (
         <label className="block text-xs font-medium text-ink-2">
-          Correo electronico
+          Correo electrónico
           <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={`${inputClass} mt-1`} />
         </label>
       )}

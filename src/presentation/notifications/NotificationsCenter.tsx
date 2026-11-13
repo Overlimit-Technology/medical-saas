@@ -287,7 +287,7 @@ export default function NotificationsCenter() {
                   No hay notificaciones para este filtro
                 </h2>
                 <p className="mt-1 text-sm text-ink-2">
-                  Ajusta el filtro o la busqueda para ver otros eventos.
+                  Ajusta el filtro o la búsqueda para ver otros eventos.
                 </p>
               </div>
             ) : (

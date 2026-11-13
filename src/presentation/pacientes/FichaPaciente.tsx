@@ -256,7 +256,7 @@ export default function FichaPaciente({ id }: { id: string }) {
         <EmptyState
           title="No encontramos a este paciente"
           description="Puede que lo hayan eliminado o que sea de otra sede."
-          action={<Button variant="secondary" icon={ArrowLeft} onClick={() => router.push("/pacientes")}>Volver a pacientes</Button>}
+          action={<Button variant="secondary" icon={ArrowLeft} onClick={() => router.push(can.edit ? "/pacientes" : "/inicio")}>{can.edit ? "Volver a pacientes" : "Volver al inicio"}</Button>}
         />
       </Card>
     );
@@ -279,8 +279,9 @@ export default function FichaPaciente({ id }: { id: string }) {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
       <nav aria-label="Ruta" className="flex items-center gap-2 text-sm text-ink-2">
-        <button type="button" onClick={() => router.push("/pacientes")} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 hover:bg-surface-2 hover:text-ink">
-          <ArrowLeft className="h-4 w-4" aria-hidden /> Pacientes
+        {/* QA sesión 10: el Profesional sin la lista de pacientes vuelve a sus Atenciones. */}
+        <button type="button" onClick={() => router.push(can.edit || !me ? "/pacientes" : "/atenciones")} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 hover:bg-surface-2 hover:text-ink">
+          <ArrowLeft className="h-4 w-4" aria-hidden /> {can.edit || !me ? "Pacientes" : "Atenciones"}
         </button>
       </nav>
 

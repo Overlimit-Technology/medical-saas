@@ -127,12 +127,12 @@ function InvoiceCard({
           </p>
           {!invoice.receiver.complete ? (
             <p className="rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-[12px] text-warning">
-              La clinica aun no configuro su razon social y RUT. Pideselos a un administrador.
+              La clínica aún no configura su razón social y RUT. Pídeselos a un administrador.
             </p>
           ) : null}
           <Field label="Razon social del receptor" value={invoice.receiver.legalName} />
           <Field label="RUT del receptor" value={invoice.receiver.taxId} />
-          <Field label="Descripcion del servicio" value={invoice.concept} />
+          <Field label="Descripción del servicio" value={invoice.concept} />
           <Field
             label="Monto bruto de la boleta"
             value={formatCurrency(invoice.baseAmount)}
@@ -177,7 +177,7 @@ function InvoiceCard({
           </a>
 
           <p className="mt-1 text-[12px] font-semibold text-ink-2">
-            Paso 3. Registra el numero de tu boleta
+            Paso 3. Registra el número de tu boleta
           </p>
           <div className="flex gap-2">
             <input
@@ -214,8 +214,8 @@ function InvoiceCard({
           <div className="flex min-w-0 items-start gap-2.5">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" />
             <p className="text-[12px] text-ink-2">
-              Si prefieres que la clinica emita tu boleta, autoriza a un usuario de la clinica en
-              la Oficina Virtual del SII (dura hasta un ano) y registra aqui la fecha de termino.
+              Si prefieres que la clínica emita tu boleta, autoriza a un usuario de la clínica en
+              la Oficina Virtual del SII (dura hasta un ano) y registra aquí la fecha de termino.
               {invoice.delegationActive && invoice.delegationUntil
                 ? ` Autorizacion vigente hasta ${new Date(invoice.delegationUntil).toLocaleDateString("es-CL")}.`
                 : ""}
@@ -301,7 +301,7 @@ export default function MisBoletas() {
         <div>
           <h1 className="font-display text-3xl font-bold text-ink">Mis boletas</h1>
           <p className="mt-1 text-sm text-ink-2">
-            Copia los datos, emite la boleta en el SII y registra su numero.
+            Copia los datos, emite la boleta en el SII y registra su número.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -326,7 +326,7 @@ export default function MisBoletas() {
 
       {!loading && !error && invoices.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line bg-surface px-4 py-6 text-center text-[13px] text-ink-2">
-          No tienes una boleta pendiente para este mes. Aparecera cuando la clinica cierre el mes.
+          No tienes una boleta pendiente para este mes. Aparecerá cuando la clínica cierre el mes.
         </p>
       ) : null}
 

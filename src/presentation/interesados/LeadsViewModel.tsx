@@ -336,7 +336,7 @@ export function useLeadsViewModel() {
   const importData = useCallback(async (json: string) => {
     try {
       const data = JSON.parse(json);
-      if (!data.version || !data.pipeline || !Array.isArray(data.leads)) throw new Error("Formato invalido");
+      if (!data.version || !data.pipeline || !Array.isArray(data.leads)) throw new Error("Formato inválido");
       const columnNames = (data.pipeline.columns as { name: string; color: string; position: number }[]).sort((a: { position: number }, b: { position: number }) => a.position - b.position);
       const colIdToIndex: Record<string, number> = {};
       for (const lead of data.leads as { columnId: string }[]) {
@@ -363,7 +363,7 @@ export function useLeadsViewModel() {
       });
       if (res.ok) await loadPipeline();
       else await alertDialog({ title: "Error al importar", message: "No se pudieron importar los datos.", tone: "error" });
-    } catch { await alertDialog({ title: "Error al importar", message: "Formato de archivo invalido.", tone: "error" }); }
+    } catch { await alertDialog({ title: "Error al importar", message: "Formato de archivo inválido.", tone: "error" }); }
   }, [loadPipeline, alertDialog]);
 
   // --- Open forms ---

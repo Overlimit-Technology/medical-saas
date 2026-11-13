@@ -252,7 +252,7 @@ function ClinicModules({ clinic }: { clinic: SuperAdminClinicRow }) {
 
 function ClinicUsers({ clinic }: { clinic: SuperAdminClinicRow }) {
   if (clinic.users.length === 0) {
-    return <EmptyState title="Sin usuarios asignados">Esta clinica todavia no tiene miembros activos.</EmptyState>;
+    return <EmptyState title="Sin usuarios asignados">Esta clínica todavia no tiene miembros activos.</EmptyState>;
   }
 
   return (
@@ -264,7 +264,7 @@ function ClinicUsers({ clinic }: { clinic: SuperAdminClinicRow }) {
             <th className="px-3 py-3 font-semibold">Rol</th>
             <th className="px-3 py-3 font-semibold">Estado</th>
             <th className="px-3 py-3 font-semibold">Software</th>
-            <th className="px-3 py-3 font-semibold">Ultimo acceso</th>
+            <th className="px-3 py-3 font-semibold">Último acceso</th>
           </tr>
         </thead>
         <tbody>
@@ -403,7 +403,7 @@ export default function SuperAdminClinics({ data }: { data: SuperAdminPlatformDa
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Buscar clinica o ciudad..."
+            placeholder="Buscar clínica o ciudad..."
             className="h-10 w-full rounded-lg border border-line bg-surface-2 pl-9 pr-3 text-sm outline-none transition focus:border-[#0e88ab] focus:bg-surface"
           />
         </div>
@@ -424,7 +424,7 @@ export default function SuperAdminClinics({ data }: { data: SuperAdminPlatformDa
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState title="Sin clinicas">No hay resultados para esos filtros.</EmptyState>
+        <EmptyState title="Sin clínicas">No hay resultados para esos filtros.</EmptyState>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
           {filtered.map((clinic) => (

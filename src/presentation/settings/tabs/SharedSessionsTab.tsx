@@ -67,7 +67,7 @@ export default function SharedSessionsTab() {
         })
       : await confirmDialog({
           title: "Desactivar el modo compartido",
-          message: "Los equipos dejaran de permitir cambios de sesion y sus perfiles guardados dejaran de funcionar.",
+          message: "Los equipos dejaran de permitir cambios de sesión y sus perfiles guardados dejaran de funcionar.",
           confirmLabel: "Desactivar",
           tone: "danger",
         });
@@ -88,8 +88,8 @@ export default function SharedSessionsTab() {
           <div>
             <h2 className="text-base font-semibold text-ink">Sesiones multiples en equipos compartidos</h2>
             <p className="mt-1 max-w-[62ch] text-sm text-ink-2">
-              Permite que varios profesionales usen el mismo computador por turnos y cambien de sesion con un clic, sin
-              cerrar y abrir sesion cada vez. Esta apagado por defecto y cada equipo se activa aparte desde el menu lateral.
+              Permite que varios profesionales usen el mismo computador por turnos y cambien de sesión con un clic, sin
+              cerrar y abrir sesión cada vez. Esta apagado por defecto y cada equipo se activa aparte desde el menu lateral.
             </p>
           </div>
           <label htmlFor="shared-enabled" className="flex cursor-pointer items-center gap-2 text-sm font-medium text-ink">
@@ -124,7 +124,7 @@ export default function SharedSessionsTab() {
             />
           </label>
           <label htmlFor="shared-hours" className="flex flex-col gap-1 text-xs font-medium text-ink-2">
-            Horas maximas sin reingresar la contrasena (1 a 12)
+            Horas maximas sin reingresar la contraseña (1 a 12)
             <input
               id="shared-hours"
               type="number"
@@ -145,8 +145,8 @@ export default function SharedSessionsTab() {
           </button>
         </div>
         <p className="mt-2 text-[11px] text-ink-2">
-          Los administradores de sede siempre reingresan su contrasena al volver a su perfil. Los cambios aplican a los
-          equipos en su proxima accion.
+          Los administradores de sede siempre reingresan su contraseña al volver a su perfil. Los cambios aplican a los
+          equipos en su próxima acción.
         </p>
 
         {saved ? <p className="mt-3 text-sm text-success">Cambios guardados.</p> : null}

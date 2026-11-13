@@ -10,7 +10,7 @@ export default function Profile() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-sm text-ink-2">Configuracion personal</p>
+        <p className="text-sm text-ink-2">Configuración personal</p>
         <h1 className="text-2xl font-semibold text-ink">Mi perfil</h1>
       </div>
 
@@ -74,7 +74,7 @@ export default function Profile() {
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <label className="grid gap-2 text-sm text-ink-2">
-                <span>Telefono</span>
+                <span>Teléfono</span>
                 <input
                   value={form.phone}
                   onChange={(event) => setForm({ ...form, phone: event.target.value })}

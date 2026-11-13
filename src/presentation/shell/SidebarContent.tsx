@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Bell, Building2, CalendarOff, Check, ChevronsUpDown, LogOut, PanelLeftClose, PanelLeftOpen, Search, UserCircle } from "lucide-react";
+import { Bell, Building2, CalendarOff, Check, ChevronsUpDown, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, UserCircle } from "lucide-react";
 import { isModuleActive } from "@/lib/navigation";
 import { Avatar, IconButton, NavGroup, NavItem, SearchTrigger, cn, formatCLP } from "@/presentation/ui";
 import SharedSessionSwitcher from "@/presentation/common/SharedSessionSwitcher";
@@ -105,7 +105,7 @@ export default function SidebarContent({
         )}
       </nav>
 
-      {!collapsed && summary && (summary.progress?.total || summary.cash) ? <TodayWidget summary={summary} /> : null}
+      {!collapsed && summary && (summary.progress?.total || summary.cash) ? <TodayWidget summary={summary} longMenu={daily.length + admin.length > 9} /> : null}
 
       <div className="border-t border-line pt-2">
         <SharedSessionSwitcher collapsed={collapsed} />
@@ -119,7 +119,8 @@ export default function SidebarContent({
  * Widget fijo "Hoy": atendidos (con próximo paciente o en box ahora) y caja del día en una sola tarjeta.
  * En pantallas bajas se oculta para que el menú quepa completo.
  */
-function TodayWidget({ summary }: { summary: NonNullable<Shell["summary"]> }) {
+/** QA sesión 10: con un menú largo (Administrador) el cuadro solo aparece en pantallas altas, para no tapar Equipo ni Configuración. */
+function TodayWidget({ summary, longMenu }: { summary: NonNullable<Shell["summary"]>; longMenu: boolean }) {
   const p = summary.progress;
   const pct = p && p.total ? Math.round((p.seen / p.total) * 100) : 0;
   const detail = summary.nextAppointment
@@ -128,7 +129,7 @@ function TodayWidget({ summary }: { summary: NonNullable<Shell["summary"]> }) {
       ? `${p.inBoxNow} en box ahora`
       : null;
   return (
-    <div className="hidden rounded-xl border border-line bg-surface p-3 shadow-card [@media(min-height:780px)]:block">
+    <div className={cn("hidden rounded-xl border border-line bg-surface p-3 shadow-card", longMenu ? "[@media(min-height:1000px)]:block" : "[@media(min-height:780px)]:block")}>
       {p && p.total > 0 ? (
         <a href="/agenda" className="block rounded-md hover:bg-surface-2/60">
           <div className="flex items-baseline justify-between gap-2">
@@ -248,6 +249,19 @@ function ClinicSelector({ shell, collapsed }: { shell: Shell; collapsed: boolean
 /** Menú de la persona: Mi cuenta, Mis vacaciones, Notificaciones y Cerrar sesión. */
 function PersonMenu({ name, role, image, collapsed }: { name: string; role: string; image: string | null; collapsed: boolean }) {
   const [open, setOpen] = useState(false);
+  // QA sesión 10: el modo oscuro también para el equipo (se recuerda en este navegador; ver layout.tsx).
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    setDark(document.documentElement.dataset.theme === "dark");
+  }, [open]);
+  const toggleTheme = () => {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.dataset.theme = next ? "dark" : "light";
+    try {
+      window.localStorage.setItem("zs-theme", next ? "dark" : "light");
+    } catch {}
+  };
   const ref = useOutside(open, () => setOpen(false));
   const item = "flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 text-left text-sm text-ink hover:bg-surface-2";
   return (
@@ -271,8 +285,12 @@ function PersonMenu({ name, role, image, collapsed }: { name: string; role: stri
       {open ? (
         <div role="menu" className="absolute bottom-full left-0 z-[60] mb-1.5 w-60 rounded-xl border border-line bg-surface p-1 shadow-pop animate-pop">
           <a role="menuitem" href="/configuracion" className={item}><UserCircle className="h-4 w-4 text-ink-3" aria-hidden />Mi cuenta</a>
-          <a role="menuitem" href="/configuracion" className={item}><CalendarOff className="h-4 w-4 text-ink-3" aria-hidden />Mis vacaciones</a>
+          <a role="menuitem" href="/configuracion?tab=vacaciones" className={item}><CalendarOff className="h-4 w-4 text-ink-3" aria-hidden />Mis vacaciones</a>
           <a role="menuitem" href="/notificaciones" className={item}><Bell className="h-4 w-4 text-ink-3" aria-hidden />Notificaciones</a>
+          <button role="menuitemcheckbox" aria-checked={dark} type="button" onClick={toggleTheme} className={item}>
+            {dark ? <Sun className="h-4 w-4 text-ink-3" aria-hidden /> : <Moon className="h-4 w-4 text-ink-3" aria-hidden />}
+            {dark ? "Modo claro" : "Modo oscuro"}
+          </button>
           <div className="my-1 border-t border-line" />
           <form action="/api/auth/logout" method="post">
             <button role="menuitem" type="submit" className={cn(item, "text-danger")}><LogOut className="h-4 w-4" aria-hidden />Cerrar sesión</button>

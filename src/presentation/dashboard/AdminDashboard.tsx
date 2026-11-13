@@ -195,7 +195,7 @@ export default function AdminDashboard() {
                     {[
                       { text: "Revisa el resumen de actividad", time: "hace 2 h", icon: "activity", color: C.teal },
                       { text: "Hay nuevos usuarios creados", time: "hace 6 h", icon: "user", color: C.success },
-                      { text: "Nueva clinica registrada", time: "hace 1 d", icon: "building", color: C.warning },
+                      { text: "Nueva clínica registrada", time: "hace 1 d", icon: "building", color: C.warning },
                     ].map((item) => (
                       <div
                         key={item.text}

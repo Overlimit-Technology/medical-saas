@@ -53,12 +53,12 @@ export default function SuperAdminTrials({ data }: { data: SuperAdminPlatformDat
       <PageHeader
         eyebrow="Plataforma"
         title="Trials"
-        description="Seguimiento de periodos de prueba calculado desde la fecha de creacion de cada clinica."
+        description="Seguimiento de periodos de prueba calculado desde la fecha de creacion de cada clínica."
       />
 
       <div className="grid gap-4 md:grid-cols-3">
         <StatTile label="Trials activos" value={active.length} icon={Timer} tone="cyan" />
-        <StatTile label="Vencen pronto" value={expiringSoon.length} sub="proximos 7 dias" icon={AlertTriangle} tone="amber" />
+        <StatTile label="Vencen pronto" value={expiringSoon.length} sub="próximos 7 días" icon={AlertTriangle} tone="amber" />
         <StatTile label="Convertidos" value={converted.length} icon={Zap} tone="emerald" />
       </div>
 
@@ -108,7 +108,7 @@ export default function SuperAdminTrials({ data }: { data: SuperAdminPlatformDat
           <table className="w-full min-w-[940px] text-left text-sm">
             <thead>
               <tr className="border-b border-line bg-surface-2 text-xs uppercase tracking-[0.08em] text-ink-3">
-                <th className="px-5 py-3 font-semibold">Clinica</th>
+                <th className="px-5 py-3 font-semibold">Clínica</th>
                 <th className="px-5 py-3 font-semibold">Contacto</th>
                 <th className="px-5 py-3 font-semibold">Periodo</th>
                 <th className="px-5 py-3 font-semibold">Progreso</th>
@@ -163,7 +163,7 @@ export default function SuperAdminTrials({ data }: { data: SuperAdminPlatformDat
                         href="/super-admin/clinicas"
                         className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink transition hover:bg-surface-2"
                       >
-                        Ver clinica
+                        Ver clínica
                       </Link>
                     </div>
                   </td>

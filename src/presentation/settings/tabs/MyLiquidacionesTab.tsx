@@ -120,7 +120,7 @@ export default function MyLiquidacionesTab() {
             <SummaryCard label="Atenciones" value={derived.sessionCount} icon={Stethoscope} />
             <SummaryCard label="Bruto" value={formatCurrency(derived.grossAmount)} icon={Coins} />
             <SummaryCard
-              label="Desc. Clinica"
+              label="Desc. Clínica"
               value={`-${formatCurrency(derived.clinicRetentionAmount)}`}
               icon={Percent}
             />

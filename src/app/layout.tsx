@@ -31,7 +31,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es">
+    <html lang="es" suppressHydrationWarning>
+      <head>
+        {/* Aplica el modo oscuro elegido antes de pintar (QA sesión 10). Por defecto, claro (sistema-diseno.md). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "try{if(localStorage.getItem('zs-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}",
+          }}
+        />
+      </head>
       <body
         className={`${lexend.variable} ${syne.variable} ${geistSans.variable} ${geistMono.variable} antialiased`}
       >

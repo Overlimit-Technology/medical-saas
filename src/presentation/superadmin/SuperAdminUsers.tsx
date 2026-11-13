@@ -104,7 +104,7 @@ export default function SuperAdminUsers({ data }: { data: SuperAdminPlatformData
       <PageHeader
         eyebrow="Plataforma"
         title="Usuarios"
-        description="Usuarios reales de todas las clinicas, con estado, rol, permisos y acceso al software."
+        description="Usuarios reales de todas las clínicas, con estado, rol, permisos y acceso al software."
       />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -128,7 +128,7 @@ export default function SuperAdminUsers({ data }: { data: SuperAdminPlatformData
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Buscar nombre, email o clinica..."
+              placeholder="Buscar nombre, email o clínica..."
               className="h-10 w-full rounded-lg border border-line bg-surface-2 pl-9 pr-3 text-sm outline-none transition focus:border-[#0e88ab] focus:bg-surface"
             />
           </div>
@@ -139,7 +139,7 @@ export default function SuperAdminUsers({ data }: { data: SuperAdminPlatformData
             value={clinicFilter}
             onChange={setClinicFilter}
             ariaLabel="Clinica"
-            options={[{ value: "all", label: "Todas las clinicas" }, ...clinics.map((clinic) => ({ value: clinic.id, label: clinic.name }))]}
+            options={[{ value: "all", label: "Todas las clínicas" }, ...clinics.map((clinic) => ({ value: clinic.id, label: clinic.name }))]}
           />
           <Select
             wrapperClassName="min-w-[10rem]"
@@ -151,7 +151,7 @@ export default function SuperAdminUsers({ data }: { data: SuperAdminPlatformData
             options={[
               { value: "all", label: "Todos los roles" },
               { value: "SUPER_ADMIN", label: "Super Admin" },
-              { value: "ADMIN", label: "Admin Clinica" },
+              { value: "ADMIN", label: "Admin Clínica" },
               { value: "DOCTOR", label: "Medico" },
               { value: "SECRETARY", label: "Recepcionista" },
             ]}
@@ -196,7 +196,7 @@ export default function SuperAdminUsers({ data }: { data: SuperAdminPlatformData
                     />
                   </th>
                   <th className="px-4 py-3 font-semibold">Usuario</th>
-                  <th className="px-4 py-3 font-semibold">Clinicas</th>
+                  <th className="px-4 py-3 font-semibold">Clínicas</th>
                   <th className="px-4 py-3 font-semibold">Rol</th>
                   <th className="px-4 py-3 font-semibold">Estado</th>
                   <th className="px-4 py-3 font-semibold">Software</th>
@@ -235,7 +235,7 @@ export default function SuperAdminUsers({ data }: { data: SuperAdminPlatformData
                         </div>
                       </td>
                       <td className="px-4 py-4 text-ink-2">
-                        {user.clinicNames.length > 0 ? user.clinicNames.join(", ") : "Sin clinica"}
+                        {user.clinicNames.length > 0 ? user.clinicNames.join(", ") : "Sin clínica"}
                       </td>
                       <td className="px-4 py-4">
                         <Badge tone={roleTone(user)}>{ROLE_LABELS[user.platformRole]}</Badge>

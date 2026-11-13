@@ -102,8 +102,8 @@ export async function globalSearch(session: ShellSession, rawQuery: string) {
         id: p.id,
         name: `${p.firstName} ${p.lastName}`.trim(),
         run: p.run,
-        // Con PATIENTS se abre la ficha; el Profesional sin PATIENTS abre su última atención con esa persona.
-        href: canPatients ? `/pacientes/${p.id}` : last ? `/atenciones/${last.id}` : null,
+        // Con PATIENTS se abre la ficha; el Profesional que atiende abre la ficha en su historia clínica (QA sesión 10).
+        href: canPatients ? `/pacientes/${p.id}` : isDoctor && hasPermission(session.role, session.permissions, "CLINICAL_VISITS", sa) ? `/pacientes/${p.id}?tab=clinica` : last ? `/atenciones/${last.id}` : null,
       };
     }),
     appointments: appointments.map((a) => ({

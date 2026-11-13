@@ -15,6 +15,9 @@ import {
 import type { ConsultationBootstrap } from "@/domain/consultations/entities/Consultation";
 import { formatDate, formatRelative, formatTime } from "../consultation.utils";
 
+/** QA sesión 10: el sexo guardado en inglés ("female") se muestra en español. */
+const genderLabel = (g: string) => ({ female: "Femenino", male: "Masculino", other: "Otro" } as Record<string, string>)[g.toLowerCase()] ?? g;
+
 type Props = {
   bootstrap: ConsultationBootstrap;
   canWrite: boolean;
@@ -73,16 +76,16 @@ export default function StartGate(props: Props) {
 
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/70">
-                Consulta clinica
+                Consulta clínica
               </p>
               <h1 className="mt-1 truncate text-3xl font-semibold">{patient.fullName}</h1>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/85">
                 <span className="inline-flex items-center gap-1.5">
                   <UserRound size={14} />
-                  {patient.age !== null ? `${patient.age} anos` : "Edad sin registro"}
+                  {patient.age !== null ? `${patient.age} años` : "Edad sin registro"}
                 </span>
                 <span className="tabular-nums">RUN {patient.run}</span>
-                {patient.gender && <span>{patient.gender}</span>}
+                {patient.gender && <span>{genderLabel(patient.gender)}</span>}
               </p>
             </div>
           </div>
@@ -108,7 +111,7 @@ export default function StartGate(props: Props) {
                 label: "Sesion",
                 value: appointment.treatmentPlan
                   ? `${appointment.treatmentPlan.sessionIndex ?? "?"} de ${appointment.treatmentPlan.totalSessions}`
-                  : "Atencion puntual",
+                  : "Atención puntual",
                 caption: appointment.treatmentPlan?.name ?? "Sin plan asociado",
               },
             ].map((item, index) => (
@@ -130,11 +133,11 @@ export default function StartGate(props: Props) {
             <ArrivalChip {...props} />
             {history.totalVisits > 0 ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs font-semibold text-ink-2">
-                <BadgeCheck size={13} /> {history.totalVisits} atenciones previas
+                <BadgeCheck size={13} /> {history.totalVisits} {history.totalVisits === 1 ? "atención previa" : "atenciones previas"}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-strong">
-                <BadgeCheck size={13} /> Primera atencion
+                <BadgeCheck size={13} /> Primera atención
               </span>
             )}
           </div>
@@ -154,7 +157,7 @@ export default function StartGate(props: Props) {
                 Ultima consulta · {formatRelative(lastVisit.startedAt)}
               </p>
               <p className="mt-1 text-sm text-ink">
-                {lastVisit.diagnosis ?? lastVisit.chiefComplaint ?? "Sin registro clinico"}
+                {lastVisit.diagnosis ?? lastVisit.chiefComplaint ?? "Sin registro clínico"}
               </p>
             </div>
           )}
@@ -197,7 +200,7 @@ export default function StartGate(props: Props) {
 
               <p className="mt-3 text-center text-xs text-ink-3">
                 Se registra la hora de inicio y todo lo que escribas queda guardado como borrador
-                hasta que cierres la atencion.
+                hasta que cierres la atención.
               </p>
             </>
           )}

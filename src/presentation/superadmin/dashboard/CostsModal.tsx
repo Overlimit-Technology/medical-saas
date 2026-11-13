@@ -49,7 +49,7 @@ export default function CostsModal({ onClose, onChanged }: { onClose: () => void
     e.preventDefault();
     const amount = Number(form.amount);
     if (!Number.isFinite(amount) || amount < 0) {
-      setError("El monto debe ser un numero igual o mayor que 0.");
+      setError("El monto debe ser un número igual o mayor que 0.");
       return;
     }
     void run(async () => {

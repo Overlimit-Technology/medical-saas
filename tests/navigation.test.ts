@@ -16,14 +16,14 @@ test("la Secretaria no entra al dictado, a las boletas del profesional ni a liqu
   assert.equal(canAccessRoute("/configuracion/sede", secretaria), false);
 });
 
-test("el Profesional no entra a la caja, a pacientes, al equipo ni al panel de la sede", () => {
-  for (const path of ["/caja", "/pacientes", "/pacientes/abc", "/equipo", "/vacaciones", "/configuracion/sede", "/seguimiento", "/interesados"]) {
+test("el Profesional no entra a la caja, a la lista de pacientes, al equipo ni al panel de la sede", () => {
+  for (const path of ["/caja", "/pacientes", "/equipo", "/vacaciones", "/configuracion/sede", "/seguimiento", "/interesados"]) {
     assert.equal(canAccessRoute(path, profesional), false, path);
   }
 });
 
-test("el Profesional sí entra a lo suyo", () => {
-  for (const path of ["/inicio", "/agenda", "/atenciones", "/atenciones/cita-1", "/dictado", "/mis-boletas", "/configuracion/tratamientos", "/plantillas"]) {
+test("el Profesional sí entra a lo suyo (incluida la ficha de un paciente, QA sesión 10)", () => {
+  for (const path of ["/inicio", "/agenda", "/atenciones", "/atenciones/cita-1", "/pacientes/abc", "/dictado", "/mis-boletas", "/configuracion/tratamientos", "/plantillas"]) {
     assert.equal(canAccessRoute(path, profesional), true, path);
   }
 });

@@ -76,7 +76,7 @@ export default function StageRecords({
             </p>
             {state.templates.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-line px-4 py-6 text-center text-sm text-ink-3">
-                Esta clinica aun no tiene plantillas de ficha. Creala en Plantillas de formulario.
+                Esta clínica aun no tiene plantillas de ficha. Creala en Plantillas de formulario.
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">

@@ -98,7 +98,7 @@ export default function ClinicTab() {
         closingTime: form.closingTime || null,
       });
       setForm(clinicToForm(clinic));
-      setSuccess("Datos de la clinica actualizados.");
+      setSuccess("Datos de la clínica actualizados.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo guardar.");
     } finally {
@@ -139,7 +139,7 @@ export default function ClinicTab() {
                 {form.name.charAt(0).toUpperCase() || "C"}
               </div>
             )}
-            <h2 className="mt-4 text-lg font-semibold text-ink">{form.name || "Mi clinica"}</h2>
+            <h2 className="mt-4 text-lg font-semibold text-ink">{form.name || "Mi clínica"}</h2>
             <p className="mt-1 text-sm text-ink-2">{form.city || "Ciudad"}</p>
             {(form.openingTime || form.closingTime) && (
               <div className="mt-3 rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-strong">
@@ -153,7 +153,7 @@ export default function ClinicTab() {
           <form onSubmit={handleSubmit} className="grid gap-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <label className="grid gap-2 text-sm text-ink-2">
-                <span>Nombre de la clinica</span>
+                <span>Nombre de la clínica</span>
                 <input
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -171,7 +171,7 @@ export default function ClinicTab() {
             </div>
 
             <label className="grid gap-2 text-sm text-ink-2">
-              <span>Direccion</span>
+              <span>Dirección</span>
               <input
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
@@ -182,7 +182,7 @@ export default function ClinicTab() {
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <label className="grid gap-2 text-sm text-ink-2">
-                <span>Telefono</span>
+                <span>Teléfono</span>
                 <input
                   type="tel"
                   value={form.phone}
@@ -192,7 +192,7 @@ export default function ClinicTab() {
                 />
               </label>
               <label className="grid gap-2 text-sm text-ink-2">
-                <span>Correo de la clinica</span>
+                <span>Correo de la clínica</span>
                 <input
                   type="email"
                   value={form.email}

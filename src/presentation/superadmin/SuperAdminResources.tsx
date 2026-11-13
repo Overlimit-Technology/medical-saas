@@ -31,7 +31,7 @@ export default function SuperAdminResources({ data }: { data: SuperAdminPlatform
       <PageHeader
         eyebrow="Plataforma"
         title="Recursos"
-        description="Monitoreo operativo construido desde registros reales de la base por clinica."
+        description="Monitoreo operativo construido desde registros reales de la base por clínica."
         actions={
           <div className="flex rounded-lg border border-line bg-surface p-1 shadow-sm">
             <button type="button" onClick={() => setTab("database")} className={`rounded-md px-3 py-2 text-sm font-semibold ${tabClass(tab === "database")}`}>
@@ -64,7 +64,7 @@ function DatabaseResources({ data }: { data: SuperAdminPlatformData }) {
   return (
     <section className="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
       <div className="border-b border-line px-5 py-4">
-        <h2 className="text-base font-semibold text-ink">Carga de base por clinica</h2>
+        <h2 className="text-base font-semibold text-ink">Carga de base por clínica</h2>
         <p className="mt-1 text-sm text-ink-2">Pacientes, citas, fichas, observaciones y otros registros persistidos.</p>
       </div>
       <div className="divide-y divide-line">
@@ -104,14 +104,14 @@ function OperationalResources({ data }: { data: SuperAdminPlatformData }) {
   return (
     <section className="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
       <div className="border-b border-line px-5 py-4">
-        <h2 className="text-base font-semibold text-ink">Uso operativo por clinica</h2>
+        <h2 className="text-base font-semibold text-ink">Uso operativo por clínica</h2>
         <p className="mt-1 text-sm text-ink-2">Senales de actividad que ya existen en la base: leads, caja, alertas y plantillas.</p>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[880px] text-left text-sm">
           <thead>
             <tr className="border-b border-line bg-surface-2 text-xs uppercase tracking-[0.08em] text-ink-3">
-              <th className="px-5 py-3 font-semibold">Clinica</th>
+              <th className="px-5 py-3 font-semibold">Clínica</th>
               <th className="px-5 py-3 font-semibold">Leads</th>
               <th className="px-5 py-3 font-semibold">Movimientos caja</th>
               <th className="px-5 py-3 font-semibold">Plantillas</th>

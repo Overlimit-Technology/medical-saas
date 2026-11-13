@@ -84,7 +84,7 @@ export default function LeadForm({ lead, columns, tags, doctors, onSave, onClose
           {/* Telefono + Email */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelClass}>Telefono *</label>
+              <label className={labelClass}>Teléfono *</label>
               <input type="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} className={inputClass} placeholder="+56 9 1234 5678" />
             </div>
             <div>
@@ -108,7 +108,7 @@ export default function LeadForm({ lead, columns, tags, doctors, onSave, onClose
           {/* Doctor + Sector */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelClass}>Medico / Especialidad</label>
+              <label className={labelClass}>Médico / Especialidad</label>
               <Select ariaLabel="Profesional asignado" value={form.assignedDoctorId} onChange={(v) => set("assignedDoctorId", v)} options={[{ value: "", label: "Sin asignar" }, ...doctors.map((d) => ({ value: d.id, label: `${d.name}${d.specialty ? ` — ${d.specialty}` : ""}` }))]} />
             </div>
             <div>

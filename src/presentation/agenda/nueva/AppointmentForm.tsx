@@ -204,7 +204,7 @@ export default function AppointmentForm({
     <SidePanel
       open={open}
       onClose={onClose}
-      title={editing ? "Mover o cambiar la cita" : "Agendar una cita"}
+      title={editing ? "Reprogramar o cambiar la cita" : "Agendar una cita"}
       description={editing ? patientName(editing) : "Busca al paciente por nombre o RUT. Si no existe, agrégalo aquí mismo."}
       footer={
         <>

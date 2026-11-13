@@ -46,7 +46,7 @@ const COPY: Record<ActionKind, { title: string; confirm: string; danger?: boolea
   reactivate: {
     title: "Dar acceso a la sede",
     confirm: "Dar acceso",
-    text: (n) => `${n} volvera a tener acceso. Si estaba cancelada, vuelve como activa (si tiene precio) o en prueba de 14 dias.`,
+    text: (n) => `${n} volvera a tener acceso. Si estaba cancelada, vuelve como activa (si tiene precio) o en prueba de 14 días.`,
   },
   mark_past_due: {
     title: "Marcar como morosa",
@@ -64,7 +64,7 @@ const COPY: Record<ActionKind, { title: string; confirm: string; danger?: boolea
     danger: true,
     text: (n) => `${n} se registrara como baja (churn) y perdera el acceso. Podras reactivarla despues.`,
   },
-  extend_trial: { title: "Extender prueba", confirm: "Extender", text: (n) => `Agrega dias a la prueba de ${n}.` },
+  extend_trial: { title: "Extender prueba", confirm: "Extender", text: (n) => `Agrega días a la prueba de ${n}.` },
   end_trial_convert: {
     title: "Convertir prueba en suscripcion",
     confirm: "Convertir",
@@ -119,7 +119,7 @@ export function ActionDialog({
       }}
     >
       {kind === "extend_trial" && (
-        <Field label="Dias a agregar" hint="Entre 1 y 90. Se suman al fin de la prueba vigente (o desde hoy si ya vencio).">
+        <Field label="Días a agregar" hint="Entre 1 y 90. Se suman al fin de la prueba vigente (o desde hoy si ya vencio).">
           <input
             type="number"
             min={1}

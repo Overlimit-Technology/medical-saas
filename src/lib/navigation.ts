@@ -270,6 +270,9 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/agenda", check: (ctx) => perm(ctx, "AGENDA") },
   { prefix: "/appointments", check: anyOf("AGENDA", "CLINICAL_VISITS") },
   { prefix: "/caja", check: canUseCaja },
+  // QA sesión 10 (D-124): la ficha de un paciente también la abre quien lo atiende (Ley 20.584);
+  // la lista completa sigue pidiendo PATIENTS. La API /api/patients/[id] ya lo permitía.
+  { prefix: "/pacientes/", check: (ctx) => perm(ctx, "PATIENTS") || canSeeClinical(ctx) },
   { prefix: "/pacientes", check: (ctx) => perm(ctx, "PATIENTS") },
   { prefix: "/seguimiento", check: (ctx) => perm(ctx, "SEGUIMIENTO") },
   // La consola de una atención trae datos clínicos: solo quien puede verlos (sesión 6, D-87).

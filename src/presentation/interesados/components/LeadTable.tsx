@@ -35,11 +35,11 @@ export default function LeadTable({ leads, columns, doctors, sort, onLeadClick, 
         <thead className="sticky top-0 z-10 border-b border-line bg-surface-2">
           <tr>
             <th className={thClass} onClick={() => onSort("name")}>Nombre <SortIcon active={sort.key === "name"} dir={sort.dir} /></th>
-            <th className={thClass} onClick={() => onSort("phone")}>Telefono <SortIcon active={sort.key === "phone"} dir={sort.dir} /></th>
+            <th className={thClass} onClick={() => onSort("phone")}>Teléfono <SortIcon active={sort.key === "phone"} dir={sort.dir} /></th>
             <th className={thClass} onClick={() => onSort("channel")}>Origen <SortIcon active={sort.key === "channel"} dir={sort.dir} /></th>
             <th className={thClass}>Etapa</th>
-            <th className={thClass}>Medico</th>
-            <th className={thClass}>Ultima nota</th>
+            <th className={thClass}>Médico</th>
+            <th className={thClass}>Última nota</th>
             <th className={thClass} onClick={() => onSort("createdAt")}>Ingreso <SortIcon active={sort.key === "createdAt"} dir={sort.dir} /></th>
             <th className={`${thClass} w-20`} />
           </tr>
@@ -79,7 +79,7 @@ export default function LeadTable({ leads, columns, doctors, sort, onLeadClick, 
                     <button type="button" onClick={() => onArchive(lead.id)} className="rounded p-1 text-ink-3 hover:bg-surface-2 hover:text-ink-2" title="Archivar">
                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
                     </button>
-                    <button type="button" onClick={async () => { if (await confirmDialog({ title: "Eliminar este lead", message: "Esta accion no se puede deshacer.", confirmLabel: "Eliminar", tone: "danger" })) onDelete(lead.id); }} className="rounded p-1 text-ink-3 hover:bg-danger-soft hover:text-danger" title="Eliminar">
+                    <button type="button" onClick={async () => { if (await confirmDialog({ title: "Eliminar este lead", message: "Esta acción no se puede deshacer.", confirmLabel: "Eliminar", tone: "danger" })) onDelete(lead.id); }} className="rounded p-1 text-ink-3 hover:bg-danger-soft hover:text-danger" title="Eliminar">
                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                     </button>
                   </div>

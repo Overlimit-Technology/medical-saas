@@ -20,14 +20,14 @@ export default function ClosedSummary({ bootstrap, result }: Props) {
   const outcomes = [
     {
       icon: CheckCircle2,
-      label: "Registro clinico",
+      label: "Registro clínico",
       value: "Firmado y guardado en la ficha del paciente",
       shown: true,
     },
     {
       icon: CalendarCheck,
-      label: "Proximo control",
-      value: "Agendado en la agenda de la clinica",
+      label: "Próximo control",
+      value: "Agendado en la agenda de la clínica",
       shown: Boolean(result.followUpAppointmentId) && !result.createdPlanId,
     },
     {

@@ -116,7 +116,7 @@ export default function SuperAdminSidebar() {
           }`}
         >
           <Settings className="h-4 w-4" strokeWidth={2} />
-          <span>Configuracion</span>
+          <span>Configuración</span>
         </Link>
 
         <form action="/api/auth/logout" method="post">
@@ -125,7 +125,7 @@ export default function SuperAdminSidebar() {
             className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-[#a8bfdc] transition hover:bg-[#0f2c54] hover:text-white"
           >
             <LogOut className="h-4 w-4" strokeWidth={2} />
-            <span>Cerrar sesion</span>
+            <span>Cerrar sesión</span>
           </button>
         </form>
 

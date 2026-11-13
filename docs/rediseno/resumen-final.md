@@ -2,7 +2,7 @@
 
 Sesiones 1 a 10 · 2026-11-11 a 2026-11-13 · rama `rediseno` (no se tocó `main`).
 
-Este documento cuenta **qué cambió, por qué, cómo era cada pantalla antes y cómo es ahora**, y qué migraciones se crearon o quedan pendientes. El detalle de cada decisión está en `decisiones.md` (D-01 a D-12x), la evidencia del "antes" en `auditoria-ux.md` y el resultado de la revisión final en `qa-final.md`.
+Este documento cuenta **qué cambió, por qué, cómo era cada pantalla antes y cómo es ahora**, y qué migraciones se crearon o quedan pendientes. El detalle de cada decisión está en `decisiones.md` (D-01 a D-130), la evidencia del "antes" en `auditoria-ux.md` y el resultado de la revisión final en `qa-final.md`.
 
 ## 1. Qué cambió y por qué
 
@@ -41,9 +41,9 @@ La auditoría (sesión 1) encontró que Zensya funcionaba, pero costaba usarlo: 
 | **Inicio** (`/inicio`) | Cuatro inicios distintos (`/dashboard`, `/dashboard/secretary`, `/dashboard/admin` roto, `/clinic-dashboard`), solo números. | Un Inicio por rol con saludo y chips de lo pendiente: Recepción, Profesional (próximo paciente), Administración (ingresos, atendidos, inasistencias y ocupación contra el período anterior), Finanzas y Comercial; "Tus tareas de hoy". | C-05, A-N12 (sesiones 3 y 8). |
 | **Agenda** (`/agenda`) | Solo semana para secretaria, tarjetas ilegibles ("S…"), confirmar/cancelar con desplegable + "Aplicar", caja metida en una pestaña. | Día en carriles por profesional o box, semana y mes; filtros visibles con contadores; huecos libres para agendar con un toque; arrastrar para mover; panel de la cita con llegada, demora, aviso, cobro y cancelar con motivo y "Deshacer"; vacaciones rayadas. | Problemas 1 y 6, A-N8, A-N9, B-11 (sesiones 5 y 9). |
 | **Sala de espera** (`/sala-de-espera`) | Pantalla aparte. | Integrada al panel de la cita ("Llegó", demora, "En box ahora"); la ruta redirige a la Agenda. | Una cosa, un lugar (D-74). |
-| **Caja** (`/caja`) | Pestaña "Caja del día" dentro de la Agenda, sin medio de pago, el cierre no guardaba nada. | Pantalla propia: pendientes por cobrar, cobrar desde cualquier lado con medio de pago y "Deshacer", ingresos y egresos, cierre guardado con animación, historial de días anteriores. | C-02, C-07, problema 1 (sesiones 3 y 5). |
+| **Caja** (`/caja`) | Pestaña "Caja del día" dentro de la Agenda, sin medio de pago, el cierre no guardaba nada. | Pantalla propia: pendientes por cobrar, cobrar desde cualquier lado con medio de pago y "Deshacer" (también el Contador, sin ver la agenda), ingresos y egresos, cierre guardado con animación, historial de días anteriores. | C-02, C-07, problema 1 (sesiones 3 y 5). |
 | **Pacientes** (`/pacientes`) | "Historial paciente", búsqueda limitada, error = "No hay pacientes". | Buscar por nombre y apellido, RUT, correo o teléfono, próxima cita y última atención, estados de carga/vacío/error distintos. | C-03, problema 7 (sesión 5). |
-| **Ficha del paciente** (`/pacientes/[id]`) | Datos repartidos entre ficha, "Seguimiento" y detalle de cita; valores técnicos ("male", "COMPLETED"). | Una vista con pestañas Resumen, Citas, Tratamientos, Pagos, Documentos e Historia clínica (solo para quien atiende, con `AuditLog`); consentimiento de comunicaciones; botón "Portal del paciente". | Problema 7, M-03, Ley 20.584 (sesiones 5, 7 y 9). |
+| **Ficha del paciente** (`/pacientes/[id]`) | Datos repartidos entre ficha, "Seguimiento" y detalle de cita; valores técnicos ("male", "COMPLETED"). | Una vista con pestañas Resumen, Citas, Tratamientos, Pagos, Documentos e Historia clínica (solo para quien atiende, con `AuditLog`); el Profesional la abre desde Atenciones o el buscador aunque no tenga la lista de pacientes; consentimiento de comunicaciones; botón "Portal del paciente". | Problema 7, M-03, Ley 20.584 (sesiones 5, 7, 9 y 10). |
 | **Atenciones** (`/atenciones`) | "Cita clínica" con lista plana; dictado en pantalla aparte marcada "prototipo". | Próximo paciente con "Atender" y "Atender y dictar", fichas sin cerrar bien visibles, pacientes de hoy; consola de atención con el sistema y registro de lecturas. | A-N11, A-N12 (sesión 6). |
 | **Dictado por voz** (`/dictado`) | Pantalla suelta, sin conexión a la ficha. | Dentro de la atención: borrador revisable campo por campo; se borra nombre, RUT, correo y teléfono antes de enviar a la IA. **Sin probar contra Gemini** (no disponible). | A-N11, regla de anonimizar (sesión 6). |
 | **Tareas** (`/tareas`) | No existía (pendientes repartidos en avisos). | Crear escribiendo ("Llamar a Juan mañana a las 10"), vistas Hoy/Semana/Todas/Hechas, Mías/Del equipo, arrastrar para reprogramar, reglas automáticas y tareas por lote. | Fase 5 del brief (sesión 7). |
@@ -110,4 +110,18 @@ Las pruebas con servidor usan `BASE_URL=http://localhost:3000` y los datos de `n
 
 ## 7. Revisión final (sesión 10)
 
-Ver `qa-final.md`.
+Un revisor independiente (que no participó en el diseño) usó la app como persona nueva con Secretaria, Profesional, Administrador y un Contador creado con el asistente, en escritorio, celular (390 px) y modo oscuro. Informe completo y estado de cada hallazgo: `qa-final.md`.
+
+- **0 críticos**: no hubo fuga de datos clínicos ni entre sedes (Secretaria y Contador reciben "No tienes acceso" o 403 en lo clínico; el Administrador en otra sede recibe 404). Sin desborde horizontal en 27 pantallas a 390 px.
+- **6 altos, todos corregidos y verificados**: el Contador no podía cobrar ni abrir Liquidaciones, el Profesional no podía ver la historia de un paciente, el chat mostraba un texto técnico, el menú del Administrador quedaba tapado y "Agregar persona" fallaba sin explicar (D-124 a D-130).
+- **Medios y bajos**: corregidos los avisos por sede, modo oscuro, toasts que tapaban botones, mensaje de pacientes atrasados, roles en español, "Reprogramar", "Mis vacaciones" y ~150 textos con tildes. Quedan pendientes 9 (lista en `qa-final.md`), ninguno bloquea una tarea.
+- Clics desde el Inicio: agendar 10, marcar llegada 3, cobrar 6, agregar paciente 3, aprobar vacaciones 2, cerrar una consulta 5, pedir vacaciones 4 (ahora uno menos: "Mis vacaciones" abre directo la pestaña).
+
+### Pendientes para después del rediseño
+
+1. Probar con servicios reales: correo (`GMAIL_USER`, `APP_PASSWORD_GMAIL`), MongoDB (`MONGODB_URI`) y Gemini.
+2. Subir el reporte de QA original y verificar A-02 a A-06.
+3. Hallazgos medios/bajos pendientes de `qa-final.md` (selector de fecha en la Agenda, horas ocupadas marcadas al agendar, entre otros).
+4. Pasar los modales propios de Equipo, Boxes, Tratamientos, Plantillas y Sede a `SidePanel`.
+5. Corregir las horas del seed de prueba (se guardaron como UTC).
+6. Revisar con el equipo legal si el portal del paciente debe mostrar la historia clínica (requiere identificación más fuerte).

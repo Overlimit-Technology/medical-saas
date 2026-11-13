@@ -17,7 +17,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 | 7 | Módulo de Tareas | HECHA · sesión 7 · Opus 5.5 · 2026-11-12 |
 | 8 | Perfiles personalizados | HECHA · sesión 8 · Opus 5.5 · 2026-11-13 |
 | 9 | Pantallas secundarias | HECHA · sesión 9 · Opus 5.5 · 2026-11-13 |
-| 10 | QA final | EN CURSO · sesión 10 · Opus 5.5 · 2026-11-13 02:02 UTC (conversación manual; no tomar) |
+| 10 | QA final | HECHA · sesión 10 · Opus 5.5 · 2026-11-13 |
 
 ### Resumen de la sesión 1
 
@@ -73,6 +73,12 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 - Portal del paciente por enlace personal (se crea desde la ficha y se manda por WhatsApp): ve sus horas, las confirma o cancela hasta 2 horas antes, reserva otra y elige si quiere avisos; nada clínico. Login, elegir sede, cambiar contraseña, reserva online (con consentimiento opcional para pacientes nuevos) y Configuración según permisos con el sistema de diseño.
 - Toda la app usa los colores del sistema (incluido super-admin) y no queda ningún `<select>` nativo. 9 tests nuevos (`npm run test:vacaciones` y `npm run test:portal`); todos los tests y checks FHIR pasan.
 
+### Resumen de la sesión 10
+
+- Un revisor independiente usó la app como persona nueva con Secretaria, Profesional, Administrador y Contador, en escritorio, celular y modo oscuro: 0 críticos (sin fugas de datos clínicos ni entre sedes), 6 altos, 11 medios y 10 bajos (`qa-final.md`).
+- Se corrigieron y volvieron a probar los 6 altos (el Contador ya cobra y abre Liquidaciones, el Profesional ve la historia de sus pacientes, el chat explica cuando no está disponible, el menú del Administrador ya no queda tapado, "Agregar persona" dice qué pasó) y la mayoría de los medios (avisos por sede, modo oscuro en el menú, avisos arriba, roles y tildes). Quedan 9 medios/bajos anotados.
+- Todo pasa: build, lint, `npx eslint src --quiet`, 127 tests y los 4 checks FHIR. Resumen de todo el rediseño (antes y después de cada pantalla, migraciones creadas y pendientes): `resumen-final.md`.
+
 ## Bloqueados
 
 | Sesión | Qué falta | Qué hacer mientras tanto |
@@ -84,6 +90,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 
 ## Notas entre sesiones
 
+- **Después del rediseño** (de la sesión 10): los pendientes están al final de `resumen-final.md` y en la tabla de correcciones de `qa-final.md`. Para pasar a producción: revisar la rama `rediseno`, aplicar las 7 migraciones con `npx prisma migrate deploy` (todas aditivas, con traspaso) y probar con correo, MongoDB y Gemini reales. El revisor dejó datos de prueba con "QA" en el nombre o la nota (lista en `qa-final.md`).
 - **Sesión 10** (de la sesión 9):
   - Tests nuevos: `npm run test:vacaciones` (contra la base local, sin servidor: traspaso, bloqueo de agenda, planes y reserva) y `npm run test:portal` (con servidor y `BASE_URL`). La reserva online de Centro quedó encendida **solo en la base local** con la clave de prueba `prueba-centro` (`/reservar/prueba-centro`); en una base nueva actívala en Configuración > Reserva online.
   - Portal del paciente: no muestra historia clínica a propósito (D-116). Si se quiere, hace falta una identificación más fuerte (por ejemplo, código por correo), que no se puede probar aquí (no hay correo).

@@ -69,6 +69,8 @@ export default function Atenciones() {
 
   const now = data ? new Date(data.now) : new Date();
   const next = data?.next ?? null;
+  // QA sesión 10: citas de hoy cuya hora ya pasó y siguen sin atender (no decir "no te quedan pacientes").
+  const late = (data?.today ?? []).filter((a) => a.status === "SCHEDULED" || a.status === "CONFIRMED").length;
   const seen = data?.today.filter((a) => a.status === "COMPLETED").length ?? 0;
 
   return (
@@ -113,8 +115,8 @@ export default function Atenciones() {
               <EmptyState
                 compact
                 icon={ClipboardCheck}
-                title={data.today.length ? "No te quedan pacientes por atender hoy" : "No tienes pacientes agendados hoy"}
-                description={data.open.length ? "Aprovecha de cerrar las fichas pendientes de abajo." : "Cuando la secretaria te agende, aparecen aquí."}
+                title={late ? `Tienes ${late} ${late === 1 ? "paciente atrasado" : "pacientes atrasados"} sin atender` : data.today.length ? "No te quedan pacientes por atender hoy" : "No tienes pacientes agendados hoy"}
+                description={late ? "Atiéndelos desde la lista de abajo, o pídele a recepción que los marque como «No vino»." : data.open.length ? "Aprovecha de cerrar las fichas pendientes de abajo." : "Cuando la secretaria te agende, aparecen aquí."}
               />
             </Card>
           )}
@@ -171,7 +173,7 @@ export default function Atenciones() {
                         meta={<Badge tone={st.tone}>{st.label}</Badge>}
                         trailing={
                           canAttend ? (
-                            <Button size="sm" variant={a.status === "COMPLETED" ? "ghost" : "soft"} onClick={() => window.location.assign(attendUrl(a.id))}>
+                            <Button size="sm" variant={a.status === "COMPLETED" ? "ghost" : "soft"} onClick={() => window.location.assign(a.status === "COMPLETED" ? `/pacientes/${a.patientId}?tab=clinica` : attendUrl(a.id))}>
                               {a.status === "COMPLETED" ? "Ver ficha" : "Atender"}
                             </Button>
                           ) : null

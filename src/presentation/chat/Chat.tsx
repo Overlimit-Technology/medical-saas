@@ -96,11 +96,11 @@ export default function Chat() {
 
       <div className="grid h-full min-h-0 flex-1 overflow-hidden rounded-[24px] border border-line bg-surface shadow-[0_28px_70px_-52px_rgba(15,23,42,0.45)] lg:grid-cols-[296px_minmax(0,1fr)] 2xl:grid-cols-[312px_minmax(0,1fr)]">
         {/* ── Contact list ── */}
-        <section className="flex min-h-0 flex-col overflow-hidden border-r border-line bg-[linear-gradient(180deg,#ffffff,rgba(248,250,252,0.96))]">
+        <section className="flex min-h-0 flex-col overflow-hidden border-r border-line bg-surface">
           <div className="border-b border-line px-4 py-3.5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h1 className="text-xl font-semibold tracking-tight text-ink">Mensajes</h1>
+                <h1 className="font-display text-xl font-bold tracking-tight text-ink">Chat del equipo</h1>
                 <p className="mt-1 text-xs text-ink-2">
                   {state.clinicLabel} - recientes primero
                 </p>
@@ -111,7 +111,7 @@ export default function Chat() {
                 </span>
                 <span className="h-1.5 w-1.5 rounded-full bg-success" />
                 <span>
-                  En linea <span className="font-semibold text-ink">{state.onlineCount}</span>
+                  En línea <span className="font-semibold text-ink">{state.onlineCount}</span>
                 </span>
               </div>
             </div>
@@ -149,7 +149,7 @@ export default function Chat() {
               <div className="rounded-[28px] border border-dashed border-line bg-surface-2 px-4 py-10 text-center">
                 <p className="text-sm font-medium text-ink">Sin contactos para mostrar</p>
                 <p className="mt-2 text-sm text-ink-2">
-                  Cuando existan mas usuarios activos en esta sede apareceran aqui.
+                  Cuando haya más personas activas en esta sede, aparecerán aquí.
                 </p>
               </div>
             )}
@@ -222,8 +222,8 @@ export default function Chat() {
             <div className="absolute inset-0 z-50 flex items-center justify-center rounded-[32px] border-2 border-dashed border-accent bg-accent-soft backdrop-blur-sm">
               <div className="text-center">
                 <PaperclipIcon className="mx-auto h-10 w-10 text-accent-strong" />
-                <p className="mt-3 text-base font-semibold text-accent-strong">Suelta el archivo aqui</p>
-                <p className="mt-1 text-sm text-accent-strong">Imagenes, PDFs, documentos (max 10MB)</p>
+                <p className="mt-3 text-base font-semibold text-accent-strong">Suelta el archivo aquí</p>
+                <p className="mt-1 text-sm text-accent-strong">Imágenes, PDFs, documentos (max 10MB)</p>
               </div>
             </div>
           )}
@@ -249,7 +249,7 @@ export default function Chat() {
                               : "bg-line text-ink-2"
                           }`}
                         >
-                          {state.selectedContact.isOnline ? "En linea" : "Desconectado"}
+                          {state.selectedContact.isOnline ? "En línea" : "Desconectado"}
                         </span>
                         <span>{getContactSubtitle(state.selectedContact)}</span>
                       </div>
@@ -447,7 +447,7 @@ export default function Chat() {
               <div className="max-w-md rounded-[32px] border border-dashed border-line bg-white/90 px-8 py-10 shadow-sm">
                 <p className="text-lg font-semibold text-ink">Selecciona un contacto</p>
                 <p className="mt-2 text-sm text-ink-2">
-                  La conversacion aparecera aqui cuando elijas un usuario de la sede.
+                  La conversación aparecerá aquí cuando elijas a alguien de la sede.
                 </p>
               </div>
             </div>

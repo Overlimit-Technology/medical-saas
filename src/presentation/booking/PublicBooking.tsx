@@ -107,7 +107,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
       if (!json.ok) throw new Error(json.error ?? "No se pudieron cargar las horas.");
       const list = (json.slots as Slot[]).slice(0, 60);
       setSlots(list);
-      if (list.length === 0) setMessage("No hay horas disponibles en los proximos dias.");
+      if (list.length === 0) setMessage("No hay horas disponibles en los próximos días.");
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "No se pudieron cargar las horas.");
     } finally {
@@ -158,7 +158,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
       return;
     }
     if (!isValidRun(form.run)) {
-      setFormError("El RUN no es valido. Revisa el numero y el digito verificador.");
+      setFormError("El RUN no es válido. Revisa el número y el dígito verificador.");
       return;
     }
     if (!form.consent) {
@@ -226,7 +226,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
             {confirmation.doctorName} · {confirmation.clinicName}
           </p>
           <p className="mt-4 rounded-xl bg-surface-2 p-3 text-[13px] text-ink-2">
-            Recepcion confirmara tu hora. Si necesitas cambiarla, llama a la clinica
+            Recepción confirmará tu hora. Si necesitas cambiarla, llama a la clínica
             {clinic.phone ? ` al ${clinic.phone}` : ""}.
           </p>
         </div>
@@ -263,7 +263,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
           <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
             <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
               <Sparkles className="h-4 w-4 text-accent-strong" />
-              Cuentanos que necesitas
+              Cuéntanos qué necesitas
             </h2>
             <p className="mt-1 text-[13px] text-ink-2">
               Por ejemplo: &quot;una hora con ortodoncia el jueves en la tarde&quot;. No escribas datos personales aqui.
@@ -295,7 +295,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
                 onKeyDown={(event) => {
                   if (event.key === "Enter") void ask();
                 }}
-                placeholder="Escribe aqui..."
+                placeholder="Escribe aquí..."
                 className={inputClass}
                 aria-label="Que necesitas"
               />
@@ -448,7 +448,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
             {submitting ? "Reservando..." : "Confirmar reserva"}
           </button>
           <p className="mt-2 text-center text-[12px] text-ink-2">
-            Recepcion confirmara tu hora. No se cobra nada al reservar.
+            Recepción confirmará tu hora. No se cobra nada al reservar.
           </p>
         </section>
       )}

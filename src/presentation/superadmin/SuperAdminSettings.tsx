@@ -63,7 +63,7 @@ export default function SuperAdminSettings({ data }: { data: SuperAdminPlatformD
       <PageHeader
         eyebrow="Plataforma"
         title="Configuracion"
-        description="Vista operacional de configuracion, seguridad y estado global de Zensya."
+        description="Vista operacional de configuración, seguridad y estado global de Zensya."
       />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -76,8 +76,8 @@ export default function SuperAdminSettings({ data }: { data: SuperAdminPlatformD
       <div className="grid gap-4 lg:grid-cols-2">
         <SettingCard title="General" icon={Settings}>
           <SettingLine label="Nombre plataforma" value="Zensya" />
-          <SettingLine label="Clinicas activas" value={`${data.stats.activeClinics}/${data.stats.totalClinics}`} href="/super-admin/clinicas" />
-          <SettingLine label="Ultima lectura" value={formatDate(data.generatedAt, { dateStyle: "medium", timeStyle: "short" })} />
+          <SettingLine label="Clínicas activas" value={`${data.stats.activeClinics}/${data.stats.totalClinics}`} href="/super-admin/clinicas" />
+          <SettingLine label="Última lectura" value={formatDate(data.generatedAt, { dateStyle: "medium", timeStyle: "short" })} />
           <SettingLine label="Trials activos" value={data.stats.activeTrials} href="/super-admin/trials" />
         </SettingCard>
 
@@ -102,7 +102,7 @@ export default function SuperAdminSettings({ data }: { data: SuperAdminPlatformD
         <SettingCard title="Datos" icon={Users}>
           <SettingLine label="Pacientes" value={formatNumber(data.clinics.reduce((sum, clinic) => sum + clinic.resources.patients, 0))} href="/super-admin/recursos" />
           <SettingLine label="Citas" value={formatNumber(data.clinics.reduce((sum, clinic) => sum + clinic.resources.appointments, 0))} href="/super-admin/recursos" />
-          <SettingLine label="Fichas clinicas" value={formatNumber(data.clinics.reduce((sum, clinic) => sum + clinic.resources.clinicalRecords, 0))} href="/super-admin/recursos" />
+          <SettingLine label="Fichas clínicas" value={formatNumber(data.clinics.reduce((sum, clinic) => sum + clinic.resources.clinicalRecords, 0))} href="/super-admin/recursos" />
           <SettingLine label="Alertas internas" value={formatNumber(data.clinics.reduce((sum, clinic) => sum + clinic.resources.alerts, 0))} href="/super-admin/recursos" />
         </SettingCard>
       </div>

@@ -41,7 +41,7 @@ export default function CreateClinicModal({
     setError(null);
     const price = form.monthlyPrice.trim() === "" ? null : Number(form.monthlyPrice);
     if (price !== null && (!Number.isInteger(price) || price < 0)) {
-      setError("El precio debe ser un numero entero en CLP.");
+      setError("El precio debe ser un número entero en CLP.");
       return;
     }
     if (form.billingStatus === "ACTIVE" && !(price && price > 0)) {
@@ -137,7 +137,7 @@ export default function CreateClinicModal({
             <ZsSelect ariaLabel="Estado de facturación" value={form.billingStatus} onChange={(v) => setForm((f) => ({ ...f, billingStatus: v as "TRIAL" | "ACTIVE" }))} options={[{ value: "TRIAL", label: "En prueba" }, { value: "ACTIVE", label: "Activa (empieza a pagar hoy)" }]} />
           </Field>
           {form.billingStatus === "TRIAL" && (
-            <Field label="Dias de prueba" hint="Entre 1 y 90.">
+            <Field label="Días de prueba" hint="Entre 1 y 90.">
               <input className={inputClass} type="number" min={1} max={90} value={form.trialDays} onChange={set("trialDays")} />
             </Field>
           )}

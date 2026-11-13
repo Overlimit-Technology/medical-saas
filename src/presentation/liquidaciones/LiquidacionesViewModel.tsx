@@ -169,12 +169,12 @@ function exportLiquidacionesToExcel(input: {
 
         <table class="summary">
           <tbody>
-            <tr><td>% Clinica</td><td>${escapeExcelHtml(formatPercentageLabel(input.clinicPercentage))}</td></tr>
+            <tr><td>% Clínica</td><td>${escapeExcelHtml(formatPercentageLabel(input.clinicPercentage))}</td></tr>
             <tr><td>% SII</td><td>${escapeExcelHtml(formatPercentageLabel(input.siiPercentage))}</td></tr>
             <tr><td>Profesionales activos</td><td>${input.summary.activeProfessionals}</td></tr>
             <tr><td>Sesiones liquidables</td><td>${input.summary.sessions}</td></tr>
             <tr><td>Bruto total</td><td>${escapeExcelHtml(formatCurrency(input.summary.grossAmount))}</td></tr>
-            <tr><td>Descuento clinica</td><td>${escapeExcelHtml(formatCurrency(input.summary.clinicRetentionAmount))}</td></tr>
+            <tr><td>Descuento clínica</td><td>${escapeExcelHtml(formatCurrency(input.summary.clinicRetentionAmount))}</td></tr>
             <tr><td>Descuento SII</td><td>${escapeExcelHtml(formatCurrency(input.summary.siiRetentionAmount))}</td></tr>
             <tr><td>Neto total</td><td>${escapeExcelHtml(formatCurrency(input.summary.netAmount))}</td></tr>
           </tbody>
@@ -187,7 +187,7 @@ function exportLiquidacionesToExcel(input: {
               <th>Especialidad</th>
               <th>Atenciones</th>
               <th>Bruto</th>
-              <th>Desc. Clinica</th>
+              <th>Desc. Clínica</th>
               <th>Desc. SII</th>
               <th>% Final</th>
               <th>Neto</th>
@@ -308,13 +308,14 @@ export function useLiquidacionesViewModel() {
   useEffect(() => {
     if (profileLoading) return;
 
-    if (role !== "ADMIN") {
-      window.location.assign("/inicio");
+    // QA sesión 10: el permiso LIQUIDACIONES (perfil Contador) también entra, no solo el Administrador.
+    if (!canPayouts) {
+      window.location.assign("/sin-acceso");
       return;
     }
 
     void loadMonthData(month);
-  }, [loadMonthData, month, profileLoading, role]);
+  }, [loadMonthData, month, profileLoading, canPayouts]);
 
   useEffect(() => {
     if (!successMessage) return;
@@ -430,12 +431,12 @@ export function useLiquidacionesViewModel() {
       );
       setDraftClinicPercentage(formatPercentageInput(nextClinicPercentage));
       setDraftSiiPercentage(formatPercentageInput(nextSiiPercentage));
-      setSuccessMessage("Configuracion guardada.");
+      setSuccessMessage("Configuración guardada.");
     } catch (saveSettingsError) {
       setSaveError(
         saveSettingsError instanceof Error
           ? saveSettingsError.message
-          : "No se pudo guardar la configuracion."
+          : "No se pudo guardar la configuración."
       );
     } finally {
       setSaving(false);

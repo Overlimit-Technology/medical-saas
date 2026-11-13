@@ -32,7 +32,7 @@ type WysiwygEditorProps = {
 export default function WysiwygEditor({
   content,
   onChange,
-  placeholder = "Escribe aqui...",
+  placeholder = "Escribe aquí...",
   variables,
 }: WysiwygEditorProps) {
   const onChangeRef = useRef(onChange);

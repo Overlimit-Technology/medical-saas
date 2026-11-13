@@ -319,7 +319,7 @@ export default function SuperAdminDashboard() {
               tone="rose"
             />
             <StatTile label="Morosas" value={k!.pastDueClinics} sub={`${clp(k!.mrrAtRisk)} de MRR en riesgo`} icon={AlertTriangle} tone="amber" />
-            <StatTile label="En prueba" value={k!.trialClinics} sub={`${k!.trialsExpiringSoon} vencen en 7 dias`} icon={TrendingUp} tone="cyan" />
+            <StatTile label="En prueba" value={k!.trialClinics} sub={`${k!.trialsExpiringSoon} vencen en 7 días`} icon={TrendingUp} tone="cyan" />
             <StatTile label="Sin acceso" value={k!.suspendedClinics} sub={`${k!.canceledClinics} canceladas`} icon={Building2} tone="slate" />
           </div>
 
@@ -328,7 +328,7 @@ export default function SuperAdminDashboard() {
             <StatTile label="Citas del mes" value={num(k!.appointmentsMonth)} sub="sin contar canceladas" icon={CalendarCheck} tone="teal" />
             <StatTile label="Pacientes nuevos" value={num(k!.newPatientsMonth)} sub={`${num(k!.patients)} pacientes en total`} icon={UserPlus} tone="emerald" />
             <StatTile label="Usuarios" value={num(k!.users)} sub="de las sedes, sin super admin" icon={Users} tone="violet" />
-            <StatTile label="Activos en 30 dias" value={num(k!.activeUsers30d)} sub={`${k!.users ? Math.round((k!.activeUsers30d / k!.users) * 100) : 0}% de los usuarios`} icon={Activity} tone="cyan" />
+            <StatTile label="Activos en 30 días" value={num(k!.activeUsers30d)} sub={`${k!.users ? Math.round((k!.activeUsers30d / k!.users) * 100) : 0}% de los usuarios`} icon={Activity} tone="cyan" />
           </div>
 
           {/* Graficas */}

@@ -61,7 +61,7 @@ export default function ClinicPanel({
     setFormError(null);
     const price = form.monthlyPrice.trim() === "" ? null : Number(form.monthlyPrice);
     if (price !== null && (!Number.isInteger(price) || price < 0)) {
-      setFormError("El precio debe ser un numero entero en CLP.");
+      setFormError("El precio debe ser un número entero en CLP.");
       return;
     }
     setSaving(true);
@@ -125,7 +125,7 @@ export default function ClinicPanel({
                 ["Citas este mes", num(row.appointmentsMonth)],
                 ["Pacientes nuevos (mes)", num(row.newPatientsMonth)],
                 ["Usuarios activos", `${row.activeUsers} de ${row.users}`],
-                ["Entraron en 30 dias", num(row.activeUsers30d)],
+                ["Entraron en 30 días", num(row.activeUsers30d)],
               ].map(([k, v]) => (
                 <div key={k} className="rounded-lg bg-surface-2 px-3 py-2">
                   <dt className="text-xs text-ink-2">{k}</dt>

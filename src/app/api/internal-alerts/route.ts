@@ -26,7 +26,7 @@ const createInternalAlertSchema = z.object({
 export async function GET() {
   try {
     const session = await requireClinicSession();
-    const items = await InternalAlertsService.listForUser(session.userId);
+    const items = await InternalAlertsService.listForUser(session.userId, session.clinicId);
     const unreadCount = items.filter((item: { isRead: boolean }) => !item.isRead).length;
     return NextResponse.json({ ok: true, items, unreadCount });
   } catch (error) {

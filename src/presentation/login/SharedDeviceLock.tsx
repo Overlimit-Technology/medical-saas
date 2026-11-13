@@ -63,7 +63,7 @@ export default function SharedDeviceLock({
         <Lock className="h-4 w-4 text-accent-strong" />
         <h2 className="text-sm font-semibold">Equipo compartido bloqueado</h2>
       </div>
-      <p className="text-sm text-ink-2">Elige tu perfil e ingresa tu contrasena para continuar.</p>
+      <p className="text-sm text-ink-2">Elige tu perfil e ingresa tu contraseña para continuar.</p>
 
       {selected === null ? (
         <ul className="space-y-2">
@@ -118,7 +118,7 @@ export default function SharedDeviceLock({
       )}
 
       <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-3 text-xs text-ink-2">
-        <button type="button" onClick={onUseNormalLogin} className="underline">Inicio de sesion normal</button>
+        <button type="button" onClick={onUseNormalLogin} className="underline">Inicio de sesión normal</button>
         <button type="button" onClick={() => void leaveSharedMode()} className="underline">Quitar modo compartido de este equipo</button>
       </div>
     </div>

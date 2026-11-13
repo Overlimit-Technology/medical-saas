@@ -88,7 +88,7 @@ export default function ProfileTab() {
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <label className="grid gap-2 text-sm text-ink-2">
-                <span>Telefono</span>
+                <span>Teléfono</span>
                 <input
                   value={form.phone}
                   onChange={(event) => setForm({ ...form, phone: event.target.value })}
@@ -98,7 +98,7 @@ export default function ProfileTab() {
               <label className="grid gap-2 text-sm text-ink-2">
                 <span>Rol</span>
                 <input
-                  value={form.role}
+                  value={({ ADMIN: "Administrador", SECRETARY: "Secretaria", DOCTOR: "Profesional" } as Record<string, string>)[form.role] ?? form.role}
                   disabled
                   className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm text-ink-2"
                 />

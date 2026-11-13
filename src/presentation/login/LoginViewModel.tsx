@@ -51,7 +51,7 @@ export function useLoginViewModel() {
       router.push(next);
     } catch (error) {
       setFormError(
-        error instanceof Error ? error.message : "No se pudo iniciar sesion. Intenta nuevamente."
+        error instanceof Error ? error.message : "No se pudo iniciar sesión. Intenta nuevamente."
       );
     } finally {
       setLoading(false);

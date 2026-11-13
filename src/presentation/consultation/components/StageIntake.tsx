@@ -24,7 +24,7 @@ const COMPLAINT_PHRASES = [
   "Control programado",
   "Dolor",
   "Curacion",
-  "Resultado de examenes",
+  "Resultado de exámenes",
   "Certificado",
 ];
 
@@ -64,7 +64,7 @@ export default function StageIntake({ bootstrap, draft, readOnly, onSectionChang
               ) : (
                 <>
                   <Timer size={15} className="text-ink-3" />
-                  Recepcion no registro la llegada
+                  Recepción no registro la llegada
                 </>
               )}
             </p>
@@ -79,10 +79,10 @@ export default function StageIntake({ bootstrap, draft, readOnly, onSectionChang
             </p>
             <p className="mt-2 text-sm font-medium text-ink">
               {appointment.treatmentPlan
-                ? `${appointment.treatmentPlan.name} · sesion ${appointment.treatmentPlan.sessionIndex ?? "?"} de ${appointment.treatmentPlan.totalSessions}`
+                ? `${appointment.treatmentPlan.name} · sesión ${appointment.treatmentPlan.sessionIndex ?? "?"} de ${appointment.treatmentPlan.totalSessions}`
                 : history.totalVisits > 0
-                  ? `${history.totalVisits} atenciones previas en la clinica`
-                  : "Primera atencion del paciente"}
+                  ? `${history.totalVisits} ${history.totalVisits === 1 ? "atención previa" : "atenciones previas"} en la clínica`
+                  : "Primera atención del paciente"}
             </p>
           </div>
         </div>
@@ -91,8 +91,8 @@ export default function StageIntake({ bootstrap, draft, readOnly, onSectionChang
           <div className="animate-rise-in flex items-start gap-2.5 rounded-2xl border border-warning/30 bg-warning-soft px-4 py-3">
             <TriangleAlert size={15} className="mt-0.5 shrink-0 text-warning" />
             <p className="text-xs leading-relaxed text-warning">
-              Alergias y farmacos vienen de la ultima consulta que los registro. Confirmalos con el
-              paciente y corrigelos si cambiaron: se guardan de nuevo con la atencion de hoy.
+              Alergias y farmacos vienen de la última consulta que los registro. Confirmalos con el
+              paciente y corrigelos si cambiaron: se guardan de nuevo con la atención de hoy.
             </p>
           </div>
         )}
@@ -111,7 +111,7 @@ export default function StageIntake({ bootstrap, draft, readOnly, onSectionChang
             value={medicationValue}
             readOnly={readOnly}
             inherited={medicationInherited}
-            quickPhrases={["Sin medicacion habitual"]}
+            quickPhrases={["Sin medicación habitual"]}
             onChange={onSectionChange}
           />
         </div>

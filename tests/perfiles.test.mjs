@@ -124,3 +124,17 @@ test("editar el perfil cambia al tiro los permisos de quien lo tiene", async () 
   await api(ADMIN, `/api/perfiles/${id}`, { method: "PATCH", json: contadorPerfil });
   assert.equal((await api(CONTADOR, "/api/reportes")).status, 200);
 });
+
+test("QA sesión 10: el Contador abre el cobro de una cita desde Caja, sin datos clínicos ni de otra sede", async () => {
+  const res = await api(CONTADOR, `/api/caja/citas/${CITA}`);
+  assert.equal(res.status, 200);
+  const { item } = await res.json();
+  assert.deepEqual(Object.keys(item).sort(), ["box", "doctor", "id", "patient", "paymentEntry", "paymentStatus", "startAt", "status", "treatmentPlan"]);
+  assert.deepEqual(Object.keys(item.patient).sort(), ["firstName", "lastName"]);
+  // Sigue sin poder abrir la cita completa (agenda) ni sus fichas.
+  assert.equal((await api(CONTADOR, `/api/appointments/${CITA}`)).status, 403);
+  // Datos inválidos: no cobra nada.
+  assert.equal((await api(CONTADOR, `/api/caja/citas/${CITA}`, { method: "POST", json: { paymentStatus: "PAID" } })).status, 400);
+  // Otra sede no ve la cita.
+  assert.equal((await api([ADMIN, "MediGest Norte"], `/api/caja/citas/${CITA}`)).status, 404);
+});

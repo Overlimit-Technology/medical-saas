@@ -67,15 +67,22 @@ export default function Settings() {
 // ADMIN VIEW — 3 module cards landing + sub-views
 // =============================================================================
 
+/** ?tab=vacaciones (enlace "Mis vacaciones" del menú de la persona). */
+function initialTab() {
+  if (typeof window === "undefined") return null;
+  return new URLSearchParams(window.location.search).get("tab");
+}
+
 function AdminSettings() {
-  const [view, setView] = useState<AdminView>("landing");
+  const [view, setView] = useState<AdminView>(() => (initialTab() === "vacaciones" ? "perfil" : "landing"));
   const [comTab, setComTab] = useState<ComunicacionesTab>("contactabilidad");
 
   if (view === "perfil") {
     return (
       <div className="space-y-6">
-        <SubViewHeader title="Mi Perfil" onBack={() => setView("landing")} />
+        <SubViewHeader title="Mi cuenta" onBack={() => setView("landing")} />
         <ProfileTab />
+        <VacationSettings />
       </div>
     );
   }
@@ -92,7 +99,7 @@ function AdminSettings() {
   if (view === "comunicaciones") {
     return (
       <div className="space-y-6">
-        <SubViewHeader title="Contactabilidad & CRM" onBack={() => setView("landing")} />
+        <SubViewHeader title="Comunicaciones" onBack={() => setView("landing")} />
 
         <div className="flex gap-1 rounded-2xl border border-line bg-surface-2 p-1">
           <TabButton
@@ -105,7 +112,7 @@ function AdminSettings() {
             active={comTab === "crm"}
             onClick={() => setComTab("crm")}
             icon={KanbanSquare}
-            label="CRM"
+            label="Interesados"
           />
           <TabButton
             active={comTab === "reserva"}
@@ -133,14 +140,14 @@ function AdminSettings() {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <ModuleCard
           icon={UserCircle}
-          title="Mi Perfil"
+          title="Mi cuenta"
           description="Datos personales, foto y vacaciones"
           color="bg-accent"
           onClick={() => setView("perfil")}
         />
         <ModuleCard
           icon={Building2}
-          title="Clinica"
+          title="Clínica"
           description="Datos institucionales, boxes y equipo"
           color="bg-accent"
           onClick={() => window.location.assign("/configuracion/sede")}
@@ -190,7 +197,7 @@ const DOCTOR_TABS: { id: DoctorTab; label: string; icon: typeof UserCircle }[] =
 ];
 
 function StaffSettings({ role, permissions }: { role: string | null; permissions: string[] }) {
-  const [tab, setTab] = useState<DoctorTab>("perfil");
+  const [tab, setTab] = useState<DoctorTab>(() => (initialTab() === "vacaciones" ? "vacaciones" : "perfil"));
   // Sesión 9: fichas y boletas son del Profesional; Boxes y Tratamientos, de quien tenga el permiso.
   const tabs = DOCTOR_TABS.filter((t) => role === "DOCTOR" || (t.id !== "fichas" && t.id !== "liquidaciones"));
   const sede = [
@@ -251,7 +258,7 @@ function FichasClinicasTab() {
           <div className="flex-1">
             <h3 className="text-base font-semibold text-ink">Fichas clínicas</h3>
             <p className="mt-0.5 text-sm text-ink-2">
-              Gestiona las plantillas de fichas clinicas disponibles para tus consultas
+              Gestiona las plantillas de fichas clínicas disponibles para tus consultas
             </p>
           </div>
           <a

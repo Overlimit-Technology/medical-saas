@@ -267,7 +267,7 @@ export function useConsultationViewModel(appointmentId: string) {
     });
   }, []);
 
-  /** Atajo "vuelve en N dias": mueve la fecha manteniendo la hora elegida. */
+  /** Atajo "vuelve en N días": mueve la fecha manteniendo la hora elegida. */
   const applyFollowUpPreset = useCallback(
     (days: number) => {
       if (!bootstrap) return;
@@ -285,14 +285,14 @@ export function useConsultationViewModel(appointmentId: string) {
 
     if (closure.followUpMode !== "none" && closure.outcome === "COMPLETED") {
       const startAt = fromDateTimeInputs(closure.followUpDate, closure.followUpTime);
-      if (!startAt) return { error: "Indica fecha y hora del proximo control." };
+      if (!startAt) return { error: "Indica fecha y hora del próximo control." };
       if (startAt.getTime() <= Date.now()) {
-        return { error: "El proximo control debe quedar en el futuro." };
+        return { error: "El próximo control debe quedar en el futuro." };
       }
 
       const durationMinutes = Number(closure.followUpDuration);
       if (!Number.isFinite(durationMinutes) || durationMinutes < 5) {
-        return { error: "La duracion del control debe ser de al menos 5 minutos." };
+        return { error: "La duración del control debe ser de al menos 5 minutos." };
       }
 
       if (closure.followUpMode === "single") {
@@ -312,7 +312,7 @@ export function useConsultationViewModel(appointmentId: string) {
           return { error: "Un plan necesita al menos 2 sesiones." };
         }
         if (!Number.isInteger(frequencyDays) || frequencyDays < 1) {
-          return { error: "Indica cada cuantos dias se repite la sesion." };
+          return { error: "Indica cada cuantos días se repite la sesión." };
         }
         if (closure.planTreatmentIds.length === 0) {
           return { error: "Selecciona al menos un tratamiento para el plan." };

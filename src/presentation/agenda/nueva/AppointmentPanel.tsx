@@ -169,7 +169,8 @@ export default function AppointmentPanel({
           {a.notes ? <p className="rounded-xl border border-line px-3 py-2 text-sm text-ink-2">{a.notes}</p> : null}
 
           <div className="flex flex-col gap-2">
-            {canEdit && a.status === "SCHEDULED" ? (
+            {/* QA sesión 10: si ya llegó, confirmar no tiene sentido. */}
+            {canEdit && a.status === "SCHEDULED" && !a.arrivedAt ? (
               <Button icon={CalendarCheck2} loading={busy === "confirm"} onClick={confirm} fullWidth>Confirmar cita</Button>
             ) : null}
             {canEdit && active && isToday && !a.arrivedAt ? (
@@ -204,7 +205,7 @@ export default function AppointmentPanel({
               <Button variant="soft" icon={CreditCard} fullWidth onClick={() => onCharge(a.id)}>Cobrar</Button>
             ) : null}
             {canEdit && active ? (
-              <Button variant="secondary" icon={MoveRight} fullWidth onClick={() => onEdit(a)}>Mover o cambiar</Button>
+              <Button variant="secondary" icon={MoveRight} fullWidth onClick={() => onEdit(a)}>Reprogramar</Button>
             ) : null}
             {ctx.can.clinical ? (
               <Button variant="ghost" icon={FileText} fullWidth onClick={() => window.location.assign(`/appointments/${a.id}`)}>Fichas de esta cita</Button>

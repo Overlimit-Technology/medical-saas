@@ -59,7 +59,7 @@ export default function CrmTab() {
           websiteUrl: data.websiteUrl ?? "",
         });
       } catch (err) {
-        setError(err instanceof Error ? err.message : "No se pudo cargar la configuracion.");
+        setError(err instanceof Error ? err.message : "No se pudo cargar la configuración.");
       } finally {
         setLoading(false);
       }
@@ -97,7 +97,7 @@ export default function CrmTab() {
         tiktokUrl: data.tiktokUrl ?? "",
         websiteUrl: data.websiteUrl ?? "",
       });
-      setSuccess("Configuracion CRM actualizada.");
+      setSuccess("Configuración CRM actualizada.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo guardar.");
     } finally {

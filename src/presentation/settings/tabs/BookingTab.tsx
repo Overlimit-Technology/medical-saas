@@ -76,8 +76,8 @@ export default function BookingTab() {
           <div>
             <h2 className="text-base font-semibold text-ink">Reserva online para pacientes</h2>
             <p className="mt-1 max-w-[60ch] text-sm text-ink-2">
-              Los pacientes eligen profesional y hora en una pagina publica, con ayuda de un asistente de IA. Cada
-              reserva llega a la agenda como pendiente de confirmacion y recepcion recibe un aviso.
+              Los pacientes eligen profesional y hora en una página publica, con ayuda de un asistente de IA. Cada
+              reserva llega a la agenda como pendiente de confirmacion y recepción recibe un aviso.
             </p>
           </div>
           <label htmlFor="booking-enabled" className="flex cursor-pointer items-center gap-2 text-sm font-medium text-ink">
@@ -95,7 +95,7 @@ export default function BookingTab() {
 
         <div className="mt-4 flex flex-wrap items-end gap-4">
           <label htmlFor="booking-slot" className="flex flex-col gap-1 text-xs font-medium text-ink-2">
-            Duracion de cada hora
+            Duración de cada hora
             <Select
               id="booking-slot"
               wrapperClassName="min-w-[10rem]"
@@ -140,7 +140,7 @@ export default function BookingTab() {
             </div>
             <p className="mt-2 text-[11px] text-ink-2">
               Si cambias el enlace, el anterior deja de funcionar. Las horas respetan el horario de la sede (lunes a
-              sabado) y los boxes activos.
+              sábado) y los boxes activos.
             </p>
           </div>
         ) : null}

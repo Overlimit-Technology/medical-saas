@@ -23,7 +23,7 @@ const METHOD_ICON = { CASH: Banknote, DEBIT: WalletCards, CREDIT: CreditCard, TR
 
 /**
  * Cobrar una cita sin salir de la pantalla (Inicio, Caja; la Agenda y la ficha lo usarán en la sesión 5).
- * Usa la API existente PATCH /api/appointments/[id] y agrega el medio de pago.
+ * Usa /api/caja/citas/[id] (permiso Caja, sin Agenda: QA sesión 10) y agrega el medio de pago.
  */
 export default function ChargePanel({ appointmentId, onClose, onCharged }: { appointmentId: string | null; onClose: () => void; onCharged?: () => void }) {
   const toast = useToast();
@@ -43,7 +43,7 @@ export default function ChargePanel({ appointmentId, onClose, onCharged }: { app
     setDone(false);
     setError(null);
     try {
-      const [a, t] = await Promise.all([fetch(`/api/appointments/${id}`, { cache: "no-store" }), fetch("/api/caja/tratamientos", { cache: "no-store" })]);
+      const [a, t] = await Promise.all([fetch(`/api/caja/citas/${id}`, { cache: "no-store" }), fetch("/api/caja/tratamientos", { cache: "no-store" })]);
       const aj = await a.json();
       const tj = await t.json();
       if (!a.ok || !aj.ok || !t.ok || !tj.ok) throw new Error();
@@ -66,7 +66,7 @@ export default function ChargePanel({ appointmentId, onClose, onCharged }: { app
   }, [appointmentId]);
 
   const patch = (body: Record<string, unknown>) =>
-    fetch(`/api/appointments/${appointmentId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    fetch(`/api/caja/citas/${appointmentId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
   const submit = async () => {
     const value = Number(amount.replace(/\./g, "").replace(",", "."));

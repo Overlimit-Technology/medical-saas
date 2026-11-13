@@ -83,7 +83,7 @@ export function ConfirmDialog({
       await onConfirm();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo completar la accion.");
+      setError(e instanceof Error ? e.message : "No se pudo completar la acción.");
     } finally {
       setBusy(false);
     }

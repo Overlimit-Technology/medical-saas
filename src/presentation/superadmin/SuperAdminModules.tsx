@@ -43,11 +43,11 @@ export default function SuperAdminModules({ data }: { data: SuperAdminPlatformDa
       <PageHeader
         eyebrow="Plataforma"
         title="Acceso a Modulos"
-        description="Matriz real de permisos por clinica y por rol, calculada desde los usuarios de la base."
+        description="Matriz real de permisos por clínica y por rol, calculada desde los usuarios de la base."
         actions={
           <div className="flex rounded-lg border border-line bg-surface p-1 shadow-sm">
             <Segment value="clinics" active={view} onClick={setView}>
-              Por clinica
+              Por clínica
             </Segment>
             <Segment value="roles" active={view} onClick={setView}>
               Por rol
@@ -96,14 +96,14 @@ function ClinicMatrix({ data }: { data: SuperAdminPlatformData }) {
   return (
     <section className="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
       <div className="border-b border-line px-5 py-4">
-        <h2 className="text-base font-semibold text-ink">Matriz por clinica</h2>
-        <p className="mt-1 text-sm text-ink-2">Un modulo queda activo cuando al menos un usuario de la clinica tiene ese permiso.</p>
+        <h2 className="text-base font-semibold text-ink">Matriz por clínica</h2>
+        <p className="mt-1 text-sm text-ink-2">Un modulo queda activo cuando al menos un usuario de la clínica tiene ese permiso.</p>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1040px] text-left text-sm">
           <thead>
             <tr className="border-b border-line bg-surface-2 text-xs uppercase tracking-[0.08em] text-ink-3">
-              <th className="sticky left-0 z-10 bg-surface-2 px-5 py-3 font-semibold">Clinica</th>
+              <th className="sticky left-0 z-10 bg-surface-2 px-5 py-3 font-semibold">Clínica</th>
               {PLATFORM_MODULES.map((module) => (
                 <th key={module.key} className="px-3 py-3 text-center font-semibold">
                   {module.label}

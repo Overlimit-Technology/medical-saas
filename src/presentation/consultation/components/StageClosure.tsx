@@ -57,7 +57,7 @@ const fieldClassName =
   "w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink transition-all duration-200 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent disabled:bg-surface-2";
 
 const FOLLOW_UP_OPTIONS: Array<{ mode: FollowUpMode; label: string; caption: string; icon: typeof Repeat }> = [
-  { mode: "none", label: "Sin control", caption: "Alta o sin proxima cita", icon: CalendarX2 },
+  { mode: "none", label: "Sin control", caption: "Alta o sin próxima cita", icon: CalendarX2 },
   { mode: "single", label: "Un control", caption: "Vuelve en una fecha", icon: CalendarPlus },
   { mode: "plan", label: "Plan de sesiones", caption: "Serie de N citas", icon: Repeat },
 ];
@@ -135,12 +135,12 @@ export default function StageClosure({
         stage: "assessment" as ConsultationStageKey,
       },
       {
-        label: "Examen fisico",
+        label: "Examen físico",
         done: hasText(draft.sections.physicalExam),
         stage: "assessment" as ConsultationStageKey,
       },
       {
-        label: "Ficha clinica",
+        label: "Ficha clínica",
         done: recordsCount > 0,
         stage: "records" as ConsultationStageKey,
       },
@@ -179,7 +179,7 @@ export default function StageClosure({
         <div className="animate-rise-in rounded-2xl border border-line bg-surface p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-ink">Completitud de la atencion</p>
+              <p className="text-sm font-semibold text-ink">Completitud de la atención</p>
               <p className="text-xs text-ink-3">
                 Nada de esto es obligatorio: es tu resumen antes de firmar.
               </p>
@@ -238,7 +238,7 @@ export default function StageClosure({
               El paciente no asistio
             </span>
             <span className="block text-xs text-ink-3">
-              Cierra la cita como ausencia. No se agenda control ni se cobra la atencion.
+              Cierra la cita como ausencia. No se agenda control ni se cobra la atención.
             </span>
           </span>
           <span
@@ -258,7 +258,7 @@ export default function StageClosure({
           <>
             {/* ------------------------------------------------ proximo control */}
             <div className="animate-rise-in rounded-2xl border border-line bg-surface p-5">
-              <p className="text-sm font-semibold text-ink">Proximo control</p>
+              <p className="text-sm font-semibold text-ink">Próximo control</p>
               <p className="mt-0.5 text-xs text-ink-3">
                 Lo que elijas aca se agenda de verdad al cerrar la consulta.
               </p>
@@ -333,7 +333,7 @@ export default function StageClosure({
                         </div>
                         <div>
                           <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">
-                            Cada cuantos dias
+                            Cada cuantos días
                           </label>
                           <input
                             type="number"
@@ -370,7 +370,7 @@ export default function StageClosure({
                         </p>
                         {bootstrap.catalog.treatments.length === 0 ? (
                           <p className="text-sm text-ink-3">
-                            No hay tratamientos cargados en la clinica.
+                            No hay tratamientos cargados en la clínica.
                           </p>
                         ) : (
                           <div className="flex flex-wrap gap-1.5">
@@ -460,14 +460,14 @@ export default function StageClosure({
 
                   <div>
                     <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">
-                      Nota para la proxima cita
+                      Nota para la próxima cita
                     </label>
                     <input
                       type="text"
                       value={closure.followUpNotes}
                       disabled={locked}
                       maxLength={250}
-                      placeholder="Traer resultado de imagenes"
+                      placeholder="Traer resultado de imágenes"
                       onChange={(event) => onUpdate("followUpNotes", event.target.value)}
                       className={fieldClassName}
                     />
@@ -495,7 +495,7 @@ export default function StageClosure({
                         )}
                       </div>
                       <p className="mt-2 text-[11px] text-ink-3">
-                        Si alguna sesion choca con otra cita, el cierre se detiene y te avisa cual.
+                        Si alguna sesión choca con otra cita, el cierre se detiene y te avisa cual.
                       </p>
                     </div>
                   )}
@@ -508,7 +508,7 @@ export default function StageClosure({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-                    <Wallet size={15} className="text-accent-strong" /> Cobro de la atencion
+                    <Wallet size={15} className="text-accent-strong" /> Cobro de la atención
                   </p>
                   <p className="mt-0.5 text-xs text-ink-3">
                     Se registra en la caja del dia junto con el tratamiento realizado.
@@ -627,7 +627,7 @@ export default function StageClosure({
             <Lock size={14} className="text-ink-3" /> Firmar y cerrar
           </p>
           <p className="mt-1 text-xs leading-relaxed text-ink-2">
-            Al cerrar, todo lo escrito deja de ser borrador y queda como registro clinico de la
+            Al cerrar, todo lo escrito deja de ser borrador y queda como registro clínico de la
             atencion. La cita pasa a{" "}
             <span className="font-semibold">{isNoShow ? "No asistio" : "Completada"}</span>
             {closure.followUpMode !== "none" && !isNoShow ? " y se agenda el control." : "."}

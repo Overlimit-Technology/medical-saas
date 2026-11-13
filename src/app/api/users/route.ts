@@ -234,7 +234,11 @@ export async function POST(req: Request) {
       });
     } catch (error) {
       await prisma.user.delete({ where: { id: item.id } }).catch(() => null);
-      throw error;
+      console.error("[users] correo de bienvenida:", error);
+      // QA sesión 10: decir qué pasó y qué hacer (la clave temporal solo viaja por correo).
+      throw new Error(
+        `No agregamos a ${parsed.data.firstName}: no pudimos enviarle el correo con su clave. Revisa que el correo esté bien escrito y que el envío de correos esté configurado (Configuración → Comunicaciones), y vuelve a intentarlo.`
+      );
     }
 
     return NextResponse.json({ ok: true, item }, { status: 201 });

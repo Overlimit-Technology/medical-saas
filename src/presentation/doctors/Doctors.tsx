@@ -160,8 +160,14 @@ export default function Doctors() {
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-ink"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" /></svg>
             </div>
 
-            <h2 className="text-lg font-semibold text-ink">Nuevo usuario</h2>
-            <p className="mt-1 text-xs text-ink-2">La contraseña se genera automáticamente y se envía al correo.</p>
+            <h2 className="font-display text-xl font-bold text-ink">Agregar persona</h2>
+            <p className="mt-1 text-sm text-ink-2">Le llegará un correo con una clave temporal para entrar.</p>
+
+            {state.apiError && (
+              <div role="alert" className="mt-4 animate-fade-in rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
+                {state.apiError}
+              </div>
+            )}
 
             <form onSubmit={actions.handleSubmit} className="mt-5 grid gap-4 overflow-y-auto pr-1">
               <div>
@@ -171,7 +177,7 @@ export default function Doctors() {
                   onChange={(next) => actions.handleFieldChange("role", next)}
                   ariaLabel="Rol"
                   options={[
-                    { value: "ADMIN", label: "Admin" },
+                    { value: "ADMIN", label: "Administrador" },
                     { value: "DOCTOR", label: "Profesional" },
                     { value: "SECRETARY", label: "Secretaria" },
                   ]}
@@ -184,11 +190,11 @@ export default function Doctors() {
                     type="checkbox"
                     checked={state.form.isSuperAdmin}
                     onChange={(e) => actions.handleSuperAdminChange(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-amber-700"
+                    className="mt-0.5 h-4 w-4 accent-[rgb(var(--zs-warning))]"
                   />
                   <span>
                     <span className="block font-medium">Convertir en super admin</span>
-                    <span className="block text-xs text-amber-800/80">
+                    <span className="block text-xs text-warning">
                       Tendrá todo lo del admin y quedará listo para permisos especiales después.
                     </span>
                   </span>
@@ -202,7 +208,7 @@ export default function Doctors() {
                     value={state.form.firstName}
                     onChange={(e) => actions.handleFieldChange("firstName", e.target.value)}
                     placeholder="Nombre"
-                    className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.firstName ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
+                    className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.firstName ? "border-danger/30 focus:border-danger focus:ring-danger/20" : "border-line focus:border-accent"}`}
                   />
                   {state.errors.firstName && <p className="mt-1 text-[11px] text-danger">{state.errors.firstName}</p>}
                 </div>
@@ -212,7 +218,7 @@ export default function Doctors() {
                     value={state.form.lastName}
                     onChange={(e) => actions.handleFieldChange("lastName", e.target.value)}
                     placeholder="Apellido"
-                    className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.lastName ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
+                    className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.lastName ? "border-danger/30 focus:border-danger focus:ring-danger/20" : "border-line focus:border-accent"}`}
                   />
                   {state.errors.lastName && <p className="mt-1 text-[11px] text-danger">{state.errors.lastName}</p>}
                 </div>
@@ -224,7 +230,7 @@ export default function Doctors() {
                   value={state.form.email}
                   onChange={(e) => actions.handleFieldChange("email", e.target.value)}
                   placeholder="correo@ejemplo.com"
-                  className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.email ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
+                  className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.email ? "border-danger/30 focus:border-danger focus:ring-danger/20" : "border-line focus:border-accent"}`}
                 />
                 {state.errors.email && <p className="mt-1 text-[11px] text-danger">{state.errors.email}</p>}
               </div>
@@ -235,7 +241,7 @@ export default function Doctors() {
                   value={state.form.rut}
                   onChange={(e) => actions.handleFieldChange("rut", e.target.value)}
                   placeholder="12.345.678-5"
-                  className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.rut ? "border-danger/30 focus:border-danger focus:ring-rose-100" : "border-line focus:border-accent"}`}
+                  className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.rut ? "border-danger/30 focus:border-danger focus:ring-danger/20" : "border-line focus:border-accent"}`}
                 />
                 {state.errors.rut && <p className="mt-1 text-[11px] text-danger">{state.errors.rut}</p>}
               </div>
@@ -301,12 +307,6 @@ export default function Doctors() {
                 </div>
               </div>
 
-              {state.apiError && (
-                <div className="animate-fade-in rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
-                  {state.apiError}
-                </div>
-              )}
-
               <div className="mt-2 flex gap-3">
                 <button type="button" onClick={actions.closeModal} className="flex-1 rounded-full border border-line py-2.5 text-sm font-medium text-ink-2 transition-colors hover:border-line hover:text-ink">
                   Cancelar
@@ -321,7 +321,7 @@ export default function Doctors() {
       )}
 
       {state.successMessage && (
-        <div className="animate-fade-in fixed bottom-6 right-6 z-50 rounded-2xl bg-success px-4 py-3 text-sm font-medium text-white shadow-lg shadow-emerald-500/30">
+        <div className="animate-fade-in fixed bottom-6 right-6 z-50 rounded-2xl bg-success px-4 py-3 text-sm font-medium text-white shadow-lg shadow-success/30">
           {state.successMessage}
         </div>
       )}

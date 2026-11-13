@@ -88,7 +88,7 @@ export default function KanbanCard({ lead, columnColor, onClick, onDragStart, on
                   <button type="button" onClick={() => { setMenuOpen(false); onArchive(); }} className="flex w-full items-center px-3 py-1.5 text-left text-[11px] text-ink-2 hover:bg-surface-2">
                     Archivar
                   </button>
-                  <button type="button" onClick={async () => { setMenuOpen(false); if (await confirmDialog({ title: "Eliminar este lead", message: "Esta accion no se puede deshacer.", confirmLabel: "Eliminar", tone: "danger" })) onDelete(); }} className="flex w-full items-center px-3 py-1.5 text-left text-[11px] text-danger hover:bg-danger-soft">
+                  <button type="button" onClick={async () => { setMenuOpen(false); if (await confirmDialog({ title: "Eliminar este lead", message: "Esta acción no se puede deshacer.", confirmLabel: "Eliminar", tone: "danger" })) onDelete(); }} className="flex w-full items-center px-3 py-1.5 text-left text-[11px] text-danger hover:bg-danger-soft">
                     Eliminar
                   </button>
                 </div>

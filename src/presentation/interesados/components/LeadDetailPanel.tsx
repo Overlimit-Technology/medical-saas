@@ -104,7 +104,7 @@ export default function LeadDetailPanel({ lead, columns, doctors, onClose, onEdi
           <div className="space-y-4 p-5">
             {/* Key info */}
             <div className="rounded-xl border border-line bg-surface-2 p-4">
-              <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-ink-3">Informacion</p>
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-ink-3">Información</p>
               <div className="grid grid-cols-2 gap-3">
                 <InfoRow label="Telefono" value={lead.phone} mono />
                 <InfoRow label="Email" value={lead.email} />

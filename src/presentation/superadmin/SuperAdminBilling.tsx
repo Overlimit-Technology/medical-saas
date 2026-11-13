@@ -114,7 +114,7 @@ export default function SuperAdminBilling({ data }: { data: BillingMetrics }) {
             <div className="flex justify-between"><dt className="text-ink-2">Altas del mes</dt><dd className="font-semibold">{cur.newClinics} ({clp(cur.newMrr)})</dd></div>
             <div className="flex justify-between"><dt className="text-ink-2">Pago atrasado</dt><dd className="font-semibold">{data.pastDueClinics} ({clp(data.mrrAtRisk)})</dd></div>
             <div className="flex justify-between"><dt className="text-ink-2">En trial</dt><dd className="font-semibold">{data.trialClinics}</dd></div>
-            <div className="flex justify-between"><dt className="text-ink-2">Trials por vencer (7 dias)</dt><dd className="font-semibold">{data.trialsExpiringSoon}</dd></div>
+            <div className="flex justify-between"><dt className="text-ink-2">Trials por vencer (7 días)</dt><dd className="font-semibold">{data.trialsExpiringSoon}</dd></div>
             <div className="flex justify-between"><dt className="text-ink-2">Canceladas</dt><dd className="font-semibold">{data.canceledClinics}</dd></div>
           </dl>
           <h3 className="mt-5 text-sm font-semibold text-ink">Por plan</h3>

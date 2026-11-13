@@ -136,7 +136,7 @@ export default function ClinicsTable({
               <td className="px-4 py-3 text-right tabular-nums">{r.paying ? clp(r.monthlyPrice) : r.monthlyPrice > 0 ? <span className="text-ink-3">{clp(r.monthlyPrice)}</span> : "-"}</td>
               <td className="px-4 py-3 text-right tabular-nums">{num(r.patients)}</td>
               <td className="px-4 py-3 text-right tabular-nums">{num(r.appointmentsMonth)}</td>
-              <td className="px-4 py-3 text-right tabular-nums" title="Activos / entraron en los ultimos 30 dias">
+              <td className="px-4 py-3 text-right tabular-nums" title="Activos / entraron en los ultimos 30 días">
                 {r.activeUsers} <span className="text-xs text-ink-3">({r.activeUsers30d} en 30 d)</span>
               </td>
               <td className="px-4 py-3 text-ink-2">
