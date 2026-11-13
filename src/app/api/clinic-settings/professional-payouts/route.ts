@@ -23,7 +23,7 @@ const professionalPayoutSettingsSchema = z.object({
 export async function GET() {
   try {
     const session = await requireClinicSession();
-    requireRole(session.role, ["ADMIN"]);
+    requireRole(session, ["ADMIN"], "LIQUIDACIONES");
     const item = await ClinicSettingsService.getProfessionalPayoutSettings(session.clinicId);
     return NextResponse.json({ ok: true, item });
   } catch (error) {
@@ -34,7 +34,7 @@ export async function GET() {
 export async function PUT(req: Request) {
   try {
     const session = await requireClinicSession();
-    requireRole(session.role, ["ADMIN"]);
+    requireRole(session, ["ADMIN"], "LIQUIDACIONES");
     const body = await req.json();
     const parsed = professionalPayoutSettingsSchema.safeParse(body);
 

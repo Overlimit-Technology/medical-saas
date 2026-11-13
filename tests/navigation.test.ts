@@ -39,9 +39,10 @@ test("el Administrador entra a todo lo de su sede", () => {
   }
 });
 
-test("alguien sin permisos solo ve el Inicio, sus tareas, el chat y su configuración", () => {
-  // Sesión 7: Tareas es para todos (el permiso TAREAS se entrega a todos en la sesión 8).
-  assert.deepEqual(modulesFor(contador).map((m) => m.key), ["inicio", "tareas", "chat"]);
+test("alguien sin permisos solo ve el Inicio, el chat y su configuración", () => {
+  // Sesión 8: Tareas exige el permiso TAREAS (el traspaso se lo dio a todos los usuarios existentes).
+  assert.deepEqual(modulesFor(contador).map((m) => m.key), ["inicio", "chat"]);
+  assert.deepEqual(modulesFor({ ...contador, permissions: ["TAREAS"] }).map((m) => m.key), ["inicio", "tareas", "chat"]);
   assert.equal(canAccessRoute("/agenda", contador), false);
   assert.equal(canAccessRoute("/configuracion", contador), true);
 });

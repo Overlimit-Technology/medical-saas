@@ -21,7 +21,7 @@ export const TASK_TYPES: Record<TaskTypeKey, { label: string; plural: string; ic
  * Permiso para ver una tarea. Además de los de src/lib/permissions hay tres especiales:
  * RECEPCION (Agenda sin ser Profesional), CAJA (canUseCaja) y ADMIN.
  */
-export type TaskPermission = "AGENDA" | "LEADS" | "CLINICAL_VISITS" | "USERS" | "PATIENTS" | "RECEPCION" | "CAJA" | "ADMIN";
+export type TaskPermission = "AGENDA" | "LEADS" | "CLINICAL_VISITS" | "USERS" | "PATIENTS" | "LIQUIDACIONES" | "RECEPCION" | "CAJA" | "ADMIN";
 
 export type RuleKey =
   | "RESERVA_ONLINE"
@@ -113,10 +113,10 @@ export const RULES: RuleMeta[] = [
     key: "LIQUIDACION_LISTA",
     label: "Liquidación lista",
     description: "Al empezar el mes, \"Cerrar la liquidación del mes pasado\" si hubo atenciones. Se cierra sola al cerrar el mes y avisar.",
-    audience: "Administrador",
+    audience: "Quien tiene Liquidaciones",
     defaultEnabled: true,
     type: "APPROVAL",
-    requiredPermission: "ADMIN",
+    requiredPermission: "LIQUIDACIONES",
   },
 ];
 

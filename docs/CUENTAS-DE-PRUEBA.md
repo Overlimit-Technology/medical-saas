@@ -16,6 +16,7 @@ Todas las cuentas usan la misma clave. Está en el encabezado de `prisma/test-se
 | Secretaria | `secretaria.centro.seed@medigest.test` | Centro | Agenda, pacientes, CRM, caja, análisis de leads |
 | Administrador de sede | `admin.sede.test@medigest.test` | Centro y Norte | Reserva online, boletas, configuración, usuarios |
 | Administrador de una sede | `admin.centro.test@medigest.test` | Solo Centro | Aislamiento entre sedes |
+| Contador (sin acceso clínico) | `contador.centro.test@medigest.test` | Solo Centro | Perfil Contador: caja, reportes, liquidaciones y tareas (sesión 8) |
 | Super admin | `admin.seed@medigest.test` | Plataforma | Panel `/super-admin` (no entra a una sede) |
 
 ## Permisos de cada rol (igual que producción)

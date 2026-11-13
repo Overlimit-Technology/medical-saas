@@ -106,6 +106,10 @@ export const MODULE_COLORS: Record<UserPermission, string> = {
   TREATMENTS: "bg-rose-50 text-rose-700 ring-rose-100",
   BOXES: "bg-indigo-50 text-indigo-700 ring-indigo-100",
   SEGUIMIENTO: "bg-lime-50 text-lime-700 ring-lime-100",
+  CAJA: "bg-emerald-50 text-emerald-700 ring-emerald-100",
+  LIQUIDACIONES: "bg-amber-50 text-amber-700 ring-amber-100",
+  REPORTES: "bg-sky-50 text-sky-700 ring-sky-100",
+  TAREAS: "bg-cyan-50 text-cyan-700 ring-cyan-100",
 };
 
 export const MODULE_ACCENTS: Record<UserPermission, string> = {
@@ -119,6 +123,10 @@ export const MODULE_ACCENTS: Record<UserPermission, string> = {
   TREATMENTS: "bg-rose-500",
   BOXES: "bg-indigo-500",
   SEGUIMIENTO: "bg-lime-500",
+  CAJA: "bg-emerald-500",
+  LIQUIDACIONES: "bg-amber-500",
+  REPORTES: "bg-sky-500",
+  TAREAS: "bg-cyan-500",
 };
 
 export function moduleLabel(key: string) {

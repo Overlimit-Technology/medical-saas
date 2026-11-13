@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { requireClinicSession } from "@/server/auth/requireSession";
+import { cookies } from "next/headers";
+import { requireAuthSession, requireClinicSession } from "@/server/auth/requireSession";
+import { createSessionCookieValue } from "@/lib/session";
 import { resolveSingleClinicLabel } from "@/server/clinics/clinicDisplay";
 
 export const dynamic = "force-dynamic";
@@ -59,6 +61,7 @@ export async function GET() {
         isSuperAdmin: true,
         permissions: true,
         image: true,
+        accessProfile: { select: { id: true, clinicId: true, name: true, homeVariant: true, hiddenModules: true } },
         profile: {
           select: {
             firstName: true,
@@ -76,10 +79,24 @@ export async function GET() {
       return NextResponse.json({ ok: false, error: "Usuario no encontrado." }, { status: 404 });
     }
 
+    // Sesión 8: si el rol o los permisos cambiaron (por ejemplo, al cambiar su perfil), se renueva la
+    // cookie para que el middleware use los nuevos sin tener que volver a entrar. Se conserva el vencimiento.
+    const raw = await requireAuthSession();
+    const same = raw.role === user.role && JSON.stringify([...(raw.permissions ?? [])].sort()) === JSON.stringify([...user.permissions].sort());
+    if (!same && process.env.SESSION_SECRET) {
+      const value = createSessionCookieValue({ ...raw, role: user.role, permissions: user.permissions, isSuperAdmin: user.isSuperAdmin }, process.env.SESSION_SECRET);
+      cookies().set("mg_session", value, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", expires: new Date(raw.exp * 1000) });
+    }
+
     const clinicLabel = await resolveSingleClinicLabel(session.clinicId);
+    // El perfil (cargo) solo se aplica en la sede donde se creó.
+    const access = user.accessProfile && user.accessProfile.clinicId === session.clinicId ? user.accessProfile : null;
     return NextResponse.json({
       ok: true,
-      item: mapProfile(user),
+      item: {
+        ...mapProfile(user),
+        accessProfile: access ? { id: access.id, name: access.name, homeVariant: access.homeVariant, hiddenModules: access.hiddenModules } : null,
+      },
       clinicLabel,
     });
   } catch (error) {

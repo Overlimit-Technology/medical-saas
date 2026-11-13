@@ -15,7 +15,7 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 | 5 | Pantallas de la secretaria | HECHA · sesión 5 · Opus 5.5 · 2026-11-12 |
 | 6 | Pantallas del profesional y del admin | HECHA · sesión 6 · Opus 5.5 · 2026-11-12 |
 | 7 | Módulo de Tareas | HECHA · sesión 7 · Opus 5.5 · 2026-11-12 |
-| 8 | Perfiles personalizados | EN CURSO · sesión 8 · Opus 5.5 · 2026-11-13 00:48 UTC (conversación manual; no tomar) |
+| 8 | Perfiles personalizados | HECHA · sesión 8 · Opus 5.5 · 2026-11-13 |
 | 9 | Pantallas secundarias | Pendiente |
 | 10 | QA final | Pendiente |
 
@@ -61,6 +61,12 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 - 8 reglas automáticas que crean la tarea sola, sin duplicar, y la cierran cuando se resuelve (por ejemplo, "Confirmar citas de mañana · 6/15" se marca cita por cita al confirmar). Se encienden o apagan en Configuración > Tareas automáticas.
 - Tareas por lote ("Enviar presupuesto · 0/20") que solo envían a quien aceptó comunicaciones (casilla nueva en la ficha del paciente). Contador en el menú y "Tus tareas de hoy" en cada Inicio. 20 tests nuevos (unitarios, de reglas contra la base y de API con aislamiento entre sedes).
 
+### Resumen de la sesión 8
+
+- Perfiles y cargos (Equipo > Perfiles y cargos): un asistente de 6 preguntas propone permisos, Inicio y menú; antes de guardar se ve "Así verá Zensya" y todo se puede editar. Plantillas listas: Contador, Recepción, Coordinador clínico y Marketing. Asignar o editar un perfil cambia los permisos de la persona al tiro, sin volver a entrar.
+- Permisos nuevos Caja, Liquidaciones, Reportes y Tareas, con traspaso: nadie perdió nada (Caja a toda secretaria con Agenda, Tareas a todos). Inicio de Finanzas para el Contador y Comercial para Marketing.
+- Mínimo legal: la ficha clínica solo para profesionales de salud que atienden; si se pide para otro cargo, se explica y no se da. 13 tests nuevos: el Contador recibe 403 en 7 APIs clínicas y "sin acceso" en 7 rutas, y los perfiles respetan la sede.
+
 ## Bloqueados
 
 | Sesión | Qué falta | Qué hacer mientras tanto |
@@ -79,7 +85,9 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
   - `api/clinical-records` sigue autorizando por rol (ADMIN/DOCTOR), no por `CLINICAL_VISITS`; el Administrador ve la plantilla para crear fichas pero la API solo deja crear al Profesional.
   - La pestaña "Historia clínica" de la ficha (`src/presentation/pacientes/HistoriaClinica.tsx`) usa los componentes viejos de `clinical-records` (lista, formulario, selector de plantilla): rediséñalos.
   - El Profesional sin permiso `PATIENTS` no abre `/pacientes` (va a `/sin-acceso`); su acceso a pacientes es por la atención.
-- **Sesión 8** (de la sesión 7): crea el permiso `TAREAS` y entrégalo a todos; cambia `canAccess` de "tareas" en `src/lib/navigation.ts` y la regla de `/tareas`. Los permisos especiales de tareas (`RECEPCION`, `CAJA`, `ADMIN`) están en `src/lib/tasks/visibility.ts`: si cambian los perfiles, revísalos ahí. Las reglas automáticas están en `src/server/tareas/rules.ts` (una función por regla).
+- **Sesión 9** (de la sesión 8): Configuración no aparece en el menú de quien no es Administrador aunque tenga `BOXES` o `TREATMENTS` (perfil Coordinador): sus pantallas sí abren por URL (`/configuracion/boxes`, `/configuracion/tratamientos`); al rediseñar Configuración, muéstrale esas secciones. La lista de módulos del super-admin (`PLATFORM_MODULES`) todavía no incluye los 4 permisos nuevos.
+- **Sesión 10** (de la sesión 8): para el revisor, el Contador de prueba es `contador.centro.test@medigest.test` (perfil "Contador" creado con el asistente en Centro). Tests: `npm run test:perfiles` (servidor) y `npm run test:perfiles:unit`.
+- ~~**Sesión 8** (de la sesión 7)~~ Hecho: permiso `TAREAS` creado y entregado a todos (D-105). crea el permiso `TAREAS` y entrégalo a todos; cambia `canAccess` de "tareas" en `src/lib/navigation.ts` y la regla de `/tareas`. Los permisos especiales de tareas (`RECEPCION`, `CAJA`, `ADMIN`) están en `src/lib/tasks/visibility.ts`: si cambian los perfiles, revísalos ahí. Las reglas automáticas están en `src/server/tareas/rules.ts` (una función por regla).
 - **Sesión 9** (de la sesión 7): la reserva online pública debería preguntar el consentimiento de comunicaciones (`Patient.communicationsConsent`); hoy solo se marca en la ficha.
 - **Tests de Tareas**: `npm run test:tareas:unit` (lógica y reglas contra la base local, sin servidor) y `npm run test:tareas` (API, con servidor y `BASE_URL`).
 - **Sesión 7 y siguientes** (de la sesión 6):

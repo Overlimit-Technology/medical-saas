@@ -39,7 +39,8 @@ test("grupos por vencimiento en hora de Chile", () => {
   assert.equal(endOfWeek(HOY), "2026-11-15");
 });
 
-const secretaria = { userId: "sec", role: "SECRETARY", permissions: ["AGENDA", "PATIENTS", "USERS", "LEADS"] };
+// Permisos de la secretaria después del traspaso de la sesión 8 (CAJA a quien tenía AGENDA).
+const secretaria = { userId: "sec", role: "SECRETARY", permissions: ["AGENDA", "PATIENTS", "USERS", "LEADS", "CAJA", "TAREAS"] };
 const doctor = { userId: "doc", role: "DOCTOR", permissions: ["AGENDA", "CLINICAL_VISITS"] };
 const otroDoctor = { userId: "doc2", role: "DOCTOR", permissions: ["AGENDA", "CLINICAL_VISITS"] };
 const admin = { userId: "adm", role: "ADMIN", permissions: [] as string[] };
@@ -81,4 +82,10 @@ test("Mías: asignada a mí, a mi rol o creada por mí sin asignar", () => {
   assert.equal(isMine(doctor, task({ assignedRole: "SECRETARY" })), false);
   assert.equal(isMine(secretaria, task({ createdById: "sec" })), true);
   assert.equal(isMine(secretaria, task({ createdById: "doc" })), false);
+});
+
+test("permisos: sin el permiso CAJA no se ven los cobros, aunque tenga Agenda (sesión 8)", () => {
+  const sinCaja = { userId: "x", role: "SECRETARY", permissions: ["AGENDA"] };
+  assert.equal(canSeeTask(sinCaja, task({ requiredPermission: "CAJA" })), false);
+  assert.equal(canSeeTask({ userId: "c", role: "SECRETARY", permissions: ["LIQUIDACIONES"] }, task({ requiredPermission: "LIQUIDACIONES" })), true);
 });

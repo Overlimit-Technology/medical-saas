@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { TareasService } from "@/server/tareas/TareasService";
 import { apiError } from "@/server/http/apiError";
 import { sendBatchSchema } from "../../schemas";
@@ -10,6 +10,7 @@ const notFound = (error: unknown) => error instanceof Error && error.message ===
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "TAREAS");
     const data = await TareasService.batchItems(session, params.id);
     return NextResponse.json({ ok: true, data });
   } catch (error) {
@@ -22,6 +23,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "TAREAS");
     const parsed = sendBatchSchema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     const data = await TareasService.sendBatch(session, params.id, parsed.data.itemId ?? null);

@@ -38,6 +38,7 @@ import {
 } from "@/presentation/ui";
 import ChargePanel from "@/presentation/caja/ChargePanel";
 import TodayTasks from "@/presentation/tareas/TodayTasks";
+import { ComercialHome, FinanceHome } from "./ProfileHomes";
 import { refreshShell } from "@/presentation/shell/useShell";
 import { chileShortDate, chileTime, greeting, longToday } from "@/presentation/shell/format";
 import type { InicioAppointment, InicioData } from "@/server/inicio/InicioService";
@@ -119,6 +120,8 @@ export default function Inicio() {
         <>
           <Chips reception={data.reception} admin={data.role === "ADMIN" ? data.admin : null} />
           {data.role === "ADMIN" ? <AdminKpis a={data.admin} /> : null}
+          {data.role === "SECRETARY" && data.finance ? <FinanceHome f={data.finance} pendingCount={data.reception.pending.length} /> : null}
+          {data.role === "SECRETARY" && data.comercial ? <ComercialHome c={data.comercial} /> : null}
           <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
             <div className="flex min-w-0 flex-col gap-6">
               {data.reception.canAgenda ? <TodayLanes r={data.reception} now={now} onCharge={setCharging} /> : null}

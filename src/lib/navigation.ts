@@ -15,6 +15,8 @@ export type AccessContext = {
   role: string | null | undefined;
   permissions: readonly string[];
   isSuperAdmin?: boolean;
+  /** Sesión 8: módulos que el perfil oculta del menú aunque tenga el permiso (no da acceso nuevo). */
+  hiddenModules?: readonly string[];
 };
 
 export type ModuleKey =
@@ -60,13 +62,11 @@ const perm = (ctx: AccessContext, p: Parameters<typeof hasPermission>[2]) =>
   hasPermission(ctx.role, ctx.permissions, p, ctx.isSuperAdmin === true);
 
 /**
- * Caja: mientras no exista el permiso CAJA (sesión 8), la tiene el Administrador y quien
- * no sea Profesional y tenga AGENDA (hoy la caja vive dentro de la agenda, así nadie pierde acceso).
- * Coincide con la API de caja (api/crm/daily-cash exige SECRETARY o ADMIN).
+ * Caja: permiso CAJA (sesión 8). El traspaso se lo dio a toda Secretaria que tenía AGENDA,
+ * así nadie perdió acceso. El Administrador la tiene siempre.
  */
 export function canUseCaja(ctx: AccessContext) {
-  if (isAdmin(ctx)) return true;
-  return ctx.role === "SECRETARY" && perm(ctx, "AGENDA");
+  return isAdmin(ctx) || perm(ctx, "CAJA");
 }
 
 /**
@@ -143,8 +143,8 @@ export const NAV_MODULES: NavModule[] = [
     description: "Lo pendiente tuyo y del equipo: llamar, cobrar, confirmar, responder",
     counter: "tasksDue",
     counterTone: "danger",
-    // El permiso TAREAS llega con los perfiles (sesión 8) y se entrega a todos; mientras, todos la ven.
-    canAccess: () => true,
+    // Permiso TAREAS (sesión 8; el traspaso se lo dio a todos).
+    canAccess: (ctx) => perm(ctx, "TAREAS"),
   },
   {
     key: "mensajes",
@@ -191,8 +191,7 @@ export const NAV_MODULES: NavModule[] = [
     icon: "BarChart3",
     group: "administracion",
     description: "Ingresos, atenciones, inasistencias y ocupación comparados con el período anterior",
-    // El permiso REPORTES llega con los perfiles (sesión 8); mientras tanto, solo el Administrador.
-    canAccess: isAdmin,
+    canAccess: (ctx) => perm(ctx, "REPORTES"),
   },
   {
     key: "liquidaciones",
@@ -201,7 +200,7 @@ export const NAV_MODULES: NavModule[] = [
     icon: "Calculator",
     group: "administracion",
     description: "Calcular y aprobar el pago a cada profesional",
-    canAccess: isAdmin,
+    canAccess: (ctx) => perm(ctx, "LIQUIDACIONES"),
   },
   {
     key: "equipo",
@@ -234,7 +233,8 @@ const MOBILE_TABS: Record<Role, ModuleKey[]> = {
 };
 
 export function modulesFor(ctx: AccessContext) {
-  return NAV_MODULES.filter((m) => m.canAccess(ctx)).map((m) => ({
+  // El perfil puede ocultar módulos del menú (nunca el Inicio); ocultar no quita el permiso.
+  return NAV_MODULES.filter((m) => m.canAccess(ctx) && (m.key === "inicio" || !(ctx.hiddenModules ?? []).includes(m.key))).map((m) => ({
     ...m,
     label: ctx.role === "DOCTOR" && m.doctorLabel ? m.doctorLabel : m.label,
   }));
@@ -276,11 +276,12 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/atenciones", exact: true, check: (ctx) => ctx.role === "DOCTOR" && perm(ctx, "CLINICAL_VISITS") },
   { prefix: "/dictado", check: (ctx) => ctx.role === "DOCTOR" && perm(ctx, "CLINICAL_VISITS") },
   { prefix: "/mensajes", check: (ctx) => perm(ctx, "CHAT_META") },
-  { prefix: "/tareas", check: () => true },
+  { prefix: "/tareas", check: (ctx) => perm(ctx, "TAREAS") },
   { prefix: "/interesados", check: (ctx) => perm(ctx, "LEADS") },
   { prefix: "/mis-boletas", check: (ctx) => ctx.role === "DOCTOR" },
-  { prefix: "/liquidaciones", check: isAdmin },
-  { prefix: "/reportes", check: isAdmin },
+  { prefix: "/liquidaciones", check: (ctx) => perm(ctx, "LIQUIDACIONES") },
+  { prefix: "/reportes", check: (ctx) => perm(ctx, "REPORTES") },
+  { prefix: "/equipo/perfiles", check: isAdmin },
   { prefix: "/equipo", check: (ctx) => perm(ctx, "USERS") },
   { prefix: "/vacaciones", check: (ctx) => perm(ctx, "USERS") },
   { prefix: "/configuracion/sede", check: isAdmin },

@@ -20,6 +20,16 @@ export async function requireAuthSession() {
   return session;
 }
 
+/**
+ * Sesión 8: el rol y los permisos se leen de la base en cada pedido (no de la cookie), para que un
+ * cambio de perfil o de permisos rija al tiro y una cuenta suspendida deje de operar.
+ */
+async function freshUser(userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, permissions: true, isSuperAdmin: true, status: true } });
+  if (!user || user.status !== "ACTIVE") throw new Error("No autorizado.");
+  return user;
+}
+
 export async function requireClinicSession(): Promise<SessionContext> {
   const session = await requireAuthSession();
   if (session.mustChangePassword) {
@@ -40,11 +50,12 @@ export async function requireClinicSession(): Promise<SessionContext> {
         throw new Error("La sede esta suspendida. Contacta a soporte.");
       }
     }
+    const fresh = await freshUser(session.userId);
     return {
       userId: session.userId,
-      role: session.role,
-      isSuperAdmin: session.isSuperAdmin === true,
-      permissions: session.permissions ?? [],
+      role: fresh.role,
+      isSuperAdmin: fresh.isSuperAdmin === true,
+      permissions: fresh.permissions ?? [],
       clinicId: clinic.clinicId,
     };
   }
@@ -61,11 +72,12 @@ export async function requireClinicSession(): Promise<SessionContext> {
     });
 
     if (fallbackMembership?.clinicId) {
+      const fresh = await freshUser(session.userId);
       return {
         userId: session.userId,
-        role: session.role,
-        isSuperAdmin: true,
-        permissions: session.permissions ?? [],
+        role: fresh.role,
+        isSuperAdmin: fresh.isSuperAdmin === true,
+        permissions: fresh.permissions ?? [],
         clinicId: fallbackMembership.clinicId,
       };
     }

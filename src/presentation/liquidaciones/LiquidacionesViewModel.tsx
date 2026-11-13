@@ -217,6 +217,7 @@ export function useLiquidacionesViewModel() {
   const [month, setMonth] = useState(getCurrentMonthValue);
   const [profileLoading, setProfileLoading] = useState(true);
   const [role, setRole] = useState<string | null>(null);
+  const [canPayouts, setCanPayouts] = useState(false);
   const [clinicLabel, setClinicLabel] = useState<string | null>(null);
   const [data, setData] = useState<ProfessionalPayoutMonthResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -261,6 +262,8 @@ export function useLiquidacionesViewModel() {
     try {
       const profile = await getMyProfileUseCase.execute();
       setRole(profile.role);
+      // Sesión 8: también quien tiene el permiso LIQUIDACIONES (p. ej. el perfil Contador).
+      setCanPayouts(profile.role === "ADMIN" || (profile.permissions ?? []).includes("LIQUIDACIONES"));
       setClinicLabel(profile.clinicLabel ?? null);
     } catch (loadError) {
       setError(
@@ -376,7 +379,7 @@ export function useLiquidacionesViewModel() {
     );
   }, [rows]);
 
-  const hasAccess = role === "ADMIN";
+  const hasAccess = role === "ADMIN" || canPayouts;
   const hasData = data !== null;
   const savedClinicPercentage = data?.settings.clinicPercentage ?? 0;
   const savedSiiPercentage = data?.settings.siiPercentage ?? 0;

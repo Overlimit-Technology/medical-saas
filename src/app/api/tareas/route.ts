@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { TareasService } from "@/server/tareas/TareasService";
 import { apiError } from "@/server/http/apiError";
 import { createTaskSchema } from "./schemas";
@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "TAREAS");
     // ?actualizar=1: recalcula las reglas al tiro (con una pausa mínima de 3 s).
     const refresh = new URL(req.url).searchParams.get("actualizar") === "1";
     const data = await TareasService.list(session, { refresh });
@@ -23,6 +24,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "TAREAS");
     const parsed = createTaskSchema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." }, { status: 400 });
     const item = await TareasService.create(session, parsed.data);

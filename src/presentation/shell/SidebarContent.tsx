@@ -109,7 +109,7 @@ export default function SidebarContent({
 
       <div className="border-t border-line pt-2">
         <SharedSessionSwitcher collapsed={collapsed} />
-        <PersonMenu name={name} role={profile ? ROLE_LABEL[profile.role] ?? "" : ""} image={profile?.image ?? null} collapsed={collapsed} />
+        <PersonMenu name={name} role={profile ? profile.accessProfile?.name ?? ROLE_LABEL[profile.role] ?? "" : ""} image={profile?.image ?? null} collapsed={collapsed} />
       </div>
     </div>
   );

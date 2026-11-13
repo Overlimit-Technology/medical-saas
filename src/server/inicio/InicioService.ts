@@ -79,6 +79,70 @@ async function onlineBookingsToConfirm(clinicId: string, now: Date) {
   return rows.map(serializeAppointment);
 }
 
+/** Cobrado neto (pagos pagados + ingresos − egresos) entre dos días de Chile, inclusive. */
+async function sumPaidFor(clinicId: string, fromStr: string, toStrInclusive: string) {
+  const from = dayRange(fromStr).start;
+  const to = dayRange(toStrInclusive).end;
+  const [payments, movements] = await Promise.all([
+    prisma.paymentHistory.aggregate({
+      _sum: { amount: true },
+      where: { status: "PAID", recordedAt: { gte: from, lt: to }, patientTreatment: { patient: { clinicId: clinicId } } },
+    }),
+    prisma.cashMovement.groupBy({
+      by: ["type"],
+      _sum: { amount: true },
+      where: { clinicId: clinicId, recordedAt: { gte: from, lt: to } },
+    }),
+  ]);
+  const income = movements.find((x) => x.type === "INCOME")?._sum.amount ?? 0;
+  const expense = movements.find((x) => x.type === "EXPENSE")?._sum.amount ?? 0;
+  return Number(payments._sum.amount ?? 0) + Number(income) - Number(expense);
+}
+
+/** Mes anterior a `today` ("AAAA-MM") y su nombre. */
+function previousMonth(today: string) {
+  const [y, m] = today.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 2, 1));
+  const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  const label = new Intl.DateTimeFormat("es-CL", { month: "long", timeZone: "UTC" }).format(d);
+  return { key, label, start: `${key}-01`, end: `${today.slice(0, 7)}-01` };
+}
+
+/** Inicio "Finanzas" (perfil Contador, sesión 8): ingresos comparados y estado de la liquidación del mes pasado. */
+async function financeData(clinicId: string, today: string) {
+  const [y, m] = today.split("-").map(Number);
+  const dayOfMonth = Number(today.split("-")[2]);
+  const monthStart = `${y}-${String(m).padStart(2, "0")}-01`;
+  const prev = previousMonth(today);
+  const prevMonthDays = new Date(Date.UTC(y, m - 1, 0)).getUTCDate();
+  const prevMonthSameDay = addDaysToDateString(prev.start, Math.min(dayOfMonth, prevMonthDays) - 1);
+  const [incomeToday, incomeLastWeek, incomeMonth, incomePrevMonth, sessions, notified, invoicesOpen] = await Promise.all([
+    sumPaidFor(clinicId, today, today),
+    sumPaidFor(clinicId, addDaysToDateString(today, -7), addDaysToDateString(today, -7)),
+    sumPaidFor(clinicId, monthStart, today),
+    sumPaidFor(clinicId, prev.start, prevMonthSameDay),
+    prisma.appointment.count({ where: { clinicId, status: "COMPLETED", startAt: { gte: dayRange(prev.start).start, lt: dayRange(prev.end).start } } }),
+    prisma.professionalInvoice.count({ where: { clinicId, month: prev.key, notifiedAt: { not: null } } }),
+    prisma.professionalInvoice.count({ where: { clinicId, month: prev.key, status: { in: ["PENDING", "ISSUED"] } } }),
+  ]);
+  return {
+    kpis: { incomeToday: { value: incomeToday, previous: incomeLastWeek }, incomeMonth: { value: incomeMonth, previous: incomePrevMonth } },
+    payouts: { monthKey: prev.key, monthLabel: prev.label, sessions, closed: notified > 0, invoicesOpen },
+  };
+}
+
+/** Inicio "Comercial" (perfil Marketing, sesión 8): interesados nuevos, calientes y seguimientos de hoy. */
+async function comercialData(clinicId: string, now: Date, todayEnd: Date) {
+  const weekAgo = new Date(now.getTime() - 7 * 86400000);
+  const [active, newWeek, hot, followUps] = await Promise.all([
+    prisma.crmLead.count({ where: { clinicId, archived: false } }),
+    prisma.crmLead.count({ where: { clinicId, archived: false, createdAt: { gte: weekAgo } } }),
+    prisma.crmLead.count({ where: { clinicId, archived: false, OR: [{ aiTemperature: "HOT" }, { priority: "urgent" }] } }),
+    prisma.crmLead.count({ where: { clinicId, archived: false, followUpDate: { lt: todayEnd } } }),
+  ]);
+  return { active, newWeek, hot, followUps };
+}
+
 export async function getInicio(session: ShellSession, firstName: string, now = new Date()) {
   const today = todayString(now);
   const { start, end } = dayRange(today);
@@ -91,6 +155,10 @@ export async function getInicio(session: ShellSession, firstName: string, now = 
     where: { id: session.clinicId },
     select: { name: true, city: true, openingTime: true, closingTime: true },
   });
+
+  // Sesión 8: Inicio según el perfil (cargo) de la persona en esta sede.
+  const access = await prisma.user.findUnique({ where: { id: session.userId }, select: { accessProfile: { select: { clinicId: true, homeVariant: true } } } });
+  const variant = access?.accessProfile && access.accessProfile.clinicId === session.clinicId ? access.accessProfile.homeVariant : null;
 
   // Tareas de hoy (sesión 7): las mías vencidas y de hoy, para todos los roles.
   const tasks = await TareasService.today({ ...session, permissions: session.permissions ?? [] }, now).catch(() => ({ total: 0, items: [] }));
@@ -181,7 +249,12 @@ export async function getInicio(session: ShellSession, firstName: string, now = 
   };
 
   if (!isAdmin) {
-    return { ...base, role: "SECRETARY" as const, reception };
+    const finance = variant === "finanzas" && caja ? await financeData(session.clinicId, today) : null;
+    const comercial =
+      variant === "comercial" && hasPermission(session.role, session.permissions, "LEADS", session.isSuperAdmin === true)
+        ? await comercialData(session.clinicId, now, end)
+        : null;
+    return { ...base, role: "SECRETARY" as const, variant, reception, finance, comercial };
   }
 
   // ---- Administrador: indicadores con comparación ----
@@ -199,24 +272,7 @@ export async function getInicio(session: ShellSession, firstName: string, now = 
   const weekStart = addDaysToDateString(today, -weekday);
   const prevWeekStart = addDaysToDateString(weekStart, -7);
 
-  const sumPaid = async (fromStr: string, toStrInclusive: string) => {
-    const from = dayRange(fromStr).start;
-    const to = dayRange(toStrInclusive).end;
-    const [payments, movements] = await Promise.all([
-      prisma.paymentHistory.aggregate({
-        _sum: { amount: true },
-        where: { status: "PAID", recordedAt: { gte: from, lt: to }, patientTreatment: { patient: { clinicId: session.clinicId } } },
-      }),
-      prisma.cashMovement.groupBy({
-        by: ["type"],
-        _sum: { amount: true },
-        where: { clinicId: session.clinicId, recordedAt: { gte: from, lt: to } },
-      }),
-    ]);
-    const income = movements.find((x) => x.type === "INCOME")?._sum.amount ?? 0;
-    const expense = movements.find((x) => x.type === "EXPENSE")?._sum.amount ?? 0;
-    return Number(payments._sum.amount ?? 0) + Number(income) - Number(expense);
-  };
+  const sumPaid = (fromStr: string, toStrInclusive: string) => sumPaidFor(session.clinicId, fromStr, toStrInclusive);
 
   const countStatus = (fromStr: string, toStrInclusive: string, status: AppointmentStatus) =>
     prisma.appointment.count({

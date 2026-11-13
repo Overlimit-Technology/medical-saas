@@ -13,7 +13,7 @@ const monthSchema = z.object({
 export async function GET(req: Request) {
   try {
     const session = await requireClinicSession();
-    requireRole(session.role, ["ADMIN"]);
+    requireRole(session, ["ADMIN"], "LIQUIDACIONES");
 
     const { searchParams } = new URL(req.url);
     const parsed = monthSchema.safeParse({

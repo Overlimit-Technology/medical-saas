@@ -13,7 +13,7 @@ const sendProfessionalPayoutEmailsSchema = z.object({
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
-    requireRole(session.role, ["ADMIN"]);
+    requireRole(session, ["ADMIN"], "LIQUIDACIONES");
 
     const body = await req.json();
     const parsed = sendProfessionalPayoutEmailsSchema.safeParse(body);

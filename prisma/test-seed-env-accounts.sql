@@ -12,6 +12,8 @@
 --   doctor.general.seed@medigest.test    DOCTOR, sede Centro (ya existe en el seed principal)
 --   secretaria.centro.seed@medigest.test SECRETARY, sede Centro (ya existe en el seed principal)
 --   admin.seed@medigest.test             SUPER ADMIN: entra al panel de plataforma, no a una sede
+--   contador.centro.test@medigest.test   Equipo administrativo con permisos de Contador (sesión 8): caja,
+--                                        reportes, liquidaciones y tareas; sin agenda, pacientes ni ficha clínica
 --
 -- Es idempotente: se puede ejecutar varias veces.
 -- ============================================================================
@@ -54,16 +56,32 @@ INSERT INTO "User" (
   NOW() - INTERVAL '30 days',
   NOW(),
   NULL
+),
+(
+  'seed_env_contador',
+  'contador.centro.test@medigest.test',
+  'Rodrigo Contador',
+  '$2b$10$MIyvJYpsIHSPrICAspagAOWq911C19L8kiIeDKmjmDOiic16JNBAq',
+  false,
+  'SECRETARY',
+  'ACTIVE',
+  false,
+  ARRAY['CAJA','REPORTES','LIQUIDACIONES','TAREAS','CHAT']::text[],
+  NOW() - INTERVAL '30 days',
+  NOW(),
+  NULL
 );
 
 INSERT INTO "UserProfile" (id, "userId", "firstName", "lastName", phone, rut, "createdAt", "updatedAt") VALUES
   ('seed_env_prof_admin_sede', 'seed_env_admin_sede', 'Sofia', 'Administradora', '+56960100099', 'SEEDENV-ADM-01', NOW(), NOW()),
-  ('seed_env_prof_admin_centro', 'seed_env_admin_centro', 'Camilo', 'Administrador', '+56960100098', 'SEEDENV-ADM-02', NOW(), NOW());
+  ('seed_env_prof_admin_centro', 'seed_env_admin_centro', 'Camilo', 'Administrador', '+56960100098', 'SEEDENV-ADM-02', NOW(), NOW()),
+  ('seed_env_prof_contador', 'seed_env_contador', 'Rodrigo', 'Contador', '+56960100097', 'SEEDENV-CON-01', NOW(), NOW());
 
 INSERT INTO "ClinicMembership" (id, "userId", "clinicId", status, "createdAt", "updatedAt") VALUES
   ('seed_env_mem_admin_sede_centro', 'seed_env_admin_sede', 'seed_cm_clinic_centro', 'ACTIVE', NOW(), NOW()),
   ('seed_env_mem_admin_sede_norte', 'seed_env_admin_sede', 'seed_cm_clinic_norte', 'ACTIVE', NOW(), NOW()),
-  ('seed_env_mem_admin_centro_centro', 'seed_env_admin_centro', 'seed_cm_clinic_centro', 'ACTIVE', NOW(), NOW());
+  ('seed_env_mem_admin_centro_centro', 'seed_env_admin_centro', 'seed_cm_clinic_centro', 'ACTIVE', NOW(), NOW()),
+  ('seed_env_mem_contador_centro', 'seed_env_contador', 'seed_cm_clinic_centro', 'ACTIVE', NOW(), NOW());
 
 -- Profesionales de ejemplo de distintas profesiones (cuentas seed_env_*, clave de docs/CUENTAS-DE-PRUEBA.md).
 INSERT INTO "Profession" (id, "clinicId", name, slug, "updatedAt") VALUES

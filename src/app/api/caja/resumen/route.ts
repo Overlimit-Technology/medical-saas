@@ -12,7 +12,7 @@ function parseDate(value: string | null) {
 export async function GET(req: Request) {
   try {
     const session = await requireClinicSession();
-    requireRole(session.role, ["SECRETARY", "ADMIN"]);
+    requireRole(session, ["ADMIN"], "CAJA");
 
     const { searchParams } = new URL(req.url);
     const from = parseDate(searchParams.get("from"));

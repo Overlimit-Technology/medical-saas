@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { TareasService } from "@/server/tareas/TareasService";
 import { apiError } from "@/server/http/apiError";
 import { createBatchSchema } from "../schemas";
@@ -8,6 +8,7 @@ import { createBatchSchema } from "../schemas";
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "TAREAS");
     const parsed = createBatchSchema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." }, { status: 400 });
     const item = await TareasService.createBatch(session, parsed.data);

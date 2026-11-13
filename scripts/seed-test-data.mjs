@@ -61,6 +61,8 @@ async function main() {
 
   // Cada sede tiene su propio catálogo de tratamientos (migración 20261112140000): reparte los nuevos.
   await client.query("SELECT zensya_assign_treatments_to_clinics()");
+  // Sesión 8: CAJA a secretarias con AGENDA y TAREAS a todos (mismo traspaso que la migración).
+  await client.query("SELECT zensya_backfill_permissions()");
 
   const counts = await client.query(`
     select

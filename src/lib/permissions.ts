@@ -10,6 +10,11 @@ export const USER_PERMISSIONS = [
   { key: "TREATMENTS", label: "Tratamientos y precios" },
   { key: "BOXES", label: "Boxes" },
   { key: "SEGUIMIENTO", label: "Seguimiento de tratamientos" },
+  // Sesión 8 (arquitectura.md, sección 7). Traspaso en la migración 20261113010000.
+  { key: "CAJA", label: "Caja y cobros" },
+  { key: "LIQUIDACIONES", label: "Liquidaciones" },
+  { key: "REPORTES", label: "Reportes" },
+  { key: "TAREAS", label: "Tareas" },
 ] as const;
 
 export type UserPermission = (typeof USER_PERMISSIONS)[number]["key"];

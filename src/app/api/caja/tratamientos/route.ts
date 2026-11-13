@@ -6,7 +6,8 @@ import { PagosService } from "@/server/caja/PagosService";
 export async function GET() {
   try {
     const session = await requireClinicSession();
-    requireRole(session.role, ["SECRETARY", "ADMIN"]);
+    // Lo usan la caja y el formulario de cita (planes de sesiones).
+    requireRole(session, ["ADMIN"], ["CAJA", "AGENDA", "TREATMENTS"]);
 
     const items = await PagosService.listTreatments(session.clinicId);
     return NextResponse.json({ ok: true, items });

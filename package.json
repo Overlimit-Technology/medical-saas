@@ -25,7 +25,9 @@
     "test:security": "node --test tests/securityAccess.test.mjs",
     "test:security:unit": "tsx --test tests/requireRole.test.ts tests/navigation.test.ts",
     "test:tareas": "node --test tests/tareas.test.mjs",
-    "test:tareas:unit": "tsx --test tests/tareasUnit.test.ts tests/tareasRules.test.ts"
+    "test:tareas:unit": "tsx --test tests/tareasUnit.test.ts tests/tareasRules.test.ts",
+    "test:perfiles": "node --test tests/perfiles.test.mjs",
+    "test:perfiles:unit": "tsx --test tests/perfilesUnit.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.1.0",

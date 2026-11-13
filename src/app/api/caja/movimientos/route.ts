@@ -9,7 +9,7 @@ const PAYMENT_METHODS: PaymentMethod[] = ["CASH", "DEBIT", "CREDIT", "TRANSFER",
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
-    requireRole(session.role, ["SECRETARY", "ADMIN"]);
+    requireRole(session, ["ADMIN"], "CAJA");
 
     const body = await req.json();
     const { type, description, amount, method } = body as {

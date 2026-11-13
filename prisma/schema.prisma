@@ -150,6 +150,10 @@ model User {
   // Permisos de navegación/acciones adicionales asignados por el administrador
   permissions String[] @default([])
 
+  // Sesión 8: perfil (cargo) que le dio sus permisos. null = permisos puestos a mano o rol base.
+  accessProfileId String?
+  accessProfile   AccessProfile? @relation(fields: [accessProfileId], references: [id], onDelete: SetNull)
+
   // Define si el usuario accede al software nuevo o vuelve al portal clasico
   usesNewPlatform Boolean @default(true)
 
@@ -330,6 +334,7 @@ model Clinic {
   treatments           Treatment[]
   tasks                Task[]
   taskRuleSettings     TaskRuleSetting[]
+  accessProfiles       AccessProfile[]
 }
 
 model ClinicSettings {
@@ -1192,4 +1197,33 @@ model TaskRuleSetting {
   clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
 
   @@id([clinicId, ruleKey])
+}
+
+// ─── Perfiles personalizados (sesión 8) ──────────────────────────────────────
+// Un cargo de la sede (Contador, Recepción, Marketing…) con su rol base, permisos, Inicio y menú.
+// Al asignarlo a una persona se copian su rol y permisos al usuario (User.role / User.permissions),
+// así el resto del sistema sigue igual. Editar el perfil actualiza a quienes lo tienen.
+model AccessProfile {
+  id            String   @id @default(cuid())
+  clinicId      String
+  name          String
+  description   String?
+  baseRole      UserRole
+  permissions   String[] @default([])
+  // Inicio que ve: recepcion | profesional | administracion | finanzas | comercial
+  homeVariant   String   @default("recepcion")
+  // Módulos del menú ocultos aunque tenga el permiso (claves de src/lib/navigation.ts).
+  hiddenModules String[] @default([])
+  // Plantilla de origen (CONTADOR, RECEPCION, COORDINADOR, MARKETING) y respuestas del asistente.
+  template      String?
+  answers       Json?
+  createdById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  users  User[]
+
+  @@unique([clinicId, name])
+  @@index([clinicId])
 }

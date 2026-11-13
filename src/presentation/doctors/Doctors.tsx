@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { Button, Input } from "@/presentation/ui";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, ShieldCheck } from "lucide-react";
 
 import { useRouter } from "next/navigation";
 import { ProfessionSelect } from "./ProfessionSelect";
@@ -29,6 +31,14 @@ function getRoleLabel(role: string, isSuperAdmin?: boolean) {
 export default function Doctors() {
   const router = useRouter();
   const { state, actions } = useDoctorsViewModel();
+  // Sesión 8: los perfiles (cargos) los administra solo el Administrador.
+  const [isAdminUser, setIsAdminUser] = useState(false);
+  useEffect(() => {
+    fetch("/api/profile/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => setIsAdminUser(j?.item?.role === "ADMIN" || j?.item?.isSuperAdmin === true))
+      .catch(() => undefined);
+  }, []);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -44,6 +54,7 @@ export default function Doctors() {
           <div className="min-w-0 sm:w-64">
             <Input icon={Search} type="search" value={state.query} onChange={(e) => actions.setQuery(e.target.value)} placeholder="Buscar por nombre, correo o RUT" aria-label="Buscar por nombre, correo o RUT" />
           </div>
+          {isAdminUser ? <Button variant="secondary" icon={ShieldCheck} onClick={() => window.location.assign("/equipo/perfiles")}>Perfiles y cargos</Button> : null}
           <Button icon={Plus} onClick={actions.openCreateModal}>Agregar persona</Button>
         </div>
       </header>

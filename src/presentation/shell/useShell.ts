@@ -13,6 +13,8 @@ export type ShellProfile = {
   lastName: string;
   email: string;
   image: string | null;
+  /** Sesión 8: perfil (cargo) de la persona en esta sede. */
+  accessProfile: { id: string; name: string; homeVariant: string; hiddenModules: string[] } | null;
 };
 
 export type ShellClinic = { id: string; name: string; city?: string | null };
@@ -45,6 +47,7 @@ export function useShell() {
         lastName: p.lastName,
         email: p.email,
         image: p.image ?? null,
+        accessProfile: p.accessProfile ?? null,
       });
       setProfileError(false);
       const myJson = await my.json().catch(() => null);
@@ -86,7 +89,10 @@ export function useShell() {
   }, [loadProfile, loadSummary]);
 
   const ctx: AccessContext | null = useMemo(
-    () => (profile ? { role: profile.role, permissions: profile.permissions, isSuperAdmin: profile.isSuperAdmin } : null),
+    () =>
+      profile
+        ? { role: profile.role, permissions: profile.permissions, isSuperAdmin: profile.isSuperAdmin, hiddenModules: profile.accessProfile?.hiddenModules ?? [] }
+        : null,
     [profile],
   );
   const modules = useMemo(() => (ctx ? modulesFor(ctx) : []), [ctx]);

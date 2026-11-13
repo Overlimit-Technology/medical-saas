@@ -34,7 +34,7 @@ export async function GET(req: Request) {
     const base = { clinicId: session.clinicId, month: parsed.data.month };
     let invoices;
 
-    if (session.role === "ADMIN") {
+    if (session.role === "ADMIN" || session.isSuperAdmin || session.permissions.includes("LIQUIDACIONES")) {
       invoices = await ProfessionalInvoicesService.list(base);
     } else if (session.role === "SECRETARY") {
       const all = await ProfessionalInvoicesService.list(base);

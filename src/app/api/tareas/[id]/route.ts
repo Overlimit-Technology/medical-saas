@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { TareasService } from "@/server/tareas/TareasService";
 import { apiError } from "@/server/http/apiError";
 import { updateTaskSchema } from "../schemas";
@@ -10,6 +10,7 @@ const notFound = (error: unknown) => error instanceof Error && error.message ===
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "TAREAS");
     const parsed = updateTaskSchema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." }, { status: 400 });
     const item = await TareasService.update(session, params.id, parsed.data);
@@ -24,6 +25,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "TAREAS");
     await TareasService.remove(session, params.id);
     return NextResponse.json({ ok: true });
   } catch (error) {

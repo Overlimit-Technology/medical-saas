@@ -35,7 +35,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
         invoiceNumber: parsed.data.invoiceNumber,
       });
     } else {
-      if (session.role !== "ADMIN") {
+      if (session.role !== "ADMIN" && !session.isSuperAdmin && !session.permissions.includes("LIQUIDACIONES")) {
         return NextResponse.json(
           { ok: false, error: "Solo un administrador puede cambiar este estado." },
           { status: 403 }
