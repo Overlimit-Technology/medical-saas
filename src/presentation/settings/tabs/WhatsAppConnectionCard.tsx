@@ -30,6 +30,8 @@ type StatusResponse = {
   missing: Array<{ name: string; purpose: string }>;
   problems: string[];
   embeddedSignup: { appId: string; configId: string; graphApiVersion: string } | null;
+  // Solo desarrollo con el Graph falso: permite simular el flujo de Meta sin el SDK real.
+  testMode?: boolean;
   connections: Connection[];
 };
 
@@ -191,6 +193,20 @@ export default function WhatsAppConnectionCard() {
       await load();
     }
   }, [load, toast]);
+
+  // Modo de prueba (nunca en produccion): dispara el endpoint complete con un codigo del Graph falso.
+  const simulateSignup = (which: "A" | "B") => {
+    const fake =
+      which === "A"
+        ? { code: "FAKE_CODE_A", wabaId: "1000000000000001", phoneNumberId: "2000000000000001" }
+        : { code: "FAKE_CODE_B", wabaId: "1000000000000002", phoneNumberId: "2000000000000002" };
+    setFlowError(null);
+    pending.current = {
+      code: fake.code,
+      finish: { kind: "FINISH", wabaId: fake.wabaId, phoneNumberId: fake.phoneNumberId, businessId: null, eventType: "FINISH" },
+    };
+    void submit();
+  };
 
   const startConnect = async () => {
     if (!state?.embeddedSignup) return;
@@ -362,7 +378,9 @@ export default function WhatsAppConnectionCard() {
       {(diagnostic || flowError) && (
         <div className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
           {flowError ?? diagnostic}
-          {flowError && diagnostic && flowError !== diagnostic && <p className="mt-1 text-xs">{diagnostic}</p>}
+          {flowError && diagnostic && !flowError.includes(diagnostic) && !diagnostic.includes(flowError) && (
+            <p className="mt-1 text-xs">{diagnostic}</p>
+          )}
         </div>
       )}
 
@@ -408,6 +426,30 @@ export default function WhatsAppConnectionCard() {
           </button>
         )}
       </div>
+      {state?.testMode && (!connection || connection.status === "ERROR" || connection.status === "PENDING") && (
+        <div className="mt-4 rounded-2xl border border-dashed border-amber-300 bg-amber-50/60 px-4 py-3 text-xs text-amber-900">
+          <p className="font-medium">Modo de prueba (solo desarrollo)</p>
+          <p className="mt-1">El SDK real de Facebook no carga contra el Graph falso. Simula el resultado del flujo:</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => simulateSignup("A")}
+              disabled={busy !== null}
+              className="rounded-xl border border-amber-300 bg-white px-3 py-1.5 font-medium hover:bg-amber-100 disabled:opacity-50"
+            >
+              Simular conexion (numero A)
+            </button>
+            <button
+              type="button"
+              onClick={() => simulateSignup("B")}
+              disabled={busy !== null}
+              className="rounded-xl border border-amber-300 bg-white px-3 py-1.5 font-medium hover:bg-amber-100 disabled:opacity-50"
+            >
+              Simular conexion (numero B)
+            </button>
+          </div>
+        </div>
+      )}
       <p className="mt-3 text-xs text-slate-400">
         Meta cobra los mensajes directamente a tu cuenta de WhatsApp Business. Agrega un medio de pago en WhatsApp Manager.
       </p>

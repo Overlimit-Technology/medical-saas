@@ -38,6 +38,11 @@ export function getGraphBaseUrl() {
   return "https://graph.facebook.com";
 }
 
+// Modo de prueba de Embedded Signup: nunca en produccion y solo si Graph apunta a un servidor falso.
+export function isSignupTestMode() {
+  return !isProduction() && Boolean(read("META_GRAPH_BASE_URL"));
+}
+
 export function getGraphApiVersion() {
   const version = read("META_GRAPH_API_VERSION");
   return version && /^v\d+\.\d+$/.test(version) ? version : DEFAULT_GRAPH_API_VERSION;

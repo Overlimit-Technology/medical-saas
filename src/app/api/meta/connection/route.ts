@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { checkEncryptionKey } from "@/lib/secretBox";
-import { getMetaEnvStatus, getPublicEmbeddedSignupConfig } from "@/server/chat-meta/metaEnv";
+import { getMetaEnvStatus, getPublicEmbeddedSignupConfig, isSignupTestMode } from "@/server/chat-meta/metaEnv";
 import { listClinicConnections, toPublicConnection } from "@/server/chat-meta/metaConnections";
 import { errorResponse, requireMetaAdmin } from "@/server/chat-meta/metaApi";
 
@@ -22,6 +22,8 @@ export async function GET(req: Request) {
       problems: env.problems,
       keyProblem: key.ok ? null : key.message,
       embeddedSignup: getPublicEmbeddedSignupConfig(),
+      // Solo fuera de produccion y con el Graph falso: la interfaz ofrece simular el flujo de Meta.
+      testMode: isSignupTestMode(),
       connections: rows.map(toPublicConnection),
     });
   } catch (error) {
