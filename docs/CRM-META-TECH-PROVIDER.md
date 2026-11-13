@@ -37,7 +37,10 @@ Piezas (todas en `src/server/chat-meta/` salvo indicacion):
 | Bandeja, dedupe, estados, ventana de 24 h | `MetaChatService.ts` |
 | Cifrado de tokens | `src/lib/secretBox.ts` |
 | Interfaz | `src/presentation/settings/tabs/WhatsAppConnectionCard.tsx` |
-| Plantillas (pendiente, estructura) | `metaTemplates.ts` |
+| Plantillas de WhatsApp (listar, crear, enviar, limites) | `metaTemplates.ts`, `src/app/api/chat-meta/templates/**`, `WhatsAppTemplatesCard.tsx` |
+| Medios recibidos (descarga bajo demanda) | `metaMedia.ts`, `src/app/api/chat-meta/media/route.ts` |
+| Eliminacion de datos (pagina y callback) | `dataDeletion.ts`, `src/app/api/meta/data-deletion/route.ts`, `src/app/eliminacion-de-datos/page.tsx` |
+| Indicador de 24 h, selector de plantillas y adjuntos (ambas bandejas) | `src/presentation/chat-meta/MetaWindow.tsx` |
 
 ### Modelo de datos
 
@@ -59,6 +62,11 @@ La migracion `20260925120000_add_meta_channel_credentials` (columnas del metodo 
 | `META_GRAPH_API_VERSION` | no | Por defecto `v27.0` (version recomendada por la documentacion al 9-nov-2026). |
 | `META_GRAPH_BASE_URL` | no | **Solo desarrollo/pruebas**: apunta al Graph falso. Se ignora si `NODE_ENV=production`. |
 | `META_WEBHOOK_RATE_LIMIT_PER_MIN` | no | Limite por IP del webhook (600 por defecto, por instancia). |
+| `PRIVACY_CONTACT_EMAIL` | no | Correo que muestra `/eliminacion-de-datos` (por defecto `privacidad@zensya.cl`). |
+| `APP_PUBLIC_URL` | no | URL publica del SaaS (`https://app.zensya.cl`); arma la `url` que el callback de eliminacion devuelve a Meta. Si falta se usa el host de la peticion. |
+| `NEXT_PUBLIC_LEGAL_BASE_URL` | no | Base de los enlaces legales (por defecto `https://zensya.cl`). |
+| `META_TEMPLATE_DAILY_RECIPIENTS_LIMIT` | no | Contactos distintos por sede en 24 h con plantillas (250 por defecto, el limite inicial de Meta; sube a 2.000 al verificar la empresa). |
+| `META_MEDIA_MAX_MB` | no | Tope de tamano al abrir adjuntos (16 por defecto). |
 | `META_CHAT_STORE` | no | `memory` usa un MongoDB en memoria (solo no productivo; pruebas y desarrollo sin Mongo). |
 
 Si falta algo: el webhook responde **503** con `META_NOT_CONFIGURED` y el nombre de la variable; las rutas `/api/meta/*` responden 503 con la lista; en Configuracion > CRM el boton aparece deshabilitado y se explica al ADMIN que falta. Nunca un 500 generico. No pongas valores reales en archivos versionados (Vercel > Settings > Environment Variables).
@@ -97,7 +105,26 @@ URL para el panel de Meta: `https://<dominio>/api/webhooks/meta`.
 - Idempotencia: la UI envia un `clientMessageId` estable por intento; repetir el envio devuelve el mismo mensaje sin reenviar a Meta.
 - Estados de entrega: el ID externo se guarda antes de pasar a SENT y SENT solo se aplica desde QUEUED; si el estado llega antes que la respuesta del envio queda pendiente y se aplica al terminar. Nunca se retrocede DELIVERED/READ.
 - Deduplicacion: indice unico parcial `{clinicId, externalMessageId}` y manejo del error de duplicado; el contador de no leidos solo suma si el insert tuvo exito. Si la coleccion ya tuviera duplicados el indice no se crea (se registra un aviso) y se sigue con buscar-e-insertar.
-- **TODO plantillas**: fuera de la ventana solo se puede enviar una plantilla aprobada. Esta la estructura en `metaTemplates.ts` (listado, envio, selector, limite de 250 destinatarios unicos/24 h) sin cablear.
+### Plantillas de WhatsApp
+
+Fuera de la ventana de 24 h solo se puede escribir con una plantilla aprobada por Meta.
+
+- **Listar**: `GET /api/chat-meta/templates` (ADMIN o permiso CHAT_META) consulta `GET /{WABA}/message_templates` con el token de la sede; cache de 30 s (`?fresh=1` la salta). Estados: Aprobada, En revision, Rechazada (con motivo), Pausada, Deshabilitada.
+- **Crear**: `POST /api/chat-meta/templates` (**solo ADMIN**, mismo origen). Campos: nombre (minusculas, numeros y guion bajo), categoria UTILIDAD o MARKETING, idioma `es` o `es_CL`, cuerpo de hasta 1.024 caracteres con variables `{{1}}`, `{{2}}`... consecutivas y un ejemplo por variable (Meta lo exige para revisar). Nace `PENDING`; la revision de Meta la aprueba o rechaza. Limite: 10 creaciones por minuto por sede. Auditoria `META_TEMPLATE_CREATE`.
+- **Enviar**: `POST /api/chat-meta/templates/send` (ADMIN o CHAT_META): solo plantillas `APPROVED` del mismo idioma y con la cantidad exacta de variables; los valores se limpian (sin saltos de linea ni espacios repetidos). Es idempotente por `clientMessageId`. El mensaje queda en la bandeja con el texto renderizado y la etiqueta "Plantilla: nombre". Limites: 60 envios/min por sede y **250 contactos distintos en 24 h** por sede (`META_TEMPLATE_DAILY_RECIPIENTS_LIMIT`). Auditoria `META_TEMPLATE_SEND` (solo nombre de plantilla y conversacion; nunca telefono ni variables).
+- **Interfaz**: Configuracion > CRM > "Plantillas de WhatsApp" (lista, estado, crear) y, en las dos bandejas (Chat Meta y CRM > Inbox), un aviso de la ventana de 24 h con el tiempo restante; cuando se cierra, el compositor se deshabilita y aparece **Enviar plantilla** (selector con vista previa y variables).
+- Reglas marcadas **NO VERIFICADO** en el codigo (no estan en el informe 05, salen de la documentacion general de la API): que Meta rechaza cuerpos que empiezan o terminan con una variable, y que las variables no admiten saltos de linea.
+- Formato de la categoria "Autenticacion" no se ofrece (requiere componentes especiales).
+
+### Medios recibidos
+
+El webhook guarda solo el id del medio (imagen, audio, video, documento, sticker) y su tipo. La bandeja los abre con `GET /api/chat-meta/media?messageId=..&index=0` (ADMIN o CHAT_META, solo mensajes de la sede): el servidor pide `GET /{MEDIA_ID}` a Meta con el token de la sede, valida el tipo (lista cerrada: JPEG/PNG/WebP, audio OGG/MP3/MP4/AAC/AMR, MP4/3GPP, PDF, texto y Office; se rechaza lo demas con 415), el tamano declarado y el real mientras lo lee (tope 16 MB, 413), exige que la URL de descarga sea un host de Meta (anti SSRF) y entrega el archivo con `nosniff`, `Cache-Control: no-store` y CSP `sandbox`. No se guarda en disco ni se registra su contenido. **Envio de medios (imagen, audio, documento) desde la bandeja: pendiente** (requiere subir con `POST /{PHONE}/media`).
+
+### Eliminacion de datos y paginas legales
+
+- Pagina publica **`https://app.zensya.cl/eliminacion-de-datos`**: como pedir la eliminacion (paciente, profesional o clinica), plazo maximo de 30 dias corridos desde verificar identidad, lo que se elimina y lo que debe conservarse (fichas clinicas por ley, registros tributarios) y el correo de contacto (`PRIVACY_CONTACT_EMAIL`). Con `?codigo=<codigo>` muestra el estado de una solicitud recibida desde Meta.
+- **Data Deletion Request Callback**: `POST https://app.zensya.cl/api/meta/data-deletion` (publica, 30 solicitudes/min por IP). Recibe `signed_request`, valida la firma HMAC-SHA256 con `META_APP_SECRET` y el algoritmo, registra la solicitud en `AuditLog` (evento `META_DATA_DELETION_REQUEST`, sin tabla nueva) y responde `{url, confirmation_code}`. ZENSYA no guarda datos de la cuenta personal de Facebook (solo ids de las sedes), asi que la solicitud la procesa a mano el contacto de privacidad. El formato sigue la documentacion de Meta para apps con Facebook Login y **no esta en el informe 05**: confirmar al configurarlo en el panel.
+- **Privacidad y terminos**: el SaaS no tiene paginas propias; no se duplican. La landing de Zensya ya publica `https://zensya.cl/legal/privacidad` y `https://zensya.cl/legal/terminos`: usar esas URLs en la app de Meta.
 
 ## 5. Como probar sin Meta real
 
@@ -113,8 +140,9 @@ npm run test:meta        # unitarias: firma, enrutamiento, dedupe, cifrado/rotac
 npm run test:meta:api    # HTTP: 401/403/200, aislamiento entre sedes, firma invalida, numero desconocido, desconexion
 ```
 
-- `tests/fakes/fakeGraphServer.mjs` imita `oauth/access_token`, `subscribed_apps`, `phone_numbers`, `register` y `messages`. Codigos de prueba: `FAKE_CODE_A` (WABA `1000000000000001`, numero `2000000000000001`) y `FAKE_CODE_B` (WABA ...02, numero ...02), de un solo uso. Tambien se puede levantar a mano: `npm run meta:fake-graph`.
-- Para ver la tarjeta en la interfaz con el Graph falso: el SDK real de Facebook no se puede simular, asi que el boton abre Meta de verdad; la parte de servidor se prueba con `curl`/las pruebas HTTP.
+- `tests/fakes/fakeGraphServer.mjs` imita `oauth/access_token`, `subscribed_apps`, `phone_numbers`, `register`, `messages` (texto y plantilla), `GET/POST /{waba}/message_templates` y la descarga de medios (`GET /{media_id}` y `/__media/<id>`). Codigos de prueba: `FAKE_CODE_A` (WABA `1000000000000001`, numero `2000000000000001`) y `FAKE_CODE_B` (WABA ...02, numero ...02), de un solo uso. Tambien se puede levantar a mano: `npm run meta:fake-graph`.
+- Para ver la tarjeta en la interfaz con el Graph falso: el SDK real de Facebook no carga contra el falso, asi que, **solo fuera de produccion y con `META_GRAPH_BASE_URL` definido**, `GET /api/meta/connection` devuelve `testMode: true` y la tarjeta muestra "Modo de prueba" con botones **Simular conexion (numero A/B)**, que disparan `/api/meta/embedded-signup/complete` con `FAKE_CODE_A/B`. Para forzar el estado Error: `curl -X POST localhost:4010/__control/config -d '{"failSubscribe":true}'` (y `false` para que Reintentar funcione). Para probar plantillas: el Graph falso trae 4 plantillas de ejemplo, las nuevas nacen `PENDING` y `POST /__control/approve {"name":".."}` las aprueba.
+- Capturas de la interfaz verificada en el navegador (No conectado, Conectado, dialogo de desconexion, Error y Reintentar, plantillas, selector con vista previa, ventana cerrada en Chat Meta y CRM): `docs/meta-capturas/`.
 - Las pruebas HTTP usan cuentas locales de `docs/CUENTAS-DE-PRUEBA.md` y borran sus propias conexiones; se pueden repetir.
 
 ## 6. Lo que debe hacer el dueno en el panel de Meta
@@ -125,11 +153,12 @@ Todo en el orden del informe 05 (secciones 1 a 3 y 7). Los plazos de Meta son lo
 2. **Crear la app tipo Business** en developers.facebook.com, conectada al portafolio verificado. Icono (1024x1024), URL de **politica de privacidad** y categoria.
 3. **Agregar el producto WhatsApp** a la app e iniciar el **Tech Provider onboarding** (Casos de uso > Personalizar). Aceptar los terminos de Tech Provider dentro del panel (el texto exacto no esta verificado). Si aparece Access Verification, completarla (el informe tiene una discrepancia: una pagina dice que ya no es obligatoria).
 4. **Agregar Facebook Login for Business** y crear la **configuracion "WhatsApp Embedded Signup"**: elegir los productos (WhatsApp; Messenger e Instagram quedan para una etapa posterior). Copiar el **`config_id`** a `META_EMBEDDED_SIGNUP_CONFIG_ID`.
-5. En la configuracion de Facebook Login for Business: **dominios permitidos del SDK** ("Allowed domains") y **Valid OAuth redirect URIs** con `https://app.zensya.cl` (y el dominio de preview si se prueba ahi). Activar el login con el SDK de JavaScript.
+5. En Configuracion de la app > Basica: **URL de la politica de privacidad** (`https://zensya.cl/legal/privacidad`), **URL de las condiciones del servicio** (`https://zensya.cl/legal/terminos`) y **eliminacion de datos de usuario**: pegar `https://app.zensya.cl/api/meta/data-deletion` como "Data deletion request callback URL" (o, si el panel lo prefiere, la URL de instrucciones `https://app.zensya.cl/eliminacion-de-datos`).
+5b. En la configuracion de Facebook Login for Business: **dominios permitidos del SDK** ("Allowed domains") y **Valid OAuth redirect URIs** con `https://app.zensya.cl` (y el dominio de preview si se prueba ahi). Activar el login con el SDK de JavaScript.
 6. **Webhook**: en WhatsApp > Configuracion, URL `https://app.zensya.cl/api/webhooks/meta` y el mismo texto de `META_WEBHOOK_VERIFY_TOKEN`. **Suscribir los campos** `messages` y `account_update` del objeto WhatsApp Business Account. (El webhook de la app recibe los eventos de todos los clientes; no hace falta uno por sede.)
 7. Copiar **App ID** y **App Secret** (Configuracion > Basica) a `META_APP_ID` y `META_APP_SECRET` en Vercel, junto con la clave `CREDENTIALS_ENCRYPTION_KEY` generada.
 8. **App Review** (acceso avanzado), un envio formal con texto y **un video por permiso** (grabacion de pantalla, sin mezclar permisos; no pedir permisos de mas):
-   - `whatsapp_business_management`: video creando una plantilla (el informe lo pide asi; la creacion de plantillas esta pendiente en la app, ver TODO).
+   - `whatsapp_business_management`: video creando una plantilla desde Configuracion > CRM > Plantillas de WhatsApp (ya implementado) y viendo su estado de aprobacion.
    - `whatsapp_business_messaging`: video enviando un mensaje desde la app y recibiendolo en WhatsApp.
    - `business_management` figura entre los permisos que requieren estatus de Tech Provider verificado.
    - Plazo medio ~24 h por revision, con posibles rechazos.
@@ -143,4 +172,7 @@ Todo en el orden del informe 05 (secciones 1 a 3 y 7). Los plazos de Meta son lo
 - El PIN de 6 digitos se genera y se guarda cifrado; si el numero ya tenia verificacion en dos pasos con otro PIN, Meta devolvera el error 133005 (mensaje traducido) y el ADMIN debera desactivarla en WhatsApp Manager.
 - El limite de peticiones del webhook es por instancia (memoria), no distribuido.
 - `account_update` no cambia estados todavia (por ejemplo, revocacion del cliente): hoy el efecto se vera como error de token al enviar.
+- Envio de medios desde la bandeja no esta hecho (solo recepcion); Messenger e Instagram no tienen plantillas.
+- Lo probado contra el Graph falso (plantillas, medios, eliminacion de datos) valida nuestra logica, no el comportamiento real de Meta: la revision de plantillas, los codigos de error 132xxx y la forma exacta de los medios se confirman con la primera sede piloto.
+- Los limites de plantillas por minuto estan en memoria por instancia (como el del webhook); el de 250 contactos/24 h se calcula desde la bandeja y es el limite de Meta.
 - Un solo token por fila: si una sede conecta dos numeros, cada fila guarda su copia.

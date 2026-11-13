@@ -435,6 +435,7 @@ test("plantillas: enviar fuera de la ventana de 24 h, validaciones, idempotencia
 
 // ---------- Medios ----------
 
+const MEDIA_FROM = `5699${String(RUN).slice(-7)}`; // contacto nuevo en cada ejecucion (el almacen de pruebas en memoria persiste)
 test("medios: se reciben por webhook, se abren con el token de la sede y respetan tipo, tamano y aislamiento", async () => {
   const mediaMessage = (mediaId, mime, n, extra = {}) => ({
     object: "whatsapp_business_account",
@@ -445,8 +446,8 @@ test("medios: se reciben por webhook, se abren con el token de la sede y respeta
         value: {
           messaging_product: "whatsapp",
           metadata: { display_phone_number: "56911112222", phone_number_id: PHONE_A },
-          contacts: [{ profile: { name: "Paciente Medios" }, wa_id: "56990000077" }],
-          messages: [{ from: "56990000077", id: `wamid.MEDIA${RUN}_${n}`, timestamp: String(Math.floor(Date.now() / 1000)), type: "image", image: { id: mediaId, mime_type: mime, ...extra } }],
+          contacts: [{ profile: { name: "Paciente Medios" }, wa_id: MEDIA_FROM }],
+          messages: [{ from: MEDIA_FROM, id: `wamid.MEDIA${RUN}_${n}`, timestamp: String(Math.floor(Date.now() / 1000)), type: "image", image: { id: mediaId, mime_type: mime, ...extra } }],
         },
       }],
     }],
@@ -457,7 +458,7 @@ test("medios: se reciben por webhook, se abren con el token de la sede y respeta
   }
 
   const list = await (await call(centro, "/api/chat-meta/conversations")).json();
-  const conv = list.items.find((c) => c.contact.externalUserId === "56990000077");
+  const conv = list.items.find((c) => c.contact.externalUserId === MEDIA_FROM);
   const msgs = (await (await call(centro, `/api/chat-meta/messages?conversationId=${conv.id}`)).json()).items;
   assert.equal(msgs.length, 3);
   assert.deepEqual(msgs[0].attachments.map((a) => a.type), ["image"]);
