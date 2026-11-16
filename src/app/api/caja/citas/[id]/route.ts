@@ -3,6 +3,7 @@ import { z } from "zod";
 import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { AppointmentsService } from "@/server/appointments/AppointmentsService";
+import { publish } from "@/server/realtime/bus";
 
 /**
  * Cobro de una cita desde la Caja (QA sesión 10). Solo pide el permiso CAJA (o Administrador),
@@ -63,6 +64,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       method: parsed.data.paymentMethod,
       notes: parsed.data.paymentNotes ?? null,
     });
+    await publish(session.clinicId, "cash");
     return NextResponse.json({ ok: true, item: toCharge(item) });
   } catch (error) {
     return apiError(error, "No se pudo registrar el cobro.");

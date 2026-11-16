@@ -8,6 +8,7 @@ import { sendEmail } from "@/server/notifications/email";
 import { resolveEmailTemplate } from "@/server/notifications/emailTemplates";
 import { resolveSingleClinicLabel } from "@/server/clinics/clinicDisplay";
 import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
+import { publish } from "@/server/realtime/bus";
 
 const appointmentUpdateSchema = z.object({
   patientId: z.string().min(1).optional(),
@@ -310,6 +311,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       internalAlertWarning = internalAlertWarnings.join(" | ");
     }
 
+    await publish(session.clinicId, "appointments");
     return NextResponse.json({ ok: true, item, notificationWarning, internalAlertWarning });
   } catch (error) {
     const message = error instanceof Error ? error.message : "No se pudo actualizar la cita.";
@@ -426,6 +428,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
       internalAlertWarning = error instanceof Error ? error.message : "No se pudo generar la alerta interna.";
     }
 
+    await publish(session.clinicId, "appointments");
     return NextResponse.json({ ok: true, item, notificationWarning, internalAlertWarning });
   } catch (error) {
     return apiError(error, "No se pudo cancelar la cita.");

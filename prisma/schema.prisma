@@ -353,6 +353,8 @@ model ClinicSettings {
   statusColors                       Json?
   // Mapa de la sede: figuras (boxes y areas) con posicion en una grilla. Ver /api/clinic-settings/clinic-map.
   clinicMap                          Json?
+  // Panel de inicio por defecto para el equipo de la sede (lo define el Administrador).
+  receptionDefaultLayout             Json?
   professionalPayoutClinicPercentage Decimal? @db.Decimal(5, 2)
   professionalPayoutSiiPercentage    Decimal? @db.Decimal(5, 2)
   logoBase64                         String?
@@ -414,6 +416,8 @@ model ClinicMembership {
   status          ClinicMembershipStatus @default(ACTIVE)
   // Panel personalizable del admin en esta sede (widgets, graficos, tamaños y periodo). Ver src/lib/dashboard/catalog.ts.
   dashboardLayout Json?
+  // Panel de inicio (recepcion y otros cargos): widgets, tamaños y opciones. Ver src/lib/reception/widgets.ts.
+  receptionLayout Json?
   createdAt       DateTime               @default(now())
   updatedAt       DateTime               @updatedAt
 
@@ -542,6 +546,8 @@ model Appointment {
   arrivedAt         DateTime? // momento en que recepcion marco la llegada del paciente
   delayMinutes      Int? // demora estimada informada por el paciente
   arrivalNotifiedAt DateTime? // ultima vez que se aviso al profesional
+  calledAt          DateTime? // el profesional llamo al paciente desde la sala de espera
+  inAttentionAt     DateTime? // el paciente paso a atencion
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1146,6 +1152,8 @@ model Task {
   // Regla que la creó (RESERVA_ONLINE, CITA_MANANA, ...) y llave para no duplicar.
   ruleKey            String?
   dedupeKey          String?
+  // LOW | NORMAL | HIGH
+  priority           String     @default("NORMAL")
   dueAt              DateTime?
   dueHasTime         Boolean    @default(false)
   // A quién: una persona o un rol (si ambos son null, es del equipo).

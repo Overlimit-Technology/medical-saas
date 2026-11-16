@@ -30,6 +30,7 @@
     "test:perfiles:unit": "tsx --test tests/perfilesUnit.test.ts",
     "test:vacaciones": "tsx --test tests/vacaciones.test.ts",
     "test:portal": "node --test tests/portal.test.mjs",
+    "test:recepcion:unit": "tsx --test tests/recepcionUnit.test.ts",
     "test:dashboard:period": "tsx --test tests/dashboardPeriod.test.ts",
     "test:clinical": "tsx --test tests/clinicalRecord.test.ts"
   },

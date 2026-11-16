@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
 import { prisma } from "@/lib/prisma";
+import { publish } from "@/server/realtime/bus";
 import { mapErrorToHttpStatus } from "@/server/fhir/r4/response";
 
 /**
@@ -77,9 +78,12 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         delayMinutes: status === "DELAYED" ? (delayMinutes ?? null) : null,
         // Al cambiar de estado el aviso anterior deja de ser valido.
         arrivalNotifiedAt: notify ? now : null,
+        // Si vuelve a "en espera" o "con demora", ya no está llamado ni en atención.
+        ...(status === "ARRIVED" ? {} : { calledAt: null, inAttentionAt: null }),
       },
       select: { id: true, arrivedAt: true, delayMinutes: true, arrivalNotifiedAt: true },
     });
+    await publish(session.clinicId, "waiting-room", appointment.id);
 
     let internalAlertWarning: string | null = null;
 

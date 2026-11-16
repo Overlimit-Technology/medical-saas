@@ -45,6 +45,7 @@ function serialize(t: TaskRow, s: TaskSession) {
     notes: t.notes,
     type: t.type,
     status: t.status,
+    priority: (t.priority === "HIGH" || t.priority === "LOW" ? t.priority : "NORMAL") as "LOW" | "NORMAL" | "HIGH",
     origin: t.origin,
     ruleKey: t.ruleKey,
     ruleLabel: t.ruleKey ? ruleMeta(t.ruleKey)?.label ?? null : null,
@@ -214,6 +215,7 @@ export class TareasService {
       assignedToUserId?: string | null;
       assignedRole?: UserRole | null;
       status?: "OPEN" | "DONE";
+      priority?: "LOW" | "NORMAL" | "HIGH";
     },
   ) {
     const t = await findVisible(s, id);
@@ -225,6 +227,7 @@ export class TareasService {
     }
     if (patch.notes !== undefined) data.notes = patch.notes?.trim() || null;
     if (patch.type !== undefined) data.type = patch.type;
+    if (patch.priority !== undefined) data.priority = patch.priority;
     if (patch.dueDate !== undefined) Object.assign(data, dueFrom(patch.dueDate, patch.dueTime));
     if (patch.assignedToUserId !== undefined || patch.assignedRole !== undefined) {
       if (patch.assignedToUserId) {

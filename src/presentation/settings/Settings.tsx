@@ -18,8 +18,7 @@ import {
   Wallet,
   HeartPulse,
   Receipt,
-  Bell,
-} from "lucide-react";
+  Bell, LayoutGrid } from "lucide-react";
 import { ProfileRepositoryHttp } from "@/data/profile/ProfileRepository";
 import { GetMyProfileUseCase } from "@/domain/profile/usecases/ProfileUseCases";
 import CrmTab from "./tabs/CrmTab";
@@ -107,6 +106,7 @@ function AdminSettings() {
     { id: "boxes", group: "Clínica", title: "Boxes y salas", description: "Dónde se atiende.", href: "/boxes", icon: DoorOpen, keywords: "sala box consulta recursos mapa" },
     { id: "treatments", group: "Clínica", title: "Tratamientos y servicios", description: "Catálogo con precios y códigos.", href: "/treatments", icon: Pill, keywords: "servicios precios fonasa prestaciones" },
     { id: "forms", group: "Clínica", title: "Fichas clínicas", description: "Plantillas por especialidad.", href: "/form-templates", icon: FileText, keywords: "plantillas formulario anamnesis" },
+    { id: "reception-panel", group: "Equipo", title: "Panel de recepción", description: "El inicio que ve el equipo la primera vez.", href: "/configuracion/panel-recepcion", icon: LayoutGrid, keywords: "panel inicio widgets recepcion secretaria predeterminado" },
     { id: "users", group: "Equipo", title: "Usuarios y permisos", description: "Profesionales, secretarias y roles.", href: "/usuarios", icon: UserCog, keywords: "doctores equipo roles permisos" },
     { id: "team-vacations", group: "Equipo", title: "Vacaciones del equipo", description: "Límites y solicitudes por aprobar.", href: "/vacaciones", icon: CalendarDays, keywords: "ausencias aprobar dias" },
     { id: "payouts", group: "Equipo", title: "Liquidaciones", description: "Pago mensual a cada profesional.", href: "/liquidaciones", icon: Wallet, keywords: "honorarios boletas sii pagos" },

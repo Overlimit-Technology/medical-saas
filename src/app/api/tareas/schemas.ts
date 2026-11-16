@@ -28,6 +28,7 @@ export const updateTaskSchema = z.object({
   assignedToUserId: z.string().min(1).optional().nullable(),
   assignedRole: role.optional().nullable(),
   status: z.enum(["OPEN", "DONE"]).optional(),
+  priority: z.enum(["LOW", "NORMAL", "HIGH"]).optional(),
 });
 
 export const createBatchSchema = z.object({

@@ -38,6 +38,7 @@ import {
 } from "@/presentation/ui";
 import ChargePanel from "@/presentation/caja/ChargePanel";
 import TodayTasks from "@/presentation/tareas/TodayTasks";
+import DoctorWaitingRoom from "@/presentation/recepcion/DoctorWaitingRoom";
 import { ComercialHome, FinanceHome } from "./ProfileHomes";
 import { refreshShell } from "@/presentation/shell/useShell";
 import { chileShortDate, chileTime, greeting, longToday } from "@/presentation/shell/format";
@@ -357,6 +358,7 @@ function DoctorHome({ d, now }: { d: DoctorData; now: Date }) {
   const next = d.next;
   return (
     <>
+      <DoctorWaitingRoom />
       <div className="zs-stagger flex flex-wrap gap-2">
         {next ? (
           <span style={{ ["--i" as string]: 0 }}>

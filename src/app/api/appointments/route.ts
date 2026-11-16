@@ -8,6 +8,7 @@ import { PatientsService } from "@/server/patients/PatientsService";
 import { sendEmail } from "@/server/notifications/email";
 import { resolveEmailTemplate } from "@/server/notifications/emailTemplates";
 import { resolveSingleClinicLabel } from "@/server/clinics/clinicDisplay";
+import { publish } from "@/server/realtime/bus";
 
 const appointmentCreateSchema = z.object({
   patientId: z.string().min(1),
@@ -209,6 +210,7 @@ export async function POST(req: Request) {
       })();
     }
 
+    await publish(session.clinicId, "appointments");
     return NextResponse.json({ ok: true, item, notificationWarning, internalAlertWarning }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "No se pudo crear la cita.";
