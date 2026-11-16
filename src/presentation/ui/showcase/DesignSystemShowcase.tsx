@@ -156,7 +156,7 @@ export default function DesignSystemShowcase() {
               <p className="mt-2 text-base">Lexend · todo lo demás. Texto de 15 px para leer cómodo en la recepción.</p>
               <p className="mt-1 text-sm text-ink-2">Secundario 14 px · <span className="text-ink-3">ayuda 14 px</span> · <span className="tabular-nums">$1.234.567</span></p>
             </Card>
-            <div className="relative overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_20%_20%,rgb(var(--zs-accent)/0.55),transparent_60%),radial-gradient(circle_at_80%_80%,rgb(var(--zs-accent-strong)/0.45),transparent_55%)] p-5">
+            <div className="relative overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_20%_20%,rgb(var(--rd-accent)/0.55),transparent_60%),radial-gradient(circle_at_80%_80%,rgb(var(--rd-accent-strong)/0.45),transparent_55%)] p-5">
               <Card glass>
                 <p className="font-display text-lg font-bold">Tarjeta glass</p>
                 <p className="text-sm text-ink-2">La de zensya.cl: úsala sobre fondos con color (Inicio, portal del paciente).</p>

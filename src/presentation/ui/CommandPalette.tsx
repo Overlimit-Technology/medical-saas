@@ -90,7 +90,7 @@ export function CommandPalette({
   let index = -1;
   return createPortal(
     <div className="fixed inset-0 z-[9500] flex items-start justify-center px-4 pt-[12vh]">
-      <div className={cn("absolute inset-0 bg-[rgb(var(--zs-shadow)/0.4)] backdrop-blur-[2px] transition-opacity duration-base", visible ? "opacity-100" : "opacity-0")} onMouseDown={() => setOpen(false)} aria-hidden />
+      <div className={cn("absolute inset-0 bg-[rgb(var(--rd-shadow)/0.4)] backdrop-blur-[2px] transition-opacity duration-base", visible ? "opacity-100" : "opacity-0")} onMouseDown={() => setOpen(false)} aria-hidden />
       <div
         ref={panelRef}
         role="dialog"

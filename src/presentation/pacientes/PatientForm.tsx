@@ -244,7 +244,7 @@ export default function PatientForm({
           <label className="flex cursor-pointer items-start gap-3 text-sm text-ink">
             <input
               type="checkbox"
-              className="mt-0.5 h-5 w-5 shrink-0 accent-[rgb(var(--zs-accent-strong))]"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-[rgb(var(--rd-accent-strong))]"
               checked={consent === true}
               onChange={(e) => {
                 setConsent(e.target.checked);

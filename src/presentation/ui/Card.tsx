@@ -3,7 +3,7 @@
 import type { LucideIcon } from "lucide-react";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { cn } from "./cn";
-import { CountUp } from "./Motion";
+import { CountUp } from "./Celebrate";
 
 /** Tarjeta base. `glass` aplica la tarjeta translúcida de zensya.cl (sobre fondos con color o imagen). */
 export function Card({

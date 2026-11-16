@@ -9,7 +9,8 @@ const RENAMES = [
   ["/sala-de-espera", "/agenda"],
   ["/dashboard/admin", "/inicio"],
   ["/dashboard", "/inicio"],
-  ["/clinic-dashboard", "/configuracion/sede"],
+  ["/clinic-dashboard/clinica", "/configuracion/sede"],
+  ["/clinic-dashboard", "/inicio"],
   ["/patients", "/pacientes"],
   ["/clinical-visits", "/atenciones"],
   ["/consultation", "/atenciones"],
@@ -23,13 +24,12 @@ const RENAMES = [
   ["/boxes", "/configuracion/boxes"],
   ["/treatments", "/configuracion/tratamientos"],
   ["/form-templates", "/plantillas"],
-  ["/profile", "/configuracion"],
-  ["/mi-cuenta", "/configuracion"],
+  ["/profile", "/mi-cuenta"],
   ["/notifications", "/notificaciones"],
   ["/select-clinic", "/elegir-sede"],
   ["/change-password", "/cambiar-clave"],
-  // Sesión 9: el portal real se abre con el enlace personal que se crea desde la ficha (/portal/[token]).
-  ["/portal-paciente", "/pacientes"],
+  // Portal del paciente: su configuración (cuentas por sede) vive en Configuración.
+  ["/portal-paciente", "/configuracion/portal"],
 ];
 
 const nextConfig = {

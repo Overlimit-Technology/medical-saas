@@ -203,7 +203,7 @@ function DialogView({ item, isTop, onDone }: { item: DialogItem; isTop: boolean;
     <div
       className={`fixed inset-0 z-[10000] flex items-end justify-center p-4 transition-opacity duration-200 motion-reduce:transition-none sm:items-center ${visible ? "opacity-100" : "opacity-0"}`}
     >
-      <div className="absolute inset-0 bg-[rgb(var(--zs-shadow)/0.45)] backdrop-blur-[3px]" onMouseDown={item.kind === "alert" ? () => settle(false) : undefined} aria-hidden="true" />
+      <div className="absolute inset-0 bg-[rgb(var(--rd-shadow)/0.45)] backdrop-blur-[3px]" onMouseDown={item.kind === "alert" ? () => settle(false) : undefined} aria-hidden="true" />
       <div
         ref={panelRef}
         role={item.kind === "alert" || danger ? "alertdialog" : "dialog"}

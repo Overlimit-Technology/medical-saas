@@ -2,10 +2,13 @@
 
 import { Check } from "lucide-react";
 import type { ConsultationDraft } from "@/domain/consultations/entities/Consultation";
-import { CONSULTATION_STAGES, type ConsultationStageKey } from "../consultation.constants";
+import type { AttentionTypeDef } from "@/lib/clinical/attentionTypes";
+import type { ConsultationStageKey, ConsultationStageMeta } from "../consultation.constants";
 import { stageProgress } from "../consultation.utils";
 
 type Props = {
+  stages: ConsultationStageMeta[];
+  type: AttentionTypeDef | null;
   current: ConsultationStageKey;
   currentIndex: number;
   draft: ConsultationDraft;
@@ -20,6 +23,8 @@ type Props = {
  * profesional decide el orden, la barra solo le muestra donde va.
  */
 export default function StageRail({
+  stages,
+  type,
   current,
   currentIndex,
   draft,
@@ -27,25 +32,25 @@ export default function StageRail({
   disabled,
   onSelect,
 }: Props) {
-  const total = CONSULTATION_STAGES.length;
+  const total = stages.length;
   const lineProgress = total > 1 ? (currentIndex / (total - 1)) * 100 : 0;
 
   return (
     <nav aria-label="Etapas de la consulta" className="relative">
       {/* Riel de fondo y avance, centrados en la fila de circulos. */}
-      <div className="pointer-events-none absolute left-0 right-0 top-[22px] hidden h-0.5 bg-surface-2 md:block">
+      <div className="pointer-events-none absolute left-0 right-0 top-[22px] hidden h-0.5 bg-slate-100 md:block">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-accent to-accent-strong transition-[width] duration-500 ease-out"
+          className="h-full rounded-full bg-gradient-to-r from-[#50c9d5] to-[#84d9e1] transition-[width] duration-500 ease-out"
           style={{ width: `${lineProgress}%` }}
         />
       </div>
 
       <ol className="relative grid grid-cols-3 gap-y-4 md:flex md:items-start md:justify-between md:gap-2">
-        {CONSULTATION_STAGES.map((stage, index) => {
+        {stages.map((stage, index) => {
           const progress =
             stage.key === "records"
               ? { isCovered: recordsCount > 0 }
-              : stageProgress(stage.key, draft);
+              : stageProgress(stage.key, draft, type);
 
           const isCurrent = stage.key === current;
           const isPast = index < currentIndex;
@@ -62,14 +67,14 @@ export default function StageRail({
                 className="group flex w-full flex-col items-center gap-2 disabled:cursor-not-allowed"
               >
                 <span
-                  className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 bg-surface transition-all duration-300 ${
+                  className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 bg-white transition-all duration-300 ${
                     isCurrent
-                      ? "animate-pulse-ring scale-110 border-accent text-accent-strong shadow-lg shadow-accent/25"
+                      ? "animate-pulse-ring scale-110 border-[#50c9d5] text-[#1e737b] shadow-lg shadow-[#50c9d5]/25"
                       : isCovered
-                        ? "border-accent bg-accent text-on-accent"
+                        ? "border-[#50c9d5] bg-[#50c9d5] text-[#080b04]"
                         : isPast
-                          ? "border-line text-ink-3"
-                          : "border-line text-ink-3 group-hover:border-accent group-hover:text-accent/60"
+                          ? "border-slate-300 text-slate-400"
+                          : "border-slate-200 text-slate-300 group-hover:border-[#50c9d5]/40 group-hover:text-[#1e737b]/60"
                   }`}
                 >
                   {isCovered && !isCurrent ? (
@@ -78,7 +83,7 @@ export default function StageRail({
                     <Icon size={18} strokeWidth={2.2} />
                   )}
 
-                  <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-surface text-[9px] font-bold text-ink-3 ring-1 ring-line">
+                  <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[9px] font-bold text-slate-400 ring-1 ring-slate-200">
                     {index + 1}
                   </span>
                 </span>
@@ -86,7 +91,7 @@ export default function StageRail({
                 <span className="min-w-0 text-center">
                   <span
                     className={`block truncate text-[11px] font-semibold uppercase tracking-wide transition-colors duration-200 md:text-xs ${
-                      isCurrent ? "text-accent-strong" : isCovered ? "text-ink" : "text-ink-3"
+                      isCurrent ? "text-[#1e737b]" : isCovered ? "text-slate-700" : "text-slate-400"
                     }`}
                   >
                     {stage.label}

@@ -97,12 +97,12 @@ export default function TimeGrid({
               <div
                 ref={(el) => { colRefs.current[ci] = el; }}
                 className="relative"
-                style={{ height, backgroundImage: `repeating-linear-gradient(to bottom, rgb(var(--zs-line) / 0.7) 0, rgb(var(--zs-line) / 0.7) 1px, transparent 1px, transparent ${60 * PPM}px)`, backgroundPositionY: `${((Math.ceil(open / 60) * 60 - open) * PPM) % (60 * PPM)}px` }}
+                style={{ height, backgroundImage: `repeating-linear-gradient(to bottom, rgb(var(--rd-line) / 0.7) 0, rgb(var(--rd-line) / 0.7) 1px, transparent 1px, transparent ${60 * PPM}px)`, backgroundPositionY: `${((Math.ceil(open / 60) * 60 - open) * PPM) % (60 * PPM)}px` }}
               >
                 {col.blockedLabel ? (
                   <div
                     className="pointer-events-none absolute inset-0 flex items-start justify-center pt-6"
-                    style={{ backgroundImage: "repeating-linear-gradient(135deg, rgb(var(--zs-line) / 0.55) 0, rgb(var(--zs-line) / 0.55) 6px, transparent 6px, transparent 14px)" }}
+                    style={{ backgroundImage: "repeating-linear-gradient(135deg, rgb(var(--rd-line) / 0.55) 0, rgb(var(--rd-line) / 0.55) 6px, transparent 6px, transparent 14px)" }}
                     aria-hidden
                   >
                     <span className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink-2 shadow-card">{col.blockedLabel}</span>

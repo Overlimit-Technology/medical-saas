@@ -32,7 +32,7 @@ const staff = async (who, path, method = "GET") => {
   return fetch(`${BASE}${path}`, { method, headers: { cookie: await login(email, clinic) }, redirect: "manual" });
 };
 const portal = (token, path = "", init = {}) =>
-  fetch(`${BASE}/api/portal/${encodeURIComponent(token)}${path}`, {
+  fetch(`${BASE}/api/enlace/${encodeURIComponent(token)}${path}`, {
     method: init.method ?? "GET",
     headers: init.json ? { "content-type": "application/json" } : {},
     body: init.json ? JSON.stringify(init.json) : undefined,
@@ -47,8 +47,8 @@ test("la secretaria crea el enlace y el paciente ve sus horas sin datos clínico
   const res = await staff(SECRETARIA, `/api/pacientes/${PACIENTE}/portal`, "POST");
   assert.equal(res.status, 200);
   const { data } = await res.json();
-  assert.match(data.url, /\/portal\/[A-Za-z0-9_-]{30,}$/);
-  token = data.url.split("/portal/")[1];
+  assert.match(data.url, /\/enlace\/[A-Za-z0-9_-]{30,}$/);
+  token = data.url.split("/enlace/")[1];
 
   const st = await (await staff(SECRETARIA, `/api/pacientes/${PACIENTE}/portal`)).json();
   assert.equal(st.data.active, true);

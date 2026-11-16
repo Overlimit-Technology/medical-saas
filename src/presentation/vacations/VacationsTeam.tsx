@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarCheck, CalendarOff, CalendarX2, Palmtree } from "lucide-react";
-import { Avatar, Badge, Button, Card, CardHeader, Chip, EmptyState, ErrorState, Input, SkeletonRows, useConfirm, useToast } from "@/presentation/ui";
+import { CalendarDays } from "lucide-react";
+import { Card, EmptyState, IconBox, Loading, Notice, PageHead, Segmented, StatusPill, View, btnClass, zs } from "@/presentation/ui/zs";
+import { useEffect, useMemo, useState } from "react";
 
 type VacationItem = {
   id: string;
@@ -25,216 +25,187 @@ type ProfessionalLimit = {
   annualDays: number;
 };
 
-type Filter = "all" | VacationItem["status"];
-
-const STATUS: Record<VacationItem["status"], { label: string; tone: "warning" | "success" | "neutral" }> = {
-  pending: { label: "Por revisar", tone: "warning" },
-  approved: { label: "Aprobada", tone: "success" },
-  rejected: { label: "Rechazada", tone: "neutral" },
+const STATUS_LABELS: Record<VacationItem["status"], string> = {
+  pending: "Pendiente",
+  approved: "Aprobada",
+  rejected: "Rechazada",
 };
 
-const dayFmt = new Intl.DateTimeFormat("es-CL", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const fmtDay = (d: string) => dayFmt.format(new Date(`${d}T12:00:00Z`));
-
-/**
- * Vacaciones del equipo (sesión 9): solicitudes por revisar primero; al aprobar, la agenda del
- * profesional queda bloqueada esos días (agenda, reserva online y planes). Límite de días seguidos
- * por persona más abajo.
- */
 export default function VacationsTeam() {
-  const toast = useToast();
-  const confirm = useConfirm();
   const [requests, setRequests] = useState<VacationItem[]>([]);
   const [professionals, setProfessionals] = useState<ProfessionalLimit[]>([]);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [status, setStatus] = useState<"loading" | "error" | "ready">("loading");
-  const [filter, setFilter] = useState<Filter | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [limitDrafts, setLimitDrafts] = useState<Record<string, number>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<"all" | VacationItem["status"]>("all");
 
-  const load = useCallback(async () => {
+  async function load() {
+    setLoading(true);
+    setError(null);
     try {
       const res = await fetch("/api/vacations/team", { credentials: "include", cache: "no-store" });
       const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error();
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "No se pudo cargar el equipo.");
       setRequests(data.requests ?? []);
       setProfessionals(data.professionals ?? []);
-      setDrafts(Object.fromEntries((data.professionals ?? []).map((p: ProfessionalLimit) => [p.userId, String(p.maxConsecutiveDays)])));
-      setStatus("ready");
-    } catch {
-      setStatus("error");
+      setLimitDrafts(
+        Object.fromEntries((data.professionals ?? []).map((item: ProfessionalLimit) => [item.userId, item.maxConsecutiveDays]))
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo cargar el equipo.");
+    } finally {
+      setLoading(false);
     }
-  }, []);
+  }
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    load();
+  }, []);
 
-  const counts = useMemo(() => {
-    const c = { all: requests.length, pending: 0, approved: 0, rejected: 0 };
-    for (const r of requests) c[r.status] += 1;
-    return c;
-  }, [requests]);
+  const filtered = useMemo(() => {
+    if (statusFilter === "all") return requests;
+    return requests.filter((item) => item.status === statusFilter);
+  }, [requests, statusFilter]);
 
-  // Por defecto: las que esperan revisión, si hay; si no, todas.
-  const active: Filter = filter ?? (counts.pending ? "pending" : "all");
-  const shown = active === "all" ? requests : requests.filter((r) => r.status === active);
-
-  const setRequestStatus = async (item: VacationItem, next: "approved" | "rejected") => {
-    if (next === "approved") {
-      const ok = await confirm({
-        title: `¿Aprobar las vacaciones de ${item.userName}?`,
-        message: `Del ${fmtDay(item.startDate)} al ${fmtDay(item.endDate)}. Esos días su agenda queda bloqueada: no se le podrán agendar ni mover citas, y no aparecerá en la reserva online.`,
-        confirmLabel: "Sí, aprobar",
-      });
-      if (!ok) return;
-    }
-    setBusy(item.id);
+  async function updateStatus(requestId: string, status: VacationItem["status"]) {
     try {
       const res = await fetch("/api/vacations/team", {
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ requestId: item.id, status: next }),
+        body: JSON.stringify({ requestId, status }),
       });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.ok) throw new Error(data?.error ?? "No se pudo cambiar.");
-      toast({ tone: "success", message: next === "approved" ? `Aprobadas. La agenda de ${item.userName} quedó bloqueada esos días.` : "Solicitud rechazada." });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "No se pudo actualizar.");
       await load();
     } catch (e) {
-      toast({ tone: "error", message: e instanceof Error ? e.message : "No se pudo cambiar." });
-    } finally {
-      setBusy(null);
+      setError(e instanceof Error ? e.message : "No se pudo actualizar.");
     }
-  };
+  }
 
-  const saveLimit = async (p: ProfessionalLimit) => {
-    const value = Number(drafts[p.userId]);
-    if (!Number.isInteger(value) || value < 1 || value > 60) {
-      toast({ tone: "error", message: "Escribe un número de días entre 1 y 60." });
-      return;
-    }
-    setBusy(`limit:${p.userId}`);
+  async function saveLimit(userId: string) {
+    const maxConsecutiveDays = limitDrafts[userId];
     try {
       const res = await fetch("/api/vacations/team", {
         method: "PUT",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: p.userId, maxConsecutiveDays: value }),
+        body: JSON.stringify({ userId, maxConsecutiveDays }),
       });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.ok) throw new Error(data?.error ?? "No se pudo guardar.");
-      toast({ tone: "success", message: `${p.userName}: hasta ${value} días seguidos.` });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "No se pudo guardar el limite.");
       await load();
     } catch (e) {
-      toast({ tone: "error", message: e instanceof Error ? e.message : "No se pudo guardar." });
-    } finally {
-      setBusy(null);
+      setError(e instanceof Error ? e.message : "No se pudo guardar el limite.");
     }
-  };
+  }
+
+  const pendingCount = requests.filter((item) => item.status === "pending").length;
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5">
-      <header>
-        <h1 className="font-display text-3xl font-bold text-ink">Vacaciones del equipo</h1>
-        <p className="mt-1 text-sm text-ink-2">Revisa las solicitudes. Al aprobarlas, la agenda de esa persona queda bloqueada esos días.</p>
-      </header>
+    <View label="Vacaciones del equipo" wide>
+      <PageHead
+        tag="Equipo"
+        title="Vacaciones"
+        accent="del equipo"
+        lead="Aprueba las solicitudes y define cuántos días seguidos puede tomar cada profesional."
+      />
 
-      {status === "error" ? (
-        <Card><ErrorState title="No pudimos cargar las vacaciones" onRetry={() => void load()} /></Card>
-      ) : (
-        <>
-          <Card padded={false} className="overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
-              <CardHeader title="Solicitudes" />
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar solicitudes">
-                <Chip label="Por revisar" count={counts.pending} selected={active === "pending"} onClick={() => setFilter("pending")} />
-                <Chip label="Aprobadas" count={counts.approved} selected={active === "approved"} onClick={() => setFilter("approved")} />
-                <Chip label="Rechazadas" count={counts.rejected} selected={active === "rejected"} onClick={() => setFilter("rejected")} />
-                <Chip label="Todas" count={counts.all} selected={active === "all"} onClick={() => setFilter("all")} />
-              </div>
-            </div>
-            {status === "loading" ? (
-              <div className="p-5"><SkeletonRows rows={3} /></div>
-            ) : shown.length === 0 ? (
-              <EmptyState
-                icon={Palmtree}
-                title={active === "pending" ? "No hay solicitudes por revisar" : "No hay solicitudes aquí"}
-                description="Cada profesional pide sus vacaciones desde Configuración → Mis vacaciones."
-              />
-            ) : (
-              <ul className="mt-4 divide-y divide-line border-t border-line">
-                {shown.map((item) => (
-                  <li key={item.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
-                    <Avatar name={item.userName} size={36} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium text-ink">{item.userName}</p>
-                      <p className="text-sm text-ink-2">
-                        {fmtDay(item.startDate)} → {fmtDay(item.endDate)}
-                        {item.note ? <span className="text-ink-3"> · {item.note}</span> : null}
-                      </p>
-                    </div>
-                    <Badge tone={STATUS[item.status].tone}>{STATUS[item.status].label}</Badge>
-                    <div className="flex gap-2">
-                      {item.status !== "approved" ? (
-                        <Button size="sm" icon={CalendarCheck} loading={busy === item.id} onClick={() => void setRequestStatus(item, "approved")}>Aprobar</Button>
-                      ) : null}
-                      {item.status !== "rejected" ? (
-                        <Button size="sm" variant="secondary" icon={CalendarX2} disabled={busy === item.id} onClick={() => void setRequestStatus(item, "rejected")}>
-                          {item.status === "approved" ? "Anular" : "Rechazar"}
-                        </Button>
-                      ) : null}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
+      {error ? <Notice tone="err">{error}</Notice> : null}
 
-          <Card padded={false} className="overflow-hidden">
-            <div className="px-5 pt-5">
-              <CardHeader title="Días por persona" description="Saldo del año y cuántos días seguidos puede pedir cada uno." />
-            </div>
-            {status === "loading" ? (
-              <div className="p-5"><SkeletonRows rows={4} /></div>
-            ) : professionals.length === 0 ? (
-              <EmptyState icon={CalendarOff} title="No hay personas en el equipo" />
-            ) : (
-              <ul className="mt-4 divide-y divide-line border-t border-line">
-                {professionals.map((p) => {
-                  const changed = drafts[p.userId] !== String(p.maxConsecutiveDays);
-                  return (
-                    <li key={p.userId} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                      <Avatar name={p.userName} size={32} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium text-ink">{p.userName}</p>
-                        <p className="text-sm text-ink-3">Usó {p.usedDays} de {p.annualDays} días · le quedan {p.availableDays}</p>
-                      </div>
-                      <label className="flex items-center gap-2 text-sm text-ink-2">
-                        Hasta
-                        <span className="block w-20">
-                          <Input
-                            type="number"
-                            min={1}
-                            max={60}
-                            inputMode="numeric"
-                            aria-label={`Días seguidos permitidos para ${p.userName}`}
-                            value={drafts[p.userId] ?? ""}
-                            onChange={(e) => setDrafts((d) => ({ ...d, [p.userId]: e.target.value }))}
-                          />
-                        </span>
-                        días seguidos
-                      </label>
-                      <Button size="sm" variant={changed ? "primary" : "secondary"} disabled={!changed} loading={busy === `limit:${p.userId}`} onClick={() => void saveLimit(p)}>
-                        Guardar
-                      </Button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
-        </>
-      )}
-    </div>
+      <Card
+        title={
+          <>
+            Solicitudes{" "}
+            {pendingCount ? <StatusPill tone="warn">{pendingCount} por aprobar</StatusPill> : <StatusPill tone="ok">Al día</StatusPill>}
+          </>
+        }
+        action={
+          <Segmented
+            label="Estado"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            items={(["all", "pending", "approved", "rejected"] as const).map((status) => ({
+              id: status,
+              label: status === "all" ? "Todas" : STATUS_LABELS[status],
+            }))}
+          />
+        }
+      >
+        {loading ? (
+          <Loading label="Cargando vacaciones…" />
+        ) : filtered.length === 0 ? (
+          <EmptyState title="No hay solicitudes con este filtro">Cuando alguien pida vacaciones, aparecerá aquí.</EmptyState>
+        ) : (
+          <ul className="flex flex-col">
+            {filtered.map((item) => (
+              <li key={item.id} className="flex flex-wrap items-center gap-4 border-t border-slate-200 py-3.5 first:border-t-0 first:pt-0">
+                <IconBox icon={CalendarDays} tone={item.status === "pending" ? "warn" : "accent"} />
+                <div className="min-w-0 flex-1 basis-60">
+                  <b className="block font-display text-[15px] font-semibold text-slate-900">{item.userName}</b>
+                  <span className="block text-[13.5px] text-slate-700">
+                    Del {item.startDate} al {item.endDate}
+                  </span>
+                  {item.note ? <span className={zs.small}>{item.note}</span> : null}
+                </div>
+                <StatusPill tone={item.status === "approved" ? "ok" : item.status === "rejected" ? "err" : "warn"}>
+                  {STATUS_LABELS[item.status]}
+                </StatusPill>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => updateStatus(item.id, "approved")} className={btnClass(item.status === "pending" ? "primary" : "quiet", "sm")}>
+                    Aprobar
+                  </button>
+                  <button type="button" onClick={() => updateStatus(item.id, "rejected")} className={btnClass("danger", "sm")}>
+                    Rechazar
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card title="Días por profesional">
+        <p className={`${zs.small} -mt-2 mb-4`}>El límite es la cantidad máxima de días seguidos que puede pedir cada persona.</p>
+        <ul className="grid gap-3 xl:grid-cols-2">
+          {professionals.map((professional) => {
+            const pct = professional.annualDays ? Math.min(100, (professional.usedDays / professional.annualDays) * 100) : 0;
+            return (
+              <li key={professional.userId} className="flex flex-wrap items-center gap-4 rounded-[20px] border border-slate-200 p-4">
+                <div className="min-w-0 flex-1 basis-52">
+                  <b className="block truncate font-display text-[15px] font-semibold text-slate-900">{professional.userName}</b>
+                  <span className="block truncate text-[12.5px] text-slate-500">{professional.userEmail}</span>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+                    <div className="h-full rounded-full bg-[#50c9d5]" style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="mt-1 block text-[12.5px] text-slate-500">
+                    {professional.usedDays} de {professional.annualDays} días usados · quedan {professional.availableDays}
+                  </span>
+                </div>
+                <label className="flex items-center gap-2">
+                  <span className="text-[12.5px] text-slate-500">Límite</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={60}
+                    value={limitDrafts[professional.userId] ?? professional.maxConsecutiveDays}
+                    onChange={(event) =>
+                      setLimitDrafts((prev) => ({
+                        ...prev,
+                        [professional.userId]: Number(event.target.value),
+                      }))
+                    }
+                    className={`${zs.input} min-h-[38px] w-20 py-1.5 text-center tabular-nums`}
+                  />
+                </label>
+                <button type="button" onClick={() => saveLimit(professional.userId)} className={btnClass("quiet", "sm")}>
+                  Guardar
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+    </View>
   );
 }

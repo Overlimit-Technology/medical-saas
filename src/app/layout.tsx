@@ -6,7 +6,7 @@ import { DialogProvider } from "@/presentation/common/dialogs";
 
 // Identidad de zensya.cl: Syne para títulos, Lexend para todo lo demás.
 const lexend = Lexend({ subsets: ["latin"], variable: "--font-lexend", display: "swap" });
-const syne = Syne({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-syne", display: "swap" });
+const syne = Syne({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-syne", display: "swap" });
 
 // Geist se mantiene mientras haya pantallas antiguas que la nombran directo.
 const geistSans = localFont({
@@ -31,18 +31,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" suppressHydrationWarning>
-      <head>
-        {/* Aplica el modo oscuro elegido antes de pintar (QA sesión 10). Por defecto, claro (sistema-diseno.md). */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: "try{if(localStorage.getItem('zs-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}",
-          }}
-        />
-      </head>
-      <body
-        className={`${lexend.variable} ${syne.variable} ${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+    // Las fuentes (Syne + Lexend, las del portal y de zensya.cl) van en <html> para que las
+    // variables --zs-font-* de globals.css las encuentren. Se sirven desde la app (next/font).
+    <html lang="es" className={`${lexend.variable} ${syne.variable}`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <DialogProvider>{children}</DialogProvider>
       </body>
     </html>

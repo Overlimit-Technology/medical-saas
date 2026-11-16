@@ -19,7 +19,7 @@ export { CommandPalette, SearchTrigger } from "./CommandPalette";
 export type { CommandItem } from "./CommandPalette";
 export { NavItem, NavGroup, SidebarWidget, MobileTabBar, ThemeToggle } from "./Nav";
 export type { TabItem } from "./Nav";
-export { CountUp, SuccessCheck, CompleteToggle, formatCLP } from "./Motion";
+export { CountUp, SuccessCheck, CompleteToggle, formatCLP } from "./Celebrate";
 export { cn, normalizeText } from "./cn";
 // Componentes existentes que siguen siendo parte del sistema (reestilizados con tokens):
 export { default as Select } from "@/presentation/common/Select";

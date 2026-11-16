@@ -1,4 +1,5 @@
 import { TrendingUp, type LucideIcon } from "lucide-react";
+import { CountText } from "@/presentation/ui/motion";
 
 export const STATUS_LABELS: Record<string, string> = {
   SCHEDULED: "Agendada",
@@ -9,17 +10,17 @@ export const STATUS_LABELS: Record<string, string> = {
 };
 
 export const STATUS_COLORS: Record<string, string> = {
-  SCHEDULED: "bg-accent-soft text-accent-strong",
-  CONFIRMED: "bg-accent-soft text-accent-strong",
-  COMPLETED: "bg-[#e8f8f9] text-accent-strong",
-  CANCELLED: "bg-surface-2 text-ink-2",
-  NO_SHOW: "bg-danger-soft text-danger",
+  SCHEDULED: "bg-cyan-50 text-cyan-700",
+  CONFIRMED: "bg-teal-50 text-teal-700",
+  COMPLETED: "bg-[#e8f8f9] text-[#17656c]",
+  CANCELLED: "bg-slate-100 text-slate-500",
+  NO_SHOW: "bg-red-50 text-red-600",
 };
 
 export const PAYMENT_COLORS: Record<string, string> = {
-  PAID: "text-accent-strong",
-  PENDING: "text-accent-strong",
-  WAIVED: "text-ink-3",
+  PAID: "text-[#17656c]",
+  PENDING: "text-cyan-700",
+  WAIVED: "text-slate-500",
 };
 
 export function formatCurrency(n: number) {
@@ -45,8 +46,8 @@ export function formatPaymentLabel(status: string) {
 
 export function DeltaBadge({
   value,
-  positiveClassName = "text-accent-strong",
-  negativeClassName = "text-danger",
+  positiveClassName = "text-[#17656c]",
+  negativeClassName = "text-red-500",
 }: {
   value: string;
   positiveClassName?: string;
@@ -84,40 +85,40 @@ export function StatCard({
 }) {
   return (
     <div
-      className={`animate-card-in rounded-2xl p-5 shadow-sm ${
+      className={`animate-card-in rounded-[var(--radius-card)] p-5 ${
         highlighted
-          ? "border border-accent bg-gradient-to-br from-accent to-accent-strong text-white"
-          : "border border-line bg-surface"
+          ? "border border-white/70 bg-gradient-to-br from-[#50c9d5] to-[#84d9e1] text-[#080b04] shadow-[0_14px_32px_-12px_rgba(80,201,213,.55)]"
+          : "zs-glass zs-lift"
       }`}
       style={{ animationDelay: `${delay}ms` }}
     >
       <div className="flex items-center justify-between">
         <p
           className={`text-xs font-medium uppercase tracking-wide ${
-            highlighted ? "text-white/80" : "text-ink-2"
+            highlighted ? "text-[#080b04]/75" : "text-slate-500"
           }`}
         >
           {label}
         </p>
         <div
           className={`flex h-8 w-8 items-center justify-center rounded-lg ${
-            highlighted ? "bg-white/15 text-white" : iconColor
+            highlighted ? "bg-white/35 text-[#080b04]" : iconColor
           }`}
         >
           <Icon size={16} />
         </div>
       </div>
-      <p className={`mt-3 text-2xl font-bold ${highlighted ? "text-white" : "text-ink"}`}>
-        {value}
+      <p className={`mt-3 text-2xl font-bold ${highlighted ? "text-[#080b04]" : "text-slate-900"}`}>
+        <CountText text={String(value)} />
       </p>
       {delta ? (
         <div className="mt-1">
           <DeltaBadge
             value={delta}
-            positiveClassName={highlighted ? "text-white" : "text-accent-strong"}
-            negativeClassName={highlighted ? "text-white/85" : "text-danger"}
+            positiveClassName={highlighted ? "text-[#080b04]" : "text-[#17656c]"}
+            negativeClassName={highlighted ? "text-[#7a1010]" : "text-[var(--err-text)]"}
           />
-          <span className={`ml-1 text-[10px] ${highlighted ? "text-white/70" : "text-ink-3"}`}>
+          <span className={`ml-1 text-[10px] ${highlighted ? "text-[#080b04]/70" : "text-slate-500"}`}>
             vs mes anterior
           </span>
         </div>
@@ -127,9 +128,9 @@ export function StatCard({
 }
 
 export function SkeletonCard() {
-  return <div className="h-32 animate-pulse rounded-2xl bg-surface-2" />;
+  return <div className="h-32 animate-pulse rounded-[var(--radius-card)] bg-white/50" />;
 }
 
 export function SkeletonBlock({ h = "h-64" }: { h?: string }) {
-  return <div className={`${h} animate-pulse rounded-2xl bg-surface-2`} />;
+  return <div className={`${h} animate-pulse rounded-[var(--radius-card)] bg-white/50`} />;
 }

@@ -1,131 +1,261 @@
-import { createHash, randomBytes } from "node:crypto";
+import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { AuditService } from "@/server/audit/AuditService";
-import { AppointmentsService } from "@/server/appointments/AppointmentsService";
+import { PortalError, resolvePortalClinic, type PortalClinic } from "./PortalAuthService";
+import { readPortalSession } from "./portalSession";
 
-/**
- * Portal del paciente (sesión 9). El equipo genera un enlace personal desde la ficha; el paciente
- * lo abre sin cuenta. Guardamos solo el hash del token (si la base se filtra, los enlaces no sirven).
- * El portal muestra lo administrativo (citas, pagos, preferencias). La ficha clínica NO se muestra
- * por enlace: exige identificar al paciente con más fuerza (pendiente, anotado en progreso.md).
- */
+// Horas antes de la cita en que el paciente todavia puede cancelar o confirmar desde el portal.
+export const CANCEL_MIN_HOURS = 24;
 
-const DAYS_VALID = 30;
-const hash = (token: string) => createHash("sha256").update(token).digest("hex");
+export type PortalPatient = {
+  id: string;
+  accountId: string;
+  firstName: string;
+  lastName: string;
+  secondLastName: string | null;
+  run: string;
+  email: string;
+  phone: string | null;
+  birthDate: Date | null;
+  address: string | null;
+  city: string | null;
+  emergencyContactName: string | null;
+  emergencyContactPhone: string | null;
+  createdAt: Date;
+};
 
-export class PortalError extends Error {}
+export type PortalContext = { clinic: PortalClinic; patient: PortalPatient };
 
-const STATUS_LABEL: Record<string, string> = {
-  SCHEDULED: "Por confirmar",
-  CONFIRMED: "Confirmada",
-  COMPLETED: "Atendida",
-  CANCELLED: "Cancelada",
-  NO_SHOW: "No asistió",
+async function loadContext(slug: string): Promise<PortalContext | "no-clinic" | "no-session"> {
+  const clinic = await resolvePortalClinic(slug);
+  if (!clinic) return "no-clinic";
+  const session = await readPortalSession();
+  if (!session || session.clinicId !== clinic.clinicId) return "no-session";
+
+  const patient = await prisma.patient.findFirst({
+    where: { id: session.patientId, clinicId: clinic.clinicId, isActive: true, portalAccount: { id: session.accountId } },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      secondLastName: true,
+      run: true,
+      phone: true,
+      birthDate: true,
+      address: true,
+      city: true,
+      emergencyContactName: true,
+      emergencyContactPhone: true,
+      createdAt: true,
+      portalAccount: { select: { id: true, email: true } },
+    },
+  });
+  if (!patient?.portalAccount) return "no-session";
+
+  const { portalAccount, ...rest } = patient;
+  return { clinic, patient: { ...rest, accountId: portalAccount.id, email: portalAccount.email } };
+}
+
+/** Para paginas: 404 si el portal no existe, al ingreso si no hay sesion valida. */
+export async function requirePortalPage(slug: string): Promise<PortalContext> {
+  const ctx = await loadContext(slug);
+  if (ctx === "no-clinic") notFound();
+  if (ctx === "no-session") redirect(`/portal/${slug}/ingresar`);
+  return ctx;
+}
+
+/** Para rutas de API: lanza PortalError (401/404) en vez de redirigir. */
+export async function requirePortalApi(slug: string): Promise<PortalContext> {
+  const ctx = await loadContext(slug);
+  if (ctx === "no-clinic") throw new PortalError("El portal no esta disponible.");
+  if (ctx === "no-session") throw new PortalError("Tu sesion termino. Vuelve a ingresar.");
+  return ctx;
+}
+
+const doctorSelect = {
+  profile: { select: { firstName: true, lastName: true } },
+  doctorProfile: { select: { specialty: true, profession: { select: { name: true } } } },
+} as const;
+
+type DoctorRow = {
+  profile: { firstName: string; lastName: string } | null;
+  doctorProfile: { specialty: string | null; profession: { name: string } | null } | null;
+};
+
+function doctorName(doctor: DoctorRow) {
+  return `${doctor.profile?.firstName ?? ""} ${doctor.profile?.lastName ?? ""}`.trim() || "Profesional";
+}
+
+function doctorSpecialty(doctor: DoctorRow) {
+  return (
+    [doctor.doctorProfile?.profession?.name, doctor.doctorProfile?.specialty?.trim()]
+      .filter((part, index, all) => part && all.indexOf(part) === index)
+      .join(" · ") || "Atencion general"
+  );
+}
+
+export type PortalAppointment = {
+  id: string;
+  startAt: Date;
+  endAt: Date;
+  status: "SCHEDULED" | "CONFIRMED" | "CANCELLED" | "COMPLETED" | "NO_SHOW";
+  paymentStatus: "PENDING" | "PAID" | "WAIVED";
+  doctorName: string;
+  specialty: string;
+  boxName: string;
+  planName: string | null;
+  sessionIndex: number | null;
+  canChange: boolean;
 };
 
 export class PortalService {
-  /** Crea un enlace nuevo y revoca los anteriores del mismo paciente. Devuelve el token solo esta vez. */
-  static async createAccess(input: { clinicId: string; patientId: string; userId: string }) {
-    const patient = await prisma.patient.findFirst({ where: { id: input.patientId, clinicId: input.clinicId, isActive: true }, select: { id: true } });
-    if (!patient) throw new Error("Paciente no encontrado.");
-    const token = randomBytes(32).toString("base64url");
-    const now = new Date();
-    await prisma.$transaction([
-      prisma.patientPortalAccess.updateMany({ where: { patientId: patient.id, revokedAt: null }, data: { revokedAt: now } }),
-      prisma.patientPortalAccess.create({
-        data: { clinicId: input.clinicId, patientId: patient.id, tokenHash: hash(token), expiresAt: new Date(now.getTime() + DAYS_VALID * 86400000), createdById: input.userId },
+  /** Contadores del menu: citas por confirmar y pagos pendientes. */
+  static async badges(ctx: PortalContext) {
+    const [pendingAppointments, pendingPayments] = await Promise.all([
+      prisma.appointment.count({
+        where: { clinicId: ctx.clinic.clinicId, patientId: ctx.patient.id, status: "SCHEDULED", startAt: { gt: new Date() } },
       }),
+      prisma.paymentHistory.count({ where: { status: "PENDING", patientTreatment: { patientId: ctx.patient.id } } }),
     ]);
-    await AuditService.log("portal.access.create", input.userId, `clinic=${input.clinicId} patient=${patient.id}`).catch(() => undefined);
-    return { token, expiresAt: new Date(now.getTime() + DAYS_VALID * 86400000).toISOString() };
+    return { pendingAppointments, pendingPayments };
   }
 
-  static async revoke(input: { clinicId: string; patientId: string; userId: string }) {
-    const r = await prisma.patientPortalAccess.updateMany({ where: { clinicId: input.clinicId, patientId: input.patientId, revokedAt: null }, data: { revokedAt: new Date() } });
-    await AuditService.log("portal.access.revoke", input.userId, `clinic=${input.clinicId} patient=${input.patientId}`).catch(() => undefined);
-    return r.count;
-  }
-
-  static async status(clinicId: string, patientId: string) {
-    const a = await prisma.patientPortalAccess.findFirst({
-      where: { clinicId, patientId, revokedAt: null, expiresAt: { gt: new Date() } },
-      orderBy: { createdAt: "desc" },
-      select: { expiresAt: true, lastUsedAt: true, createdAt: true },
+  static async appointments(ctx: PortalContext): Promise<PortalAppointment[]> {
+    const rows = await prisma.appointment.findMany({
+      where: { clinicId: ctx.clinic.clinicId, patientId: ctx.patient.id },
+      orderBy: { startAt: "asc" },
+      select: {
+        id: true,
+        startAt: true,
+        endAt: true,
+        status: true,
+        paymentStatus: true,
+        planSessionIndex: true,
+        box: { select: { name: true } },
+        treatmentPlan: { select: { name: true } },
+        doctor: { select: doctorSelect },
+      },
     });
-    return a ? { active: true, expiresAt: a.expiresAt.toISOString(), lastUsedAt: a.lastUsedAt?.toISOString() ?? null } : { active: false, expiresAt: null, lastUsedAt: null };
+    const limit = Date.now() + CANCEL_MIN_HOURS * 3600_000;
+    return rows.map((row) => ({
+      id: row.id,
+      startAt: row.startAt,
+      endAt: row.endAt,
+      status: row.status,
+      paymentStatus: row.paymentStatus,
+      doctorName: doctorName(row.doctor),
+      specialty: doctorSpecialty(row.doctor),
+      boxName: row.box.name,
+      planName: row.treatmentPlan?.name ?? null,
+      sessionIndex: row.planSessionIndex,
+      canChange: (row.status === "SCHEDULED" || row.status === "CONFIRMED") && row.startAt.getTime() > limit,
+    }));
   }
 
-  /** Resuelve el token o lanza PortalError (sin decir si existió, para no dar pistas). */
-  static async resolve(token: string) {
-    if (!token || token.length < 20) throw new PortalError("Este enlace no es válido. Pide uno nuevo en la clínica.");
-    const a = await prisma.patientPortalAccess.findUnique({ where: { tokenHash: hash(token) }, select: { id: true, clinicId: true, patientId: true, expiresAt: true, revokedAt: true } });
-    if (!a || a.revokedAt || a.expiresAt <= new Date()) throw new PortalError("Este enlace no es válido o ya venció. Pide uno nuevo en la clínica.");
-    await prisma.patientPortalAccess.update({ where: { id: a.id }, data: { lastUsedAt: new Date() } });
-    return a;
-  }
-
-  static async summary(token: string) {
-    const a = await this.resolve(token);
-    const now = new Date();
-    const [patient, clinic, settings, upcoming, past, pendingPayments] = await Promise.all([
-      prisma.patient.findUnique({ where: { id: a.patientId }, select: { firstName: true, lastName: true, email: true, phone: true, communicationsConsent: true } }),
-      prisma.clinic.findUnique({ where: { id: a.clinicId }, select: { name: true, phone: true, address: true } }),
-      prisma.clinicSettings.findUnique({ where: { clinicId: a.clinicId }, select: { bookingKey: true, bookingEnabled: true } }),
-      prisma.appointment.findMany({
-        where: { patientId: a.patientId, clinicId: a.clinicId, startAt: { gte: now }, status: { in: ["SCHEDULED", "CONFIRMED"] } },
-        orderBy: { startAt: "asc" },
-        take: 10,
-        select: { id: true, startAt: true, endAt: true, status: true, doctor: { select: { profile: { select: { firstName: true, lastName: true } } } } },
-      }),
-      prisma.appointment.findMany({
-        where: { patientId: a.patientId, clinicId: a.clinicId, startAt: { lt: now } },
-        orderBy: { startAt: "desc" },
-        take: 10,
-        select: { id: true, startAt: true, status: true, doctor: { select: { profile: { select: { firstName: true, lastName: true } } } } },
-      }),
-      prisma.paymentHistory.aggregate({ _sum: { amount: true }, _count: { _all: true }, where: { status: "PENDING", patientTreatment: { patientId: a.patientId, patient: { clinicId: a.clinicId } } } }),
-    ]);
-    await AuditService.log("portal.view", `paciente:${a.patientId}`, `clinic=${a.clinicId}`).catch(() => undefined);
-    const doc = (d: { profile: { firstName: string; lastName: string } | null }) => (d.profile ? `${d.profile.firstName} ${d.profile.lastName}`.trim() : "Profesional");
-    const minutesUntil = (d: Date) => (d.getTime() - now.getTime()) / 60000;
-    return {
-      patient: { firstName: patient?.firstName ?? "", email: patient?.email ?? null, phone: patient?.phone ?? null, communicationsConsent: patient?.communicationsConsent ?? null },
-      clinic: { name: clinic?.name ?? "", phone: clinic?.phone ?? null, address: clinic?.address ?? null, bookingUrl: settings?.bookingEnabled && settings.bookingKey ? `/reservar/${settings.bookingKey}` : null },
-      upcoming: upcoming.map((x) => ({
-        id: x.id,
-        startAt: x.startAt.toISOString(),
-        endAt: x.endAt.toISOString(),
-        status: x.status,
-        statusLabel: STATUS_LABEL[x.status] ?? x.status,
-        doctorName: doc(x.doctor),
-        // Confirmar o cancelar hasta 2 horas antes; después, llamar a la clínica.
-        canChange: minutesUntil(x.startAt) > 120,
-      })),
-      past: past.map((x) => ({ id: x.id, startAt: x.startAt.toISOString(), status: x.status, statusLabel: STATUS_LABEL[x.status] ?? x.status, doctorName: doc(x.doctor) })),
-      payments: { pendingCount: pendingPayments._count._all, pendingAmount: Number(pendingPayments._sum.amount ?? 0) },
-    };
-  }
-
-  static async changeAppointment(token: string, appointmentId: string, action: "confirmar" | "cancelar") {
-    const a = await this.resolve(token);
-    const appt = await prisma.appointment.findFirst({
-      where: { id: appointmentId, patientId: a.patientId, clinicId: a.clinicId, status: { in: ["SCHEDULED", "CONFIRMED"] } },
-      select: { id: true, startAt: true, status: true },
+  /** Confirma o cancela una cita propia. Solo citas futuras y con al menos CANCEL_MIN_HOURS de anticipacion. */
+  static async changeAppointment(ctx: PortalContext, appointmentId: string, action: "confirm" | "cancel") {
+    const appointment = await prisma.appointment.findFirst({
+      where: { id: appointmentId, clinicId: ctx.clinic.clinicId, patientId: ctx.patient.id },
+      select: { id: true, status: true, startAt: true },
     });
-    if (!appt) throw new PortalError("No encontramos esa cita.");
-    if (appt.startAt.getTime() - Date.now() < 120 * 60000) throw new PortalError("Faltan menos de 2 horas: llama a la clínica para cambiarla.");
-    if (action === "confirmar") {
-      await prisma.appointment.update({ where: { id: appt.id }, data: { status: "CONFIRMED" } });
-    } else {
-      // Igual que cancelar desde la Agenda (actualiza el plan de sesiones y deja registro).
-      await AppointmentsService.cancel(appt.id, a.clinicId, `paciente:${a.patientId}`, `Cita ${appt.id} cancelada por el paciente desde el portal.`);
+    if (!appointment) throw new PortalError("No encontramos esa cita.");
+    if (appointment.status !== "SCHEDULED" && appointment.status !== "CONFIRMED") {
+      throw new PortalError("Esta cita ya no se puede modificar.");
     }
-    await AuditService.log(`portal.appointment.${action}`, `paciente:${a.patientId}`, `clinic=${a.clinicId} appointment=${appt.id}`).catch(() => undefined);
+    if (appointment.startAt.getTime() <= Date.now() + CANCEL_MIN_HOURS * 3600_000) {
+      throw new PortalError(`Faltan menos de ${CANCEL_MIN_HOURS} horas. Llama a la clinica para cambiarla.`);
+    }
+    if (action === "confirm" && appointment.status === "CONFIRMED") return;
+
+    await prisma.appointment.update({
+      where: { id: appointment.id },
+      data: { status: action === "confirm" ? "CONFIRMED" : "CANCELLED" },
+    });
   }
 
-  static async setConsent(token: string, value: boolean) {
-    const a = await this.resolve(token);
-    await prisma.patient.update({ where: { id: a.patientId }, data: { communicationsConsent: value, communicationsConsentAt: new Date() } });
-    await AuditService.log("portal.consent", `paciente:${a.patientId}`, `clinic=${a.clinicId} valor=${value}`).catch(() => undefined);
+  static async plans(ctx: PortalContext) {
+    const plans = await prisma.treatmentPlan.findMany({
+      where: { clinicId: ctx.clinic.clinicId, patientId: ctx.patient.id },
+      orderBy: [{ status: "asc" }, { startsAt: "desc" }],
+      select: {
+        id: true,
+        name: true,
+        notes: true,
+        status: true,
+        startsAt: true,
+        endsAt: true,
+        treatments: { orderBy: { position: "asc" }, select: { treatment: { select: { name: true } } } },
+        appointments: {
+          orderBy: { startAt: "asc" },
+          select: { id: true, status: true, startAt: true, planSessionIndex: true, doctor: { select: doctorSelect } },
+        },
+      },
+    });
+    return plans.map((plan) => {
+      const sessions = plan.appointments.filter((a) => a.status !== "CANCELLED");
+      const next = sessions.find((a) => (a.status === "SCHEDULED" || a.status === "CONFIRMED") && a.startAt > new Date());
+      return {
+        id: plan.id,
+        name: plan.name,
+        notes: plan.notes,
+        status: plan.status,
+        startsAt: plan.startsAt,
+        endsAt: plan.endsAt,
+        treatments: plan.treatments.map((t) => t.treatment.name),
+        total: sessions.length,
+        done: sessions.filter((a) => a.status === "COMPLETED").length,
+        missed: sessions.filter((a) => a.status === "NO_SHOW").length,
+        next: next ? { startAt: next.startAt, doctorName: doctorName(next.doctor) } : null,
+        professional: sessions[0] ? doctorName(sessions[0].doctor) : null,
+      };
+    });
+  }
+
+  static async payments(ctx: PortalContext) {
+    const rows = await prisma.paymentHistory.findMany({
+      where: { patientTreatment: { patientId: ctx.patient.id } },
+      orderBy: { recordedAt: "desc" },
+      select: {
+        id: true,
+        status: true,
+        amount: true,
+        recordedAt: true,
+        notes: true,
+        patientTreatment: { select: { treatment: { select: { name: true } } } },
+        appointment: { select: { startAt: true, clinicId: true } },
+      },
+    });
+    return rows
+      .filter((row) => !row.appointment || row.appointment.clinicId === ctx.clinic.clinicId)
+      .map((row) => ({
+        id: row.id,
+        status: row.status,
+        amount: Number(row.amount),
+        date: row.appointment?.startAt ?? row.recordedAt,
+        concept: row.patientTreatment.treatment.name,
+      }));
+  }
+
+  static async documents(ctx: PortalContext) {
+    return prisma.patientImaging.findMany({
+      where: { clinicId: ctx.clinic.clinicId, patientId: ctx.patient.id },
+      orderBy: { studiedAt: "desc" },
+      select: { id: true, studyName: true, doctorName: true, status: true, imageUrl: true, observation: true, studiedAt: true },
+    });
+  }
+
+  static async updateProfile(
+    ctx: PortalContext,
+    data: { phone: string; address: string; city: string; emergencyContactName: string; emergencyContactPhone: string }
+  ) {
+    await prisma.patient.update({
+      where: { id: ctx.patient.id },
+      data: {
+        phone: data.phone.trim() || null,
+        address: data.address.trim() || null,
+        city: data.city.trim() || null,
+        emergencyContactName: data.emergencyContactName.trim() || null,
+        emergencyContactPhone: data.emergencyContactPhone.trim() || null,
+      },
+    });
   }
 }

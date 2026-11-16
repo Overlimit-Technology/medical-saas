@@ -136,7 +136,10 @@ model User {
   // passwordHash: hash de contraseña (bcrypt/argon2). Es optional porque:
   // - podrías tener usuarios creados por OAuth sin contraseña
   // - o flujos futuros como magic links
-  passwordHash String?
+  passwordHash     String?
+  // PIN clinico (4 a 6 digitos, hash) para abrir fichas en equipos compartidos. Ley 20.584.
+  clinicalPinHash  String?
+  clinicalPinSetAt DateTime?
 
   // Fuerza cambio de contraseÃ±a al primer inicio de sesiÃ³n
   mustChangePassword Boolean @default(false)
@@ -340,12 +343,16 @@ model Clinic {
   vacationRequests     VacationRequest[]
   vacationLimits       VacationLimit[]
   portalAccesses       PatientPortalAccess[]
+  patientAccounts      PatientAccount[]
+  patientPortalCodes   PatientPortalCode[]
 }
 
 model ClinicSettings {
   id                                 String   @id @default(cuid())
   clinicId                           String   @unique
   statusColors                       Json?
+  // Mapa de la sede: figuras (boxes y areas) con posicion en una grilla. Ver /api/clinic-settings/clinic-map.
+  clinicMap                          Json?
   professionalPayoutClinicPercentage Decimal? @db.Decimal(5, 2)
   professionalPayoutSiiPercentage    Decimal? @db.Decimal(5, 2)
   logoBase64                         String?
@@ -356,6 +363,9 @@ model ClinicSettings {
   bookingKey                         String?  @unique
   bookingEnabled                     Boolean  @default(false)
   bookingSlotMinutes                 Int      @default(30)
+  // Portal del paciente: /portal/{portalSlug}
+  portalSlug                         String?  @unique
+  portalEnabled                      Boolean  @default(false)
   // Sesiones multiples en equipos compartidos (opt-in)
   sharedSessionsEnabled              Boolean  @default(false)
   sharedIdleLockMinutes              Int      @default(10)
@@ -398,12 +408,14 @@ model EmailTemplate {
 }
 
 model ClinicMembership {
-  id        String                 @id @default(cuid())
-  userId    String
-  clinicId  String
-  status    ClinicMembershipStatus @default(ACTIVE)
-  createdAt DateTime               @default(now())
-  updatedAt DateTime               @updatedAt
+  id              String                 @id @default(cuid())
+  userId          String
+  clinicId        String
+  status          ClinicMembershipStatus @default(ACTIVE)
+  // Panel personalizable del admin en esta sede (widgets, graficos, tamaños y periodo). Ver src/lib/dashboard/catalog.ts.
+  dashboardLayout Json?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
@@ -447,6 +459,7 @@ model Patient {
   tasks                   Task[]
   taskItems               TaskItem[]
   portalAccesses          PatientPortalAccess[]
+  portalAccount           PatientAccount?
 
   @@unique([clinicId, runNormalized])
   @@index([clinicId, isActive])
@@ -520,6 +533,8 @@ model Appointment {
   status           AppointmentStatus @default(SCHEDULED)
   paymentStatus    PaymentStatus     @default(PENDING)
   notes            String?
+  // Tipo de atencion que dejo elegido recepcion (clave del catalogo o "custom:<id>").
+  attentionTypeKey String?
   createdBy        String?
 
   // Sala de espera (recepcion). El estado se deriva de estos campos:
@@ -663,13 +678,15 @@ model InternalAlertRecipient {
 
 model Treatment {
   // Tratamientos de la sede y su precio. Cada sede tiene su propio catálogo (rediseño, sesión 4).
-  id       String  @id @default(cuid())
+  id         String  @id @default(cuid())
   // Sede dueña del tratamiento. Opcional solo para no romper filas antiguas: el traspaso las asigna.
-  clinicId String?
+  clinicId   String?
   // Nombre del tratamiento (único dentro de la sede)
-  name     String
+  name       String
   // Precio del tratamiento
-  price    Decimal @db.Decimal(10, 2)
+  price      Decimal @db.Decimal(10, 2)
+  // Codigo Fonasa MLE de 7 digitos (por ejemplo 0601024), opcional.
+  fonasaCode String?
 
   clinic            Clinic?                  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patientTreatments PatientTreatment[]
@@ -752,13 +769,18 @@ model PaymentHistory {
 }
 
 model ClinicalVisit {
-  id            String   @id @default(cuid())
-  clinicId      String
-  patientId     String
-  doctorId      String
-  appointmentId String?
-  startedAt     DateTime @default(now())
-  createdAt     DateTime @default(now())
+  id                String   @id @default(cuid())
+  clinicId          String
+  patientId         String
+  doctorId          String
+  appointmentId     String?
+  // Tipo de atencion elegido al iniciar y copia de su estructura en ese momento: si despues se
+  // edita el tipo, esta sesion conserva los bloques y campos con que se registro.
+  attentionTypeKey  String?
+  attentionSnapshot Json?
+  noteFormat        String?
+  startedAt         DateTime @default(now())
+  createdAt         DateTime @default(now())
 
   clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patient      Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
@@ -1300,4 +1322,137 @@ model PatientPortalAccess {
   patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
   @@index([patientId])
+}
+
+// --- Portal del paciente ------------------------------------------------------
+
+// Cuenta del paciente para entrar al portal de su sede (RUT o correo + contrasena).
+model PatientAccount {
+  id              String    @id @default(cuid())
+  clinicId        String
+  patientId       String    @unique
+  email           String
+  passwordHash    String
+  emailVerifiedAt DateTime
+  lastLoginAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  clinic  Clinic  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, email])
+}
+
+// Codigo de 6 digitos enviado por correo para crear la cuenta. Se guarda solo su hash.
+model PatientPortalCode {
+  id            String    @id @default(cuid())
+  clinicId      String
+  runNormalized String
+  email         String
+  firstName     String?
+  lastName      String?
+  phone         String?
+  // SIGNUP: crear la cuenta. RESET: recuperar la contrasena.
+  purpose       String    @default("SIGNUP")
+  codeHash      String
+  attempts      Int       @default(0)
+  expiresAt     DateTime
+  consumedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, runNormalized, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Ficha por especialidad (ver docs/FICHA-ESPECIALIDADES.md)
+// ---------------------------------------------------------------------------
+
+// Tipo de atencion personalizado ("+"). Los tipos por defecto viven en el codigo
+// (src/lib/clinical/attentionTypes.ts); aqui solo los que crea cada profesional.
+model AttentionType {
+  id              String    @id @default(cuid())
+  clinicId        String
+  ownerUserId     String
+  profession      String
+  name            String
+  description     String?
+  kind            String    @default("other")
+  // [{ block, label?, config? }]
+  blocks          Json
+  // [{ id, label, type: text|number|checkbox|select|scale, options?, min?, max?, unit? }]
+  fields          Json
+  noteFormat      String    @default("free")
+  durationMinutes Int       @default(45)
+  color           String    @default("#50c9d5")
+  // Compartido por un admin con todo el equipo de esa profesion en la sede.
+  shared          Boolean   @default(false)
+  version         Int       @default(1)
+  archivedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([clinicId, profession])
+  @@index([ownerUserId])
+}
+
+// Orden y visibilidad de las tarjetas de cada profesional (de defecto o propias).
+model AttentionTypePref {
+  id       String  @id @default(cuid())
+  userId   String
+  typeKey  String
+  hidden   Boolean @default(false)
+  position Int     @default(0)
+
+  @@unique([userId, typeKey])
+}
+
+// Registro de cada acceso a la ficha clinica (Ley 20.584, art. 13): quien, que y cuando.
+// Solo se agrega: nunca se edita ni se borra.
+model ClinicalAccessLog {
+  id         String   @id @default(cuid())
+  clinicId   String
+  patientId  String
+  userId     String
+  // OPEN, VIEW, EDIT, CLOSE, EXPORT, PIN_OK, PIN_FAIL, LOCK
+  action     String
+  resource   String
+  resourceId String?
+  ip         String?
+  userAgent  String?
+  occurredAt DateTime @default(now())
+
+  @@index([clinicId, patientId, occurredAt])
+  @@index([userId, occurredAt])
+}
+
+// Consentimiento informado guardado en el sistema, por alcance.
+model PatientConsent {
+  id           String    @id @default(cuid())
+  clinicId     String
+  patientId    String
+  // ATTENTION, RECORDING (grabacion de sesion), PHOTOS (fotos clinicas), AI (procesamiento con IA)
+  scope        String
+  textSnapshot String
+  signerName   String
+  // Firma (data URL), cifrada.
+  signature    String?
+  recordedById String
+  grantedAt    DateTime  @default(now())
+  revokedAt    DateTime?
+
+  @@index([clinicId, patientId, scope])
+}
+
+// Anamnesis general del paciente (alergias, enfermedades, medicamentos, cirugias): se escribe una
+// vez y se trae sola a cada ficha. Va cifrada (JSON).
+model PatientBackground {
+  id          String   @id @default(cuid())
+  clinicId    String
+  patientId   String   @unique
+  data        String
+  updatedById String
+  updatedAt   DateTime @updatedAt
 }

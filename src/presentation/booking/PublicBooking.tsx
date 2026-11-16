@@ -422,7 +422,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
               type="checkbox"
               checked={form.consent}
               onChange={(e) => setForm({ ...form, consent: e.target.checked })}
-              className="mt-0.5 h-4 w-4 accent-[rgb(var(--zs-accent-strong))]"
+              className="mt-0.5 h-4 w-4 accent-[rgb(var(--rd-accent-strong))]"
             />
             Acepto que {clinic.name} use mis datos para gestionar esta reserva y contactarme.
           </label>
@@ -432,7 +432,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
               type="checkbox"
               checked={form.communications}
               onChange={(e) => setForm({ ...form, communications: e.target.checked })}
-              className="mt-0.5 h-4 w-4 accent-[rgb(var(--zs-accent-strong))]"
+              className="mt-0.5 h-4 w-4 accent-[rgb(var(--rd-accent-strong))]"
             />
             <span>Quiero recibir recordatorios y novedades de {clinic.name} por correo o WhatsApp. <span className="text-ink-3">(Opcional, puedes cambiarlo cuando quieras.)</span></span>
           </label>

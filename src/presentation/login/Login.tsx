@@ -110,7 +110,7 @@ export default function Login() {
         className="relative hidden overflow-hidden md:block"
         style={{
           backgroundImage:
-            "linear-gradient(150deg, rgb(var(--zs-accent-strong) / 0.86) 0%, rgb(var(--zs-accent) / 0.72) 55%, rgb(var(--zs-accent) / 0.55) 100%), url('https://images.unsplash.com/photo-1764727291644-5dcb0b1a0375?auto=format&fit=crop&fm=jpg&q=80&w=1800')",
+            "linear-gradient(150deg, rgb(var(--rd-accent-strong) / 0.86) 0%, rgb(var(--rd-accent) / 0.72) 55%, rgb(var(--rd-accent) / 0.55) 100%), url('https://images.unsplash.com/photo-1764727291644-5dcb0b1a0375?auto=format&fit=crop&fm=jpg&q=80&w=1800')",
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}

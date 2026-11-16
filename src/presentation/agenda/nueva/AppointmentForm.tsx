@@ -318,7 +318,7 @@ export default function AppointmentForm({
         {!editing ? (
           <div className="rounded-xl border border-line p-3">
             <label className="flex cursor-pointer items-center gap-3">
-              <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--zs-accent-strong))]" checked={plan} onChange={(e) => setPlan(e.target.checked)} />
+              <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--rd-accent-strong))]" checked={plan} onChange={(e) => setPlan(e.target.checked)} />
               <span className="flex-1">
                 <span className="flex items-center gap-1.5 text-sm font-medium text-ink"><Repeat className="h-4 w-4" aria-hidden />Repetir como plan de sesiones</span>
                 <span className="block text-xs text-ink-3">Agenda todas las sesiones de una vez (por ejemplo, 10 de kinesiología).</span>

@@ -2,11 +2,7 @@
 
 import { useRef } from "react";
 import { useClinicDashboardViewModel } from "./ClinicDashboardViewModel";
-import {
-  formatCurrency,
-  SkeletonCard,
-  SkeletonBlock,
-} from "./shared";
+import { formatCurrency, SkeletonBlock } from "./shared";
 import {
   DoorOpen,
   Pill,
@@ -15,22 +11,14 @@ import {
   Users,
   CalendarDays,
   Wallet,
-  AlertCircle,
   RefreshCw,
-  TrendingUp,
-  ArrowRight,
+  HeartPulse,
+  Mail,
+  ShieldCheck,
+  Building2,
 } from "lucide-react";
-import Link from "next/link";
-
-const MODULE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  DoorOpen,
-  Pill,
-  ClipboardList,
-  UserCog,
-  Users,
-  CalendarDays,
-  Wallet,
-};
+import OptionFinder, { type Option } from "@/presentation/ui/OptionFinder";
+import { Card, Notice, PageHead, View, btnClass, zs } from "@/presentation/ui/zs";
 
 export default function ClinicDashboard() {
   const {
@@ -49,311 +37,94 @@ export default function ClinicDashboard() {
   const { fetchData } = actions;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  /* ----- Loading skeleton ----- */
   if (loading && !data) {
     return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <SkeletonCard key={i} />
-          ))}
-        </div>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <SkeletonBlock h="h-64" />
-          <SkeletonBlock h="h-64" />
-        </div>
-      </div>
+      <View label="Mi clínica">
+        <SkeletonBlock h="h-28" />
+        <SkeletonBlock h="h-64" />
+      </View>
     );
   }
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 py-20 text-ink-2">
-        <AlertCircle size={40} className="text-danger" />
-        <p className="text-sm">{error}</p>
-        <button
-          onClick={fetchData}
-          className="text-sm text-accent-strong underline hover:text-accent-strong"
-        >
-          Reintentar
-        </button>
-      </div>
+      <View label="Mi clínica">
+        <Notice tone="err">
+          {error}{" "}
+          <button onClick={fetchData} className="font-semibold underline underline-offset-2">
+            Reintentar
+          </button>
+        </Notice>
+      </View>
     );
   }
 
   if (!data) return null;
 
   const { clinic, modules, topTreatments, canManageUsers } = data;
+  const n = (count: number | string, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-  const today = new Date().toLocaleDateString("es-CL", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-
-  // Build module cards
-  const modulesList = [
-    {
-      key: "formTemplates",
-      href: "/plantillas",
-      ...modules.formTemplates,
-    },
-    {
-      key: "boxes",
-      href: "/configuracion/boxes",
-      ...modules.boxes,
-    },
-    {
-      key: "treatments",
-      href: "/configuracion/tratamientos",
-      ...modules.treatments,
-    },
-    {
-      key: "users",
-      href: "/equipo",
-      ...modules.users,
-    },
-    {
-      key: "vacations",
-      href: "/vacaciones",
-      label: "Vacaciones",
-      total: "Panel",
-      icon: "CalendarDays",
-    },
-    {
-      key: "liquidaciones",
-      href: "/liquidaciones",
-      label: "Liquidaciones",
-      total: "Panel",
-      icon: "Wallet",
-    },
+  // Todo lo que se configura de la sede, agrupado y con palabras para el buscador.
+  const options: Option[] = [
+    { id: "boxes", group: "Atención", title: "Boxes y salas", description: "Dónde se atiende: boxes, salas y equipos.", href: "/boxes", icon: DoorOpen, keywords: "sala consulta box recursos mapa", meta: n(modules.boxes.total, "box", "boxes") },
+    { id: "treatments", group: "Atención", title: "Tratamientos y servicios", description: "Catálogo con precios y códigos.", href: "/treatments", icon: Pill, keywords: "servicios precios fonasa prestaciones catalogo", meta: n(modules.treatments.total, "servicio", "servicios") },
+    { id: "forms", group: "Atención", title: "Fichas clínicas", description: "Plantillas de ficha para cada especialidad.", href: "/form-templates", icon: ClipboardList, keywords: "plantillas formulario anamnesis", meta: n(modules.formTemplates.total, "plantilla", "plantillas") },
+    { id: "users", group: "Equipo", title: "Usuarios y permisos", description: `${modules.users.doctors} profesionales y ${modules.users.staff} de personal.`, href: canManageUsers ? "/gestion-usuarios" : "/usuarios", icon: UserCog, keywords: "doctores profesionales secretaria roles permisos equipo", meta: n(modules.users.total, "persona", "personas") },
+    { id: "vacations", group: "Equipo", title: "Vacaciones del equipo", description: "Días permitidos y solicitudes por aprobar.", href: "/vacaciones", icon: CalendarDays, keywords: "ausencias feriados permisos dias" },
+    { id: "payouts", group: "Equipo", title: "Liquidaciones", description: "Pago mensual a cada profesional.", href: "/liquidaciones", icon: Wallet, keywords: "honorarios boletas sueldo pagos sii" },
+    { id: "patients", group: "Pacientes", title: "Pacientes", description: "Fichas e historial de la sede.", href: "/patients", icon: Users, keywords: "ficha historial clientes", meta: n(modules.patients.total, "paciente", "pacientes") },
+    { id: "portal", group: "Pacientes", title: "Portal del paciente", description: "Enlace para que tus pacientes reserven y vean sus citas.", href: "/portal-paciente", icon: HeartPulse, keywords: "portal enlace link reservas pacientes" },
+    { id: "comms", group: "Comunicación y seguridad", title: "Correos, CRM y reserva online", description: "Avisos automáticos, CRM y enlace de reserva.", href: "/configuracion?vista=comunicaciones", icon: Mail, keywords: "email correo whatsapp recordatorio confirmacion reserva crm plantillas" },
+    { id: "security", group: "Comunicación y seguridad", title: "Seguridad de acceso", description: "Equipos compartidos y bloqueo automático.", href: "/configuracion?vista=seguridad", icon: ShieldCheck, keywords: "sesiones contraseña pin bloqueo compartido" },
   ];
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="text-sm text-ink-2">{today.charAt(0).toUpperCase() + today.slice(1)}</p>
-          <h1 className="text-2xl font-bold text-ink">
+    <View label="Mi clínica">
+      <PageHead
+        tag={
+          <>
+            <Building2 className="h-[15px] w-[15px]" strokeWidth={1.8} />
             Mi clínica
-            {clinic.city && <span className="ml-2 text-base font-normal text-ink-3">· {clinic.city}</span>}
-          </h1>
-          <p className="mt-1 text-sm text-ink-2">Resumen de tus módulos y configuraciones</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={fetchData}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-full bg-surface border border-line px-3 py-1.5 text-xs text-ink-2 shadow-sm hover:bg-surface-2 transition disabled:opacity-50"
-          >
-            <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
+          </>
+        }
+        title="Configura"
+        accent={clinic.name || "tu clínica"}
+        lead={clinic.city ? `Sede ${clinic.city}. Busca lo que quieras ajustar o entra por sección.` : "Busca lo que quieras ajustar o entra por sección."}
+        actions={
+          <button type="button" onClick={fetchData} disabled={loading} className={btnClass("quiet", "sm")}>
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} strokeWidth={1.8} />
             Actualizar
           </button>
-        </div>
-      </div>
+        }
+      />
 
-      {/* Module Cards Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {modulesList.map((module, i) => {
-          const Icon = MODULE_ICONS[module.icon] || Users;
-          const isUsers = module.key === "users";
-          const isShortcut = module.key === "vacations" || module.key === "liquidaciones";
+      <OptionFinder options={options} placeholder="Buscar: boxes, servicios, vacaciones, correos…" />
 
-          return (
-            <Link
-              key={module.key}
-              href={module.href}
-              className={`group rounded-2xl border p-6 shadow-sm transition animate-fade-in hover:shadow-md ${
-                isShortcut
-                  ? "bg-gradient-to-br from-cyan-50 to-white border-accent/30 hover:border-accent"
-                  : "bg-surface border-line hover:border-accent"
-              }`}
-              style={{ animationDelay: `${i * 60}ms` }}
-            >
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <div
-                    className={`flex h-12 w-12 items-center justify-center rounded-lg transition ${
-                      isShortcut
-                        ? "bg-accent group-hover:bg-accent"
-                        : "bg-surface-2 group-hover:bg-accent"
-                    }`}
-                  >
-                    <Icon className="h-6 w-6 text-accent-strong group-hover:text-white" />
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-ink-3 group-hover:text-accent-strong transition" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-ink">{module.label}</p>
-                </div>
-                {isUsers ? (
-                  <div className="space-y-1">
-                    <p className="text-2xl font-bold text-ink">{module.total}</p>
-                    <p className="text-xs text-ink-2">{modules.users.doctors} doctores · {modules.users.staff} staff</p>
-                  </div>
-                ) : isShortcut ? (
-                  <div className="space-y-1">
-                    <p className="text-xl font-bold text-ink">Abrir</p>
-                    <p className="text-xs text-ink-2">Configuración y gestión</p>
-                  </div>
-                ) : (
-                  <p className="text-2xl font-bold text-ink">{module.total}</p>
-                )}
-              </div>
-            </Link>
-          );
-        })}
-
-        {/* Patients Card */}
-        <Link
-          href="/pacientes"
-          className="group rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-success/30 p-6 shadow-sm hover:shadow-md transition animate-fade-in hover:border-success/30"
-          style={{ animationDelay: `${modulesList.length * 60}ms` }}
-        >
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-success-soft group-hover:bg-emerald-200 transition">
-                <Users className="h-6 w-6 text-success" strokeWidth={2} />
-              </div>
-              <ArrowRight className="h-4 w-4 text-emerald-300 group-hover:text-success transition" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-ink">Pacientes</p>
-            </div>
-            <p className="text-2xl font-bold text-ink">{modules.patients.total}</p>
-          </div>
-        </Link>
-      </div>
-
-      {/* Quick Stats Row */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:grid-cols-3">
-        {/* Module Overview Card */}
-        <div className="rounded-2xl bg-surface border border-line p-6 shadow-sm animate-card-in" style={{ animationDelay: "360ms" }}>
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-semibold text-ink">Estado de módulos</p>
-            <TrendingUp size={16} className="text-ink-3" />
-          </div>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-ink-2">Fichas Clínicas</span>
-              <span className="text-sm font-semibold text-ink">{modules.formTemplates.total}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-ink-2">Boxes</span>
-              <span className="text-sm font-semibold text-ink">{modules.boxes.total}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-ink-2">Tratamientos</span>
-              <span className="text-sm font-semibold text-ink">{modules.treatments.total}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-ink-2">Usuarios Activos</span>
-              <span className="text-sm font-semibold text-ink">{modules.users.total}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Team Overview Card */}
-        <div className="rounded-2xl bg-surface border border-line p-6 shadow-sm animate-card-in" style={{ animationDelay: "420ms" }}>
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-semibold text-ink">Tu equipo</p>
-            <UserCog size={16} className="text-ink-3" />
-          </div>
-          <div className="space-y-4">
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-sm text-ink-2">Doctores</span>
-                <span className="text-sm font-semibold text-accent-strong">{modules.users.doctors}</span>
-              </div>
-              <div className="h-2 rounded-full bg-surface-2">
-                <div
-                  className="h-2 rounded-full bg-accent transition-all duration-500"
-                  style={{
-                    width: `${modules.users.total > 0 ? (modules.users.doctors / modules.users.total) * 100 : 0}%`,
-                  }}
-                />
-              </div>
-            </div>
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-sm text-ink-2">Personal</span>
-                <span className="text-sm font-semibold text-accent-strong">{modules.users.staff}</span>
-              </div>
-              <div className="h-2 rounded-full bg-surface-2">
-                <div
-                  className="h-2 rounded-full bg-violet-400 transition-all duration-500"
-                  style={{
-                    width: `${modules.users.total > 0 ? (modules.users.staff / modules.users.total) * 100 : 0}%`,
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Top Treatments Card */}
-        <div className="rounded-2xl bg-surface border border-line p-6 shadow-sm animate-card-in" style={{ animationDelay: "480ms" }}>
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-semibold text-ink">Tratamientos activos</p>
-            <Pill size={16} className="text-ink-3" />
-          </div>
-          {topTreatments.length === 0 ? (
-            <p className="text-xs text-ink-3 py-6 text-center">Sin tratamientos configurados</p>
-          ) : (
-            <div className="space-y-2">
-              {topTreatments.slice(0, 4).map((treatment) => (
-                <div key={treatment.id} className="flex items-center justify-between text-sm">
-                  <span className="text-ink-2 truncate">{treatment.name}</span>
-                  <span className="text-ink font-medium whitespace-nowrap ml-2">{formatCurrency(treatment.price)}</span>
-                </div>
-              ))}
-              {topTreatments.length > 4 && (
-                <p className="text-xs text-ink-3 pt-2">+{topTreatments.length - 4} más</p>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="rounded-2xl bg-gradient-to-r from-accent/5 to-emerald-50 border border-accent p-6 animate-card-in" style={{ animationDelay: "540ms" }}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm font-semibold text-ink">
-              {canManageUsers
-                ? "Gestiona usuarios entre todas las sedes"
-                : "¿Necesitas agregar más elementos a tu clínica?"}
-            </p>
-            <p className="mt-1 text-sm text-ink-2">
-              {canManageUsers
-                ? "Como super admin puedes activar usuarios, deshabilitarlos y decidir si entran al software nuevo o a Zensya."
-                : "Accede a cualquier módulo desde el menú lateral"}
-            </p>
-          </div>
-          <Link
-            href={canManageUsers ? "/equipo" : "/equipo"}
-            className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent transition whitespace-nowrap"
-          >
-            Gestionar usuarios
-            <ArrowRight size={14} />
-          </Link>
-        </div>
-      </div>
+      {topTreatments.length ? (
+        <Card title="Servicios más usados" action={<a className={zs.link} href="/treatments">Ver catálogo →</a>}>
+          <ul className="grid gap-x-8 sm:grid-cols-2">
+            {topTreatments.slice(0, 6).map((t) => (
+              <li key={t.id} className="flex items-center justify-between gap-3 border-t border-slate-200 py-2.5 text-sm first:border-t-0 sm:[&:nth-child(2)]:border-t-0">
+                <span className="truncate text-slate-600">{t.name}</span>
+                <span className="whitespace-nowrap font-medium tabular-nums text-slate-900">{formatCurrency(t.price)}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
 
       {/* Clinic Profile */}
       {clinicProfile && (
-        <div className="rounded-2xl border border-line bg-surface px-6 pb-6 pt-5 shadow-sm animate-card-in" style={{ animationDelay: "600ms" }}>
+        <div className={zs.card}>
           <div className="flex items-start justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-ink">Perfil de la clínica</h2>
-              <p className="mt-0.5 text-xs text-ink-3">Logo, nombre, dirección y teléfono</p>
+              <h2 className="font-display text-xl font-bold tracking-[-0.3px] text-slate-900">Perfil de la clínica</h2>
+              <p className="mt-0.5 text-[13px] text-slate-500">Logo, nombre, dirección y teléfono que ven tus pacientes</p>
             </div>
             {isAdmin && !profileEditing && (
               <button
                 onClick={actions.startProfileEditing}
-                className="rounded-full border border-line px-3 py-1.5 text-xs font-medium text-ink-2 transition-colors hover:border-line hover:text-ink"
+                className={btnClass("quiet", "sm")}
               >
                 Editar
               </button>
@@ -362,14 +133,14 @@ export default function ClinicDashboard() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={actions.cancelProfileEditing}
-                  className="rounded-full border border-line px-3 py-1.5 text-xs font-medium text-ink-2 transition-colors hover:border-line hover:text-ink"
+                  className={btnClass("quiet", "sm")}
                 >
                   Cancelar
                 </button>
                 <button
                   onClick={actions.saveProfile}
                   disabled={profileSaving}
-                  className="rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent transition-all hover:bg-accent disabled:opacity-50"
+                  className={btnClass("primary", "sm")}
                 >
                   {profileSaving ? "Guardando..." : "Guardar"}
                 </button>
@@ -384,11 +155,11 @@ export default function ClinicDashboard() {
                 <img
                   src={(profileEditing ? profileForm.logoUrl : clinicProfile.logoUrl) ?? ""}
                   alt="Logo clínica"
-                  className="h-20 max-w-[160px] rounded-lg border border-line object-contain p-1"
+                  className="h-20 max-w-[160px] rounded-lg border border-slate-200 object-contain p-1"
                 />
               ) : (
-                <div className="flex h-20 w-40 items-center justify-center rounded-lg border-2 border-dashed border-line bg-surface-2">
-                  <span className="text-xs text-ink-3">Sin logo</span>
+                <div className="flex h-20 w-40 items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50">
+                  <span className="text-xs text-slate-500">Sin logo</span>
                 </div>
               )}
               {profileEditing && (
@@ -408,7 +179,7 @@ export default function ClinicDashboard() {
                     type="button"
                     disabled={logoUploading}
                     onClick={() => fileInputRef.current?.click()}
-                    className="text-xs text-accent-strong hover:underline disabled:opacity-50"
+                    className="text-xs text-[#17656c] hover:underline disabled:opacity-50"
                   >
                     {logoUploading ? "Subiendo..." : clinicProfile.logoUrl ? "Cambiar logo" : "Subir logo"}
                   </button>
@@ -417,12 +188,12 @@ export default function ClinicDashboard() {
                       type="button"
                       disabled={logoUploading}
                       onClick={() => void actions.handleLogoRemove()}
-                      className="text-xs text-danger hover:underline disabled:opacity-50"
+                      className="text-xs text-rose-400 hover:underline disabled:opacity-50"
                     >
                       Quitar logo
                     </button>
                   )}
-                  <p className="text-center text-[10px] text-ink-3">PNG, JPG, WebP o SVG · máx. 2 MB</p>
+                  <p className="text-center text-[10px] text-slate-500">PNG, JPG, WebP o SVG · máx. 2 MB</p>
                 </>
               )}
             </div>
@@ -438,18 +209,18 @@ export default function ClinicDashboard() {
                 };
                 return (
                   <div key={key}>
-                    <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-3">
+                    <p className={`${zs.label} mb-1.5`}>
                       {labels[key]}
                     </p>
                     {profileEditing ? (
                       <input
                         value={profileForm[key]}
                         onChange={(e) => actions.handleProfileFieldChange(key, e.target.value)}
-                        className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25"
+                        className={zs.input}
                       />
                     ) : (
-                      <p className="text-sm text-ink">
-                        {clinicProfile[key] || <span className="italic text-ink-3">—</span>}
+                      <p className="text-[15px] text-slate-900">
+                        {clinicProfile[key] || <span className="italic text-slate-500">—</span>}
                       </p>
                     )}
                   </div>
@@ -459,7 +230,7 @@ export default function ClinicDashboard() {
           </div>
 
           {profileError && (
-            <div className="mt-3 animate-fade-in rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
+            <div className="mt-3 animate-fade-in rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-600">
               {profileError}
             </div>
           )}
@@ -468,10 +239,10 @@ export default function ClinicDashboard() {
 
       {/* Profile success toast */}
       {profileSuccess && (
-        <div className="animate-fade-in fixed bottom-6 right-6 z-50 rounded-2xl bg-success px-4 py-3 text-sm font-medium text-white shadow-lg shadow-emerald-500/30">
+        <div className="animate-fade-in fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-5 py-3 text-sm font-medium text-white shadow-xl">
           {profileSuccess}
         </div>
       )}
-    </div>
+    </View>
   );
 }

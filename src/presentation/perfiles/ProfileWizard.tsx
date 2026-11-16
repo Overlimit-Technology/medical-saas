@@ -305,7 +305,7 @@ function Preview({ draft, onChange }: { draft: ProfileDraft; onChange: (d: Profi
               return (
                 <li key={key}>
                   <label className={cn("flex items-start gap-3 px-4 py-2.5 text-sm", locked ? "opacity-60" : "cursor-pointer hover:bg-surface-2")}>
-                    <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[rgb(var(--zs-accent-strong))]" checked={checked} disabled={locked} onChange={() => togglePerm(key)} />
+                    <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[rgb(var(--rd-accent-strong))]" checked={checked} disabled={locked} onChange={() => togglePerm(key)} />
                     <span>
                       <span className="block font-medium text-ink">{label}{key === "CLINICAL_VISITS" ? " · dato clínico" : ""}</span>
                       <span className="block text-ink-2">{PERMISSION_HELP[key]}</span>

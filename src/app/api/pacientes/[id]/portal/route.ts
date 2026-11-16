@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
-import { PortalService } from "@/server/portal/PortalService";
+import { PortalLinkService } from "@/server/portal/PortalLinkService";
 import { apiError } from "@/server/http/apiError";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "PATIENTS");
-    return NextResponse.json({ ok: true, data: await PortalService.status(session.clinicId, params.id) });
+    return NextResponse.json({ ok: true, data: await PortalLinkService.status(session.clinicId, params.id) });
   } catch (error) {
     return apiError(error, "No se pudo consultar el acceso.");
   }
@@ -20,9 +20,9 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "PATIENTS");
-    const { token, expiresAt } = await PortalService.createAccess({ clinicId: session.clinicId, patientId: params.id, userId: session.userId });
+    const { token, expiresAt } = await PortalLinkService.createAccess({ clinicId: session.clinicId, patientId: params.id, userId: session.userId });
     const origin = new URL(req.url).origin;
-    return NextResponse.json({ ok: true, data: { url: `${origin}/portal/${token}`, expiresAt } });
+    return NextResponse.json({ ok: true, data: { url: `${origin}/enlace/${token}`, expiresAt } });
   } catch (error) {
     if (error instanceof Error && error.message === "Paciente no encontrado.") return NextResponse.json({ ok: false, error: error.message }, { status: 404 });
     return apiError(error, "No se pudo crear el acceso.");
@@ -33,7 +33,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "PATIENTS");
-    await PortalService.revoke({ clinicId: session.clinicId, patientId: params.id, userId: session.userId });
+    await PortalLinkService.revoke({ clinicId: session.clinicId, patientId: params.id, userId: session.userId });
     return NextResponse.json({ ok: true });
   } catch (error) {
     return apiError(error, "No se pudo revocar el acceso.");

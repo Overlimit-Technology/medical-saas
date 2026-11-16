@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
-import { Button, Input } from "@/presentation/ui";
-import { Plus, Search, ShieldCheck } from "lucide-react";
-
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { UserCog, UsersRound } from "lucide-react";
+import TeamsCard from "./TeamsCard";
+import { PageHead, Segmented, View, zs } from "@/presentation/ui/zs";
 import { ProfessionSelect } from "./ProfessionSelect";
 import { DeleteIconButton } from "@/presentation/common/DeleteIconButton";
 import { useDoctorsViewModel, formatRelativeDate } from "./DoctorsViewModel";
-import Select from "@/presentation/common/Select";
 
 const ROLE_LABELS: Record<string, string> = {
   ADMIN: "Admin",
@@ -18,9 +16,9 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 const ROLE_COLORS: Record<string, string> = {
-  ADMIN: "bg-success-soft text-success",
-  DOCTOR: "bg-accent-soft text-accent-strong",
-  SECRETARY: "bg-accent-soft text-accent-strong",
+  ADMIN: "bg-[#50c9d5]/[0.12] text-[#1e737b]",
+  DOCTOR: "bg-slate-100 text-slate-700",
+  SECRETARY: "bg-[#e8a020]/[0.14] text-[#8a5a0b]",
 };
 
 function getRoleLabel(role: string, isSuperAdmin?: boolean) {
@@ -28,69 +26,97 @@ function getRoleLabel(role: string, isSuperAdmin?: boolean) {
   return ROLE_LABELS[role] ?? role;
 }
 
-export default function Doctors() {
+export default function Doctors({ canEditTeams = false }: { canEditTeams?: boolean }) {
   const router = useRouter();
   const { state, actions } = useDoctorsViewModel();
-  // Sesión 8: los perfiles (cargos) los administra solo el Administrador.
-  const [isAdminUser, setIsAdminUser] = useState(false);
-  useEffect(() => {
-    fetch("/api/profile/me", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((j) => setIsAdminUser(j?.item?.role === "ADMIN" || j?.item?.isSuperAdmin === true))
-      .catch(() => undefined);
-  }, []);
+  const [tab, setTab] = useState<"personas" | "equipos">("personas");
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-ink">Equipo</h1>
-          <p className="mt-1 text-sm text-ink-2">
-            Las personas de la sede, su rol y sus accesos. {state.totalLabel}
-            {state.headerHint ? <> · {state.headerHint}</> : null}
-          </p>
-        </div>
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-          <div className="min-w-0 sm:w-64">
-            <Input icon={Search} type="search" value={state.query} onChange={(e) => actions.setQuery(e.target.value)} placeholder="Buscar por nombre, correo o RUT" aria-label="Buscar por nombre, correo o RUT" />
-          </div>
-          {isAdminUser ? <Button variant="secondary" icon={ShieldCheck} onClick={() => window.location.assign("/equipo/perfiles")}>Perfiles y cargos</Button> : null}
-          <Button icon={Plus} onClick={actions.openCreateModal}>Agregar persona</Button>
-        </div>
-      </header>
+    <View label="Usuarios" wide>
+      <PageHead
+        tag="Equipo"
+        title="Tu equipo"
+        accent="y sus permisos"
+        lead="Profesionales, secretarias y administradores de la sede, y cómo se agrupan."
+        actions={
+          <Segmented
+            label="Vista"
+            value={tab}
+            onChange={setTab}
+            items={[
+              { id: "personas", label: "Personas", icon: UserCog },
+              { id: "equipos", label: "Equipos de trabajo", icon: UsersRound },
+            ]}
+          />
+        }
+      />
 
-      <div className="rounded-2xl border border-line bg-surface px-6 pb-6 pt-2 shadow-card">
+      {tab === "equipos" ? <TeamsCard canEdit={canEditTeams} /> : (
+      <>
+      <div className={zs.card}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl font-bold tracking-[-0.3px] text-slate-900">Personas</h2>
+            <div className="mt-1 flex items-center gap-2">
+              <span className="text-xs text-slate-400">{state.totalLabel}</span>
+              {state.headerHint && (
+                <span className="text-xs text-slate-400">&middot; {state.headerHint}</span>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+              <input
+                value={state.query}
+                onChange={(e) => actions.setQuery(e.target.value)}
+                placeholder="Buscar"
+                className="w-48 rounded-full border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-4 text-sm outline-none transition-all focus:w-64 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 flex items-center gap-2 border-b border-slate-100 pb-3">
+          <button
+            onClick={actions.openCreateModal}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-700"
+            aria-label="Nuevo usuario"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+          </button>
+        </div>
 
         <div className="mt-0 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-line text-[11px] uppercase tracking-wider text-ink-3">
+              <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-400">
                 <th className="px-4 py-3 font-medium">Nombre</th>
                 <th className="px-4 py-3 font-medium">Correo</th>
                 <th className="px-4 py-3 font-medium">Rol</th>
-                {isAdminUser ? <th className="px-4 py-3 font-medium">RUN</th> : null}
-                <th className="px-4 py-3 font-medium">Desde</th>
+                <th className="px-4 py-3 font-medium">RUN</th>
+                <th className="px-4 py-3 font-medium">Fecha</th>
                 <th className="px-4 py-3 font-medium" />
               </tr>
             </thead>
             <tbody>
               {state.loading && (
                 <tr>
-                  <td className="px-4 py-8 text-center text-ink-3" colSpan={6}>
+                  <td className="px-4 py-8 text-center text-slate-400" colSpan={6}>
                     Cargando usuarios...
                   </td>
                 </tr>
               )}
               {!state.loading && state.items.length === 0 && !state.query.trim() && (
                 <tr>
-                  <td className="px-4 py-8 text-center text-ink-3" colSpan={6}>
+                  <td className="px-4 py-8 text-center text-slate-400" colSpan={6}>
                     No hay usuarios registrados.
                   </td>
                 </tr>
               )}
               {!state.loading && state.items.length === 0 && state.query.trim() && (
                 <tr>
-                  <td className="px-4 py-8 text-center text-ink-3" colSpan={6}>
+                  <td className="px-4 py-8 text-center text-slate-400" colSpan={6}>
                     No se encontraron usuarios con ese criterio.
                   </td>
                 </tr>
@@ -104,19 +130,19 @@ export default function Doctors() {
                   <tr
                     key={user.id}
                     style={{ animationDelay: `${idx * 25}ms` }}
-                    className="animate-card-in group cursor-pointer border-b border-line transition-colors last:border-b-0 hover:bg-surface-2"
-                    onClick={() => router.push(`/equipo/${user.id}`)}
+                    className="animate-card-in group cursor-pointer border-b border-slate-50 transition-colors last:border-b-0 hover:bg-slate-50/70"
+                    onClick={() => router.push(`/usuarios/${user.id}`)}
                   >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-ink-2">
+                        <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-500">
                           {initials}
                         </div>
                         <div className="min-w-0">
-                          <span className="block font-medium text-ink">
+                          <span className="block font-medium text-slate-800">
                             {firstName} {lastName}
                           </span>
-                          <span className="block truncate text-xs text-ink-3">
+                          <span className="block truncate text-xs text-slate-400">
                             {user.permissions?.length
                               ? `${user.permissions.length} permiso${user.permissions.length === 1 ? "" : "s"}`
                               : "Mi perfil y Vista General"}
@@ -124,15 +150,15 @@ export default function Doctors() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-ink-2">{user.email}</td>
+                    <td className="px-4 py-3 text-slate-500">{user.email}</td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${ROLE_COLORS[user.role] ?? "bg-surface-2 text-ink-2"}`}>
+                      <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${ROLE_COLORS[user.role] ?? "bg-slate-100 text-slate-600"}`}>
                         {getRoleLabel(user.role, user.isSuperAdmin)}
                       </span>
                     </td>
-                    {isAdminUser ? <td className="px-4 py-3 text-ink-2">{rut}</td> : null}
-                    <td className="px-4 py-3">
-                      <span className="text-ink-3">
+                    <td className="px-4 py-3 text-slate-500">{rut}</td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className="text-slate-500">
                         {user.createdAt ? formatRelativeDate(user.createdAt) : "-"}
                       </span>
                     </td>
@@ -154,47 +180,40 @@ export default function Doctors() {
 
       {state.isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 py-6 sm:items-center">
-          <div className="absolute inset-0 bg-ink/30 backdrop-blur-sm transition-opacity" onClick={actions.closeModal} />
-          <div className="relative flex max-h-[calc(100vh-3rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-surface p-6 shadow-2xl shadow-ink/10 animate-modal-in">
-            <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-surface-2">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-ink"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" /></svg>
+          <div className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm transition-opacity" onClick={actions.closeModal} />
+          <div className="relative flex max-h-[calc(100vh-3rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white p-6 shadow-2xl shadow-slate-900/10 animate-modal-in">
+            <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-slate-800"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" /></svg>
             </div>
 
-            <h2 className="font-display text-xl font-bold text-ink">Agregar persona</h2>
-            <p className="mt-1 text-sm text-ink-2">Le llegará un correo con una clave temporal para entrar.</p>
-
-            {state.apiError && (
-              <div role="alert" className="mt-4 animate-fade-in rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
-                {state.apiError}
-              </div>
-            )}
+            <h2 className="text-lg font-semibold text-slate-900">Nuevo usuario</h2>
+            <p className="mt-1 text-xs text-slate-500">La contraseña se genera automáticamente y se envía al correo.</p>
 
             <form onSubmit={actions.handleSubmit} className="mt-5 grid gap-4 overflow-y-auto pr-1">
               <div>
-                <label className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-3">Rol</label>
-                <Select
+                <label className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-slate-400">Rol</label>
+                <select
                   value={state.form.role}
-                  onChange={(next) => actions.handleFieldChange("role", next)}
-                  ariaLabel="Rol"
-                  options={[
-                    { value: "ADMIN", label: "Administrador" },
-                    { value: "DOCTOR", label: "Profesional" },
-                    { value: "SECRETARY", label: "Secretaria" },
-                  ]}
-                />
+                  onChange={(e) => actions.handleFieldChange("role", e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/40 px-3 py-2.5 text-sm transition-colors focus:border-blue-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                >
+                  <option value="ADMIN">Admin</option>
+                  <option value="DOCTOR">Profesional</option>
+                  <option value="SECRETARY">Secretaria</option>
+                </select>
               </div>
 
               {state.form.role === "ADMIN" && (
-                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-warning/30 bg-warning-soft px-3 py-3 text-sm text-warning">
+                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-3 text-sm text-amber-900">
                   <input
                     type="checkbox"
                     checked={state.form.isSuperAdmin}
                     onChange={(e) => actions.handleSuperAdminChange(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-[rgb(var(--zs-warning))]"
+                    className="mt-0.5 h-4 w-4 accent-amber-700"
                   />
                   <span>
                     <span className="block font-medium">Convertir en super admin</span>
-                    <span className="block text-xs text-warning">
+                    <span className="block text-xs text-amber-800/80">
                       Tendrá todo lo del admin y quedará listo para permisos especiales después.
                     </span>
                   </span>
@@ -203,52 +222,52 @@ export default function Doctors() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-3">Nombre</label>
+                  <label className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-slate-400">Nombre</label>
                   <input
                     value={state.form.firstName}
                     onChange={(e) => actions.handleFieldChange("firstName", e.target.value)}
                     placeholder="Nombre"
-                    className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.firstName ? "border-danger/30 focus:border-danger focus:ring-danger/20" : "border-line focus:border-accent"}`}
+                    className={`w-full rounded-xl border bg-slate-50/40 px-3 py-2.5 text-sm transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 ${state.errors.firstName ? "border-rose-300 focus:border-rose-400 focus:ring-rose-100" : "border-slate-200 focus:border-blue-400"}`}
                   />
-                  {state.errors.firstName && <p className="mt-1 text-[11px] text-danger">{state.errors.firstName}</p>}
+                  {state.errors.firstName && <p className="mt-1 text-[11px] text-rose-500">{state.errors.firstName}</p>}
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-3">Apellido</label>
+                  <label className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-slate-400">Apellido</label>
                   <input
                     value={state.form.lastName}
                     onChange={(e) => actions.handleFieldChange("lastName", e.target.value)}
                     placeholder="Apellido"
-                    className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.lastName ? "border-danger/30 focus:border-danger focus:ring-danger/20" : "border-line focus:border-accent"}`}
+                    className={`w-full rounded-xl border bg-slate-50/40 px-3 py-2.5 text-sm transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 ${state.errors.lastName ? "border-rose-300 focus:border-rose-400 focus:ring-rose-100" : "border-slate-200 focus:border-blue-400"}`}
                   />
-                  {state.errors.lastName && <p className="mt-1 text-[11px] text-danger">{state.errors.lastName}</p>}
+                  {state.errors.lastName && <p className="mt-1 text-[11px] text-rose-500">{state.errors.lastName}</p>}
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-3">Correo</label>
+                <label className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-slate-400">Correo</label>
                 <input
                   value={state.form.email}
                   onChange={(e) => actions.handleFieldChange("email", e.target.value)}
                   placeholder="correo@ejemplo.com"
-                  className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.email ? "border-danger/30 focus:border-danger focus:ring-danger/20" : "border-line focus:border-accent"}`}
+                  className={`w-full rounded-xl border bg-slate-50/40 px-3 py-2.5 text-sm transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 ${state.errors.email ? "border-rose-300 focus:border-rose-400 focus:ring-rose-100" : "border-slate-200 focus:border-blue-400"}`}
                 />
-                {state.errors.email && <p className="mt-1 text-[11px] text-danger">{state.errors.email}</p>}
+                {state.errors.email && <p className="mt-1 text-[11px] text-rose-500">{state.errors.email}</p>}
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-3">RUN</label>
+                <label className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-slate-400">RUN</label>
                 <input
                   value={state.form.rut}
                   onChange={(e) => actions.handleFieldChange("rut", e.target.value)}
                   placeholder="12.345.678-5"
-                  className={`w-full rounded-xl border bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25 ${state.errors.rut ? "border-danger/30 focus:border-danger focus:ring-danger/20" : "border-line focus:border-accent"}`}
+                  className={`w-full rounded-xl border bg-slate-50/40 px-3 py-2.5 text-sm transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 ${state.errors.rut ? "border-rose-300 focus:border-rose-400 focus:ring-rose-100" : "border-slate-200 focus:border-blue-400"}`}
                 />
-                {state.errors.rut && <p className="mt-1 text-[11px] text-danger">{state.errors.rut}</p>}
+                {state.errors.rut && <p className="mt-1 text-[11px] text-rose-500">{state.errors.rut}</p>}
               </div>
 
               {state.form.role === "DOCTOR" && (
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-3">Profesión</label>
+                  <label className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-slate-400">Profesión</label>
                   <ProfessionSelect
                     value={{ professionId: state.form.professionId, professionName: state.form.professionName }}
                     onChange={(next) => {
@@ -256,50 +275,50 @@ export default function Doctors() {
                       actions.handleFieldChange("professionName", next.professionName);
                     }}
                   />
-                  <label className="mb-1 mt-3 block text-[11px] font-medium uppercase tracking-wider text-ink-3">Especialidad</label>
+                  <label className="mb-1 mt-3 block text-[11px] font-medium uppercase tracking-wider text-slate-400">Especialidad</label>
                   <input
                     value={state.form.specialty}
                     onChange={(e) => actions.handleFieldChange("specialty", e.target.value)}
                     placeholder="Opcional"
-                    className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm transition-colors focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/25"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/40 px-3 py-2.5 text-sm transition-colors focus:border-blue-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
                   />
                 </div>
               )}
 
-              <div className="rounded-xl border border-line bg-surface-2 p-3">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-ink-3">Sedes</p>
-                <p className="mt-0.5 text-[11px] text-ink-3">Selecciona una o más sedes para este usuario.</p>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Sedes</p>
+                <p className="mt-0.5 text-[11px] text-slate-400">Selecciona una o más sedes para este usuario.</p>
                 <div className="mt-2 grid gap-2">
-                  {state.clinics.length === 0 && <p className="text-xs text-ink-3">Sin sedes disponibles.</p>}
+                  {state.clinics.length === 0 && <p className="text-xs text-slate-400">Sin sedes disponibles.</p>}
                   {state.clinics.map((clinic) => {
                     const checked = state.form.clinicIds.includes(clinic.id);
                     return (
-                      <label key={clinic.id} className="flex cursor-pointer items-center justify-between rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink transition-colors hover:border-line">
+                      <label key={clinic.id} className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 transition-colors hover:border-slate-300">
                         <span>{clinic.name} · {clinic.city}</span>
-                        <input type="checkbox" checked={checked} onChange={() => actions.toggleClinic(clinic.id)} className="h-4 w-4 accent-[rgb(var(--zs-accent-strong))]" />
+                        <input type="checkbox" checked={checked} onChange={() => actions.toggleClinic(clinic.id)} className="h-4 w-4 accent-slate-900" />
                       </label>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="rounded-xl border border-line bg-surface-2 p-3">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-ink-3">Permisos</p>
-                <p className="mt-0.5 text-[11px] text-ink-3">Por defecto solo tendrá Mi perfil y Vista General.</p>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Permisos</p>
+                <p className="mt-0.5 text-[11px] text-slate-400">Por defecto solo tendrá Mi perfil y Vista General.</p>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   {state.availablePermissions.map((permission) => {
                     const checked = state.form.permissions.includes(permission.key);
                     return (
                       <label
                         key={permission.key}
-                        className="flex cursor-pointer items-center justify-between rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink transition-colors hover:border-line"
+                        className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 transition-colors hover:border-slate-300"
                       >
                         <span>{permission.label}</span>
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => actions.togglePermission(permission.key)}
-                          className="h-4 w-4 accent-[rgb(var(--zs-accent-strong))]"
+                          className="h-4 w-4 accent-slate-900"
                         />
                       </label>
                     );
@@ -307,11 +326,17 @@ export default function Doctors() {
                 </div>
               </div>
 
+              {state.apiError && (
+                <div className="animate-fade-in rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-600">
+                  {state.apiError}
+                </div>
+              )}
+
               <div className="mt-2 flex gap-3">
-                <button type="button" onClick={actions.closeModal} className="flex-1 rounded-full border border-line py-2.5 text-sm font-medium text-ink-2 transition-colors hover:border-line hover:text-ink">
+                <button type="button" onClick={actions.closeModal} className="flex-1 rounded-full border border-slate-200 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-800">
                   Cancelar
                 </button>
-                <button type="submit" disabled={state.isSubmitDisabled} className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-on-accent transition-all hover:bg-accent hover:shadow-lg hover:shadow-ink/20 disabled:cursor-not-allowed disabled:bg-ink-3 disabled:shadow-none">
+                <button type="submit" disabled={state.isSubmitDisabled} className="flex-1 rounded-full bg-slate-900 py-2.5 text-sm font-semibold text-white transition-all hover:bg-slate-800 hover:shadow-lg hover:shadow-slate-900/20 disabled:cursor-not-allowed disabled:bg-slate-400 disabled:shadow-none">
                   {state.saving ? "Guardando..." : "Guardar"}
                 </button>
               </div>
@@ -321,36 +346,38 @@ export default function Doctors() {
       )}
 
       {state.successMessage && (
-        <div className="animate-fade-in fixed bottom-6 right-6 z-50 rounded-2xl bg-success px-4 py-3 text-sm font-medium text-white shadow-lg shadow-success/30">
+        <div className="animate-fade-in fixed bottom-6 right-6 z-50 rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-medium text-white shadow-lg shadow-emerald-500/30">
           {state.successMessage}
         </div>
       )}
 
       {state.deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-ink/30 backdrop-blur-sm transition-opacity" onClick={actions.dismissDeleteModal} />
-          <div className="relative w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl shadow-ink/10 animate-modal-in">
-            <h3 className="text-lg font-semibold text-ink">Eliminar usuario</h3>
-            <p className="mt-2 text-sm text-ink-2">
+          <div className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm transition-opacity" onClick={actions.dismissDeleteModal} />
+          <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl shadow-slate-900/10 animate-modal-in">
+            <h3 className="text-lg font-semibold text-slate-900">Eliminar usuario</h3>
+            <p className="mt-2 text-sm text-slate-500">
               ¿Estás seguro de eliminar al usuario {state.deleteTarget.profile?.firstName} {state.deleteTarget.profile?.lastName}?
               Esta acción no se puede deshacer.
             </p>
             {state.deleteError && (
-              <div className="mt-4 animate-fade-in rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
+              <div className="mt-4 animate-fade-in rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-600">
                 {state.deleteError}
               </div>
             )}
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
-              <button onClick={actions.dismissDeleteModal} className="rounded-full border border-line px-4 py-2.5 text-sm font-medium text-ink-2 transition-colors hover:border-line hover:text-ink">
+              <button onClick={actions.dismissDeleteModal} className="rounded-full border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-800">
                 Cancelar
               </button>
-              <button onClick={actions.handleDelete} disabled={!!state.deletingId} className="rounded-full bg-danger px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-danger hover:shadow-lg hover:shadow-rose-500/20 disabled:bg-rose-300">
+              <button onClick={actions.handleDelete} disabled={!!state.deletingId} className="rounded-full bg-rose-500 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-rose-600 hover:shadow-lg hover:shadow-rose-500/20 disabled:bg-rose-300">
                 {state.deletingId ? "Eliminando..." : "Eliminar"}
               </button>
             </div>
           </div>
         </div>
       )}
-    </div>
+      </>
+      )}
+    </View>
   );
 }

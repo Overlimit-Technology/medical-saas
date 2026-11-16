@@ -53,7 +53,7 @@ export function SidePanel({
   return createPortal(
     <div className="fixed inset-0 z-[9000]">
       <div
-        className={cn("absolute inset-0 bg-[rgb(var(--zs-shadow)/0.35)] transition-opacity duration-slow", visible ? "opacity-100" : "opacity-0")}
+        className={cn("absolute inset-0 bg-[rgb(var(--rd-shadow)/0.35)] transition-opacity duration-slow", visible ? "opacity-100" : "opacity-0")}
         onMouseDown={onClose}
         aria-hidden
       />
