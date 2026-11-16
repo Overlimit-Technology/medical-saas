@@ -74,11 +74,11 @@ export default function Atenciones() {
   const seen = data?.today.filter((a) => a.status === "COMPLETED").length ?? 0;
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-bold text-ink">Atenciones</h1>
-          <p className="mt-1 text-sm text-ink-2">
+          <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-ink max-sm:text-[30px] max-sm:tracking-[-1px]">Atenciones</h1>
+          <p className="mt-3 max-w-[640px] font-display text-[17px] font-medium leading-relaxed text-slate-600 max-sm:text-[15.5px]">
             {data ? `Hoy: ${seen} de ${data.today.filter((a) => a.status !== "NO_SHOW").length} atendidos.` : ""} Atiende, dicta y cierra la ficha de cada paciente.
           </p>
         </div>
@@ -277,7 +277,7 @@ function WalkIn({ open, onClose, onDone }: { open: boolean; onClose: () => void;
     >
       <div className="flex flex-col gap-3">
         {picked ? (
-          <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 px-3 py-2.5">
+          <div className="flex items-center gap-3 zs-glass-inner rounded-[16px] px-3 py-2.5">
             <Avatar name={`${picked.firstName} ${picked.lastName}`} size={36} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium text-ink">{picked.firstName} {picked.lastName}</p>

@@ -55,8 +55,8 @@ export default function ReglasTareas() {
         <Button size="sm" variant="ghost" icon={ArrowLeft} onClick={() => window.location.assign("/tareas")}>Tareas</Button>
       </nav>
       <header>
-        <h1 className="font-display text-3xl font-bold text-ink">Tareas automáticas</h1>
-        <p className="mt-1 text-sm text-ink-2">Zensya crea estas tareas sola cuando algo queda pendiente, y las cierra cuando se resuelve. Enciende las que le sirvan a la sede.</p>
+        <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-ink max-sm:text-[30px] max-sm:tracking-[-1px]">Tareas automáticas</h1>
+        <p className="mt-3 max-w-[640px] font-display text-[17px] font-medium leading-relaxed text-slate-600 max-sm:text-[15.5px]">Zensya crea estas tareas sola cuando algo queda pendiente, y las cierra cuando se resuelve. Enciende las que le sirvan a la sede.</p>
       </header>
       {status === "error" ? (
         <Card><ErrorState onRetry={() => void load()} /></Card>

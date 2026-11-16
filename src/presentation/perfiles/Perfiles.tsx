@@ -136,13 +136,13 @@ export default function Perfiles() {
   const assignable = team.filter((m) => m.role !== "ADMIN" && !m.isSuperAdmin);
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
       <nav>
         <Button size="sm" variant="ghost" icon={ArrowLeft} onClick={() => window.location.assign("/equipo")}>Equipo</Button>
       </nav>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-bold text-ink">Perfiles y cargos</h1>
+          <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-ink max-sm:text-[30px] max-sm:tracking-[-1px]">Perfiles y cargos</h1>
           <p className="mt-1 max-w-2xl text-sm text-ink-2">Arma qué puede hacer cada cargo de la sede respondiendo unas preguntas. Antes de guardar ves cómo le quedará Zensya a esa persona.</p>
         </div>
         <Button icon={Plus} onClick={() => { setSaveError(null); setWizard({ open: true, initial: null }); }}>Crear perfil</Button>
@@ -152,7 +152,7 @@ export default function Perfiles() {
         <h2 id="plantillas" className="mb-2 text-sm font-semibold text-ink-2">Plantillas listas</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {(Object.keys(TEMPLATES) as TemplateKey[]).map((k) => (
-            <button key={k} type="button" onClick={() => openTemplate(k)} className="flex flex-col gap-1.5 rounded-2xl border border-line bg-surface p-4 text-left shadow-card transition-colors hover:border-accent hover:bg-accent-soft/40">
+            <button key={k} type="button" onClick={() => openTemplate(k)} className="flex flex-col gap-1.5 zs-glass zs-lift rounded-[24px] p-4 text-left transition-colors hover:border-accent hover:bg-accent-soft/40">
               <span className="flex items-center gap-2 font-semibold text-ink"><Briefcase className="h-4 w-4 text-accent-strong" aria-hidden />{TEMPLATES[k].name}</span>
               <span className="text-sm text-ink-2">{TEMPLATES[k].description}</span>
               <span className="mt-auto pt-1 text-sm font-medium text-accent-strong">Usar plantilla</span>

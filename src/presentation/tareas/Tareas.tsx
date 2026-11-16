@@ -199,11 +199,11 @@ export default function Tareas() {
       : viewDef.groups.map((g) => ({ key: g, items: shown.filter((t) => groupOf(t) === g) }));
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-bold text-ink">Tareas</h1>
-          <p className="mt-1 text-sm text-ink-2">
+          <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-ink max-sm:text-[30px] max-sm:tracking-[-1px]">Tareas</h1>
+          <p className="mt-3 max-w-[640px] font-display text-[17px] font-medium leading-relaxed text-slate-600 max-sm:text-[15.5px]">
             {status === "ready" ? (
               <>
                 {summary.today} para hoy · <span className={summary.overdue ? "font-semibold text-danger" : ""}>{summary.overdue} {summary.overdue === 1 ? "vencida" : "vencidas"}</span> · {summary.doneToday} {summary.doneToday === 1 ? "hecha" : "hechas"} hoy

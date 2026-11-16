@@ -203,7 +203,7 @@ function DialogView({ item, isTop, onDone }: { item: DialogItem; isTop: boolean;
     <div
       className={`fixed inset-0 z-[10000] flex items-end justify-center p-4 transition-opacity duration-200 motion-reduce:transition-none sm:items-center ${visible ? "opacity-100" : "opacity-0"}`}
     >
-      <div className="absolute inset-0 bg-[rgb(var(--rd-shadow)/0.45)] backdrop-blur-[3px]" onMouseDown={item.kind === "alert" ? () => settle(false) : undefined} aria-hidden="true" />
+      <div className="absolute inset-0 bg-[#0d1b2a]/30 backdrop-blur-[2px]" onMouseDown={item.kind === "alert" ? () => settle(false) : undefined} aria-hidden="true" />
       <div
         ref={panelRef}
         role={item.kind === "alert" || danger ? "alertdialog" : "dialog"}
@@ -211,7 +211,7 @@ function DialogView({ item, isTop, onDone }: { item: DialogItem; isTop: boolean;
         aria-labelledby={titleId}
         aria-describedby={opts.message ? descId : undefined}
         tabIndex={-1}
-        className={`relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-surface p-6 text-ink shadow-pop outline-none transition duration-200 ease-spring motion-reduce:transition-none ${visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-95 opacity-0"}`}
+        className={`relative max-h-[90vh] w-full max-w-md zs-glass-strong overflow-y-auto rounded-[28px] p-6 text-ink outline-none transition duration-200 ease-spring motion-reduce:transition-none ${visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-95 opacity-0"}`}
       >
         <button type="button" onClick={() => settle(false)} aria-label="Cerrar" className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full text-ink-3 hover:bg-surface-2 hover:text-ink">
           <X className="h-4 w-4" />
@@ -265,7 +265,7 @@ function DialogView({ item, isTop, onDone }: { item: DialogItem; isTop: boolean;
               ref={cancelRef}
               type="button"
               onClick={() => settle(false)}
-              className="h-11 rounded-full border border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="h-11 rounded-full border border-white/80 bg-white/70 px-5 font-display text-sm font-medium text-ink hover:border-[#50c9d5] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             >
               {item.opts.cancelLabel ?? "Cancelar"}
             </button>

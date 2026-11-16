@@ -201,8 +201,8 @@ export default function Mensajes() {
 
   if (status === "error") {
     return (
-      <div className="mx-auto flex max-w-6xl flex-col gap-4">
-        <h1 className="font-display text-3xl font-bold text-ink">Mensajes</h1>
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
+        <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-ink max-sm:text-[30px] max-sm:tracking-[-1px]">Mensajes</h1>
         <Card>
           <ErrorState
             title="No pudimos abrir los mensajes"
@@ -223,10 +223,10 @@ export default function Mensajes() {
   });
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
       <header>
-        <h1 className="font-display text-3xl font-bold text-ink">Mensajes</h1>
-        <p className="mt-1 text-sm text-ink-2">WhatsApp, Instagram y Messenger de pacientes e interesados, en un solo lugar.</p>
+        <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-ink max-sm:text-[30px] max-sm:tracking-[-1px]">Mensajes</h1>
+        <p className="mt-3 max-w-[640px] font-display text-[17px] font-medium leading-relaxed text-slate-600 max-sm:text-[15.5px]">WhatsApp, Instagram y Messenger de pacientes e interesados, en un solo lugar.</p>
       </header>
 
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Filtrar conversaciones">

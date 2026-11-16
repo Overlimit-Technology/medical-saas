@@ -22,19 +22,19 @@ export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-on-accent shadow-[0_1px_0_rgb(255_255_255/0.4)_inset] hover:brightness-105 active:brightness-95",
-  secondary: "border border-line bg-surface text-ink hover:bg-surface-2",
-  ghost: "text-ink-2 hover:bg-surface-2 hover:text-ink",
-  soft: "bg-accent-soft text-accent-strong hover:brightness-[0.97]",
-  danger: "bg-danger text-on-danger hover:brightness-110 active:brightness-95",
+  primary: "zs-magnetic border border-[#50c9d5] bg-[#50c9d5] text-[#080b04] hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(80,201,213,.32)]",
+  secondary: "border border-white/80 bg-white/70 text-slate-900 shadow-[0_2px_8px_-4px_rgba(13,27,42,.18)] backdrop-blur-md hover:-translate-y-0.5 hover:border-[#50c9d5] hover:bg-white",
+  ghost: "border border-transparent text-slate-600 hover:bg-white/70 hover:text-slate-900",
+  soft: "border border-[#50c9d5] bg-white/40 text-[#17656c] hover:bg-[#50c9d5] hover:text-[#080b04]",
+  danger: "border border-white/80 bg-white/60 text-[#b91c1c] hover:border-[#b91c1c] hover:bg-white",
 };
 
 const SQUARE: Record<ButtonSize, string> = { sm: "h-9 w-9", md: "h-11 w-11", lg: "h-12 w-12" };
 
 const SIZE: Record<ButtonSize, string> = {
-  sm: "h-9 gap-1.5 px-3.5 text-sm",
-  md: "h-11 gap-2 px-5 text-sm",
-  lg: "h-12 gap-2 px-6 text-base",
+  sm: "h-[38px] gap-1.5 px-4 text-sm",
+  md: "h-11 gap-2 px-5 text-[15px]",
+  lg: "h-12 gap-2 px-[22px] text-[15px]",
 };
 
 /** Botón píldora de Zensya. Una sola acción principal (variant="primary") por pantalla. */
@@ -49,10 +49,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        "relative inline-flex select-none items-center justify-center whitespace-nowrap rounded-full font-semibold",
-        "transition-[filter,background-color,color,transform] duration-fast ease-brand active:scale-[0.98]",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
-        "disabled:pointer-events-none disabled:opacity-50",
+        "relative inline-flex select-none items-center justify-center whitespace-nowrap rounded-full font-display font-medium",
+        "transition-[transform,box-shadow,background-color,color,border-color] duration-200 [transition-timing-function:cubic-bezier(.22,1,.36,1)] active:scale-[0.98]",
+        "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#50c9d5]/40",
+        "disabled:pointer-events-none disabled:opacity-45",
         VARIANT[variant],
         square ? SQUARE[size] : SIZE[size],
         fullWidth && "w-full",

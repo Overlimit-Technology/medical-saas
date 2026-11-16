@@ -143,7 +143,7 @@ export default function FormTemplates() {
 
   if (state.roleLoading) {
     return (
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto w-full max-w-[1400px]">
         <div className="animate-pulse space-y-4">
           <div className="h-8 w-48 rounded-lg bg-surface-2" />
           <div className="h-64 rounded-2xl bg-surface-2" />
@@ -154,7 +154,7 @@ export default function FormTemplates() {
 
   if (!state.hasAccess) {
     return (
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto w-full max-w-[1400px]">
         <div className="rounded-2xl border border-warning/30 bg-warning-soft p-6 text-sm text-warning shadow-sm">
           No tienes acceso a esta sección. Redirigiendo...
         </div>
@@ -165,7 +165,7 @@ export default function FormTemplates() {
   const tabs: TemplateType[] = ["REPORT", "CONSENT", "ATTENDANCE_CERTIFICATE"];
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto w-full max-w-[1400px]">
       <div className="rounded-2xl border border-line bg-surface px-6 pb-6 pt-5 shadow-sm">
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-3">

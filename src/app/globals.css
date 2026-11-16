@@ -973,9 +973,5 @@ html.zs-dragging, html.zs-dragging * { cursor: grabbing !important; user-select:
   animation: rd-shimmer 1.6s linear infinite;
 }
 
-/* Lista que entra escalonada: cada hijo con --i (0, 1, 2…) */
-.zs-stagger > * {
-  animation: rd-rise 300ms var(--rd-ease-out) both;
-  animation-delay: calc(var(--i, 0) * 40ms);
-}
+
 

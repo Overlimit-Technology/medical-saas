@@ -45,7 +45,7 @@ export default function Boxes() {
 
   if (roleLoading) {
     return (
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto w-full max-w-[1400px]">
         <div className="animate-pulse space-y-4">
           <div className="h-8 w-48 rounded-lg bg-slate-100" />
           <div className="h-64 rounded-2xl bg-slate-100" />
@@ -56,7 +56,7 @@ export default function Boxes() {
 
   if (!canUseBoxes) {
     return (
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto w-full max-w-[1400px]">
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800 shadow-sm">
           No tienes acceso a esta sección. Redirigiendo...
         </div>

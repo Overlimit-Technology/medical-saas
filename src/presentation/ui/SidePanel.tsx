@@ -53,7 +53,7 @@ export function SidePanel({
   return createPortal(
     <div className="fixed inset-0 z-[9000]">
       <div
-        className={cn("absolute inset-0 bg-[rgb(var(--rd-shadow)/0.35)] transition-opacity duration-slow", visible ? "opacity-100" : "opacity-0")}
+        className={cn("absolute inset-0 bg-[#0d1b2a]/30 backdrop-blur-[2px] transition-opacity duration-slow", visible ? "opacity-100" : "opacity-0")}
         onMouseDown={onClose}
         aria-hidden
       />
@@ -65,12 +65,12 @@ export function SidePanel({
         tabIndex={-1}
         style={{ maxWidth: width }}
         className={cn(
-          "absolute inset-y-0 right-0 flex w-full flex-col border-l border-line bg-surface shadow-pop outline-none",
+          "zs-glass-strong absolute inset-y-3 right-3 flex w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-[28px] outline-none max-sm:inset-y-0 max-sm:right-0 max-sm:w-full max-sm:rounded-none",
           "transition-transform duration-slow ease-out",
-          visible ? "translate-x-0" : "translate-x-full",
+          visible ? "translate-x-0" : "translate-x-[calc(100%+1rem)]",
         )}
       >
-        <header className="flex items-start gap-3 border-b border-line px-5 py-4">
+        <header className="flex items-start gap-3 border-b border-white/70 px-5 py-4">
           <div className="min-w-0 flex-1 pt-1.5">
             <h2 id={titleId} className="font-display text-lg font-bold text-ink">{title}</h2>
             {description ? <p className="mt-0.5 text-sm text-ink-2">{description}</p> : null}
@@ -78,7 +78,7 @@ export function SidePanel({
           <IconButton icon={X} label="Cerrar" onClick={onClose} />
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">{children}</div>
-        {footer ? <footer className="flex flex-col-reverse gap-2 border-t border-line px-5 py-4 sm:flex-row sm:justify-end">{footer}</footer> : null}
+        {footer ? <footer className="flex flex-col-reverse gap-2 border-t border-white/70 px-5 py-4 sm:flex-row sm:justify-end">{footer}</footer> : null}
       </div>
     </div>,
     target,

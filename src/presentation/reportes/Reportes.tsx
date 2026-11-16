@@ -47,11 +47,11 @@ export default function Reportes() {
   const maxDoctor = Math.max(1, ...(data?.byDoctor.map((d) => Math.max(d.completed, d.completedPrev)) ?? [1]));
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-bold text-ink">Reportes</h1>
-          <p className="mt-1 text-sm text-ink-2">
+          <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-ink max-sm:text-[30px] max-sm:tracking-[-1px]">Reportes</h1>
+          <p className="mt-3 max-w-[640px] font-display text-[17px] font-medium leading-relaxed text-slate-600 max-sm:text-[15.5px]">
             {data ? `Del ${shortDate(data.current.from)} al ${shortDate(data.current.to)}, comparado con el ${shortDate(data.previous.from)} al ${shortDate(data.previous.to)}.` : "Cómo va la sede comparado con el período anterior."}
           </p>
         </div>

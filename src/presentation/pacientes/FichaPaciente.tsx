@@ -236,7 +236,7 @@ export default function FichaPaciente({ id }: { id: string }) {
 
   if (patient.status === "loading" && !p) {
     return (
-      <div className="mx-auto flex max-w-5xl flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
         <Skeleton className="h-28 rounded-2xl" />
         <Skeleton className="h-10 w-2/3 rounded-full" />
         <Skeleton className="h-72 rounded-2xl" />
@@ -277,7 +277,7 @@ export default function FichaPaciente({ id }: { id: string }) {
   ];
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
       <nav aria-label="Ruta" className="flex items-center gap-2 text-sm text-ink-2">
         {/* QA sesión 10: el Profesional sin la lista de pacientes vuelve a sus Atenciones. */}
         <button type="button" onClick={() => router.push(can.edit || !me ? "/pacientes" : "/atenciones")} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 hover:bg-surface-2 hover:text-ink">

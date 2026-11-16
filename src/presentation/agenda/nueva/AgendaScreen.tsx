@@ -246,8 +246,8 @@ export default function AgendaScreen() {
     <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-bold text-ink">{ctx?.me.role === "DOCTOR" ? "Mi agenda" : "Agenda"}</h1>
-          <p className="mt-1 text-sm text-ink-2">{ctx?.can.edit ? "Toca una cita para confirmarla, cobrarla o moverla. Arrástrala para cambiarla de hora." : "Toca una cita para ver el detalle o atender."}</p>
+          <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-ink max-sm:text-[30px] max-sm:tracking-[-1px]">{ctx?.me.role === "DOCTOR" ? "Mi agenda" : "Agenda"}</h1>
+          <p className="mt-3 max-w-[640px] font-display text-[17px] font-medium leading-relaxed text-slate-600 max-sm:text-[15.5px]">{ctx?.can.edit ? "Toca una cita para confirmarla, cobrarla o moverla. Arrástrala para cambiarla de hora." : "Toca una cita para ver el detalle o atender."}</p>
         </div>
         {ctx?.can.edit ? (
           <Button icon={CalendarPlus} onClick={() => setForm({ open: true, prefill: { date: view === "dia" ? date : today, minutes: Math.max(openMin, Math.ceil(chileMinutes(now) / 15) * 15) }, editing: null })}>

@@ -185,7 +185,7 @@ export default function TaskPanel({
         {creating && canLinkPatients ? (
           <Field label="Paciente" optional hint="Solo se guarda el nombre corto en la tarea.">
             {patient ? (
-              <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 px-3 py-2">
+              <div className="flex items-center gap-3 zs-glass-inner rounded-[16px] px-3 py-2">
                 <Avatar name={patient.name} size={28} />
                 <span className="min-w-0 flex-1 truncate text-sm text-ink">{patient.name}</span>
                 <Button size="sm" variant="ghost" icon={X} onClick={() => setPatient(null)}>Quitar</Button>

@@ -100,7 +100,7 @@ export default function Inicio() {
   };
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
       <header className="animate-rise">
         <p className="text-sm text-ink-2">
           {longToday(now)} · {data.clinicName}
@@ -144,7 +144,7 @@ export default function Inicio() {
 
 function InicioSkeleton() {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6" role="status" aria-label="Cargando tu inicio">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6" role="status" aria-label="Cargando tu inicio">
       <Skeleton className="h-4 w-56" />
       <Skeleton className="h-10 w-80" />
       <div className="flex gap-2">
@@ -207,7 +207,7 @@ function TodayLanes({ r, now, onCharge }: { r: Reception; now: Date; onCharge: (
       ) : (
         <div className="flex gap-3 overflow-x-auto px-5 pb-5">
           {r.lanes.map((lane) => (
-            <section key={lane.doctorId} className="w-64 shrink-0 rounded-xl border border-line bg-surface-2/50 p-2" aria-label={`Citas de ${lane.doctorName}`}>
+            <section key={lane.doctorId} className="w-64 shrink-0 zs-glass-inner rounded-[16px] p-2" aria-label={`Citas de ${lane.doctorName}`}>
               <header className="flex items-center gap-2 px-1.5 pb-2 pt-1">
                 <Avatar name={lane.doctorName} size={28} />
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{lane.doctorName}</span>

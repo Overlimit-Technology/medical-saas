@@ -7,7 +7,7 @@ import { CountUp } from "./Celebrate";
 
 /** Tarjeta base. `glass` aplica la tarjeta translúcida de zensya.cl (sobre fondos con color o imagen). */
 export function Card({
-  glass,
+  glass: _glass, // todas las tarjetas son de vidrio; se acepta por compatibilidad
   padded = true,
   className,
   children,
@@ -15,7 +15,8 @@ export function Card({
 }: React.HTMLAttributes<HTMLDivElement> & { glass?: boolean; padded?: boolean }) {
   return (
     <div
-      className={cn("rounded-2xl", glass ? "zs-glass shadow-glass" : "border border-line bg-surface shadow-card", padded && "p-5", className)}
+      data-glass={_glass ? "strong" : undefined}
+      className={cn("zs-glass relative min-w-0 rounded-[var(--radius-card)] max-sm:rounded-[20px]", padded && "p-6 max-sm:p-[18px]", className)}
       {...rest}
     >
       {children}
@@ -28,7 +29,7 @@ export function CardHeader({ title, description, action }: { title: string; desc
   return (
     <div className="mb-4 flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h3 className="text-base font-bold text-ink">{title}</h3>
+        <h3 className="font-display text-lg font-bold leading-snug tracking-[-0.3px] text-ink">{title}</h3>
         {description ? <p className="mt-0.5 text-sm text-ink-2">{description}</p> : null}
       </div>
       {action}

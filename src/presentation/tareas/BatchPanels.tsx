@@ -96,7 +96,7 @@ export function BatchPanel({ taskId, onClose, onChanged }: { taskId: string | nu
         <div className="flex flex-col gap-4">
           <ProgressBar label="Avance" value={done} max={Math.max(1, total)} detail={`${done} de ${total}`} />
           {isSend ? (
-            <div className="rounded-xl border border-line bg-surface-2 px-3.5 py-3 text-sm">
+            <div className="zs-glass-inner rounded-[16px] px-3.5 py-3 text-sm">
               <p className="font-semibold text-ink">{data.subject}</p>
               <p className="mt-1 line-clamp-4 whitespace-pre-wrap text-ink-2">{data.message}</p>
             </div>

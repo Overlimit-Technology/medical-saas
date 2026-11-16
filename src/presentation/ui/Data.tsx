@@ -37,12 +37,12 @@ export function Table<T>({
 }) {
   const effective: AsyncStatus = status === "ready" && rows.length === 0 ? "empty" : status;
   return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+    <div className="zs-glass overflow-hidden rounded-[var(--radius-card)]">
       <AsyncContent status={effective} empty={empty} onRetry={onRetry}>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">{caption}</caption>
-            <thead className="sticky top-0 z-[1] bg-surface-2/80 backdrop-blur">
+            <thead className="sticky top-0 z-[1] bg-white/60">
               <tr>
                 {columns.map((c) => (
                   <th
@@ -63,7 +63,7 @@ export function Table<T>({
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                   onKeyDown={onRowClick ? (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onRowClick(row)) : undefined}
                   tabIndex={onRowClick ? 0 : undefined}
-                  className={cn("transition-colors duration-fast", onRowClick && "cursor-pointer hover:bg-surface-2 focus-visible:bg-surface-2")}
+                  className={cn("transition-colors duration-fast", onRowClick && "cursor-pointer hover:bg-white/80 focus-visible:bg-white/80")}
                 >
                   {columns.map((c) => (
                     <td key={c.key} className={cn("h-14 px-4 text-ink", c.align === "right" && "text-right tabular-nums", c.hideOnMobile && "hidden sm:table-cell", c.className)}>
@@ -138,5 +138,5 @@ export function ListRow({
 
 /** Contenedor de filas con separadores y entrada escalonada. */
 export function List({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("zs-stagger divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-card", className)}>{children}</div>;
+  return <div className={cn("zs-stagger zs-glass divide-y divide-[rgba(13,27,42,.08)] overflow-hidden rounded-[var(--radius-card)]", className)}>{children}</div>;
 }

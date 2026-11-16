@@ -142,7 +142,7 @@ function InvoiceCard({
 
         <div className="flex flex-col gap-2.5">
           <p className="text-[12px] font-semibold text-ink-2">Lo que vas a recibir</p>
-          <div className="rounded-xl border border-line bg-surface-2 px-3.5 py-3 text-[13px] text-ink">
+          <div className="zs-glass-inner rounded-[16px] px-3.5 py-3 text-[13px] text-ink">
             <div className="flex justify-between py-0.5">
               <span>Monto bruto de la boleta</span>
               <strong>{formatCurrency(invoice.baseAmount)}</strong>
@@ -299,8 +299,8 @@ export default function MisBoletas() {
     <div className="mx-auto flex max-w-[1100px] flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-bold text-ink">Mis boletas</h1>
-          <p className="mt-1 text-sm text-ink-2">
+          <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-ink max-sm:text-[30px] max-sm:tracking-[-1px]">Mis boletas</h1>
+          <p className="mt-3 max-w-[640px] font-display text-[17px] font-medium leading-relaxed text-slate-600 max-sm:text-[15.5px]">
             Copia los datos, emite la boleta en el SII y registra su número.
           </p>
         </div>

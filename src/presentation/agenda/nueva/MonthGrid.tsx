@@ -27,7 +27,7 @@ export default function MonthGrid({
   });
   const days = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
   return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+    <div className="overflow-hidden zs-glass rounded-[24px]">
       <div className="grid grid-cols-7 border-b border-line bg-surface-2/60">
         {WEEKDAYS.map((w) => (
           <div key={w} className="px-2 py-2 text-center text-xs font-semibold uppercase tracking-wide text-ink-3">{w}</div>

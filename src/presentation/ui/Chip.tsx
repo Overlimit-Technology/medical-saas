@@ -21,9 +21,9 @@ export function Chip({ label, count, selected, icon: Icon, onClick, className }:
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium",
-        "transition-colors duration-fast ease-brand",
-        selected ? "border-accent-strong bg-accent-strong text-white dark:text-canvas" : "border-line bg-surface text-ink-2 hover:border-ink-3/60 hover:text-ink",
+        "inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium",
+        "transition-[background-color,color,border-color,box-shadow] duration-200",
+        selected ? "border-[#0d1b2a] bg-[#0d1b2a] text-white shadow-[0_8px_18px_-10px_rgba(13,27,42,.6)]" : "border-white/80 bg-white/70 text-slate-600 shadow-[0_2px_8px_-4px_rgba(13,27,42,.18)] backdrop-blur-md hover:border-[#50c9d5] hover:bg-white hover:text-slate-900",
         className,
       )}
     >

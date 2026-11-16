@@ -71,7 +71,7 @@ export default function TimeGrid({
   };
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-card">
+    <div className="overflow-x-auto zs-glass rounded-[24px]">
       <div className="flex min-w-max">
         <div className="sticky left-0 z-[3] w-14 shrink-0 border-r border-line bg-surface">
           <div className="h-14 border-b border-line" />

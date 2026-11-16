@@ -63,7 +63,7 @@ export default function DoctorDetail({ userId }: { userId: string }) {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto w-full max-w-[1400px]">
         <div className="animate-pulse space-y-6">
           <div className="h-8 w-48 rounded-lg bg-surface-2" />
           <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
@@ -80,7 +80,7 @@ export default function DoctorDetail({ userId }: { userId: string }) {
 
   if (!doctor) {
     return (
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto w-full max-w-[1400px]">
         <div className="rounded-2xl border border-line bg-surface p-12 text-center shadow-sm">
           <p className="text-sm text-ink-3">Usuario no encontrado.</p>
           <button
@@ -99,7 +99,7 @@ export default function DoctorDetail({ userId }: { userId: string }) {
   const Field = editing ? EditableField : ReadOnlyField;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto w-full max-w-[1400px] space-y-6">
       <div className="flex items-center gap-3">
         <button
           type="button"

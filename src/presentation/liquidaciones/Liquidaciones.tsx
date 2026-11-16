@@ -52,7 +52,7 @@ export default function Liquidaciones() {
 
   if (state.roleLoading) {
     return (
-      <div className="mx-auto flex max-w-5xl flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
         <Skeleton className="h-24 rounded-2xl" />
         <Skeleton className="h-96 rounded-2xl" />
       </div>
@@ -91,11 +91,11 @@ export default function Liquidaciones() {
   const toggle = (id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-bold text-ink">Liquidaciones</h1>
-          <p className="mt-1 text-sm text-ink-2">Calcula y aprueba el pago a cada profesional{state.clinicLabel ? ` de ${state.clinicLabel}` : ""}.</p>
+          <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-ink max-sm:text-[30px] max-sm:tracking-[-1px]">Liquidaciones</h1>
+          <p className="mt-3 max-w-[640px] font-display text-[17px] font-medium leading-relaxed text-slate-600 max-sm:text-[15.5px]">Calcula y aprueba el pago a cada profesional{state.clinicLabel ? ` de ${state.clinicLabel}` : ""}.</p>
         </div>
         <div className="flex items-center gap-2">
           <Select
@@ -267,7 +267,7 @@ export default function Liquidaciones() {
       )}
 
       {/* Un solo botón principal para avanzar */}
-      <div className="sticky bottom-20 z-10 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface/95 px-4 py-3 shadow-card backdrop-blur md:bottom-4">
+      <div className="sticky bottom-20 z-10 flex items-center justify-between gap-3 zs-glass-strong rounded-[24px] px-4 py-3 backdrop-blur md:bottom-4">
         <Button variant="ghost" icon={ArrowLeft} disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>Atrás</Button>
         <span className="hidden text-sm text-ink-3 sm:block">Paso {step + 1} de {STEPS.length}</span>
         {step < 3 ? (

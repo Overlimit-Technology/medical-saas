@@ -50,7 +50,7 @@ export function Field({ label, hint, error, required, optional, className, child
 }
 
 const controlBase =
-  "w-full rounded-md border bg-surface text-[15px] text-ink outline-none transition-[border-color,box-shadow] duration-fast ease-brand placeholder:text-ink-3 focus:border-accent-strong focus:ring-[3px] focus:ring-accent/25 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-3";
+  "w-full rounded-xl border bg-white/70 text-[15px] text-ink shadow-[inset_0_1px_2px_rgba(13,27,42,.06)] outline-none transition duration-200 placeholder:text-slate-500 hover:bg-white/85 focus:border-[#50c9d5] focus:bg-white focus:ring-[3px] focus:ring-[#50c9d5]/25 disabled:cursor-not-allowed disabled:bg-white/40 disabled:text-ink-3";
 
 export type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
   icon?: LucideIcon;
@@ -73,7 +73,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           "h-11 px-3.5",
           Icon && "pl-10",
           trailing ? "pr-12" : undefined,
-          invalid ? "border-danger focus:border-danger focus:ring-danger/20" : "border-line hover:border-ink-3/50",
+          invalid ? "border-danger focus:border-danger focus:ring-danger/20" : "border-white/80",
           className,
         )}
         {...rest}
@@ -93,7 +93,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
     <textarea
       ref={ref}
       rows={rows}
-      className={cn(controlBase, "px-3.5 py-2.5 leading-6", invalid ? "border-danger" : "border-line hover:border-ink-3/50", className)}
+      className={cn(controlBase, "px-3.5 py-2.5 leading-6", invalid ? "border-danger" : "border-white/80", className)}
       {...rest}
     />
   );
