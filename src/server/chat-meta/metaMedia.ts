@@ -21,6 +21,8 @@ export const ALLOWED_MEDIA_TYPES: Record<string, { inline: boolean }> = {
   "image/jpeg": { inline: true },
   "image/png": { inline: true },
   "image/webp": { inline: true },
+  "image/gif": { inline: true },
+  "audio/wav": { inline: true },
   "audio/ogg": { inline: true },
   "audio/mpeg": { inline: true },
   "audio/mp4": { inline: true },
@@ -56,7 +58,7 @@ export function isTrustedMediaUrl(raw: string) {
     if (url.origin === graph.origin && graph.hostname !== "graph.facebook.com") return true; // Graph falso de pruebas
     return (
       url.protocol === "https:" &&
-      [".fbsbx.com", ".facebook.com", ".fbcdn.net", ".whatsapp.net"].some((suffix) => url.hostname.endsWith(suffix))
+      [".fbsbx.com", ".facebook.com", ".fbcdn.net", ".whatsapp.net", ".cdninstagram.com"].some((suffix) => url.hostname.endsWith(suffix))
     );
   } catch {
     return false;
@@ -85,10 +87,26 @@ export async function downloadWhatsAppMedia(mediaId: string, token: string): Pro
   }
   if (!info.url || !isTrustedMediaUrl(info.url)) throw new MediaError("Meta devolvio una direccion de descarga no valida.", 502);
 
+  const downloaded = await fetchLimited(info.url, token, limit);
+  return { data: downloaded.data, mimeType, inline: rule.inline };
+}
+
+// Messenger e Instagram: el webhook trae una URL temporal del CDN de Meta. Se descarga sin enviar el
+// token (no hace falta) y solo desde hosts de Meta; el tipo sale de la respuesta y se valida igual.
+export async function downloadMessagingMedia(rawUrl: string): Promise<DownloadedMedia> {
+  if (!isTrustedMediaUrl(rawUrl)) throw new MediaError("El adjunto no viene de un servidor de Meta.", 400);
+  const downloaded = await fetchLimited(rawUrl, null, maxMediaBytes());
+  const mimeType = baseMimeType(downloaded.contentType);
+  const rule = ALLOWED_MEDIA_TYPES[mimeType];
+  if (!rule) throw new MediaError("Este tipo de archivo no se puede abrir desde la bandeja.", 415);
+  return { data: downloaded.data, mimeType, inline: rule.inline };
+}
+
+async function fetchLimited(url: string, token: string | null, limit: number) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20_000);
   try {
-    const res = await fetch(info.url, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal, cache: "no-store", redirect: "error" });
+    const res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: controller.signal, cache: "no-store", redirect: "error" });
     if (!res.ok || !res.body) throw new MediaError("Meta no entrego el archivo. Puede haber expirado.", 502);
     const declared = Number(res.headers.get("content-length"));
     if (Number.isFinite(declared) && declared > limit) throw new MediaError("El archivo supera el maximo permitido.", 413);
@@ -107,7 +125,7 @@ export async function downloadWhatsAppMedia(mediaId: string, token: string): Pro
       }
       chunks.push(Buffer.from(value));
     }
-    return { data: Buffer.concat(chunks), mimeType, inline: rule.inline };
+    return { data: Buffer.concat(chunks), contentType: res.headers.get("content-type") };
   } catch (error) {
     if (error instanceof MediaError) throw error;
     throw new MediaError("No se pudo descargar el archivo desde Meta.", 502);

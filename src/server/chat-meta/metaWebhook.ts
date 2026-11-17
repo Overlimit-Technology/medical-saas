@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { MetaChannel, MetaMessageStatus } from "./MetaChatService";
+import type { MetaChannel, MetaMessageStatus } from "./inboxTypes";
 
 // A que sede pertenece un evento: con una sola app de Meta para todas las sedes, el unico dato
 // confiable es el ID del activo que recibio el evento (numero, pagina o cuenta de Instagram).
@@ -8,10 +8,12 @@ export type MetaRouteTarget =
   | { kind: "MESSENGER"; pageId: string }
   | { kind: "INSTAGRAM"; accountId: string };
 
-// Medio adjunto de WhatsApp: solo se guarda el id; el archivo se descarga bajo demanda con el token de la sede.
+// Medio adjunto. WhatsApp: solo el id (se descarga bajo demanda con el token de la sede).
+// Messenger/Instagram: la URL temporal del CDN de Meta (se descarga bajo demanda, solo de hosts de Meta).
 export type InboundMedia = {
   kind: "image" | "audio" | "video" | "document" | "sticker";
-  mediaId: string;
+  mediaId: string | null;
+  url?: string | null;
   mimeType: string | null;
   filename: string | null;
 };
@@ -37,6 +39,16 @@ export type MetaStatusEvent = {
   externalMessageId: string;
   status: MetaMessageStatus;
   errorMessage: string | null;
+};
+
+// Acuses de Messenger/Instagram: "entregado" o "leido" por id de mensaje o por marca de tiempo.
+export type MessagingReceiptEvent = {
+  channel: "MESSENGER" | "INSTAGRAM";
+  target: Extract<MetaRouteTarget, { kind: "MESSENGER" | "INSTAGRAM" }>;
+  externalUserId: string;
+  status: "DELIVERED" | "READ";
+  mids: string[];
+  watermark: Date | null;
 };
 
 // Eventos de la cuenta (account_update): hoy solo se registran, sin datos personales.
@@ -159,6 +171,19 @@ function messagingMessageText(message: Json): string | null {
   return null;
 }
 
+const MESSAGING_MEDIA_KINDS: Record<string, InboundMedia["kind"]> = { image: "image", audio: "audio", video: "video", file: "document" };
+
+// Primer adjunto con URL https (Messenger/Instagram). La URL vence: se abre bajo demanda desde la bandeja.
+export function messagingMedia(message: Json): InboundMedia | null {
+  for (const attachment of asArray(message.attachments)) {
+    const kind = MESSAGING_MEDIA_KINDS[asString(attachment.type) ?? ""];
+    const url = asString(asRecord(attachment.payload)?.url);
+    if (!kind || !url || url.length > 2048 || !/^https?:\/\//.test(url)) continue;
+    return { kind, mediaId: null, url, mimeType: null, filename: null };
+  }
+  return null;
+}
+
 function parseWhatsApp(payload: Json) {
   const inbound: InboundMetaEvent[] = [];
   const statuses: MetaStatusEvent[] = [];
@@ -253,15 +278,41 @@ function describeWhatsAppError(error: Json) {
 
 function parseMessaging(payload: Json, channel: "MESSENGER" | "INSTAGRAM") {
   const inbound: InboundMetaEvent[] = [];
+  const receipts: MessagingReceiptEvent[] = [];
 
   for (const entry of asArray(payload.entry)) {
     // entry.id es la pagina (Messenger) o la cuenta profesional (Instagram) que recibio el mensaje.
     const accountId = asMetaId(entry.id);
     if (!accountId) continue;
-    const target: MetaRouteTarget =
-      channel === "MESSENGER" ? { kind: "MESSENGER", pageId: accountId } : { kind: "INSTAGRAM", accountId };
+    const target =
+      channel === "MESSENGER" ? ({ kind: "MESSENGER", pageId: accountId } as const) : ({ kind: "INSTAGRAM", accountId } as const);
 
     for (const event of asArray(entry.messaging)) {
+      const contactId = asMetaId(asRecord(event.sender)?.id);
+      // Acuses de entrega y lectura (el "sender" es el contacto).
+      const delivery = asRecord(event.delivery);
+      const read = asRecord(event.read);
+      if ((delivery || read) && contactId && contactId !== accountId) {
+        const receipt = (delivery ?? read) as Json;
+        const mids = [
+          ...(Array.isArray(receipt.mids) ? receipt.mids : []),
+          ...(receipt.mid !== undefined ? [receipt.mid] : []),
+        ]
+          .map(asString)
+          .filter((mid): mid is string => Boolean(mid))
+          .slice(0, 100);
+        const watermark = Number(receipt.watermark);
+        receipts.push({
+          channel,
+          target,
+          externalUserId: contactId,
+          status: read ? "READ" : "DELIVERED",
+          mids,
+          watermark: Number.isFinite(watermark) && watermark > 0 ? new Date(watermark) : null,
+        });
+        continue;
+      }
+
       const message = asRecord(event.message);
       // Los "echo" son los mensajes que envia la propia cuenta (incluidos los nuestros).
       if (!message || message.is_echo === true || message.is_deleted === true) continue;
@@ -278,6 +329,7 @@ function parseMessaging(payload: Json, channel: "MESSENGER" | "INSTAGRAM") {
         displayName: null,
         phone: null,
         text,
+        media: messagingMedia(message),
         externalMessageId: asString(message.mid),
         occurredAt: Number.isFinite(timestamp) && timestamp > 0 ? new Date(timestamp) : undefined,
         metaAccountId: accountId,
@@ -287,17 +339,18 @@ function parseMessaging(payload: Json, channel: "MESSENGER" | "INSTAGRAM") {
     }
   }
 
-  return inbound;
+  return { inbound, receipts };
 }
 
 export function parseMetaWebhook(payload: Json): {
   inbound: InboundMetaEvent[];
   statuses: MetaStatusEvent[];
+  receipts: MessagingReceiptEvent[];
   accountEvents: MetaAccountEvent[];
 } {
   const object = asString(payload.object);
-  if (object === "whatsapp_business_account") return parseWhatsApp(payload);
-  if (object === "page") return { inbound: parseMessaging(payload, "MESSENGER"), statuses: [], accountEvents: [] };
-  if (object === "instagram") return { inbound: parseMessaging(payload, "INSTAGRAM"), statuses: [], accountEvents: [] };
-  return { inbound: [], statuses: [], accountEvents: [] };
+  if (object === "whatsapp_business_account") return { ...parseWhatsApp(payload), receipts: [] };
+  if (object === "page") return { ...parseMessaging(payload, "MESSENGER"), statuses: [], accountEvents: [] };
+  if (object === "instagram") return { ...parseMessaging(payload, "INSTAGRAM"), statuses: [], accountEvents: [] };
+  return { inbound: [], statuses: [], receipts: [], accountEvents: [] };
 }

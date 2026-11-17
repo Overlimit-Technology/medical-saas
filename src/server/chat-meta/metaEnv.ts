@@ -109,6 +109,20 @@ export function getPublicEmbeddedSignupConfig() {
   };
 }
 
+// Messenger e Instagram: configuracion de Facebook Login for Business con permisos de paginas
+// (pages_show_list, pages_manage_metadata, pages_messaging, instagram_manage_messages...).
+// Es distinta de la de Embedded Signup de WhatsApp. Si falta, esas tarjetas explican que variable falta.
+export function getPagesLoginConfigId() {
+  return read("META_PAGES_LOGIN_CONFIG_ID");
+}
+
+export function getPublicPagesLoginConfig() {
+  const status = getMetaEnvStatus();
+  const configId = getPagesLoginConfigId();
+  if (!status.configured || !configId) return null;
+  return { appId: read("META_APP_ID") as string, configId, graphApiVersion: getGraphApiVersion() };
+}
+
 // El webhook solo necesita estas dos; si faltan responde 503 con el nombre de la variable.
 export function getAppSecret() {
   return read("META_APP_SECRET");

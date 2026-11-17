@@ -247,8 +247,146 @@ export async function sendWhatsAppTemplateMessage(input: {
   return data.messages?.[0]?.id ?? null;
 }
 
-// Messenger e Instagram: el informe 05 marca como NO VERIFICADO el detalle del flujo v4/v5 para
-// Pages/Instagram, asi que estas funciones quedan listas pero sin camino de conexion todavia.
+// ---------- Subida de archivos (multipart) ----------
+
+export async function graphUpload<T>(path: string, token: string, form: FormData, timeoutMs = 30_000): Promise<T> {
+  const url = new URL(`${getGraphUrl()}/${path.replace(/^\//, "")}`);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    const data = (await res.json().catch(() => ({}))) as T & GraphErrorBody;
+    if (!res.ok || data.error) {
+      const code = data.error?.code ?? null;
+      const subcode = data.error?.error_subcode ?? null;
+      const raw = data.error?.error_user_msg || data.error?.message || `Meta respondio ${res.status}.`;
+      throw new MetaGraphError(friendlyGraphMessage(code, subcode, raw), code, subcode, res.status);
+    }
+    return data;
+  } catch (error) {
+    if (error instanceof MetaGraphError) throw error;
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new MetaGraphError("Meta no respondio a tiempo al subir el archivo.", null, null);
+    }
+    throw new MetaGraphError("No se pudo subir el archivo a Meta.", null, null);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function fileBlob(bytes: Uint8Array, mimeType: string) {
+  return new Blob([new Uint8Array(bytes)], { type: mimeType });
+}
+
+export type OutboundMediaKind = "image" | "audio" | "document";
+
+// WhatsApp: POST /{PHONE_NUMBER_ID}/media (multipart) devuelve el id del medio; luego se envia por id.
+export async function uploadWhatsAppMedia(input: { phoneNumberId: string; token: string; bytes: Uint8Array; mimeType: string; filename: string }) {
+  const form = new FormData();
+  form.set("messaging_product", "whatsapp");
+  form.set("type", input.mimeType);
+  form.set("file", fileBlob(input.bytes, input.mimeType), input.filename);
+  const data = await graphUpload<{ id?: string }>(`${input.phoneNumberId}/media`, input.token, form);
+  if (!data.id) throw new MetaGraphError("Meta no devolvio el id del archivo subido.", null, null);
+  return data.id;
+}
+
+export async function sendWhatsAppMedia(input: {
+  phoneNumberId: string;
+  token: string;
+  to: string;
+  kind: OutboundMediaKind;
+  mediaId: string;
+  caption?: string | null;
+  filename?: string | null;
+}) {
+  const media: Record<string, unknown> = { id: input.mediaId };
+  if (input.caption && input.kind !== "audio") media.caption = input.caption;
+  if (input.kind === "document" && input.filename) media.filename = input.filename;
+  const data = await graphRequest<{ messages?: Array<{ id?: string }> }>(`${input.phoneNumberId}/messages`, {
+    token: input.token,
+    method: "POST",
+    body: { messaging_product: "whatsapp", recipient_type: "individual", to: input.to, type: input.kind, [input.kind]: media },
+  });
+  return data.messages?.[0]?.id ?? null;
+}
+
+const MESSAGING_ATTACHMENT_TYPE: Record<OutboundMediaKind, string> = { image: "image", audio: "audio", document: "file" };
+
+// Messenger (Attachment Upload API): POST /me/message_attachments con el token de la pagina.
+// Para Instagram se usa el mismo camino con el token de la pagina vinculada: NO VERIFICADO contra Meta real.
+export async function uploadMessagingAttachment(input: { token: string; kind: OutboundMediaKind; bytes: Uint8Array; mimeType: string; filename: string }) {
+  const form = new FormData();
+  form.set("message", JSON.stringify({ attachment: { type: MESSAGING_ATTACHMENT_TYPE[input.kind], payload: { is_reusable: true } } }));
+  form.set("filedata", fileBlob(input.bytes, input.mimeType), input.filename);
+  const data = await graphUpload<{ attachment_id?: string }>("me/message_attachments", input.token, form);
+  if (!data.attachment_id) throw new MetaGraphError("Meta no devolvio el id del adjunto subido.", null, null);
+  return data.attachment_id;
+}
+
+export async function sendMessagingAttachment(input: { token: string; recipientId: string; kind: OutboundMediaKind; attachmentId: string; messenger: boolean }) {
+  const data = await graphRequest<{ message_id?: string }>("me/messages", {
+    token: input.token,
+    method: "POST",
+    body: {
+      recipient: { id: input.recipientId },
+      ...(input.messenger ? { messaging_type: "RESPONSE" } : {}),
+      message: { attachment: { type: MESSAGING_ATTACHMENT_TYPE[input.kind], payload: { attachment_id: input.attachmentId } } },
+    },
+  });
+  return data.message_id ?? null;
+}
+
+// ---------- Paginas de Facebook e Instagram (Facebook Login for Business) ----------
+
+export type GraphPage = {
+  id: string;
+  name: string;
+  accessToken: string;
+  instagram: { id: string; username: string | null } | null;
+};
+
+// GET /me/accounts con el token de usuario: paginas que administra y su cuenta profesional de Instagram.
+export async function listUserPages(userToken: string): Promise<GraphPage[]> {
+  const data = await graphRequest<{
+    data?: Array<{ id?: string; name?: string; access_token?: string; instagram_business_account?: { id?: string; username?: string } }>;
+  }>("me/accounts", { token: userToken, query: { fields: "id,name,access_token,instagram_business_account{id,username}", limit: "50" } });
+  return (data.data ?? [])
+    .filter((item) => item.id && /^\d{1,32}$/.test(item.id) && item.access_token)
+    .map((item) => ({
+      id: item.id as string,
+      name: item.name?.trim() || "Pagina sin nombre",
+      accessToken: item.access_token as string,
+      instagram:
+        item.instagram_business_account?.id && /^\d{1,32}$/.test(item.instagram_business_account.id)
+          ? { id: item.instagram_business_account.id, username: item.instagram_business_account.username ?? null }
+          : null,
+    }));
+}
+
+// Suscribe la app a los eventos de mensajeria de la pagina (Messenger y, por la pagina vinculada, Instagram).
+export const PAGE_SUBSCRIBED_FIELDS = "messages,message_deliveries,message_reads,messaging_postbacks";
+
+export async function subscribePage(pageId: string, pageToken: string) {
+  const res = await graphRequest<{ success?: boolean }>(`${pageId}/subscribed_apps`, {
+    token: pageToken,
+    method: "POST",
+    query: { subscribed_fields: PAGE_SUBSCRIBED_FIELDS },
+  });
+  if (res.success !== true) throw new MetaGraphError("Meta no confirmo la suscripcion de la pagina.", null, null);
+}
+
+export async function unsubscribePage(pageId: string, pageToken: string) {
+  await graphRequest<{ success?: boolean }>(`${pageId}/subscribed_apps`, { token: pageToken, method: "DELETE" });
+}
+
+// Messenger e Instagram: envio con el token de la pagina (Send API).
 export async function sendMessengerText(input: { token: string; recipientId: string; text: string }) {
   const data = await graphRequest<{ message_id?: string }>("me/messages", {
     token: input.token,

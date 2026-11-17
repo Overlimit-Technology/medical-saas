@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Doble en memoria de la parte de MongoDB que usa la bandeja Meta. Solo para pruebas y desarrollo
 // local sin Mongo (META_CHAT_STORE=memory, ignorado en produccion). No es un Mongo completo:
-// soporta igualdad, $in, $type, $gte, $lt, rutas con punto, indices unicos (parciales) y los
-// operadores $set, $setOnInsert, $inc y $max.
+// soporta igualdad, $in, $nin, $ne, $type, $gte, $gt, $lte, $lt, $exists, $or, rutas con punto,
+// indices unicos (parciales) y los operadores $set, $setOnInsert, $unset, $inc, $max y $push.
+// Tambien lo usa el modo prototipo (CRM_DEMO_MODE) como almacen propio, separado del real.
 import { ObjectId } from "mongodb";
 
 type Doc = Record<string, any>;
@@ -47,10 +48,15 @@ function typeOf(value: any) {
 
 function matches(doc: Doc, filter: Filter): boolean {
   return Object.entries(filter).every(([path, cond]) => {
+    if (path === "$or") return (cond as Filter[]).some((sub) => matches(doc, sub));
     const value = getPath(doc, path);
     if (cond && typeof cond === "object" && !(cond instanceof ObjectId) && !(cond instanceof Date)) {
       return Object.entries(cond).every(([op, arg]: [string, any]) => {
         if (op === "$in") return (arg as any[]).some((item) => equal(item, value));
+        if (op === "$nin") return !(arg as any[]).some((item) => equal(item, value));
+        if (op === "$ne") return !equal(value, arg);
+        if (op === "$gt") return value > arg;
+        if (op === "$lte") return value <= arg;
         if (op === "$type") return typeOf(value) === arg;
         if (op === "$gte") return value >= arg;
         if (op === "$lt") return value < arg;
@@ -142,6 +148,15 @@ class MemoryCollection {
     const draft = clone(target);
     draft._id = target._id;
     for (const [path, value] of Object.entries(update.$set ?? {})) setPath(draft, path, value);
+    for (const path of Object.keys(update.$unset ?? {})) {
+      const keys = path.split(".");
+      const parent = keys.length > 1 ? getPath(draft, keys.slice(0, -1).join(".")) : draft;
+      if (parent && typeof parent === "object") delete parent[keys[keys.length - 1]];
+    }
+    for (const [path, value] of Object.entries(update.$push ?? {})) {
+      const current = getPath(draft, path);
+      setPath(draft, path, [...(Array.isArray(current) ? current : []), value]);
+    }
     for (const [path, value] of Object.entries(update.$inc ?? {})) setPath(draft, path, (getPath(draft, path) ?? 0) + (value as number));
     for (const [path, value] of Object.entries(update.$max ?? {})) {
       const current = getPath(draft, path);
@@ -155,6 +170,24 @@ class MemoryCollection {
       Object.assign(current, draft);
     }
     return { matchedCount: inserted ? 0 : 1, modifiedCount: 1, upsertedCount: inserted ? 1 : 0 };
+  }
+
+  async updateMany(filter: Filter, update: Doc) {
+    const targets = this.docs.filter((doc) => matches(doc, filter));
+    for (const target of targets) {
+      await this.updateOne({ _id: target._id }, update);
+    }
+    return { matchedCount: targets.length, modifiedCount: targets.length };
+  }
+
+  async countDocuments(filter: Filter = {}) {
+    return this.docs.filter((doc) => matches(doc, filter)).length;
+  }
+
+  async deleteOne(filter: Filter) {
+    const index = this.docs.findIndex((doc) => matches(doc, filter));
+    if (index >= 0) this.docs.splice(index, 1);
+    return { deletedCount: index >= 0 ? 1 : 0 };
   }
 
   async deleteMany(filter: Filter) {
@@ -172,9 +205,11 @@ export class InMemoryChatDb {
   }
 }
 
-const globalForMemory = globalThis as unknown as { __metaChatMemoryDb?: InMemoryChatDb };
+// Un doble por almacen: "real" (META_CHAT_STORE=memory) y "demo" (modo prototipo) nunca se mezclan.
+const globalForMemory = globalThis as unknown as { __metaChatMemoryDbs?: Record<string, InMemoryChatDb> };
 
-export function getInMemoryChatDb() {
-  globalForMemory.__metaChatMemoryDb ??= new InMemoryChatDb();
-  return globalForMemory.__metaChatMemoryDb;
+export function getInMemoryChatDb(scope: "real" | "demo" = "real") {
+  globalForMemory.__metaChatMemoryDbs ??= {};
+  globalForMemory.__metaChatMemoryDbs[scope] ??= new InMemoryChatDb();
+  return globalForMemory.__metaChatMemoryDbs[scope];
 }

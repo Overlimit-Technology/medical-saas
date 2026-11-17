@@ -240,11 +240,15 @@ export async function disconnectConnection(clinicId: string, userId: string, con
     where: connectionId ? { id: connectionId, clinicId } : { clinicId, status: { not: "DISCONNECTED" } },
     orderBy: { createdAt: "asc" },
   });
-  if (!connection) throw new MetaApiError("No hay una conexion de WhatsApp para desconectar.", 404, "NOT_FOUND");
+  if (!connection) throw new MetaApiError("No hay una conexion para desconectar.", 404, "NOT_FOUND");
 
   let warning: string | null = null;
   const token = readConnectionToken(connection);
-  if (token.ok && connection.wabaId) {
+  if (connection.channel !== "WHATSAPP") {
+    // Messenger e Instagram: desuscribe la pagina (si ningun otro canal de la sede la usa).
+    const { disconnectPageConnection } = await import("./metaPages");
+    warning = await disconnectPageConnection(connection);
+  } else if (token.ok && connection.wabaId) {
     // Si otro numero de la misma sede comparte el WABA, la app debe seguir suscrita.
     const sibling = await prisma.metaConnection.count({
       where: { clinicId, wabaId: connection.wabaId, status: "CONNECTED", id: { not: connection.id } },
@@ -278,7 +282,7 @@ export async function disconnectConnection(clinicId: string, userId: string, con
   await AuditService.log(
     "META_DISCONNECT",
     await auditAuthor(userId),
-    `sede=${clinicId} numero=${connection.phoneNumberId ?? "-"}${warning ? " aviso=desuscripcion-fallida" : ""}`
+    `sede=${clinicId} canal=${connection.channel} activo=${connection.phoneNumberId ?? connection.pageId ?? connection.instagramAccountId ?? "-"}${warning ? " aviso=desuscripcion-fallida" : ""}`
   );
   return { connection: updated, warning };
 }

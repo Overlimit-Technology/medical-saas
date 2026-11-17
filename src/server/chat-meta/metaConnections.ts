@@ -1,7 +1,7 @@
 import type { MetaConnection } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { SecretBoxError, decryptSecret } from "@/lib/secretBox";
-import type { MetaChannel } from "./MetaChatService";
+import type { MetaChannel } from "./inboxTypes";
 import type { MetaRouteTarget } from "./metaWebhook";
 
 // Acceso a las conexiones de Meta de cada sede (tabla MetaConnection).
@@ -49,7 +49,7 @@ export type TokenResult = { ok: true; token: string } | { ok: false; reason: str
 // Descifra solo cuando hace falta (enviar un mensaje). Nunca lanza: devuelve el motivo para mostrarlo.
 export function readConnectionToken(connection: Pick<MetaConnection, "accessTokenEnc">): TokenResult {
   if (!connection.accessTokenEnc) {
-    return { ok: false, reason: "La conexion no tiene token guardado. Vuelve a conectar WhatsApp." };
+    return { ok: false, reason: "La conexion no tiene token guardado. Vuelve a conectar el canal." };
   }
   try {
     const token = decryptSecret(connection.accessTokenEnc);
@@ -76,6 +76,10 @@ export type PublicMetaConnection = {
   businessId: string | null;
   displayPhoneNumber: string | null;
   verifiedName: string | null;
+  pageId: string | null;
+  pageName: string | null;
+  instagramAccountId: string | null;
+  instagramUsername: string | null;
   webhookSubscribed: boolean;
   numberRegistered: boolean;
   connectedAt: string | null;
@@ -99,6 +103,10 @@ export function toPublicConnection(row: MetaConnection): PublicMetaConnection {
     businessId: row.businessId,
     displayPhoneNumber: row.displayPhoneNumber,
     verifiedName: row.verifiedName,
+    pageId: row.pageId ?? row.linkedPageId,
+    pageName: row.pageName,
+    instagramAccountId: row.instagramAccountId,
+    instagramUsername: row.instagramUsername,
     webhookSubscribed: row.webhookSubscribed,
     numberRegistered: row.numberRegistered,
     connectedAt: row.connectedAt?.toISOString() ?? null,
@@ -119,7 +127,9 @@ export async function findSendingConnection(clinicId: string, channel: MetaChann
     orderBy: { createdAt: "asc" },
   });
   if (metaThreadId) {
-    const exact = connections.find((item) => item.phoneNumberId === metaThreadId);
+    const exact = connections.find(
+      (item) => item.phoneNumberId === metaThreadId || item.pageId === metaThreadId || item.instagramAccountId === metaThreadId
+    );
     if (exact) return exact;
   }
   return connections[0] ?? null;

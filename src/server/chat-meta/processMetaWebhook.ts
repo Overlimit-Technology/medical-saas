@@ -60,7 +60,7 @@ export async function processMetaWebhook(
   resolveRoute: MetaRouteResolver = resolveRouteFromDb,
   touch: (connectionId: string) => Promise<void> = touchConnectionEvent
 ): Promise<ProcessResult> {
-  const { inbound, statuses, accountEvents } = parseMetaWebhook(payload);
+  const { inbound, statuses, receipts, accountEvents } = parseMetaWebhook(payload);
   const result: ProcessResult = { ingested: 0, duplicates: 0, statuses: 0, ignored: 0, failed: 0 };
 
   const routes = new Map<string, MetaRouteMatch | null>();
@@ -134,6 +134,34 @@ export async function processMetaWebhook(
     } catch (error) {
       result.failed += 1;
       console.error("[meta-webhook] error aplicando un estado", error instanceof Error ? error.message : error);
+    }
+  }
+
+  // Acuses de Messenger/Instagram: por id de mensaje o, si solo viene la marca de tiempo, a todo lo anterior.
+  for (const receipt of receipts) {
+    try {
+      const route = await resolve(receipt.target);
+      if (!route) {
+        result.ignored += 1;
+        continue;
+      }
+      touched.add(route.connectionId);
+      for (const mid of receipt.mids) {
+        await MetaChatService.applyDeliveryStatus({ clinicId: route.clinicId, externalMessageId: mid, status: receipt.status, errorMessage: null });
+      }
+      if (receipt.watermark) {
+        await MetaChatService.applyReadWatermark({
+          clinicId: route.clinicId,
+          channel: receipt.channel,
+          externalUserId: receipt.externalUserId,
+          watermark: receipt.watermark,
+          status: receipt.status,
+        });
+      }
+      result.statuses += 1;
+    } catch (error) {
+      result.failed += 1;
+      console.error("[meta-webhook] error aplicando un acuse", error instanceof Error ? error.message : error);
     }
   }
 

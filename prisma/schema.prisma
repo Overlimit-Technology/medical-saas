@@ -1046,6 +1046,10 @@ model MetaConnection {
   businessId         String?
   displayPhoneNumber String?
   verifiedName       String?
+  // Messenger e Instagram: nombre de la pagina, usuario de Instagram y pagina por la que se gestiona.
+  pageName           String?
+  instagramUsername  String?
+  linkedPageId       String?
   // Token de negocio del cliente (canje del code) y PIN de verificacion en dos pasos, cifrados.
   accessTokenEnc     String?               @db.Text
   twoStepPinEnc      String?
@@ -1069,4 +1073,5 @@ model MetaConnection {
   @@unique([instagramAccountId])
   @@index([clinicId, status])
   @@index([wabaId])
+  @@index([linkedPageId])
 }

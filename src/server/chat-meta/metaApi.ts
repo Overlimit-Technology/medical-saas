@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { requireClinicSession, requireRole, type SessionContext } from "@/server/auth/requireSession";
 import { MetaApiError, describeUnexpected } from "./embeddedSignup";
 import { MetaNotConfiguredError } from "./metaEnv";
-import { TemplateError } from "./metaTemplates";
+import { TemplateError, TemplateValidationError } from "./metaTemplates";
+import { InboxError } from "./transport";
+import { isCrmDemoMode } from "./crmMode";
 
 // Utilidades de las rutas /api/meta/*: autenticacion de ADMIN y respuestas de error coherentes.
 
@@ -30,6 +32,12 @@ export function errorResponse(error: unknown, fallback: string, options: { expos
       { ok: false, code: "META_NOT_CONFIGURED", error: error.message, missing: error.status.missing.map((item) => item.name) },
       { status: 503 }
     );
+  }
+  if (error instanceof InboxError) {
+    return NextResponse.json({ ok: false, code: error.code, error: error.message }, { status: error.status });
+  }
+  if (error instanceof TemplateValidationError) {
+    return NextResponse.json({ ok: false, code: "VALIDATION", error: error.message }, { status: 400 });
   }
   if (error instanceof TemplateError) {
     return NextResponse.json({ ok: false, code: error.code, error: error.message }, { status: error.status });
@@ -75,4 +83,14 @@ function assertSameOrigin(req: Request) {
   const origin = req.headers.get("origin");
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   if (origin && host && new URL(origin).host !== host) throw new Error("Acceso denegado.");
+}
+
+// En modo prototipo las conexiones son simuladas: las rutas que tocan conexiones reales se bloquean
+// para no mezclar datos de ejemplo con reales.
+export function demoModeBlocked() {
+  if (!isCrmDemoMode()) return null;
+  return NextResponse.json(
+    { ok: false, code: "DEMO_MODE", error: "El CRM está en modo prototipo: las conexiones son simuladas. Usa los botones del prototipo." },
+    { status: 409 }
+  );
 }
