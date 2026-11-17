@@ -355,6 +355,8 @@ model ClinicSettings {
   clinicMap                          Json?
   // Panel de inicio por defecto para el equipo de la sede (lo define el Administrador).
   receptionDefaultLayout             Json?
+  // Caja: { discountLimit: { SECRETARY: 10 }, methods: [...] }. Ver src/lib/cash/settings.ts.
+  cashSettings                       Json?
   professionalPayoutClinicPercentage Decimal? @db.Decimal(5, 2)
   professionalPayoutSiiPercentage    Decimal? @db.Decimal(5, 2)
   logoBase64                         String?
@@ -1463,4 +1465,341 @@ model PatientBackground {
   data        String
   updatedById String
   updatedAt   DateTime @updatedAt
+}
+
+// ─── Caja completa (docs/rediseno/recepcion-caja-pos.md) ──────────────────────────────────
+// Montos en pesos enteros. Nada se borra: los cobros se anulan o se devuelven y quedan en el
+// historial. Los cobros antiguos (PaymentHistory) siguen intactos; al pagarse por completo un
+// cobro ligado a una cita, se refleja también allí para la agenda, reportes y liquidaciones.
+
+model CashRegister {
+  id        String   @id @default(cuid())
+  clinicId  String
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  shifts    CashShift[]
+  terminals PosTerminal[]
+
+  @@unique([clinicId, name])
+}
+
+// Turno de caja: sin turno abierto no se registra ningún movimiento.
+model CashShift {
+  id            String    @id @default(cuid())
+  clinicId      String
+  registerId    String
+  status        String    @default("OPEN") // OPEN | CLOSED
+  openedById    String
+  openedAt      DateTime  @default(now())
+  openingAmount Int       @default(0)
+  // Responsable actual (cambia con el traspaso entre secretarias).
+  holderId      String
+  closedById    String?
+  closedAt      DateTime?
+  expectedTotal Int?
+  countedTotal  Int?
+  difference    Int?
+  closeComment  String?
+  // Arqueo por medio de pago: [{ method, expected, counted, difference }] + billetes y monedas.
+  counts        Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  register  CashRegister        @relation(fields: [registerId], references: [id], onDelete: Restrict)
+  handovers CashShiftHandover[]
+  payments  SalePayment[]
+  entries   CashEntry[]
+  refunds   Refund[]
+
+  @@index([clinicId, status])
+  @@index([registerId, openedAt])
+}
+
+model CashShiftHandover {
+  id          String   @id @default(cuid())
+  shiftId     String
+  fromUserId  String
+  toUserId    String
+  countedCash Int
+  note        String?
+  createdAt   DateTime @default(now())
+
+  shift CashShift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+
+  @@index([shiftId])
+}
+
+model Sale {
+  id             String    @id @default(cuid())
+  clinicId       String
+  // Correlativo por sede.
+  number         Int
+  kind           String    @default("FREE") // APPOINTMENT | PATIENT | FREE
+  patientId      String?
+  appointmentId  String?
+  doctorId       String?
+  subtotal       Int
+  discountTotal  Int       @default(0)
+  total          Int
+  paidTotal      Int       @default(0)
+  // Saldo pendiente: si es mayor que 0, es deuda del paciente.
+  balance        Int
+  status         String    @default("OPEN") // OPEN | PARTIAL | PAID | VOIDED | REFUNDED
+  // Bono o previsión: { provider, bonoNumber, bonoAmount, copago }
+  insurance      Json?
+  notes          String?
+  createdById    String
+  voidedAt       DateTime?
+  voidedById     String?
+  voidReason     String?
+  authorizedById String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  items           SaleItem[]
+  payments        SalePayment[]
+  discounts       SaleDiscount[]
+  refunds         Refund[]
+  posTransactions PosTransaction[]
+  taxDocuments    TaxDocument[]
+
+  @@unique([clinicId, number])
+  @@index([clinicId, status])
+  @@index([clinicId, createdAt])
+  @@index([patientId, status])
+  @@index([appointmentId])
+}
+
+model SaleItem {
+  id               String  @id @default(cuid())
+  saleId           String
+  treatmentId      String?
+  description      String
+  quantity         Int     @default(1)
+  unitPrice        Int
+  discountAmount   Int     @default(0)
+  total            Int
+  // Profesional que atendió (para comisiones y liquidación).
+  doctorId         String?
+  commissionAmount Int     @default(0)
+
+  sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([saleId])
+  @@index([doctorId])
+}
+
+model SaleDiscount {
+  id             String   @id @default(cuid())
+  saleId         String
+  itemId         String?
+  kind           String // PERCENT | AMOUNT
+  value          Int
+  amount         Int
+  reason         String
+  presetId       String?
+  // Quien autorizó si superó el tope del cargo.
+  authorizedById String?
+  createdById    String
+  createdAt      DateTime @default(now())
+
+  sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([saleId])
+}
+
+model DiscountPreset {
+  id       String  @id @default(cuid())
+  clinicId String
+  name     String
+  kind     String // PERCENT | AMOUNT
+  value    Int
+  reason   String
+  active   Boolean @default(true)
+
+  @@unique([clinicId, name])
+}
+
+model SalePayment {
+  id               String   @id @default(cuid())
+  clinicId         String
+  saleId           String
+  shiftId          String
+  // CASH | DEBIT | CREDIT | TRANSFER | BONO | OTHER
+  method           String
+  amount           Int
+  // Efectivo: lo recibido y el vuelto.
+  received         Int?
+  change           Int?
+  // Transferencia o bono: número de operación y comprobante.
+  reference        String?
+  attachmentUrl    String?
+  posTransactionId String?  @unique
+  status           String   @default("APPROVED") // APPROVED | VOIDED | REFUNDED
+  createdById      String
+  createdAt        DateTime @default(now())
+
+  sale  Sale      @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  shift CashShift @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+
+  @@index([saleId])
+  @@index([shiftId])
+  @@index([clinicId, createdAt])
+}
+
+model Refund {
+  id             String   @id @default(cuid())
+  clinicId       String
+  saleId         String
+  paymentId      String?
+  shiftId        String
+  amount         Int
+  method         String
+  reason         String
+  authorizedById String?
+  createdById    String
+  createdAt      DateTime @default(now())
+
+  sale  Sale      @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  shift CashShift @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+
+  @@index([saleId])
+  @@index([shiftId])
+}
+
+// Egresos, retiros de efectivo e ingresos sueltos del turno.
+model CashEntry {
+  id            String    @id @default(cuid())
+  clinicId      String
+  shiftId       String
+  type          String // EXPENSE | WITHDRAWAL | INCOME
+  categoryId    String?
+  amount        Int
+  method        String    @default("CASH")
+  description   String
+  attachmentUrl String?
+  createdById   String
+  voidedAt      DateTime?
+  voidedById    String?
+  createdAt     DateTime  @default(now())
+
+  shift    CashShift        @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+  category ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([shiftId])
+  @@index([clinicId, createdAt])
+}
+
+model ExpenseCategory {
+  id       String  @id @default(cuid())
+  clinicId String
+  name     String
+  active   Boolean @default(true)
+
+  entries CashEntry[]
+
+  @@unique([clinicId, name])
+}
+
+// Comisión del profesional por prestación (treatmentId null = todas).
+model CommissionRule {
+  id          String  @id @default(cuid())
+  clinicId    String
+  doctorId    String
+  treatmentId String?
+  kind        String // PERCENT | AMOUNT
+  value       Int
+
+  @@index([clinicId, doctorId])
+}
+
+// Documento tributario: estructura lista; la emisión depende del proveedor que se integre.
+model TaxDocument {
+  id        String   @id @default(cuid())
+  clinicId  String
+  saleId    String
+  type      String // BOLETA | FACTURA
+  folio     String?
+  status    String   @default("PENDING") // PENDING | ISSUED | FAILED
+  provider  String?
+  pdfUrl    String?
+  sentTo    String?
+  createdAt DateTime @default(now())
+
+  sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([saleId])
+}
+
+// ─── POS ──────────────────────────────────────────────────────────────────────────────────
+model PosTerminal {
+  id                 String    @id @default(cuid())
+  clinicId           String
+  registerId         String?
+  // ID o serial del terminal en el proveedor.
+  providerTerminalId String
+  name               String
+  active             Boolean   @default(true)
+  lastStatus         String? // ONLINE | OFFLINE | UNKNOWN
+  lastSeenAt         DateTime?
+  createdAt          DateTime  @default(now())
+
+  register     CashRegister?    @relation(fields: [registerId], references: [id], onDelete: SetNull)
+  transactions PosTransaction[]
+
+  @@unique([clinicId, providerTerminalId])
+}
+
+model PosUserDefault {
+  userId     String
+  clinicId   String
+  terminalId String
+
+  @@id([userId, clinicId])
+}
+
+// Un intento de cobro en la máquina. La clave de idempotencia evita cobros dobles.
+model PosTransaction {
+  id             String   @id @default(cuid())
+  clinicId       String
+  saleId         String
+  terminalId     String
+  // Turno de caja donde se inicio el cobro: ahi se registra el pago aprobado.
+  shiftId        String
+  amount         Int
+  idempotencyKey String   @unique
+  providerId     String?  @unique
+  // PENDING | APPROVED | REJECTED | CANCELLED | TIMEOUT | ERROR | REVERSED
+  status         String   @default("PENDING")
+  message        String?
+  authCode       String?
+  last4          String?
+  cardType       String?
+  expiresAt      DateTime
+  createdById    String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  sale     Sale        @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  terminal PosTerminal @relation(fields: [terminalId], references: [id], onDelete: Restrict)
+  events   PosEvent[]
+
+  @@index([clinicId, status])
+  @@index([saleId])
+}
+
+// Bitácora de cada pedido, respuesta y webhook (sin datos sensibles de tarjeta).
+model PosEvent {
+  id              String   @id @default(cuid())
+  transactionId   String?
+  source          String // REQUEST | RESPONSE | WEBHOOK | POLL | SYSTEM
+  providerEventId String?  @unique
+  payload         Json
+  createdAt       DateTime @default(now())
+
+  transaction PosTransaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([transactionId])
 }

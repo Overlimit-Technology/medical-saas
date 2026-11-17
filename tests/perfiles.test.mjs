@@ -129,8 +129,8 @@ test("QA sesión 10: el Contador abre el cobro de una cita desde Caja, sin datos
   const res = await api(CONTADOR, `/api/caja/citas/${CITA}`);
   assert.equal(res.status, 200);
   const { item } = await res.json();
-  assert.deepEqual(Object.keys(item).sort(), ["box", "doctor", "id", "patient", "paymentEntry", "paymentStatus", "startAt", "status", "treatmentPlan"]);
-  assert.deepEqual(Object.keys(item.patient).sort(), ["firstName", "lastName"]);
+  assert.deepEqual(Object.keys(item).sort(), ["box", "doctor", "doctorId", "id", "patient", "paymentEntry", "paymentStatus", "startAt", "status", "treatmentPlan"]);
+  assert.deepEqual(Object.keys(item.patient).sort(), ["firstName", "id", "lastName"]);
   // Sigue sin poder abrir la cita completa (agenda) ni sus fichas.
   assert.equal((await api(CONTADOR, `/api/appointments/${CITA}`)).status, 403);
   // Datos inválidos: no cobra nada.

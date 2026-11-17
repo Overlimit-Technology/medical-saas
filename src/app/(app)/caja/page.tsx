@@ -1,5 +1,5 @@
-import Caja from "@/presentation/caja/Caja";
+import CajaTurno from "@/presentation/caja/CajaTurno";
 
 export default function CajaPage() {
-  return <Caja />;
+  return <CajaTurno />;
 }
