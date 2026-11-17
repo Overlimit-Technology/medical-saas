@@ -1,7 +1,7 @@
 import type { Collection, ObjectId } from "mongodb";
 import { getChatDb } from "../chatStore";
 import type { MetaConversationDoc, MetaMessageDoc, TeamMember } from "../inboxTypes";
-import type { InboxChannel } from "../inboxRules";
+import type { InboxChannel } from "@/domain/messaging/inboxRules";
 import { buildDemoSeed, demoTemplateSeed } from "./demoSeed";
 
 // Operaciones sobre el almacen del modo prototipo. Todo vive en getChatDb("demo"): nada de aqui toca
@@ -162,7 +162,10 @@ export async function advanceDemoStatuses(clinicId: string, conversationId: Obje
 // ---------- Archivos del prototipo ----------
 
 // Archivos subidos desde la bandeja en modo prototipo: solo en memoria del proceso (se pierden al reiniciar).
-const uploads = new Map<string, { clinicId: string; bytes: Uint8Array; mimeType: string; at: number }>();
+// En globalThis: cada ruta de Next puede cargar su propia copia del modulo (mismo proceso).
+type DemoUpload = { clinicId: string; bytes: Uint8Array; mimeType: string; at: number };
+const globalForUploads = globalThis as unknown as { __crmDemoUploads?: Map<string, DemoUpload> };
+const uploads = (globalForUploads.__crmDemoUploads ??= new Map<string, DemoUpload>());
 const MAX_UPLOADS = 60;
 
 export function saveDemoUpload(clinicId: string, key: string, bytes: Uint8Array, mimeType: string) {

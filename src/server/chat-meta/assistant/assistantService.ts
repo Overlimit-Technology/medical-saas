@@ -1,5 +1,5 @@
 import { isCrmDemoMode } from "../crmMode";
-import { windowInfo } from "../inboxRules";
+import { windowInfo } from "@/domain/messaging/inboxRules";
 import { MetaChatService, type MetaConversationListItem, type MetaMessageItem } from "../MetaChatService";
 import { InboxError } from "../transport";
 import { GeminiAssistantProvider } from "./geminiAssistant";

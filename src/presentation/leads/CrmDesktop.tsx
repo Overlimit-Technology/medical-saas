@@ -10,7 +10,7 @@ import Leads from "./Leads";
 const CrmDashboard = dynamic(() => import("./tabs/CrmDashboard"), { ssr: false });
 const CrmActivities = dynamic(() => import("./tabs/CrmActivities"), { ssr: false });
 const CrmContacts = dynamic(() => import("./tabs/CrmContacts"), { ssr: false });
-const CrmInbox = dynamic(() => import("./tabs/CrmInbox"), { ssr: false });
+const MessagingInbox = dynamic(() => import("@/presentation/messaging/MessagingInbox"), { ssr: false });
 
 type CrmTab = "pipeline" | "inbox" | "dashboard" | "activities" | "contacts";
 
@@ -89,7 +89,8 @@ export default function CrmDesktop() {
 
 function getActiveContent(activeTab: CrmTab) {
   if (activeTab === "pipeline") return <Leads />;
-  if (activeTab === "inbox") return <CrmInbox />;
+  // La misma bandeja unificada de /mensajes, con alto fijo dentro del CRM.
+  if (activeTab === "inbox") return <div className="h-[78vh] min-h-[560px]"><MessagingInbox /></div>;
   if (activeTab === "dashboard") return <CrmDashboard />;
   if (activeTab === "activities") return <CrmActivities />;
   return <CrmContacts />;

@@ -1,4 +1,4 @@
-import type { InboxChannel, InboxStatus } from "../inboxRules";
+import type { InboxChannel, InboxStatus } from "@/domain/messaging/inboxRules";
 
 // "Preguntar a la IA" sobre los chats de la sede. Proveedor intercambiable:
 //  - simulado: determinista, consulta de verdad los datos (busqueda, filtros, resumen simple).

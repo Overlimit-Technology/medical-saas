@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { InboxError, type MessagingTransport } from "../transport";
-import { CHANNEL_LABELS } from "../inboxRules";
+import { CHANNEL_LABELS } from "@/domain/messaging/inboxRules";
 import { countVariables, toPublicTemplate, type PublicTemplate } from "../metaTemplates";
 import { createDemoTemplate, getDemoConnections, listDemoTemplates, type DemoTemplateDoc } from "./demoData";
 

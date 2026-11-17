@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { MetaChatService } from "@/server/chat-meta/MetaChatService";
 import { errorResponse, requireMetaChat } from "@/server/chat-meta/metaApi";
-import { MAX_TAGS, MAX_TAG_LENGTH } from "@/server/chat-meta/inboxRules";
+import { MAX_TAGS, MAX_TAG_LENGTH } from "@/domain/messaging/inboxRules";
 
 export const dynamic = "force-dynamic";
 

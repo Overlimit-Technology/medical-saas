@@ -6,7 +6,7 @@ import type {
   MetaMessageStatus,
   TeamMember,
 } from "../inboxTypes";
-import type { InboxChannel, InboxStatus } from "../inboxRules";
+import type { InboxChannel, InboxStatus } from "@/domain/messaging/inboxRules";
 
 // Datos de ejemplo del modo prototipo. TODO es inventado: "Clínica Demo", telefonos +56 9 0000 01xx,
 // correos @ejemplo.cl. No hay datos reales de nadie. Las horas se calculan desde "ahora" para que la

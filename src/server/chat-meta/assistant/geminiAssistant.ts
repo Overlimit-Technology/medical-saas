@@ -3,7 +3,7 @@ import { formatChileDateTime } from "@/lib/chileTime";
 import { GeminiProvider } from "@/server/ai/providers/gemini";
 import { extractJson } from "@/server/ai/features/evolutionDraft";
 import { redactSensitive } from "@/server/ai/redact";
-import { CHANNEL_LABELS, STATUS_LABELS } from "../inboxRules";
+import { CHANNEL_LABELS, STATUS_LABELS } from "@/domain/messaging/inboxRules";
 import type { AssistantAnswer, AssistantCitation, AssistantContext, AssistantConversation, ChatAssistantProvider } from "./types";
 
 // Proveedor real con Google Gemini (reutiliza src/server/ai/providers/gemini.ts).

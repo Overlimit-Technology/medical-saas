@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import WhatsAppConnectionCard from "./WhatsAppConnectionCard";
+import ChannelsSettings from "@/presentation/messaging/settings/ChannelsSettings";
 import { ClinicSettingsRepositoryHttp } from "@/data/clinic-settings/ClinicSettingsRepository";
 import {
   GetCrmSettingsUseCase,
@@ -109,7 +109,7 @@ export default function CrmTab() {
         </div>
       )}
 
-      <WhatsAppConnectionCard />
+      <ChannelsSettings />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Redes sociales */}

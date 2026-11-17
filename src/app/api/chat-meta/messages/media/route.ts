@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { MetaChatService } from "@/server/chat-meta/MetaChatService";
 import { errorResponse, requireMetaChat } from "@/server/chat-meta/metaApi";
-import { appAttachmentCapBytes } from "@/server/chat-meta/inboxRules";
+import { appAttachmentCapBytes } from "@/domain/messaging/inboxRules";
 
 export const dynamic = "force-dynamic";
 

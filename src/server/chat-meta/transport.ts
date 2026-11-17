@@ -20,7 +20,7 @@ import {
   type CreateTemplateInput,
   type PublicTemplate,
 } from "./metaTemplates";
-import { CHANNEL_LABELS, type InboxChannel } from "./inboxRules";
+import { CHANNEL_LABELS, type InboxChannel } from "@/domain/messaging/inboxRules";
 
 // Transporte de la bandeja: a quien se le entregan los mensajes salientes.
 //  - Real: Graph API de Meta con el token cifrado de la conexion de la sede.

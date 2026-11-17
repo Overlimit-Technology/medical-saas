@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -16,6 +16,7 @@ import {
   Pencil,
   UserCircle,
   MessageCircle,
+  MessagesSquare,
   Activity,
   Building2,
   UserCog,
@@ -57,7 +58,15 @@ const NAV_ITEMS: NavItem[] = [
     icon: KanbanSquare,
     group: "escritorios",
     permission: "LEADS",
-    matchPrefixes: ["/crm", "/chat-meta", "/leads"],
+    matchPrefixes: ["/crm", "/leads"],
+  },
+  {
+    href: "/mensajes",
+    label: "Mensajes",
+    icon: MessagesSquare,
+    group: "escritorios",
+    permission: "CHAT_META",
+    matchPrefixes: ["/mensajes", "/chat-meta"],
   },
   {
     href: "/patients",
@@ -136,6 +145,11 @@ export default function Sidebar() {
   const { state, actions } = useSidebarViewModel();
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
+
+  // En pantallas angostas (celular) el menu parte colapsado para dejar espacio al contenido.
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 767px)").matches) setCollapsed(true);
+  }, []);
 
   const visibleItems = NAV_ITEMS.filter((item) => {
     if (state.role === null) return false;

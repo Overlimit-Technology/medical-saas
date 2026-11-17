@@ -19,7 +19,7 @@ import {
   windowClosedMessage,
   windowInfo,
   type InboxStatus,
-} from "./inboxRules";
+} from "@/domain/messaging/inboxRules";
 import type {
   DemoPatientProfile,
   MetaAttachmentDoc,

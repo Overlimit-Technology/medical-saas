@@ -1,0 +1,193 @@
+"use client";
+
+import Select from "@/presentation/common/Select";
+import { CHANNEL_META, STATUS_META, type InboxChannel, type InboxConversation, type InboxStatus, type InboxTab } from "@/domain/messaging/entities";
+import { SearchIcon, SparkIcon, SunMoonIcon } from "./icons";
+import { initials, listTime, previewOf } from "./format";
+import { THEME_LABELS, type CrmTheme } from "./useCrmTheme";
+
+export type ListFilters = {
+  tab: InboxTab;
+  channel: InboxChannel | "all";
+  status: InboxStatus | "all";
+  unreadOnly: boolean;
+  q: string;
+};
+
+export const EMPTY_FILTERS: ListFilters = { tab: "all", channel: "all", status: "all", unreadOnly: false, q: "" };
+
+const fold = (text: string) => text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+export function filterConversations(items: InboxConversation[], filters: ListFilters, userId: string) {
+  const q = fold(filters.q.trim());
+  return items.filter((item) => {
+    if (filters.tab === "mine" && item.assignedToUserId !== userId) return false;
+    if (filters.tab === "unassigned" && item.assignedToUserId) return false;
+    if (filters.channel !== "all" && item.channel !== filters.channel) return false;
+    if (filters.status !== "all" && item.status !== filters.status) return false;
+    if (filters.unreadOnly && item.unreadCount === 0) return false;
+    if (q) {
+      const hay = fold([item.contact.displayName, item.contact.phone ?? "", item.contact.username ?? "", item.contact.externalUserId, item.lastMessageText ?? "", item.tags.join(" ")].join(" "));
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+type Props = {
+  items: InboxConversation[];
+  visible: InboxConversation[];
+  tabs: Record<InboxTab, number>;
+  filters: ListFilters;
+  onFilters: (next: ListFilters) => void;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  clinicLabel: string;
+  demo: boolean;
+  onDemoMenu: () => void;
+  onAssistant: () => void;
+  theme: CrmTheme;
+  onTheme: () => void;
+  loading: boolean;
+  now: number;
+};
+
+const TAB_LABELS: Array<[InboxTab, string]> = [
+  ["mine", "Mías"],
+  ["unassigned", "Sin asignar"],
+  ["all", "Todas"],
+];
+
+export default function ConversationList(props: Props) {
+  const { filters, onFilters } = props;
+  const set = (patch: Partial<ListFilters>) => onFilters({ ...filters, ...patch });
+  const chips: Array<[InboxChannel | "all", string, string]> = [
+    ["all", "Todos", ""],
+    ["WHATSAPP", CHANNEL_META.WHATSAPP.filterLabel, CHANNEL_META.WHATSAPP.color],
+    ["INSTAGRAM", CHANNEL_META.INSTAGRAM.filterLabel, CHANNEL_META.INSTAGRAM.color],
+    ["MESSENGER", CHANNEL_META.MESSENGER.filterLabel, CHANNEL_META.MESSENGER.color],
+  ];
+
+  return (
+    <section className="pane p-list" aria-label="Lista de conversaciones">
+      <div className="lhead">
+        <div className="lhead-top">
+          <div style={{ minWidth: 0 }}>
+            <h1>Mensajes</h1>
+            <span className="clinic">
+              {props.clinicLabel}
+              {props.demo && (
+                <>
+                  {" "}
+                  <button type="button" className="tag-proto" onClick={props.onDemoMenu} title="Datos de ejemplo. Pulsa para ver opciones del prototipo.">
+                    Modo prototipo
+                  </button>
+                </>
+              )}
+            </span>
+          </div>
+          <div className="lhead-tools">
+            <button type="button" className="btn icon-b" onClick={props.onTheme} aria-label={`Tema: ${THEME_LABELS[props.theme]}. Cambiar tema`} title={`Tema: ${THEME_LABELS[props.theme]}`}>
+              <SunMoonIcon />
+            </button>
+            <button type="button" className="btn icon-b" onClick={props.onAssistant} aria-label="Preguntar a la IA" title="Preguntar a la IA">
+              <SparkIcon />
+            </button>
+          </div>
+        </div>
+        <div className="seg tabs" role="group" aria-label="Filtrar por asignación">
+          {TAB_LABELS.map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={filters.tab === id} onClick={() => set({ tab: id })}>
+              {label}
+              <span className="n">{props.tabs[id]}</span>
+            </button>
+          ))}
+        </div>
+        <div className="search">
+          <SearchIcon />
+          <label className="sr" htmlFor="q-search">Buscar conversaciones</label>
+          <input id="q-search" type="search" placeholder="Buscar por nombre, teléfono o mensaje" value={filters.q} onChange={(event) => set({ q: event.target.value })} />
+        </div>
+        <div className="chips" role="group" aria-label="Filtrar por canal">
+          {chips.map(([id, label, color]) => (
+            <button key={id} type="button" className="chip" aria-pressed={filters.channel === id} onClick={() => set({ channel: id })}>
+              {color && <span className="dot" style={{ background: color }} aria-hidden="true" />}
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="frow">
+          <div className="sel-wrap zsel">
+            <Select
+              size="sm"
+              ariaLabel="Estado"
+              value={filters.status}
+              onChange={(value) => set({ status: value as ListFilters["status"] })}
+              options={[
+                { value: "all", label: "Todos los estados" },
+                { value: "OPEN", label: "Abiertas" },
+                { value: "PENDING", label: "Pendientes" },
+                { value: "RESOLVED", label: "Resueltas" },
+              ]}
+            />
+          </div>
+          <button type="button" className="chip" aria-pressed={filters.unreadOnly} onClick={() => set({ unreadOnly: !filters.unreadOnly })}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="5" />
+            </svg>
+            No leídos
+          </button>
+        </div>
+      </div>
+      <div className="llist" role="list">
+        {props.visible.map((item) => {
+          const channel = CHANNEL_META[item.channel];
+          const status = STATUS_META[item.status];
+          const expired = item.channel === "WHATSAPP" && (!item.windowExpiresAt || new Date(item.windowExpiresAt).getTime() <= props.now);
+          return (
+            <div role="listitem" key={item.id}>
+              <button type="button" className="item" aria-current={item.id === props.selectedId} onClick={() => props.onSelect(item.id)}>
+                <span className="av" aria-hidden="true">
+                  {initials(item.contact.displayName)}
+                  <span className="chb" style={{ background: channel.color }}>{channel.short}</span>
+                </span>
+                <span style={{ minWidth: 0, display: "block" }}>
+                  <span className="it-top">
+                    <span className="it-name">{item.contact.displayName}</span>
+                    <span className="it-time mono">{listTime(item.lastMessageAt, new Date(props.now))}</span>
+                  </span>
+                  <span className={item.unreadCount ? "it-prev unread" : "it-prev"}>{previewOf(item)}</span>
+                  <span className="it-meta">
+                    <span className="sr">{channel.label}.</span>
+                    <span className={`pill ${status.cls}`}>{status.label}</span>
+                    {expired && <span className="pill danger">Ventana vencida</span>}
+                    <span className="who">{item.assignedToLabel ?? "Sin asignar"}</span>
+                    {item.unreadCount > 0 && (
+                      <span className="ucount" aria-label={`${item.unreadCount} sin leer`}>{item.unreadCount}</span>
+                    )}
+                  </span>
+                </span>
+              </button>
+            </div>
+          );
+        })}
+        {!props.loading && props.visible.length === 0 && (
+          <div className="empty">
+            <p>{props.items.length === 0 ? "Todavía no hay conversaciones. Cuando un paciente escriba por WhatsApp, Instagram o Messenger aparecerá aquí." : "No hay conversaciones con estos filtros."}</p>
+            {props.items.length > 0 && (
+              <button type="button" className="btn" onClick={() => onFilters(EMPTY_FILTERS)}>
+                Limpiar filtros
+              </button>
+            )}
+          </div>
+        )}
+        {props.loading && props.items.length === 0 && (
+          <div className="empty" role="status">
+            <span className="spin" aria-hidden="true" />
+            <p>Cargando conversaciones…</p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

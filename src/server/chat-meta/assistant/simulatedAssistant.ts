@@ -1,5 +1,5 @@
 import { addDaysToDateString, chileDateString, chileLocalToDate, formatChileTime, weekdayOf } from "@/lib/chileTime";
-import { CHANNEL_LABELS, STATUS_LABELS, type InboxChannel } from "../inboxRules";
+import { CHANNEL_LABELS, STATUS_LABELS, type InboxChannel } from "@/domain/messaging/inboxRules";
 import type { AssistantAnswer, AssistantCitation, AssistantContext, AssistantConversation, AssistantMessage, ChatAssistantProvider } from "./types";
 
 // Proveedor simulado y determinista: no inventa nada, solo busca, filtra y resume los datos que recibe.

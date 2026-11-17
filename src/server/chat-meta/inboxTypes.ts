@@ -1,5 +1,5 @@
 import type { ObjectId } from "mongodb";
-import type { InboxChannel, InboxStatus } from "./inboxRules";
+import type { InboxChannel, InboxStatus } from "@/domain/messaging/inboxRules";
 
 // Forma de los documentos de la bandeja en MongoDB (colecciones meta_chat_*). El modo prototipo usa
 // exactamente la misma forma en su propio almacen.
