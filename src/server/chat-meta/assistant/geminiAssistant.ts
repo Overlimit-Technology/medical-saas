@@ -10,7 +10,7 @@ import type { AssistantAnswer, AssistantCitation, AssistantContext, AssistantCon
 // Minimizacion de datos antes de salir del servidor:
 //  - el nombre del contacto NUNCA se envia: cada conversacion va como C1, C2... y el nombre se
 //    reemplaza dentro de los textos por [CONTACTO];
-//  - nombres del equipo tampoco (solo "asignada: si/no");
+//  - nombres del equipo tampoco (solo "asignada: si/no"; los avisos de sistema no se envian);
 //  - RUT, correos, telefonos y numeros largos se ocultan (redactSensitive);
 //  - los adjuntos van solo como etiqueta ("[Imagen]"), nunca el archivo;
 //  - contexto acotado: ultimas conversaciones y mensajes, con tope de caracteres.
@@ -50,8 +50,10 @@ export function buildPseudonymizedTranscript(context: AssistantContext) {
   let total = 0;
   for (const conversation of context.conversations) {
     const header = `[${conversation.ref}] canal=${CHANNEL_LABELS[conversation.channel]} estado=${STATUS_LABELS[conversation.status]} asignada=${conversation.assignedTo ? "si" : "no"} sin_leer=${conversation.unread} esperando_respuesta=${conversation.waitingReply ? "si" : "no"}${conversation.channel === "WHATSAPP" ? ` ventana_24h=${conversation.windowOpen ? "abierta" : "cerrada"}` : ""} etiquetas=${conversation.tags.map((tag) => redactSensitive(tag).text).join("|") || "-"}`;
-    const lines = conversation.messages.map((message) => {
-      const who = message.direction === "INBOUND" ? "CONTACTO" : message.direction === "OUTBOUND" ? "CLINICA" : "SISTEMA";
+    // Los avisos de sistema (asignaciones, cambios de estado) llevan nombres del equipo: no se envian;
+    // el estado y la asignacion ya van en la cabecera.
+    const lines = conversation.messages.filter((message) => message.direction !== "SYSTEM").map((message) => {
+      const who = message.direction === "INBOUND" ? "CONTACTO" : "CLINICA";
       const body = [message.attachment ? `[${message.attachment}]` : "", message.text ? scrub(message.text, conversation) : ""].filter(Boolean).join(" ");
       return `${who} (${formatChileDateTime(message.at)}): ${body}`;
     });

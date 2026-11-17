@@ -1,5 +1,7 @@
 # CRM con Meta: ZENSYA como Tech Provider (metodo B)
 
+> Actualizacion (rama feat/crm-ui-prototipo): la bandeja nueva, el envio de medios, Messenger e Instagram, el modo prototipo y la IA de la bandeja estan en `docs/CRM-MENSAJERIA.md`. Donde este documento dice "pendiente" para esos puntos, manda ese otro.
+
 Cada clinica conecta su WhatsApp con un boton ("Conectar WhatsApp", Embedded Signup de Meta). ZENSYA tiene **una sola app de Meta** y **un solo webhook** para todas las sedes. Este documento reemplaza como camino principal a `CRM-META-CONECTAR-SEDE.md` (metodo A, cada sede pega sus credenciales; vive en el trabajo sin commitear de la carpeta principal y no forma parte de esta rama), solo como referencia.
 
 Fuente de los datos de Meta: `docs/investigacion/05-meta-tech-provider.md` (fuentes oficiales, 9-nov-2026). Lo que alli figura como **[NO VERIFICADO]** tambien lo es aqui.

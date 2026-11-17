@@ -8,7 +8,12 @@
 // FAKE_CODE_B (WABA 1000000000000002, numero 2000000000000002). Cada code se puede usar una sola vez.
 // Plantillas: GET/POST /{waba}/message_templates (nacen PENDING; POST /__control/approve {name} las aprueba) y
 // POST /{phone}/messages con type "template" (solo plantillas APPROVED con la cantidad exacta de variables).
-// Control: GET /__control/calls, POST /__control/reset, POST /__control/config {failRegister, failSend, failSubscribe}.
+// Control: GET /__control/calls, POST /__control/reset, POST /__control/config {failRegister, failSend, failSubscribe, failPageSubscribe}.
+//
+// Messenger e Instagram (paginas): codigos FAKE_PAGE_CODE_ONE[_sufijo] (una pagina con Instagram) y FAKE_PAGE_CODE[_sufijo]
+// (dos paginas: A con Instagram, B sin). Cada code exacto se usa una vez; el sufijo permite repetir pruebas.
+// Imita GET /me/accounts, POST/DELETE /{page}/subscribed_apps, POST /me/messages, POST /me/message_attachments,
+// GET /{psid|igsid} (perfil), POST /{phone}/media (subida de WhatsApp) y GET /__cdn/<archivo> (CDN publico de adjuntos).
 //
 // CLI: node tests/fakes/fakeGraphServer.mjs [puerto] (por defecto 4010; FAKE_APP_SECRET define el secreto).
 import { createHmac } from "node:crypto";
@@ -27,6 +32,11 @@ export const FAKE_MEDIA = {
   "3000000000000002": { mime: "application/pdf", size: 99 * 1024 * 1024, body: Buffer.from("%PDF-1.4") },
   "3000000000000003": { mime: "application/x-msdownload", size: 10, body: Buffer.from("MZ") },
   "3000000000000004": { mime: "image/png", size: null, body: Buffer.alloc(2048, 1) },
+};
+
+export const FAKE_PAGES = {
+  A: { id: "4000000000000001", name: "Clinica Prueba A", instagram: { id: "5000000000000001", username: "clinica.prueba.a" } },
+  B: { id: "4000000000000002", name: "Clinica Prueba B", instagram: null },
 };
 
 export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "fake-app-secret" } = {}) {
@@ -62,7 +72,14 @@ export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const raw = Buffer.concat(chunks).toString("utf8");
-    const body = raw ? JSON.parse(raw) : null;
+    const contentType = req.headers["content-type"] ?? "";
+    let body = null;
+    if (contentType.startsWith("multipart/form-data")) {
+      // Subidas: solo se registran los nombres de los campos y el tamano.
+      body = { multipart: true, fields: Array.from(raw.matchAll(/name="([^"]+)"/g)).map((m) => m[1]), size: raw.length };
+    } else if (raw) {
+      body = JSON.parse(raw);
+    }
     const bearer = (req.headers.authorization ?? "").replace(/^Bearer /, "");
 
     if (url.pathname.startsWith("/__control")) {
@@ -74,6 +91,12 @@ export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "
       }
       if (url.pathname === "/__control/config") return Object.assign(state.config, body), json(res, state.config);
       return json(res, {}, 404);
+    }
+
+    if (url.pathname.startsWith("/__cdn/")) {
+      // CDN publico (como fbcdn/cdninstagram): sirve una imagen sin token.
+      res.writeHead(200, { "Content-Type": "image/jpeg" });
+      return res.end(JPEG);
     }
 
     if (url.pathname.startsWith("/__media/")) {
@@ -94,6 +117,14 @@ export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "
       if (url.searchParams.get("client_id") !== appId || url.searchParams.get("client_secret") !== appSecret) {
         return graphError(res, 400, 1, null, "Invalid client credentials.");
       }
+      const pageCode = code.match(/^FAKE_PAGE_CODE(_ONE)?(_\w+)?$/);
+      if (pageCode) {
+        if (state.usedCodes.has(code)) return graphError(res, 400, 100, 36009, "This authorization code has been used.");
+        state.usedCodes.add(code);
+        const token = `FAKE_USER_TOKEN_${++state.counter}`;
+        state.tokens.set(token, { kind: "user", pages: pageCode[1] ? [FAKE_PAGES.A] : [FAKE_PAGES.A, FAKE_PAGES.B] });
+        return json(res, { access_token: token, token_type: "bearer", expires_in: 5184000 });
+      }
       const entry = WABAS[code];
       if (!entry) return graphError(res, 400, 100, 36007, "This authorization code has expired.");
       if (state.usedCodes.has(code)) return graphError(res, 400, 100, 36009, "This authorization code has been used.");
@@ -107,6 +138,51 @@ export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "
     if (!access) return graphError(res, 401, 190, null, "Invalid OAuth access token.");
 
     let match;
+    // ---------- Paginas (Messenger / Instagram) ----------
+    if (access.kind === "user") {
+      if (path === "me/accounts" && req.method === "GET") {
+        return json(res, {
+          data: access.pages.map((page) => {
+            const pageToken = `FAKE_PAGE_TOKEN_${page.id}_${++state.counter}`;
+            state.tokens.set(pageToken, { kind: "page", page });
+            return { id: page.id, name: page.name, access_token: pageToken, ...(page.instagram ? { instagram_business_account: page.instagram } : {}) };
+          }),
+        });
+      }
+      return graphError(res, 400, 100, 33, "User token cannot do that.");
+    }
+    if (access.kind === "page") {
+      const page = access.page;
+      if ((match = path.match(/^(\d+)\/subscribed_apps$/))) {
+        if (match[1] !== page.id) return graphError(res, 400, 100, 33, "Unsupported request.");
+        if (state.config.failPageSubscribe) return graphError(res, 400, 200, null, "(#200) Requires pages_manage_metadata permission");
+        return json(res, { success: true });
+      }
+      if (path === "me/message_attachments" && req.method === "POST") {
+        if (!body?.multipart || !body.fields.includes("filedata")) return graphError(res, 400, 100, null, "Missing filedata.");
+        return json(res, { attachment_id: `77${String(++state.counter).padStart(8, "0")}` });
+      }
+      if (path === "me/messages" && req.method === "POST") {
+        if (state.config.failSend) return graphError(res, 400, 10, 2018278, "Message sent outside of allowed window");
+        const recipient = body?.recipient?.id;
+        if (!/^\d+$/.test(recipient ?? "")) return graphError(res, 400, 100, null, "Invalid recipient.");
+        if (!body?.message?.text && !body?.message?.attachment) return graphError(res, 400, 100, null, "Empty message.");
+        state.lastMessageId = `m_FAKE${runId}_${++state.counter}`;
+        return json(res, { recipient_id: recipient, message_id: state.lastMessageId });
+      }
+      if ((match = path.match(/^(\d+)$/)) && req.method === "GET") {
+        // Perfil: los ids que empiezan con 7 son de Instagram; el resto, de Messenger.
+        if (match[1].startsWith("7")) return json(res, { name: "Paciente Instagram", username: "paciente.ig", id: match[1] });
+        return json(res, { first_name: "Paciente", last_name: "Messenger", id: match[1] });
+      }
+      return graphError(res, 404, 100, null, `Ruta de pagina no soportada: ${req.method} ${path}`);
+    }
+
+    if ((match = path.match(/^(\d+)\/media$/)) && req.method === "POST") {
+      if (match[1] !== access.phone) return graphError(res, 400, 100, 33, "Unsupported post request.");
+      if (!body?.multipart || !body.fields.includes("file")) return graphError(res, 400, 100, null, "Missing file.");
+      return json(res, { id: `3100000000${String(++state.counter).padStart(6, "0")}` });
+    }
     if ((match = path.match(/^(\d{16})$/)) && req.method === "GET" && FAKE_MEDIA[match[1]]) {
       const media = FAKE_MEDIA[match[1]];
       return json(res, {
@@ -160,6 +236,8 @@ export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "
         const given = wanted.components?.[0]?.parameters?.length ?? 0;
         if (expected !== given) return graphError(res, 400, 132000, null, "Number of parameters does not match the expected number of params");
       }
+      if (body?.type && !["text", "template", "image", "audio", "document"].includes(body.type)) return graphError(res, 400, 100, null, "Unsupported type.");
+      if (["image", "audio", "document"].includes(body?.type) && !body[body.type]?.id) return graphError(res, 400, 100, null, "Media id required.");
       state.lastMessageId = `wamid.FAKE${runId}_${++state.counter}`;
       return json(res, {
         messaging_product: "whatsapp",
@@ -224,4 +302,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     appSecret: process.env.FAKE_APP_SECRET ?? "fake-app-secret",
   });
   console.log(`Graph falso escuchando en ${fake.url} (codigos: FAKE_CODE_A, FAKE_CODE_B)`);
+}
+
+// Webhook de Messenger o Instagram (object "page" | "instagram") con un mensaje de texto o un adjunto.
+export function messagingPayload({ object, accountId, senderId, mid, text, attachmentUrl, timestamp = Date.now() }) {
+  const message = { mid, ...(text ? { text } : {}), ...(attachmentUrl ? { attachments: [{ type: "image", payload: { url: attachmentUrl } }] } : {}) };
+  return { object, entry: [{ id: accountId, time: timestamp, messaging: [{ sender: { id: senderId }, recipient: { id: accountId }, timestamp, message }] }] };
+}
+
+export function messagingReceiptPayload({ object, accountId, senderId, kind, mids = [], watermark = Date.now() }) {
+  const receipt = kind === "read" ? { watermark, ...(mids[0] ? { mid: mids[0] } : {}) } : { mids, watermark };
+  return { object, entry: [{ id: accountId, time: watermark, messaging: [{ sender: { id: senderId }, recipient: { id: accountId }, timestamp: watermark, [kind]: receipt }] }] };
 }
