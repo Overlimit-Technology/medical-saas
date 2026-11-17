@@ -307,7 +307,8 @@ test("IA con Gemini: el contexto va seudonimizado (sin nombres ni telefonos) y l
 });
 
 test("IA: elige proveedor y bloquea Gemini con chats reales sin confirmar plan de pago", () => {
-  assert.equal("provider" in chooseAssistantProvider({}, true) && chooseAssistantProvider({}, true).provider.name, "simulado");
+  const demo = chooseAssistantProvider({}, true);
+  assert.ok("provider" in demo && demo.provider.name === "simulado");
   const noKey = chooseAssistantProvider({}, false);
   assert.ok("error" in noKey && noKey.code === "AI_NOT_CONFIGURED");
   const freeTier = chooseAssistantProvider({ GEMINI_API_KEY: "k" }, false);
