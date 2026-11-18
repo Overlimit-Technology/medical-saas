@@ -7,7 +7,6 @@ import type { LucideIcon } from "lucide-react";
 import {
   LayoutGrid,
   CalendarDays,
-  KanbanSquare,
   Users,
   ClipboardList,
   Bell,
@@ -53,20 +52,12 @@ const NAV_ITEMS: NavItem[] = [
   },
   { href: "/agenda", label: "Agenda", icon: CalendarDays, group: "escritorios", permission: "AGENDA" },
   {
-    href: "/crm",
-    label: "CRM",
-    icon: KanbanSquare,
-    group: "escritorios",
-    permission: "LEADS",
-    matchPrefixes: ["/crm", "/leads"],
-  },
-  {
     href: "/mensajes",
-    label: "Mensajes",
+    label: "CRM",
     icon: MessagesSquare,
     group: "escritorios",
     permission: "CHAT_META",
-    matchPrefixes: ["/mensajes", "/chat-meta"],
+    matchPrefixes: ["/mensajes", "/chat-meta", "/crm", "/leads"],
   },
   {
     href: "/patients",
