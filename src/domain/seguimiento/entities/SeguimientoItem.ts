@@ -15,6 +15,10 @@ export type SeguimientoItem = {
   status: "in_progress" | "completed";
   notes: string | null;
   payments: SeguimientoPayment[];
+  totalSessions: number | null;
+  completedSessions: number | null;
+  frequencyDays: string | null;
+  nextAppointment: string | null;
 };
 
 export type SeguimientoStats = {

@@ -15,6 +15,10 @@ export type SeguimientoItem = {
     amount: number;
     recordedAt: string;
   }[];
+  totalSessions: number | null;
+  completedSessions: number | null;
+  frequencyDays: string | null;
+  nextAppointment: string | null;
 };
 
 export type SeguimientoStats = {
@@ -24,54 +28,85 @@ export type SeguimientoStats = {
   pendingPayments: number;
 };
 
-function toNumber(value: { toString(): string } | number) {
-  return Number(typeof value === "number" ? value : value.toString());
+const DAYS_ES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
+function computeFrequencyDays(appointments: { startAt: Date }[]): string | null {
+  if (appointments.length === 0) return null;
+  const daySet = new Set<number>();
+  for (const appt of appointments) daySet.add(appt.startAt.getDay());
+  const sorted = Array.from(daySet).sort((a, b) => a - b);
+  const names = sorted.map((d) => DAYS_ES[d]);
+  if (names.length === 1) return names[0];
+  const last = names.pop()!;
+  return `${names.join(", ")} y ${last}`;
 }
 
 export class SeguimientoService {
   static async list(clinicId: string): Promise<SeguimientoItem[]> {
-    const items = await prisma.patientTreatment.findMany({
-      where: {
-        patient: { clinicId },
-      },
+    const plans = await prisma.treatmentPlan.findMany({
+      where: { clinicId, status: { not: "CANCELLED" } },
       include: {
-        treatment: { select: { id: true, name: true } },
         patient: { select: { id: true, firstName: true, lastName: true } },
-        payments: {
-          select: { id: true, status: true, amount: true, recordedAt: true },
-          orderBy: { recordedAt: "desc" },
+        treatments: {
+          select: { treatment: { select: { id: true, name: true } } },
+          orderBy: { position: "asc" },
+        },
+        appointments: {
+          select: {
+            id: true,
+            startAt: true,
+            status: true,
+            paymentStatus: true,
+          },
+          orderBy: { startAt: "asc" },
         },
       },
-      orderBy: { performedAt: "desc" },
+      orderBy: { startsAt: "desc" },
     });
 
-    return items.map((item) => {
-      const allPaid = item.payments.length > 0 && item.payments.every((p) => p.status === "PAID" || p.status === "WAIVED");
+    return plans.map((plan) => {
+      const now = new Date();
+      const completed = plan.appointments.filter((a) => a.status === "COMPLETED").length;
+      const total = plan.appointments.length;
+
+      let nextSessionAt: Date | null = null;
+      for (const appt of plan.appointments) {
+        if (
+          (appt.status === "SCHEDULED" || appt.status === "CONFIRMED") &&
+          appt.startAt > now &&
+          (!nextSessionAt || appt.startAt < nextSessionAt)
+        ) {
+          nextSessionAt = appt.startAt;
+        }
+      }
+
+      const hasPending = plan.appointments.some((a) => a.paymentStatus === "PENDING");
+      const treatmentNames = plan.treatments.map((t) => t.treatment.name).join(" + ");
+      const firstTreatmentId = plan.treatments[0]?.treatment.id ?? plan.id;
+
       return {
-        id: item.id,
-        treatmentId: item.treatment.id,
-        treatmentName: item.treatment.name,
-        patientId: item.patient.id,
-        patientName: `${item.patient.firstName} ${item.patient.lastName}`,
-        performedAt: item.performedAt.toISOString(),
-        status: allPaid ? "completed" as const : "in_progress" as const,
-        notes: null,
-        payments: item.payments.map((p) => ({
-          id: p.id,
-          status: p.status,
-          amount: toNumber(p.amount),
-          recordedAt: p.recordedAt.toISOString(),
-        })),
+        id: plan.id,
+        treatmentId: firstTreatmentId,
+        treatmentName: treatmentNames || plan.name,
+        patientId: plan.patient.id,
+        patientName: `${plan.patient.firstName} ${plan.patient.lastName}`,
+        performedAt: plan.startsAt.toISOString(),
+        status: plan.status === "COMPLETED" ? ("completed" as const) : ("in_progress" as const),
+        notes: plan.notes,
+        payments: hasPending
+          ? [{ id: plan.id, status: "PENDING", amount: 0, recordedAt: plan.createdAt.toISOString() }]
+          : [],
+        totalSessions: total > 0 ? total : null,
+        completedSessions: total > 0 ? completed : null,
+        frequencyDays: computeFrequencyDays(plan.appointments),
+        nextAppointment: nextSessionAt ? nextSessionAt.toISOString() : null,
       };
     });
   }
 
   static async stats(clinicId: string): Promise<SeguimientoStats> {
     const items = await this.list(clinicId);
-    const pendingPayments = items.filter(
-      (i) => i.payments.some((p) => p.status === "PENDING")
-    ).length;
-
+    const pendingPayments = items.filter((i) => i.payments.some((p) => p.status === "PENDING")).length;
     return {
       total: items.length,
       inProgress: items.filter((i) => i.status === "in_progress").length,
