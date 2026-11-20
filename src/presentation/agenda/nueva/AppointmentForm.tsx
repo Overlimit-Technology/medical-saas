@@ -53,12 +53,16 @@ export default function AppointmentForm({
   const [every, setEvery] = useState("7");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Sobrecupos: el horario choca con el profesional o el box y la clínica permite darlo igual.
+  const [overbookOffer, setOverbookOffer] = useState<string | null>(null);
+  const [overbookMax, setOverbookMax] = useState(0);
   const timer = useRef<number | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setError(null);
     setSaving(false);
+    setOverbookOffer(null);
     if (editing) {
       setPatient({ id: editing.patient.id, firstName: editing.patient.firstName, lastName: editing.patient.lastName, run: editing.patient.run ?? "", phone: editing.patient.phone ?? null });
       setDoctorId(editing.doctorId);
@@ -82,6 +86,25 @@ export default function AppointmentForm({
       setPlan(false);
     }
   }, [open, editing, prefill, ctx.doctors, ctx.boxes]);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    fetch("/api/clinic-settings/overbooking", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j: { ok?: boolean; maxPerDay?: number }) => {
+        if (!cancelled && j?.ok && typeof j.maxPerDay === "number") setOverbookMax(j.maxPerDay);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  // Si cambia el horario, el profesional o el box, la oferta de sobrecupo ya no aplica.
+  useEffect(() => {
+    setOverbookOffer(null);
+  }, [doctorId, boxId, date, time, duration]);
 
   useEffect(() => {
     if (!plan || treatments.length) return;
@@ -147,8 +170,9 @@ export default function AppointmentForm({
     return map;
   }, [dayItems, slots, duration, doctorId, boxId, editing?.id]);
 
-  const save = async () => {
+  const save = async (asOverbook = false) => {
     setError(null);
+    setOverbookOffer(null);
     if (!editing && !patient && !newPatient) return setError("Elige un paciente o agrega uno nuevo.");
     if (newPatient && (!np.run.trim() || !np.firstName.trim() || !np.lastName.trim())) return setError("Para un paciente nuevo escribe su RUT, nombre y apellido.");
     if (!doctorId) return setError("Elige el profesional.");
@@ -165,11 +189,13 @@ export default function AppointmentForm({
         const res = await fetch(`/api/appointments/${editing.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ startAt, endAt, doctorId, boxId, notes: notes.trim() || null }),
+          // Un sobrecupo puede seguir encima de otra cita al moverlo; si cae en un hueco libre, queda normal.
+          body: JSON.stringify({ startAt, endAt, doctorId, boxId, notes: notes.trim() || null, isOverbook: asOverbook || editing.isOverbook === true }),
         });
         const json = await res.json().catch(() => null);
+        if (res.status === 409 && json?.overbookable && !asOverbook) return setOverbookOffer(String(json.error ?? ""));
         if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo mover la cita.");
-        onSaved(`Cita de ${patientName(editing)} movida al ${labelDay(date).toLowerCase()}, ${time}.`, () =>
+        onSaved(`${json.item?.isOverbook ? "Sobrecupo" : "Cita"} de ${patientName(editing)} movida al ${labelDay(date).toLowerCase()}, ${time}.`, () =>
           fetch(`/api/appointments/${editing.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(before) }),
         );
         return;
@@ -185,6 +211,9 @@ export default function AppointmentForm({
         const json = await res.json().catch(() => null);
         if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo crear el paciente.");
         patientId = json.item.id;
+        // Queda elegido: si hay que reintentar (por ejemplo como sobrecupo) no se crea dos veces.
+        setPatient({ id: json.item.id, firstName: np.firstName.trim(), lastName: np.lastName.trim(), run: np.run.trim(), phone: np.phone.trim() || null });
+        setNewPatient(false);
       }
 
       if (plan) {
@@ -214,13 +243,14 @@ export default function AppointmentForm({
       const res = await fetch("/api/appointments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patientId, doctorId, boxId, startAt, endAt, notes: notes.trim() || null }),
+        body: JSON.stringify({ patientId, doctorId, boxId, startAt, endAt, notes: notes.trim() || null, isOverbook: asOverbook }),
       });
       const json = await res.json().catch(() => null);
+      if (res.status === 409 && json?.overbookable && !asOverbook) return setOverbookOffer(String(json.error ?? ""));
       if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo agendar.");
       const newId = json.item?.id as string | undefined;
       onSaved(
-        `Cita de ${newPatient ? `${np.firstName.trim()} ${np.lastName.trim()}` : patient ? `${patient.firstName} ${patient.lastName}` : "el paciente"} agendada: ${labelDay(date).toLowerCase()}, ${time}.`,
+        `${json.item?.isOverbook ? "Sobrecupo" : "Cita"} de ${newPatient ? `${np.firstName.trim()} ${np.lastName.trim()}` : patient ? `${patient.firstName} ${patient.lastName}` : "el paciente"} agendada: ${labelDay(date).toLowerCase()}, ${time}.`,
         newId ? () => fetch(`/api/appointments/${newId}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: "Agendada por error (deshacer)" }) }) : undefined,
       );
     } catch (e) {
@@ -244,7 +274,7 @@ export default function AppointmentForm({
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          <Button icon={CalendarPlus} loading={saving} onClick={save}>{editing ? "Guardar cambios" : plan ? "Agendar plan" : "Agendar"}</Button>
+          <Button icon={CalendarPlus} loading={saving} onClick={() => void save()}>{editing ? "Guardar cambios" : plan ? "Agendar plan" : "Agendar"}</Button>
         </>
       }
     >
@@ -336,6 +366,19 @@ export default function AppointmentForm({
           </div>
         ) : null}
 
+        {overbookOffer !== null ? (
+          <div role="alert" className="rounded-xl border border-line bg-warning-soft px-3 py-3 text-sm text-ink">
+            <p className="font-semibold">Ese horario ya está ocupado</p>
+            <p className="mt-1 text-ink-2">
+              {overbookOffer.replace(/^Conflicto de (agenda|cita)[.:]?\s*/i, "")} Puedes agendarla igual como <strong>sobrecupo</strong>: quedará marcada en la agenda.
+              {overbookMax > 0 ? ` Máximo ${overbookMax} sobrecupo${overbookMax === 1 ? "" : "s"} por profesional al día.` : ""}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" loading={saving} onClick={() => void save(true)}>Agendar como sobrecupo</Button>
+              <Button size="sm" variant="ghost" onClick={() => setOverbookOffer(null)}>Elegir otro horario</Button>
+            </div>
+          </div>
+        ) : null}
         {error ? <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
       </div>
     </SidePanel>

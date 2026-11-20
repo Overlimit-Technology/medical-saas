@@ -170,7 +170,7 @@ export default function TimeGrid({
                         dragging && "z-[5] scale-[1.02] shadow-pop",
                         narrow ? "px-1" : "px-2",
                       )}
-                      title={`${hhmm(start)} ${patientName(a)} · ${st.label} · ${a.box.name}`}
+                      title={`${a.isOverbook ? "Sobrecupo · " : ""}${hhmm(start)} ${patientName(a)} · ${st.label} · ${a.box.name}`}
                       style={{
                         top,
                         height: h,
@@ -179,8 +179,11 @@ export default function TimeGrid({
                         transform: dragging && drag.colIndex !== ci ? `translateX(${(drag.colIndex - ci) * columnWidth}px)` : undefined,
                         touchAction: draggable ? "none" : undefined,
                       }}
-                      aria-label={`${hhmm(start)} ${patientName(a)}, ${st.label}`}
+                      aria-label={`${a.isOverbook ? "Sobrecupo, " : ""}${hhmm(start)} ${patientName(a)}, ${st.label}`}
                     >
+                      {a.isOverbook ? (
+                        <span aria-hidden className="pointer-events-none absolute right-1 top-1 rounded bg-warning px-1 text-[9px] font-bold leading-[13px] text-white">SC</span>
+                      ) : null}
                       {narrow ? (
                         <>
                           <span className="block truncate text-[11px] font-semibold tabular-nums text-ink">{hhmm(start)}</span>

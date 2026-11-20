@@ -18,6 +18,8 @@ export type AgendaAppointment = {
   doctor: { id: string; email: string; profile: { firstName: string; lastName: string } | null };
   box: { id: string; name: string };
   treatmentPlan: { name: string; sessionIndex: number | null; totalSessions: number } | null;
+  /** Sobrecupo: cita agendada a propósito encima de otra del mismo profesional o box. */
+  isOverbook?: boolean;
 };
 
 export type AgendaContext = {

@@ -151,6 +151,7 @@ export default function AppointmentPanel({
               <p className="truncate font-semibold text-ink">{patientName(a)}</p>
               <p className="truncate text-sm text-ink-2">{[a.patient.run, a.patient.phone].filter(Boolean).join(" · ") || "Sin teléfono registrado"}</p>
             </div>
+            {a.isOverbook ? <Badge tone="warning">Sobrecupo</Badge> : null}
             {celebrate ? <SuccessCheck play size={40} /> : <Badge tone={st.tone} dot>{st.label}</Badge>}
           </div>
 

@@ -16,6 +16,7 @@ export class SaveAppointmentUseCase {
       endAt: string;
       notes: string | null;
       attentionTypeKey?: string | null;
+      isOverbook?: boolean;
       patientFirstName?: string;
       patientLastName?: string;
       patientEmail?: string | null;

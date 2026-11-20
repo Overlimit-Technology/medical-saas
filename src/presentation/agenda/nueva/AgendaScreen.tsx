@@ -202,10 +202,12 @@ export default function AgendaScreen() {
   const onMove = async (a: AgendaAppointment, col: Column, startMin: number) => {
     const dur = chileMinutes(a.endAt) - chileMinutes(a.startAt);
     const targetDate = col.date;
-    const body: Record<string, string> = {
+    const body: { startAt: string; endAt: string; doctorId?: string; boxId?: string; isOverbook?: boolean } = {
       startAt: toInstant(targetDate, startMin).toISOString(),
       endAt: toInstant(targetDate, startMin + dur).toISOString(),
     };
+    // Un sobrecupo puede seguir encima de otra cita al arrastrarlo.
+    if (a.isOverbook) body.isOverbook = true;
     if (col.id.startsWith("doc:")) body.doctorId = col.id.slice(4);
     if (col.id.startsWith("box:")) body.boxId = col.id.slice(4);
     const before = { startAt: a.startAt, endAt: a.endAt, doctorId: a.doctorId, boxId: a.boxId };

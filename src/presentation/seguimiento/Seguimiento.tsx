@@ -37,6 +37,111 @@ const initialsOf = (name: string) =>
 const clp = (n: number) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" });
 
+function StatusBadge({ status }: { status: "in_progress" | "completed" }) {
+  const isCompleted = status === "completed";
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+        isCompleted
+          ? "bg-emerald-50 text-emerald-700"
+          : "bg-amber-50 text-amber-700"
+      }`}
+    >
+      {isCompleted ? "Completado" : "Progreso"}
+    </span>
+  );
+}
+
+function formatNextAppt(iso: string | null): string {
+  if (!iso) return "Sin cita agendada";
+  const d = new Date(iso);
+  const fecha = d.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" });
+  const hora = d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+  return `${fecha.charAt(0).toUpperCase()}${fecha.slice(1)} - ${hora} hrs`;
+}
+
+function TreatmentCard({ item, index }: { item: SeguimientoItem; index: number }) {
+  const initials = item.patientName
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
+
+  const percentage =
+    item.totalSessions && item.completedSessions !== null
+      ? Math.round((item.completedSessions / item.totalSessions) * 100)
+      : null;
+
+  const nearCompletion = percentage !== null && percentage > 80;
+
+  return (
+    <div
+      style={{ animationDelay: `${index * 40}ms` }}
+      className="animate-card-in rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition-all hover:border-slate-200 hover:shadow-md"
+    >
+      {/* Header */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-xs font-semibold text-white">
+            {initials}
+          </div>
+          <p className="truncate text-sm font-semibold text-slate-900">{item.patientName}</p>
+        </div>
+        <StatusBadge status={item.status} />
+      </div>
+
+      {/* Tratamiento */}
+      <div className="mt-3 flex items-baseline gap-1">
+        <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Tratamiento</span>
+        <span className="text-xs text-slate-700 truncate">{item.treatmentName}</span>
+      </div>
+
+      {/* Avance de sesiones */}
+      {item.totalSessions !== null && item.completedSessions !== null && (
+        <div className="mt-3">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Avance</span>
+            <span className="text-xs font-medium text-slate-700">
+              Sesión {item.completedSessions} / {item.totalSessions} · {percentage}%
+            </span>
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-slate-100">
+            <div
+              className={`h-1.5 rounded-full transition-all ${nearCompletion ? "bg-amber-400" : "bg-indigo-500"}`}
+              style={{ width: `${percentage}%` }}
+            />
+          </div>
+          {nearCompletion && (
+            <p className="mt-1.5 text-[10px] font-semibold text-amber-600">
+              Próximo a alta / evaluación final
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Separador */}
+      <div className="my-3 border-t border-slate-50" />
+
+      {/* Campos del template */}
+      <dl className="space-y-1.5">
+        <div className="flex gap-1.5">
+          <dt className="shrink-0 text-[11px] font-medium uppercase tracking-wide text-slate-400 w-20">Evolución</dt>
+          <dd className="text-xs text-slate-600 line-clamp-2">{item.notes ?? "—"}</dd>
+        </div>
+        <div className="flex gap-1.5">
+          <dt className="shrink-0 text-[11px] font-medium uppercase tracking-wide text-slate-400 w-20">Frecuencia</dt>
+          <dd className="text-xs text-slate-600">{item.frequencyDays ?? "—"}</dd>
+        </div>
+        <div className="flex gap-1.5">
+          <dt className="shrink-0 text-[11px] font-medium uppercase tracking-wide text-slate-400 w-20">Próx. cita</dt>
+          <dd className="text-xs text-slate-600">{formatNextAppt(item.nextAppointment)}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
 type PatientGroup = { patientId: string; patientName: string; items: SeguimientoItem[] };
 
 type Plan = {

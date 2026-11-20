@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
-import { AppointmentsService } from "@/server/appointments/AppointmentsService";
+import { AppointmentConflictError, AppointmentsService } from "@/server/appointments/AppointmentsService";
 import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
 import { PatientsService } from "@/server/patients/PatientsService";
 import { sendEmail } from "@/server/notifications/email";
@@ -26,6 +26,7 @@ const appointmentCreateSchema = z.object({
   paymentStatus: z.string().optional(),
   notes: z.string().optional().nullable(),
   attentionTypeKey: z.string().max(80).optional().nullable(),
+  isOverbook: z.boolean().optional(),
 });
 
 function parseDate(value: string | null) {
@@ -135,6 +136,7 @@ export async function POST(req: Request) {
         paymentStatus: parsed.data.paymentStatus,
         notes: parsed.data.notes,
         attentionTypeKey: parsed.data.attentionTypeKey ?? null,
+        isOverbook: parsed.data.isOverbook === true,
         createdBy: session.userId,
       });
     } catch (error) {
@@ -178,8 +180,8 @@ export async function POST(req: Request) {
         actorRole: session.role,
         doctorId: item.doctorId,
         eventType: "APPOINTMENT_CREATED",
-        title: "Nueva cita agendada",
-        message: `Paciente: ${patientName || item.patient.firstName}. Doctor: ${doctorName}. Fecha: ${formatDateTime(item.startAt)}.`,
+        title: item.isOverbook ? "Sobrecupo agendado" : "Nueva cita agendada",
+        message: `${item.isOverbook ? "SOBRECUPO. " : ""}Paciente: ${patientName || item.patient.firstName}. Doctor: ${doctorName}. Fecha: ${formatDateTime(item.startAt)}.`,
         referenceType: "APPOINTMENT",
         referenceId: item.id,
         dispatchEmail: false,
@@ -216,6 +218,7 @@ export async function POST(req: Request) {
     const message = error instanceof Error ? error.message : "No se pudo crear la cita.";
     const lowerMessage = message.toLowerCase();
     const status = lowerMessage.includes("conflict") || lowerMessage.includes("conflicto") ? 409 : 400;
-    return NextResponse.json({ ok: false, error: message }, { status });
+    const overbookable = error instanceof AppointmentConflictError && error.overbookable;
+    return NextResponse.json({ ok: false, error: message, overbookable }, { status });
   }
 }

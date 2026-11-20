@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { readMgSession } from "@/server/auth/mgSession";
 import { ClinicsService } from "@/server/clinics/ClinicsService";
 import { createMgClinicToken } from "@/server/clinics/mgClinic";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,15 @@ export async function POST(req: Request) {
     exp: session.exp, // aligned to mg_session
   });
 
-  const roleHome = homePathFor(session.role, session.isSuperAdmin === true);
+  // Admins que nunca completaron el onboarding → flujo de configuración inicial
+  let roleHome = homePathFor(session.role, session.isSuperAdmin === true);
+  if (session.role === "ADMIN" && !session.isSuperAdmin) {
+    const clinic = await prisma.clinic.findUnique({
+      where: { id: clinicId },
+      select: { onboardingCompletedAt: true },
+    });
+    if (!clinic?.onboardingCompletedAt) roleHome = "/onboarding";
+  }
 
   const res = NextResponse.json({ ok: true, redirectTo: roleHome }, { status: 200 });
 
