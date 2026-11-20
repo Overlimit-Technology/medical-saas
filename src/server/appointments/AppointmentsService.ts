@@ -3,6 +3,41 @@ import { AppointmentStatus, PaymentStatus, Prisma } from "@prisma/client";
 import { AuditService } from "@/server/audit/AuditService";
 
 const CONFLICT_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
+// Estados que cuentan para el tope diario de sobrecupos (las anuladas liberan el cupo).
+const OVERBOOK_COUNT_STATUSES = ["SCHEDULED", "CONFIRMED", "COMPLETED"] as const;
+
+/**
+ * Choque de horario al agendar. `overbookable` indica que el choque es solo con el
+ * profesional o el box (no con el paciente) y la clinica permite sobrecupos, asi la
+ * agenda puede ofrecer "Agendar como sobrecupo" en vez de rechazar.
+ */
+export class AppointmentConflictError extends Error {
+  constructor(
+    message: string,
+    readonly overbookable: boolean
+  ) {
+    super(message);
+    this.name = "AppointmentConflictError";
+  }
+}
+
+export type OverbookingConfig = { enabled: boolean; maxPerDay: number };
+
+/** Dia calendario en hora de Chile, que es donde opera la agenda (YYYY-MM-DD). */
+function agendaDayKey(date: Date) {
+  return date.toLocaleDateString("en-CA", { timeZone: "America/Santiago" });
+}
+
+export async function getOverbookingConfig(clinicId: string): Promise<OverbookingConfig> {
+  const settings = await prisma.clinicSettings.findUnique({
+    where: { clinicId },
+    select: { overbookingEnabled: true, overbookingMaxPerDay: true },
+  });
+  return {
+    enabled: settings?.overbookingEnabled ?? true,
+    maxPerDay: settings?.overbookingMaxPerDay ?? 2,
+  };
+}
 
 const APPOINTMENT_STATUSES = new Set<AppointmentStatus>(Object.values(AppointmentStatus));
 const PAYMENT_STATUSES = new Set<PaymentStatus>(Object.values(PaymentStatus));
@@ -128,6 +163,8 @@ export type AppointmentInput = {
   paymentStatus?: string;
   notes?: string | null;
   attentionTypeKey?: string | null;
+  /** Sobrecupo: se permite el cruce con otras citas del profesional/box. */
+  isOverbook?: boolean;
   createdBy?: string | null;
 };
 
@@ -206,7 +243,7 @@ export class AppointmentsService {
         treatmentPlanId: input.treatmentPlanId,
       });
     }
-    await this.assertNoConflicts(input);
+    const { isOverbook } = await this.assertNoConflicts(input);
 
     const item = await prisma.appointment.create({
       data: {
@@ -225,6 +262,7 @@ export class AppointmentsService {
         paymentStatus: toPaymentStatus(input.paymentStatus) ?? "PENDING",
         notes: input.notes ?? null,
         attentionTypeKey: input.attentionTypeKey ?? null,
+        isOverbook,
         createdBy: input.createdBy ?? null,
       },
       include: appointmentInclude,
@@ -252,17 +290,25 @@ export class AppointmentsService {
       boxId: input.boxId ?? current.boxId,
       startAt: input.startAt ?? current.startAt,
       endAt: input.endAt ?? current.endAt,
+      // Una cita que ya era sobrecupo puede seguir cruzandose al moverla; si cae en un
+      // hueco libre, assertNoConflicts la deja como cita normal.
+      isOverbook: input.isOverbook ?? current.isOverbook,
     };
 
     await this.ensureRelated(next.clinicId, next.patientId, next.doctorId, next.boxId);
-    await this.assertNoConflicts({
+    const { isOverbook } = await this.assertNoConflicts({
       ...next,
       createdBy: input.createdBy ?? current.createdBy,
       status: input.status ?? current.status,
       paymentStatus: input.paymentStatus ?? current.paymentStatus,
       notes: input.notes ?? current.notes,
       excludeId: id,
-    } as AppointmentInput & { excludeId: string });
+      // Un sobrecupo existente que no cambia de profesional ni de dia no vuelve a pasar por el tope.
+      enforceOverbookRules:
+        !current.isOverbook ||
+        next.doctorId !== current.doctorId ||
+        agendaDayKey(next.startAt) !== agendaDayKey(current.startAt),
+    } as AppointmentInput & { excludeId: string; enforceOverbookRules: boolean });
 
     const item = await prisma.appointment.update({
       where: { id },
@@ -276,6 +322,7 @@ export class AppointmentsService {
         paymentStatus: toPaymentStatus(input.paymentStatus),
         notes: input.notes ?? undefined,
         attentionTypeKey: input.attentionTypeKey === undefined ? undefined : input.attentionTypeKey || null,
+        isOverbook,
       },
       include: appointmentInclude,
     });
@@ -434,25 +481,88 @@ export class AppointmentsService {
     await AuditService.log("appointment.delete", author, `Cita ${id} eliminada.`);
   }
 
-  private static async assertNoConflicts(input: AppointmentInput & { excludeId?: string }) {
-    const conflict = await prisma.appointment.findFirst({
-      where: {
-        clinicId: input.clinicId,
-        id: input.excludeId ? { not: input.excludeId } : undefined,
-        status: { in: [...CONFLICT_STATUSES] },
-        startAt: { lt: input.endAt },
-        endAt: { gt: input.startAt },
-        OR: [
-          { doctorId: input.doctorId },
-          { boxId: input.boxId },
-          { patientId: input.patientId },
-        ],
-      },
+  /**
+   * Valida choques de horario y devuelve si la cita queda efectivamente como sobrecupo:
+   * solo lo es si se cruza con otra cita del profesional/box. Un sobrecupo que cae en un
+   * hueco libre deja de serlo (no lleva badge ni cuenta para el tope).
+   */
+  private static async assertNoConflicts(
+    input: AppointmentInput & { excludeId?: string; enforceOverbookRules?: boolean }
+  ): Promise<{ isOverbook: boolean }> {
+    const baseWhere: Prisma.AppointmentWhereInput = {
+      clinicId: input.clinicId,
+      id: input.excludeId ? { not: input.excludeId } : undefined,
+      status: { in: [...CONFLICT_STATUSES] },
+      startAt: { lt: input.endAt },
+      endAt: { gt: input.startAt },
+    };
+
+    // El paciente nunca puede estar en dos citas a la vez, sea o no sobrecupo.
+    const patientConflict = await prisma.appointment.findFirst({
+      where: { ...baseWhere, patientId: input.patientId },
       select: { id: true },
     });
+    if (patientConflict) {
+      throw new AppointmentConflictError(
+        "Conflicto de cita: el paciente ya tiene otra cita en ese horario.",
+        false
+      );
+    }
 
-    if (conflict) {
-      throw new Error("Conflicto de cita.");
+    const resourceConflict = await prisma.appointment.findFirst({
+      where: { ...baseWhere, OR: [{ doctorId: input.doctorId }, { boxId: input.boxId }] },
+      select: { id: true },
+    });
+    if (!resourceConflict) return { isOverbook: false };
+
+    const config = await getOverbookingConfig(input.clinicId);
+
+    if (!input.isOverbook) {
+      throw new AppointmentConflictError("Conflicto de cita.", config.enabled);
+    }
+
+    // Sobrecupo existente que no cambia de profesional ni de dia: se respeta aunque
+    // luego se haya bajado el tope o desactivado la opcion.
+    if (input.enforceOverbookRules === false) return { isOverbook: true };
+
+    if (!config.enabled) {
+      throw new Error("Los sobrecupos estan desactivados en esta clinica.");
+    }
+    await this.assertOverbookLimit(input, config);
+    return { isOverbook: true };
+  }
+
+  /** Tope diario de sobrecupos por profesional (0 = sin limite). */
+  private static async assertOverbookLimit(
+    input: AppointmentInput & { excludeId?: string },
+    config: OverbookingConfig
+  ) {
+    if (config.maxPerDay <= 0) return;
+
+    // Dia calendario en hora de Chile, que es donde opera la agenda.
+    const dayKey = agendaDayKey(input.startAt);
+    const windowStart = new Date(input.startAt.getTime() - 36 * 60 * 60 * 1000);
+    const windowEnd = new Date(input.startAt.getTime() + 36 * 60 * 60 * 1000);
+
+    const sameWindow = await prisma.appointment.findMany({
+      where: {
+        clinicId: input.clinicId,
+        doctorId: input.doctorId,
+        isOverbook: true,
+        id: input.excludeId ? { not: input.excludeId } : undefined,
+        status: { in: [...OVERBOOK_COUNT_STATUSES] },
+        startAt: { gte: windowStart, lte: windowEnd },
+      },
+      select: { startAt: true },
+    });
+    const used = sameWindow.filter(
+      (item) => agendaDayKey(item.startAt) === dayKey
+    ).length;
+
+    if (used >= config.maxPerDay) {
+      throw new Error(
+        `Este profesional ya tiene ${used} sobrecupo${used === 1 ? "" : "s"} ese dia (maximo ${config.maxPerDay}).`
+      );
     }
   }
 

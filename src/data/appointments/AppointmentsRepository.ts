@@ -1,4 +1,8 @@
-import type { Appointment, AppointmentArrival } from "@/domain/appointments/entities/Appointment";
+import {
+  AppointmentOverbookableError,
+  type Appointment,
+  type AppointmentArrival,
+} from "@/domain/appointments/entities/Appointment";
 import type { AppointmentsRepository } from "@/domain/appointments/repositories/AppointmentsRepository";
 
 type AppointmentResponse = {
@@ -6,6 +10,7 @@ type AppointmentResponse = {
   item?: Appointment;
   items?: Appointment[];
   error?: string;
+  overbookable?: boolean;
 };
 
 type GenericApiResponse = {
@@ -53,6 +58,7 @@ export class AppointmentsRepositoryHttp implements AppointmentsRepository {
       endAt: string;
       notes: string | null;
       attentionTypeKey?: string | null;
+      isOverbook?: boolean;
       patientFirstName?: string;
       patientLastName?: string;
       patientEmail?: string | null;
@@ -67,6 +73,7 @@ export class AppointmentsRepositoryHttp implements AppointmentsRepository {
     const data = (await res.json().catch(() => null)) as AppointmentResponse | null;
 
     if (!res.ok || !data?.ok || !data.item) {
+      if (data?.overbookable) throw new AppointmentOverbookableError(data.error ?? "Conflicto de cita.");
       throw new Error(data?.error ?? "No se pudo guardar la cita.");
     }
 

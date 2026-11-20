@@ -52,7 +52,10 @@ export default function AgendaAppointmentCard({
   const showCombinedMeta = durationSlots >= 2;
   const showSeparatedMeta = durationSlots >= 4;
   const combinedMeta = [doctorName, boxName, treatmentPlanLabel].filter(Boolean).join(" · ");
-  const cardTitle = [patientName, scheduleLabel, doctorName, boxName, treatmentPlanLabel].filter(Boolean).join(" · ");
+  const isOverbook = item.isOverbook === true;
+  const cardTitle = [isOverbook ? "Sobrecupo" : "", patientName, scheduleLabel, doctorName, boxName, treatmentPlanLabel]
+    .filter(Boolean)
+    .join(" · ");
   const canShowResizeHandles = canResize && !isGhost && !isDraggingDisabled;
 
   return (
@@ -69,7 +72,7 @@ export default function AgendaAppointmentCard({
           : canDrag
             ? "cursor-grab touch-none hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing"
             : "cursor-pointer"
-      } ${isDraggingDisabled ? "pointer-events-none opacity-40" : ""} ${
+      } ${isOverbook ? "border-l-[3px] border-l-amber-400" : ""} ${isDraggingDisabled ? "pointer-events-none opacity-40" : ""} ${
         isBeingDragged ? "opacity-30 saturate-75" : ""
       } ${className}`}
     >
@@ -100,6 +103,15 @@ export default function AgendaAppointmentCard({
           <div className="pointer-events-none absolute inset-x-3 top-[2px] h-px rounded-full bg-[#50c9d5]/55 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
           <div className="pointer-events-none absolute inset-x-3 bottom-[2px] h-px rounded-full bg-[#50c9d5]/55 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
         </>
+      )}
+
+      {isOverbook && (
+        <span
+          aria-label="Sobrecupo"
+          className="pointer-events-none absolute right-1 top-1 z-10 rounded bg-amber-400 px-1 text-[8px] font-bold leading-[12px] tracking-wide text-white"
+        >
+          SC
+        </span>
       )}
 
       <div

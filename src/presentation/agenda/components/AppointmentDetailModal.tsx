@@ -111,6 +111,11 @@ export default function AppointmentDetailModal({
             <h3 className="mt-1 text-xl font-semibold text-slate-900">
               {appointment.patient.firstName} {appointment.patient.lastName}
             </h3>
+            {appointment.isOverbook ? (
+              <span className="mt-2 inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                Sobrecupo
+              </span>
+            ) : null}
           </div>
           <button
             type="button"

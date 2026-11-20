@@ -157,32 +157,52 @@ export function buildDayLabel(date: Date) {
     .replace(/^./, (character) => character.toUpperCase());
 }
 
-export function hasAppointmentOverlap(
+// Mismos estados que bloquean horario en el servidor (AppointmentsService).
+const BLOCKING_STATUSES = new Set<AgendaAppointment["status"]>(["SCHEDULED", "CONFIRMED"]);
+
+type OverlapInput = {
+  appointmentId?: string | null;
+  patientId: string;
+  doctorId: string;
+  boxId: string;
+  startAt: Date;
+  endAt: Date;
+  /** Un sobrecupo puede cruzarse con el profesional/box, nunca con el paciente. */
+  isOverbook?: boolean;
+};
+
+/**
+ * Tipo de choque de horario:
+ * - "patient": el paciente ya tiene una cita a esa hora (nunca se permite).
+ * - "resource": choca con otra cita del profesional o del box (se puede dar como sobrecupo).
+ * - null: horario libre.
+ */
+export function getAppointmentOverlap(
   appointments: AgendaAppointment[],
-  input: {
-    appointmentId?: string | null;
-    patientId: string;
-    doctorId: string;
-    boxId: string;
-    startAt: Date;
-    endAt: Date;
-  }
-) {
-  return appointments.some((item) => {
-    if (input.appointmentId && item.id === input.appointmentId) return false;
+  input: OverlapInput
+): "patient" | "resource" | null {
+  let result: "resource" | null = null;
 
-    const sharesResource =
-      item.doctorId === input.doctorId ||
-      item.boxId === input.boxId ||
-      item.patientId === input.patientId;
-
-    if (!sharesResource) return false;
+  for (const item of appointments) {
+    if (input.appointmentId && item.id === input.appointmentId) continue;
+    if (!BLOCKING_STATUSES.has(item.status)) continue;
 
     const existingStart = new Date(item.startAt).getTime();
     const existingEnd = new Date(item.endAt).getTime();
+    const overlaps = input.startAt.getTime() < existingEnd && input.endAt.getTime() > existingStart;
+    if (!overlaps) continue;
 
-    return input.startAt.getTime() < existingEnd && input.endAt.getTime() > existingStart;
-  });
+    if (item.patientId === input.patientId) return "patient";
+    if (!input.isOverbook && (item.doctorId === input.doctorId || item.boxId === input.boxId)) {
+      result = "resource";
+    }
+  }
+
+  return result;
+}
+
+export function hasAppointmentOverlap(appointments: AgendaAppointment[], input: OverlapInput) {
+  return getAppointmentOverlap(appointments, input) !== null;
 }
 
 export function createEmptyAppointmentForm(date = new Date()): AppointmentFormState {

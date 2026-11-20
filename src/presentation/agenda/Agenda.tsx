@@ -157,6 +157,10 @@ export default function Agenda() {
           treatments={state.treatments}
           continuousPlanForm={state.continuousPlanForm}
           errorMessage={state.errorMessage}
+          overbookOffer={state.overbookOffer}
+          overbookingMaxPerDay={state.overbookingMaxPerDay}
+          onConfirmOverbook={actions.confirmOverbook}
+          onDismissOverbook={actions.dismissOverbookOffer}
           onClose={actions.closeOverlay}
           onSubmit={(event) => void actions.createOrUpdateAppointment(event)}
           onFieldChange={actions.handleAppointmentFormChange}

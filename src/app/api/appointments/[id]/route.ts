@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
-import { AppointmentsService, type AppointmentInput } from "@/server/appointments/AppointmentsService";
+import {
+  AppointmentConflictError,
+  AppointmentsService,
+  type AppointmentInput,
+} from "@/server/appointments/AppointmentsService";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/server/notifications/email";
 import { resolveEmailTemplate } from "@/server/notifications/emailTemplates";
@@ -21,6 +25,7 @@ const appointmentUpdateSchema = z.object({
   paymentNotes: z.string().max(250).optional().nullable(),
   notes: z.string().optional().nullable(),
   attentionTypeKey: z.string().max(80).optional().nullable(),
+  isOverbook: z.boolean().optional(),
 });
 
 const appointmentCancelSchema = z.object({
@@ -118,7 +123,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
         parsed.data.paymentAmount !== undefined ||
         parsed.data.paymentNotes !== undefined ||
         parsed.data.notes !== undefined ||
-        parsed.data.attentionTypeKey !== undefined;
+        parsed.data.attentionTypeKey !== undefined ||
+        parsed.data.isOverbook !== undefined;
 
       if (hasNonStatusChanges || !parsed.data.status) {
         return NextResponse.json(
@@ -139,6 +145,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       status: parsed.data.status,
       notes: parsed.data.notes,
       attentionTypeKey: parsed.data.attentionTypeKey,
+      isOverbook: parsed.data.isOverbook,
     };
 
     const hasAppointmentChanges =
@@ -149,7 +156,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       data.endAt !== undefined ||
       data.status !== undefined ||
       data.notes !== undefined ||
-      data.attentionTypeKey !== undefined;
+      data.attentionTypeKey !== undefined ||
+      data.isOverbook !== undefined;
 
     const hasPaymentChanges =
       parsed.data.paymentStatus !== undefined ||
@@ -312,7 +320,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     const message = error instanceof Error ? error.message : "No se pudo actualizar la cita.";
     const lowerMessage = message.toLowerCase();
     const status = lowerMessage.includes("conflict") || lowerMessage.includes("conflicto") ? 409 : 400;
-    return NextResponse.json({ ok: false, error: message }, { status });
+    const overbookable = error instanceof AppointmentConflictError && error.overbookable;
+    return NextResponse.json({ ok: false, error: message, overbookable }, { status });
   }
 }
 

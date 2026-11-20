@@ -9,6 +9,7 @@ import {
   KanbanSquare,
   ChevronLeft,
   CalendarDays,
+  CalendarPlus,
   FileText,
   Coins,
   ShieldCheck,
@@ -26,10 +27,11 @@ import CrmTab from "./tabs/CrmTab";
 import BookingTab from "./tabs/BookingTab";
 import EmailTab from "./tabs/EmailTab";
 import SharedSessionsTab from "./tabs/SharedSessionsTab";
+import OverbookingTab from "./tabs/OverbookingTab";
 import OptionFinder, { type Option } from "@/presentation/ui/OptionFinder";
 import { Loading, PageHead, Segmented, View } from "@/presentation/ui/zs";
 
-type AdminView = "landing" | "comunicaciones" | "seguridad";
+type AdminView = "landing" | "comunicaciones" | "seguridad" | "agenda";
 type ComunicacionesTab = "contactabilidad" | "crm" | "reserva";
 
 export default function Settings() {
@@ -64,7 +66,8 @@ function AdminSettings() {
   const router = useRouter();
   const params = useSearchParams();
   const requested = params.get("vista");
-  const view: AdminView = requested === "comunicaciones" || requested === "seguridad" ? requested : "landing";
+  const view: AdminView =
+    requested === "comunicaciones" || requested === "seguridad" || requested === "agenda" ? requested : "landing";
   const [comTab, setComTab] = useState<ComunicacionesTab>(
     (["contactabilidad", "crm", "reserva"] as const).find((t) => t === params.get("tab")) ?? "contactabilidad"
   );
@@ -76,6 +79,15 @@ function AdminSettings() {
       <View label="Seguridad de acceso">
         <PageHead back={<BackButton onClick={back} />} tag="Configuración" title="Seguridad" accent="de acceso" lead="Varias personas en un mismo computador, con bloqueo automático." />
         <SharedSessionsTab />
+      </View>
+    );
+  }
+
+  if (view === "agenda") {
+    return (
+      <View label="Agenda y sobrecupos">
+        <PageHead back={<BackButton onClick={back} />} tag="Configuración" title="Agenda" accent="y sobrecupos" lead="Cuándo se puede agendar encima de una hora tomada." />
+        <OverbookingTab />
       </View>
     );
   }
@@ -104,6 +116,7 @@ function AdminSettings() {
   const options: Option[] = [
     ...PERSONAL,
     { id: "clinic", group: "Clínica", title: "Perfil de la clínica", description: "Logo, nombre, dirección y teléfono.", href: "/clinic-dashboard/clinica", icon: Building2, keywords: "logo nombre direccion telefono sede" },
+    { id: "overbooking", group: "Clínica", title: "Sobrecupos", description: "Citas extra encima de horas tomadas.", href: "/configuracion?vista=agenda", icon: CalendarPlus, keywords: "sobrecupo sobrecupos agenda extra cupo tope limite" },
     { id: "boxes", group: "Clínica", title: "Boxes y salas", description: "Dónde se atiende.", href: "/boxes", icon: DoorOpen, keywords: "sala box consulta recursos mapa" },
     { id: "treatments", group: "Clínica", title: "Tratamientos y servicios", description: "Catálogo con precios y códigos.", href: "/treatments", icon: Pill, keywords: "servicios precios fonasa prestaciones" },
     { id: "forms", group: "Clínica", title: "Fichas clínicas", description: "Plantillas por especialidad.", href: "/form-templates", icon: FileText, keywords: "plantillas formulario anamnesis" },

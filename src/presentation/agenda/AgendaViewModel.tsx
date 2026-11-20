@@ -8,6 +8,7 @@ import { ClinicSettingsRepositoryHttp } from "@/data/clinic-settings/ClinicSetti
 import { CrmRepositoryHttp } from "@/data/crm/CrmRepository";
 import { PatientsRepositoryHttp } from "@/data/patients/PatientsRepository";
 import { UsersRepositoryHttp } from "@/data/users/UsersRepository";
+import { AppointmentOverbookableError } from "@/domain/appointments/entities/Appointment";
 import { GetAppointmentsUseCase } from "@/domain/appointments/usecases/GetAppointmentsUseCase";
 import {
   CancelAppointmentUseCase,
@@ -63,6 +64,7 @@ import {
   createEmptyContinuousPlanForm,
   formatDateValue,
   formatTimeValue,
+  getAppointmentOverlap,
   hasAppointmentOverlap,
   isSameDay,
   isVisibleAgendaStatus,
@@ -175,6 +177,11 @@ export function useAgendaViewModel() {
   const [detailAppointment, setDetailAppointment] = useState<AgendaAppointment | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Sobrecupos: si la clinica los permite y el horario elegido ya esta tomado por el
+  // profesional/box, se ofrece agendar igual como sobrecupo en vez de rechazar.
+  const [overbookingEnabled, setOverbookingEnabled] = useState(true);
+  const [overbookingMaxPerDay, setOverbookingMaxPerDay] = useState(2);
+  const [overbookOffer, setOverbookOffer] = useState(false);
   const [cancelConfirm, setCancelConfirm] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
@@ -357,6 +364,23 @@ export function useAgendaViewModel() {
   useEffect(() => {
     void loadTreatments();
   }, [loadTreatments]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/clinic-settings/overbooking", { credentials: "include", cache: "no-store" })
+      .then((res) => res.json())
+      .then((json: { ok?: boolean; enabled?: boolean; maxPerDay?: number }) => {
+        if (cancelled || !json?.ok) return;
+        setOverbookingEnabled(json.enabled !== false);
+        if (typeof json.maxPerDay === "number") setOverbookingMaxPerDay(json.maxPerDay);
+      })
+      .catch(() => {
+        // Si falla, el servidor sigue validando: la agenda solo deja de ofrecer el atajo.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!doctors.length) {
@@ -639,6 +663,7 @@ export function useAgendaViewModel() {
     setEditingId(null);
     setDetailAppointment(null);
     setErrorMessage(null);
+    setOverbookOffer(false);
     setSelection(null);
     setIsSelecting(false);
     setCancelConfirm(false);
@@ -782,6 +807,7 @@ export function useAgendaViewModel() {
         boxId: appointment.boxId,
         startAt: newStart,
         endAt: newEnd,
+        isOverbook: appointment.isOverbook === true,
       });
     },
     [agendaMode, appointments, buildScheduleRange]
@@ -810,6 +836,7 @@ export function useAgendaViewModel() {
         boxId: appointment.boxId,
         startAt: newStart,
         endAt: newEnd,
+        isOverbook: appointment.isOverbook === true,
       });
     },
     [appointments, buildScheduleRange]
@@ -841,6 +868,7 @@ export function useAgendaViewModel() {
       boxId: appointment.boxId,
       startAt: newStart,
       endAt: newEnd,
+      isOverbook: appointment.isOverbook === true,
     });
 
     if (hasOverlap) {
@@ -888,6 +916,7 @@ export function useAgendaViewModel() {
       boxId: appointment.boxId,
       startAt: newStart,
       endAt: newEnd,
+      isOverbook: appointment.isOverbook === true,
     });
 
     if (hasOverlap) {
@@ -988,6 +1017,7 @@ export function useAgendaViewModel() {
   };
 
   const handleAppointmentFormChange = (field: AppointmentFormField, value: string) => {
+    setOverbookOffer(false);
     setForm((previous) => ({
       ...previous,
       [field]: field === "notes" ? value.slice(0, NOTE_MAX_LENGTH) : value,
@@ -1067,9 +1097,10 @@ export function useAgendaViewModel() {
     setErrorMessage(null);
   };
 
-  const createOrUpdateAppointment = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const createOrUpdateAppointment = async (event?: React.FormEvent, forceOverbook = false) => {
+    event?.preventDefault();
     if (!canEdit || !form.date || !form.start || !form.end) return;
+    setOverbookOffer(false);
 
     const startAt = new Date(`${form.date}T${form.start}:00`);
     const endAt = new Date(`${form.date}T${form.end}:00`);
@@ -1111,6 +1142,11 @@ export function useAgendaViewModel() {
         }
 
         effectivePatientId = result.patientId;
+        // Queda fijado en el formulario: si hay que reintentar (p. ej. como sobrecupo)
+        // no se vuelve a crear el mismo paciente.
+        const createdPatientId = result.patientId;
+        setForm((previous) => ({ ...previous, patientId: createdPatientId }));
+        setIsRegisteringNewPatient(false);
       } catch (error) {
         setErrorMessage(error instanceof Error ? error.message : "No se pudo crear el paciente.");
         return;
@@ -1162,7 +1198,7 @@ export function useAgendaViewModel() {
       }
     }
 
-    const hasOverlap = hasAppointmentOverlap(appointments, {
+    const overlap = getAppointmentOverlap(appointments, {
       appointmentId: editingId,
       patientId: resolvedPatientId,
       doctorId: form.doctorId,
@@ -1171,10 +1207,34 @@ export function useAgendaViewModel() {
       endAt,
     });
 
-    if (hasOverlap) {
-      setErrorMessage("Ya existe una cita que se superpone para ese doctor, box o paciente.");
+    if (overlap === "patient") {
+      setErrorMessage("El paciente ya tiene otra cita en ese horario.");
       return;
     }
+
+    // Una cita que ya era sobrecupo puede seguir encima de otra sin volver a preguntar.
+    const editingAppointment = editingId ? appointments.find((item) => item.id === editingId) : null;
+    const allowOverbook = forceOverbook || editingAppointment?.isOverbook === true;
+    const continuousPlan = !editingId && continuousPlanForm.enabled;
+
+    if (overlap === "resource" && (!allowOverbook || continuousPlan)) {
+      if (overbookingEnabled && !continuousPlan) {
+        setErrorMessage(null);
+        setOverbookOffer(true);
+      } else {
+        setErrorMessage(
+          overbookingEnabled
+            ? "Ese horario ya esta ocupado. Los planes continuos no se pueden agendar como sobrecupo."
+            : "Ya existe una cita que se superpone para ese profesional o box."
+        );
+      }
+      return;
+    }
+
+    // Se pide sobrecupo si la agenda local ve el cruce o si el usuario lo confirmo tras un
+    // rechazo del servidor (cruce con citas que la agenda no tiene cargadas). El servidor
+    // decide al final: si el hueco esta libre, la cita se guarda como normal.
+    const isOverbook = overlap === "resource" || forceOverbook;
 
     const cleanNotes = form.notes.slice(0, NOTE_MAX_LENGTH).trim();
     const cleanPatientEmail = form.patientEmail.trim();
@@ -1241,6 +1301,7 @@ export function useAgendaViewModel() {
       endAt: endAt.toISOString(),
       notes: cleanNotes || null,
       attentionTypeKey: form.attentionTypeKey || null,
+      isOverbook,
       ...(editingId
         ? {}
         : {
@@ -1252,12 +1313,26 @@ export function useAgendaViewModel() {
     };
 
     try {
-      await saveAppointmentUseCase.execute(editingId, payload);
+      const saved = await saveAppointmentUseCase.execute(editingId, payload);
       await loadAgenda();
       resetModalState();
       setForm(createEmptyAppointmentForm());
-      setAppointmentSuccess(editingId ? "Cita actualizada con exito." : "Cita agendada con exito.");
+      setAppointmentSuccess(
+        saved.isOverbook
+          ? editingId
+            ? "Sobrecupo actualizado con exito."
+            : "Sobrecupo agendado con exito."
+          : editingId
+            ? "Cita actualizada con exito."
+            : "Cita agendada con exito."
+      );
     } catch (error) {
+      // Otra persona tomo la hora mientras se llenaba el formulario: ofrecer sobrecupo.
+      if (error instanceof AppointmentOverbookableError && !isOverbook) {
+        setErrorMessage(null);
+        setOverbookOffer(true);
+        return;
+      }
       setErrorMessage(error instanceof Error ? error.message : "No se pudo guardar la cita.");
     }
   };
@@ -1588,6 +1663,9 @@ export function useAgendaViewModel() {
       detailAppointment,
       draggingId,
       errorMessage,
+      overbookOffer,
+      overbookingEnabled,
+      overbookingMaxPerDay,
       cancelConfirm,
       cancelling,
       cancelReason,
@@ -1649,6 +1727,8 @@ export function useAgendaViewModel() {
       handlePatientSelection,
       handleStartRegisterNewPatient,
       createOrUpdateAppointment,
+      confirmOverbook: () => void createOrUpdateAppointment(undefined, true),
+      dismissOverbookOffer: () => setOverbookOffer(false),
       openCancelFromEditing,
       closeCancelConfirm,
       handleCancelReasonChange,

@@ -12,6 +12,8 @@ export type Appointment = {
   notes?: string | null;
   /** Tipo de atencion que dejo elegido recepcion al agendar. */
   attentionTypeKey?: string | null;
+  /** Sobrecupo: cita extra agendada encima de una hora ya ocupada del profesional. */
+  isOverbook?: boolean;
   treatmentPlan?: {
     id: string;
     name: string;
@@ -57,3 +59,14 @@ export type AppointmentArrival = {
   delayMinutes: number | null;
   arrivalNotifiedAt: string | null;
 };
+
+/**
+ * El horario choca solo con el profesional o el box y la clinica permite sobrecupos:
+ * la agenda puede reintentar marcando la cita como sobrecupo.
+ */
+export class AppointmentOverbookableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AppointmentOverbookableError";
+  }
+}

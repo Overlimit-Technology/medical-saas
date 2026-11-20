@@ -89,6 +89,11 @@ type Props = {
   treatments: AgendaTreatment[];
   continuousPlanForm: ContinuousPlanFormState;
   errorMessage: string | null;
+  /** El horario choca con otra cita del profesional/box y se puede dar como sobrecupo. */
+  overbookOffer?: boolean;
+  overbookingMaxPerDay?: number;
+  onConfirmOverbook?: () => void;
+  onDismissOverbook?: () => void;
   onClose: () => void;
   onSubmit: (event: React.FormEvent) => void;
   onFieldChange: (field: keyof AppointmentFormState, value: string) => void;
@@ -112,6 +117,10 @@ export default function AppointmentFormModal({
   treatments,
   continuousPlanForm,
   errorMessage,
+  overbookOffer = false,
+  overbookingMaxPerDay = 0,
+  onConfirmOverbook,
+  onDismissOverbook,
   onClose,
   onSubmit,
   onFieldChange,
@@ -823,6 +832,38 @@ export default function AppointmentFormModal({
           {errorMessage && (
             <div className="animate-fade-in rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-600">
               {errorMessage}
+            </div>
+          )}
+
+          {overbookOffer && (
+            <div
+              role="alert"
+              className="animate-fade-in rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+            >
+              <p className="font-semibold">Ese horario ya está ocupado</p>
+              <p className="mt-1 text-amber-800">
+                El profesional o el box ya tienen una cita a esa hora. Puedes agendarla igual como{" "}
+                <strong>sobrecupo</strong>: quedará marcada en la agenda y se avisará al profesional.
+                {overbookingMaxPerDay > 0
+                  ? ` Máximo ${overbookingMaxPerDay} sobrecupo${overbookingMaxPerDay === 1 ? "" : "s"} por profesional al día.`
+                  : ""}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={onConfirmOverbook}
+                  className="rounded-full bg-amber-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-amber-600"
+                >
+                  Agendar como sobrecupo
+                </button>
+                <button
+                  type="button"
+                  onClick={onDismissOverbook}
+                  className="rounded-full border border-amber-300 px-4 py-2 text-sm font-medium text-amber-800 transition-colors hover:bg-amber-100"
+                >
+                  Elegir otro horario
+                </button>
+              </div>
             </div>
           )}
 
