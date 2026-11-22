@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useConfirm } from '@/presentation/common/dialogs';
 import { ArrowLeft, Check, Copy, ExternalLink, Plus, Trash2 } from 'lucide-react';
 import * as api from './api';
 import { useMarketing } from './Contexto';
@@ -150,11 +151,12 @@ function Editor({ inicial, alGuardar, alBorrar }) {
 
 function Detalle({ id, lista, recargar, cargando }) {
   const ir = useRouter();
+  const confirmar = useConfirm();
   const l = id === 'nueva' ? nueva() : lista.find((x) => x.id === id);
   if (!l && cargando) return <div className="adm-cargando" aria-label="Cargando" />;
   if (!l) return <div className="adm-vacio">No encontramos esa landing. <Link href="/super-admin/marketing/campanas">Volver</Link></div>;
   const borrar = async (x) => {
-    if (!window.confirm(`¿Borrar la landing «${x.titulo}»? La dirección /l/${x.slug} dejará de funcionar.`)) return;
+    if (!(await confirmar({ title: `¿Borrar la landing «${x.titulo}»?`, message: `La dirección /l/${x.slug} dejará de funcionar.`, confirmLabel: 'Borrar', tone: 'danger' }))) return;
     await api.borrar('landings', x.id);
     recargar();
     ir.push('/super-admin/marketing/campanas');

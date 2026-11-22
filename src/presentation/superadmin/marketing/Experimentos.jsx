@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useConfirm } from '@/presentation/common/dialogs';
 import { ArrowLeft, Copy, ExternalLink, Pause, Play, Plus, Square, Trash2, Trophy } from 'lucide-react';
 import * as api from './api';
 import { ELEMENTOS, OBJETIVOS } from './ab-elementos';
@@ -190,11 +191,12 @@ function Editor({ inicial, alGuardar, alBorrar }) {
 
 function Detalle({ id, lista, recargar, cargando }) {
   const ir = useRouter();
+  const confirmar = useConfirm();
   const exp = id === 'nuevo' ? nuevo() : lista.find((x) => x.id === id);
   if (!exp && cargando) return <div className="adm-cargando" aria-label="Cargando" />;
   if (!exp) return <div className="adm-vacio">No encontramos ese test. <Link href="/super-admin/marketing/tests">Volver</Link></div>;
   const borrar = async (e) => {
-    if (!window.confirm(`¿Borrar el test «${e.nombre}»? Sus resultados ya no se podrán ver.`)) return;
+    if (!(await confirmar({ title: `¿Borrar el test «${e.nombre}»?`, message: 'Sus resultados ya no se podrán ver.', confirmLabel: 'Borrar', tone: 'danger' }))) return;
     await api.borrar('experimentos', e.id);
     recargar();
     ir.push('/super-admin/marketing/tests');

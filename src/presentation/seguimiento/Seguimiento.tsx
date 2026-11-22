@@ -60,6 +60,7 @@ function formatNextAppt(iso: string | null): string {
   return `${fecha.charAt(0).toUpperCase()}${fecha.slice(1)} - ${hora} hrs`;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- componente sin uso por ahora
 function TreatmentCard({ item, index }: { item: SeguimientoItem; index: number }) {
   const initials = item.patientName
     .split(" ")
