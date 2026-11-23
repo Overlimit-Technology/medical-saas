@@ -119,9 +119,13 @@ function Ring({ value, unit, diameter }: { value: number; unit: Unit; diameter: 
   );
 }
 
-/** Como se reparte una cifra segun su tamaño en celdas. */
+/**
+ * Como se reparte una cifra segun su tamaño, en casillas de la rejilla de 12 columnas (52 px de alto):
+ * hasta 4 filas es una franja (solo el valor hasta 3 columnas, con variacion y minigrafica hasta 9 y en tres
+ * zonas desde 10); con 5 filas o mas, la vista grande.
+ */
 type Layout = "s" | "m" | "full" | "l";
-const layoutOf = ({ w, h }: Span): Layout => (h === 1 ? (w === 1 ? "s" : w >= 4 ? "full" : "m") : "l");
+const layoutOf = ({ w, h }: Span): Layout => (h <= 4 ? (w <= 3 ? "s" : w >= 10 ? "full" : "m") : "l");
 
 export default function Figure({ chart, span, result, unit, higherIsBetter, goal, compareLabel }: Props) {
   const size = layoutOf(span);

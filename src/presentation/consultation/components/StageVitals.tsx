@@ -22,10 +22,10 @@ type Props = {
 const stage = CONSULTATION_STAGES[1];
 
 const BMI_TONES = {
-  low: "border-accent/30 bg-accent-soft text-accent-strong",
-  normal: "border-accent bg-accent-soft text-accent-strong",
-  warn: "border-warning/30 bg-warning-soft text-warning",
-  high: "border-danger/30 bg-danger-soft text-danger",
+  low: "border-sky-200 bg-sky-50 text-sky-700",
+  normal: "border-[#50c9d5]/30 bg-[#50c9d5]/[0.06] text-[#1e737b]",
+  warn: "border-amber-200 bg-amber-50 text-amber-700",
+  high: "border-rose-200 bg-rose-50 text-rose-700",
 } as const;
 
 export default function StageVitals({
@@ -54,7 +54,7 @@ export default function StageVitals({
           <button
             type="button"
             onClick={onCopyPrevious}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink-2 transition-all duration-200 hover:-translate-y-px hover:border-accent hover:text-accent-strong"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition-all duration-200 hover:-translate-y-px hover:border-[#50c9d5]/50 hover:text-[#1e737b]"
           >
             <CopyPlus size={13} />
             Traer los ultimos valores
@@ -64,14 +64,14 @@ export default function StageVitals({
     >
       <div className="space-y-5">
         {hasPrevious && lastReading && (
-          <p className="text-xs text-ink-3">
+          <p className="text-xs text-slate-400">
             La comparativa usa la ultima medicion registrada, de {formatRelative(lastReading.effectiveAt)}.
           </p>
         )}
 
         {VITALS_LAYOUT.map((group, groupIndex) => (
           <div key={group.title}>
-            <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">
+            <p className="mb-2.5 text-[13px] font-semibold text-[#34465a]">
               {group.title}
             </p>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -94,11 +94,11 @@ export default function StageVitals({
               {group.title === "Antropometria" && (
                 <div
                   className={`animate-rise-in flex flex-col justify-center rounded-2xl border p-3.5 transition-colors duration-300 ${
-                    bmi ? BMI_TONES[bmi.tone] : "border-dashed border-line bg-surface-2"
+                    bmi ? BMI_TONES[bmi.tone] : "border-dashed border-slate-200 bg-slate-50/50"
                   }`}
                   style={{ animationDelay: "160ms" }}
                 >
-                  <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] opacity-80">
+                  <p className="flex items-center gap-1.5 text-[13px] font-semibold opacity-90">
                     <Scale size={11} /> IMC
                   </p>
                   {bmi ? (
@@ -107,7 +107,7 @@ export default function StageVitals({
                       <p className="text-xs font-medium">{bmi.label}</p>
                     </>
                   ) : (
-                    <p className="mt-2 text-xs text-ink-3">
+                    <p className="mt-2 text-xs text-slate-400">
                       Ingresa peso y talla para calcularlo.
                     </p>
                   )}
@@ -117,14 +117,14 @@ export default function StageVitals({
           </div>
         ))}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3 text-sm">
-          <p className="text-ink-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm">
+          <p className="text-slate-500">
             {measured === 0
               ? "Sin mediciones registradas en esta consulta."
-              : `${measured} ${measured === 1 ? "medicion registrada" : "mediciones registradas"}.`}
+              : `${measured} ${measured === 1 ? "medición registrada" : "mediciones registradas"}.`}
           </p>
           {outOfRange.length > 0 && (
-            <p className="animate-pop-in font-medium text-warning">
+            <p className="animate-pop-in font-medium text-amber-700">
               {outOfRange.length} fuera del rango de referencia
             </p>
           )}

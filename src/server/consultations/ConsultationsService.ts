@@ -5,7 +5,7 @@ import { AppointmentsService } from "@/server/appointments/AppointmentsService";
 import { TreatmentPlansService } from "@/server/treatment-plans/TreatmentPlansService";
 import { AttentionTypesService } from "@/server/clinical/AttentionTypesService";
 import { decryptField, encryptField } from "@/server/security/fieldCrypto";
-import { fieldIdsOf, suggestType, type AttentionTypeDef } from "@/lib/clinical/attentionTypes";
+import { NOTE_FORMATS, fieldIdsOf, suggestType, type AttentionTypeDef } from "@/lib/clinical/attentionTypes";
 import type {
   ConsultationBootstrap,
   ConsultationClosureInput,
@@ -47,8 +47,8 @@ const EMPTY_BACKGROUND: PatientBackgroundData = { allergies: "", diseases: "", m
 
 /** Texto que queda guardado junto a cada consentimiento de atencion. */
 export const ATTENTION_CONSENT_TEXT =
-  "El paciente fue informado sobre su estado de salud, la atencion que se le realizara, sus objetivos, " +
-  "alternativas y riesgos, y acepta recibirla. Sus datos clinicos se guardan cifrados y solo los ve el " +
+  "El paciente fue informado sobre su estado de salud, la atención que se le realizará, sus objetivos, " +
+  "alternativas y riesgos, y acepta recibirla. Sus datos clínicos se guardan cifrados y solo los ve el " +
   "equipo que lo atiende (Ley 20.584).";
 
 const readSnapshot = (value: unknown) => (value && typeof value === "object" ? (value as AttentionTypeDef) : null);
@@ -69,22 +69,20 @@ type ServiceScope = {
   doctorId?: string | null;
 };
 
-type ResolvedAppointment = Prisma.AppointmentGetPayload<{
-  include: {
-    patient: true;
-    doctor: { select: { id: true; email: true; profile: true } };
-    box: true;
-    treatmentPlan: { select: { id: true; name: true; _count: { select: { appointments: true } } } };
-    paymentHistory: {
-      include: { patientTreatment: { include: { treatment: true } } };
-    };
-  };
-}>;
+type ResolvedAppointment = Prisma.AppointmentGetPayload<{ include: typeof appointmentInclude }>;
 
 const appointmentInclude = {
   patient: true,
   // Solo datos publicos del doctor: nunca permisos, rol ni credenciales.
-  doctor: { select: { id: true, email: true, profile: true } },
+  doctor: {
+    select: {
+      id: true,
+      email: true,
+      profile: true,
+      doctorProfile: { select: { rut: true, specialty: true, profession: { select: { name: true } } } },
+    },
+  },
+  clinic: { select: { name: true } },
   box: true,
   treatmentPlan: {
     select: { id: true, name: true, _count: { select: { appointments: true } } },
@@ -206,8 +204,10 @@ export class ConsultationsService {
 
     const visibleTypes = attentionList.types.filter((type) => !type.hidden);
     const selected = visit ? readSnapshot(visit.attentionSnapshot) : null;
+    const aiSettings = await prisma.clinicSettings.findUnique({ where: { clinicId: scope.clinicId }, select: { clinicalAiEnabled: true } });
 
     return {
+      clinicalAi: { enabled: aiSettings?.clinicalAiEnabled === true },
       appointment: this.serializeAppointment(appointment),
       patient: {
         id: appointment.patient.id,
@@ -475,6 +475,7 @@ export class ConsultationsService {
           totalSessions: followUpRequest.totalSessions,
           frequencyDays: followUpRequest.frequencyDays,
           appointmentNotes: followUpRequest.notes ?? null,
+          allowNoTreatments: true,
         });
         createdPlanId = plan.id;
         followUpAppointmentId = plan.appointments[0]?.id ?? null;
@@ -781,6 +782,99 @@ export class ConsultationsService {
     return out;
   }
 
+  /**
+   * Resumen clinico del paciente para imprimir: antecedentes, cada atencion cerrada con lo que importa
+   * (motivo, diagnostico o analisis, indicaciones, receta, plan y derivacion) y los planes en curso.
+   * Sin codigos internos ni montos.
+   */
+  static async patientSummary(scope: { clinicId: string; patientId: string }) {
+    const patient = await prisma.patient.findFirst({ where: { id: scope.patientId, clinicId: scope.clinicId } });
+    if (!patient) throw new Error("Paciente no encontrado.");
+
+    const SUMMARY_SECTIONS: ConsultationSectionKey[] = ["chiefComplaint", "diagnosis", "diagnosisCode", "prescription", "indications", "carePlan", "referral"];
+    const codes = SUMMARY_SECTIONS.map((key) => CONSULTATION_SECTIONS[key].code);
+
+    const [backgroundRow, visits, plans] = await Promise.all([
+      prisma.patientBackground.findUnique({ where: { patientId: patient.id } }),
+      prisma.clinicalVisit.findMany({
+        where: { clinicId: scope.clinicId, patientId: patient.id, observations: { some: { status: "FINAL" } } },
+        orderBy: { startedAt: "desc" },
+        take: 60,
+        select: {
+          id: true,
+          startedAt: true,
+          attentionSnapshot: true,
+          doctor: { select: { email: true, profile: true, doctorProfile: { select: { specialty: true } } } },
+          observations: {
+            where: {
+              status: "FINAL",
+              OR: [
+                { codeSystem: CONSULTATION_SECTION_SYSTEM, code: { in: codes } },
+                { codeSystem: BLOCK_SYSTEM, code: { startsWith: "note." } },
+              ],
+            },
+            select: { code: true, codeSystem: true, valueString: true },
+          },
+        },
+      }),
+      prisma.treatmentPlan.findMany({
+        where: { clinicId: scope.clinicId, patientId: patient.id, status: "ACTIVE" },
+        select: { name: true, notes: true, appointments: { select: { status: true } } },
+      }),
+    ]);
+
+    const background = this.readBackground(backgroundRow?.data, backgroundRow?.updatedAt ?? null, {
+      carriedAllergies: null,
+      carriedMedication: null,
+    } as ConsultationHistory);
+
+    return {
+      patient: {
+        fullName: fullName([patient.firstName, patient.lastName, patient.secondLastName]),
+        run: patient.run,
+        age: ageFromBirthDate(patient.birthDate),
+        gender: patient.gender,
+        phone: patient.phone,
+        email: patient.email,
+      },
+      background,
+      visits: visits
+        .map((visit) => {
+          const text = (key: ConsultationSectionKey) => {
+            const raw = visit.observations.find((o) => o.codeSystem === CONSULTATION_SECTION_SYSTEM && o.code === CONSULTATION_SECTIONS[key].code)?.valueString;
+            return raw ? decryptField(raw).trim() : "";
+          };
+          const snapshot = readSnapshot(visit.attentionSnapshot);
+          const note = snapshot ? NOTE_FORMATS[snapshot.noteFormat].fields : [];
+          const noteLines = note
+            .map((field) => {
+              const raw = visit.observations.find((o) => o.codeSystem === BLOCK_SYSTEM && o.code === field.id)?.valueString;
+              return raw ? `${field.label}: ${decryptField(raw).trim()}` : "";
+            })
+            .filter(Boolean);
+          return {
+            date: visit.startedAt.toISOString(),
+            professional: doctorLabel(visit.doctor),
+            specialty: visit.doctor.doctorProfile?.specialty ?? null,
+            attention: snapshot?.name ?? "Consulta",
+            chiefComplaint: text("chiefComplaint"),
+            diagnosis: [text("diagnosis"), text("diagnosisCode") && `CIE-10 ${text("diagnosisCode")}`].filter(Boolean).join(" · "),
+            evolution: noteLines.join("\n"),
+            prescription: text("prescription"),
+            indications: text("indications"),
+            carePlan: text("carePlan"),
+            referral: text("referral"),
+          };
+        })
+        .filter((v) => v.chiefComplaint || v.diagnosis || v.evolution || v.indications || v.prescription),
+      plans: plans.map((plan) => ({
+        name: plan.name,
+        done: plan.appointments.filter((a) => a.status === "COMPLETED").length,
+        total: plan.appointments.length,
+      })),
+    };
+  }
+
   /** Antecedentes guardados; si aun no hay, parte con lo que arrastraban las consultas anteriores. */
   private static readBackground(data: string | undefined, updatedAt: Date | null, history: ConsultationHistory): PatientBackgroundData {
     if (!data) {
@@ -814,6 +908,11 @@ export class ConsultationsService {
       delayMinutes: appointment.delayMinutes,
       doctorId: appointment.doctorId,
       doctorName: doctorLabel(appointment.doctor),
+      doctorRut: appointment.doctor.doctorProfile?.rut ?? null,
+      doctorSpecialty:
+        appointment.doctor.doctorProfile?.specialty ?? appointment.doctor.doctorProfile?.profession?.name ?? null,
+      doctorSignatureUrl: appointment.doctor.profile?.signatureUrl ?? null,
+      clinicName: appointment.clinic.name,
       boxId: appointment.boxId,
       boxName: appointment.box.name,
       treatmentPlan: appointment.treatmentPlan
@@ -877,7 +976,13 @@ export class ConsultationsService {
           appointmentId: true,
           doctor: { select: { email: true, profile: true } },
           observations: {
-            where: { codeSystem: CONSULTATION_SECTION_SYSTEM, code: { in: sectionCodes } },
+            where: {
+              OR: [
+                { codeSystem: CONSULTATION_SECTION_SYSTEM, code: { in: sectionCodes } },
+                // Las especialidades sin diagnostico dejan su lectura y su plan en la nota (A y P).
+                { codeSystem: BLOCK_SYSTEM, code: { in: ["note.a", "note.p"] } },
+              ],
+            },
             select: { code: true, valueString: true },
           },
         },
@@ -995,6 +1100,11 @@ export class ConsultationsService {
       return raw ? decryptField(raw) : null;
     };
 
+    const blockOf = (observations: Array<{ code: string; valueString: string | null }>, code: string) => {
+      const raw = observations.find((item) => item.code === code)?.valueString;
+      return raw ? decryptField(raw) : null;
+    };
+
     return {
       timeline: previousVisits.map((visit) => ({
         id: visit.id,
@@ -1002,8 +1112,8 @@ export class ConsultationsService {
         appointmentId: visit.appointmentId,
         doctorName: doctorLabel(visit.doctor),
         chiefComplaint: sectionOf(visit.observations, "chiefComplaint"),
-        diagnosis: sectionOf(visit.observations, "diagnosis"),
-        indications: sectionOf(visit.observations, "indications"),
+        diagnosis: sectionOf(visit.observations, "diagnosis") ?? blockOf(visit.observations, "note.a"),
+        indications: sectionOf(visit.observations, "indications") ?? blockOf(visit.observations, "note.p"),
       })),
       lastVitals,
       carriedAllergies: carried.allergies ?? null,

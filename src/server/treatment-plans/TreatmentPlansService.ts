@@ -86,6 +86,8 @@ export type CreateContinuousTreatmentPlanInput = {
   appointmentNotes?: string | null;
   appointmentStatus?: string | null;
   paymentStatus?: string | null;
+  /** Planes clinicos (kine, psicologia...) sin tratamientos de cobro asociados. */
+  allowNoTreatments?: boolean;
 };
 
 function toNumber(value: { toString(): string } | number) {
@@ -262,7 +264,7 @@ export class TreatmentPlansService {
     }
 
     const treatmentIds = Array.from(new Set(input.treatmentIds.map((id) => id.trim()).filter(Boolean)));
-    if (treatmentIds.length === 0) {
+    if (treatmentIds.length === 0 && !input.allowNoTreatments) {
       throw new Error("Debes seleccionar al menos un tratamiento para el plan.");
     }
 
@@ -356,7 +358,7 @@ export class TreatmentPlansService {
 
         if (conflict) {
           throw new Error(
-            `Conflicto de agenda en la sesion ${sessionIndex + 1}. Ajusta horario, box o profesional.`
+            `Conflicto de agenda en la sesion ${sessionIndex + 1} (${sessionStart.toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Santiago" })}): el box, el profesional o el paciente ya tiene una cita. Cambia la hora, el box o la fecha de inicio.`
           );
         }
         // Sesión 9 (B-11): ninguna sesión del plan cae en vacaciones aprobadas del profesional.

@@ -34,13 +34,13 @@ test("un valor alterado no se descifra", () => {
 
 test("cada especialidad trae sus tarjetas de fabrica", () => {
   const by = (s: string) => DEFAULT_ATTENTION_TYPES.filter((t) => t.specialty === s).map((t) => t.name);
-  assert.deepEqual(by("kinesiologia"), ["Evaluacion inicial", "Sesion / gimnasio", "Reevaluacion"]);
+  assert.deepEqual(by("kinesiologia"), ["Evaluación inicial", "Sesión / gimnasio", "Reevaluación"]);
   assert.deepEqual(by("nutricion"), ["Primera consulta", "Control"]);
   assert.deepEqual(by("psicologia"), ["Primera entrevista", "Seguimiento", "Cierre / alta"]);
-  assert.deepEqual(by("medicina"), ["Primera vez", "Control", "Revision de examenes"]);
+  assert.deepEqual(by("medicina"), ["Primera vez", "Control", "Revisión de exámenes"]);
   assert.deepEqual(by("matroneria"), ["Ingreso prenatal", "Control prenatal", "Posparto"]);
-  assert.deepEqual(by("terapia-ocupacional"), ["Evaluacion inicial", "Intervencion", "Reevaluacion de metas"]);
-  assert.deepEqual(by("dermo"), ["Evaluacion", "Procedimiento", "Control con fotos"]);
+  assert.deepEqual(by("terapia-ocupacional"), ["Evaluación inicial", "Intervención", "Reevaluación de metas"]);
+  assert.deepEqual(by("dermo"), ["Evaluación", "Procedimiento", "Control con fotos"]);
 });
 
 test("claves unicas y campos con id estable para mostrar el valor anterior", () => {

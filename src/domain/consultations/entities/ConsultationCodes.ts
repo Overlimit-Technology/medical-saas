@@ -34,73 +34,73 @@ export const CONSULTATION_SECTIONS: Record<ConsultationSectionKey, ConsultationS
   chiefComplaint: {
     code: "chief-complaint",
     label: "Motivo de consulta",
-    hint: "En palabras del paciente, que lo trae hoy.",
-    placeholder: "Dolor lumbar de 3 dias, mayor al levantarse...",
+    hint: "En palabras del paciente, qué lo trae hoy.",
+    placeholder: "Dolor lumbar de 3 días, mayor al levantarse...",
     rows: 3,
   },
   anamnesis: {
     code: "anamnesis",
     label: "Anamnesis",
     hint: "Historia de la enfermedad actual y antecedentes relevantes.",
-    placeholder: "Inicio, evolucion, factores que agravan o alivian, tratamientos previos...",
+    placeholder: "Inicio, evolución, factores que agravan o alivian, tratamientos previos...",
     rows: 6,
   },
   allergies: {
     code: "allergies",
     label: "Alergias",
-    hint: "Se arrastra desde la ultima consulta que la registro.",
+    hint: "Se arrastra desde la última consulta que la registró.",
     placeholder: "Penicilina (rash), AINEs...",
     rows: 2,
     carriesOver: true,
   },
   currentMedication: {
     code: "current-medication",
-    label: "Medicacion actual",
-    hint: "Farmacos en uso, dosis y frecuencia.",
-    placeholder: "Losartan 50 mg cada 24 h...",
+    label: "Medicación actual",
+    hint: "Fármacos en uso, dosis y frecuencia.",
+    placeholder: "Losartán 50 mg cada 24 h...",
     rows: 3,
     carriesOver: true,
   },
   physicalExam: {
     code: "physical-exam",
-    label: "Examen fisico",
+    label: "Examen físico",
     hint: "Hallazgos por segmento.",
     placeholder: "Aspecto general, examen segmentario, pruebas especificas...",
     rows: 6,
   },
   diagnosis: {
     code: "diagnosis",
-    label: "Diagnostico",
-    hint: "Impresion diagnostica principal.",
-    placeholder: "Lumbago mecanico agudo...",
+    label: "Diagnóstico",
+    hint: "Impresión diagnóstica principal.",
+    placeholder: "Lumbago mecánico agudo...",
     rows: 3,
   },
   diagnosisCode: {
     code: "diagnosis-code",
-    label: "Codigo CIE-10",
-    hint: "Opcional, para estadistica y convenios.",
+    label: "Código CIE-10",
+    hint: "Opcional, para estadística y convenios.",
     placeholder: "M54.5",
     rows: 1,
   },
   differential: {
     code: "differential",
-    label: "Diagnostico diferencial",
-    hint: "Que se descarto y por que.",
+    label: "Diagnóstico diferencial",
+    hint: "Qué se descartó y por qué.",
     placeholder: "Se descarta compromiso radicular por ausencia de...",
     rows: 3,
   },
   procedures: {
     code: "procedures",
     label: "Procedimientos realizados",
-    hint: "Lo ejecutado durante esta sesion.",
-    placeholder: "Infiltracion, curacion, terapia manual...",
+    hint: "Lo ejecutado durante esta sesión.",
+    placeholder: "Infiltración, curación, terapia manual...",
     rows: 3,
   },
   prescription: {
     code: "prescription",
     label: "Receta",
-    hint: "Farmacos indicados con dosis, via y duracion.",
-    placeholder: "Ibuprofeno 400 mg cada 8 h por 5 dias, via oral...",
+    hint: "Fármacos indicados con dosis, vía y duración.",
+    placeholder: "Ibuprofeno 400 mg cada 8 h por 5 días, vía oral...",
     rows: 5,
   },
   indications: {
@@ -110,10 +110,32 @@ export const CONSULTATION_SECTIONS: Record<ConsultationSectionKey, ConsultationS
     placeholder: "Reposo relativo 48 h, calor local, control si aparece fiebre...",
     rows: 5,
   },
+  carePlan: {
+    code: "care-plan",
+    label: "Plan de tratamiento",
+    hint: "Sesiones, frecuencia, objetivo y técnicas.",
+    placeholder: "",
+    rows: 3,
+  },
+  referral: {
+    code: "referral",
+    label: "Derivación",
+    hint: "A quién se deriva y qué se indica.",
+    placeholder: "",
+    rows: 3,
+  },
+  aiNotes: {
+    code: "ai-notes",
+    label: "Dictado para la IA",
+    hint: "Lo que se dijo en la sesión. La IA lo usa para proponer la nota; no se imprime.",
+    placeholder: "Pega o dicta acá lo conversado con el paciente...",
+    rows: 5,
+    isPrivate: true,
+  },
   privateNote: {
     code: "private-note",
     label: "Nota privada",
-    hint: "Solo para el equipo clinico. No se imprime en documentos del paciente.",
+    hint: "Solo para el equipo clínico. No se imprime en documentos del paciente.",
     placeholder: "Observaciones internas...",
     rows: 3,
     isPrivate: true,
@@ -139,7 +161,7 @@ export type ConsultationVitalMeta = {
 export const CONSULTATION_VITALS: Record<ConsultationVitalKey, ConsultationVitalMeta> = {
   systolicBp: {
     code: "8480-6",
-    label: "Presion sistolica",
+    label: "Presión sistólica",
     shortLabel: "PAS",
     unit: "mmHg",
     step: 1,
@@ -151,7 +173,7 @@ export const CONSULTATION_VITALS: Record<ConsultationVitalKey, ConsultationVital
   },
   diastolicBp: {
     code: "8462-4",
-    label: "Presion diastolica",
+    label: "Presión diastólica",
     shortLabel: "PAD",
     unit: "mmHg",
     step: 1,
@@ -163,7 +185,7 @@ export const CONSULTATION_VITALS: Record<ConsultationVitalKey, ConsultationVital
   },
   heartRate: {
     code: "8867-4",
-    label: "Frecuencia cardiaca",
+    label: "Frecuencia cardíaca",
     shortLabel: "FC",
     unit: "lpm",
     step: 1,
@@ -199,7 +221,7 @@ export const CONSULTATION_VITALS: Record<ConsultationVitalKey, ConsultationVital
   },
   oxygenSaturation: {
     code: "59408-5",
-    label: "Saturacion O2",
+    label: "Saturación O2",
     shortLabel: "SpO2",
     unit: "%",
     step: 1,
@@ -266,12 +288,12 @@ export const CONSULTATION_VITALS: Record<ConsultationVitalKey, ConsultationVital
  * consulta cerrada sin nada escrito seguiria pareciendo abierta.
  */
 export const ENCOUNTER_OUTCOME_CODE = "encounter-outcome";
-export const ENCOUNTER_OUTCOME_LABEL = "Desenlace de la atencion";
+export const ENCOUNTER_OUTCOME_LABEL = "Desenlace de la atención";
 
 /** IMC calculado: no se captura, se deriva de peso y talla. */
 export const BMI_META = {
   code: "39156-5",
-  label: "Indice de masa corporal",
+  label: "Índice de masa corporal",
   shortLabel: "IMC",
   unit: "kg/m2",
 } as const;

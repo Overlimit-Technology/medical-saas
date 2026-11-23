@@ -39,11 +39,11 @@ export default function StageAssessment({
     <StagePanel stage={stage}>
       <div className="space-y-6">
         {lastVisit?.diagnosis && (
-          <div className="animate-rise-in rounded-2xl border border-line bg-surface-2 px-4 py-3">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">
+          <div className="animate-rise-in rounded-2xl border border-slate-100 bg-slate-50/70 px-4 py-3">
+            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#34465a]">
               <NotebookPen size={11} /> Diagnostico de {formatRelative(lastVisit.startedAt)}
             </p>
-            <p className="mt-1 text-sm leading-relaxed text-ink-2">{lastVisit.diagnosis}</p>
+            <p className="mt-1 text-sm leading-relaxed text-slate-600">{lastVisit.diagnosis}</p>
           </div>
         )}
 

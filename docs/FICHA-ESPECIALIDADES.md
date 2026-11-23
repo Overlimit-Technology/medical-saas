@@ -5,7 +5,7 @@ Cada profesional ve sus citas del día. Al abrir una, elige una **tarjeta de tip
 ## Flujo
 
 1. **Panel del profesional, "Mi agenda de hoy"**: cada cita muestra el motivo escrito al agendar, si el paciente está en sala y el tipo elegido en recepción. El botón **Atender** abre la ficha.
-2. **PIN clínico**: antes de mostrar la ficha se pide el PIN, de 4 a 6 números. La primera vez se crea con la contraseña.
+2. **PIN clínico**: solo se pide cuando la sede tiene activadas las sesiones múltiples (equipo compartido, `ClinicSettings.sharedSessionsEnabled`). Sin esa opción, la sesión del profesional basta y no hay PIN ni bloqueo. Con ella, antes de mostrar la ficha se pide el PIN, de 4 a 6 números; la primera vez se crea con la contraseña.
    - Tras 2 minutos sin actividad la ficha se bloquea. Queda borrosa debajo y nada de lo escrito se pierde.
    - Con 5 intentos fallidos en 10 minutos hay que crear un PIN nuevo con la contraseña.
 3. **Tarjetas**: se marca como "Sugerida" la más probable.
@@ -27,7 +27,7 @@ Cada profesional ve sus citas del día. Al abrir una, elige una **tarjeta de tip
 | Registro de accesos a la ficha | `ClinicalAccessLog`: OPEN, EDIT (uno cada 5 min por recurso), CLOSE, PIN_OK, PIN_FAIL, PIN_SET, LOCK, con IP y navegador. Lee `ClinicalAccessService.listForPatient`. |
 | Datos sensibles cifrados | AES-256-GCM (`src/server/security/fieldCrypto.ts`). Cifra los textos de las secciones, los campos de los tipos, la nota y los antecedentes generales. La exportación FHIR los descifra al salir. |
 | Consentimiento guardado | `PatientConsent` (alcances ATTENTION, RECORDING, PHOTOS, AI) |
-| Acceso en equipos compartidos | PIN clínico con cookie `mg_clinical` firmada, de 3 minutos y que se renueva con cada acción |
+| Acceso en equipos compartidos | Con sesiones múltiples activas: PIN clínico con cookie `mg_clinical` firmada, de 3 minutos y que se renueva con cada acción |
 
 Los datos anteriores sin cifrar se siguen leyendo. Quedan cifrados la próxima vez que se guardan.
 

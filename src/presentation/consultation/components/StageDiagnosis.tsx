@@ -18,7 +18,7 @@ const stage = CONSULTATION_STAGES[4];
 
 const INDICATION_PHRASES = [
   "Reposo relativo",
-  "Hidratacion abundante",
+  "Hidratación abundante",
   "Control si hay fiebre",
   "Consultar en urgencias si empeora",
   "Continuar tratamiento indicado",

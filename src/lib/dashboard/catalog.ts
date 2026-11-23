@@ -7,6 +7,7 @@
  * todavia no tienen datos van en UPCOMING y se muestran como "Próximamente" en el selector.
  */
 import { z } from "zod";
+import { compacta, placeAll } from "@/lib/dashboard/pack";
 import { PERIODS, type PeriodKey } from "@/lib/dashboard/period";
 
 // ---------------------------------------------------------------------------
@@ -33,22 +34,26 @@ export const CHART_LABEL: Record<ChartType, string> = {
 };
 
 // ---------------------------------------------------------------------------
-// Tamaño: libre, pero siempre en celdas enteras de la grilla
+// Tamaño: libre, pero siempre en casillas enteras de la rejilla
 // ---------------------------------------------------------------------------
 
-/** Grilla de 4 columnas en escritorio y 2 en tablet y celular. Ver .zs-dash-grid en globals.css. */
-export const GRID = { cols: 4, maxRows: 4, gapPx: 16 } as const;
+/**
+ * Rejilla de 12 columnas, como Parrilla (Moxen): casillas de 52 px de alto con huecos de 10 px, asi que tres
+ * filas miden 176 px. Se usa entera desde 880 px de ancho util; mas angosto, los widgets fluyen a media fila o
+ * a fila completa (narrowLayout en pack.ts). Las medidas en pantalla estan en parrilla.css.
+ */
+export const GRID = { cols: 12, maxRows: 24, minRows: 8, rowPx: 52, gapPx: 10, wideFrom: 880 } as const;
 
-/** Ancho (1 a 4 columnas) y alto (1 a 4 filas) de un widget, en celdas. */
+/** Ancho (1 a 12 columnas) y alto (1 a 24 filas) de un widget, en casillas. */
 export type Span = { w: number; h: number };
 
-/** Atajos con nombre, como los tamaños de los widgets del iPhone. Cualquier otra combinacion tambien vale. */
+/** Atajos con nombre. Cualquier otra combinacion que respete el minimo del grafico tambien vale. */
 export const PRESETS = [
-  { id: "s", label: "Pequeño", w: 1, h: 1 },
-  { id: "m", label: "Mediano", w: 2, h: 1 },
-  { id: "l", label: "Grande", w: 2, h: 2 },
-  { id: "full", label: "Ancho completo", w: 4, h: 1 },
-  { id: "xl", label: "Completo alto", w: 4, h: 2 },
+  { id: "s", label: "Pequeño", w: 3, h: 3 },
+  { id: "m", label: "Mediano", w: 6, h: 3 },
+  { id: "l", label: "Grande", w: 6, h: 6 },
+  { id: "full", label: "Ancho completo", w: 12, h: 3 },
+  { id: "xl", label: "Completo alto", w: 12, h: 6 },
 ] as const;
 
 export const presetOf = (span: Span) => PRESETS.find((p) => p.w === span.w && p.h === span.h) ?? null;
@@ -57,19 +62,24 @@ export const spanLabel = (span: Span) => {
   return preset ? `${preset.label} · ${span.w}×${span.h}` : `${span.w} × ${span.h}`;
 };
 
-/** Las cifras caben en una celda; los graficos necesitan al menos dos (2x1 o 1x2) para no cortarse. */
+/** Las cifras caben en 3x3 casillas; los graficos necesitan al menos 4x3 para no cortarse. */
 const FIGURES: readonly string[] = ["kpi", "spark", "ring", "shortcut"];
-export function spanFits(chart: ChartType, span: Span): boolean {
-  return FIGURES.includes(chart) || span.w * span.h >= 2;
+export function minSpan(chart: ChartType): Span {
+  return FIGURES.includes(chart) ? { w: 3, h: 3 } : { w: 4, h: 3 };
 }
 
-/** Ajusta un tamaño a la grilla (enteros entre 1 y el maximo) y a lo que necesita el grafico. */
+export function spanFits(chart: ChartType, span: Span): boolean {
+  const min = minSpan(chart);
+  return span.w >= min.w && span.h >= min.h && span.w <= GRID.cols && span.h <= GRID.maxRows;
+}
+
+/** Ajusta un tamaño a la rejilla (casillas enteras hasta el maximo) y al minimo que necesita el grafico. */
 export function clampSpan(chart: ChartType, span: Span): Span {
-  const w = Math.min(GRID.cols, Math.max(1, Math.round(span.w)));
-  const h = Math.min(GRID.maxRows, Math.max(1, Math.round(span.h)));
-  if (spanFits(chart, { w, h })) return { w, h };
-  // 1x1 en un grafico: crece hacia donde tenga mas sentido.
-  return chart === "list" || chart === "table" || chart === "donut" || chart === "stack" || chart === "hbar" || chart === "files" ? { w: 2, h: 2 } : { w: 2, h: 1 };
+  const min = minSpan(chart);
+  return {
+    w: Math.min(GRID.cols, Math.max(min.w, Math.round(span.w))),
+    h: Math.min(GRID.maxRows, Math.max(min.h, Math.round(span.h))),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -245,12 +255,12 @@ export type WidgetConfig = {
   id: string;
   metric: string;
   chart: ChartType;
-  /** Ancho en columnas (1 a 4) y alto en filas (1 a 4). En pantallas angostas el ancho se limita a la grilla. */
+  /** Ancho en columnas (1 a 12) y alto en filas (1 a 24) de la rejilla. */
   w: number;
   h: number;
   /**
-   * Celda fija en la grilla de escritorio (columna 0 a 3, fila desde 0). La tiene un widget que se solto
-   * en un espacio en blanco; los demas fluyen en orden alrededor. null o ausente: sigue el orden.
+   * Casilla de la esquina superior izquierda (columna 0 a 11, fila desde 0). Todos los widgets de un diseño
+   * guardado la tienen; null solo en los recien creados, que se ubican en el primer lugar libre.
    */
   x?: number | null;
   y?: number | null;
@@ -294,7 +304,7 @@ export type StoredFile = {
   pinned?: boolean;
 };
 
-export type DashboardLayout = { version: 3; period: PeriodKey; widgets: WidgetConfig[] };
+export type DashboardLayout = { version: 4; period: PeriodKey; widgets: WidgetConfig[] };
 
 export const MAX_WIDGETS = 40;
 
@@ -335,35 +345,54 @@ const widgetSchema = z.object({
   w: z.number().int().min(1).max(GRID.cols),
   h: z.number().int().min(1).max(GRID.maxRows),
   x: z.number().int().min(0).max(GRID.cols - 1).nullable().optional(),
-  y: z.number().int().min(0).max(200).nullable().optional(),
+  y: z.number().int().min(0).max(2000).nullable().optional(),
 });
 
 export const layoutSchema = z.object({
-  version: z.literal(3),
+  version: z.literal(4),
   period: z.enum(PERIODS),
   widgets: z.array(widgetSchema).max(MAX_WIDGETS),
 });
 
 /** Version 1: ancho de 1 a 12 columnas y alto libre. */
 const v1WidgetSchema = z.object({ ...widgetBase, w: z.number().int().min(1).max(12), h: z.number().int().min(1).max(8) });
-/** Version 2: tamaños fijos con nombre. */
+/** Version 2: tamaños fijos con nombre, en la grilla de 4 columnas. */
+const V2_SIZES = { s: [1, 1], m: [2, 1], l: [2, 2], full: [4, 1], xl: [4, 2] } as const;
 const v2WidgetSchema = z.object({ ...widgetBase, size: z.enum(["s", "m", "l", "full", "xl"]) });
+/** Version 3: grilla de 4 columnas con filas de 176 px. Cada celda de entonces son 3x3 casillas de ahora. */
+const v3WidgetSchema = widgetSchema.extend({
+  w: z.number().int().min(1).max(4),
+  h: z.number().int().min(1).max(4),
+  x: z.number().int().min(0).max(3).nullable().optional(),
+  y: z.number().int().min(0).max(200).nullable().optional(),
+});
+const TRES = 3;
 
-/** Ajusta un widget a lo que admite su metrica: grafico valido y un tamaño que ese grafico admita. */
+/** Ajusta un widget a lo que admite su metrica: grafico valido, un tamaño que ese grafico admita y una casilla dentro de la rejilla. */
 export function normalizeWidget(widget: WidgetConfig): WidgetConfig {
   const def = METRIC_BY_ID.get(widget.metric);
   if (!def) return widget;
   const charts = chartsFor(def);
   const chart = charts.includes(widget.chart) ? widget.chart : def.defaultChart;
   const span = clampSpan(chart, widget);
-  // Una celda fija que ya no cabe a lo ancho se descarta: el widget vuelve a fluir en orden.
-  const pinned = widget.x != null && widget.y != null && widget.x + span.w <= GRID.cols;
-  return { ...widget, chart, ...span, x: pinned ? widget.x : null, y: pinned ? widget.y : null, goal: supportsGoal(def) ? widget.goal : null };
+  // Si crecio hacia la derecha y ya no cabe, se corre a la izquierda en vez de salirse de la rejilla.
+  const placed = widget.x != null && widget.y != null;
+  const x = placed ? Math.min(Math.max(0, widget.x!), GRID.cols - span.w) : null;
+  const y = placed ? Math.max(0, widget.y!) : null;
+  return { ...widget, chart, ...span, x, y, goal: supportsGoal(def) ? widget.goal : null };
+}
+
+/** Ordena por fila y columna (el orden de lectura) y da casilla a los que no la tienen. */
+export function placeLayout(layout: DashboardLayout, compact = false): DashboardLayout {
+  const placed = placeAll(layout.widgets, GRID.cols);
+  const widgets = (compact ? compacta(placed, null) : placed).slice().sort((a, b) => a.y - b.y || a.x - b.x);
+  return { ...layout, widgets };
 }
 
 /**
  * Lee un diseño guardado de cualquier version. Los widgets que ya no son validos (metrica eliminada,
  * datos rotos) se descartan en vez de romper el panel. Devuelve null si no hay nada aprovechable.
+ * Los de la grilla de 4 columnas (versiones 1 a 3) pasan a la rejilla de 12: cada celda son 3x3 casillas.
  */
 export function readLayout(raw: unknown): DashboardLayout | null {
   if (!raw || typeof raw !== "object" || !Array.isArray((raw as { widgets?: unknown }).widgets)) return null;
@@ -374,40 +403,49 @@ export function readLayout(raw: unknown): DashboardLayout | null {
     if (version === 1) {
       const v1 = v1WidgetSchema.safeParse(item);
       if (!v1.success) continue;
-      // 12 columnas -> 4 (tres por columna) y alto: hasta 3 filas viejas es 1, hasta 5 son 2.
+      // Ya eran 12 columnas; el alto viejo: hasta 3 filas es una celda, hasta 5 son dos y mas, tres.
       const { w, h, ...rest } = v1.data;
-      widgets.push(normalizeWidget({ ...rest, w: Math.round(w / 3), h: h >= 6 ? 3 : h >= 4 ? 2 : 1 }));
+      widgets.push(normalizeWidget({ ...rest, w, h: (h >= 6 ? 3 : h >= 4 ? 2 : 1) * TRES, x: null, y: null }));
       continue;
     }
     if (version === 2) {
       const v2 = v2WidgetSchema.safeParse(item);
       if (!v2.success) continue;
       const { size, ...rest } = v2.data;
-      const preset = PRESETS.find((p) => p.id === size)!;
-      widgets.push(normalizeWidget({ ...rest, w: preset.w, h: preset.h }));
+      const [w, h] = V2_SIZES[size];
+      widgets.push(normalizeWidget({ ...rest, w: w * TRES, h: h * TRES, x: null, y: null }));
+      continue;
+    }
+    if (version === 3) {
+      const v3 = v3WidgetSchema.safeParse(item);
+      if (!v3.success) continue;
+      const { w, h, x, y, ...rest } = v3.data;
+      const pinned = x != null && y != null;
+      widgets.push(normalizeWidget({ ...rest, w: w * TRES, h: h * TRES, x: pinned ? x * TRES : null, y: pinned ? y * TRES : null }));
       continue;
     }
     const current = widgetSchema.safeParse(item);
     if (current.success) widgets.push(normalizeWidget(current.data));
   }
-  return { version: 3, period: period.success ? period.data : "month", widgets };
+  // Los diseños viejos fluian en orden y podian dejar huecos: al pasar a la rejilla, todo sube.
+  return placeLayout({ version: 4, period: period.success ? period.data : "month", widgets }, version !== 4);
 }
 
-/** Tamaño con que entra un widget nuevo de cada grafico. */
+/** Tamaño con que entra un widget nuevo de cada grafico, en casillas. */
 export const DEFAULT_SPAN: Record<ChartType, Span> = {
-  kpi: { w: 1, h: 1 },
-  spark: { w: 2, h: 1 },
-  ring: { w: 1, h: 1 },
-  line: { w: 2, h: 2 },
-  area: { w: 4, h: 1 },
-  bar: { w: 2, h: 2 },
-  hbar: { w: 2, h: 2 },
-  donut: { w: 2, h: 2 },
-  stack: { w: 2, h: 2 },
-  table: { w: 2, h: 2 },
-  list: { w: 2, h: 2 },
-  files: { w: 2, h: 2 },
-  shortcut: { w: 1, h: 1 },
+  kpi: { w: 3, h: 3 },
+  spark: { w: 6, h: 3 },
+  ring: { w: 3, h: 3 },
+  line: { w: 6, h: 6 },
+  area: { w: 12, h: 3 },
+  bar: { w: 6, h: 6 },
+  hbar: { w: 6, h: 6 },
+  donut: { w: 6, h: 6 },
+  stack: { w: 6, h: 6 },
+  table: { w: 6, h: 6 },
+  list: { w: 6, h: 6 },
+  files: { w: 6, h: 6 },
+  shortcut: { w: 3, h: 3 },
 };
 
 let seq = 0;
@@ -428,14 +466,15 @@ export function newWidget(metric: string, chart?: ChartType, span?: Span): Widge
   });
 }
 
-const w = (id: string, metric: string, chart: ChartType, cols: number, rows: number): WidgetConfig => ({
+/** Un widget del diseño por defecto: casilla (x, y) y tamaño en la rejilla de 12 columnas. */
+const w = (id: string, metric: string, chart: ChartType, x: number, y: number, cols: number, rows: number): WidgetConfig => ({
   id,
   metric,
   chart,
   w: cols,
   h: rows,
-  x: null,
-  y: null,
+  x,
+  y,
   period: null,
   title: null,
   goal: null,
@@ -443,22 +482,22 @@ const w = (id: string, metric: string, chart: ChartType, cols: number, rows: num
 
 /** Lo que ve un admin la primera vez: las cifras de la demo y lo mas pedido del tablero. */
 export const DEFAULT_LAYOUT: DashboardLayout = {
-  version: 3,
+  version: 4,
   period: "month",
   widgets: [
-    w("d1", "appointments", "spark", 2, 1),
-    w("d2", "revenue", "spark", 2, 1),
-    w("d3", "new_patients", "kpi", 1, 1),
-    w("d4", "new_leads", "kpi", 1, 1),
-    w("d5", "attendance_rate", "ring", 1, 1),
-    w("d6", "no_show_rate", "kpi", 1, 1),
-    w("d7", "appointments", "area", 2, 2),
-    w("d8", "appointments_by_status", "donut", 2, 2),
-    w("d9", "agenda_today", "list", 2, 2),
-    w("d10", "appointments_by_doctor", "hbar", 2, 2),
-    w("d11", "revenue_by_treatment", "hbar", 4, 1),
-    w("d12", "pipeline_by_stage", "hbar", 2, 2),
-    w("d13", "cash_net", "line", 2, 2),
+    w("d1", "appointments", "spark", 0, 0, 6, 3),
+    w("d2", "revenue", "spark", 6, 0, 6, 3),
+    w("d3", "new_patients", "kpi", 0, 3, 3, 3),
+    w("d4", "new_leads", "kpi", 3, 3, 3, 3),
+    w("d5", "attendance_rate", "ring", 6, 3, 3, 3),
+    w("d6", "no_show_rate", "kpi", 9, 3, 3, 3),
+    w("d7", "appointments", "area", 0, 6, 6, 6),
+    w("d8", "appointments_by_status", "donut", 6, 6, 6, 6),
+    w("d9", "agenda_today", "list", 0, 12, 6, 6),
+    w("d10", "appointments_by_doctor", "hbar", 6, 12, 6, 6),
+    w("d11", "revenue_by_treatment", "hbar", 0, 18, 12, 3),
+    w("d12", "pipeline_by_stage", "hbar", 0, 21, 6, 6),
+    w("d13", "cash_net", "line", 6, 21, 6, 6),
   ],
 };
 

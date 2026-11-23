@@ -33,7 +33,7 @@ export async function GET() {
     const saved = membership?.dashboardLayout ?? null;
     return NextResponse.json({
       ok: true,
-      // Los diseños de la version 1 (12 columnas) se convierten a los tamaños de la grilla de 4.
+      // Los diseños de la grilla de 4 columnas (versiones 1 a 3) se convierten a la rejilla de 12.
       data: { layout: (saved && readLayout(saved)) || DEFAULT_LAYOUT, isDefault: !saved, clinicName: clinic?.name ?? "" },
     });
   } catch (error) {
@@ -45,7 +45,10 @@ export async function PUT(req: Request) {
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["ADMIN"]);
-    const parsed = layoutSchema.safeParse(await req.json().catch(() => null));
+    const body = await req.json().catch(() => null);
+    // Una pestaña abierta antes de pasar a la rejilla de 12 columnas puede mandar un diseño viejo: se convierte.
+    const isOld = body && typeof body === "object" && (body as { version?: unknown }).version !== 4;
+    const parsed = layoutSchema.safeParse(isOld ? readLayout(body) : body);
     if (!parsed.success) {
       return NextResponse.json({ ok: false, error: "El diseño del panel no es válido." }, { status: 400 });
     }

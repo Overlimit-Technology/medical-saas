@@ -2,21 +2,19 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  AlertCircle,
-  ArrowLeft,
-  Check,
-  CloudUpload,
-  Loader2,
-  MapPin,
-  Timer,
-} from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Check, CloudUpload, History, Layers, Loader2, Pill, Stethoscope, Timer, TriangleAlert } from "lucide-react";
 import type {
   ConsultationAppointment,
+  ConsultationDraft,
+  ConsultationHistory,
   ConsultationPatient,
+  PatientBackgroundData,
 } from "@/domain/consultations/entities/Consultation";
+import type { AttentionTypeDef } from "@/lib/clinical/attentionTypes";
+import { btnClass } from "@/presentation/ui/zs";
 import type { SaveState } from "../ConsultationViewModel";
-import { formatElapsed, formatTime } from "../consultation.utils";
+import type { ConsultationStageKey, ConsultationStageMeta } from "../consultation.constants";
+import { formatDate, formatElapsed, formatTime, stageProgress } from "../consultation.utils";
 
 type Props = {
   patient: ConsultationPatient;
@@ -24,100 +22,200 @@ type Props = {
   startedAt: string | null;
   saveState: SaveState;
   isClosed: boolean;
+  background?: PatientBackgroundData | null;
+  history?: ConsultationHistory;
+  /** Pasos de la atención: el encabezado los muestra y permite saltar entre ellos. */
+  stages: ConsultationStageMeta[];
+  current: ConsultationStageKey;
+  currentIndex: number;
+  type: AttentionTypeDef | null;
+  draft: ConsultationDraft;
+  recordsCount: number;
+  onSelect: (stage: ConsultationStageKey) => void;
+  onPrevious: () => void;
+  onNext: () => void;
 };
 
 const SAVE_LABELS: Record<SaveState, { text: string; className: string }> = {
-  idle: { text: "Sin cambios", className: "text-ink-3" },
-  pending: { text: "Cambios sin guardar", className: "text-warning" },
-  saving: { text: "Guardando...", className: "text-accent-strong" },
-  saved: { text: "Guardado", className: "text-success" },
-  error: { text: "No se pudo guardar", className: "text-danger" },
+  idle: { text: "Sin cambios", className: "text-[#4a5c6d]" },
+  pending: { text: "Cambios sin guardar", className: "text-[#8a5a0b]" },
+  saving: { text: "Guardando…", className: "text-[#17656c]" },
+  saved: { text: "Guardado", className: "text-[#17656c]" },
+  error: { text: "No se pudo guardar", className: "text-[#b91c1c]" },
 };
 
 function SaveIcon({ state }: { state: SaveState }) {
-  if (state === "saving") return <Loader2 size={13} className="animate-spin" />;
-  if (state === "saved") return <Check size={13} strokeWidth={3} />;
-  if (state === "error") return <AlertCircle size={13} />;
-  if (state === "pending") return <CloudUpload size={13} className="animate-breathe" />;
-  return <CloudUpload size={13} />;
+  if (state === "saving") return <Loader2 size={14} className="animate-spin" />;
+  if (state === "saved") return <Check size={14} strokeWidth={3} />;
+  if (state === "error") return <AlertCircle size={14} />;
+  return <CloudUpload size={14} />;
 }
 
-/** Cronometro de la atencion. Se apaga en cuanto la consulta queda cerrada. */
+const meaningful = (value: string | null | undefined) => {
+  const v = value?.trim() ?? "";
+  return v && !/^sin /i.test(v) ? v : "";
+};
+
+function Chip({ tone, icon: Icon, title, children }: { tone: "red" | "amber" | "slate" | "teal"; icon: typeof Pill; title?: string; children: React.ReactNode }) {
+  const tones = {
+    red: "bg-[#fde4e4] text-[#b91c1c]",
+    amber: "bg-[#fcefd6] text-[#8a5a0b]",
+    slate: "bg-[#e8edf1] text-[#34465a]",
+    teal: "bg-[#d9f4f6] text-[#17656c]",
+  };
+  return (
+    <span title={title} className={`inline-flex max-w-[320px] items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-medium ${tones[tone]}`}>
+      <Icon size={13} className="shrink-0" />
+      <span className="truncate">{children}</span>
+    </span>
+  );
+}
+
+/** Cronómetro de la atención. Se detiene cuando la consulta queda cerrada. */
 function ElapsedTimer({ startedAt, frozen }: { startedAt: string; frozen: boolean }) {
   const [elapsed, setElapsed] = useState(() => Date.now() - new Date(startedAt).getTime());
-
   useEffect(() => {
     if (frozen) return;
-
     const tick = () => setElapsed(Date.now() - new Date(startedAt).getTime());
     tick();
     const interval = window.setInterval(tick, 1000);
     return () => window.clearInterval(interval);
   }, [startedAt, frozen]);
-
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold tabular-nums transition-colors ${
-        frozen ? "bg-surface-2 text-ink-2" : "bg-accent text-accent-strong"
-      }`}
-      title={`Consulta iniciada a las ${formatTime(startedAt)}`}
-    >
-      <Timer size={14} className={frozen ? "" : "animate-breathe"} />
+    <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#e8edf1] px-3 text-[13px] font-semibold tabular-nums text-[#0d1b2a]" title={`Iniciada a las ${formatTime(startedAt)}`}>
+      <Timer size={14} />
       {formatElapsed(elapsed)}
     </span>
   );
 }
 
+/**
+ * Encabezado fijo de la atención: quién es el paciente, sus alertas, en qué paso vas y cómo avanzar.
+ * Reemplaza la barra de pasos grande y los botones al final de la página.
+ */
 export default function ConsultationHeader({
   patient,
   appointment,
   startedAt,
   saveState,
   isClosed,
+  background,
+  history,
+  stages,
+  current,
+  currentIndex,
+  type,
+  draft,
+  recordsCount,
+  onSelect,
+  onPrevious,
+  onNext,
 }: Props) {
   const save = SAVE_LABELS[saveState];
   const initials = `${patient.firstName.charAt(0)}${patient.lastName.charAt(0)}`.toUpperCase();
+  const allergies = meaningful(background?.allergies ?? history?.carriedAllergies);
+  const diseases = meaningful(background?.diseases);
+  const medications = meaningful(background?.medications ?? history?.carriedMedication);
+  const last = history?.timeline[0];
+  const plan = history?.plans.find((p) => p.status === "ACTIVE");
+  const next = stages[currentIndex + 1];
+  const isFirst = currentIndex === 0;
 
   return (
-    <header className="sticky top-0 z-30 -mx-8 -mt-8 mb-6 border-b border-line bg-white/85 px-8 py-4 backdrop-blur-md">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <Link
-          href="/agenda"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-3 transition-all duration-200 hover:-translate-x-0.5 hover:bg-surface-2 hover:text-ink"
-          aria-label="Volver a la agenda"
-        >
-          <ArrowLeft size={17} />
-        </Link>
-
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent-strong text-sm font-bold text-white">
-          {initials}
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-semibold leading-tight text-ink">
-            {patient.fullName}
-          </h1>
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-3">
-            <span className="tabular-nums">{patient.run}</span>
-            {patient.age !== null && <span>· {patient.age} anos</span>}
-            <span className="inline-flex items-center gap-1">
-              · <MapPin size={10} /> {appointment.boxName}
-            </span>
-            <span className="tabular-nums">
-              · {formatTime(appointment.startAt)}-{formatTime(appointment.endAt)}
-            </span>
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <span
-            className={`hidden items-center gap-1.5 text-xs font-medium transition-colors duration-200 sm:inline-flex ${save.className}`}
+    // El área de contenido tiene padding arriba (32px, 20px en el celular): el encabezado se pega al borde real
+    // y una franja del color del fondo tapa lo que pasa por debajo.
+    <header className="sticky -top-8 z-30 -mx-3 mb-5 bg-[var(--zs-canvas,#f4f7f9)] px-3 pb-2 pt-3 max-sm:-top-5">
+      <div className="rounded-[22px] border border-[#dce3e8] bg-[#ffffff] shadow-[0_8px_24px_-16px_rgba(13,27,42,0.25)]">
+        {/* Paciente y alertas */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3 sm:px-5">
+          <Link
+            href="/agenda"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#4a5c6d] transition-colors hover:bg-[#e8edf1] hover:text-[#0d1b2a]"
+            aria-label="Volver a mi agenda"
           >
-            <SaveIcon state={saveState} />
-            {isClosed ? "Consulta cerrada" : save.text}
-          </span>
+            <ArrowLeft size={18} />
+          </Link>
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#50c9d5] font-display text-[14px] font-bold text-[#080b04]">{initials}</div>
+          <div className="min-w-0 max-w-[340px] shrink">
+            <h1 className="truncate font-display text-[19px] font-bold leading-tight tracking-[-0.4px] text-[#0d1b2a]">{patient.fullName}</h1>
+            <p className="mt-0.5 flex flex-wrap gap-x-2 text-[13px] text-[#4a5c6d]">
+              <span className="tabular-nums">RUN {patient.run}</span>
+              {patient.age !== null && <span>· {patient.age} años</span>}
+              {patient.gender && <span>· {patient.gender}</span>}
+              <span>· {appointment.boxName}</span>
+              <span className="tabular-nums">
+                · {formatTime(appointment.startAt)}–{formatTime(appointment.endAt)}
+              </span>
+            </p>
+          </div>
+          {history && (
+            <div className="flex min-w-0 flex-[1_1_240px] flex-wrap items-center gap-1.5">
+              {allergies ? <Chip tone="red" icon={TriangleAlert} title={allergies}>Alergia: {allergies}</Chip> : <Chip tone="slate" icon={TriangleAlert}>Sin alergias registradas</Chip>}
+              {diseases && <Chip tone="amber" icon={Stethoscope} title={diseases}>{diseases}</Chip>}
+              {medications && <Chip tone="amber" icon={Pill} title={medications}>{medications}</Chip>}
+              {last ? (
+                <Chip tone="slate" icon={History} title={[last.chiefComplaint, last.diagnosis, last.indications].filter(Boolean).join(" · ")}>
+                  Última atención {formatDate(last.startedAt)}: {last.diagnosis || last.chiefComplaint || "sin registro"}
+                </Chip>
+              ) : (
+                <Chip tone="slate" icon={History}>Primera atención en la clínica</Chip>
+              )}
+              {plan && <Chip tone="teal" icon={Layers}>{plan.name} · sesión {plan.completedSessions} de {plan.totalSessions}</Chip>}
+            </div>
+          )}
+          <div className="ml-auto flex items-center gap-3">
+            <span className={`hidden items-center gap-1.5 text-[13px] font-medium sm:inline-flex ${save.className}`}>
+              <SaveIcon state={saveState} />
+              {isClosed ? "Atención cerrada" : save.text}
+            </span>
+            {startedAt && <ElapsedTimer startedAt={startedAt} frozen={isClosed} />}
+          </div>
+        </div>
 
-          {startedAt && <ElapsedTimer startedAt={startedAt} frozen={isClosed} />}
+        {/* Pasos y navegación */}
+        <div className="flex flex-wrap items-center gap-3 border-t border-[#e8edf1] px-3 py-2.5 sm:px-4">
+          <nav aria-label="Pasos de la atención" className="min-w-0 flex-1 overflow-x-auto">
+            <ol className="flex min-w-max items-center gap-1">
+              {stages.map((stage, index) => {
+                const isCurrent = stage.key === current;
+                const covered = stage.key === "records" ? recordsCount > 0 : stageProgress(stage.key, draft, type).isCovered;
+                return (
+                  <li key={stage.key} className="flex items-center gap-1">
+                    {index > 0 && <span aria-hidden className={`h-px w-4 ${index <= currentIndex ? "bg-[#50c9d5]" : "bg-[#dce3e8]"}`} />}
+                    <button
+                      type="button"
+                      onClick={() => onSelect(stage.key)}
+                      aria-current={isCurrent ? "step" : undefined}
+                      className={`inline-flex h-9 items-center gap-2 rounded-full pl-1 pr-3.5 text-[13.5px] font-medium transition-colors ${
+                        isCurrent ? "bg-[#0d1b2a] text-white" : "text-[#1f3142] hover:bg-[#e8edf1]"
+                      }`}
+                    >
+                      <span
+                        className={`grid h-7 w-7 place-items-center rounded-full text-[12.5px] font-semibold tabular-nums ${
+                          isCurrent ? "bg-[#50c9d5] text-[#080b04]" : covered ? "bg-[#d9f4f6] text-[#17656c]" : "border border-[#c3ced6] bg-white text-[#4a5c6d]"
+                        }`}
+                      >
+                        {covered && !isCurrent ? <Check size={14} strokeWidth={3} /> : index + 1}
+                      </span>
+                      {stage.label}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+          <div className="flex shrink-0 items-center gap-2">
+            {!isFirst && (
+              <button type="button" onClick={onPrevious} className={btnClass("quiet", "sm")} aria-label="Paso anterior">
+                <ArrowLeft size={15} /> <span className="max-sm:hidden">Anterior</span>
+              </button>
+            )}
+            {next && (
+              <button type="button" onClick={onNext} className={btnClass("primary", "sm")}>
+                <span className="max-sm:hidden">Siguiente:</span> {next.label} <ArrowRight size={15} />
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </header>

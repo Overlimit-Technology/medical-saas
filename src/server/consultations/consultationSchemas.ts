@@ -46,7 +46,7 @@ const followUpPlanSchema = z.object({
   boxId: z.string().min(1),
   totalSessions: z.coerce.number().int().min(2).max(90),
   frequencyDays: z.coerce.number().int().min(1).max(60),
-  treatmentIds: z.array(z.string().min(1)).min(1),
+  treatmentIds: z.array(z.string().min(1)).default([]),
   notes: followUpNotes,
 });
 

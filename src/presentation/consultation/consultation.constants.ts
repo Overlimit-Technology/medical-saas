@@ -5,8 +5,12 @@ import {
   FileText,
   LayoutGrid,
   NotebookPen,
+  Ruler,
+  Sparkles,
   Stethoscope,
+  Target,
   UserRoundCheck,
+  Utensils,
   type LucideIcon,
 } from "lucide-react";
 import type {
@@ -31,7 +35,21 @@ export type ConsultationStageKey =
   | "diagnosis"
   | "module"
   | "note"
-  | "closure";
+  | "closure"
+  /** Paso de un flujo guiado (por ejemplo "step:measures"). */
+  | `step:${string}`;
+
+export const stepIdOf = (key: ConsultationStageKey) => (key.startsWith("step:") ? key.slice(5) : null);
+
+const STEP_ICONS: Record<string, LucideIcon> = {
+  goals: Target,
+  adherence: Target,
+  measures: Ruler,
+  anamnesis: Utensils,
+  ai: Sparkles,
+  plan: ClipboardList,
+  prescription: ClipboardList,
+};
 
 export type ConsultationStageMeta = {
   key: ConsultationStageKey;
@@ -55,8 +73,8 @@ export type ConsultationStageMeta = {
 export const CONSULTATION_STAGES: ConsultationStageMeta[] = [
   {
     key: "intake",
-    label: "Recepcion",
-    caption: "Identifica al paciente y registra por que viene.",
+    label: "Recepción",
+    caption: "Identifica al paciente y registra por qué viene.",
     icon: UserRoundCheck,
     sections: ["allergies", "currentMedication", "chiefComplaint"],
     keySection: "chiefComplaint",
@@ -64,22 +82,22 @@ export const CONSULTATION_STAGES: ConsultationStageMeta[] = [
   {
     key: "vitals",
     label: "Signos vitales",
-    caption: "Mediciones de hoy y su variacion respecto de la ultima consulta.",
+    caption: "Mediciones de hoy y su variación respecto de la última consulta.",
     icon: Activity,
     sections: [],
     keySection: null,
   },
   {
     key: "assessment",
-    label: "Evaluacion",
-    caption: "Anamnesis y examen fisico.",
+    label: "Evaluación",
+    caption: "Anamnesis y examen físico.",
     icon: Stethoscope,
     sections: ["anamnesis", "physicalExam"],
     keySection: "anamnesis",
   },
   {
     key: "records",
-    label: "Ficha clinica",
+    label: "Ficha clínica",
     caption: "Formularios por plantilla asociados a esta cita.",
     icon: FileText,
     sections: [],
@@ -87,8 +105,8 @@ export const CONSULTATION_STAGES: ConsultationStageMeta[] = [
   },
   {
     key: "diagnosis",
-    label: "Diagnostico",
-    caption: "Impresion diagnostica, receta e indicaciones.",
+    label: "Diagnóstico",
+    caption: "Impresión diagnóstica, receta e indicaciones.",
     icon: ClipboardList,
     sections: [
       "diagnosis",
@@ -102,10 +120,10 @@ export const CONSULTATION_STAGES: ConsultationStageMeta[] = [
   },
   {
     key: "closure",
-    label: "Cierre",
-    caption: "Proximo control, cobro y firma de la atencion.",
+    label: "Resumen y firma",
+    caption: "Revisa el documento, deja lo que sigue y firma.",
     icon: ClipboardCheck,
-    sections: ["privateNote"],
+    sections: ["privateNote", "carePlan", "referral"],
     keySection: null,
   },
 ];
@@ -121,8 +139,8 @@ const stageMeta = (key: ConsultationStageKey) => CONSULTATION_STAGES.find((stage
 export function stagesFor(type: AttentionTypeDef | null): ConsultationStageMeta[] {
   const moduleStage: ConsultationStageMeta = {
     key: "module",
-    label: type?.name ?? "Atencion",
-    caption: type?.description || "Los datos de este tipo de atencion.",
+    label: type?.name ?? "Atención",
+    caption: type?.description || "Los datos de este tipo de atención.",
     icon: LayoutGrid,
     sections: [],
     keySection: null,
@@ -130,32 +148,47 @@ export function stagesFor(type: AttentionTypeDef | null): ConsultationStageMeta[
   const note: ConsultationStageMeta = {
     key: "note",
     label: type ? `Nota ${NOTE_FORMATS[type.noteFormat].label}` : "Nota",
-    caption: "La evolucion de la sesion en el formato de tu especialidad.",
+    caption: "La evolución de la sesión en el formato de tu especialidad.",
     icon: NotebookPen,
     sections: [],
     keySection: null,
   };
-  if (!type || type.classicStages) {
-    if (!type?.blocks.length) return CONSULTATION_STAGES;
-    const list = [...CONSULTATION_STAGES];
-    list.splice(list.findIndex((stage) => stage.key === "assessment") + 1, 0, moduleStage);
-    return list;
+  // Flujo guiado (nutricion): un paso por etapa y despues "Resumen y firma". Sin nota de evolucion.
+  if (type?.steps?.length) {
+    const steps: ConsultationStageMeta[] = type.steps.map((step) => ({
+      key: `step:${step.id}` as ConsultationStageKey,
+      label: step.label,
+      caption: step.caption,
+      icon: STEP_ICONS[step.id] ?? LayoutGrid,
+      sections: step.withIntake ? ["chiefComplaint"] : [],
+      keySection: null,
+    }));
+    return [...steps, stageMeta("closure")];
   }
-  const intake = { ...stageMeta("intake"), caption: "Motivo de consulta y antecedentes generales." };
-  return [intake, ...(type.blocks.length ? [moduleStage] : []), note, stageMeta("closure")];
+  if (!type || type.classicStages) {
+    // Medicina en 4 pasos: los signos vitales y los formularios viven dentro de la evaluacion.
+    const assessment = { ...stageMeta("assessment"), caption: "Signos vitales, anamnesis y examen físico." };
+    const diagnosis = { ...stageMeta("diagnosis"), label: "Diagnóstico y receta" };
+    return [stageMeta("intake"), assessment, ...(type?.blocks.length ? [moduleStage] : []), diagnosis, stageMeta("closure")];
+  }
+  // Recepcion y evaluacion van juntas: motivo, antecedentes y los bloques de la especialidad en una pagina.
+  const intake = { ...stageMeta("intake"), label: "Antecedentes", caption: "Motivo de consulta y lo que trae el paciente." };
+  const hasEvaluation = type.blocks.some((block) => !block.placement);
+  const evaluation = { ...moduleStage, label: type.name, caption: "La evaluación de hoy." };
+  return [intake, ...(hasEvaluation ? [evaluation] : []), note, stageMeta("closure")];
 }
 
 /** Signos vitales en el orden en que se toman en box. */
 export const VITALS_LAYOUT: Array<{ title: string; keys: ConsultationVitalKey[] }> = [
   { title: "Hemodinamia", keys: ["systolicBp", "diastolicBp", "heartRate"] },
   { title: "Respiratorio", keys: ["respiratoryRate", "oxygenSaturation", "temperature"] },
-  { title: "Antropometria", keys: ["weight", "height"] },
+  { title: "Antropometría", keys: ["weight", "height"] },
   { title: "Otros", keys: ["painScale", "glucose"] },
 ];
 
 /** Atajos de "vuelve en...". El ultimo elemento habilita la fecha manual. */
 export const FOLLOW_UP_PRESETS: Array<{ label: string; days: number }> = [
-  { label: "3 dias", days: 3 },
+  { label: "3 días", days: 3 },
   { label: "1 semana", days: 7 },
   { label: "2 semanas", days: 14 },
   { label: "1 mes", days: 30 },

@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Galeria para añadir widgets, en un panel que sube desde abajo (como la del iPhone):
- * categorias, buscador, vista previa de cada widget en sus tamaños y un toque para añadirlo.
- * En escritorio tambien se puede arrastrar una tarjeta directo a la grilla.
+ * Galeria para añadir widgets, en un panel que sube desde abajo: categorias, buscador, vista previa de cada
+ * widget en sus tamaños y un toque para añadirlo. Con el mouse, una tarjeta se arrastra directo al panel como
+ * en Parrilla: la galeria se esconde, el widget sigue al puntero y el panel marca donde va a caer.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowLeft, Lock, Plus, Search, X } from "lucide-react";
 import {
   CHART_LABEL,
@@ -18,6 +18,7 @@ import {
   UPCOMING,
   chartsFor,
   clampSpan,
+  minSpan,
   presetOf,
   spanFits,
   type ChartType,
@@ -31,7 +32,6 @@ import { CHART_ICON } from "./chartIcons";
 import { sampleResult } from "./samples";
 import { WidgetBody } from "./WidgetCard";
 
-export const DRAG_MIME = "application/x-zensya-widget";
 export type NewWidgetDrop = { metric: string; chart: ChartType; span: Span };
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(" ");
@@ -41,10 +41,10 @@ const normalize = (s: string) =>
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "");
 
-/** Medidas reales de cada tamaño en escritorio (columna 230px, fila 176px, separacion 16px). */
-const COL = 230;
-const ROW = 176;
-const GAP = 16;
+/** Medidas reales de cada tamaño en escritorio (columna de unos 86 px, fila de 52 px, separacion de 10 px). */
+const COL = 86;
+const ROW = GRID.rowPx;
+const GAP = GRID.gapPx;
 const realSize = (span: Span) => ({
   w: span.w * COL + (span.w - 1) * GAP,
   h: span.h * ROW + (span.h - 1) * GAP,
@@ -89,23 +89,25 @@ export default function WidgetGallery({
   inUse,
   onAdd,
   onClose,
-  onDragStart,
-  onDragEnd,
+  onTileDown,
+  canDrag,
   hidden,
 }: {
   inUse: Set<string>;
   onAdd: (drop: NewWidgetDrop) => void;
   onClose: () => void;
-  /** Al arrastrar una tarjeta, el panel se esconde para dejar ver la grilla. */
-  onDragStart: (drop: NewWidgetDrop) => void;
-  onDragEnd: () => void;
+  /** El puntero baja sobre una tarjeta: si se mueve, el panel la arrastra (y esconde la galeria). */
+  onTileDown: (e: ReactPointerEvent<HTMLElement>, drop: NewWidgetDrop) => void;
+  /** Solo en la rejilla entera se puede arrastrar; mas angosto, se añade con un toque. */
+  canDrag: boolean;
+  /** Mientras se arrastra una tarjeta, la galeria baja para dejar ver el panel. */
   hidden: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<MetricGroup | "all">("all");
   const [picked, setPicked] = useState<MetricDef | null>(null);
   const [chart, setChart] = useState<ChartType>("kpi");
-  const [span, setSpan] = useState<Span>({ w: 1, h: 1 });
+  const [span, setSpan] = useState<Span>({ w: 3, h: 3 });
   const [listRef, listWidth] = useWidth<HTMLDivElement>();
   const [detailRef, detailWidth] = useWidth<HTMLDivElement>();
 
@@ -136,13 +138,12 @@ export default function WidgetGallery({
     if (!spanFits(c, span)) setSpan(clampSpan(c, span));
   };
 
-  const startDrag = (e: DragEvent, drop: NewWidgetDrop) => {
-    e.dataTransfer.effectAllowed = "copy";
-    e.dataTransfer.setData(DRAG_MIME, JSON.stringify(drop));
-    e.dataTransfer.setData("text/plain", drop.metric);
-    // Deja que el navegador tome la imagen de arrastre antes de esconder el panel.
-    setTimeout(() => onDragStart(drop), 0);
-  };
+  /** Props para que una tarjeta se pueda arrastrar al panel (con el mouse; con el dedo, un toque la abre). */
+  const draggable = (drop: NewWidgetDrop) => ({
+    draggable: false,
+    onDragStart: (e: React.DragEvent) => e.preventDefault(),
+    onPointerDown: (e: ReactPointerEvent<HTMLElement>) => onTileDown(e, drop),
+  });
 
   const tileWidth = Math.max(140, Math.min(260, (listWidth - 16) / Math.max(1, Math.floor(listWidth / 240))));
 
@@ -194,11 +195,12 @@ export default function WidgetGallery({
             <SpanPicker chart={chart} span={span} onChange={setSpan} />
 
             <div
-              className="mb-5 grid min-h-[200px] cursor-grab place-items-center rounded-[24px] border border-dashed border-white bg-white/40 p-5 active:cursor-grabbing"
-              draggable
-              onDragStart={(e) => startDrag(e, { metric: picked.id, chart, span })}
-              onDragEnd={onDragEnd}
-              title="Arrastra a tu panel o usa el botón Añadir"
+              className={cx(
+                "mb-5 grid min-h-[200px] place-items-center rounded-[24px] border border-dashed border-white bg-white/40 p-5",
+                canDrag && "cursor-grab touch-pan-y select-none active:cursor-grabbing"
+              )}
+              {...(canDrag ? draggable({ metric: picked.id, chart, span }) : {})}
+              title={canDrag ? "Arrastra a tu panel o usa el botón Añadir" : undefined}
             >
               <Preview def={picked} chart={chart} span={span} width={Math.max(160, detailWidth - 90)} height={300} />
             </div>
@@ -283,11 +285,12 @@ export default function WidgetGallery({
                           <li key={def.id}>
                             <button
                               type="button"
-                              draggable
-                              onDragStart={(e) => startDrag(e, { metric: def.id, chart: def.defaultChart, span: s })}
-                              onDragEnd={onDragEnd}
+                              {...(canDrag ? draggable({ metric: def.id, chart: def.defaultChart, span: s }) : {})}
                               onClick={() => pick(def)}
-                              className="zs-glass-inner zs-lift zs-press group flex h-full w-full flex-col gap-3 rounded-[22px] p-3 text-left hover:!border-[#50c9d5]"
+                              className={cx(
+                                "zs-glass-inner zs-lift zs-press group flex h-full w-full flex-col gap-3 rounded-[22px] p-3 text-left hover:!border-[#50c9d5]",
+                                canDrag && "cursor-grab select-none active:cursor-grabbing"
+                              )}
                             >
                               <div className="grid h-[118px] place-items-center overflow-hidden rounded-2xl bg-[#f4f7f9]">
                                 <Preview def={def} chart={def.defaultChart} span={s} width={Math.floor(tileWidth) - 36} height={104} />
@@ -335,14 +338,16 @@ export default function WidgetGallery({
   );
 }
 
-/** Icono del tamaño: la forma del widget en una grilla de 4 x 2. */
+/** Icono del tamaño: la forma del widget en una grilla de 4 x 2 (cada celda son 3x3 casillas de la rejilla). */
 export function SizeGlyph({ span, active }: { span: Span; active?: boolean }) {
+  const cols = Math.ceil(span.w / 3);
+  const rows = Math.ceil(span.h / 3);
   return (
     <svg viewBox="0 0 26 14" className="h-3.5 w-[26px]" aria-hidden="true">
       {Array.from({ length: 8 }, (_, i) => {
         const col = i % 4;
         const row = Math.floor(i / 4);
-        const on = col < span.w && row < Math.min(2, span.h);
+        const on = col < cols && row < Math.min(2, rows);
         return (
           <rect
             key={i}
@@ -407,8 +412,8 @@ export function SpanPicker({ chart, span, onChange }: { chart: ChartType; span: 
       </div>
       <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-500">
         <span>O a tu medida:</span>
-        <Stepper label={span.w === 1 ? "columna" : "columnas"} value={span.w} min={1} max={GRID.cols} onChange={(w) => set({ ...span, w })} />
-        <Stepper label={span.h === 1 ? "fila" : "filas"} value={span.h} min={1} max={GRID.maxRows} onChange={(h) => set({ ...span, h })} />
+        <Stepper label={span.w === 1 ? "columna" : "columnas"} value={span.w} min={minSpan(chart).w} max={GRID.cols} onChange={(w) => set({ ...span, w })} />
+        <Stepper label={span.h === 1 ? "fila" : "filas"} value={span.h} min={minSpan(chart).h} max={GRID.maxRows} onChange={(h) => set({ ...span, h })} />
       </div>
     </div>
   );

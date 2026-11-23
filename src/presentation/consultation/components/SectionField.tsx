@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { History, Lock } from "lucide-react";
 import type { ConsultationSectionKey } from "@/domain/consultations/entities/Consultation";
 import { CONSULTATION_SECTIONS } from "@/domain/consultations/entities/ConsultationCodes";
+import { ui } from "../consultation.ui";
 
 type Props = {
   sectionKey: ConsultationSectionKey;
@@ -13,6 +14,8 @@ type Props = {
   inherited?: boolean;
   /** Frases de un toque para no escribir lo mismo cada vez. */
   quickPhrases?: string[];
+  /** Reemplaza el texto de ayuda del campo (por ejemplo, segun la especialidad). */
+  placeholder?: string;
   onChange: (key: ConsultationSectionKey, value: string) => void;
 };
 
@@ -26,6 +29,7 @@ export default function SectionField({
   readOnly,
   inherited = false,
   quickPhrases,
+  placeholder,
   onChange,
 }: Props) {
   const meta = CONSULTATION_SECTIONS[sectionKey];
@@ -37,7 +41,7 @@ export default function SectionField({
     if (!node || isSingleLine) return;
 
     node.style.height = "auto";
-    node.style.height = `${Math.max(node.scrollHeight, meta.rows * 24 + 20)}px`;
+    node.style.height = `${Math.max(node.scrollHeight, Math.min(meta.rows, 4) * 24 + 20)}px`;
   }, [value, meta.rows, isSingleLine]);
 
   const appendPhrase = (phrase: string) => {
@@ -45,39 +49,38 @@ export default function SectionField({
     onChange(sectionKey, `${value.trim()}${separator}${phrase}`);
   };
 
-  const fieldClassName =
-    "w-full resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-ink transition-all duration-200 placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent disabled:bg-surface-2 disabled:text-ink-2";
+  const fieldClassName = isSingleLine ? ui.input : ui.textarea;
 
   return (
     <div className="group">
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
         <label
           htmlFor={`section-${sectionKey}`}
-          className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-2"
+          className={ui.label}
         >
           {meta.label}
         </label>
 
         {meta.isPrivate && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-2">
-            <Lock size={10} /> Interna
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#e8edf1] px-2 py-0.5 text-[11.5px] font-medium text-[#34465a]">
+            <Lock size={11} /> Interna
           </span>
         )}
 
         {inherited && (
-          <span className="animate-pop-in inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-warning">
-            <History size={10} /> Heredado
+          <span className="animate-pop-in inline-flex items-center gap-1 rounded-full bg-[#fcefd6] px-2 py-0.5 text-[11.5px] font-medium text-[#8a5a0b]">
+            <History size={11} /> De la consulta anterior
           </span>
         )}
 
         {value.trim() && (
-          <span className="ml-auto text-[11px] tabular-nums text-ink-3">
+          <span className="ml-auto text-[11.5px] tabular-nums text-[#8c9aa8]">
             {value.trim().length}
           </span>
         )}
       </div>
 
-      <p className="mb-2 text-xs text-ink-3">{meta.hint}</p>
+      <p className={`${ui.help} -mt-0.5 mb-2`}>{meta.hint}</p>
 
       {isSingleLine ? (
         <input
@@ -85,7 +88,7 @@ export default function SectionField({
           type="text"
           value={value}
           disabled={readOnly}
-          placeholder={meta.placeholder}
+          placeholder={placeholder ?? meta.placeholder}
           onChange={(event) => onChange(sectionKey, event.target.value)}
           className={fieldClassName}
         />
@@ -96,7 +99,7 @@ export default function SectionField({
           value={value}
           rows={meta.rows}
           disabled={readOnly}
-          placeholder={meta.placeholder}
+          placeholder={placeholder ?? meta.placeholder}
           onChange={(event) => onChange(sectionKey, event.target.value)}
           className={`${fieldClassName} overflow-hidden`}
         />
@@ -109,7 +112,7 @@ export default function SectionField({
               key={phrase}
               type="button"
               onClick={() => appendPhrase(phrase)}
-              className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-2 transition-all duration-200 hover:-translate-y-px hover:border-accent hover:text-accent-strong"
+              className={ui.quick}
             >
               + {phrase}
             </button>

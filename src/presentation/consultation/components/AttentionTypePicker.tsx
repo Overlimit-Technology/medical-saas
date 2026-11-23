@@ -145,7 +145,7 @@ export default function AttentionTypePicker({ types, selectedKey, suggestedKey, 
                 {(fromReception || suggested) && !managing && (
                   <span className={`mt-2 inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${fromReception ? "bg-amber-50 text-amber-700" : "bg-[#50c9d5]/12 text-[#1e737b]"}`}>
                     {fromReception ? <UserRoundCheck size={10} /> : <Sparkles size={10} />}
-                    {fromReception ? "Elegida en recepcion" : "Sugerida"}
+                    {fromReception ? "Elegida en recepción" : "Sugerida"}
                   </span>
                 )}
               </button>

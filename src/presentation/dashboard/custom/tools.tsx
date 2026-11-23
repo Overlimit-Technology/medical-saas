@@ -60,7 +60,8 @@ export const DESTINATIONS: Array<{ href: string; label: string; icon: string }> 
 export function ShortcutWidget({ widget, span, interactive }: { widget: WidgetConfig; span: Span; interactive: boolean }) {
   const link = widget.link ?? { href: DESTINATIONS[0].href, label: DESTINATIONS[0].label };
   const icon = iconOf(widget);
-  const big = span.w * span.h > 1;
+  // Mas grande que la casilla minima (3x3): icono grande y el nombre debajo.
+  const big = span.w * span.h > 9;
   const body = (
     <>
       <IconBadge icon={icon} size={big ? "lg" : icon.size} className="group-hover/shortcut:-rotate-6 group-hover/shortcut:scale-110" />
@@ -355,7 +356,8 @@ export function FilesWidget({ widget, span, onUpdate, interactive }: { widget: W
   // La lista mas reciente, para que varias subidas a la vez no se pisen.
   const latest = useRef(files);
   latest.current = files;
-  const compact = span.w * span.h <= 2;
+  // Hasta 18 casillas (por ejemplo 6x3 o 4x4) se ve en version compacta.
+  const compact = span.w * span.h <= 18;
   const canEdit = Boolean(onUpdate) && interactive;
 
   const save = (next: StoredFile[]) => {

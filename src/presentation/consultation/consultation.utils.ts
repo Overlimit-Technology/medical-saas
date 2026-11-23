@@ -1,3 +1,4 @@
+import type { ClosureForm } from "./ConsultationViewModel";
 import type {
   ConsultationDraft,
   ConsultationVitalKey,
@@ -50,7 +51,7 @@ export function formatRelative(value: string | Date) {
   if (months < 12) return `hace ${months} ${months === 1 ? "mes" : "meses"}`;
 
   const years = Math.floor(months / 12);
-  return `hace ${years} ${years === 1 ? "ano" : "anos"}`;
+  return `hace ${years} ${years === 1 ? "año" : "años"}`;
 }
 
 /** Cronometro de la consulta en formato mm:ss / h:mm:ss. */
@@ -129,6 +130,12 @@ export function hasText(value: string | undefined) {
 
 /** Cuantas secciones de la etapa tienen contenido, y si ya esta cubierta. */
 export function stageProgress(stageKey: ConsultationStageKey, draft: ConsultationDraft, type?: AttentionTypeDef | null) {
+  if (stageKey.startsWith("step:")) {
+    const stepId = stageKey.slice(5);
+    const ids = (type?.blocks ?? []).filter((block) => block.step === stepId).flatMap((block) => block.fields.map((field) => field.id));
+    const filled = ids.filter((id) => hasText(draft.blocks?.[id])).length;
+    return { filled, total: ids.length, isCovered: filled > 0 };
+  }
   if (stageKey === "module" || stageKey === "note") {
     const ids =
       stageKey === "module"
@@ -149,6 +156,7 @@ export function stageProgress(stageKey: ConsultationStageKey, draft: Consultatio
     const measured = Object.values(draft.vitals).filter((value) => hasText(value)).length;
     return { filled: measured, total: 0, isCovered: measured > 0 };
   }
+  if (stageKey === "closure") return { filled: 0, total: 0, isCovered: false };
 
   return {
     filled,
@@ -195,4 +203,43 @@ export function addDays(date: Date, days: number) {
 export function minutesBetween(start: string, end: string) {
   const diff = new Date(end).getTime() - new Date(start).getTime();
   return Math.max(5, Math.round(diff / 60000));
+}
+
+/** "2 veces por semana", "cada 10 dias". */
+export function frequencyLabel(days: number) {
+  const preset: Record<number, string> = { 1: "diaria", 2: "día por medio", 3: "2 veces por semana", 7: "semanal", 14: "cada 2 semanas", 15: "quincenal", 30: "mensual" };
+  return preset[days] ?? `cada ${days} días`;
+}
+
+/**
+ * Texto del plan y de la derivacion a partir del formulario del cierre. Es lo que queda guardado en
+ * la atencion y lo que se imprime en el documento firmado.
+ */
+export function closureSections(closure: ClosureForm): { carePlan: string; referral: string } {
+  const lines: string[] = [];
+  const start = fromDateTimeInputs(closure.followUpDate, closure.followUpTime);
+  if (closure.followUpMode === "single" && start) {
+    lines.push(`Próximo control: ${formatDateTime(start)}.`);
+    if (closure.followUpNotes.trim()) lines.push(closure.followUpNotes.trim());
+  }
+  if (closure.followUpMode === "plan") {
+    const sessions = Number(closure.planSessions) || 0;
+    lines.push(`${sessions} sesiones, frecuencia ${frequencyLabel(Number(closure.planFrequency) || 1)}${start ? `, desde el ${formatDateTime(start)}` : ""}.`);
+    if (closure.planObjective.trim()) lines.push(`Objetivo: ${closure.planObjective.trim()}`);
+    if (closure.planTechniques.length) lines.push(`Técnicas y equipos: ${closure.planTechniques.join(", ")}.`);
+    if (closure.followUpNotes.trim()) lines.push(closure.followUpNotes.trim());
+  }
+
+  const referral: string[] = [];
+  if (closure.referralOn && closure.referralTo) {
+    referral.push(`Se deriva a ${closure.referralTo}${closure.referralPriority !== "normal" ? ` (${closure.referralPriority})` : ""}.`);
+    if (closure.referralReason.trim()) referral.push(`Motivo: ${closure.referralReason.trim()}`);
+    const sessions = Number(closure.referralSessions);
+    const target = closure.referralTo.toLowerCase();
+    const sessionBased = /kine|psico|nutri|ocupacional|derma/.test(target);
+    if (sessionBased && sessions > 0) referral.push(`Sesiones sugeridas: ${sessions}, frecuencia ${frequencyLabel(Number(closure.referralFrequency) || 1)}.`);
+    if (closure.referralTechniques.length) referral.push(`Técnicas y equipos: ${closure.referralTechniques.join(", ")}.`);
+  }
+
+  return { carePlan: lines.join("\n"), referral: referral.join("\n") };
 }

@@ -88,27 +88,35 @@ test("catalogo: cada metrica tiene un grafico por defecto valido y ids unicos", 
   }
 });
 
-test("el diseño por defecto es valido y respeta los minimos", () => {
+test("el diseño por defecto es valido, respeta los minimos y nada se pisa", async () => {
+  const { choca } = await import("../src/lib/dashboard/pack");
   assert.ok(layoutSchema.safeParse(DEFAULT_LAYOUT).success);
   for (const w of DEFAULT_LAYOUT.widgets) {
     assert.deepEqual(normalizeWidget(w), w, `${w.id} no cumple los minimos`);
+    assert.ok(w.x != null && w.y != null, `${w.id} no tiene casilla`);
   }
+  const items = DEFAULT_LAYOUT.widgets.map((w) => ({ id: w.id, x: w.x!, y: w.y!, w: w.w, h: w.h }));
+  for (const a of items) for (const b of items) assert.ok(!choca(a, b), `${a.id} pisa a ${b.id}`);
 });
 
-test("normalizeWidget corrige grafico no admitido y un tamaño fuera de la grilla", () => {
-  const w = normalizeWidget({ ...newWidget("agenda_today"), chart: "donut", w: 9, h: 0, goal: 5 });
+test("normalizeWidget corrige grafico no admitido, un tamaño fuera de la rejilla y una casilla que se sale", () => {
+  const w = normalizeWidget({ ...newWidget("agenda_today"), chart: "donut", w: 15, h: 0, goal: 5 });
   assert.equal(w.chart, "list");
-  assert.equal(w.w, 4);
-  assert.equal(w.h, 1);
+  assert.equal(w.w, 12);
+  assert.equal(w.h, 3);
   assert.ok(spanFits(w.chart, w));
   assert.equal(w.goal, null);
+  const corrido = normalizeWidget({ ...newWidget("revenue", "spark"), w: 6, h: 3, x: 9, y: 2 });
+  assert.deepEqual([corrido.x, corrido.y], [6, 2], "si no cabe a la derecha, se corre a la izquierda");
 });
 
-test("el tamaño es libre en celdas enteras: 3x2 y 1x3 se respetan", () => {
-  assert.deepEqual(clampSpan("area", { w: 3, h: 2 }), { w: 3, h: 2 });
-  assert.deepEqual(clampSpan("kpi", { w: 1, h: 3 }), { w: 1, h: 3 });
-  assert.deepEqual(clampSpan("list", { w: 1, h: 1 }), { w: 2, h: 2 }, "un grafico no queda en una sola celda");
-  assert.deepEqual(clampSpan("kpi", { w: 2.6, h: 1.2 }), { w: 3, h: 1 }, "se engancha a la celda mas cercana");
+test("el tamaño es libre en casillas enteras, con un minimo por grafico", () => {
+  assert.deepEqual(clampSpan("area", { w: 9, h: 6 }), { w: 9, h: 6 });
+  assert.deepEqual(clampSpan("kpi", { w: 3, h: 9 }), { w: 3, h: 9 });
+  assert.deepEqual(clampSpan("list", { w: 1, h: 1 }), { w: 4, h: 3 }, "un grafico no baja de 4x3");
+  assert.deepEqual(clampSpan("kpi", { w: 1, h: 1 }), { w: 3, h: 3 }, "una cifra no baja de 3x3");
+  assert.deepEqual(clampSpan("kpi", { w: 7.6, h: 3.2 }), { w: 8, h: 3 }, "se engancha a la casilla mas cercana");
+  assert.deepEqual(clampSpan("bar", { w: 20, h: 40 }), { w: 12, h: 24 }, "no se sale de la rejilla");
 });
 
 test("cada widget nuevo entra con un tamaño que su grafico admite", () => {
@@ -118,7 +126,7 @@ test("cada widget nuevo entra con un tamaño que su grafico admite", () => {
   }
 });
 
-test("readLayout convierte los diseños de 12 columnas (v1) y de tamaños fijos (v2)", () => {
+test("readLayout pasa los diseños viejos (v1, v2) a la rejilla de 12 columnas", () => {
   const v1 = readLayout({
     version: 1,
     period: "week",
@@ -129,16 +137,34 @@ test("readLayout convierte los diseños de 12 columnas (v1) y de tamaños fijos 
       { id: "d", metric: "no_existe", chart: "kpi", w: 3, h: 2, period: null, title: null, goal: null },
     ],
   })!;
-  assert.equal(v1.version, 3);
+  assert.equal(v1.version, 4);
   assert.equal(v1.period, "week");
-  assert.deepEqual(v1.widgets.map((w) => [w.id, w.w, w.h]), [["a", 1, 1], ["b", 4, 2], ["c", 3, 2]]);
+  const v1Size = Object.fromEntries(v1.widgets.map((w) => [w.id, [w.w, w.h]]));
+  assert.deepEqual(v1Size, { a: [3, 3], b: [12, 6], c: [9, 6] });
+  assert.ok(v1.widgets.every((w) => w.x != null && w.y != null), "todos quedan con casilla");
 
   const v2 = readLayout({
     version: 2,
     period: "month",
     widgets: [{ id: "e", metric: "revenue", chart: "spark", size: "full", period: null, title: null, goal: null }],
   })!;
-  assert.deepEqual(v2.widgets.map((w) => [w.id, w.w, w.h]), [["e", 4, 1]]);
+  assert.deepEqual(v2.widgets.map((w) => [w.id, w.w, w.h, w.x, w.y]), [["e", 12, 3, 0, 0]]);
+});
+
+test("readLayout pasa la grilla de 4 columnas (v3) a 12: cada celda son 3x3 casillas y todo sube", () => {
+  const v3 = readLayout({
+    version: 3,
+    period: "month",
+    widgets: [
+      { id: "f", metric: "revenue", chart: "spark", w: 2, h: 1, x: 2, y: 1, period: null, title: null, goal: null },
+      { id: "g", metric: "new_patients", chart: "kpi", w: 1, h: 1, x: null, y: null, period: null, title: null, goal: null },
+      { id: "h", metric: "appointments", chart: "area", w: 4, h: 2, period: null, title: null, goal: null },
+    ],
+  })!;
+  assert.equal(v3.version, 4);
+  const at = Object.fromEntries(v3.widgets.map((w) => [w.id, [w.x, w.y, w.w, w.h]]));
+  assert.deepEqual(at, { f: [6, 0, 6, 3], g: [0, 0, 3, 3], h: [0, 3, 12, 6] });
+  assert.ok(layoutSchema.safeParse(v3).success);
 });
 
 test("layoutSchema rechaza metricas desconocidas", () => {
@@ -146,51 +172,73 @@ test("layoutSchema rechaza metricas desconocidas", () => {
   assert.equal(layoutSchema.safeParse(bad).success, false);
 });
 
-test("pack: un widget con celda fija queda ahi y los demas fluyen alrededor", async () => {
-  const { pack } = await import("../src/lib/dashboard/pack");
-  const out = pack(
+test("compacta: todo sube hasta donde puede y nada se pisa", async () => {
+  const { compacta } = await import("../src/lib/dashboard/pack");
+  const out = compacta(
     [
-      { id: "a", w: 1, h: 1 },
-      { id: "b", w: 2, h: 2 },
-      { id: "c", w: 1, h: 1, x: 0, y: 1 },
-      { id: "d", w: 4, h: 1 },
+      { id: "a", x: 0, y: 4, w: 6, h: 3 },
+      { id: "b", x: 6, y: 9, w: 6, h: 3 },
+      { id: "c", x: 0, y: 10, w: 12, h: 2 },
     ],
-    4
+    null
   );
-  assert.deepEqual(out.get("c"), { x: 0, y: 1, w: 1, h: 1 });
-  assert.deepEqual(out.get("a"), { x: 0, y: 0, w: 1, h: 1 });
-  assert.deepEqual(out.get("b"), { x: 1, y: 0, w: 2, h: 2 });
-  assert.deepEqual(out.get("d"), { x: 0, y: 2, w: 4, h: 1 });
+  assert.deepEqual(out.map((i) => [i.id, i.x, i.y]), [["a", 0, 0], ["b", 6, 0], ["c", 0, 3]]);
 });
 
-test("pack: con 2 columnas se ignoran las celdas fijas y 3 o 4 columnas llenan la fila", async () => {
-  const { pack } = await import("../src/lib/dashboard/pack");
-  const out = pack([{ id: "a", w: 1, h: 1, x: 3, y: 5 }, { id: "b", w: 3, h: 2 }], 2);
-  assert.deepEqual(out.get("a"), { x: 0, y: 0, w: 1, h: 1 });
-  assert.deepEqual(out.get("b"), { x: 0, y: 1, w: 2, h: 2 });
+test("previa: el que se mueve queda fijo, los vecinos se apartan y desde la base es reversible", async () => {
+  const { previa } = await import("../src/lib/dashboard/pack");
+  const base = [
+    { id: "a", x: 0, y: 0, w: 6, h: 3 },
+    { id: "b", x: 6, y: 0, w: 6, h: 3 },
+    { id: "c", x: 0, y: 3, w: 12, h: 3 },
+  ];
+  // "c" sube a la primera fila: "a" y "b" bajan por debajo.
+  const lay = previa(base, { ...base[2], y: 0 });
+  assert.deepEqual(lay.find((i) => i.id === "c"), { id: "c", x: 0, y: 0, w: 12, h: 3 });
+  assert.equal(lay.find((i) => i.id === "a")!.y, 3);
+  assert.equal(lay.find((i) => i.id === "b")!.y, 3);
+  // Volver a su sitio desde la base deja todo como estaba.
+  assert.deepEqual(previa(base, base[2]), base);
 });
 
-test("largestHole: encuentra el espacio en blanco mas grande bajo el puntero", async () => {
-  const { largestHole, occupied } = await import("../src/lib/dashboard/pack");
-  // Fila 0 llena; en la fila 1 solo la columna 0 ocupada; fila 2 llena.
-  const { taken, rows } = occupied([
-    { x: 0, y: 0, w: 4, h: 1 },
-    { x: 0, y: 1, w: 1, h: 1 },
-    { x: 0, y: 2, w: 4, h: 1 },
-  ]);
-  assert.deepEqual(largestHole(taken, rows, 4, 2, 1), { x: 1, y: 1, w: 3, h: 1 });
-  assert.equal(largestHole(taken, rows, 4, 0, 1), null, "una celda ocupada no es hueco");
-  assert.equal(largestHole(taken, rows, 4, 1, 5), null, "bajo el ultimo widget no hay hueco");
+test("placeAll: los que tienen casilla se quedan y los demas van al primer lugar libre", async () => {
+  const { placeAll } = await import("../src/lib/dashboard/pack");
+  const out = placeAll(
+    [
+      { id: "a", w: 6, h: 3, x: 6, y: 0 },
+      { id: "b", w: 3, h: 3 },
+      { id: "c", w: 6, h: 3 },
+      { id: "d", w: 12, h: 3, x: 0, y: 1 }, // choca con "a" y "b": se ubica de nuevo
+    ],
+    12
+  );
+  assert.deepEqual(out.map((i) => [i.id, i.x, i.y]), [["a", 6, 0], ["b", 0, 0], ["c", 0, 3], ["d", 0, 6]]);
+});
+
+test("narrowLayout: los chicos van a media fila y el resto a fila completa, en orden de lectura", async () => {
+  const { narrowLayout } = await import("../src/lib/dashboard/pack");
+  const out = narrowLayout(
+    [
+      { id: "a", x: 0, y: 0, w: 3, h: 3 },
+      { id: "b", x: 3, y: 0, w: 3, h: 3 },
+      { id: "c", x: 6, y: 0, w: 6, h: 3 },
+      { id: "d", x: 0, y: 3, w: 12, h: 6 },
+    ],
+    12,
+    true
+  );
+  assert.deepEqual(out.map((i) => [i.id, i.x, i.y, i.w]), [["a", 0, 0, 6], ["b", 6, 0, 6], ["c", 0, 3, 12], ["d", 0, 6, 12]]);
+  assert.ok(narrowLayout(out, 12, false).every((i) => i.w === 12 && i.x === 0), "sin mitades, todos a fila completa");
 });
 
 test("herramientas: archivos y acceso directo, con su grafico y tamaño", () => {
   const files = newWidget("files");
   assert.equal(files.chart, "files");
-  assert.deepEqual({ w: files.w, h: files.h }, { w: 2, h: 2 });
+  assert.deepEqual({ w: files.w, h: files.h }, { w: 6, h: 6 });
   const shortcut = newWidget("shortcut");
   assert.equal(shortcut.chart, "shortcut");
-  assert.ok(spanFits("shortcut", { w: 1, h: 1 }), "el acceso directo cabe en 1x1");
-  assert.deepEqual(clampSpan("files", { w: 1, h: 1 }), { w: 2, h: 2 }, "archivos necesita mas espacio");
+  assert.ok(spanFits("shortcut", { w: 3, h: 3 }), "el acceso directo cabe en 3x3");
+  assert.deepEqual(clampSpan("files", { w: 1, h: 1 }), { w: 4, h: 3 }, "archivos necesita mas espacio");
 });
 
 test("icono, archivos y enlace se guardan y se leen; lo invalido se descarta", () => {
@@ -206,7 +254,7 @@ test("icono, archivos y enlace se guardan y se leen; lo invalido se descarta", (
     uploadedAt: "2026-11-03T10:00:00.000Z",
   };
   const files = { ...newWidget("files"), id: "f", files: [stored] };
-  const layout = readLayout({ version: 3, period: "month", widgets: [base, files] });
+  const layout = readLayout({ version: 4, period: "month", widgets: [base, files] });
   assert.equal(layout?.widgets[0].icon?.name, "calendar-check");
   assert.equal(layout?.widgets[0].link?.href, "/agenda");
   assert.equal(layout?.widgets[1].files?.[0].name, "informe.pdf");

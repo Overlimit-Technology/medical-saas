@@ -98,7 +98,15 @@ export default function Sidebar({
   const navRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   // En el cajon del celular el menu siempre va abierto.
-  const rail = collapsed && !mobileOpen;
+  // Modo foco: mientras se atiende un paciente el menú se pliega solo, para darle el ancho a la ficha.
+  // Si la persona lo abre, queda abierto hasta salir de la atención (no cambia su preferencia guardada).
+  const focusMode = pathname.startsWith("/consultation/");
+  const [focusOpen, setFocusOpen] = useState(false);
+  useEffect(() => {
+    setFocusOpen(false);
+  }, [focusMode]);
+  const isCollapsed = focusMode ? !focusOpen : collapsed;
+  const rail = isCollapsed && !mobileOpen;
 
   useEffect(() => {
     onMobileClose?.();
@@ -113,9 +121,13 @@ export default function Sidebar({
       setCollapsed(localStorage.getItem(STORAGE_KEY) === "1");
     } catch {}
   }, []);
-  const toggle = (next = !collapsed) => {
-    setCollapsed(next);
+  const toggle = (next = !isCollapsed) => {
     setTip(null);
+    if (focusMode) {
+      setFocusOpen(!next);
+      return;
+    }
+    setCollapsed(next);
     try {
       localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
     } catch {}

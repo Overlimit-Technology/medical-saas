@@ -20,7 +20,7 @@ export const CUSTOM_PREFIX = "custom:";
 const fieldSchema = z.object({
   id: z.string().min(1).max(60).regex(/^[a-z0-9._-]+$/i),
   label: z.string().trim().min(1).max(80),
-  kind: z.enum(["text", "longtext", "number", "checkbox", "list", "scale", "checklist", "date"]),
+  kind: z.enum(["text", "longtext", "number", "checkbox", "list", "scale", "checklist", "date", "chips", "mealtimes", "portions"]),
   unit: z.string().max(12).optional(),
   options: z.array(z.string().trim().min(1).max(60)).max(20).optional(),
   min: z.number().optional(),
