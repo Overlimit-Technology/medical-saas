@@ -27,6 +27,9 @@ export type ConsultationSectionKey =
   | "procedures"
   | "prescription"
   | "indications"
+  | "carePlan"
+  | "aiNotes"
+  | "referral"
   | "privateNote";
 
 /** Mediciones de la consulta. Se guardan como Observation QUANTITY con LOINC. */
@@ -115,6 +118,11 @@ export type ConsultationAppointment = {
   delayMinutes: number | null;
   doctorId: string;
   doctorName: string;
+  /** Para la firma del documento. */
+  doctorRut: string | null;
+  doctorSpecialty: string | null;
+  doctorSignatureUrl: string | null;
+  clinicName: string;
   boxId: string;
   boxName: string;
   treatmentPlan: {
@@ -203,6 +211,8 @@ export type ConsultationCatalog = {
 };
 
 export type ConsultationBootstrap = {
+  /** IA en la ficha (dictado, resumen, nota sugerida). La activa un administrador en Configuracion. */
+  clinicalAi: { enabled: boolean };
   appointment: ConsultationAppointment;
   patient: ConsultationPatient;
   visit: ConsultationVisit | null;

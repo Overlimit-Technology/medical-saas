@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { Check, History } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, History, Plus, X } from "lucide-react";
 import type { AttentionField } from "@/lib/clinical/attentionTypes";
+import { parseJsonList, parsePortions } from "@/lib/clinical/nutrition";
+import { FOOD_GROUPS, MEAL_TIMES } from "@/lib/clinical/nutritionTypes";
 import type { PreviousFieldValue } from "@/domain/consultations/entities/Consultation";
 import { formatRelative } from "../consultation.utils";
+import { ui } from "../consultation.ui";
 
 type Props = {
   field: AttentionField;
@@ -16,21 +19,158 @@ type Props = {
 
 const numberFormat = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 });
 
-export const parseList = (value: string): string[] => {
-  if (!value) return [];
+export const parseList = (value: string): string[] => parseJsonList(value);
+
+/** Campos que ocupan toda la fila de la tarjeta. */
+export function isFullWidthField(field: AttentionField) {
+  if (field.width === "half") return false;
+  return field.width === "full" || ["longtext", "checklist", "scale", "chips", "mealtimes", "portions"].includes(field.kind);
+}
+
+const mealLabel = (key: string) => MEAL_TIMES.find((m) => m.key === key)?.label ?? key;
+
+function parseMeals(value: string): Record<string, string> {
+  if (!value) return {};
   try {
     const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed.map(String) : [];
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, string>) : {};
   } catch {
-    return [];
+    return {};
   }
-};
+}
 
-/** Texto corto de un valor guardado, para el "antes" y los resumenes. */
+/** Lista de etiquetas: se escribe y Enter, o se toca una sugerencia. */
+function ChipsInput({ id, value, options, readOnly, onChange }: { id: string; value: string; options: string[]; readOnly: boolean; onChange: (v: string) => void }) {
+  const [draft, setDraft] = useState("");
+  const items = parseList(value);
+  const save = (next: string[]) => onChange(next.length ? JSON.stringify(next) : "");
+  const add = (raw: string) => {
+    const text = raw.trim().replace(/\s+/g, " ");
+    if (!text || items.some((i) => i.toLowerCase() === text.toLowerCase())) return;
+    save([...items, text]);
+  };
+  const remove = (item: string) => save(items.filter((i) => i !== item));
+  const suggestions = options.filter((o) => !items.some((i) => i.toLowerCase() === o.toLowerCase()));
+  return (
+    <div>
+      <div
+        className={`flex min-h-11 flex-wrap items-center gap-1.5 rounded-xl border border-[#c3ced6] px-2 py-1.5 transition-[border-color,box-shadow] focus-within:border-[#50c9d5] focus-within:ring-[3px] focus-within:ring-[#50c9d5]/20 ${readOnly ? "bg-[#f4f7f9]" : "bg-white"}`}
+      >
+        {items.map((item) => (
+          <span key={item} className="inline-flex items-center gap-1 rounded-full bg-[#d9f4f6] py-1 pl-3 pr-1.5 text-[13px] font-medium text-[#0d1b2a]">
+            {item}
+            {!readOnly && (
+              <button type="button" onClick={() => remove(item)} aria-label={`Quitar ${item}`} className="rounded-full p-0.5 text-[#17656c] hover:bg-[#50c9d5]/30">
+                <X size={12} />
+              </button>
+            )}
+          </span>
+        ))}
+        {!readOnly && (
+          <input
+            id={id}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === ",") {
+                e.preventDefault();
+                add(draft);
+                setDraft("");
+              } else if (e.key === "Backspace" && !draft && items.length) remove(items[items.length - 1]);
+            }}
+            onBlur={() => {
+              if (draft.trim()) {
+                add(draft);
+                setDraft("");
+              }
+            }}
+            placeholder={items.length ? "Agregar otro…" : "Escribe y presiona Enter"}
+            className="h-8 min-w-[150px] flex-1 border-0 bg-transparent px-1.5 text-[14.5px] text-[#0d1b2a] outline-none placeholder:text-[#8c9aa8]"
+          />
+        )}
+      </div>
+      {!readOnly && suggestions.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {suggestions.map((o) => (
+            <button key={o} type="button" onClick={() => add(o)} className={ui.quick}>
+              <Plus size={12} /> {o}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Tiempos de comida con su horario aproximado. */
+function MealTimesInput({ value, readOnly, onChange }: { value: string; readOnly: boolean; onChange: (v: string) => void }) {
+  const meals = parseMeals(value);
+  const save = (next: Record<string, string>) => onChange(Object.keys(next).length ? JSON.stringify(next) : "");
+  return (
+    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      {MEAL_TIMES.map((m) => {
+        const on = m.key in meals;
+        return (
+          <div
+            key={m.key}
+            className={`flex h-11 items-center gap-2 rounded-xl border pl-3 pr-1.5 transition-colors ${on ? "border-[#50c9d5] bg-[#eef9fa]" : "border-[#c3ced6] bg-white"}`}
+          >
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={on}
+              disabled={readOnly}
+              onClick={() => {
+                const next = { ...meals };
+                if (on) delete next[m.key];
+                else next[m.key] = m.time;
+                // Mantiene el orden del día.
+                save(Object.fromEntries(MEAL_TIMES.filter((x) => x.key in next).map((x) => [x.key, next[x.key]])));
+              }}
+              className="flex flex-1 items-center gap-2 text-left text-[14px] font-medium text-[#0d1b2a]"
+            >
+              <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md border ${on ? "border-[#50c9d5] bg-[#50c9d5] text-[#080b04]" : "border-[#8c9aa8] bg-white"}`}>
+                {on && <Check size={12} strokeWidth={3} />}
+              </span>
+              {m.label}
+            </button>
+            {on && (
+              <input
+                type="time"
+                value={meals[m.key]}
+                disabled={readOnly}
+                onChange={(e) => save({ ...meals, [m.key]: e.target.value })}
+                className="h-8 w-[96px] rounded-lg border border-[#c3ced6] bg-white px-2 text-[13px] tabular-nums text-[#0d1b2a] focus:border-[#50c9d5] focus:outline-none"
+                aria-label={`Horario de ${m.label}`}
+              />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Texto corto de un valor guardado, para el "antes" y los resúmenes. */
 export function displayValue(field: AttentionField, value: string) {
   if (!value) return "";
-  if (field.kind === "checklist") return parseList(value).join(", ");
-  if (field.kind === "checkbox") return value === "true" ? "Si" : "No";
+  if (field.kind === "checklist" || field.kind === "chips") return parseList(value).join(", ");
+  if (field.kind === "mealtimes") {
+    return Object.entries(parseMeals(value))
+      .map(([k, t]) => `${mealLabel(k)} ${t}`)
+      .join(" · ");
+  }
+  if (field.kind === "portions") {
+    const table = parsePortions(value);
+    return Object.entries(table)
+      .map(([meal, row]) => {
+        const parts = FOOD_GROUPS.filter((g) => (row?.[g.key] ?? 0) > 0).map((g) => `${row![g.key]} ${g.label.toLowerCase()}`);
+        return parts.length ? `${mealLabel(meal)}: ${parts.join(", ")}` : "";
+      })
+      .filter(Boolean)
+      .join("\n");
+  }
+  if (field.kind === "checkbox") return value === "true" ? "Sí" : "No";
   if (field.kind === "number" || field.kind === "scale") {
     const n = Number(value.replace(",", "."));
     return Number.isFinite(n) ? `${numberFormat.format(n)}${field.unit ? ` ${field.unit}` : field.kind === "scale" ? `/${field.max ?? 10}` : ""}` : value;
@@ -41,9 +181,6 @@ export function displayValue(field: AttentionField, value: string) {
   }
   return value;
 }
-
-const base =
-  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 transition-all duration-200 placeholder:text-slate-300 focus:border-[#50c9d5] focus:outline-none focus:ring-2 focus:ring-[#50c9d5]/15 disabled:bg-slate-50 disabled:text-slate-500";
 
 function PreviousChip({ field, value, previous }: { field: AttentionField; value: string; previous?: PreviousFieldValue }) {
   if (!previous || !field.carry) return null;
@@ -56,7 +193,7 @@ function PreviousChip({ field, value, previous }: { field: AttentionField; value
     if (Number.isFinite(a) && Number.isFinite(b) && a !== b) {
       const diff = b - a;
       delta = (
-        <span className={`font-bold ${diff > 0 ? "text-amber-600" : "text-emerald-600"}`}>
+        <span className={`font-semibold ${diff > 0 ? "text-[#8a5a0b]" : "text-[#17656c]"}`}>
           {diff > 0 ? "+" : ""}
           {numberFormat.format(diff)}
         </span>
@@ -64,8 +201,11 @@ function PreviousChip({ field, value, previous }: { field: AttentionField; value
     }
   }
   return (
-    <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500" title={`Registrado ${formatRelative(previous.at)}`}>
-      <History size={10} className="shrink-0" /> Antes: {before} {delta}
+    <span
+      className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-[#e8edf1] px-2 py-0.5 text-[11.5px] font-medium text-[#34465a]"
+      title={`Registrado ${formatRelative(previous.at)}`}
+    >
+      <History size={11} className="shrink-0" /> Antes: {before} {delta}
     </span>
   );
 }
@@ -76,7 +216,7 @@ export default function AttentionFieldInput({ field, value, previous, readOnly, 
     const node = areaRef.current;
     if (!node) return;
     node.style.height = "auto";
-    node.style.height = `${Math.max(node.scrollHeight, 92)}px`;
+    node.style.height = `${Math.max(node.scrollHeight, 76)}px`;
   }, [value]);
 
   const set = (next: string) => onChange(field.id, next);
@@ -85,25 +225,42 @@ export default function AttentionFieldInput({ field, value, previous, readOnly, 
   let control: React.ReactNode;
   switch (field.kind) {
     case "longtext":
-      control = <textarea id={id} ref={areaRef} rows={3} value={value} disabled={readOnly} placeholder={field.placeholder} onChange={(e) => set(e.target.value)} className={`${base} resize-none overflow-hidden leading-relaxed`} />;
+      control = (
+        <textarea id={id} ref={areaRef} rows={2} value={value} disabled={readOnly} placeholder={field.placeholder} onChange={(e) => set(e.target.value)} className={`${ui.textarea} overflow-hidden`} />
+      );
       break;
     case "number":
       control = (
         <div className="relative">
-          <input id={id} type="text" inputMode="decimal" value={value} disabled={readOnly} placeholder={field.placeholder ?? (field.min !== undefined ? `${field.min} a ${field.max}` : "")} onChange={(e) => set(e.target.value.replace(/[^\d.,-]/g, ""))} className={`${base} tabular-nums ${field.unit ? "pr-14" : ""}`} />
-          {field.unit && <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">{field.unit}</span>}
+          <input
+            id={id}
+            type="text"
+            inputMode="decimal"
+            value={value}
+            disabled={readOnly}
+            placeholder={field.placeholder ?? (field.min !== undefined ? `${field.min} a ${field.max}` : "")}
+            onChange={(e) => set(e.target.value.replace(/[^\d.,-]/g, ""))}
+            className={`${ui.input} tabular-nums ${field.unit ? "pr-[72px]" : ""}`}
+          />
+          {field.unit && <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] text-[#4a5c6d]">{field.unit}</span>}
         </div>
       );
       break;
     case "date":
-      control = <input id={id} type="date" value={value} disabled={readOnly} onChange={(e) => set(e.target.value)} className={base} />;
+      control = <input id={id} type="date" value={value} disabled={readOnly} onChange={(e) => set(e.target.value)} className={ui.input} />;
       break;
     case "checkbox":
       control = (
-        <button type="button" role="switch" aria-checked={value === "true"} disabled={readOnly} onClick={() => set(value === "true" ? "" : "true")} className={`inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-all ${value === "true" ? "border-[#50c9d5] bg-[#50c9d5]/10 text-[#1e737b]" : "border-slate-200 text-slate-500 hover:border-slate-300"}`}>
-          <span className={`flex h-5 w-5 items-center justify-center rounded-md border ${value === "true" ? "border-[#50c9d5] bg-[#50c9d5] text-white" : "border-slate-300"}`}>{value === "true" && <Check size={13} strokeWidth={3} />}</span>
-          {value === "true" ? "Si" : "No"}
-        </button>
+        <div className="flex gap-1.5" role="radiogroup" aria-labelledby={`${id}-label`}>
+          {[
+            { v: "true", label: "Sí" },
+            { v: "false", label: "No" },
+          ].map((o) => (
+            <button key={o.v} type="button" role="radio" aria-checked={value === o.v} disabled={readOnly} onClick={() => set(value === o.v ? "" : o.v)} className={ui.option(value === o.v)}>
+              {o.label}
+            </button>
+          ))}
+        </div>
       );
       break;
     case "list":
@@ -112,7 +269,7 @@ export default function AttentionFieldInput({ field, value, previous, readOnly, 
           {(field.options ?? []).map((option) => {
             const on = value === option;
             return (
-              <button key={option} type="button" role="radio" aria-checked={on} disabled={readOnly} onClick={() => set(on ? "" : option)} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${on ? "border-[#50c9d5] bg-[#50c9d5] text-[#080b04] shadow-sm" : "border-slate-200 bg-white text-slate-500 hover:-translate-y-px hover:border-[#50c9d5]/50"}`}>
+              <button key={option} type="button" role="radio" aria-checked={on} disabled={readOnly} onClick={() => set(on ? "" : option)} className={ui.option(on)}>
                 {option}
               </button>
             );
@@ -127,12 +284,12 @@ export default function AttentionFieldInput({ field, value, previous, readOnly, 
         set(next.length ? JSON.stringify(next) : "");
       };
       control = (
-        <div className="grid gap-1.5 sm:grid-cols-2">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={`${id}-label`}>
           {(field.options ?? []).map((option) => {
             const on = selected.includes(option);
             return (
-              <button key={option} type="button" role="checkbox" aria-checked={on} disabled={readOnly} onClick={() => toggle(option)} className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm transition-all duration-200 ${on ? "border-[#50c9d5]/60 bg-[#50c9d5]/8 text-slate-800" : "border-slate-200 text-slate-500 hover:border-slate-300"}`}>
-                <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md border transition-colors ${on ? "border-[#50c9d5] bg-[#50c9d5] text-white" : "border-slate-300"}`}>{on && <Check size={12} strokeWidth={3} />}</span>
+              <button key={option} type="button" role="checkbox" aria-checked={on} disabled={readOnly} onClick={() => toggle(option)} className={ui.option(on)}>
+                {on && <Check size={14} strokeWidth={2.6} />}
                 {option}
               </button>
             );
@@ -161,8 +318,10 @@ export default function AttentionFieldInput({ field, value, previous, readOnly, 
                 aria-checked={on}
                 disabled={readOnly}
                 onClick={() => set(on ? "" : String(n))}
-                className={`flex h-9 min-w-9 items-center justify-center rounded-lg border text-sm font-semibold tabular-nums transition-all duration-150 ${on ? "scale-110 border-transparent text-white shadow-md" : "border-slate-200 bg-white text-slate-500 hover:-translate-y-px hover:border-slate-300"}`}
-                style={on ? { background: hue !== null ? `hsl(${hue} 70% 45%)` : "#50c9d5" } : undefined}
+                className={`flex h-9 min-w-9 items-center justify-center rounded-full border text-[14px] font-semibold tabular-nums transition-colors duration-150 ${
+                  on ? "border-transparent text-white" : "border-[#c3ced6] bg-white text-[#1f3142] hover:border-[#50c9d5] hover:bg-[#eef9fa]"
+                }`}
+                style={on ? { background: hue !== null ? `hsl(${hue} 65% 40%)` : "#1e737b" } : undefined}
               >
                 {n}
               </button>
@@ -172,19 +331,25 @@ export default function AttentionFieldInput({ field, value, previous, readOnly, 
       );
       break;
     }
+    case "chips":
+      control = <ChipsInput id={id} value={value} options={field.options ?? []} readOnly={readOnly} onChange={set} />;
+      break;
+    case "mealtimes":
+      control = <MealTimesInput value={value} readOnly={readOnly} onChange={set} />;
+      break;
     default:
-      control = <input id={id} type="text" value={value} disabled={readOnly} placeholder={field.placeholder} onChange={(e) => set(e.target.value)} className={base} />;
+      control = <input id={id} type="text" value={value} disabled={readOnly} placeholder={field.placeholder} onChange={(e) => set(e.target.value)} className={ui.input} />;
   }
 
   return (
-    <div className={field.width === "full" || field.kind === "longtext" || field.kind === "checklist" || field.kind === "scale" ? "sm:col-span-2" : ""}>
-      <div className="mb-1.5 flex flex-wrap items-center gap-2">
-        <label id={`${id}-label`} htmlFor={id} className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+    <div className="min-w-0">
+      <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <label id={`${id}-label`} htmlFor={id} className={ui.label}>
           {field.label}
         </label>
         <PreviousChip field={field} value={value} previous={previous} />
       </div>
-      {field.help && <p className="mb-2 text-xs text-slate-400">{field.help}</p>}
+      {field.help && <p className={`${ui.help} -mt-0.5 mb-2`}>{field.help}</p>}
       {control}
     </div>
   );

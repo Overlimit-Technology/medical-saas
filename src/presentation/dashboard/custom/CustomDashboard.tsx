@@ -1,67 +1,111 @@
 "use client";
 
 /**
- * Vista general del admin como panel de widgets, al estilo de la pantalla de inicio del iPhone:
- * en modo editar los widgets tiemblan, se arrastran para reordenarlos, se cambian de tamaño desde
- * los bordes y esquinas (enganchandose a 1x1, 2x1, 2x2, 4x1 o 4x2), se quitan con "–" y se
- * añaden desde una galeria que sube desde abajo. El diseño se guarda solo, por usuario y sede.
+ * Vista general del admin: un panel de widgets con la mecanica y el movimiento de Parrilla
+ * (Moxen · moxen.cl/recursos), en una rejilla de 12 columnas con casillas de 52 px y huecos de 10 px.
+ *
+ * · Un widget se arrastra por su cabecera: sigue al puntero (se levanta y se inclina un pelo), aparece la
+ *   rejilla y una sombra de encaje marca donde va a caer. Los vecinos se apartan con un resorte y, al soltar,
+ *   todo flota hacia arriba para no dejar huecos. Si se suelta fuera de la rejilla, rebota a su sitio.
+ * · El tirador de la esquina cambia el tamaño en pasos de rejilla; el contenido se recompone con el tamaño.
+ * · Desde la galeria se arrastra un widget nuevo: nace en su hueco con un resorte o, si se suelta fuera,
+ *   vuelve rebotando a la galeria. Con un toque se añade al final.
+ * · Restablecer lleva los widgets del diseño por defecto a su sitio con un vuelo; los que sobran se apagan.
+ * · Teclado: con el foco en el asa, las flechas mueven el widget una casilla; con el foco en el tirador, lo
+ *   agrandan o lo achican; Supr lo quita.
+ * · Con menos de 880 px de ancho util no hay rejilla: los widgets fluyen a media fila o fila completa, en orden.
+ *
+ * Las posiciones se escriben directo en el DOM (transform, width y height, con un cache para no repetirlas)
+ * y las anima parrilla.css con un resorte: React solo dibuja el contenido, asi que arrastrar no vuelve a
+ * dibujar los graficos. El diseño se guarda solo, por usuario y sede.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { Building2, ChevronLeft, ChevronRight, Plus, RefreshCw, RotateCcw, SlidersHorizontal } from "lucide-react";
+import "./parrilla.css";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import { createPortal } from "react-dom";
+import { Building2, ChevronLeft, ChevronRight, Plus, RefreshCw, RotateCcw } from "lucide-react";
 import { chileDateString } from "@/lib/chileTime";
-import { DEFAULT_LAYOUT, GRID, METRIC_BY_ID, isTool, newWidget, normalizeWidget, spanFits, type DashboardLayout, type MetricResult, type Span, type WidgetConfig } from "@/lib/dashboard/catalog";
+import {
+  DEFAULT_LAYOUT,
+  GRID,
+  METRIC_BY_ID,
+  clampSpan,
+  isTool,
+  minSpan,
+  newWidget,
+  normalizeWidget,
+  placeLayout,
+  type DashboardLayout,
+  type MetricResult,
+  type WidgetConfig,
+} from "@/lib/dashboard/catalog";
 import { OFFSET_MAX, OFFSET_MIN, PERIODS, PERIOD_LABEL, resolvePeriod, type PeriodKey } from "@/lib/dashboard/period";
-import { Card, EmptyState, Loading, Notice, PageHead, Segmented, View, btnClass } from "@/presentation/ui/zs";
+import { compacta, filasUsadas, narrowLayout, previa, type GridItem } from "@/lib/dashboard/pack";
+import { Loading, Notice, PageHead, Segmented, View, btnClass } from "@/presentation/ui/zs";
 import { WidgetEditor } from "./Panels";
-import WidgetCard, { type WidgetData } from "./WidgetCard";
-import WidgetGallery, { DRAG_MIME, type NewWidgetDrop } from "./WidgetGallery";
-import { colsForWidth, largestHole, occupied, pack, type Placement } from "@/lib/dashboard/pack";
+import WidgetCard, { StaticFace, type WidgetData } from "./WidgetCard";
+import WidgetGallery, { type NewWidgetDrop } from "./WidgetGallery";
+import { sampleResult } from "./samples";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 type MetricMap = Record<string, MetricResult | { error: string }>;
-type DragState = { id: string; pointerId: number; startX: number; startY: number; offX: number; offY: number; active: boolean; x: number; y: number };
+type Punto = { x: number; y: number };
+type Mover = { tipo: "mover"; id: string; el: HTMLElement; base: GridItem[]; it: GridItem; dx: number; dy: number; ult: Punto | null; fuera: boolean; pid: number; px: number; py: number };
+type Tam = { tipo: "tam"; id: string; el: HTMLElement; base: GridItem[]; it: GridItem; min: { w: number; h: number }; offW: number; offH: number; ult: { w: number; h: number } | null; pid: number; px: number; py: number };
+type Nuevo = { tipo: "nuevo"; drop: NewWidgetDrop; base: GridItem[]; it: GridItem; dx: number; dy: number; ult: Punto | null; dentro: boolean; lay: GridItem[] | null; tile: DOMRect; pid: number; px: number; py: number };
+type Arrastre = Mover | Tam | Nuevo;
+type Pendiente = { drop: NewWidgetDrop; x0: number; y0: number; pid: number; tile: DOMRect };
+type Fantasma = { widget: WidgetConfig; w: number; h: number; x: number; y: number };
 
+const NUEVO = "__nuevo__";
+const DIRS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const cacheKey = (period: PeriodKey, offset: number) => `${period}:${offset}`;
-const PLACEHOLDER = "__nuevo__";
-const ADD_TILE = "__añadir__";
+const lim = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const reduceMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clona = (items: GridItem[]) => items.map((i) => ({ ...i }));
+const itemOf = (w: WidgetConfig): GridItem => ({ id: w.id, x: w.x ?? 0, y: w.y ?? 0, w: w.w, h: w.h });
+const filas = (items: GridItem[]) => Math.max(GRID.minRows, filasUsadas(items));
+const nombreDe = (w: WidgetConfig | undefined) => (w ? w.title || METRIC_BY_ID.get(w.metric)?.label || "Widget" : "Widget");
 
-/** Indice donde cae un punto de la grilla: antes o despues de la tarjeta bajo el puntero. */
-function indexAt(grid: HTMLElement, x: number, y: number, skipId?: string): number | null {
-  const cards = Array.from(grid.querySelectorAll<HTMLElement>("[data-wid]")).filter((el) => el.dataset.wid !== skipId && el.dataset.wid !== PLACEHOLDER);
-  const g = grid.getBoundingClientRect();
-  for (let i = 0; i < cards.length; i++) {
-    const el = cards[i];
-    const left = g.left + el.offsetLeft;
-    const top = g.top + el.offsetTop;
-    if (x >= left && x <= left + el.offsetWidth && y >= top && y <= top + el.offsetHeight) {
-      return x > left + el.offsetWidth / 2 ? i + 1 : i;
-    }
+/** Un resorte convertido en curva CSS linear(), para lo que se mueve con CSS o con WAAPI (de Parrilla). */
+function muelle(k: number, c: number): string {
+  if (typeof CSS === "undefined" || !CSS.supports?.("animation-timing-function", "linear(0, 1)")) return "cubic-bezier(.34, 1.56, .64, 1)";
+  const pts = [0];
+  let x = 0;
+  let v = 0;
+  let t = 0;
+  while (t < 3) {
+    v += (k * (1 - x) - c * v) / 240;
+    x += v / 240;
+    t += 1 / 240;
+    pts.push(x);
+    if (t > 0.15 && Math.abs(1 - x) < 0.001 && Math.abs(v) < 0.01) break;
   }
-  return null;
+  const out: string[] = [];
+  for (let i = 0; i <= 40; i++) out.push(pts[Math.round((i / 40) * (pts.length - 1))].toFixed(4));
+  out[40] = "1";
+  return `linear(${out.join(", ")})`;
 }
 
-type Geometry = { cols: number; gap: number; colW: number; rowH: number; left: number; top: number };
-
-function geometry(grid: HTMLElement): Geometry {
-  const cs = getComputedStyle(grid);
-  const cols = colsForWidth(grid.clientWidth);
-  const gap = parseFloat(cs.columnGap) || 16;
-  const rowH = parseFloat(cs.gridAutoRows) || 176;
-  const r = grid.getBoundingClientRect();
-  return { cols, gap, colW: (grid.clientWidth - gap * (cols - 1)) / cols, rowH, left: r.left, top: r.top };
-}
-
-/** Espacio en blanco bajo el puntero, sin contar la tarjeta que se arrastra (su lugar tambien queda libre). */
-function holeAt(grid: HTMLElement, placements: Map<string, Placement>, x: number, y: number, skipId: string): Placement | null {
-  const geo = geometry(grid);
-  const others = Array.from(placements.entries())
-    .filter(([id]) => id !== skipId && id !== PLACEHOLDER && id !== ADD_TILE)
-    .map(([, p]) => p);
-  const { taken, rows } = occupied(others);
-  const col = Math.floor((x - geo.left) / (geo.colW + geo.gap));
-  const row = Math.floor((y - geo.top) / (geo.rowH + geo.gap));
-  return largestHole(taken, rows, geo.cols, col, row);
+/** El contenedor que hace scroll (en la app es el <main>), para desplazarlo al arrastrar cerca de los bordes. */
+function scrollParent(el: HTMLElement | null): HTMLElement {
+  let n = el?.parentElement ?? null;
+  while (n) {
+    const s = getComputedStyle(n);
+    if (/(auto|scroll)/.test(s.overflowY) && n.scrollHeight > n.clientHeight) return n;
+    n = n.parentElement;
+  }
+  return (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
 }
 
 export default function CustomDashboard() {
@@ -70,40 +114,46 @@ export default function CustomDashboard() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [offset, setOffset] = useState(0);
-  const [editing, setEditing] = useState(false);
   const [gallery, setGallery] = useState(false);
   const [galleryDragging, setGalleryDragging] = useState(false);
-  const [dropIndex, setDropIndex] = useState<number | null>(null);
-  const [dropSpan, setDropSpan] = useState<Span>({ w: 2, h: 1 });
   const [configId, setConfigId] = useState<string | null>(null);
-  const [resize, setResize] = useState<{ id: string; span: Span } | null>(null);
-  const resizeRef = useRef<{ id: string; span: Span } | null>(null);
-  const [drag, setDrag] = useState<DragState | null>(null);
-  const [slot, setSlot] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
-  /** Espacio en blanco bajo el puntero: al soltar, el widget toma su forma. */
-  const [hole, setHole] = useState<Placement | null>(null);
-  const holeRef = useRef<Placement | null>(null);
-  /** Donde estaba la tarjeta al soltarla, para que llegue deslizandose a su lugar nuevo. */
-  const dropFrom = useRef<{ id: string; left: number; top: number } | null>(null);
   const [cache, setCache] = useState<Record<string, MetricMap>>({});
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const inFlight = useRef(new Set<string>());
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
-  const gridRef = useRef<HTMLDivElement>(null);
-  const [cols, setCols] = useState(4);
-  const gridShown = Boolean(layout && (layout.widgets.length || editing));
-  const placementsRef = useRef<Map<string, Placement>>(new Map());
-  useEffect(() => {
-    const grid = gridRef.current;
-    if (!grid) return;
-    const ro = new ResizeObserver(() => setCols(colsForWidth(grid.clientWidth)));
-    ro.observe(grid);
-    return () => ro.disconnect();
-    // La grilla aparece cuando hay widgets o se entra al modo editar.
-  }, [gridShown]);
   const layoutRef = useRef<DashboardLayout | null>(null);
   layoutRef.current = layout;
+
+  // Lo que React necesita saber del arrastre: las clases de cada tarjeta.
+  const [modo, setModo] = useState({ wide: true, half: true });
+  const [arrastre, setArrastre] = useState<{ tipo: Arrastre["tipo"]; id: string } | null>(null);
+  const [tamSpan, setTamSpan] = useState<{ id: string; w: number; h: number } | null>(null);
+  const [rebota, setRebota] = useState<string | null>(null);
+  const [nacen, setNacen] = useState<ReadonlySet<string>>(() => new Set());
+  const [salientes, setSalientes] = useState<WidgetConfig[]>([]);
+  const [fantasma, setFantasma] = useState<Fantasma | null>(null);
+
+  // El motor: elementos, medidas y el arrastre en curso. Nada de esto vuelve a dibujar.
+  const raizRef = useRef<HTMLDivElement>(null);
+  const cajaRef = useRef<HTMLDivElement>(null);
+  const contRef = useRef<HTMLDivElement>(null);
+  const rejillaRef = useRef<SVGSVGElement>(null);
+  const encajeRef = useRef<HTMLElement>(null);
+  const vacioRef = useRef<HTMLButtonElement>(null);
+  const vivoRef = useRef<HTMLParagraphElement>(null);
+  const fantasmaRef = useRef<HTMLDivElement>(null);
+  const els = useRef(new Map<string, HTMLElement>());
+  const escrito = useRef(new WeakMap<Element, Record<string, string>>());
+  const geo = useRef({ W: 0, colW: 60, fila: GRID.rowPx as number, hueco: GRID.gapPx as number, wide: true, half: true });
+  const baseRef = useRef<GridItem[]>([]);
+  const vivas = useRef<GridItem[] | null>(null);
+  const arr = useRef<Arrastre | null>(null);
+  const pend = useRef<Pendiente | null>(null);
+  const relojes = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const muelles = useRef({ mov: "", bote: "" });
+  const scrollEl = useRef<HTMLElement | null>(null);
+  const rafScroll = useRef(0);
 
   // -------------------------------------------------------------------------
   // Diseño: carga y guardado automatico
@@ -114,12 +164,12 @@ export default function CustomDashboard() {
       .then((res) => res.json())
       .then((json) => {
         if (!json.ok) throw new Error(json.error);
-        setLayout(json.data.layout);
+        setLayout(placeLayout(json.data.layout));
         setClinicName(json.data.clinicName);
       })
       .catch((err) => {
         setLoadError(err instanceof Error ? err.message : "No pudimos cargar tu panel.");
-        setLayout(DEFAULT_LAYOUT);
+        setLayout(placeLayout(DEFAULT_LAYOUT));
       });
   }, []);
 
@@ -150,209 +200,664 @@ export default function CustomDashboard() {
       setLayout((prev) => {
         if (!prev) return prev;
         const next = fn(prev);
-        persist(next);
+        if (next !== prev) persist(next);
         return next;
       });
     },
     [persist]
   );
 
-  const updateWidget = (next: WidgetConfig) => change((l) => ({ ...l, widgets: l.widgets.map((w) => (w.id === next.id ? next : w)) }));
-  const removeWidget = (id: string) => {
-    setConfigId(null);
-    change((l) => ({ ...l, widgets: l.widgets.filter((w) => w.id !== id) }));
-  };
-  const moveWidget = (id: string, dir: -1 | 1) =>
-    change((l) => {
-      const i = l.widgets.findIndex((w) => w.id === id);
-      const j = i + dir;
-      if (i < 0 || j < 0 || j >= l.widgets.length) return l;
-      const widgets = [...l.widgets];
-      [widgets[i], widgets[j]] = [widgets[j], widgets[i]];
-      return { ...l, widgets };
-    });
-  const insertWidget = (drop: NewWidgetDrop, index?: number) => {
-    const widget = newWidget(drop.metric, drop.chart, drop.span);
-    change((l) => {
-      const widgets = [...l.widgets];
-      widgets.splice(index ?? widgets.length, 0, widget);
-      return { ...l, widgets };
-    });
-    setGallery(false);
-    setTimeout(() => document.getElementById(`widget-${widget.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
-  };
-  const duplicateWidget = (id: string) =>
-    change((l) => {
-      const i = l.widgets.findIndex((w) => w.id === id);
-      if (i < 0) return l;
-      const copy = { ...l.widgets[i], id: newWidget(l.widgets[i].metric).id };
-      const widgets = [...l.widgets];
-      widgets.splice(i + 1, 0, copy);
-      return { ...l, widgets };
-    });
-  const resetLayout = async () => {
-    if (!window.confirm("¿Volver al panel por defecto? Se perderán tus widgets y ajustes.")) return;
-    clearTimeout(saveTimer.current);
-    setLayout(DEFAULT_LAYOUT);
-    setOffset(0);
-    setConfigId(null);
-    const res = await fetch("/api/dashboard/layout", { method: "DELETE" }).catch(() => null);
-    setSaveState(res?.ok ? "saved" : "error");
-  };
+  const parche = useCallback(
+    (id: string, patch: Partial<WidgetConfig>) => change((l) => ({ ...l, widgets: l.widgets.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
+    [change]
+  );
 
   // -------------------------------------------------------------------------
-  // Reordenar arrastrando (puntero: mouse, lapiz o dedo)
+  // El motor de la rejilla (Parrilla)
   // -------------------------------------------------------------------------
 
-  const onDragPointerDown = (id: string) => (e: ReactPointerEvent<HTMLElement>) => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest("button, a, [data-handle]")) return;
-    const el = e.currentTarget;
-    const r = el.getBoundingClientRect();
-    setDrag({ id, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, offX: e.clientX - r.left, offY: e.clientY - r.top, active: false, x: e.clientX, y: e.clientY });
-  };
-
-  useEffect(() => {
-    if (!drag) return;
-    const move = (e: PointerEvent) => {
-      if (e.pointerId !== drag.pointerId) return;
-      const active = drag.active || Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 6;
-      if (!active) return;
-      e.preventDefault();
-      const grid = gridRef.current;
-      if (grid) {
-        const to = indexAt(grid, e.clientX, e.clientY, drag.id);
-        const dragged = layoutRef.current?.widgets.find((w) => w.id === drag.id);
-        const found = to === null && dragged ? holeAt(grid, placementsRef.current, e.clientX, e.clientY, drag.id) : null;
-        const usable = found && dragged && spanFits(dragged.chart, found) ? found : null;
-        if (usable?.x !== holeRef.current?.x || usable?.y !== holeRef.current?.y || usable?.w !== holeRef.current?.w || usable?.h !== holeRef.current?.h) {
-          holeRef.current = usable;
-          setHole(usable);
-        }
-        if (to !== null) {
-          setLayout((l) => {
-            if (!l) return l;
-            const from = l.widgets.findIndex((w) => w.id === drag.id);
-            const rest = l.widgets.filter((w) => w.id !== drag.id);
-            if (from < 0 || to === from) return l;
-            rest.splice(to, 0, { ...l.widgets[from], x: null, y: null });
-            return rest.every((w, i) => w.id === l.widgets[i].id) ? l : { ...l, widgets: rest };
-          });
-        }
-      }
-      setDrag((d) => (d ? { ...d, active: true, x: e.clientX, y: e.clientY } : d));
+  const motor = useMemo(() => {
+    const g = () => geo.current;
+    const px = {
+      x: (i: number) => i * (g().colW + g().hueco),
+      y: (i: number) => i * (g().fila + g().hueco),
+      w: (i: number) => i * g().colW + (i - 1) * g().hueco,
+      h: (i: number) => i * g().fila + (i - 1) * g().hueco,
     };
-    const up = (e: PointerEvent) => {
-      if (e.pointerId !== drag.pointerId) return;
-      const grid = gridRef.current;
-      const el = grid?.querySelector<HTMLElement>(`[data-wid="${drag.id}"]`);
-      if (drag.active && el) {
-        const r = el.getBoundingClientRect();
-        dropFrom.current = { id: drag.id, left: r.left, top: r.top };
+    /** Escribe un estilo solo si cambio: asi un arrastre no reescribe los widgets quietos. */
+    const poner = (el: HTMLElement, k: "transform" | "width" | "height", v: string) => {
+      let c = escrito.current.get(el);
+      if (!c) {
+        c = {};
+        escrito.current.set(el, c);
       }
-      const target = holeRef.current;
-      if (drag.active && target && grid && layoutRef.current) {
-        const gridCols = geometry(grid).cols;
-        change((l) => {
-          const moving = l.widgets.find((w) => w.id === drag.id);
-          if (!moving) return l;
-          // Con 2 columnas, llenar la fila no achica un widget que en escritorio es mas ancho.
-          const w = gridCols < GRID.cols && target.w >= gridCols ? Math.max(moving.w, gridCols) : target.w;
-          const pinned = gridCols >= GRID.cols ? { x: target.x, y: target.y } : { x: null, y: null };
-          const resized = normalizeWidget({ ...moving, w, h: target.h, ...pinned });
-          return { ...l, widgets: l.widgets.map((x) => (x.id === drag.id ? resized : x)) };
+      if (c[k] !== v) {
+        c[k] = v;
+        el.style[k] = v;
+      }
+    };
+    const lugar = (el: HTMLElement, it: GridItem, soloPosicion = false) => {
+      poner(el, "transform", `translate(${px.x(it.x).toFixed(1)}px,${px.y(it.y).toFixed(1)}px)`);
+      if (soloPosicion) return;
+      poner(el, "width", `${px.w(it.w).toFixed(1)}px`);
+      poner(el, "height", `${px.h(it.h).toFixed(1)}px`);
+    };
+    /** Lo que se ve: la disposicion viva mientras se arrastra, o la guardada. */
+    const actuales = () => vivas.current ?? baseRef.current;
+    /** Las casillas de la rejilla entera, aunque la pantalla sea angosta. */
+    const anchas = () => (layoutRef.current?.widgets ?? []).map(itemOf);
+    const luego = (fn: () => void, ms: number) => {
+      const id = setTimeout(() => {
+        relojes.current.delete(id);
+        fn();
+      }, ms);
+      relojes.current.add(id);
+    };
+    const avisa = (s: string) => {
+      const v = vivoRef.current;
+      if (!v) return;
+      v.textContent = "";
+      v.textContent = s;
+    };
+
+    const pintaRejilla = (items: GridItem[]) => {
+      const svg = rejillaRef.current;
+      if (!svg || !g().wide) return;
+      const n = filas(items);
+      const clave = `${n}:${g().colW.toFixed(1)}`;
+      if (svg.dataset.k === clave) return;
+      svg.dataset.k = clave;
+      svg.textContent = "";
+      for (let r = 0; r < n; r++)
+        for (let c = 0; c < GRID.cols; c++) {
+          const e = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          e.setAttribute("x", px.x(c).toFixed(1));
+          e.setAttribute("y", px.y(r).toFixed(1));
+          e.setAttribute("width", g().colW.toFixed(1));
+          e.setAttribute("height", String(g().fila));
+          e.setAttribute("rx", "10");
+          svg.appendChild(e);
+        }
+    };
+
+    /** Pone cada widget en su sitio (salvo el que se lleva, que va con el puntero), la altura de la caja y la zona libre. */
+    const aplica = (items: GridItem[], omite: string | null = null) => {
+      const a = arr.current;
+      for (const it of items) {
+        const el = els.current.get(it.id);
+        if (!el || it.id === omite) continue;
+        lugar(el, it, a?.tipo === "tam" && a.id === it.id);
+      }
+      const caja = cajaRef.current;
+      if (caja) poner(caja, "height", `${Math.max(0, px.y(filas(items)) - g().hueco).toFixed(1)}px`);
+      pintaRejilla(items);
+      const vacio = vacioRef.current;
+      if (vacio) {
+        const usadas = filasUsadas(items);
+        const libres = filas(items) - usadas;
+        vacio.classList.toggle("is-visible", libres >= 1 && !a);
+        vacio.style.transform = `translateY(${px.y(usadas).toFixed(1)}px)`;
+        vacio.style.height = `${Math.max(0, px.h(Math.max(1, libres))).toFixed(1)}px`;
+      }
+    };
+
+    const ponEncaje = (it: GridItem) => {
+      const e = encajeRef.current;
+      if (!e) return;
+      e.style.transform = `translate(${px.x(it.x).toFixed(1)}px,${px.y(it.y).toFixed(1)}px)`;
+      e.style.width = `${px.w(it.w).toFixed(1)}px`;
+      e.style.height = `${px.h(it.h).toFixed(1)}px`;
+    };
+
+    /** ¿Esta el puntero dentro de la rejilla (con un margen)? */
+    const dentroDe = (x: number, y: number) => {
+      const caja = cajaRef.current;
+      if (!caja) return false;
+      const r = caja.getBoundingClientRect();
+      return x >= r.left - 36 && x <= r.right + 36 && y >= r.top - 40 && y <= r.bottom + 70;
+    };
+    const celda = (a: { dx: number; dy: number; px: number; py: number }, w: number) => {
+      const r = cajaRef.current!.getBoundingClientRect();
+      const x = a.px - r.left - a.dx;
+      const y = a.py - r.top - a.dy;
+      return { px: x, py: y, gx: lim(Math.round(x / (g().colW + g().hueco)), 0, GRID.cols - w), gy: Math.max(0, Math.round(y / (g().fila + g().hueco))) };
+    };
+
+    const marca = (tipo: Arrastre["tipo"]) => {
+      cajaRef.current?.classList.add("is-arrastra");
+      raizRef.current?.classList.add("is-arrastrando");
+      document.documentElement.classList.add(tipo === "tam" ? "pa-redimensiona" : "pa-arrastrando");
+    };
+    const desmarca = () => {
+      cajaRef.current?.classList.remove("is-arrastra");
+      encajeRef.current?.classList.remove("is-vivo");
+      raizRef.current?.classList.remove("is-arrastrando");
+      document.documentElement.classList.remove("pa-arrastrando", "pa-redimensiona");
+    };
+
+    /** Despues de soltar fuera, el clic que sigue no debe abrir nada. */
+    const callaClic = () => {
+      const stop = (e: MouseEvent) => {
+        e.stopPropagation();
+        e.preventDefault();
+      };
+      window.addEventListener("click", stop, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener("click", stop, { capture: true }), 0);
+    };
+
+    /** Guarda las casillas nuevas (y, si toca, widgets añadidos, quitados o cambiados). */
+    const guarda = (items: GridItem[], extra?: { add?: WidgetConfig[]; remove?: string[]; replace?: WidgetConfig }) => {
+      change((l) => {
+        const pos = new Map(items.map((i) => [i.id, i]));
+        const quitar = new Set(extra?.remove ?? []);
+        let cambio = Boolean(extra?.add?.length || quitar.size || extra?.replace);
+        let widgets = l.widgets.filter((w) => !quitar.has(w.id)).map((w) => (extra?.replace && w.id === extra.replace.id ? extra.replace : w));
+        if (extra?.add) widgets = widgets.concat(extra.add);
+        widgets = widgets.map((w) => {
+          const p = pos.get(w.id);
+          if (!p || (p.x === w.x && p.y === w.y && p.w === w.w && p.h === w.h)) return w;
+          cambio = true;
+          return normalizeWidget({ ...w, x: p.x, y: p.y, w: p.w, h: p.h });
         });
-      } else if (drag.active && layoutRef.current) {
-        persist(layoutRef.current);
-      }
-      holeRef.current = null;
-      setHole(null);
-      setDrag(null);
-      setSlot(null);
+        if (!cambio) return l;
+        // Guardados en orden de lectura: es el orden en que fluyen en pantallas angostas.
+        return { ...l, widgets: widgets.slice().sort((a, b) => (a.y ?? 0) - (b.y ?? 0) || (a.x ?? 0) - (b.x ?? 0)) };
+      });
     };
-    window.addEventListener("pointermove", move, { passive: false });
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
-    return () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
-    };
-  }, [drag, persist, change]);
 
-  // La tarjeta arrastrada sigue al puntero; su lugar en la grilla queda marcado.
-  const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null);
-  const dragOffsetRef = useRef<{ x: number; y: number } | null>(null);
-  dragOffsetRef.current = dragOffset;
-  useLayoutEffect(() => {
-    const grid = gridRef.current;
-    if (!drag?.active || !grid) {
-      setDragOffset(null);
-      return;
+    const nace = (ids: string[]) => {
+      if (!ids.length || reduceMotion()) return;
+      setNacen((s) => new Set([...Array.from(s), ...ids]));
+      luego(
+        () =>
+          setNacen((s) => {
+            const n = new Set(s);
+            ids.forEach((i) => n.delete(i));
+            return n;
+          }),
+        900
+      );
+    };
+    const apaga = (salen: WidgetConfig[]) => {
+      if (!salen.length) return;
+      const ids = new Set(salen.map((w) => w.id));
+      setSalientes((s) => [...s.filter((x) => !ids.has(x.id)), ...salen]);
+      luego(() => setSalientes((s) => s.filter((x) => !ids.has(x.id))), reduceMotion() ? 0 : 350);
+    };
+
+    // ── escuchar el puntero en toda la ventana mientras dura un arrastre ──────
+    const mueve = (a: Arrastre) => (a.tipo === "mover" ? mueveMover(a) : a.tipo === "tam" ? mueveTam(a) : mueveNuevo(a));
+    const alMover = (ev: PointerEvent) => {
+      const a = arr.current;
+      if (!a || (a.tipo !== "nuevo" && ev.pointerId !== a.pid)) return;
+      a.px = ev.clientX;
+      a.py = ev.clientY;
+      mueve(a);
+    };
+    const alDesplazar = () => {
+      const a = arr.current;
+      if (a) mueve(a);
+    };
+    /** Cerca del borde de arriba o de abajo, el panel se desplaza solo. */
+    const bordes = () => {
+      const a = arr.current;
+      if (!a) return;
+      const sp = scrollEl.current;
+      if (sp) {
+        const r = sp === document.scrollingElement ? { top: 0, bottom: window.innerHeight } : sp.getBoundingClientRect();
+        const zona = 70;
+        let v = 0;
+        if (a.py < r.top + zona) v = -(r.top + zona - a.py) / 4;
+        else if (a.py > r.bottom - zona) v = (a.py - (r.bottom - zona)) / 4;
+        if (v) {
+          const antes = sp.scrollTop;
+          sp.scrollTop += lim(v, -22, 22);
+          if (sp.scrollTop !== antes) mueve(a);
+        }
+      }
+      rafScroll.current = requestAnimationFrame(bordes);
+    };
+    const destinoScroll = () => (scrollEl.current === document.scrollingElement ? window : scrollEl.current);
+    const escucha = () => {
+      window.addEventListener("pointermove", alMover);
+      window.addEventListener("pointerup", alSoltar);
+      window.addEventListener("pointercancel", alSoltar);
+      scrollEl.current = scrollParent(cajaRef.current);
+      destinoScroll()?.addEventListener("scroll", alDesplazar, { passive: true });
+      cancelAnimationFrame(rafScroll.current);
+      rafScroll.current = requestAnimationFrame(bordes);
+    };
+    const deja = () => {
+      window.removeEventListener("pointermove", alMover);
+      window.removeEventListener("pointerup", alSoltar);
+      window.removeEventListener("pointercancel", alSoltar);
+      destinoScroll()?.removeEventListener("scroll", alDesplazar);
+      cancelAnimationFrame(rafScroll.current);
+    };
+    function alSoltar(ev: PointerEvent) {
+      const a = arr.current;
+      if (!a || (a.tipo !== "nuevo" && ev.pointerId !== a.pid)) return;
+      deja();
+      desmarca();
+      arr.current = null;
+      const cancela = ev.type === "pointercancel";
+      if (a.tipo === "mover") sueltaMover(a, cancela);
+      else if (a.tipo === "tam") sueltaTam(a);
+      else sueltaNuevo(a, cancela);
     }
-    const el = grid.querySelector<HTMLElement>(`[data-wid="${drag.id}"]`);
-    if (!el) return;
-    const g = grid.getBoundingClientRect();
-    setDragOffset({ x: drag.x - drag.offX - (g.left + el.offsetLeft), y: drag.y - drag.offY - (g.top + el.offsetTop) });
-    setSlot({ left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight });
-  }, [drag, layout]);
 
-  // -------------------------------------------------------------------------
-  // Animacion suave cuando los demas widgets se reacomodan (FLIP)
-  // -------------------------------------------------------------------------
-
-  const positions = useRef(new Map<string, { x: number; y: number }>());
-  useLayoutEffect(() => {
-    const grid = gridRef.current;
-    if (!grid) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    grid.querySelectorAll<HTMLElement>("[data-wid]").forEach((el) => {
-      const id = el.dataset.wid!;
-      const now = { x: el.offsetLeft, y: el.offsetTop };
-      const before = positions.current.get(id);
-      const isDragged = drag?.active && drag.id === id;
-      if (dropFrom.current?.id === id && !isDragged) {
-        const from = dropFrom.current;
-        dropFrom.current = null;
-        const r = el.getBoundingClientRect();
-        if (!reduce) {
-          el.animate([{ translate: `${from.left - r.left}px ${from.top - r.top}px`, scale: "1.03" }, { translate: "0px 0px", scale: "1" }], {
-            duration: 300,
-            easing: "cubic-bezier(.22,1,.36,1)",
-          });
+    // ── arrastrar un widget por su cabecera ─────────────────────────────────
+    const empiezaMover = (id: string, ev: ReactPointerEvent<HTMLElement>) => {
+      if (arr.current || !g().wide) return;
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      if ((ev.target as HTMLElement).closest("[data-no-drag]")) return;
+      const el = els.current.get(id);
+      const items = actuales();
+      const it = items.find((i) => i.id === id);
+      if (!el || !it) return;
+      ev.preventDefault();
+      const r = el.getBoundingClientRect();
+      arr.current = { tipo: "mover", id, el, base: clona(items), it: { ...it }, dx: ev.clientX - r.left, dy: ev.clientY - r.top, ult: null, fuera: false, pid: ev.pointerId, px: ev.clientX, py: ev.clientY };
+      vivas.current = items;
+      setArrastre({ tipo: "mover", id });
+      marca("mover");
+      encajeRef.current?.classList.add("is-vivo");
+      ponEncaje(it);
+      escucha();
+    };
+    function mueveMover(a: Mover) {
+      const c = celda(a, a.it.w);
+      poner(a.el, "transform", `translate(${c.px.toFixed(1)}px,${c.py.toFixed(1)}px)`);
+      if (!dentroDe(a.px, a.py)) {
+        // Fuera de la rejilla: todo vuelve a como estaba y el hueco se apaga.
+        if (!a.fuera) {
+          a.fuera = true;
+          a.ult = null;
+          encajeRef.current?.classList.remove("is-vivo");
+          vivas.current = a.base;
+          aplica(a.base, a.id);
         }
-      } else if (before && !reduce && !isDragged && (before.x !== now.x || before.y !== now.y)) {
-        el.animate([{ translate: `${before.x - now.x}px ${before.y - now.y}px` }, { translate: "0px 0px" }], {
-          duration: 300,
-          easing: "cubic-bezier(.22,1,.36,1)",
-        });
+        return;
       }
-      positions.current.set(id, now);
-    });
+      if (a.fuera) {
+        a.fuera = false;
+        encajeRef.current?.classList.add("is-vivo");
+      }
+      if (a.ult && a.ult.x === c.gx && a.ult.y === c.gy) return;
+      a.ult = { x: c.gx, y: c.gy };
+      const lay = previa(a.base, { ...a.it, x: c.gx, y: c.gy });
+      vivas.current = lay;
+      aplica(lay, a.id);
+      ponEncaje(lay.find((i) => i.id === a.id)!);
+    }
+    function sueltaMover(a: Mover, cancela: boolean) {
+      const w = layoutRef.current?.widgets.find((x) => x.id === a.id);
+      let final: GridItem[];
+      if (a.fuera || cancela) {
+        // Soltado fuera: rebota a su sitio con un resorte mas suelto.
+        final = a.base;
+        if (muelles.current.bote) a.el.style.setProperty("--pa-muelle", muelles.current.bote);
+        setRebota(a.id);
+        luego(() => {
+          a.el.style.removeProperty("--pa-muelle");
+          setRebota((r) => (r === a.id ? null : r));
+        }, 1100);
+        avisa(`${nombreDe(w)} vuelve a su sitio.`);
+      } else {
+        // Al soltar, todo flota hacia arriba para no dejar huecos.
+        final = compacta(vivas.current ?? a.base, null);
+        const f = final.find((i) => i.id === a.id)!;
+        avisa(`${nombreDe(w)} colocado en la columna ${f.x + 1}, fila ${f.y + 1}.`);
+      }
+      vivas.current = null;
+      setArrastre(null);
+      guarda(final);
+    }
+
+    // ── cambiar el tamaño con el tirador de la esquina ──────────────────────
+    const empiezaTam = (id: string, ev: ReactPointerEvent<HTMLElement>) => {
+      if (arr.current || !g().wide) return;
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      const el = els.current.get(id);
+      const items = actuales();
+      const it = items.find((i) => i.id === id);
+      const w = layoutRef.current?.widgets.find((x) => x.id === id);
+      if (!el || !it || !w) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const r = el.getBoundingClientRect();
+      arr.current = { tipo: "tam", id, el, base: clona(items), it: { ...it }, min: minSpan(w.chart), offW: r.right - ev.clientX, offH: r.bottom - ev.clientY, ult: null, pid: ev.pointerId, px: ev.clientX, py: ev.clientY };
+      vivas.current = items;
+      setArrastre({ tipo: "tam", id });
+      marca("tam");
+      encajeRef.current?.classList.add("is-vivo");
+      ponEncaje(it);
+      escucha();
+    };
+    function mueveTam(a: Tam) {
+      const caja = cajaRef.current;
+      if (!caja) return;
+      const r = caja.getBoundingClientRect();
+      const left = r.left + px.x(a.it.x);
+      const top = r.top + px.y(a.it.y);
+      // El widget sigue al puntero sin saltos...
+      const pw = Math.min(g().W - px.x(a.it.x), Math.max(g().colW, a.px + a.offW - left));
+      const ph = Math.max(g().fila, a.py + a.offH - top);
+      poner(a.el, "width", `${pw.toFixed(1)}px`);
+      poner(a.el, "height", `${ph.toFixed(1)}px`);
+      // ...y el hueco y los vecinos, en pasos de rejilla.
+      const gw = lim(Math.round((pw + g().hueco) / (g().colW + g().hueco)), a.min.w, GRID.cols - a.it.x);
+      const gh = lim(Math.round((ph + g().hueco) / (g().fila + g().hueco)), a.min.h, GRID.maxRows);
+      if (a.ult && a.ult.w === gw && a.ult.h === gh) return;
+      a.ult = { w: gw, h: gh };
+      const lay = previa(a.base, { ...a.it, w: gw, h: gh });
+      vivas.current = lay;
+      aplica(lay);
+      ponEncaje(lay.find((i) => i.id === a.id)!);
+      setTamSpan({ id: a.id, w: gw, h: gh });
+    }
+    function sueltaTam(a: Tam) {
+      const w = layoutRef.current?.widgets.find((x) => x.id === a.id);
+      const final = compacta(vivas.current ?? a.base, null);
+      const f = final.find((i) => i.id === a.id)!;
+      vivas.current = null;
+      setArrastre(null);
+      setTamSpan(null);
+      guarda(final);
+      avisa(`${nombreDe(w)}: ${f.w} columnas por ${f.h} filas.`);
+    }
+
+    // ── traer un widget nuevo desde la galeria ──────────────────────────────
+    const pendFin = () => {
+      pend.current = null;
+      window.removeEventListener("pointermove", pendMueve);
+      window.removeEventListener("pointerup", pendFin);
+      window.removeEventListener("pointercancel", pendFin);
+    };
+    function pendMueve(ev: PointerEvent) {
+      const p = pend.current;
+      if (!p || ev.pointerId !== p.pid) return;
+      if (Math.abs(ev.clientX - p.x0) + Math.abs(ev.clientY - p.y0) <= 6) return;
+      pendFin();
+      empiezaNuevo(p, ev);
+    }
+    /** Con el mouse, una tarjeta de la galeria se arrastra al panel; un toque (o el dedo) la abre. */
+    const tileDown = (ev: ReactPointerEvent<HTMLElement>, drop: NewWidgetDrop) => {
+      if (arr.current || pend.current || !g().wide) return;
+      if (ev.pointerType === "touch" || (ev.pointerType === "mouse" && ev.button !== 0)) return;
+      pend.current = { drop, x0: ev.clientX, y0: ev.clientY, pid: ev.pointerId, tile: ev.currentTarget.getBoundingClientRect() };
+      window.addEventListener("pointermove", pendMueve);
+      window.addEventListener("pointerup", pendFin);
+      window.addEventListener("pointercancel", pendFin);
+    };
+    const empiezaNuevo = (p: Pendiente, ev: PointerEvent) => {
+      const span = clampSpan(p.drop.chart, p.drop.span);
+      const it: GridItem = { id: NUEVO, x: 0, y: 0, w: span.w, h: span.h };
+      const dx = Math.min(60, px.w(it.w) / 2);
+      const dy = 24;
+      const items = actuales();
+      arr.current = { tipo: "nuevo", drop: { ...p.drop, span }, base: clona(items), it, dx, dy, ult: null, dentro: false, lay: null, tile: p.tile, pid: p.pid, px: ev.clientX, py: ev.clientY };
+      vivas.current = items;
+      const widget: WidgetConfig = { id: "fantasma", metric: p.drop.metric, chart: p.drop.chart, ...span, x: 0, y: 0, period: null, title: null, goal: null };
+      setFantasma({ widget, w: px.w(it.w), h: px.h(it.h), x: ev.clientX - dx, y: ev.clientY - dy });
+      setGalleryDragging(true);
+      setArrastre({ tipo: "nuevo", id: NUEVO });
+      marca("nuevo");
+      escucha();
+    };
+    function mueveNuevo(a: Nuevo) {
+      const f = fantasmaRef.current;
+      if (f) f.style.transform = `translate(${(a.px - a.dx).toFixed(1)}px,${(a.py - a.dy).toFixed(1)}px)`;
+      if (!dentroDe(a.px, a.py)) {
+        if (a.dentro) {
+          a.dentro = false;
+          a.ult = null;
+          a.lay = null;
+          encajeRef.current?.classList.remove("is-vivo");
+          vivas.current = a.base;
+          aplica(a.base);
+        }
+        return;
+      }
+      if (!a.dentro) {
+        a.dentro = true;
+        encajeRef.current?.classList.add("is-vivo");
+      }
+      const c = celda(a, a.it.w);
+      if (a.ult && a.ult.x === c.gx && a.ult.y === c.gy) return;
+      a.ult = { x: c.gx, y: c.gy };
+      const lay = previa(a.base, { ...a.it, x: c.gx, y: c.gy });
+      const sin = lay.filter((i) => i.id !== NUEVO);
+      vivas.current = sin;
+      aplica(sin);
+      const caja = cajaRef.current;
+      if (caja) poner(caja, "height", `${(px.y(filas(lay)) - g().hueco).toFixed(1)}px`);
+      pintaRejilla(lay);
+      ponEncaje(lay.find((i) => i.id === NUEVO)!);
+      a.lay = lay;
+    }
+    function sueltaNuevo(a: Nuevo, cancela: boolean) {
+      if (a.dentro && a.lay && !cancela) {
+        // Dentro: nace en su hueco y crece.
+        const sitio = a.lay.find((i) => i.id === NUEVO)!;
+        vivas.current = null;
+        agrega(a.drop, sitio, a.lay.filter((i) => i.id !== NUEVO));
+        setFantasma(null);
+        setGalleryDragging(false);
+        setGallery(false);
+        setArrastre(null);
+        return;
+      }
+      // Fuera de la rejilla: vuelve a su lugar en la galeria con un rebote y se desvanece.
+      vivas.current = null;
+      setArrastre(null);
+      setGalleryDragging(false);
+      aplica(baseRef.current);
+      callaClic();
+      avisa("Suelta el widget dentro de la rejilla para agregarlo.");
+      const f = fantasmaRef.current;
+      if (!f || reduceMotion() || !f.animate) {
+        setFantasma(null);
+        return;
+      }
+      const actual = f.getBoundingClientRect();
+      const dest = a.tile;
+      f.style.transform = "none";
+      const an = f.animate(
+        [
+          { transform: `translate(${actual.left}px,${actual.top}px)`, opacity: 1 },
+          { transform: `translate(${dest.left + dest.width / 2 - actual.width / 2}px,${dest.top + dest.height / 2 - 24}px) scale(.6)`, opacity: 0 },
+        ],
+        { duration: 750, easing: muelles.current.bote || "cubic-bezier(.34, 1.56, .64, 1)", fill: "forwards" }
+      );
+      an.onfinish = () => setFantasma(null);
+      luego(() => setFantasma(null), 1200);
+    }
+
+    // ── añadir, duplicar, cambiar y quitar ──────────────────────────────────
+    /** Agrega un widget en su hueco o, sin hueco, al final (sube hasta donde quepa en la primera columna). */
+    function agrega(drop: NewWidgetDrop, sitio: GridItem | null, base?: GridItem[]) {
+      const widget = newWidget(drop.metric, drop.chart, drop.span);
+      const it: GridItem = sitio ? { id: widget.id, x: sitio.x, y: sitio.y, w: sitio.w, h: sitio.h } : { id: widget.id, x: 0, y: 9999, w: widget.w, h: widget.h };
+      const lay = compacta((base ?? anchas()).concat([it]), null);
+      const f = lay.find((i) => i.id === widget.id)!;
+      guarda(lay, { add: [{ ...widget, x: f.x, y: f.y, w: f.w, h: f.h }] });
+      nace([widget.id]);
+      avisa(`${nombreDe(widget)} agregado al panel.`);
+      return widget.id;
+    }
+    const duplica = (id: string) => {
+      const w = layoutRef.current?.widgets.find((x) => x.id === id);
+      const items = anchas();
+      const o = items.find((i) => i.id === id);
+      if (!w || !o) return;
+      const copy: WidgetConfig = { ...w, id: newWidget(w.metric).id };
+      // La copia queda justo debajo del original; los demas se apartan.
+      const lay = compacta(previa(items, { id: copy.id, x: o.x, y: o.y + o.h, w: o.w, h: o.h }), null);
+      const f = lay.find((i) => i.id === copy.id)!;
+      guarda(lay, { add: [{ ...copy, x: f.x, y: f.y }] });
+      nace([copy.id]);
+      avisa(`${nombreDe(w)} duplicado.`);
+    };
+    /** Un cambio desde el editor: si cambia el tamaño, los vecinos se apartan como al usar el tirador. */
+    const actualiza = (next: WidgetConfig) => {
+      const prev = layoutRef.current?.widgets.find((x) => x.id === next.id);
+      if (!prev) return;
+      const n = normalizeWidget(next);
+      if (n.w === prev.w && n.h === prev.h) {
+        guarda([], { replace: n });
+        return;
+      }
+      const items = anchas();
+      const o = items.find((i) => i.id === n.id)!;
+      const lay = compacta(previa(items, { id: n.id, x: Math.min(o.x, GRID.cols - n.w), y: o.y, w: n.w, h: n.h }), null);
+      guarda(lay, { replace: n });
+    };
+    const quita = (id: string) => {
+      const w = layoutRef.current?.widgets.find((x) => x.id === id);
+      if (!w) return;
+      setConfigId((c) => (c === id ? null : c));
+      apaga([w]);
+      guarda(compacta(anchas().filter((i) => i.id !== id), null), { remove: [id] });
+      avisa(`${nombreDe(w)} quitado.`);
+    };
+
+    // ── teclado: flechas para mover y para cambiar el tamaño ────────────────
+    const teclaMover = (id: string, ev: ReactKeyboardEvent<HTMLElement>) => {
+      if (ev.key === "Delete") {
+        ev.preventDefault();
+        quita(id);
+        return;
+      }
+      const d = DIRS[ev.key];
+      if (!d || arr.current || !g().wide) return;
+      ev.preventDefault();
+      const items = anchas();
+      const it = items.find((i) => i.id === id);
+      if (!it) return;
+      // Con el teclado el widget se queda donde se dejo (sin flotar).
+      const lay = previa(items, { ...it, x: lim(it.x + d[0], 0, GRID.cols - it.w), y: Math.max(0, it.y + d[1]) });
+      const f = lay.find((i) => i.id === id)!;
+      guarda(lay);
+      avisa(`${nombreDe(layoutRef.current?.widgets.find((x) => x.id === id))} en la columna ${f.x + 1}, fila ${f.y + 1}.`);
+    };
+    const teclaTam = (id: string, ev: ReactKeyboardEvent<HTMLElement>) => {
+      if (ev.key === "Delete") {
+        ev.preventDefault();
+        quita(id);
+        return;
+      }
+      const d = DIRS[ev.key];
+      const w = layoutRef.current?.widgets.find((x) => x.id === id);
+      if (!d || !w || arr.current || !g().wide) return;
+      ev.preventDefault();
+      const items = anchas();
+      const it = items.find((i) => i.id === id)!;
+      const min = minSpan(w.chart);
+      const lay = previa(items, { ...it, w: lim(it.w + d[0], min.w, GRID.cols - it.x), h: lim(it.h + d[1], min.h, GRID.maxRows) });
+      const f = lay.find((i) => i.id === id)!;
+      guarda(lay);
+      avisa(`${nombreDe(w)}: ${f.w} columnas por ${f.h} filas.`);
+    };
+
+    // ── restablecer: cada widget vuela a su sitio del diseño por defecto ────
+    const restablece = async () => {
+      if (!window.confirm("¿Volver al panel por defecto? Se perderán tus widgets y ajustes.")) return;
+      clearTimeout(saveTimer.current);
+      const meta = placeLayout(DEFAULT_LAYOUT);
+      const antes = layoutRef.current?.widgets ?? [];
+      const ids = new Set(meta.widgets.map((w) => w.id));
+      apaga(antes.filter((w) => !ids.has(w.id)));
+      nace(meta.widgets.filter((w) => !antes.some((x) => x.id === w.id)).map((w) => w.id));
+      setLayout(meta);
+      setOffset(0);
+      setConfigId(null);
+      avisa("Panel restablecido.");
+      const res = await fetch("/api/dashboard/layout", { method: "DELETE" }).catch(() => null);
+      setSaveState(res?.ok ? "saved" : "error");
+    };
+
+    /** Al terminar: suelta lo que quede escuchando. */
+    const limpia = () => {
+      deja();
+      pendFin();
+      desmarca();
+      relojes.current.forEach(clearTimeout);
+      relojes.current.clear();
+    };
+
+    return { px, aplica, actuales, empiezaMover, empiezaTam, tileDown, teclaMover, teclaTam, agrega, duplica, actualiza, quita, restablece, limpia };
+  }, [change]);
+
+  useEffect(() => () => motor.limpia(), [motor]);
+
+  const register = useCallback((id: string, el: HTMLElement | null) => {
+    if (el) els.current.set(id, el);
+    else els.current.delete(id);
+  }, []);
+
+  // -------------------------------------------------------------------------
+  // Medidas, posiciones y la entrada
+  // -------------------------------------------------------------------------
+
+  const hayCaja = layout !== null;
+  const base = useMemo(() => {
+    if (!layout) return [] as GridItem[];
+    const items = layout.widgets.map(itemOf);
+    return modo.wide ? items : narrowLayout(items, GRID.cols, modo.half);
+  }, [layout, modo]);
+  baseRef.current = base;
+
+  // Los resortes salen de un calculo: se hace una vez, en el navegador.
+  useLayoutEffect(() => {
+    muelles.current = { mov: muelle(190, 16), bote: muelle(120, 8.5) };
+    raizRef.current?.style.setProperty("--pa-muelle", muelles.current.mov);
+  }, []);
+
+  // El ancho de la caja decide la rejilla. Al cambiar el ancho de la ventana no hay vuelos: todo se recoloca de golpe.
+  useLayoutEffect(() => {
+    const caja = cajaRef.current;
+    if (!caja) return;
+    const mide = () => {
+      const W = caja.clientWidth;
+      if (!W) return;
+      const colW = (W - (GRID.cols - 1) * GRID.gapPx) / GRID.cols;
+      const wide = W >= GRID.wideFrom;
+      const half = W >= 240;
+      const cambia = Math.abs(colW - geo.current.colW) >= 0.5;
+      geo.current = { W, colW, fila: GRID.rowPx, hueco: GRID.gapPx, wide, half };
+      setModo((m) => (m.wide === wide && m.half === half ? m : { wide, half }));
+      if (cambia && !arr.current) {
+        const cont = contRef.current;
+        cont?.classList.add("is-mide");
+        motor.aplica(baseRef.current);
+        void cont?.offsetWidth;
+        requestAnimationFrame(() => requestAnimationFrame(() => cont?.classList.remove("is-mide")));
+      }
+    };
+    mide();
+    const ro = new ResizeObserver(mide);
+    ro.observe(caja);
+    return () => ro.disconnect();
+  }, [hayCaja, motor]);
+
+  // Despues de cada dibujo, cada widget a su sitio (el cache evita escribir lo que no cambio).
+  useLayoutEffect(() => {
+    const a = arr.current;
+    motor.aplica(motor.actuales(), a?.tipo === "mover" ? a.id : null);
   });
 
-  // -------------------------------------------------------------------------
-  // Soltar en la grilla un widget arrastrado desde la galeria
-  // -------------------------------------------------------------------------
-
-  const onGridDragOver = (e: DragEvent<HTMLDivElement>) => {
-    if (!galleryDragging || !gridRef.current) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "copy";
-    const at = indexAt(gridRef.current, e.clientX, e.clientY);
-    setDropIndex(at ?? layout?.widgets.length ?? 0);
-  };
-  const onGridDrop = (e: DragEvent<HTMLDivElement>) => {
-    const raw = e.dataTransfer.getData(DRAG_MIME);
-    if (!raw) return;
-    e.preventDefault();
-    try {
-      insertWidget(JSON.parse(raw) as NewWidgetDrop, dropIndex ?? undefined);
-    } catch {
-      // un arrastre ajeno al panel se ignora
-    }
-    setGalleryDragging(false);
-    setDropIndex(null);
-  };
+  // La primera vez, los widgets suben en escalera.
+  const entro = useRef(false);
+  useLayoutEffect(() => {
+    if (!layout || entro.current) return;
+    entro.current = true;
+    if (reduceMotion()) return;
+    const raiz = raizRef.current;
+    raiz?.classList.add("is-entra");
+    const t = setTimeout(() => raiz?.classList.remove("is-entra"), 1700);
+    return () => clearTimeout(t);
+  }, [layout]);
 
   // -------------------------------------------------------------------------
   // Datos: un pedido por periodo, solo con las metricas que faltan
@@ -420,25 +925,46 @@ export default function CustomDashboard() {
   // Vista
   // -------------------------------------------------------------------------
 
-  const placements = useMemo(() => {
-    if (!layout) return new Map<string, Placement>();
-    const items = layout.widgets.map((w) => (resize?.id === w.id ? { ...w, ...resize.span } : w));
-    if (galleryDragging && dropIndex !== null) items.splice(Math.min(dropIndex, items.length), 0, { ...dropSpan, id: PLACEHOLDER } as WidgetConfig);
-    if (editing && !galleryDragging) items.push({ id: ADD_TILE, w: 1, h: 1 } as WidgetConfig);
-    return pack(items, cols);
-  }, [layout, resize, galleryDragging, dropIndex, dropSpan, editing, cols]);
-  placementsRef.current = placements;
-
   const todayLabel = capFirst(new Date().toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" }));
   const configWidget = layout?.widgets.find((w) => w.id === configId) ?? null;
-  const configIndex = layout && configWidget ? layout.widgets.indexOf(configWidget) : -1;
   const inUse = useMemo(() => new Set(layout?.widgets.map((w) => w.metric) ?? []), [layout]);
-  const saveText = { idle: null, saving: "Guardando…", saved: "Cambios guardados", error: "No se pudo guardar" }[saveState];
+  const porId = useMemo(() => new Map(base.map((i) => [i.id, i])), [base]);
+  const fantasmaDef = fantasma ? METRIC_BY_ID.get(fantasma.widget.metric) : undefined;
 
-  const finishEditing = () => {
-    setEditing(false);
-    setResize(null);
+  const addFromGallery = (drop: NewWidgetDrop) => {
+    const id = motor.agrega(drop, null);
     setGallery(false);
+    setTimeout(() => document.getElementById(`widget-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
+  };
+
+  const card = (w: WidgetConfig, i: number, leaving = false) => {
+    const p = porId.get(w.id);
+    const tam = tamSpan?.id === w.id ? tamSpan : null;
+    return (
+      <WidgetCard
+        key={w.id}
+        widget={w}
+        w={tam?.w ?? p?.w ?? w.w}
+        h={tam?.h ?? p?.h ?? w.h}
+        data={dataFor(w)}
+        period={effective(w).period}
+        k={Math.min(i, 12)}
+        movable={modo.wide}
+        moving={arrastre?.tipo === "mover" && arrastre.id === w.id}
+        resizing={arrastre?.tipo === "tam" && arrastre.id === w.id}
+        born={nacen.has(w.id)}
+        leaving={leaving}
+        bouncing={rebota === w.id}
+        register={register}
+        onGripDown={motor.empiezaMover}
+        onHandleDown={motor.empiezaTam}
+        onGripKey={motor.teclaMover}
+        onHandleKey={motor.teclaTam}
+        onRemove={motor.quita}
+        onConfigure={setConfigId}
+        onUpdate={parche}
+      />
+    );
   };
 
   return (
@@ -447,216 +973,114 @@ export default function CustomDashboard() {
         tag={clinicName ? `${todayLabel} · ${clinicName}` : todayLabel}
         title="Vista"
         accent="general"
-        lead="Tu panel, a tu manera: elige qué cifras ver, de qué tamaño y en qué orden."
+        lead="Tu panel, a tu manera: arrastra cada widget por su cabecera y cambia su tamaño desde la esquina."
         actions={
-          editing ? null : (
-            <>
-              <a href="/clinic-dashboard/clinica" className={btnClass("quiet", "sm")}>
-                <Building2 className="h-4 w-4" strokeWidth={1.8} />
-                Mi clínica
-              </a>
-              <button type="button" onClick={refresh} disabled={refreshing} className={btnClass("quiet", "sm")}>
-                <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.8} />
-                Actualizar
-              </button>
-              <button type="button" onClick={() => setEditing(true)} className={btnClass("primary", "sm")}>
-                <SlidersHorizontal className="h-4 w-4" strokeWidth={1.8} />
-                Editar panel
-              </button>
-            </>
-          )
+          <>
+            <a href="/clinic-dashboard/clinica" className={btnClass("quiet", "sm")}>
+              <Building2 className="h-4 w-4" strokeWidth={1.8} />
+              Mi clínica
+            </a>
+            <button type="button" onClick={refresh} disabled={refreshing} className={btnClass("quiet", "sm")}>
+              <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.8} />
+              Actualizar
+            </button>
+            <button type="button" onClick={() => void motor.restablece()} className={btnClass("quiet", "sm")}>
+              <RotateCcw className="h-4 w-4" strokeWidth={1.8} />
+              Restablecer
+            </button>
+            <button type="button" onClick={() => setGallery(true)} className={btnClass("primary", "sm")}>
+              <Plus className="h-4 w-4" strokeWidth={2.2} />
+              Añadir widget
+            </button>
+          </>
         }
       />
 
-      {editing ? (
-        // Barra del modo editar: "+" para añadir y "Listo" para salir, siempre a la vista.
-        <div className="zs-glass-strong zs-modal-in sticky top-0 z-30 -mx-1 flex flex-wrap items-center gap-3 rounded-[24px] px-3 py-2.5">
+      {/* Filtros del periodo en una sola fila, arriba de los graficos. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented
+          label="Periodo"
+          items={PERIODS.map((p) => ({ id: p, label: PERIOD_LABEL[p] }))}
+          value={period}
+          onChange={(p) => {
+            setOffset(0);
+            change((l) => ({ ...l, period: p }));
+          }}
+        />
+        <div className="zs-glass inline-flex items-center gap-1 rounded-full p-[5px]">
           <button
             type="button"
-            onClick={() => setGallery(true)}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#50c9d5] text-[#080b04] shadow-[0_10px_24px_rgba(80,201,213,.4)] transition hover:-translate-y-0.5"
-            aria-label="Añadir widget"
-            title="Añadir widget"
+            onClick={() => setOffset((o) => Math.max(OFFSET_MIN, o - 1))}
+            className="zs-press grid h-[38px] w-[38px] place-items-center rounded-full text-slate-600 transition-colors duration-200 hover:bg-white hover:text-slate-900"
+            aria-label="Periodo anterior"
           >
-            <Plus className="h-5 w-5" strokeWidth={2.4} />
+            <ChevronLeft className="h-4 w-4" />
           </button>
-          <p className="min-w-[200px] flex-1 text-[13.5px] leading-snug text-slate-600">
-            <b className="font-semibold text-slate-900">Modo editar.</b> Arrastra para mover, usa los bordes para cambiar el tamaño y{" "}
-            <span className="inline-grid h-4 w-4 place-items-center rounded-full bg-slate-700 align-[-2px] text-[10px] font-bold text-white">–</span> para quitar.
-          </p>
-          {saveText ? (
-            <span className={`text-xs ${saveState === "error" ? "text-[#b91c1c]" : "text-slate-500"}`} role="status">
-              {saveText}
-            </span>
-          ) : null}
-          <button type="button" className={btnClass("quiet", "sm")} onClick={() => void resetLayout()}>
-            <RotateCcw className="h-4 w-4" strokeWidth={1.8} />
-            Restablecer
-          </button>
-          <button type="button" className={btnClass("primary", "sm")} onClick={finishEditing}>
-            Listo
+          <span className="min-w-[150px] px-1 text-center font-display text-sm font-semibold text-slate-900" aria-live="polite">
+            {range.label}
+          </span>
+          <button
+            type="button"
+            onClick={() => setOffset((o) => Math.min(OFFSET_MAX, o + 1))}
+            className="zs-press grid h-[38px] w-[38px] place-items-center rounded-full text-slate-600 transition-colors duration-200 hover:bg-white hover:text-slate-900"
+            aria-label="Periodo siguiente"
+          >
+            <ChevronRight className="h-4 w-4" />
           </button>
         </div>
-      ) : (
-        // Filtros del periodo en una sola fila, arriba de los graficos.
-        <div className="flex flex-wrap items-center gap-3">
-          <Segmented
-            label="Periodo"
-            items={PERIODS.map((p) => ({ id: p, label: PERIOD_LABEL[p] }))}
-            value={period}
-            onChange={(p) => {
-              setOffset(0);
-              change((l) => ({ ...l, period: p }));
-            }}
-          />
-          <div className="zs-glass inline-flex items-center gap-1 rounded-full p-[5px]">
-            <button
-              type="button"
-              onClick={() => setOffset((o) => Math.max(OFFSET_MIN, o - 1))}
-              className="zs-press grid h-[38px] w-[38px] place-items-center rounded-full text-slate-600 transition-colors duration-200 hover:bg-white hover:text-slate-900"
-              aria-label="Periodo anterior"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <span className="min-w-[150px] px-1 text-center font-display text-sm font-semibold text-slate-900" aria-live="polite">
-              {range.label}
+        {offset !== 0 ? (
+          <button type="button" onClick={() => setOffset(0)} className={btnClass("quiet", "sm")}>
+            Volver al actual
+          </button>
+        ) : null}
+        <span className="ml-auto" role="status">
+          {saveState === "saving" ? (
+            <span className="text-xs text-slate-500">Guardando…</span>
+          ) : saveState === "saved" ? (
+            <span className="pa-ok">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3.8 8.4l2.8 2.8L12.2 5.4" pathLength={1} />
+              </svg>
+              Cambios guardados
             </span>
-            <button
-              type="button"
-              onClick={() => setOffset((o) => Math.min(OFFSET_MAX, o + 1))}
-              className="zs-press grid h-[38px] w-[38px] place-items-center rounded-full text-slate-600 transition-colors duration-200 hover:bg-white hover:text-slate-900"
-              aria-label="Periodo siguiente"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-          {offset !== 0 ? (
-            <button type="button" onClick={() => setOffset(0)} className={btnClass("quiet", "sm")}>
-              Volver al actual
-            </button>
+          ) : saveState === "error" ? (
+            <span className="text-xs text-[#b91c1c]">No se pudo guardar</span>
           ) : null}
-          {saveText ? (
-            <span className={`ml-auto text-xs ${saveState === "error" ? "text-[#b91c1c]" : "text-slate-500"}`} role="status">
-              {saveText}
-            </span>
-          ) : null}
-        </div>
-      )}
+        </span>
+      </div>
 
       {loadError ? <Notice tone="err">{loadError} Te mostramos el panel por defecto.</Notice> : null}
       {fetchError ? <Notice tone="err">{fetchError}</Notice> : null}
       {!layout ? <Loading label="Cargando tu panel…" shape="cards" /> : null}
 
-      {layout && !layout.widgets.length && !editing ? (
-        <Card>
-          <EmptyState
-            title="Tu panel está vacío"
-            action={
-              <button
-                type="button"
-                className={btnClass("primary", "sm", "mt-2")}
-                onClick={() => {
-                  setEditing(true);
-                  setGallery(true);
-                }}
-              >
-                <Plus className="h-4 w-4" strokeWidth={2} />
-                Añadir widget
-              </button>
-            }
-          >
-            Elige las cifras que quieres seguir: citas, ingresos, pacientes, leads y más.
-          </EmptyState>
-        </Card>
-      ) : null}
-
-      {layout && (layout.widgets.length || editing) ? (
-        <div className="zs-dash-wrap" onDragOver={onGridDragOver} onDrop={onGridDrop}>
-          <div ref={gridRef} className="zs-dash-grid">
-            {hole ? (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none rounded-2xl bg-slate-300/55 shadow-[inset_0_0_0_2px_rgba(80,201,213,.55)]"
-                style={{ gridColumn: `${hole.x + 1} / span ${hole.w}`, gridRow: `${hole.y + 1} / span ${hole.h}` }}
-              />
-            ) : null}
-            {slot && !hole ? (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute rounded-2xl bg-slate-300/45 shadow-[inset_0_0_0_1px_rgba(97,113,127,.18)] transition-[left,top,width,height] duration-300 [transition-timing-function:cubic-bezier(.22,1,.36,1)]"
-                style={{ left: slot.left, top: slot.top, width: slot.width, height: slot.height }}
-              />
-            ) : null}
-            {layout.widgets.map((w, i) => {
-              const e = effective(w);
-              const isDragged = drag?.active && drag.id === w.id;
-              const p = placements.get(w.id);
-              const style = {
-                "--i": Math.min(i, 10),
-                ...(p ? { gridColumn: `${p.x + 1} / span ${p.w}`, gridRow: `${p.y + 1} / span ${p.h}` } : {}),
-                ...(isDragged && dragOffset ? { transform: `translate(${dragOffset.x}px, ${dragOffset.y}px) scale(1.03)`, zIndex: 30, position: "relative" as const } : {}),
-              } as CSSProperties;
-              return (
-                <WidgetCard
-                  key={w.id}
-                  widget={w}
-                  data={dataFor(w)}
-                  period={e.period}
-                  span={resize?.id === w.id ? resize.span : { w: w.w, h: w.h }}
-                  editing={editing}
-                  dragging={Boolean(isDragged)}
-                  resizing={resize?.id === w.id}
-                  dragStyle={style}
-                  jiggleDelay={`${(i % 5) * -0.07}s`}
-                  gridRef={gridRef}
-                  onConfigure={() => setConfigId(w.id)}
-                  onUpdate={(patch) => change((l) => ({ ...l, widgets: l.widgets.map((x) => (x.id === w.id ? { ...x, ...patch } : x)) }))}
-                  onRemove={() => removeWidget(w.id)}
-                  onResizePreview={(span) => {
-                    resizeRef.current = { id: w.id, span };
-                    setResize(resizeRef.current);
-                  }}
-                  onResizeEnd={() => {
-                    const r = resizeRef.current;
-                    resizeRef.current = null;
-                    setResize(null);
-                    if (r && r.id === w.id && (r.span.w !== w.w || r.span.h !== w.h)) updateWidget(normalizeWidget({ ...w, ...r.span }));
-                  }}
-                  onDragPointerDown={onDragPointerDown(w.id)}
-                />
-              );
-            })}
-            {galleryDragging && dropIndex !== null && placements.get(PLACEHOLDER) ? <DropPlaceholder key={PLACEHOLDER} at={placements.get(PLACEHOLDER)!} /> : null}
-            {editing && !galleryDragging ? (
-              <button
-                type="button"
-                onClick={() => setGallery(true)}
-                style={placements.get(ADD_TILE) ? { gridColumn: `${placements.get(ADD_TILE)!.x + 1} / span 1`, gridRow: `${placements.get(ADD_TILE)!.y + 1} / span 1` } : undefined}
-                className="zs-w zs-press grid place-items-center rounded-[var(--radius-card)] border-2 border-dashed border-white bg-white/35 text-slate-600 backdrop-blur-md transition duration-200 hover:border-[#50c9d5] hover:bg-white/60 hover:text-[#17656c]"
-              >
-                <span className="flex flex-col items-center gap-2">
-                  <span className="grid h-12 w-12 place-items-center rounded-full bg-slate-900 text-white">
-                    <Plus className="h-5 w-5" strokeWidth={2.4} />
-                  </span>
-                  <span className="font-display text-sm font-semibold">Añadir widget</span>
-                </span>
-              </button>
-            ) : null}
+      <div ref={raizRef} className="pa-escena">
+        {layout ? (
+          <div ref={cajaRef} className="pa-caja">
+            <svg ref={rejillaRef} className="pa-rejilla" aria-hidden="true" />
+            <i ref={encajeRef} className="pa-encaje" aria-hidden="true" />
+            <button ref={vacioRef} type="button" className="pa-vacio" tabIndex={-1} aria-hidden="true" onClick={() => setGallery(true)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 6v12M6 12h12" />
+              </svg>
+              Arrastra un widget aquí
+            </button>
+            <div ref={contRef} className="pa-widgets" role="list" aria-label="Widgets del panel">
+              {/* Una sola lista: el que se quita sigue siendo el mismo elemento mientras se apaga. */}
+              {[...layout.widgets, ...salientes].map((w, i) => card(w, i, i >= layout.widgets.length))}
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+        <p ref={vivoRef} className="sr-only" role="status" aria-live="polite" />
+      </div>
 
       {configWidget ? (
         <WidgetEditor
           widget={configWidget}
           data={dataFor(configWidget)}
           periodLabel={range.label}
-          isFirst={configIndex === 0}
-          isLast={configIndex === (layout?.widgets.length ?? 0) - 1}
-          onChange={updateWidget}
-          onMove={(dir) => moveWidget(configWidget.id, dir)}
-          onDuplicate={() => duplicateWidget(configWidget.id)}
-          onRemove={() => removeWidget(configWidget.id)}
+          onChange={motor.actualiza}
+          onDuplicate={() => motor.duplica(configWidget.id)}
+          onRemove={() => motor.quita(configWidget.id)}
           onClose={() => setConfigId(null)}
         />
       ) : null}
@@ -665,30 +1089,33 @@ export default function CustomDashboard() {
         <WidgetGallery
           inUse={inUse}
           hidden={galleryDragging}
-          onAdd={(drop) => insertWidget(drop)}
+          canDrag={modo.wide}
+          onAdd={addFromGallery}
           onClose={() => setGallery(false)}
-          onDragStart={(drop) => {
-            setGalleryDragging(true);
-            setDropSpan(drop.span);
-          }}
-          onDragEnd={() => {
-            setGalleryDragging(false);
-            setDropIndex(null);
-          }}
+          onTileDown={motor.tileDown}
         />
       ) : null}
-    </View>
-  );
-}
 
-/** Hueco donde caera el widget que se arrastra desde la galeria. */
-function DropPlaceholder({ at }: { at: Placement }) {
-  return (
-    <div
-      data-wid={PLACEHOLDER}
-      aria-hidden="true"
-      style={{ gridColumn: `${at.x + 1} / span ${at.w}`, gridRow: `${at.y + 1} / span ${at.h}` }}
-      className="rounded-2xl bg-slate-300/45 shadow-[inset_0_0_0_1px_rgba(97,113,127,.18)]"
-    />
+      {fantasma && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              ref={fantasmaRef}
+              className="pa-w pa-fantasma is-mueve"
+              style={
+                {
+                  width: fantasma.w,
+                  height: fantasma.h,
+                  transform: `translate(${fantasma.x}px,${fantasma.y}px)`,
+                  "--pa-muelle": muelles.current.mov || undefined,
+                } as CSSProperties
+              }
+              aria-hidden="true"
+            >
+              <StaticFace widget={fantasma.widget} data={fantasmaDef ? sampleResult(fantasmaDef) : undefined} period="month" />
+            </div>,
+            document.body
+          )
+        : null}
+    </View>
   );
 }

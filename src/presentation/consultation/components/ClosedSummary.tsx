@@ -1,116 +1,94 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarCheck, CheckCircle2, Layers, Receipt, UserX } from "lucide-react";
+import { CalendarCheck, CheckCircle2, Layers, Printer, UserX } from "lucide-react";
 import type {
   ConsultationBootstrap,
   ConsultationClosureResult,
+  ConsultationDraft,
 } from "@/domain/consultations/entities/Consultation";
+import type { AttentionTypeDef } from "@/lib/clinical/attentionTypes";
 import { formatDateTime } from "../consultation.utils";
+import AttentionDocument from "./AttentionDocument";
 
 type Props = {
   bootstrap: ConsultationBootstrap;
   result: ConsultationClosureResult;
+  attention: AttentionTypeDef | null;
+  draft: ConsultationDraft | null;
 };
 
-/** Confirmacion de cierre: que quedo registrado y que se agendo. */
-export default function ClosedSummary({ bootstrap, result }: Props) {
+/** Despues de firmar: el documento listo para imprimir y lo que quedo agendado. */
+export default function ClosedSummary({ bootstrap, result, attention, draft }: Props) {
   const isNoShow = result.appointmentStatus === "NO_SHOW";
+  const folio = bootstrap.appointment.id.slice(-8).toUpperCase();
 
   const outcomes = [
-    {
-      icon: CheckCircle2,
-      label: "Registro clinico",
-      value: "Firmado y guardado en la ficha del paciente",
-      shown: true,
-    },
-    {
-      icon: CalendarCheck,
-      label: "Proximo control",
-      value: "Agendado en la agenda de la clinica",
-      shown: Boolean(result.followUpAppointmentId) && !result.createdPlanId,
-    },
-    {
-      icon: Layers,
-      label: "Plan de sesiones",
-      value: "Creado con todas sus citas",
-      shown: Boolean(result.createdPlanId),
-    },
-    {
-      icon: Receipt,
-      label: "Cobro",
-      value: "Registrado en la caja del dia",
-      shown: result.chargeRegistered,
-    },
+    { icon: CalendarCheck, label: "Próximo control agendado", shown: Boolean(result.followUpAppointmentId) && !result.createdPlanId },
+    { icon: Layers, label: "Plan de sesiones creado con todas sus citas", shown: Boolean(result.createdPlanId) },
   ].filter((item) => item.shown);
 
-  return (
-    <div className="animate-rise-in mx-auto w-full max-w-2xl py-6">
-      <div className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-xl shadow-slate-900/5">
-        <div
-          className={`px-8 py-9 text-center text-white ${
-            isNoShow
-              ? "bg-gradient-to-br from-rose-500 to-rose-600"
-              : "bg-gradient-to-br from-[#50c9d5] to-[#84d9e1]"
-          }`}
-        >
-          <span className="animate-pop-in mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
-            {isNoShow ? <UserX size={30} /> : <CheckCircle2 size={30} />}
-          </span>
-          <h1 className="mt-4 text-2xl font-semibold">
-            {isNoShow ? "Cita cerrada como ausencia" : "Consulta cerrada"}
-          </h1>
-          <p className="mt-1 text-sm text-white/85">
-            {bootstrap.patient.fullName} · {formatDateTime(result.closedAt)}
-          </p>
-        </div>
-
-        <div className="px-8 py-7">
-          <ul className="space-y-2.5">
-            {outcomes.map((item, index) => (
-              <li
-                key={item.label}
-                className="animate-rise-in flex items-start gap-3 rounded-2xl bg-slate-50 px-4 py-3"
-                style={{ animationDelay: `${120 + index * 70}ms` }}
-              >
-                <item.icon size={17} className="mt-0.5 shrink-0 text-[#1e737b]" />
-                <div>
-                  <p className="text-sm font-semibold text-slate-800">{item.label}</p>
-                  <p className="text-xs text-slate-500">{item.value}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          {result.warnings.length > 0 && (
-            <ul className="mt-4 space-y-1.5">
-              {result.warnings.map((warning) => (
-                <li
-                  key={warning}
-                  className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-800"
-                >
-                  {warning}
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-            <Link
-              href={`/patients/${bootstrap.patient.id}`}
-              className="rounded-full border border-slate-200 px-5 py-3 text-center text-sm font-semibold text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 sm:flex-1"
-            >
-              Ver ficha del paciente
-            </Link>
-            <Link
-              href="/agenda"
-              className="rounded-full bg-[#50c9d5] px-5 py-3 text-center text-sm font-semibold text-[#080b04] shadow-lg shadow-[#50c9d5]/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#45bcc8] sm:flex-1"
-            >
-              Volver a la agenda
-            </Link>
-          </div>
-        </div>
+  if (isNoShow || !draft) {
+    return (
+      <div className="animate-rise-in mx-auto w-full max-w-lg py-10 text-center">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-rose-50 text-rose-500">
+          <UserX size={26} />
+        </span>
+        <h1 className="mt-4 text-xl font-semibold text-slate-900">Cita cerrada como ausencia</h1>
+        <p className="mt-1 text-sm text-slate-500">{bootstrap.patient.fullName} · {formatDateTime(result.closedAt)}</p>
+        <Link href="/dashboard" className="mt-6 inline-flex rounded-full bg-[#50c9d5] px-5 py-2.5 text-sm font-semibold text-[#080b04]">
+          Volver a mi agenda
+        </Link>
       </div>
+    );
+  }
+
+  return (
+    <div className="animate-rise-in mx-auto grid w-full max-w-6xl gap-6 py-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <AttentionDocument
+        bootstrap={bootstrap}
+        attention={attention}
+        draft={draft}
+        signed={{ at: result.closedAt, folio }}
+        className="print-target"
+      />
+
+      <aside className="no-print space-y-3 lg:sticky lg:top-24 lg:self-start">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+          <p className="flex items-center gap-2 text-sm font-semibold text-emerald-800">
+            <CheckCircle2 size={16} /> Atencion firmada
+          </p>
+          <p className="mt-1 text-xs text-emerald-700">Quedo guardada en la ficha de {bootstrap.patient.firstName}.</p>
+          {outcomes.map((item) => (
+            <p key={item.label} className="mt-2 flex items-center gap-2 text-xs text-emerald-800">
+              <item.icon size={13} /> {item.label}
+            </p>
+          ))}
+        </div>
+
+        {result.warnings.map((warning) => (
+          <p key={warning} className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-800">
+            {warning}
+          </p>
+        ))}
+
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-slate-900/20 transition-all hover:-translate-y-0.5 hover:bg-slate-800"
+        >
+          <Printer size={16} /> Imprimir o guardar PDF
+        </button>
+        <Link
+          href="/dashboard"
+          className="block rounded-full bg-[#50c9d5] px-5 py-3 text-center text-sm font-semibold text-[#080b04] shadow-lg shadow-[#50c9d5]/25 transition-all hover:-translate-y-0.5"
+        >
+          Siguiente paciente
+        </Link>
+        <Link href={`/patients/${bootstrap.patient.id}`} className="block text-center text-xs font-medium text-slate-500 hover:text-[#1e737b]">
+          Ver ficha del paciente
+        </Link>
+      </aside>
     </div>
   );
 }

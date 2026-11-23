@@ -1,22 +1,25 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, ArrowRight, Loader2, X } from "lucide-react";
 import { useConsultationViewModel } from "./ConsultationViewModel";
 import ClosedSummary from "./components/ClosedSummary";
 import ConsultationHeader from "./components/ConsultationHeader";
-import ContextRail from "./components/ContextRail";
+import StagePanel from "./components/StagePanel";
+import AiAssistCard from "./components/AiAssistCard";
+import { COMPLAINT_PHRASES } from "./closure.options";
+import { stepIdOf } from "./consultation.constants";
 import StageAssessment from "./components/StageAssessment";
 import StageClosure from "./components/StageClosure";
 import StageDiagnosis from "./components/StageDiagnosis";
 import StageIntake from "./components/StageIntake";
 import StageModule from "./components/StageModule";
 import StageNote from "./components/StageNote";
-import StageRail from "./components/StageRail";
 import StageRecords from "./components/StageRecords";
 import StageVitals from "./components/StageVitals";
 import StartGate from "./components/StartGate";
+import { btnClass } from "@/presentation/ui/zs";
 
 type Props = {
   appointmentId: string;
@@ -53,6 +56,11 @@ export default function ConsultationConsole({ appointmentId }: Props) {
 
   const handleRecordsCount = useCallback((count: number) => setObservedRecords(count), []);
 
+  // Al cambiar de paso se vuelve arriba: cada paso empieza por su título, no a mitad de página.
+  useEffect(() => {
+    document.querySelector("main")?.scrollTo({ top: 0 });
+  }, [state.stage]);
+
   if (state.loading) return <ConsoleSkeleton />;
 
   if (state.loadError || !state.bootstrap) {
@@ -78,7 +86,9 @@ export default function ConsultationConsole({ appointmentId }: Props) {
   const { bootstrap, closure } = state;
 
   if (state.closeResult) {
-    return <ClosedSummary bootstrap={bootstrap} result={state.closeResult} />;
+    return (
+      <ClosedSummary bootstrap={bootstrap} result={state.closeResult} attention={state.attention} draft={state.signedDraft} />
+    );
   }
 
   if (!state.isStarted) {
@@ -104,175 +114,176 @@ export default function ConsultationConsole({ appointmentId }: Props) {
   const isFirstStage = state.stageIndex === 0;
   const isLastStage = state.stageIndex === state.stages.length - 1;
   const currentStage = state.stages[state.stageIndex];
+  const isClosureStage = state.stage === "closure";
+  // Especialidades: la recepcion y los bloques de evaluacion van en la misma pagina.
+  const mergedIntake = Boolean(state.attention && !state.attention.classicStages && !state.attention.steps?.length);
+  // Flujo guiado: el paso actual (por ejemplo "measures").
+  const currentStepId = stepIdOf(state.stage);
+  const currentStep = currentStepId ? state.attention?.steps?.find((step) => step.id === currentStepId) ?? null : null;
   const recordsCount =
     observedRecords ??
     bootstrap.history.records.filter((record) => record.belongsToThisAppointment).length;
 
+  const nextStage = state.stages[state.stageIndex + 1];
+  const previousStage = state.stages[state.stageIndex - 1];
+
   return (
-    <div className="pb-8">
+    <div className="mx-auto w-full max-w-[1360px] pb-10">
       <ConsultationHeader
         patient={bootstrap.patient}
         appointment={bootstrap.appointment}
         startedAt={state.visit?.startedAt ?? null}
         saveState={state.saveState}
         isClosed={state.isClosed}
+        background={state.background}
+        history={bootstrap.history}
+        stages={state.stages}
+        current={state.stage}
+        currentIndex={state.stageIndex}
+        type={state.attention}
+        draft={state.draft}
+        recordsCount={recordsCount}
+        onSelect={actions.goToStage}
+        onPrevious={actions.goPrevious}
+        onNext={actions.goNext}
       />
 
-      <div className="mb-6 rounded-2xl border border-slate-100 bg-white px-5 py-5 shadow-sm">
-        <StageRail
-          stages={state.stages}
-          type={state.attention}
-          current={state.stage}
-          currentIndex={state.stageIndex}
-          draft={state.draft}
-          recordsCount={recordsCount}
-          disabled={false}
-          onSelect={actions.goToStage}
-        />
-      </div>
-
-      {state.actionError && (
-        <div className="animate-fade-in mb-5 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3">
-          <AlertCircle size={16} className="mt-0.5 shrink-0 text-rose-500" />
-          <p className="flex-1 text-sm text-rose-700">{state.actionError}</p>
-          <button
-            type="button"
-            onClick={actions.dismissError}
-            className="shrink-0 text-rose-400 transition-colors hover:text-rose-600"
-            aria-label="Cerrar aviso"
-          >
+      {state.actionError && !isClosureStage && (
+        <div className="animate-fade-in mb-5 flex items-start gap-3 rounded-2xl border border-[#e5484d]/40 bg-[#fde4e4] px-4 py-3">
+          <AlertCircle size={16} className="mt-0.5 shrink-0 text-[#b91c1c]" />
+          <p className="flex-1 text-[14px] text-[#b91c1c]">{state.actionError}</p>
+          <button type="button" onClick={actions.dismissError} className="shrink-0 text-[#b91c1c]/70 transition-colors hover:text-[#b91c1c]" aria-label="Cerrar aviso">
             <X size={15} />
           </button>
         </div>
       )}
 
       {readOnly && (
-        <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          Estas viendo la consulta en modo lectura. Solo el profesional que atiende puede editarla.
+        <div className="mb-5 rounded-2xl border border-[#e8a020]/50 bg-[#fcefd6] px-4 py-3 text-[14px] text-[#8a5a0b]">
+          Estás viendo la atención en modo lectura. Solo el profesional que atiende puede editarla.
         </div>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-          {state.stage === "intake" && (
-            <StageIntake
-              bootstrap={bootstrap}
-              draft={state.draft}
-              readOnly={readOnly}
-              background={state.background}
-              backgroundState={state.backgroundState}
-              onSectionChange={actions.setSection}
-              onBackgroundChange={actions.setBackgroundField}
-            />
-          )}
+      <div key={state.stage} className="space-y-8">
+        {state.stage === "intake" && (
+          <StageIntake
+            bootstrap={bootstrap}
+            draft={state.draft}
+            readOnly={readOnly}
+            background={state.background}
+            backgroundState={state.backgroundState}
+            onSectionChange={actions.setSection}
+            onBackgroundChange={actions.setBackgroundField}
+            complaintPhrases={COMPLAINT_PHRASES[bootstrap.attention.specialty]}
+            stageMeta={currentStage}
+          />
+        )}
 
-          {state.stage === "module" && state.attention && currentStage && (
-            <StageModule
-              stage={currentStage}
-              type={state.attention}
-              bootstrap={bootstrap}
-              draft={state.draft}
-              readOnly={readOnly}
-              onBlockChange={actions.setBlock}
-            />
-          )}
+        {state.stage === "intake" && mergedIntake && state.attention && (
+          <StageModule type={state.attention} bootstrap={bootstrap} draft={state.draft} readOnly={readOnly} placement="intake" background={state.background} onBlockChange={actions.setBlock} />
+        )}
 
-          {state.stage === "note" && state.attention && currentStage && (
-            <StageNote
-              stage={currentStage}
-              type={state.attention}
-              draft={state.draft}
-              readOnly={readOnly}
-              onBlockChange={actions.setBlock}
-            />
-          )}
+        {currentStep && state.attention && currentStage && (
+          currentStep.withIntake ? (
+            <>
+              <StageIntake
+                bootstrap={bootstrap}
+                draft={state.draft}
+                readOnly={readOnly}
+                background={state.background}
+                backgroundState={state.backgroundState}
+                onSectionChange={actions.setSection}
+                onBackgroundChange={actions.setBackgroundField}
+                complaintPhrases={COMPLAINT_PHRASES[bootstrap.attention.specialty]}
+                stageMeta={currentStage}
+              />
+              <StageModule type={state.attention} bootstrap={bootstrap} draft={state.draft} readOnly={readOnly} step={currentStep.id} background={state.background} onBlockChange={actions.setBlock} />
+            </>
+          ) : (
+            <StagePanel stage={currentStage} surface={false}>
+              <StageModule type={state.attention} bootstrap={bootstrap} draft={state.draft} readOnly={readOnly} step={currentStep.id} background={state.background} onBlockChange={actions.setBlock} />
+            </StagePanel>
+          )
+        )}
 
-          {state.stage === "vitals" && (
-            <StageVitals
-              bootstrap={bootstrap}
-              draft={state.draft}
-              readOnly={readOnly}
-              onVitalChange={actions.setVital}
-              onCopyPrevious={actions.copyPreviousVitals}
-            />
-          )}
+        {state.stage === "module" && state.attention && currentStage && (
+          <StagePanel stage={currentStage} surface={false}>
+            <StageModule type={state.attention} bootstrap={bootstrap} draft={state.draft} readOnly={readOnly} background={state.background} onBlockChange={actions.setBlock} />
+          </StagePanel>
+        )}
 
-          {state.stage === "assessment" && (
-            <StageAssessment
-              bootstrap={bootstrap}
-              draft={state.draft}
-              readOnly={readOnly}
-              onSectionChange={actions.setSection}
-            />
-          )}
+        {bootstrap.clinicalAi.enabled && (state.stage === "note" || (state.stage === "assessment" && !mergedIntake)) && (
+          <AiAssistCard appointmentId={appointmentId} value={state.draft.sections.aiNotes ?? ""} readOnly={readOnly} onSectionChange={actions.setSection} />
+        )}
 
-          {state.stage === "records" && (
-            <StageRecords
-              appointmentId={appointmentId}
-              patientId={bootstrap.patient.id}
-              patientName={bootstrap.patient.fullName}
-              doctorName={bootstrap.appointment.doctorName}
-              onCountChange={handleRecordsCount}
-            />
-          )}
+        {state.stage === "note" && state.attention && currentStage && (
+          <StageNote stage={currentStage} type={state.attention} draft={state.draft} readOnly={readOnly} onBlockChange={actions.setBlock} />
+        )}
 
-          {state.stage === "diagnosis" && (
-            <StageDiagnosis
-              draft={state.draft}
-              readOnly={readOnly}
-              onSectionChange={actions.setSection}
-            />
-          )}
+        {(state.stage === "vitals" || state.stage === "assessment") && (
+          <StageVitals bootstrap={bootstrap} draft={state.draft} readOnly={readOnly} onVitalChange={actions.setVital} onCopyPrevious={actions.copyPreviousVitals} />
+        )}
 
-          {state.stage === "closure" && closure && (
-            <StageClosure
-              bootstrap={bootstrap}
-              draft={state.draft}
-              closure={closure}
-              recordsCount={recordsCount}
-              readOnly={readOnly}
-              closing={state.closing}
-              onSectionChange={actions.setSection}
-              onUpdate={actions.updateClosure}
-              onTogglePlanTreatment={actions.togglePlanTreatment}
-              onApplyPreset={actions.applyFollowUpPreset}
-              onGoToStage={actions.goToStage}
-              onClose={() => void actions.closeConsultation()}
-            />
-          )}
+        {state.stage === "assessment" && (
+          <StageAssessment bootstrap={bootstrap} draft={state.draft} readOnly={readOnly} onSectionChange={actions.setSection} />
+        )}
 
-          <div className="mt-8 flex items-center justify-between gap-3 border-t border-slate-100 pt-5">
-            <button
-              type="button"
-              onClick={actions.goPrevious}
-              disabled={isFirstStage}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition-all duration-200 hover:-translate-x-0.5 hover:border-slate-300 disabled:pointer-events-none disabled:opacity-40"
-            >
-              <ArrowLeft size={15} /> Anterior
-            </button>
+        {(state.stage === "records" || state.stage === "assessment") && (
+          <details className="group rounded-[22px] border border-[#dce3e8] bg-[#ffffff] px-5 py-4" open={state.stage === "records"}>
+            <summary className="cursor-pointer list-none font-display text-[16px] font-bold text-[#0d1b2a]">
+              Formularios con plantilla <span className="font-sans text-[13px] font-normal text-[#4a5c6d]">· opcional</span>
+            </summary>
+            <div className="mt-4">
+              <StageRecords
+                appointmentId={appointmentId}
+                patientId={bootstrap.patient.id}
+                patientName={bootstrap.patient.fullName}
+                doctorName={bootstrap.appointment.doctorName}
+                onCountChange={handleRecordsCount}
+              />
+            </div>
+          </details>
+        )}
 
-            <span className="text-xs tabular-nums text-slate-400">
-              Etapa {state.stageIndex + 1} de {state.stages.length}
-            </span>
+        {state.stage === "diagnosis" && <StageDiagnosis draft={state.draft} readOnly={readOnly} onSectionChange={actions.setSection} />}
 
-            <button
-              type="button"
-              onClick={actions.goNext}
-              disabled={isLastStage}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#50c9d5] px-5 py-2.5 text-sm font-semibold text-[#080b04] shadow-sm transition-all duration-200 hover:translate-x-0.5 hover:bg-[#45bcc8] hover:shadow-lg hover:shadow-[#50c9d5]/25 disabled:pointer-events-none disabled:bg-slate-200 disabled:shadow-none"
-            >
-              {state.saveState === "saving" ? (
-                <Loader2 size={15} className="animate-spin" />
-              ) : null}
-              Siguiente <ArrowRight size={15} />
-            </button>
-          </div>
-        </div>
-
-        <div className="min-w-0 xl:sticky xl:top-24 xl:max-h-[calc(100vh-8rem)] xl:overflow-y-auto xl:pb-4">
-          <ContextRail bootstrap={bootstrap} />
-        </div>
+        {state.stage === "closure" && closure && (
+          <StageClosure
+            bootstrap={bootstrap}
+            attention={state.attention}
+            draft={state.draft}
+            closure={closure}
+            readOnly={readOnly}
+            closing={state.closing}
+            error={state.actionError}
+            onSectionChange={actions.setSection}
+            onUpdate={actions.updateClosure}
+            onBlockChange={actions.setBlock}
+            onToggleList={actions.toggleClosureList}
+            onApplyPreset={actions.applyFollowUpPreset}
+            onClose={(outcome) => void actions.closeConsultation(outcome)}
+          />
+        )}
       </div>
+
+      {/* Al terminar de llenar un paso largo, el siguiente queda a mano sin volver arriba. */}
+      {!isLastStage && (
+        <div className="mt-8 flex items-center justify-between gap-3">
+          {previousStage ? (
+            <button type="button" onClick={actions.goPrevious} className={btnClass("quiet", "sm")}>
+              <ArrowLeft size={15} /> {previousStage.label}
+            </button>
+          ) : (
+            <span />
+          )}
+          {nextStage && (
+            <button type="button" onClick={actions.goNext} className={btnClass("primary", "md")}>
+              {state.saveState === "saving" ? <Loader2 size={16} className="animate-spin" /> : null}
+              Siguiente: {nextStage.label} <ArrowRight size={16} />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

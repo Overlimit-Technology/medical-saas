@@ -71,7 +71,7 @@ export default function StageRecords({
       ) : (
         <div className="space-y-5">
           <div>
-            <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <p className="mb-2.5 text-[13px] font-semibold text-[#34465a]">
               Agregar ficha
             </p>
             {state.templates.length === 0 ? (
@@ -97,7 +97,7 @@ export default function StageRecords({
           </div>
 
           <div>
-            <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <p className="mb-2.5 text-[13px] font-semibold text-[#34465a]">
               Fichas de esta cita
             </p>
             <ClinicalRecordsList

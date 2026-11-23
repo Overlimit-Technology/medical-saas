@@ -12,6 +12,16 @@ import { hashPassword, verifyPassword } from "@/lib/password";
 import { signPayload, verifyPayload } from "@/server/security/signedCookie";
 import type { SessionContext } from "@/server/auth/requireSession";
 import { ClinicalAccessService } from "@/server/clinical/ClinicalAccessService";
+import { getSharedConfig } from "@/server/auth/sharedDevice";
+
+/**
+ * El PIN solo se pide cuando la sede activo las sesiones multiples (equipo compartido entre varios
+ * profesionales). En un computador personal la sesion ya identifica a quien atiende y pedir el PIN
+ * cada pocos minutos solo estorba.
+ */
+export async function pinRequired(clinicId: string) {
+  return (await getSharedConfig(clinicId)).enabled;
+}
 
 export const CLINICAL_COOKIE = "mg_clinical";
 /** Segundos sin actividad que el navegador espera antes de bloquear la ficha. */
@@ -76,9 +86,13 @@ async function recentFails(userId: string) {
 }
 
 export async function pinStatus(session: SessionContext) {
+  if (!(await pinRequired(session.clinicId))) {
+    return { required: false, hasPin: true, unlocked: true, blocked: false, idleSeconds: CLINICAL_IDLE_SECONDS };
+  }
   const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { clinicalPinHash: true } });
   const fails = user?.clinicalPinHash ? await recentFails(session.userId) : 0;
   return {
+    required: true,
     hasPin: Boolean(user?.clinicalPinHash),
     unlocked: await readUnlock(session),
     blocked: fails >= MAX_FAILS,
@@ -88,6 +102,7 @@ export async function pinStatus(session: SessionContext) {
 
 /** Exige la ficha desbloqueada y renueva el plazo. Lanza ClinicalLockedError (423) si no. */
 export async function requireClinicalUnlock(session: SessionContext) {
+  if (!(await pinRequired(session.clinicId))) return;
   if (await readUnlock(session)) {
     await writeUnlock(session.userId, session.clinicId);
     return;

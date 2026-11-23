@@ -15,7 +15,7 @@ import { gsap, popIn, reduced } from "@/presentation/ui/fx";
 
 export const CLINICAL_UNLOCKED_EVENT = "zensya:clinical-unlocked";
 
-type Status = { hasPin: boolean; unlocked: boolean; blocked: boolean; idleSeconds: number };
+type Status = { required?: boolean; hasPin: boolean; unlocked: boolean; blocked: boolean; idleSeconds: number };
 type Mode = "loading" | "open" | "pin" | "setup";
 
 const LockContext = createContext<{ lock: () => void }>({ lock: () => {} });
@@ -40,8 +40,11 @@ export default function ClinicalLock({ children }: { children: React.ReactNode }
   const [blockedNotice, setBlockedNotice] = useState(false);
   const [left, setLeft] = useState<number | null>(null);
   const lastActivity = useRef(Date.now());
+  // Sin sesiones multiples en la sede no hay PIN ni bloqueo por inactividad.
+  const [required, setRequired] = useState(true);
 
   const applyStatus = useCallback((status: Status) => {
+    setRequired(status.required !== false);
     setIdleSeconds(status.idleSeconds);
     setBlockedNotice(status.blocked);
     if (status.unlocked) {
@@ -65,7 +68,7 @@ export default function ClinicalLock({ children }: { children: React.ReactNode }
 
   // Bloqueo por inactividad.
   useEffect(() => {
-    if (mode !== "open") return;
+    if (mode !== "open" || !required) return;
     const touch = () => {
       lastActivity.current = Date.now();
     };
@@ -81,7 +84,7 @@ export default function ClinicalLock({ children }: { children: React.ReactNode }
       window.clearInterval(timer);
       setLeft(null);
     };
-  }, [mode, idleSeconds, lock]);
+  }, [mode, idleSeconds, lock, required]);
 
   // El servidor dijo 423.
   useEffect(() => {

@@ -49,7 +49,7 @@ export default function VitalCard({ vitalKey, value, previous, readOnly, onChang
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+          <p className="truncate text-[13px] font-medium text-[#34465a]">
             {meta.shortLabel}
           </p>
           <p className="truncate text-[11px] text-slate-400">{meta.label}</p>

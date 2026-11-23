@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { createPortal } from "react-dom";
-import { ArrowUpRight, Minus, Settings2 } from "lucide-react";
-import { GRID, METRIC_BY_ID, clampSpan, type MetricDef, spanFits, spanLabel, type MetricResult, type Span, type WidgetConfig } from "@/lib/dashboard/catalog";
+import { memo, useCallback, useMemo, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { ArrowUpRight, Settings2 } from "lucide-react";
+import { METRIC_BY_ID, type MetricDef, type MetricResult, type Span, type WidgetConfig } from "@/lib/dashboard/catalog";
 import { PERIOD_LABEL, previousLabel, type PeriodKey } from "@/lib/dashboard/period";
-import { colsForWidth } from "@/lib/dashboard/pack";
 import { EmptyState } from "@/presentation/ui/zs";
 import { DonutChart, HBarChart, ListChart, SeriesChart, StackChart, TableChart } from "./charts";
 import Figure from "./Figure";
@@ -196,276 +194,208 @@ function ChartFor({ widget, span, data, period, unit, higherIsBetter }: { widget
   }
 }
 
-/** Bordes y esquinas que cambian el tamaño: x e y dicen hacia donde crece el widget al arrastrar. */
-const HANDLES: Array<{ id: string; x: -1 | 0 | 1; y: -1 | 0 | 1; className: string; cursor: string }> = [
-  { id: "nw", x: -1, y: -1, className: "left-0 top-0 -translate-x-1/2 -translate-y-1/2", cursor: "cursor-nwse-resize" },
-  { id: "ne", x: 1, y: -1, className: "right-0 top-0 translate-x-1/2 -translate-y-1/2", cursor: "cursor-nesw-resize" },
-  { id: "sw", x: -1, y: 1, className: "bottom-0 left-0 -translate-x-1/2 translate-y-1/2", cursor: "cursor-nesw-resize" },
-  { id: "se", x: 1, y: 1, className: "bottom-0 right-0 translate-x-1/2 translate-y-1/2", cursor: "cursor-nwse-resize" },
-  { id: "n", x: 0, y: -1, className: "left-1/2 top-0 -translate-x-1/2 -translate-y-1/2", cursor: "cursor-ns-resize" },
-  { id: "s", x: 0, y: 1, className: "bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2", cursor: "cursor-ns-resize" },
-  { id: "w", x: -1, y: 0, className: "left-0 top-1/2 -translate-x-1/2 -translate-y-1/2", cursor: "cursor-ew-resize" },
-  { id: "e", x: 1, y: 0, className: "right-0 top-1/2 translate-x-1/2 -translate-y-1/2", cursor: "cursor-ew-resize" },
-];
+/** Las seis motas del asa, como en Parrilla. */
+function GripDots() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="5" cy="4" r="1.4" />
+      <circle cx="11" cy="4" r="1.4" />
+      <circle cx="5" cy="8" r="1.4" />
+      <circle cx="11" cy="8" r="1.4" />
+      <circle cx="5" cy="12" r="1.4" />
+      <circle cx="11" cy="12" r="1.4" />
+    </svg>
+  );
+}
 
-export default function WidgetCard({
-  widget,
-  data,
-  period,
-  span,
-  editing,
-  dragging,
-  dragStyle,
-  jiggleDelay,
-  gridRef,
-  onConfigure,
-  onRemove,
-  onResizePreview,
-  onResizeEnd,
-  onDragPointerDown,
-  onUpdate,
-}: {
+const titleOf = (widget: WidgetConfig, def: MetricDef | undefined) => widget.title || def?.label || "Widget";
+function subtitleOf(widget: WidgetConfig, def: MetricDef | undefined) {
+  const timeless = def?.shape === "snapshot" || def?.shape === "list";
+  return timeless ? (widget.metric === "agenda_today" ? "Hoy" : "Ahora") : widget.period ? `${PERIOD_LABEL[widget.period]} actual` : null;
+}
+/** En la casilla minima (3x3) no cabe el subtitulo. */
+const fitsSubtitle = (w: number, h: number) => !(w <= 3 && h <= 3);
+
+export type WidgetCardProps = {
   widget: WidgetConfig;
+  /** Casillas a dibujar: las guardadas o, mientras se arrastra el tirador, las del hueco donde va a quedar. */
+  w: number;
+  h: number;
   data: WidgetData;
   /** Periodo efectivo del widget (el propio o el del panel). */
   period: PeriodKey;
-  /** Celdas a dibujar: las guardadas o la vista previa mientras se arrastra una esquina. */
-  span: Span;
-  editing: boolean;
-  dragging: boolean;
-  /** El panel lo sabe; la tarjeta dibuja su propio fantasma mientras se redimensiona. */
+  /** Orden en la entrada escalonada. */
+  k: number;
+  /** En la rejilla entera el widget se arrastra y cambia de tamaño; mas angosto, solo fluye. */
+  movable: boolean;
+  moving?: boolean;
   resizing?: boolean;
-  dragStyle?: CSSProperties;
-  jiggleDelay: string;
-  gridRef: React.RefObject<HTMLDivElement>;
-  onConfigure: () => void;
-  onRemove: () => void;
-  onResizePreview: (span: Span) => void;
-  onResizeEnd: () => void;
-  onDragPointerDown: (e: ReactPointerEvent<HTMLElement>) => void;
-  onUpdate?: (patch: Partial<WidgetConfig>) => void;
-}) {
+  born?: boolean;
+  leaving?: boolean;
+  bouncing?: boolean;
+  /** El panel coloca cada widget escribiendo su transform, width y height: necesita el elemento. */
+  register: (id: string, el: HTMLElement | null) => void;
+  onGripDown: (id: string, e: ReactPointerEvent<HTMLElement>) => void;
+  onHandleDown: (id: string, e: ReactPointerEvent<HTMLElement>) => void;
+  onGripKey: (id: string, e: ReactKeyboardEvent<HTMLElement>) => void;
+  onHandleKey: (id: string, e: ReactKeyboardEvent<HTMLElement>) => void;
+  onRemove: (id: string) => void;
+  onConfigure: (id: string) => void;
+  onUpdate: (id: string, patch: Partial<WidgetConfig>) => void;
+};
+
+/**
+ * Un widget del panel, a la manera de Parrilla: la cabecera es el asa (se arrastra desde ahi), la × y el
+ * engranaje aparecen al pasar el puntero y el tirador de la esquina cambia el tamaño. Donde va y cuanto mide
+ * lo escribe el panel directo en el elemento; aqui solo se dibuja la tarjeta.
+ */
+function WidgetCard({
+  widget,
+  w,
+  h,
+  data,
+  period,
+  k,
+  movable,
+  moving,
+  resizing,
+  born,
+  leaving,
+  bouncing,
+  register,
+  onGripDown,
+  onHandleDown,
+  onGripKey,
+  onHandleKey,
+  onRemove,
+  onConfigure,
+  onUpdate,
+}: WidgetCardProps) {
+  const id = widget.id;
   const def = METRIC_BY_ID.get(widget.metric);
-  const start = useRef<{
-    x: number;
-    y: number;
-    rect: { left: number; top: number; width: number; height: number };
-    colPx: number;
-    rowPx: number;
-    gap: number;
-    gridCols: number;
-    maxW: number;
-    dx: number;
-    dy: number;
-  } | null>(null);
-  const articleRef = useRef<HTMLElement>(null);
-  /** El widget mientras se arrastra una esquina: sigue al puntero en pantalla. */
-  const [ghost, setGhost] = useState<{ left: number; top: number; width: number; height: number; settling: boolean } | null>(null);
-  const settleTimer = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => clearTimeout(settleTimer.current), []);
-  const title = widget.title || def?.label || "Widget";
-  const timeless = def?.shape === "snapshot" || def?.shape === "list";
-  const subtitle = timeless ? (widget.metric === "agenda_today" ? "Hoy" : "Ahora") : widget.period ? `${PERIOD_LABEL[widget.period]} actual` : null;
+  const title = titleOf(widget, def);
+  const subtitle = subtitleOf(widget, def);
+  const shortcut = widget.chart === "shortcut";
+  const span = useMemo<Span>(() => ({ w, h }), [w, h]);
+  const ref = useCallback((el: HTMLElement | null) => register(id, el), [register, id]);
+  const update = useCallback((patch: Partial<WidgetConfig>) => onUpdate(id, patch), [onUpdate, id]);
 
-  // ---- Redimensionar desde bordes y esquinas. El widget sigue al puntero sin saltos; en la grilla
-  // queda el fondo gris del tamaño admitido mas cercano, que es donde cae al soltar.
-  const onHandleDown = (e: ReactPointerEvent<HTMLElement>, dx: number, dy: number) => {
-    const grid = gridRef.current;
-    const article = articleRef.current;
-    if (!grid || !article) return;
-    e.preventDefault();
-    e.stopPropagation();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    clearTimeout(settleTimer.current);
-    const cs = getComputedStyle(grid);
-    const gridCols = colsForWidth(grid.clientWidth);
-    const gap = parseFloat(cs.columnGap) || 16;
-    const colPx = (grid.clientWidth - gap * (gridCols - 1)) / gridCols + gap;
-    const rowPx = (parseFloat(cs.gridAutoRows) || 176) + (parseFloat(cs.rowGap) || gap);
-    const r = article.getBoundingClientRect();
-    const rect = { left: r.left, top: r.top, width: r.width, height: r.height };
-    start.current = { x: e.clientX, y: e.clientY, rect, colPx, rowPx, gap, gridCols, maxW: grid.clientWidth, dx, dy };
-    setGhost({ ...rect, settling: false });
-  };
-  const onHandleMove = (e: ReactPointerEvent<HTMLElement>) => {
-    const s = start.current;
-    if (!s) return;
-    const minW = Math.min(s.colPx - s.gap, 140);
-    const minH = Math.min(s.rowPx - s.gap, 120);
-    const width = Math.min(s.maxW, Math.max(minW, s.rect.width + s.dx * (e.clientX - s.x)));
-    const maxH = GRID.maxRows * s.rowPx - s.gap;
-    const height = Math.min(maxH, Math.max(minH, s.rect.height + s.dy * (e.clientY - s.y)));
-    // Los bordes izquierdo y superior mueven el origen: el lado opuesto queda quieto.
-    const left = s.dx < 0 ? s.rect.left + (s.rect.width - width) : s.rect.left;
-    const top = s.dy < 0 ? s.rect.top + (s.rect.height - height) : s.rect.top;
-    setGhost({ left, top, width, height, settling: false });
-    // Se engancha a la celda mas cercana: cualquier ancho y alto entero que quepa en la grilla.
-    let cols = Math.round((width + s.gap) / s.colPx);
-    const rows = Math.round((height + s.gap) / s.rowPx);
-    // En la grilla de 2 columnas, llenar la fila no achica un widget que en escritorio es mas ancho.
-    if (s.gridCols < GRID.cols && cols >= s.gridCols) cols = Math.max(widget.w, s.gridCols);
-    const next = clampSpan(widget.chart, { w: Math.min(cols, GRID.cols), h: Math.min(rows, GRID.maxRows) });
-    if (spanFits(widget.chart, next) && (next.w !== span.w || next.h !== span.h)) onResizePreview(next);
-  };
-  const onHandleUp = () => {
-    if (!start.current) return;
-    start.current = null;
-    // El widget se desliza hasta el fondo gris y recien ahi queda en la grilla.
-    const target = articleRef.current?.getBoundingClientRect();
-    if (target && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setGhost({ left: target.left, top: target.top, width: target.width, height: target.height, settling: true });
-      settleTimer.current = setTimeout(() => {
-        setGhost(null);
-        onResizeEnd();
-      }, 260);
-    } else {
-      setGhost(null);
-      onResizeEnd();
-    }
-  };
-
-  // La cara del widget: se dibuja en su lugar o, mientras se redimensiona, en el fantasma.
-  const face = (floating: boolean) => (
-    <div
-      className={cx(
-        "zs-glass relative flex h-full min-w-0 flex-col rounded-[var(--radius-card)] p-5 transition-[box-shadow,border-color,background-color,transform] duration-200 [transition-timing-function:cubic-bezier(.22,1,.36,1)] max-sm:p-4",
-        editing ? "!border-[#50c9d5]/70" : !floating && "hover:-translate-y-0.5 hover:bg-[var(--glass-bg-hover)] hover:shadow-[var(--glass-shadow-hover)]",
-        editing && !dragging && !floating && "zs-jiggle",
-        dragging && "shadow-[0_24px_60px_rgba(13,27,42,.22)] ring-2 ring-[#50c9d5]",
-        floating && "shadow-[0_24px_60px_rgba(13,27,42,.20)] ring-2 ring-[#50c9d5]"
-      )}
-      style={editing && !floating ? { animationDelay: jiggleDelay } : undefined}
+  return (
+    <article
+      ref={ref}
+      data-wid={id}
+      id={`widget-${id}`}
+      role="listitem"
+      aria-label={title}
+      aria-hidden={leaving || undefined}
+      className={cx("pa-w group", moving && "is-mueve", resizing && "is-tamano", born && "is-nace", leaving && "is-sale", bouncing && "is-rebota")}
+      style={{ "--k": k } as CSSProperties}
     >
-        {/* El acceso directo muestra su icono y nombre en grande: la cabecera solo lleva el boton de ajustes. */}
-        <header className={cx("flex items-start gap-2.5", widget.chart === "shortcut" ? "absolute right-4 top-4 z-[1]" : "mb-3")}>
-            {widget.chart !== "shortcut" ? (
-              <>
-                <IconBadge icon={iconOf(widget)} className="group-hover:-rotate-6 group-hover:scale-105" />
-                <div className="min-w-0 flex-1 self-center" title={title}>
-                  <h2 className="truncate font-display text-[15.5px] font-bold leading-snug tracking-[-0.2px] text-slate-900">{title}</h2>
-                  {subtitle && !(span.w === 1 && span.h === 1) ? <span className="block truncate text-xs text-slate-500">{subtitle}</span> : null}
-                </div>
-              </>
-            ) : null}
-            {editing ? (
+      <div
+        className={cx(
+          "pa-cara zs-glass relative flex h-full min-w-0 flex-col rounded-[var(--radius-card)] p-5 max-sm:p-4",
+          !moving && !resizing && "hover:-translate-y-0.5 hover:bg-[var(--glass-bg-hover)] hover:shadow-[var(--glass-shadow-hover)]"
+        )}
+      >
+        <header
+          className={cx("pa-cab flex items-center gap-2.5", shortcut ? "absolute inset-x-5 top-4 z-[1] h-8 max-sm:inset-x-4" : "relative mb-3", movable && "is-movible", def?.href && !shortcut && "pr-10")}
+          onPointerDown={movable ? (e) => onGripDown(id, e) : undefined}
+        >
+          {movable ? (
+            <button type="button" className="pa-grip" aria-label={`Mover ${title} (flechas)`} title="Arrastra para mover" onKeyDown={(e) => onGripKey(id, e)}>
+              <GripDots />
+            </button>
+          ) : null}
+          {shortcut ? (
+            // El acceso directo muestra su icono y nombre en grande: la cabecera solo lleva el asa y las acciones.
+            <span className="flex-1" />
+          ) : (
+            <>
+              <IconBadge icon={iconOf(widget)} className="group-hover:-rotate-6 group-hover:scale-105" />
+              <div className="min-w-0 flex-1" title={title}>
+                <h2 className="truncate font-display text-[15.5px] font-bold leading-snug tracking-[-0.2px] text-slate-900">{title}</h2>
+                {subtitle && fitsSubtitle(w, h) ? <span className="block truncate text-xs text-slate-500">{subtitle}</span> : null}
+              </div>
+            </>
+          )}
+          <div className="absolute right-0 top-1/2 flex -translate-y-1/2 items-center gap-1">
+            {/* Ajustar y quitar aparecen al pasar el puntero (siempre en pantallas tactiles). */}
+            <span className="pa-ocultas flex items-center gap-0.5 rounded-full bg-white/90 p-0.5 shadow-[0_2px_8px_-2px_rgba(13,27,42,.18)] backdrop-blur-md">
               <button
                 type="button"
-                onClick={onConfigure}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#50c9d5]/10 text-[#17656c] transition hover:bg-[#50c9d5]/25"
+                data-no-drag
+                onClick={() => onConfigure(id)}
+                className="grid h-7 w-7 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-[#17656c]"
                 aria-label={`Ajustar ${title}`}
+                title="Ajustar"
               >
                 <Settings2 className="h-4 w-4" strokeWidth={1.8} />
               </button>
-            ) : def?.href ? (
+              <button type="button" data-no-drag onClick={() => onRemove(id)} className="pa-x" aria-label={`Quitar ${title}`} title="Quitar">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M4 4l8 8M12 4l-8 8" />
+                </svg>
+              </button>
+            </span>
+            {def?.href && !shortcut ? (
               <Link
                 href={def.href}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-slate-200 text-slate-500 transition hover:border-[#50c9d5] hover:text-[#17656c]"
+                data-no-drag
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-slate-200 bg-white/60 text-slate-500 transition hover:border-[#50c9d5] hover:text-[#17656c]"
                 aria-label={`Ir a ${title}`}
               >
                 <ArrowUpRight className="h-4 w-4" strokeWidth={1.8} />
               </Link>
-            ) : (
-              <button
-                type="button"
-                onClick={onConfigure}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-500 opacity-0 transition hover:bg-slate-100 hover:text-[#17656c] focus:opacity-100 group-hover:opacity-100"
-                aria-label={`Ajustar ${title}`}
-              >
-                <Settings2 className="h-4 w-4" strokeWidth={1.8} />
-              </button>
-            )}
-          </header>
-  
-          <div className="zs-w-body min-h-0 flex-1 overflow-hidden">
-            <WidgetBody widget={widget} span={span} data={data} period={period} onUpdate={onUpdate} interactive={!editing} />
+            ) : null}
           </div>
-  
-    </div>
-  );
+        </header>
 
-  return (
-    <article
-      ref={articleRef}
-      data-wid={widget.id}
-      data-w={span.w}
-      data-h={span.h}
-      id={`widget-${widget.id}`}
-      aria-label={title}
-      className={cx(
-        "zs-w zs-in group relative min-w-0",
-        editing && "touch-none select-none",
-        dragging ? "z-30 cursor-grabbing" : editing && "cursor-grab"
-      )}
-      style={dragStyle}
-      onPointerDown={editing ? onDragPointerDown : undefined}
-    >
-      {ghost ? (
-        // Fondo gris: el lugar y el tamaño donde va a quedar el widget.
-        <div className="h-full rounded-[var(--radius-card)] bg-white/30 shadow-[inset_0_0_0_2px_rgba(255,255,255,.9)] backdrop-blur-sm transition-all duration-300" aria-hidden="true" />
-      ) : (
-        face(false)
-      )}
+        <div className="zs-w-body min-h-0 flex-1 overflow-hidden">
+          <WidgetBody widget={widget} span={span} data={data} period={period} onUpdate={update} interactive={!leaving} />
+        </div>
+      </div>
 
-      {editing ? (
-        <>
-          {/* Quitar, como el "–" de los widgets del iPhone. */}
-          <button
-            type="button"
-            onClick={onRemove}
-            onPointerDown={(e) => e.stopPropagation()}
-            className={cx("absolute -left-2.5 -top-2.5 z-10 grid h-7 w-7 place-items-center rounded-full bg-slate-700 text-white shadow-md ring-2 ring-white transition hover:bg-[#b91c1c]", ghost && "opacity-0")}
-            aria-label={`Quitar ${title}`}
-          >
-            <Minus className="h-4 w-4" strokeWidth={3} />
-          </button>
-          {!dragging
-            ? HANDLES.map((h) => (
-                <span
-                  key={h.id}
-                  role="presentation"
-                  data-handle
-                  title="Arrastra para cambiar el tamaño"
-                  className={cx(
-                    "absolute z-10 grid touch-none place-items-center",
-                    h.className,
-                    h.cursor,
-                    h.x !== 0 && h.y !== 0 ? "h-6 w-6" : h.x === 0 ? "h-5 w-12" : "h-12 w-5",
-                    h.id === "nw" && "hidden", // esa esquina la ocupa el boton de quitar
-                    ghost && "opacity-0"
-                  )}
-                  onPointerDown={(e) => onHandleDown(e, h.x, h.y)}
-                  onPointerMove={onHandleMove}
-                  onPointerUp={onHandleUp}
-                  onPointerCancel={onHandleUp}
-                >
-                  <span
-                    className={cx(
-                      "block rounded-full border-2 border-white bg-[#50c9d5] shadow-sm",
-                      h.x !== 0 && h.y !== 0 ? "h-3.5 w-3.5" : h.x === 0 ? "h-1.5 w-7" : "h-7 w-1.5"
-                    )}
-                  />
-                </span>
-              ))
-            : null}
-        </>
+      {movable ? (
+        <button
+          type="button"
+          className="pa-tirador"
+          aria-label={`Cambiar el tamaño de ${title} (flechas)`}
+          title="Arrastra para cambiar el tamaño"
+          onPointerDown={(e) => onHandleDown(id, e)}
+          onKeyDown={(e) => onHandleKey(id, e)}
+        >
+          <svg viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M10 4L4 10M10 8l-2 2" />
+          </svg>
+        </button>
       ) : null}
-      {ghost && typeof document !== "undefined"
-        ? createPortal(
-            <div
-              className={cx("pointer-events-none fixed z-[60]", ghost.settling && "transition-[left,top,width,height] duration-[260ms] [transition-timing-function:cubic-bezier(.22,1,.36,1)]")}
-              style={{ left: ghost.left, top: ghost.top, width: ghost.width, height: ghost.height }}
-              aria-hidden="true"
-            >
-              {face(true)}
-              {!ghost.settling ? (
-                <span className="absolute inset-x-0 -bottom-4 mx-auto w-max rounded-full bg-[#0d1b2a] px-3 py-1 text-xs font-medium text-white shadow-md">
-                  {spanLabel(span)}
-                </span>
-              ) : null}
-            </div>,
-            document.body
-          )
-        : null}
     </article>
+  );
+}
+
+export default memo(WidgetCard);
+
+/**
+ * La misma tarjeta, quieta y sin botones: la del widget nuevo que se trae desde la galeria, con datos de ejemplo.
+ */
+export function StaticFace({ widget, data, period }: { widget: WidgetConfig; data: WidgetData; period: PeriodKey }) {
+  const def = METRIC_BY_ID.get(widget.metric);
+  const title = titleOf(widget, def);
+  const span = { w: widget.w, h: widget.h };
+  return (
+    <div className="pa-cara zs-glass relative flex h-full min-w-0 flex-col rounded-[var(--radius-card)] p-5">
+      {widget.chart !== "shortcut" ? (
+        <header className="relative mb-3 flex items-center gap-2.5">
+          <span className="pa-grip" aria-hidden="true">
+            <GripDots />
+          </span>
+          <IconBadge icon={iconOf(widget)} />
+          <h2 className="min-w-0 flex-1 truncate font-display text-[15.5px] font-bold leading-snug tracking-[-0.2px] text-slate-900">{title}</h2>
+        </header>
+      ) : null}
+      <div className="zs-w-body min-h-0 flex-1 overflow-hidden">
+        <WidgetBody widget={widget} span={span} data={data} period={period} />
+      </div>
+    </div>
   );
 }

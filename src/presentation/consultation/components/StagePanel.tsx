@@ -1,34 +1,32 @@
 "use client";
 
 import type { ConsultationStageMeta } from "../consultation.constants";
+import { ui } from "../consultation.ui";
 
 type Props = {
   stage: ConsultationStageMeta;
-  /** Contenido a la derecha del titulo: contadores, atajos de la etapa. */
+  /** Contenido a la derecha del título: contadores, atajos de la etapa. */
   aside?: React.ReactNode;
+  /**
+   * true (por defecto): el contenido va dentro de una tarjeta blanca. false: el contenido ya trae sus
+   * propias tarjetas (bloques de la especialidad, recepción, cierre).
+   */
+  surface?: boolean;
   children: React.ReactNode;
 };
 
-/** Encabezado comun de cada etapa. La animacion la dispara la clave de etapa. */
-export default function StagePanel({ stage, aside, children }: Props) {
-  const Icon = stage.icon;
-
+/** Título de la etapa: nombre y para qué sirve, sin íconos ni tarjeta extra. */
+export default function StagePanel({ stage, aside, surface = true, children }: Props) {
   return (
     <section key={stage.key} className="animate-stage-in">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#50c9d5]/10 text-[#1e737b]">
-            <Icon size={17} strokeWidth={2.2} />
-          </span>
-          <div>
-            <h2 className="text-lg font-semibold leading-tight text-slate-900">{stage.label}</h2>
-            <p className="mt-0.5 text-sm text-slate-400">{stage.caption}</p>
-          </div>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-display text-[22px] font-bold leading-tight tracking-[-0.5px] text-[#0d1b2a]">{stage.label}</h2>
+          <p className="mt-1 text-[14px] text-[#4a5c6d]">{stage.caption}</p>
         </div>
         {aside}
       </div>
-
-      {children}
+      {surface ? <div className={ui.card}>{children}</div> : children}
     </section>
   );
 }

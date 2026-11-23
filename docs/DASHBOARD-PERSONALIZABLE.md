@@ -2,65 +2,78 @@
 
 La **Vista general** (`/clinic-dashboard`, solo ADMIN) es un panel de widgets que cada admin arma a su manera. Reemplaza la vista fija de antes (`AdminOverview` y `GET /api/dashboard/clinic-overview`). Sus cifras siguen en el diseño por defecto.
 
+El movimiento y la mecánica son los de **Parrilla**, de Moxen ([moxen.cl/recursos](https://moxen.cl/recursos)), con los colores del portal. Su licencia permite usarlo y cambiarlo en productos que se entregan o venden; no permite redistribuirlo como recurso, plantilla o biblioteca.
+
 ## Qué puede hacer el usuario
 
-El panel funciona como los widgets de la pantalla de inicio del iPhone. Con **Editar panel** entra al modo editar: los widgets tiemblan levemente y aparece una barra fija con **+** (añadir), **Restablecer** y **Listo**.
+No hay modo editar: el panel siempre se puede reordenar.
 
 | Acción | Cómo |
 |---|---|
-| Cambiar el tamaño | Arrastrar cualquier borde o esquina. El widget sigue al puntero y debajo se ve en gris la celda donde se va a enganchar. Sirve cualquier tamaño entero de 1 a 4 columnas y de 1 a 4 filas (por ejemplo 3×2 o 1×3), siempre que el gráfico quepa. En el engranaje están los atajos (Pequeño, Mediano, Grande, Ancho completo, Completo alto) y el ajuste "a tu medida" |
-| Reordenar | Arrastrar la tarjeta sobre otra. Funciona con mouse y con el dedo. El destino se ve en gris y, al soltar, la tarjeta se desliza hasta él |
-| Llenar un espacio en blanco | Arrastrar la tarjeta a un hueco libre. El gris toma la forma del hueco más grande bajo el puntero y, al soltar, el widget adopta ese tamaño y queda fijo en ese lugar; los demás fluyen alrededor. Si el hueco es muy chico para el gráfico, no se fuerza |
-| Quitar | Botón **–** en la esquina superior izquierda |
-| Añadir | **+** abre la galería desde abajo, agrupada por categoría y con buscador. Al tocar un widget se ve una vista previa en cada tamaño y en cada tipo de gráfico, con datos de ejemplo. Se añade con un toque, o en escritorio arrastrándolo a la grilla, donde aparece el hueco en que va a caer |
+| Mover | Arrastrar el widget por su cabecera (las seis motas a la izquierda son el asa). El widget sigue al puntero, se levanta e inclina un poco, aparece la rejilla de casillas y una sombra de encaje punteada marca dónde va a caer. Los vecinos se apartan con un resorte y, al soltar, todo sube para no dejar huecos. Si se suelta fuera de la rejilla, vuelve rebotando a su sitio. Cerca del borde de arriba o de abajo, la página se desplaza sola |
+| Cambiar el tamaño | Arrastrar el tirador de la esquina inferior derecha. El widget sigue al puntero y el encaje y los vecinos se mueven en pasos de casilla; el contenido se recompone con el tamaño. En el engranaje están los atajos (Pequeño, Mediano, Grande, Ancho completo, Completo alto) y el ajuste "a tu medida" |
+| Quitar | La **×** que aparece al pasar el puntero (siempre visible en pantallas táctiles). El widget se apaga y los demás suben |
+| Añadir | **Añadir widget** abre la galería desde abajo, agrupada por categoría y con buscador. Al tocar un widget se ve una vista previa en cada tamaño y en cada tipo de gráfico, con datos de ejemplo, y se añade al final con un toque. Con el mouse, una tarjeta de la galería se arrastra al panel: la galería baja, el widget sigue al puntero, el encaje marca su hueco y, al soltar, nace ahí con un resorte; si se suelta fuera, vuelve rebotando a la galería |
+| Teclado | Con el foco en el asa, las flechas mueven el widget una casilla; con el foco en el tirador, lo agrandan o lo achican. **Supr** lo quita. Cada cambio se anuncia a los lectores de pantalla |
 | Filtrar por periodo | Semana, mes, trimestre, semestre o año, con flechas para ir al periodo anterior o al siguiente. Cada cifra se compara con el periodo previo del mismo largo |
 | Cambiar el gráfico | Engranaje del widget → Tipo de gráfico. Solo aparecen los gráficos que tienen sentido para esa métrica |
 | Periodo propio | Un widget puede ignorar el filtro del panel y mostrar siempre, por ejemplo, el año actual |
 | Meta con semáforo | En las cifras: verde al cumplirla, ámbar desde el 80 % y rojo más abajo. En las métricas donde subir es malo (inasistencias, cobros pendientes) la meta es un máximo |
 | Exportar | CSV de cada widget (se abre bien en Excel) |
-| Volver al inicio | **Restablecer** borra el diseño guardado |
+| Volver al inicio | **Restablecer** borra el diseño guardado: los widgets del diseño por defecto vuelan a su sitio, los que sobran se apagan y los que faltan nacen |
 
 El diseño se guarda solo, unos instantes después de cada cambio. Queda guardado por usuario y por sede.
 
-## Tamaños
+## La rejilla
 
-Cada widget ocupa de 1 a 4 columnas y de 1 a 4 filas, siempre en celdas enteras. Las cifras caben en una sola celda; los gráficos necesitan al menos dos (2×1 o 1×2) para no cortarse (`spanFits` en `src/lib/dashboard/catalog.ts`).
+Doce columnas, casillas de 52 px de alto y huecos de 10 px (tres filas miden 176 px). Cada widget tiene su casilla (`x`, `y`) y su tamaño (`w` de 1 a 12 columnas, `h` de 1 a 24 filas). Lo mínimo es 3×3 para las cifras (KPI, tendencia, anillo, acceso directo) y 4×3 para los gráficos (`minSpan` en `src/lib/dashboard/catalog.ts`).
 
-Cómo se reparte una cifra según su tamaño:
+`src/lib/dashboard/pack.ts` tiene el algoritmo de Parrilla:
 
-| Celdas | Qué muestra |
+- `compacta`: el widget que se mueve queda fijo; los demás, ordenados por fila y columna, suben cuanto pueden y, si chocan, bajan por debajo del que estorba.
+- `previa`: la disposición que saldría si el widget se pusiera en una casilla. Se calcula siempre desde la disposición de cuando empezó el arrastre, así que volver con el puntero deja todo como estaba.
+- `placeAll`: da casilla a los widgets que no la tienen (los nuevos y los de diseños viejos), en el primer lugar libre.
+- `narrowLayout`: la disposición de las pantallas angostas.
+
+Cómo se reparte una cifra según su tamaño (`layoutOf` en `Figure.tsx`):
+
+| Casillas | Qué muestra |
 |---|---|
-| 1×1 | Solo el valor; la etiqueta es el título |
-| Una fila, 2 o 3 columnas | Valor, variación con color y minigráfica |
-| Una fila, 4 columnas | Valor y variación, tendencia ancha y detalle en tres zonas |
-| Dos filas o más | Valor y variación, tendencia, periodo anterior y meta |
+| Hasta 4 filas y 3 columnas | Solo el valor; la etiqueta es el título |
+| Hasta 4 filas, de 4 a 9 columnas | Valor, variación con color y minigráfica |
+| Hasta 4 filas, 10 columnas o más | Valor y variación, tendencia ancha y detalle en tres zonas |
+| 5 filas o más | Valor y variación, tendencia, periodo anterior y meta |
 
 Los números y los anillos se ajustan al tamaño real de su widget con *container queries*.
 
-## Cómo se ubican
+## Movimiento
 
-`src/lib/dashboard/pack.ts` calcula la celda de cada widget y la grilla las dibuja con posiciones explícitas:
+`CustomDashboard.tsx` escribe la posición de cada widget directo en el elemento (`transform`, `width` y `height`, con un caché para no repetir lo que no cambió) y `parrilla.css` lo anima. React solo dibuja el contenido, así que arrastrar no vuelve a dibujar los gráficos.
 
-1. Primero van los widgets con celda fija (`x`, `y`), que son los que se soltaron en un espacio en blanco.
-2. Después van los demás, en orden, en el primer lugar donde quepan.
-
-Las celdas fijas solo se usan con 4 columnas. En tablet y celular todo fluye en orden. Reordenar un widget sobre otro le quita la celda fija.
+- Los resortes son curvas `linear()` que calcula `muelle()`: uno para los movimientos (`--pa-muelle`) y otro más suelto para los rebotes. Si el navegador no admite `linear()`, se usa una `cubic-bezier`.
+- Solo se anima `transform`, `width`, `height`, `scale`, `rotate` y `opacity`.
+- Al cambiar el ancho de la ventana no hay vuelos: todo se recoloca de golpe.
+- Con movimiento reducido, los widgets se colocan sin resortes ni vuelos.
 
 ## Responsive
 
-Las columnas dependen del ancho real del panel, no del de la ventana:
+La rejilla depende del ancho real del panel, no del de la ventana:
 
-- **4 columnas** desde 880 px de ancho útil (escritorio y laptop);
-- **2 columnas** en tablet y celular, con filas más bajas en el celular;
-- **1 columna** en anchos mínimos.
-
-Los tamaños "Ancho completo" y "Completo alto" siempre ocupan la fila entera. En tablet se usan 2 columnas y no 3, para que los widgets de 2 columnas no dejen huecos.
+- **12 columnas** desde 880 px de ancho útil (escritorio y laptop): se arrastra y se cambia el tamaño;
+- **más angosto** (tablet y celular): los widgets fluyen en orden de lectura, los de hasta 3 columnas a media fila y los demás a fila completa. Ahí no hay asa ni tirador; se puede añadir, quitar y configurar;
+- **menos de 240 px**: todos a fila completa.
 
 Bajo 1024 px el menú lateral de la app pasa a ser un cajón que se abre con ☰. El panel de notificaciones de la derecha aparece desde 1536 px; más abajo se usa la página Notificaciones.
 
 ## Formato guardado
 
-Versión 3: cada widget guarda `w` y `h` en celdas y, si se fijó, `x` e `y`. Al leer (`readLayout`) se convierten solos los diseños anteriores: los de la versión 1 (12 columnas) y los de la versión 2 (tamaños fijos con nombre).
+Versión 4: cada widget guarda `x`, `y`, `w` y `h` en casillas de la rejilla de 12 columnas, en orden de lectura. Al leer (`readLayout`) se convierten solos los diseños anteriores, que eran de 4 columnas: cada celda de entonces son 3×3 casillas y, al pasar, todo sube para no dejar huecos.
+
+- Versión 3: `w` y `h` de 1 a 4 y, si se fijó, `x` e `y`.
+- Versión 2: tamaños fijos con nombre.
+- Versión 1: 12 columnas con alto libre.
+
+Si una pestaña abierta antes del cambio manda un diseño viejo, `PUT /api/dashboard/layout` también lo convierte.
 
 ## Gráficos
 
@@ -133,21 +146,19 @@ La migración `20261102120000_dashboard_layout` agrega `ClinicMembership.dashboa
 npx prisma migrate deploy
 ```
 
+El paso a la versión 4 no necesita migración: los diseños se convierten al leerlos.
+
 ## Pruebas
 
-- `npm run test:dashboard:period`: periodos (cruce de año, trimestres con semana corta, límites) y validez del catálogo y del diseño por defecto.
-- Se probó en la base local con Edge headless:
-  - carga;
-  - cambio de periodo;
-  - redimensionar desde una esquina (1×1 a 2×2);
-  - reordenar arrastrando;
-  - quitar con –;
-  - añadir desde la galería, en ancho completo;
-  - cambiar el gráfico;
-  - agregar un widget;
-  - que el diseño se mantenga al recargar.
-
-  Todas las APIs respondieron 200, sin errores de JavaScript ni scroll horizontal a 1440, 1280, 1024, 768 y 390 px (4, 4, 2, 2 y 2 columnas).
+- `npm run test:dashboard:period`: periodos (cruce de año, trimestres con semana corta, límites), catálogo y diseño por defecto (válido, con mínimos y sin widgets que se pisen), conversión de las versiones 1 a 3 y el algoritmo de la rejilla (`compacta`, `previa`, `placeAll`, `narrowLayout`).
+- Se probó en la base local (PGlite de `dev-local`) con el navegador de la app, a 1280 px y 768 px:
+  - un diseño guardado en la versión 3 se convierte y se ve en 12 columnas;
+  - mover por la cabecera, con rejilla, encaje, vecinos que se apartan y guardado en la base;
+  - soltar fuera y volver rebotando;
+  - cambiar el tamaño con el tirador, empujando a los vecinos y con el contenido recompuesto;
+  - traer un widget desde la galería (nace en su hueco) y soltarlo fuera (vuelve a la galería);
+  - quitar con la ×, mover con las flechas y restablecer;
+  - en 768 px los widgets fluyen sin asa ni tirador y sin scroll horizontal.
 
 ## Pendiente
 

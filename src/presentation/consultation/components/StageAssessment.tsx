@@ -40,7 +40,7 @@ export default function StageAssessment({
       <div className="space-y-6">
         {lastVisit?.diagnosis && (
           <div className="animate-rise-in rounded-2xl border border-slate-100 bg-slate-50/70 px-4 py-3">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#34465a]">
               <NotebookPen size={11} /> Diagnostico de {formatRelative(lastVisit.startedAt)}
             </p>
             <p className="mt-1 text-sm leading-relaxed text-slate-600">{lastVisit.diagnosis}</p>

@@ -344,6 +344,8 @@ model ClinicSettings {
   sharedSessionsEnabled              Boolean  @default(false)
   sharedIdleLockMinutes              Int      @default(10)
   sharedMaxHoursWithoutPassword      Int      @default(8)
+  // IA en la ficha clinica (transcribir, resumir, sugerir nota). Apagada hasta que Zensya la habilite.
+  clinicalAiEnabled                  Boolean  @default(false)
   instagramUrl                       String?
   facebookUrl                        String?
   tiktokUrl                          String?

@@ -10,7 +10,14 @@
  * por el mismo id y lo muestra al lado ("antes 93,6 kg").
  */
 
-export type AttentionFieldKind = "text" | "longtext" | "number" | "checkbox" | "list" | "scale" | "checklist" | "date";
+import { NUTRITION_TYPES } from "./nutritionTypes";
+
+/**
+ * chips: lista libre de etiquetas (con sugerencias en `options`), se guarda como JSON.
+ * mealtimes: tiempos de comida marcados con su horario, JSON { desayuno: "08:00", ... }.
+ * portions: tabla de porciones por tiempo de comida y grupo de alimentos, JSON.
+ */
+export type AttentionFieldKind = "text" | "longtext" | "number" | "checkbox" | "list" | "scale" | "checklist" | "date" | "chips" | "mealtimes" | "portions";
 
 export type AttentionField = {
   id: string;
@@ -27,6 +34,8 @@ export type AttentionField = {
   carry?: boolean;
   /** Ancho en la grilla: "full" ocupa toda la fila. */
   width?: "half" | "full";
+  /** Solo se muestra si otro campo tiene (o incluye, si es lista) este valor. */
+  showIf?: { id: string; value: string };
 };
 
 export type AttentionBlock = {
@@ -34,9 +43,19 @@ export type AttentionBlock = {
   title: string;
   description?: string;
   fields: AttentionField[];
+  /**
+   * Donde se llena el bloque. Sin valor: en la evaluacion de hoy (paso 2). "intake": junto a los
+   * antecedentes (paso 1, lo que trae el paciente). "closure": en "Resumen y firma" (por ejemplo la minuta).
+   */
+  placement?: "intake" | "closure";
+  /** En tipos con pasos guiados (`steps`), el paso donde va el bloque. */
+  step?: string;
+  /** Texto de ejemplo para partir (por ejemplo una minuta tipo), por id de campo. */
+  example?: { label: string; values: Record<string, string> };
 };
 
-export type NoteFormat = "soap" | "dap" | "birp" | "free";
+/** "none": flujo guiado sin nota de evolucion (por ejemplo nutricion). */
+export type NoteFormat = "soap" | "dap" | "birp" | "free" | "none";
 export type AttentionKind = "first" | "followup" | "closure" | "procedure" | "other";
 
 export type SpecialtyKey =
@@ -59,6 +78,11 @@ export type AttentionTypeDef = {
   color: string;
   /** Medicina usa las etapas clasicas (signos vitales, evaluacion, diagnostico, receta). */
   classicStages?: boolean;
+  /**
+   * Flujo guiado: cada paso es una etapa con sus bloques (bloque.step). El primero con `withIntake`
+   * muestra ademas el motivo y los antecedentes generales. Despues de los pasos viene "Resumen y firma".
+   */
+  steps?: Array<{ id: string; label: string; caption: string; withIntake?: boolean }>;
   blocks: AttentionBlock[];
   custom?: boolean;
   shared?: boolean;
@@ -68,12 +92,12 @@ export type AttentionTypeDef = {
 
 export const SPECIALTY_LABEL: Record<SpecialtyKey, string> = {
   medicina: "Medicina",
-  kinesiologia: "Kinesiologia",
-  nutricion: "Nutricion",
-  psicologia: "Psicologia",
-  matroneria: "Matroneria",
+  kinesiologia: "Kinesiología",
+  nutricion: "Nutrición",
+  psicologia: "Psicología",
+  matroneria: "Matronería",
   "terapia-ocupacional": "Terapia ocupacional",
-  dermo: "Dermatologia, podologia y estetica",
+  dermo: "Dermatología, podología y estética",
 };
 
 /** Profesion del catalogo (slug) -> especialidad de la ficha. */
@@ -111,7 +135,7 @@ export function specialtyFor(professionSlug?: string | null, specialtyText?: str
 
 const eva: AttentionField = { id: "pain.eva", label: "Dolor (EVA)", kind: "scale", min: 0, max: 10, carry: true, help: "0 sin dolor, 10 el peor dolor imaginable." };
 const painZone: AttentionField = { id: "pain.zone", label: "Zona del dolor", kind: "text", placeholder: "Ej: rodilla derecha, cara medial", carry: true };
-const rom: AttentionField = { id: "kine.rom", label: "Rango de movimiento", kind: "longtext", placeholder: "Ej: flexion rodilla D 110° (normal 135°)", carry: true, width: "full" };
+const rom: AttentionField = { id: "kine.rom", label: "Rango de movimiento", kind: "longtext", placeholder: "Ej: flexión rodilla D 110° (normal 135°)", carry: true, width: "full" };
 const strength: AttentionField = { id: "kine.strength", label: "Fuerza muscular (0-5)", kind: "scale", min: 0, max: 5, carry: true };
 
 const weight: AttentionField = { id: "body.weight", label: "Peso", kind: "number", unit: "kg", min: 2, max: 400, step: 0.1, carry: true };
@@ -121,7 +145,34 @@ const hip: AttentionField = { id: "body.hip", label: "Cadera", kind: "number", u
 const fat: AttentionField = { id: "body.fat", label: "Grasa corporal", kind: "number", unit: "%", min: 2, max: 75, step: 0.1, carry: true };
 const muscle: AttentionField = { id: "body.muscle", label: "Masa muscular", kind: "number", unit: "kg", min: 5, max: 120, step: 0.1, carry: true };
 
-const NUTRITION_GOALS = ["Bajar de peso", "Aumentar masa muscular", "Mejorar habitos", "Controlar una patologia", "Rendimiento deportivo", "Embarazo o lactancia"];
+/** Minuta simple (provisoria hasta la minuta semanal con IA): se llena en "Resumen y firma". */
+const NUTRITION_MENU: AttentionBlock = {
+  id: "menu",
+  title: "Minuta",
+  description: "La pauta que se lleva el paciente. Sale en el documento firmado.",
+  placement: "closure",
+  fields: [
+    { id: "nutri.kcal", label: "Calorías indicadas", kind: "number", unit: "kcal/dia", min: 800, max: 5000, step: 50, carry: true },
+    { id: "nutri.menu.breakfast", label: "Desayuno", kind: "longtext", carry: true, width: "half" },
+    { id: "nutri.menu.snack1", label: "Colación de media mañana", kind: "longtext", carry: true, width: "half" },
+    { id: "nutri.menu.lunch", label: "Almuerzo", kind: "longtext", carry: true, width: "half" },
+    { id: "nutri.menu.tea", label: "Once", kind: "longtext", carry: true, width: "half" },
+    { id: "nutri.menu.dinner", label: "Cena", kind: "longtext", carry: true, width: "half" },
+    { id: "nutri.menu.notes", label: "Recomendaciones", kind: "longtext", carry: true },
+  ],
+  example: {
+    label: "Usar minuta de ejemplo (1.800 kcal)",
+    values: {
+      "nutri.kcal": "1800",
+      "nutri.menu.breakfast": "1 taza de leche descremada o yogur sin azúcar\n1/2 marraqueta integral con 2 cucharadas de palta o 1 huevo\n1 fruta",
+      "nutri.menu.snack1": "1 fruta o 1 yogur proteico",
+      "nutri.menu.lunch": "Ensalada a libre demanda (lechuga, tomate, pepino) con 1 cucharadita de aceite\n1 presa de pollo, pavo o pescado (del tamaño de la palma)\n3/4 taza de arroz, fideos o legumbres\n1 fruta de postre",
+      "nutri.menu.tea": "Te o café sin azúcar\n1/2 pan integral con quesillo o pavo",
+      "nutri.menu.dinner": "Igual que el almuerzo, con media porción de arroz o fideos\nO una tortilla de verduras con ensalada",
+      "nutri.menu.notes": "Agua: 8 vasos al día. Evitar bebidas y jugos azucarados. Comer cada 3 a 4 horas, sin saltarse comidas.",
+    },
+  },
+};
 
 // ---------------------------------------------------------------------- catalogo
 
@@ -131,7 +182,7 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
     key: "medicina.primera",
     specialty: "medicina",
     name: "Primera vez",
-    description: "Anamnesis completa, examen fisico, diagnostico y plan.",
+    description: "Anamnesis completa, examen físico, diagnóstico y plan.",
     kind: "first",
     noteFormat: "soap",
     durationMinutes: 30,
@@ -143,7 +194,7 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
     key: "medicina.control",
     specialty: "medicina",
     name: "Control",
-    description: "Evolucion desde la ultima consulta y ajuste del tratamiento.",
+    description: "Evolución desde la última consulta y ajuste del tratamiento.",
     kind: "followup",
     noteFormat: "soap",
     durationMinutes: 20,
@@ -154,8 +205,8 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
   {
     key: "medicina.examenes",
     specialty: "medicina",
-    name: "Revision de examenes",
-    description: "Lectura de resultados y decision clinica.",
+    name: "Revisión de exámenes",
+    description: "Lectura de resultados y decision clínica.",
     kind: "followup",
     noteFormat: "soap",
     durationMinutes: 15,
@@ -164,10 +215,10 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
     blocks: [
       {
         id: "exams",
-        title: "Examenes revisados",
+        title: "Exámenes revisados",
         fields: [
-          { id: "exams.list", label: "Examenes y resultados", kind: "longtext", placeholder: "Hemograma: Hb 13,2 ...", width: "full" },
-          { id: "exams.status", label: "Resultado general", kind: "list", options: ["Normal", "Alterado, sin cambios de tratamiento", "Alterado, requiere ajuste", "Requiere derivacion"] },
+          { id: "exams.list", label: "Exámenes y resultados", kind: "longtext", placeholder: "Hemograma: Hb 13,2 ...", width: "full" },
+          { id: "exams.status", label: "Resultado general", kind: "list", options: ["Normal", "Alterado, sin cambios de tratamiento", "Alterado, requiere ajuste", "Requiere derivación"] },
         ],
       },
     ],
@@ -177,7 +228,7 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
   {
     key: "kinesiologia.evaluacion",
     specialty: "kinesiologia",
-    name: "Evaluacion inicial",
+    name: "Evaluación inicial",
     description: "Dolor, rango de movimiento, fuerza y objetivos del tratamiento.",
     kind: "first",
     noteFormat: "soap",
@@ -185,7 +236,7 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
     color: "#50c9d5",
     blocks: [
       { id: "pain", title: "Dolor", fields: [eva, painZone] },
-      { id: "eval", title: "Evaluacion", fields: [rom, strength, { id: "kine.tests", label: "Pruebas especiales", kind: "longtext", width: "full" }] },
+      { id: "eval", title: "Evaluación", fields: [rom, strength, { id: "kine.tests", label: "Pruebas especiales", kind: "longtext", width: "full" }] },
       {
         id: "goals",
         title: "Objetivos",
@@ -199,8 +250,8 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
   {
     key: "kinesiologia.sesion",
     specialty: "kinesiologia",
-    name: "Sesion / gimnasio",
-    description: "Lo que se hizo hoy y como lo tolero.",
+    name: "Sesión / gimnasio",
+    description: "Lo que se hizo hoy y cómo lo toleró.",
     kind: "followup",
     noteFormat: "soap",
     durationMinutes: 40,
@@ -209,10 +260,10 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
       { id: "pain", title: "Dolor", fields: [eva, painZone] },
       {
         id: "session",
-        title: "Sesion de hoy",
+        title: "Sesión de hoy",
         fields: [
-          { id: "kine.techniques", label: "Tecnicas", kind: "checklist", options: ["Calor / frio", "Electroterapia", "Terapia manual", "Ejercicio terapeutico", "Gimnasio", "Vendaje"], width: "full" },
-          { id: "kine.exercises", label: "Ejercicios realizados", kind: "longtext", placeholder: "Sentadilla 3x12, puente gluteo 3x15 ...", width: "full" },
+          { id: "kine.techniques", label: "Técnicas", kind: "checklist", options: ["Calor / frío", "Electroterapia", "Terapia manual", "Ejercicio terapéutico", "Gimnasio", "Vendaje"], width: "full" },
+          { id: "kine.exercises", label: "Ejercicios realizados", kind: "longtext", placeholder: "Sentadilla 3x12, puente glúteo 3x15 ...", width: "full" },
           { id: "kine.tolerance", label: "Tolerancia", kind: "list", options: ["Buena", "Regular", "Mala"] },
         ],
       },
@@ -221,72 +272,29 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
   {
     key: "kinesiologia.reevaluacion",
     specialty: "kinesiologia",
-    name: "Reevaluacion",
-    description: "Compara con la evaluacion inicial y ajusta el plan.",
+    name: "Reevaluación",
+    description: "Compara con la evaluación inicial y ajusta el plan.",
     kind: "followup",
     noteFormat: "soap",
     durationMinutes: 45,
     color: "#eda100",
     blocks: [
       { id: "pain", title: "Dolor", fields: [eva, painZone] },
-      { id: "eval", title: "Evaluacion", fields: [rom, strength] },
+      { id: "eval", title: "Evaluación", fields: [rom, strength] },
       { id: "progress", title: "Avance", fields: [{ id: "kine.progress", label: "Logro de objetivos", kind: "scale", min: 0, max: 10, carry: true }, { id: "kine.plan", label: "Ajuste del plan", kind: "longtext", width: "full" }] },
     ],
   },
 
-  // Nutricion
-  {
-    key: "nutricion.primera",
-    specialty: "nutricion",
-    name: "Primera consulta",
-    description: "Objetivos, mediciones, anamnesis alimentaria y pauta.",
-    kind: "first",
-    noteFormat: "soap",
-    durationMinutes: 60,
-    color: "#50c9d5",
-    blocks: [
-      {
-        id: "goals",
-        title: "Objetivos",
-        fields: [
-          { id: "nutri.goals", label: "Que busca el paciente", kind: "checklist", options: NUTRITION_GOALS, width: "full" },
-          { id: "nutri.goalsText", label: "En sus palabras", kind: "longtext", width: "full" },
-        ],
-      },
-      { id: "body", title: "Mediciones", fields: [weight, height, waist, hip, fat, muscle] },
-      {
-        id: "intake",
-        title: "Anamnesis alimentaria",
-        fields: [
-          { id: "nutri.recall", label: "Recordatorio de 24 horas", kind: "longtext", width: "full" },
-          { id: "nutri.frequency", label: "Frecuencia de consumo", kind: "longtext", width: "full" },
-          { id: "nutri.activity", label: "Actividad fisica", kind: "list", options: ["Sedentaria", "Ligera", "Moderada", "Intensa"], carry: true },
-          { id: "nutri.water", label: "Agua al dia", kind: "number", unit: "vasos", min: 0, max: 30, carry: true },
-        ],
-      },
-    ],
-  },
-  {
-    key: "nutricion.control",
-    specialty: "nutricion",
-    name: "Control",
-    description: "Mediciones contra la consulta anterior y adherencia a la pauta.",
-    kind: "followup",
-    noteFormat: "soap",
-    durationMinutes: 30,
-    color: "#6250d6",
-    blocks: [
-      { id: "body", title: "Mediciones", fields: [weight, waist, hip, fat, muscle] },
-      { id: "adherence", title: "Adherencia", fields: [{ id: "nutri.adherence", label: "Cumplimiento de la pauta", kind: "scale", min: 0, max: 10, carry: true }, { id: "nutri.barriers", label: "Dificultades", kind: "longtext", width: "full" }] },
-    ],
-  },
+  // Nutricion: flujo guiado sin SOAP (ver nutritionTypes.ts). La minuta simple va en el cierre
+  // hasta que este la minuta semanal con IA.
+  ...NUTRITION_TYPES.map((type) => ({ ...type, blocks: [...type.blocks, NUTRITION_MENU] })),
 
   // Psicologia
   {
     key: "psicologia.entrevista",
     specialty: "psicologia",
     name: "Primera entrevista",
-    description: "Motivo de consulta, historia y evaluacion de riesgo.",
+    description: "Motivo de consulta, historia y evaluación de riesgo.",
     kind: "first",
     noteFormat: "free",
     durationMinutes: 60,
@@ -300,19 +308,19 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
           { id: "psi.support", label: "Red de apoyo", kind: "longtext", width: "full" },
         ],
       },
-      { id: "risk", title: "Riesgo", fields: [{ id: "psi.risk", label: "Evaluacion de riesgo", kind: "list", options: ["Sin riesgo", "Bajo", "Moderado", "Alto"], carry: true }] },
+      { id: "risk", title: "Riesgo", fields: [{ id: "psi.risk", label: "Evaluación de riesgo", kind: "list", options: ["Sin riesgo", "Bajo", "Moderado", "Alto"], carry: true }] },
     ],
   },
   {
     key: "psicologia.seguimiento",
     specialty: "psicologia",
     name: "Seguimiento",
-    description: "Sesion en formato DAP con el animo de la semana.",
+    description: "Sesión en formato DAP con el ánimo de la semana.",
     kind: "followup",
     noteFormat: "dap",
     durationMinutes: 50,
     color: "#6250d6",
-    blocks: [{ id: "mood", title: "Estado", fields: [{ id: "psi.mood", label: "Animo percibido", kind: "scale", min: 0, max: 10, carry: true }, { id: "psi.risk", label: "Evaluacion de riesgo", kind: "list", options: ["Sin riesgo", "Bajo", "Moderado", "Alto"], carry: true }] }],
+    blocks: [{ id: "mood", title: "Estado", fields: [{ id: "psi.mood", label: "Ánimo percibido", kind: "scale", min: 0, max: 10, carry: true }, { id: "psi.risk", label: "Evaluación de riesgo", kind: "list", options: ["Sin riesgo", "Bajo", "Moderado", "Alto"], carry: true }] }],
   },
   {
     key: "psicologia.cierre",
@@ -328,7 +336,7 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
         id: "closing",
         title: "Cierre del proceso",
         fields: [
-          { id: "psi.closeReason", label: "Motivo del cierre", kind: "list", options: ["Alta terapeutica", "Derivacion", "Acuerdo mutuo", "Abandono"] },
+          { id: "psi.closeReason", label: "Motivo del cierre", kind: "list", options: ["Alta terapéutica", "Derivación", "Acuerdo mutuo", "Abandono"] },
           { id: "psi.achievements", label: "Logros", kind: "longtext", width: "full" },
           { id: "psi.recommendations", label: "Recomendaciones", kind: "longtext", width: "full" },
         ],
@@ -341,7 +349,7 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
     key: "matroneria.ingreso",
     specialty: "matroneria",
     name: "Ingreso prenatal",
-    description: "Edad gestacional, antecedentes y examenes de ingreso.",
+    description: "Edad gestacional, antecedentes y exámenes de ingreso.",
     kind: "first",
     noteFormat: "soap",
     durationMinutes: 45,
@@ -349,14 +357,14 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
     blocks: [
       {
         id: "pregnancy",
-        title: "Gestacion",
+        title: "Gestación",
         fields: [
-          { id: "mat.lmp", label: "Fecha de ultima regla", kind: "date", carry: true },
-          { id: "mat.usWeeks", label: "Semanas por ecografia", kind: "number", unit: "sem", min: 0, max: 44, step: 0.1 },
+          { id: "mat.lmp", label: "Fecha de última regla", kind: "date", carry: true },
+          { id: "mat.usWeeks", label: "Semanas por ecografía", kind: "number", unit: "sem", min: 0, max: 44, step: 0.1 },
           { id: "mat.gpa", label: "Gestas / partos / abortos", kind: "text", placeholder: "G2 P1 A0", carry: true },
         ],
       },
-      { id: "body", title: "Mediciones", fields: [weight, height, { id: "mat.bp", label: "Presion arterial", kind: "text", placeholder: "110/70", carry: true }] },
+      { id: "body", title: "Mediciones", fields: [weight, height, { id: "mat.bp", label: "Presión arterial", kind: "text", placeholder: "110/70", carry: true }] },
       { id: "history", title: "Antecedentes", fields: [{ id: "mat.obHistory", label: "Antecedentes obstetricos", kind: "longtext", width: "full" }] },
     ],
   },
@@ -370,7 +378,7 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
     durationMinutes: 30,
     color: "#6250d6",
     blocks: [
-      { id: "body", title: "Mediciones", fields: [weight, { id: "mat.bp", label: "Presion arterial", kind: "text", placeholder: "110/70", carry: true }, { id: "mat.fundal", label: "Altura uterina", kind: "number", unit: "cm", min: 5, max: 45, carry: true }, { id: "mat.fhr", label: "Latidos fetales", kind: "number", unit: "lpm", min: 60, max: 220, carry: true }] },
+      { id: "body", title: "Mediciones", fields: [weight, { id: "mat.bp", label: "Presión arterial", kind: "text", placeholder: "110/70", carry: true }, { id: "mat.fundal", label: "Altura uterina", kind: "number", unit: "cm", min: 5, max: 45, carry: true }, { id: "mat.fhr", label: "Latidos fetales", kind: "number", unit: "lpm", min: 60, max: 220, carry: true }] },
       { id: "fetal", title: "Bienestar", fields: [{ id: "mat.movements", label: "Movimientos fetales", kind: "list", options: ["Presentes", "Disminuidos", "Ausentes"] }, { id: "mat.edema", label: "Edema", kind: "list", options: ["Sin edema", "Leve", "Moderado", "Severo"] }] },
     ],
   },
@@ -390,7 +398,7 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
         fields: [
           { id: "mat.breastfeeding", label: "Lactancia", kind: "list", options: ["Exclusiva", "Mixta", "Formula"] },
           { id: "mat.uterus", label: "Involucion uterina", kind: "list", options: ["Adecuada", "Subinvolucion"] },
-          { id: "mat.epds", label: "Escala de Edimburgo (EPDS)", kind: "number", min: 0, max: 30, help: "10 o mas sugiere evaluar depresion posparto." },
+          { id: "mat.epds", label: "Escala de Edimburgo (EPDS)", kind: "number", min: 0, max: 30, help: "10 o más sugiere evaluar depresión posparto." },
           { id: "mat.wound", label: "Herida o episiotomia", kind: "text" },
         ],
       },
@@ -401,7 +409,7 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
   {
     key: "terapia-ocupacional.evaluacion",
     specialty: "terapia-ocupacional",
-    name: "Evaluacion inicial",
+    name: "Evaluación inicial",
     description: "Desempeno ocupacional y metas funcionales.",
     kind: "first",
     noteFormat: "birp",
@@ -413,27 +421,27 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
         title: "Desempeno ocupacional",
         fields: [
           { id: "to.routine", label: "Rutina diaria", kind: "longtext", width: "full" },
-          { id: "to.areas", label: "Areas afectadas", kind: "checklist", options: ["AVD basicas", "AVD instrumentales", "Trabajo o estudio", "Ocio", "Participacion social", "Descanso y sueno"], width: "full" },
+          { id: "to.areas", label: "Areas afectadas", kind: "checklist", options: ["AVD basicas", "AVD instrumentales", "Trabajo o estudio", "Ocio", "Participacion social", "Descanso y sueño"], width: "full" },
         ],
       },
-      { id: "goals", title: "Metas funcionales", fields: [{ id: "to.goals", label: "Metas (una por linea)", kind: "longtext", width: "full", carry: true }] },
+      { id: "goals", title: "Metas funcionales", fields: [{ id: "to.goals", label: "Metas (una por línea)", kind: "longtext", width: "full", carry: true }] },
     ],
   },
   {
     key: "terapia-ocupacional.intervencion",
     specialty: "terapia-ocupacional",
-    name: "Intervencion",
-    description: "Sesion en formato BIRP y tareas para la casa.",
+    name: "Intervención",
+    description: "Sesión en formato BIRP y tareas para la casa.",
     kind: "followup",
     noteFormat: "birp",
     durationMinutes: 45,
     color: "#6250d6",
-    blocks: [{ id: "session", title: "Sesion", fields: [{ id: "to.goals", label: "Metas trabajadas", kind: "longtext", width: "full", carry: true }, { id: "to.homework", label: "Tareas para la casa", kind: "longtext", width: "full" }] }],
+    blocks: [{ id: "session", title: "Sesión", fields: [{ id: "to.goals", label: "Metas trabajadas", kind: "longtext", width: "full", carry: true }, { id: "to.homework", label: "Tareas para la casa", kind: "longtext", width: "full" }] }],
   },
   {
     key: "terapia-ocupacional.reevaluacion",
     specialty: "terapia-ocupacional",
-    name: "Reevaluacion de metas",
+    name: "Reevaluación de metas",
     description: "Logro de cada meta y ajuste del plan.",
     kind: "followup",
     noteFormat: "birp",
@@ -446,7 +454,7 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
   {
     key: "dermo.evaluacion",
     specialty: "dermo",
-    name: "Evaluacion",
+    name: "Evaluación",
     description: "Zona, fototipo, hallazgos y fotos de inicio.",
     kind: "first",
     noteFormat: "soap",
@@ -455,7 +463,7 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
     blocks: [
       {
         id: "skin",
-        title: "Evaluacion",
+        title: "Evaluación",
         fields: [
           { id: "dermo.zone", label: "Zona", kind: "text", carry: true },
           { id: "dermo.phototype", label: "Fototipo", kind: "list", options: ["I", "II", "III", "IV", "V", "VI"], carry: true },
@@ -492,7 +500,7 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
     key: "dermo.control",
     specialty: "dermo",
     name: "Control con fotos",
-    description: "Evolucion comparada con las fotos anteriores.",
+    description: "Evolución comparada con las fotos anteriores.",
     kind: "followup",
     noteFormat: "soap",
     durationMinutes: 20,
@@ -500,7 +508,7 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
     blocks: [
       {
         id: "followup",
-        title: "Evolucion",
+        title: "Evolución",
         fields: [
           { id: "dermo.zone", label: "Zona", kind: "text", carry: true },
           { id: "dermo.satisfaction", label: "Satisfaccion del paciente", kind: "scale", min: 0, max: 10, carry: true },
@@ -520,30 +528,83 @@ export const NOTE_FORMATS: Record<NoteFormat, { label: string; fields: Array<{ i
     fields: [
       { id: "note.s", label: "S · Subjetivo", placeholder: "Lo que relata el paciente." },
       { id: "note.o", label: "O · Objetivo", placeholder: "Lo observado y medido." },
-      { id: "note.a", label: "A · Analisis", placeholder: "Interpretacion clinica." },
-      { id: "note.p", label: "P · Plan", placeholder: "Que se hara y que se indica." },
+      { id: "note.a", label: "A · Análisis", placeholder: "Interpretación clínica." },
+      { id: "note.p", label: "P · Plan", placeholder: "Qué se hará y qué se indica." },
     ],
   },
   dap: {
     label: "DAP",
     fields: [
-      { id: "note.d", label: "D · Datos", placeholder: "Lo que trae el paciente y lo observado en sesion." },
-      { id: "note.a", label: "A · Analisis", placeholder: "Lectura clinica de la sesion." },
-      { id: "note.p", label: "P · Plan", placeholder: "Proximos pasos y tareas." },
+      { id: "note.d", label: "D · Datos", placeholder: "Lo que trae el paciente y lo observado en sesión." },
+      { id: "note.a", label: "A · Análisis", placeholder: "Lectura clínica de la sesión." },
+      { id: "note.p", label: "P · Plan", placeholder: "Próximos pasos y tareas." },
     ],
   },
   birp: {
     label: "BIRP",
     fields: [
-      { id: "note.b", label: "B · Conducta", placeholder: "Como llega y se presenta." },
-      { id: "note.i", label: "I · Intervencion", placeholder: "Lo que se hizo en la sesion." },
-      { id: "note.r", label: "R · Respuesta", placeholder: "Como respondio a la intervencion." },
-      { id: "note.p", label: "P · Plan", placeholder: "Proximos pasos." },
+      { id: "note.b", label: "B · Conducta", placeholder: "Cómo llega y se presenta." },
+      { id: "note.i", label: "I · Intervención", placeholder: "Lo que se hizo en la sesión." },
+      { id: "note.r", label: "R · Respuesta", placeholder: "Cómo respondió a la intervención." },
+      { id: "note.p", label: "P · Plan", placeholder: "Próximos pasos." },
     ],
   },
   free: {
     label: "Texto libre",
-    fields: [{ id: "note.free", label: "Nota de la sesion", placeholder: "Escribe la evolucion con tus palabras." }],
+    fields: [{ id: "note.free", label: "Nota de la sesión", placeholder: "Escribe la evolución con tus palabras." }],
+  },
+  none: {
+    label: "Pasos guiados",
+    fields: [],
+  },
+};
+
+/**
+ * Que escribir en cada parte de la nota segun la especialidad. Reemplaza el texto de ayuda generico
+ * ("Lo que relata el paciente") por ejemplos que si le sirven a quien atiende.
+ */
+export const NOTE_HINTS: Partial<Record<SpecialtyKey, Record<string, string>>> = {
+  medicina: {
+    "note.s": "Síntomas que cuenta el paciente, desde cuándo y qué los empeora o alivia.",
+    "note.o": "Signos vitales y hallazgos del examen físico.",
+    "note.a": "Diagnóstico o hipótesis diagnóstica.",
+    "note.p": "Tratamiento, exámenes que se piden y cuando vuelve.",
+  },
+  kinesiologia: {
+    "note.s": "Cómo llega: dolor (EVA), qué actividades le cuestan y cómo toleró la sesión anterior.",
+    "note.o": "Rango de movimiento, fuerza, pruebas y lo que se observo en la sesión.",
+    "note.a": "Diagnóstico kinesico y cómo va respecto de la evaluación inicial.",
+    "note.p": "Qué se hará en las próximas sesiones y ejercicios para la casa.",
+  },
+  nutricion: {
+    "note.s": "Cómo le fue con la pauta, hambre, ansiedad por comer, síntomas digestivos y sueño.",
+    "note.o": "Peso, IMC, cintura y composicion corporal de hoy, comparados con el control anterior.",
+    "note.a": "Diagnóstico nutricional (ej: sobrepeso, obesidad grado I) y lectura de la adherencia.",
+    "note.p": "Calorías y cambios de la minuta, metas concretas para el próximo control.",
+  },
+  psicologia: {
+    "note.d": "Lo que trae el paciente esta semana y lo observado en sesión (ánimo, afecto, discurso).",
+    "note.a": "Lectura clínica: avances, patrones que aparecen y nivel de riesgo.",
+    "note.p": "Foco de la próxima sesión y tareas entre sesiones.",
+    "note.free": "Motivo, historia, lo trabajado en la sesión, riesgo y próximos pasos.",
+  },
+  matroneria: {
+    "note.s": "Molestias, movimientos fetales, sangrado, pérdida de líquido u otros síntomas.",
+    "note.o": "Presión, peso, altura uterina, latidos fetales y examen.",
+    "note.a": "Evolución del embarazo o del control ginecológico.",
+    "note.p": "Exámenes, suplementos, indicaciones y próximo control.",
+  },
+  "terapia-ocupacional": {
+    "note.b": "Cómo llega y cómo se desempeña al inicio de la sesión.",
+    "note.i": "Actividades y técnicas trabajadas hoy.",
+    "note.r": "Cómo respondió: logros, dificultades y nivel de apoyo que necesitó.",
+    "note.p": "Metas para la próxima sesión y tareas para la casa.",
+  },
+  dermo: {
+    "note.s": "Lo que le preocupa al paciente, tiempo de evolución y tratamientos previos.",
+    "note.o": "Descripción de la lesión o zona tratada (tipo, tamaño, ubicación) y fotos tomadas.",
+    "note.a": "Diagnóstico y respuesta al tratamiento.",
+    "note.p": "Procedimiento, cuidados en casa y próxima sesión.",
   },
 };
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Copy, Download, Trash2, X } from "lucide-react";
+import { Copy, Download, Trash2, X } from "lucide-react";
 import {
   CHART_LABEL,
   GROUPS,
@@ -67,10 +67,7 @@ export function WidgetEditor({
   widget,
   data,
   periodLabel,
-  isFirst,
-  isLast,
   onChange,
-  onMove,
   onDuplicate,
   onRemove,
   onClose,
@@ -78,10 +75,7 @@ export function WidgetEditor({
   widget: WidgetConfig;
   data: WidgetData;
   periodLabel: string;
-  isFirst: boolean;
-  isLast: boolean;
   onChange: (next: WidgetConfig) => void;
-  onMove: (dir: -1 | 1) => void;
   onDuplicate: () => void;
   onRemove: () => void;
   onClose: () => void;
@@ -205,7 +199,7 @@ export function WidgetEditor({
 
       ) : null}
 
-      <Field label="Tamaño" hint="Elige un atajo o cualquier tamaño que quepa en la grilla. En modo editar también puedes arrastrar los bordes del widget.">
+      <Field label="Tamaño" hint="Elige un atajo o cualquier tamaño que quepa en la rejilla de 12 columnas. También puedes arrastrar el tirador de la esquina del widget; para moverlo, arrástralo por su cabecera.">
         <SpanPicker chart={widget.chart} span={{ w: widget.w, h: widget.h }} onChange={(span) => update(span)} />
       </Field>
 
@@ -246,19 +240,6 @@ export function WidgetEditor({
           </div>
         </Field>
       ) : null}
-
-      <Field label="Posición">
-        <div className="flex gap-2">
-          <button type="button" className={btnClass("quiet", "sm")} disabled={isFirst} onClick={() => onMove(-1)}>
-            <ArrowLeft className="h-4 w-4" strokeWidth={1.8} />
-            Antes
-          </button>
-          <button type="button" className={btnClass("quiet", "sm")} disabled={isLast} onClick={() => onMove(1)}>
-            Después
-            <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
-          </button>
-        </div>
-      </Field>
     </Drawer>
   );
 }

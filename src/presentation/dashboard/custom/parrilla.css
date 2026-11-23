@@ -1,0 +1,107 @@
+/* Panel de widgets con la mecanica y el movimiento de Parrilla (Moxen · moxen.cl/recursos), en el turquesa
+   del portal. Los widgets se colocan con transform, width y height (los escribe CustomDashboard) y aqui se
+   animan con un resorte: --pa-muelle es una curva linear() que calcula CustomDashboard; si el navegador no la
+   admite, queda la cubic-bezier de abajo. Las tarjetas mantienen su diseño (zs-glass); de Parrilla son la
+   rejilla que aparece al arrastrar, la sombra de encaje, el levantar e inclinar, los resortes, el tirador,
+   el nacer y el apagarse. */
+:root {
+  --pa-azul: #50c9d5;                   /* lo que se pulsa y lo que marca el hueco */
+  --pa-azul-rgb: 80, 201, 213;
+  --pa-azul-t: #17656c;                 /* turquesa para texto e iconos */
+  --pa-azul-suave: rgba(80, 201, 213, .14);
+  --pa-rejilla: #8ddfe7;                /* las casillas que aparecen al arrastrar */
+  --pa-brillo-rgb: 80, 201, 213;        /* la sombra del hueco (en Parrilla, naranja) */
+  --pa-tinta-rgb: 13, 27, 42;
+  --pa-tenue: #94a3b8;                  /* marcas, nunca texto de lectura */
+  --pa-sombra: rgba(36, 52, 96, .3);
+  --pa-curva: cubic-bezier(.22, 1, .36, 1);
+  --pa-muelle: cubic-bezier(.34, 1.56, .64, 1);
+  --pa-fila: 52px;
+}
+
+html.pa-arrastrando, html.pa-arrastrando * { -webkit-user-select: none !important; user-select: none !important; cursor: grabbing !important; }
+html.pa-redimensiona, html.pa-redimensiona * { -webkit-user-select: none !important; user-select: none !important; cursor: nwse-resize !important; }
+
+/* ── la caja: rejilla, encaje, zona libre y widgets ───────────────── */
+.pa-caja { position: relative; transition: height .6s var(--pa-curva); }
+.pa-widgets { position: absolute; inset: 0; }
+
+/* el espacio libre del final: una zona para soltar (y, con un toque, abrir la galeria) */
+.pa-vacio { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: var(--radius-card, 24px); border: 2px dashed rgba(var(--pa-azul-rgb), .45);
+  background: transparent; color: #475569; font-size: 14.5px; font-weight: 500; line-height: 1; cursor: pointer; pointer-events: none; opacity: 0; transition: opacity .35s, height .6s var(--pa-curva), transform .6s var(--pa-curva), background-color .25s, border-color .25s; }
+.pa-vacio svg { width: 20px; height: 20px; fill: none; stroke: var(--pa-azul); stroke-width: 2.2; stroke-linecap: round; opacity: .9; }
+.pa-vacio.is-visible { opacity: 1; pointer-events: auto; }
+@media (hover: hover) { .pa-vacio.is-visible:hover { background: rgba(var(--pa-azul-rgb), .07); border-color: rgba(var(--pa-azul-rgb), .75); } }
+
+/* la rejilla: aparece al arrastrar, con casillas turquesa claro */
+.pa-rejilla { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: 0; transition: opacity .35s; }
+.pa-rejilla rect { fill: var(--pa-rejilla); opacity: .34; }
+.pa-caja.is-arrastra .pa-rejilla { opacity: 1; }
+
+/* el hueco donde va a encajar: borde punteado y una sombra de color */
+.pa-encaje { position: absolute; left: 0; top: 0; z-index: 1; border-radius: var(--radius-card, 24px); pointer-events: none; opacity: 0; background: rgba(var(--pa-azul-rgb), .07); border: 2px dashed rgba(var(--pa-azul-rgb), .7);
+  box-shadow: 0 0 0 6px rgba(var(--pa-brillo-rgb), .1), 0 26px 44px -14px rgba(var(--pa-brillo-rgb), .55); transition: transform .5s var(--pa-muelle), width .5s var(--pa-muelle), height .5s var(--pa-muelle), opacity .25s; }
+.pa-caja.is-arrastra .pa-encaje.is-vivo { opacity: 1; }
+
+/* ── un widget ────────────────────────────────────────────────────── */
+.pa-w { position: absolute; left: 0; top: 0; z-index: 2; display: flex; flex-direction: column; will-change: transform;
+  transition: transform .8s var(--pa-muelle), width .8s var(--pa-muelle), height .8s var(--pa-muelle), scale .35s var(--pa-muelle), rotate .35s var(--pa-muelle), opacity .3s; }
+.pa-widgets.is-mide .pa-w { transition: none !important; }
+.pa-w > .pa-cara { transition: box-shadow .35s, background-color .2s var(--pa-curva), border-color .2s var(--pa-curva), transform .2s var(--pa-curva); }
+.pa-w.is-mueve, .pa-w.is-tamano { z-index: 20; transition: scale .35s var(--pa-muelle), rotate .35s var(--pa-muelle), opacity .3s; }
+.pa-w.is-mueve { scale: 1.025; rotate: -.6deg; }
+.pa-w.is-mueve > .pa-cara { box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 0 0 1px rgba(var(--pa-azul-rgb), .55), 0 46px 60px -26px rgba(36, 52, 96, .5); }
+.pa-w.is-tamano > .pa-cara { box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 0 0 1.5px rgba(var(--pa-azul-rgb), .75), 0 40px 56px -26px rgba(36, 52, 96, .45); }
+.pa-w.is-nace { animation: pa-nace .8s var(--pa-muelle) both; }
+@keyframes pa-nace { from { opacity: 0; transform-origin: 50% 50%; scale: .45; } 50% { opacity: 1; } to { opacity: 1; scale: 1; } }
+.pa-w.is-sale { opacity: 0; scale: .7; pointer-events: none; }
+.pa-w.is-rebota { z-index: 20; }
+/* mientras algo se arrastra, ninguna tarjeta se levanta por el hover */
+.pa-escena.is-arrastrando .pa-cara { transform: none !important; }
+
+/* la cabecera es el asa: desde ahi se arrastra */
+.pa-cab.is-movible { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+/* el asa vive en el margen izquierdo de la tarjeta: no le quita espacio al titulo */
+.pa-grip { position: absolute; left: -19px; top: 50%; display: grid; place-items: center; width: 18px; height: 30px; margin-top: -15px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--pa-tenue); cursor: inherit; transition: background-color .25s, color .25s; }
+.pa-grip svg { width: 16px; height: 16px; fill: currentColor; }
+@media (max-width: 639px) { .pa-grip { left: -15px; width: 14px; } }
+.pa-x { display: grid; place-items: center; flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--pa-tenue); cursor: pointer; transition: opacity .25s, background-color .25s, color .25s; }
+.pa-x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+/* ajustar y quitar: aparecen al pasar el puntero, sin mover el titulo */
+.pa-ocultas { opacity: 0; scale: .9; pointer-events: none; transition: opacity .25s, scale .35s var(--pa-muelle); }
+.pa-w:hover .pa-ocultas, .pa-w:focus-within .pa-ocultas { opacity: 1; scale: 1; pointer-events: auto; }
+.pa-escena.is-arrastrando .pa-ocultas { opacity: 0; pointer-events: none; }
+@media (hover: hover) {
+  .pa-cab.is-movible:hover .pa-grip { color: var(--pa-azul-t); background: var(--pa-azul-suave); }
+  .pa-x:hover { background: rgba(var(--pa-tinta-rgb), .08); color: rgb(var(--pa-tinta-rgb)); }
+}
+@media (hover: none) { .pa-ocultas { opacity: 1; scale: 1; pointer-events: auto; } }
+
+/* el tirador de la esquina cambia el tamaño */
+.pa-tirador { position: absolute; right: 4px; bottom: 4px; z-index: 3; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 10px; background: transparent; cursor: nwse-resize; touch-action: none; -webkit-user-select: none; user-select: none; color: var(--pa-tenue); }
+.pa-tirador svg { position: absolute; right: 7px; bottom: 7px; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; transition: transform .35s var(--pa-muelle), color .25s; }
+@media (hover: hover) { .pa-tirador:hover svg { color: var(--pa-azul-t); transform: scale(1.25); } }
+
+.pa-grip:focus-visible, .pa-tirador:focus-visible, .pa-x:focus-visible { outline: 3px solid var(--pa-azul); outline-offset: 2px; }
+
+/* el widget nuevo que se trae desde la galeria */
+.pa-fantasma { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; transition: scale .35s var(--pa-muelle), rotate .35s var(--pa-muelle), opacity .3s; }
+
+/* el ✓ de "Cambios guardados" se dibuja */
+.pa-ok { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 8px; border-radius: 99px; background: rgba(var(--pa-azul-rgb), .14); color: var(--pa-azul-t); font-size: 12px; font-weight: 600; line-height: 1; animation: pa-ok .6s var(--pa-muelle) both; }
+.pa-ok svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.pa-ok path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pa-traza .45s var(--pa-curva) .1s forwards; }
+@keyframes pa-ok { from { opacity: 0; transform: translateY(4px) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes pa-traza { to { stroke-dashoffset: 0; } }
+
+/* ── la entrada ───────────────────────────────────────────────────── */
+.pa-escena.is-entra .pa-w { animation: pa-sube .8s var(--pa-curva) calc(var(--k, 0) * 70ms + 180ms) both; }
+@keyframes pa-sube { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+
+/* ── movimiento reducido: los widgets se colocan de golpe, sin muelles ni vuelos ─ */
+@media (prefers-reduced-motion: reduce) {
+  .pa-w, .pa-w.is-mueve, .pa-w.is-tamano, .pa-encaje, .pa-caja, .pa-rejilla, .pa-vacio, .pa-fantasma { transition-duration: .01s; transition-delay: 0s; }
+  .pa-w.is-nace, .pa-escena.is-entra .pa-w, .pa-ok, .pa-ok path { animation: none; }
+  .pa-ok path { stroke-dashoffset: 0; }
+  .pa-w.is-mueve { rotate: 0deg; }
+}

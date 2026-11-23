@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { usePatientDetailViewModel } from "./PatientDetailViewModel";
 import type { PatientTreatmentItem } from "./PatientDetailViewModel";
 import { formatRelativeDate } from "../PatientsViewModel";
-import { generatePatientPDF } from "./generatePatientPDF";
 import { useClinicalRecordsViewModel } from "@/presentation/clinical-records/ClinicalRecordsViewModel";
 import ClinicalRecordsList from "@/presentation/clinical-records/ClinicalRecordsList";
 import ClinicalRecordForm from "@/presentation/clinical-records/ClinicalRecordForm";
@@ -426,27 +425,12 @@ export default function PatientDetail() {
     loadingTreatments,
   } = state;
 
-  const [generatingPDF, setGeneratingPDF] = useState(false);
+  const generatingPDF = false;
 
-  const handleGeneratePDF = async () => {
+  // El resumen clinico se abre en su propia pagina: pide el PIN, queda en el registro de accesos y se imprime.
+  const handleGeneratePDF = () => {
     if (!patient) return;
-    setGeneratingPDF(true);
-    try {
-      const res = await fetch(`/api/patients/${patient.id}/imaging`);
-      const data = (await res.json().catch(() => null)) as {
-        ok: boolean;
-        items?: { id: string; studyName: string; studiedAt: string; doctorName: string; status: string; observation: string | null }[];
-      } | null;
-      const studies = data?.ok ? (data.items ?? []) : [];
-      generatePatientPDF({
-        patient,
-        appointments: patient.appointments ?? [],
-        treatments,
-        studies,
-      });
-    } finally {
-      setGeneratingPDF(false);
-    }
+    window.open(`/patients/${patient.id}/resumen`, "_blank", "noopener");
   };
 
   if (loading) {

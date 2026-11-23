@@ -1,0 +1,79 @@
+import type { SpecialtyKey } from "@/lib/clinical/attentionTypes";
+
+/**
+ * Opciones del paso "Resumen y firma": tecnicas y equipos por especialidad para el plan de sesiones
+ * y destinos de derivacion. Nada de esto tiene precio: el cobro lo maneja recepcion.
+ */
+export const TECHNIQUES_BY_SPECIALTY: Record<SpecialtyKey | "traumatologia", string[]> = {
+  kinesiologia: [
+    "Ejercicio terapéutico",
+    "Terapia manual",
+    "TENS",
+    "Ultrasonido",
+    "Magnetoterapia",
+    "Láser terapéutico",
+    "Compresa húmeda caliente",
+    "Crioterapia",
+    "Vendaje neuromuscular",
+    "Punción seca",
+    "Onda corta",
+    "Reeducación postural",
+  ],
+  traumatologia: ["Inmovilización", "Infiltración", "Imágenes (Rx / RM / Eco)", "Evaluación quirúrgica"],
+  medicina: ["Exámenes de laboratorio", "Imágenes", "Control de presión", "Control de glicemia"],
+  nutricion: ["Pauta alimentaria", "Bioimpedancia", "Educación alimentaria", "Plan de actividad física", "Suplementación"],
+  psicologia: ["Terapia cognitivo conductual", "Psicoeducación", "Mindfulness", "Terapia sistémica", "EMDR", "Tareas entre sesiones"],
+  matroneria: ["Ecografía", "Exámenes prenatales", "Consejería", "Ejercicios de suelo pélvico", "Educación prenatal"],
+  "terapia-ocupacional": ["Entrenamiento AVD", "Motricidad fina", "Integración sensorial", "Ayudas técnicas", "Adaptación del hogar o puesto"],
+  dermo: ["Peeling", "Láser", "Limpieza facial", "Hidratación", "Fotoprotección", "Toxina botulínica"],
+};
+
+export const REFERRAL_TARGETS: Array<{ label: string; key: keyof typeof TECHNIQUES_BY_SPECIALTY }> = [
+  { label: "Kinesiología", key: "kinesiologia" },
+  { label: "Traumatología", key: "traumatologia" },
+  { label: "Medicina general", key: "medicina" },
+  { label: "Nutrición", key: "nutricion" },
+  { label: "Psicología", key: "psicologia" },
+  { label: "Matronería", key: "matroneria" },
+  { label: "Terapia ocupacional", key: "terapia-ocupacional" },
+  { label: "Dermatología", key: "dermo" },
+];
+
+/** Especialidades que trabajan por sesiones: solo ahi tiene sentido sugerir cuantas y cada cuanto. */
+export const SESSION_BASED = new Set<string>(["kinesiologia", "psicologia", "nutricion", "terapia-ocupacional", "dermo"]);
+
+export const REFERRAL_PRIORITIES = [
+  { value: "normal", label: "Normal" },
+  { value: "preferente", label: "Preferente" },
+  { value: "urgente", label: "Urgente" },
+] as const;
+
+export type ReferralPriority = (typeof REFERRAL_PRIORITIES)[number]["value"];
+
+/** Frases de un toque para el motivo de consulta, segun la especialidad. */
+export const COMPLAINT_PHRASES: Record<SpecialtyKey, string[]> = {
+  medicina: ["Control programado", "Dolor", "Curación", "Resultado de exámenes", "Certificado"],
+  kinesiologia: ["Dolor lumbar", "Dolor cervical", "Esguince", "Post operatorio", "Lesión deportiva"],
+  nutricion: ["Quiere bajar de peso", "Control de peso", "Aumentar masa muscular", "Diabetes o resistencia a la insulina", "Mejorar hábitos"],
+  psicologia: ["Ansiedad", "Ánimo bajo", "Problemas de sueño", "Duelo", "Conflictos de pareja o familia"],
+  matroneria: ["Control prenatal", "Control ginecológico", "Anticoncepción", "Control post parto"],
+  "terapia-ocupacional": ["Evaluación de autonomía", "Motricidad fina", "Adaptación del puesto", "Rehabilitación"],
+  dermo: ["Manchas", "Acné", "Lunar", "Caída de pelo", "Tratamiento estético"],
+};
+
+/** Indicaciones al paciente: texto de ayuda y frases de un toque por especialidad. */
+export const INDICATIONS_BY_SPECIALTY: Record<SpecialtyKey, { placeholder: string; phrases: string[] }> = {
+  medicina: { placeholder: "Reposo relativo 48 h, control si aparece fiebre...", phrases: ["Reposo relativo 48 h", "Control si aparece fiebre", "Tomar abundante agua"] },
+  kinesiologia: {
+    placeholder: "Ejercicios para la casa, frío o calor local, que evitar...",
+    phrases: ["Ejercicios en casa 2 veces al día", "Calor local 20 min", "Hielo 15 min si se inflama", "Evitar cargar peso", "Volver si aumenta el dolor"],
+  },
+  nutricion: {
+    placeholder: "Metas para el próximo control: comidas, agua, actividad física...",
+    phrases: ["Comer 4 a 5 veces al día", "8 vasos de agua al día", "Evitar bebidas y jugos azucarados", "Caminar 30 minutos diarios", "Anotar lo que come para el próximo control"],
+  },
+  psicologia: { placeholder: "Tareas entre sesiones, ejercicios de respiracion, registro...", phrases: ["Registro diario de emociones", "Respiracion diafragmatica 5 min", "Higiene del sueño", "Contactar urgencias si hay riesgo"] },
+  matroneria: { placeholder: "Suplementos, exámenes, signos de alarma...", phrases: ["Ácido fólico diario", "Consultar si hay sangrado o pérdida de líquido", "Traer exámenes al próximo control"] },
+  "terapia-ocupacional": { placeholder: "Actividades para la casa y adaptaciones...", phrases: ["Practicar actividades en casa", "Usar la ayuda técnica indicada", "Pausas activas cada hora"] },
+  dermo: { placeholder: "Cuidados en casa después del procedimiento...", phrases: ["Protector solar cada 3 horas", "No exponerse al sol 7 días", "No usar maquillaje 24 h", "Hidratar 2 veces al día"] },
+};

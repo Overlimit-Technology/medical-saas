@@ -52,10 +52,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-      {/* El panel de notificaciones de la derecha solo cabe en pantallas anchas; abajo se usa la página Notificaciones. */}
-      <div className="hidden 2xl:flex">
-        <NotificationsSidebar />
-      </div>
+      {/* El panel de notificaciones solo cabe en pantallas anchas (abajo se usa la página Notificaciones). Durante una atención se oculta para dejar el ancho a la ficha. */}
+      {!pathname.startsWith("/consultation/") && (
+        <div className="hidden 2xl:flex">
+          <NotificationsSidebar />
+        </div>
+      )}
     </div>
   );
 }

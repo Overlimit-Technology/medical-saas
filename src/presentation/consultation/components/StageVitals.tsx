@@ -71,7 +71,7 @@ export default function StageVitals({
 
         {VITALS_LAYOUT.map((group, groupIndex) => (
           <div key={group.title}>
-            <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <p className="mb-2.5 text-[13px] font-semibold text-[#34465a]">
               {group.title}
             </p>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -98,7 +98,7 @@ export default function StageVitals({
                   }`}
                   style={{ animationDelay: "160ms" }}
                 >
-                  <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] opacity-80">
+                  <p className="flex items-center gap-1.5 text-[13px] font-semibold opacity-90">
                     <Scale size={11} /> IMC
                   </p>
                   {bmi ? (
@@ -121,7 +121,7 @@ export default function StageVitals({
           <p className="text-slate-500">
             {measured === 0
               ? "Sin mediciones registradas en esta consulta."
-              : `${measured} ${measured === 1 ? "medicion registrada" : "mediciones registradas"}.`}
+              : `${measured} ${measured === 1 ? "medición registrada" : "mediciones registradas"}.`}
           </p>
           {outOfRange.length > 0 && (
             <p className="animate-pop-in font-medium text-amber-700">

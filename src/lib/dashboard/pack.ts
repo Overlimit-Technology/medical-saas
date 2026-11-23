@@ -1,88 +1,101 @@
 /**
- * Ubica los widgets en la grilla. Primero los que tienen celda fija (solo con 4 columnas, que es
- * donde se fijaron); despues los demas, en orden, en el primer lugar donde quepan (de izquierda a
- * derecha y de arriba abajo). Asi un widget soltado en un espacio en blanco queda justo ahi.
+ * La rejilla del panel, con el algoritmo de Parrilla (Moxen · moxen.cl/recursos): cada widget tiene su casilla
+ * (x, y) y su tamaño (w, h) en una rejilla de columnas fijas. Al mover o agrandar uno, ese queda fijo y los
+ * demas, ordenados por (y, x), suben cuanto pueden y, si chocan, bajan por debajo del que estorba
+ * (la compactacion vertical clasica). Este archivo no sabe de metricas: solo de casillas.
  */
-import { GRID } from "./catalog";
 
-export type PackItem = { id: string; w: number; h: number; x?: number | null; y?: number | null };
+export type GridItem = { id: string; x: number; y: number; w: number; h: number };
 export type Placement = { x: number; y: number; w: number; h: number };
 
-/**
- * Columnas segun el ancho del panel, con los mismos cortes que .zs-dash-grid en globals.css.
- * No se leen de la grilla: con ubicaciones explicitas, la grilla podria tener columnas de mas.
- */
-export const colsForWidth = (width: number) => (width >= 880 ? 4 : width >= 240 ? 2 : 1);
+/** ¿Se pisan dos widgets? */
+export const choca = (a: GridItem, b: GridItem) => a.id !== b.id && a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-/** Ancho efectivo: con menos de 4 columnas, 3 o 4 ocupan la fila completa. */
-export const effectiveW = (w: number, cols: number) => (cols >= GRID.cols ? w : w >= 3 ? cols : Math.min(w, cols));
+const primero = (puestos: GridItem[], it: GridItem) => puestos.find((p) => choca(it, p));
 
-export function pack(items: PackItem[], cols: number): Map<string, Placement> {
-  const taken = new Set<string>();
-  const out = new Map<string, Placement>();
-  const free = (x: number, y: number, w: number, h: number) => {
-    if (x < 0 || x + w > cols) return false;
-    for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) if (taken.has(`${c},${r}`)) return false;
-    return true;
-  };
-  const take = (id: string, p: Placement) => {
-    for (let r = p.y; r < p.y + p.h; r++) for (let c = p.x; c < p.x + p.w; c++) taken.add(`${c},${r}`);
-    out.set(id, p);
-  };
+/** Filas que ocupan los widgets. */
+export const filasUsadas = (items: GridItem[]) => items.reduce((m, i) => Math.max(m, i.y + i.h), 0);
 
-  const flow: PackItem[] = [];
-  for (const item of items) {
-    const w = effectiveW(item.w, cols);
-    if (cols >= GRID.cols && item.x != null && item.y != null && free(item.x, item.y, w, item.h)) {
-      take(item.id, { x: item.x, y: item.y, w, h: item.h });
-    } else {
-      flow.push(item);
+/** El widget `fijoId` se queda donde esta; los demas, ordenados por (y, x), suben cuanto pueden y bajan si chocan. */
+export function compacta<T extends GridItem>(items: T[], fijoId: string | null): T[] {
+  const orden = items.map((i) => ({ ...i })).sort((a, b) => a.y - b.y || a.x - b.x);
+  const puestos: T[] = [];
+  const res = new Map<string, T>();
+  if (fijoId != null) {
+    const f = orden.find((i) => i.id === fijoId);
+    if (f) {
+      puestos.push(f);
+      res.set(f.id, f);
     }
   }
-  for (const item of flow) {
-    const w = effectiveW(item.w, cols);
-    for (let y = 0; ; y++) {
-      let placed = false;
+  for (const it of orden) {
+    if (it.id === fijoId) continue;
+    const n = { ...it };
+    while (n.y > 0 && !primero(puestos, { ...n, y: n.y - 1 })) n.y--;
+    let c: GridItem | undefined;
+    while ((c = primero(puestos, n))) n.y = c.y + c.h;
+    puestos.push(n);
+    res.set(n.id, n);
+  }
+  return items.map((i) => res.get(i.id)!);
+}
+
+/**
+ * La disposicion que saldria si `mov` se pusiera donde dice. Se calcula siempre desde la misma base (la de
+ * cuando empezo el arrastre), asi que es reversible: volver con el puntero deja todo como estaba.
+ */
+export const previa = <T extends GridItem>(base: T[], mov: T): T[] => compacta(base.filter((i) => i.id !== mov.id).concat([mov]), mov.id);
+
+type Placeable = { id: string; w: number; h: number; x?: number | null; y?: number | null };
+
+/**
+ * Da casilla a los widgets que no la tienen (los recien creados y los de diseños viejos, que fluian en orden):
+ * primero quedan los que ya tienen una y no chocan; los demas van, en orden, al primer lugar libre de
+ * izquierda a derecha y de arriba abajo. No compacta: un hueco dejado a proposito se respeta.
+ */
+export function placeAll<T extends Placeable>(items: T[], cols: number): Array<T & Placement> {
+  const puestos: GridItem[] = [];
+  const out = new Map<string, T & Placement>();
+  const libre = (p: GridItem) => p.x >= 0 && p.x + p.w <= cols && !primero(puestos, p);
+  const toma = (it: T, p: GridItem) => {
+    puestos.push(p);
+    out.set(it.id, { ...it, x: p.x, y: p.y, w: p.w, h: p.h });
+  };
+
+  for (const it of items) {
+    if (it.x == null || it.y == null) continue;
+    const w = Math.min(it.w, cols);
+    const p = { id: it.id, x: Math.min(Math.max(0, it.x), cols - w), y: Math.max(0, it.y), w, h: it.h };
+    if (libre(p)) toma(it, p);
+  }
+  for (const it of items) {
+    if (out.has(it.id)) continue;
+    const w = Math.min(it.w, cols);
+    for (let y = 0, puesto = false; !puesto; y++) {
       for (let x = 0; x + w <= cols; x++) {
-        if (free(x, y, w, item.h)) {
-          take(item.id, { x, y, w, h: item.h });
-          placed = true;
+        const p = { id: it.id, x, y, w, h: it.h };
+        if (libre(p)) {
+          toma(it, p);
+          puesto = true;
           break;
         }
       }
-      if (placed) break;
     }
   }
-  return out;
+  return items.map((i) => out.get(i.id)!);
 }
 
-/** Celdas ocupadas por un conjunto de ubicaciones y la cantidad de filas que usan. */
-export function occupied(placements: Placement[]) {
-  const taken = new Set<string>();
-  let rows = 0;
-  for (const p of placements) {
-    for (let r = p.y; r < p.y + p.h; r++) for (let c = p.x; c < p.x + p.w; c++) taken.add(`${c},${r}`);
-    rows = Math.max(rows, p.y + p.h);
-  }
-  return { taken, rows };
-}
-
-/** El espacio en blanco mas grande (rectangulo de celdas libres) que contiene la celda (col, row). */
-export function largestHole(taken: Set<string>, rows: number, cols: number, col: number, row: number): Placement | null {
-  if (col < 0 || col >= cols || row < 0 || row >= rows || taken.has(`${col},${row}`)) return null;
-  const free = (x0: number, y0: number, w: number, h: number) => {
-    for (let r = y0; r < y0 + h; r++) for (let c = x0; c < x0 + w; c++) if (r >= rows || taken.has(`${c},${r}`)) return false;
-    return true;
-  };
-  let best: Placement | null = null;
-  for (let y0 = Math.max(0, row - GRID.maxRows + 1); y0 <= row; y0++)
-    for (let x0 = 0; x0 <= col; x0++)
-      for (let w = col - x0 + 1; x0 + w <= cols; w++)
-        for (let h = row - y0 + 1; h <= GRID.maxRows; h++) {
-          if (!free(x0, y0, w, h)) break;
-          const area = w * h;
-          const bestArea = best ? best.w * best.h : 0;
-          if (area > bestArea || (area === bestArea && best && w > best.w)) best = { x: x0, y: y0, w, h };
-        }
-  return best;
+/**
+ * Mas angosto que la rejilla entera: cada widget ocupa media fila (los chicos, hasta `chico` columnas) o la fila
+ * completa, en orden de lectura. Con `mitades` en false todos ocupan la fila completa.
+ */
+export function narrowLayout<T extends GridItem>(items: T[], cols: number, mitades: boolean, chico = 3): T[] {
+  const orden = [...items].sort((a, b) => a.y - b.y || a.x - b.x);
+  const fluyen: Placeable[] = orden.map((it) => ({ id: it.id, w: mitades && it.w <= chico ? cols / 2 : cols, h: it.h, x: null, y: null }));
+  const puestos = placeAll(fluyen, cols);
+  const porId = new Map(puestos.map((p) => [p.id, p]));
+  return items.map((i) => {
+    const p = porId.get(i.id)!;
+    return { ...i, x: p.x, y: p.y, w: p.w, h: p.h };
+  });
 }

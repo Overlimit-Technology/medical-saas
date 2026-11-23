@@ -16,7 +16,7 @@ import type {
 } from "@/domain/consultations/entities/Consultation";
 import { ClinicalLockedClientError } from "@/data/consultations/ConsultationsRepository";
 import { CLINICAL_UNLOCKED_EVENT } from "@/presentation/clinical/ClinicalLock";
-import type { AttentionTypeDef } from "@/lib/clinical/attentionTypes";
+import { SPECIALTY_LABEL, type AttentionTypeDef } from "@/lib/clinical/attentionTypes";
 import {
   CloseConsultationUseCase,
   GetConsultationUseCase,
@@ -31,6 +31,7 @@ import {
 import {
   addDays,
   fromDateTimeInputs,
+  closureSections,
   minutesBetween,
   toDateInputValue,
   toTimeInputValue,
@@ -46,15 +47,17 @@ export type ClosureForm = {
   followUpDuration: string;
   followUpBoxId: string;
   followUpNotes: string;
-  planName: string;
   planSessions: string;
   planFrequency: string;
-  planTreatmentIds: string[];
-  chargeEnabled: boolean;
-  chargeTreatmentId: string;
-  chargeAmount: string;
-  chargeStatus: "PENDING" | "PAID" | "WAIVED";
-  chargeNotes: string;
+  planObjective: string;
+  planTechniques: string[];
+  referralOn: boolean;
+  referralTo: string;
+  referralReason: string;
+  referralSessions: string;
+  referralFrequency: string;
+  referralTechniques: string[];
+  referralPriority: "normal" | "preferente" | "urgente";
   outcome: "COMPLETED" | "NO_SHOW";
 };
 
@@ -63,7 +66,6 @@ const EMPTY_DRAFT: ConsultationDraft = { sections: {}, vitals: {}, blocks: {} };
 function buildInitialClosure(bootstrap: ConsultationBootstrap): ClosureForm {
   const start = new Date(bootstrap.appointment.startAt);
   const suggested = addDays(start, 7);
-  const payment = bootstrap.appointment.paymentEntry;
 
   return {
     followUpMode: "none",
@@ -74,15 +76,17 @@ function buildInitialClosure(bootstrap: ConsultationBootstrap): ClosureForm {
     ),
     followUpBoxId: bootstrap.appointment.boxId,
     followUpNotes: "",
-    planName: "",
-    planSessions: "6",
-    planFrequency: "7",
-    planTreatmentIds: [],
-    chargeEnabled: Boolean(payment),
-    chargeTreatmentId: payment?.treatment.id ?? "",
-    chargeAmount: payment ? String(payment.amount) : "",
-    chargeStatus: payment?.status ?? "PENDING",
-    chargeNotes: payment?.notes ?? "",
+    planSessions: "10",
+    planFrequency: "3",
+    planObjective: "",
+    planTechniques: [],
+    referralOn: false,
+    referralTo: "",
+    referralReason: "",
+    referralSessions: "",
+    referralFrequency: "3",
+    referralTechniques: [],
+    referralPriority: "normal",
     outcome: "COMPLETED",
   };
 }
@@ -110,6 +114,8 @@ export function useConsultationViewModel(appointmentId: string) {
   const [closure, setClosure] = useState<ClosureForm | null>(null);
   const [closing, setClosing] = useState(false);
   const [closeResult, setCloseResult] = useState<ConsultationClosureResult | null>(null);
+  // Lo que quedo firmado: se usa para mostrar e imprimir el documento final.
+  const [signedDraft, setSignedDraft] = useState<ConsultationDraft | null>(null);
 
   // Contador de ediciones: dispara el autoguardado sin confundir la hidratacion
   // inicial del borrador con un cambio del profesional.
@@ -336,22 +342,19 @@ export function useConsultationViewModel(appointmentId: string) {
 
   const updateClosure = useCallback(<K extends keyof ClosureForm>(key: K, value: ClosureForm[K]) => {
     setClosure((previous) => (previous ? { ...previous, [key]: value } : previous));
+    setActionError(null);
   }, []);
 
-  const togglePlanTreatment = useCallback((treatmentId: string) => {
+  /** Agrega o quita una opcion de una lista del cierre (tecnicas del plan o de la derivacion). */
+  const toggleClosureList = useCallback((key: "planTechniques" | "referralTechniques", option: string) => {
     setClosure((previous) => {
       if (!previous) return previous;
-      const selected = previous.planTreatmentIds.includes(treatmentId);
-      return {
-        ...previous,
-        planTreatmentIds: selected
-          ? previous.planTreatmentIds.filter((id) => id !== treatmentId)
-          : [...previous.planTreatmentIds, treatmentId],
-      };
+      const list = previous[key];
+      return { ...previous, [key]: list.includes(option) ? list.filter((item) => item !== option) : [...list, option] };
     });
   }, []);
 
-  /** Atajo "vuelve en N dias": mueve la fecha manteniendo la hora elegida. */
+  /** Atajo "vuelve en N días": mueve la fecha manteniendo la hora elegida. */
   const applyFollowUpPreset = useCallback(
     (days: number) => {
       if (!bootstrap) return;
@@ -362,21 +365,22 @@ export function useConsultationViewModel(appointmentId: string) {
   );
 
   /** Traduce el formulario de cierre al contrato del dominio. */
-  const buildClosureInput = useCallback((): ConsultationClosureInput | { error: string } => {
-    if (!closure || !bootstrap) return { error: "La consulta aun no esta lista." };
+  const buildClosureInput = useCallback((override?: ClosureForm["outcome"]): ConsultationClosureInput | { error: string } => {
+    if (!closure || !bootstrap) return { error: "La consulta aún no está lista." };
+    const outcome = override ?? closure.outcome;
 
     let followUp: ConsultationClosureInput["followUp"] = null;
 
-    if (closure.followUpMode !== "none" && closure.outcome === "COMPLETED") {
+    if (closure.followUpMode !== "none" && outcome === "COMPLETED") {
       const startAt = fromDateTimeInputs(closure.followUpDate, closure.followUpTime);
-      if (!startAt) return { error: "Indica fecha y hora del proximo control." };
+      if (!startAt) return { error: "Indica fecha y hora del próximo control." };
       if (startAt.getTime() <= Date.now()) {
-        return { error: "El proximo control debe quedar en el futuro." };
+        return { error: "El próximo control debe quedar en el futuro." };
       }
 
       const durationMinutes = Number(closure.followUpDuration);
       if (!Number.isFinite(durationMinutes) || durationMinutes < 5) {
-        return { error: "La duracion del control debe ser de al menos 5 minutos." };
+        return { error: "La duración del control debe ser de al menos 5 minutos." };
       }
 
       if (closure.followUpMode === "single") {
@@ -391,53 +395,43 @@ export function useConsultationViewModel(appointmentId: string) {
         const totalSessions = Number(closure.planSessions);
         const frequencyDays = Number(closure.planFrequency);
 
-        if (!closure.planName.trim()) return { error: "Ponle un nombre al plan de sesiones." };
         if (!Number.isInteger(totalSessions) || totalSessions < 2) {
           return { error: "Un plan necesita al menos 2 sesiones." };
         }
         if (!Number.isInteger(frequencyDays) || frequencyDays < 1) {
-          return { error: "Indica cada cuantos dias se repite la sesion." };
-        }
-        if (closure.planTreatmentIds.length === 0) {
-          return { error: "Selecciona al menos un tratamiento para el plan." };
+          return { error: "Indica cada cuántos días se repite la sesión." };
         }
 
+        const label = SPECIALTY_LABEL[bootstrap.attention.specialty];
+        const objective = closure.planObjective.trim();
         followUp = {
           mode: "plan",
-          name: closure.planName.trim(),
+          name: (objective ? `${label}: ${objective}` : `Plan de ${label.toLowerCase()}`).slice(0, 120),
           startAt: startAt.toISOString(),
           durationMinutes,
           boxId: closure.followUpBoxId || bootstrap.appointment.boxId,
           totalSessions,
           frequencyDays,
-          treatmentIds: closure.planTreatmentIds,
+          treatmentIds: [],
           notes: closure.followUpNotes.trim() || null,
         };
       }
     }
 
-    let charge: ConsultationClosureInput["charge"] = null;
-
-    if (closure.chargeEnabled && closure.outcome === "COMPLETED") {
-      const amount = Number(closure.chargeAmount);
-      if (!closure.chargeTreatmentId) return { error: "Elige el tratamiento a cobrar." };
-      if (!Number.isFinite(amount) || amount <= 0) {
-        return { error: "El monto del cobro debe ser mayor a cero." };
-      }
-
-      charge = {
-        treatmentId: closure.chargeTreatmentId,
-        amount,
-        status: closure.chargeStatus,
-        notes: closure.chargeNotes.trim() || null,
-      };
+    if (closure.referralOn && outcome === "COMPLETED" && !closure.referralTo) {
+      return { error: "Elige a qué especialidad derivas al paciente." };
     }
 
-    return { draft: draftRef.current, followUp, charge, outcome: closure.outcome };
+    // El plan y la derivacion se guardan como texto en la atencion: asi salen en el documento firmado.
+    const sections = { ...draftRef.current.sections };
+    if (outcome === "COMPLETED") Object.assign(sections, closureSections(closure));
+    const draft = { ...draftRef.current, sections };
+
+    return { draft, followUp, charge: null, outcome: outcome };
   }, [bootstrap, closure]);
 
-  const closeConsultation = useCallback(async () => {
-    const input = buildClosureInput();
+  const closeConsultation = useCallback(async (outcome?: ClosureForm["outcome"]) => {
+    const input = buildClosureInput(outcome);
     if ("error" in input) {
       setActionError(input.error);
       return;
@@ -448,6 +442,7 @@ export function useConsultationViewModel(appointmentId: string) {
 
     try {
       const result = await useCases.close.execute(appointmentId, input);
+      setSignedDraft(input.draft);
       setCloseResult(result);
       setSaveState("saved");
     } catch (error) {
@@ -461,6 +456,8 @@ export function useConsultationViewModel(appointmentId: string) {
 
   const stages = useMemo(() => stagesFor(attention), [attention]);
   const stageIndex = Math.max(0, stages.findIndex((item) => item.key === stage));
+  // Si la etapa guardada no existe en este tipo (por ejemplo "intake" en un flujo guiado), se parte por la primera.
+  const currentStageKey = stages[stageIndex]?.key ?? stage;
 
   const goToStage = useCallback((next: ConsultationStageKey) => {
     setStage(next);
@@ -482,7 +479,7 @@ export function useConsultationViewModel(appointmentId: string) {
       bootstrap,
       visit,
       draft,
-      stage,
+      stage: currentStageKey,
       stageIndex,
       stages,
       attention,
@@ -501,6 +498,7 @@ export function useConsultationViewModel(appointmentId: string) {
       closure,
       closing,
       closeResult,
+      signedDraft,
     },
     actions: {
       startConsultation,
@@ -510,7 +508,7 @@ export function useConsultationViewModel(appointmentId: string) {
       setBackgroundField,
       copyPreviousVitals,
       updateClosure,
-      togglePlanTreatment,
+      toggleClosureList,
       applyFollowUpPreset,
       closeConsultation,
       flushDraft,

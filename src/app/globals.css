@@ -903,3 +903,12 @@ body::-webkit-scrollbar-thumb:hover,
 .zs-fly.is-lifted::before { opacity: 1; }
 .zs-fly.is-settling::before { opacity: 0; }
 html.zs-dragging, html.zs-dragging * { cursor: grabbing !important; user-select: none !important; }
+
+/* Impresion del documento de atencion: solo sale la hoja, sin menu ni botones. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body * { visibility: hidden !important; }
+  .print-target, .print-target * { visibility: visible !important; }
+  .print-target { position: absolute; inset: 0 auto auto 0; width: 100%; border: 0 !important; box-shadow: none !important; }
+  .no-print { display: none !important; }
+}

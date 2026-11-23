@@ -19,6 +19,7 @@ import {
   HeartPulse,
   Receipt,
   Bell,
+  Sparkles,
 } from "lucide-react";
 import { ProfileRepositoryHttp } from "@/data/profile/ProfileRepository";
 import { GetMyProfileUseCase } from "@/domain/profile/usecases/ProfileUseCases";
@@ -26,10 +27,11 @@ import CrmTab from "./tabs/CrmTab";
 import BookingTab from "./tabs/BookingTab";
 import EmailTab from "./tabs/EmailTab";
 import SharedSessionsTab from "./tabs/SharedSessionsTab";
+import ClinicalAiTab from "./tabs/ClinicalAiTab";
 import OptionFinder, { type Option } from "@/presentation/ui/OptionFinder";
 import { Loading, PageHead, Segmented, View } from "@/presentation/ui/zs";
 
-type AdminView = "landing" | "comunicaciones" | "seguridad";
+type AdminView = "landing" | "comunicaciones" | "seguridad" | "ia";
 type ComunicacionesTab = "contactabilidad" | "crm" | "reserva";
 
 export default function Settings() {
@@ -64,12 +66,21 @@ function AdminSettings() {
   const router = useRouter();
   const params = useSearchParams();
   const requested = params.get("vista");
-  const view: AdminView = requested === "comunicaciones" || requested === "seguridad" ? requested : "landing";
+  const view: AdminView = requested === "comunicaciones" || requested === "seguridad" || requested === "ia" ? requested : "landing";
   const [comTab, setComTab] = useState<ComunicacionesTab>(
     (["contactabilidad", "crm", "reserva"] as const).find((t) => t === params.get("tab")) ?? "contactabilidad"
   );
 
   const back = () => router.push("/configuracion");
+
+  if (view === "ia") {
+    return (
+      <View label="Inteligencia artificial">
+        <PageHead back={<BackButton onClick={back} />} tag="Configuración" title="Inteligencia" accent="artificial" lead="Activa o apaga la IA en la ficha clínica de esta sede." />
+        <ClinicalAiTab />
+      </View>
+    );
+  }
 
   if (view === "seguridad") {
     return (
@@ -114,6 +125,7 @@ function AdminSettings() {
     { id: "crm", group: "Comunicación", title: "CRM", description: "Canales, etapas y asistente.", href: "/configuracion?vista=comunicaciones&tab=crm", icon: KanbanSquare, keywords: "leads whatsapp instagram messenger agente ia" },
     { id: "booking", group: "Comunicación", title: "Reserva online", description: "Enlace público para reservar horas.", href: "/configuracion?vista=comunicaciones&tab=reserva", icon: CalendarDays, keywords: "link reserva agendamiento online" },
     { id: "portal", group: "Comunicación", title: "Portal del paciente", description: "Enlace de tus pacientes.", href: "/portal-paciente", icon: HeartPulse, keywords: "portal pacientes enlace" },
+    { id: "clinical-ai", group: "Clínica", title: "IA en la ficha clínica", description: "Dictado y nota sugerida. Apagada por defecto.", href: "/configuracion?vista=ia", icon: Sparkles, keywords: "inteligencia artificial ia dictado transcripcion nota asistente" },
     { id: "security", group: "Seguridad", title: "Seguridad de acceso", description: "Equipos compartidos y bloqueo automático.", href: "/configuracion?vista=seguridad", icon: ShieldCheck, keywords: "sesiones pin bloqueo compartido contraseña" },
   ];
 

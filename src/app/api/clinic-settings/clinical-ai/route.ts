@@ -1,0 +1,39 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { AuditService } from "@/server/audit/AuditService";
+import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+
+export const dynamic = "force-dynamic";
+
+/** IA en la ficha clinica: apagada por defecto. La activa un administrador de la sede. */
+export async function GET() {
+  try {
+    const session = await requireClinicSession();
+    requireRole(session.role, ["ADMIN"]);
+    const s = await prisma.clinicSettings.findUnique({ where: { clinicId: session.clinicId }, select: { clinicalAiEnabled: true } });
+    return NextResponse.json({ ok: true, enabled: s?.clinicalAiEnabled === true });
+  } catch (error) {
+    return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : "No se pudo cargar." }, { status: 400 });
+  }
+}
+
+export async function PATCH(req: Request) {
+  try {
+    const session = await requireClinicSession();
+    requireRole(session.role, ["ADMIN"]);
+    const parsed = z.object({ enabled: z.boolean() }).safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+
+    const row = await prisma.clinicSettings.upsert({
+      where: { clinicId: session.clinicId },
+      update: { clinicalAiEnabled: parsed.data.enabled },
+      create: { clinicId: session.clinicId, clinicalAiEnabled: parsed.data.enabled },
+      select: { clinicalAiEnabled: true },
+    });
+    await AuditService.log("IA_FICHA_CONFIG", session.userId, `Sede ${session.clinicId}: ${parsed.data.enabled ? "activada" : "desactivada"}`);
+    return NextResponse.json({ ok: true, enabled: row.clinicalAiEnabled });
+  } catch (error) {
+    return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : "No se pudo guardar." }, { status: 400 });
+  }
+}

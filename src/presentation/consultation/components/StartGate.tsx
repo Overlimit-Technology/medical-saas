@@ -27,7 +27,7 @@ type Props = {
 };
 
 const CONSENT_TEXT =
-  "El paciente fue informado sobre su estado de salud, la atencion que se le realizara, sus objetivos, alternativas y riesgos, y acepta recibirla. Sus datos clinicos se guardan cifrados y solo los ve el equipo que lo atiende (Ley 20.584).";
+  "El paciente fue informado sobre su estado de salud, la atención que se le realizará, sus objetivos, alternativas y riesgos, y acepta recibirla. Sus datos clínicos se guardan cifrados y solo los ve el equipo que lo atiende (Ley 20.584).";
 
 function ArrivalChip({ bootstrap }: Pick<Props, "bootstrap">) {
   const { arrivedAt, delayMinutes } = bootstrap.appointment;
@@ -94,7 +94,7 @@ export default function StartGate(props: Props) {
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/85">
                 <span className="inline-flex items-center gap-1.5">
                   <UserRound size={14} />
-                  {patient.age !== null ? `${patient.age} anos` : "Edad sin registro"}
+                  {patient.age !== null ? `${patient.age} años` : "Edad sin registro"}
                 </span>
                 <span className="tabular-nums">RUN {patient.run}</span>
                 {patient.gender && <span>{patient.gender}</span>}
@@ -120,10 +120,10 @@ export default function StartGate(props: Props) {
               },
               {
                 icon: Layers,
-                label: "Sesion",
+                label: "Sesión",
                 value: appointment.treatmentPlan
                   ? `${appointment.treatmentPlan.sessionIndex ?? "?"} de ${appointment.treatmentPlan.totalSessions}`
-                  : "Atencion puntual",
+                  : "Atención puntual",
                 caption: appointment.treatmentPlan?.name ?? "Sin plan asociado",
               },
             ].map((item, index) => (
@@ -132,7 +132,7 @@ export default function StartGate(props: Props) {
                 className="animate-rise-in rounded-2xl bg-slate-50 px-4 py-3.5"
                 style={{ animationDelay: `${80 + index * 60}ms` }}
               >
-                <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#34465a]">
                   <item.icon size={11} /> {item.label}
                 </p>
                 <p className="mt-1 truncate text-sm font-semibold text-slate-800">{item.value}</p>
@@ -149,7 +149,7 @@ export default function StartGate(props: Props) {
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#50c9d5]/10 px-3 py-1 text-xs font-semibold text-[#1e737b]">
-                <BadgeCheck size={13} /> Primera atencion
+                <BadgeCheck size={13} /> Primera atención
               </span>
             )}
           </div>
@@ -165,11 +165,11 @@ export default function StartGate(props: Props) {
 
           {lastVisit && (
             <div className="mt-4 rounded-2xl border border-slate-100 px-4 py-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+              <p className="text-[13px] font-semibold text-[#34465a]">
                 Ultima consulta · {formatRelative(lastVisit.startedAt)}
               </p>
               <p className="mt-1 text-sm text-slate-700">
-                {lastVisit.diagnosis ?? lastVisit.chiefComplaint ?? "Sin registro clinico"}
+                {lastVisit.diagnosis ?? lastVisit.chiefComplaint ?? "Sin registro clínico"}
               </p>
             </div>
           )}
@@ -194,7 +194,7 @@ export default function StartGate(props: Props) {
 
               {appointment.notes?.trim() && appointment.notes.trim() !== "[demo]" && (
                 <div className="mt-5 rounded-2xl border border-slate-100 px-4 py-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Motivo al agendar</p>
+                  <p className="text-[13px] font-semibold text-[#34465a]">Motivo al agendar</p>
                   <p className="mt-1 text-sm text-slate-700">{appointment.notes}</p>
                 </div>
               )}
@@ -221,7 +221,7 @@ export default function StartGate(props: Props) {
                         <FileSignature size={14} /> Consentimiento informado
                       </span>
                       <span className="mt-0.5 block text-xs text-slate-500">
-                        Primera atencion con registro de consentimiento. Queda guardado con fecha, texto y quien lo registro.{" "}
+                        Primera atención con registro de consentimiento. Queda guardado con fecha, texto y quién lo registró.{" "}
                         <button type="button" onClick={(e) => { e.preventDefault(); setShowConsent((v) => !v); }} className="font-semibold text-[#1e737b] hover:underline">
                           {showConsent ? "Ocultar texto" : "Ver texto"}
                         </button>
@@ -231,7 +231,7 @@ export default function StartGate(props: Props) {
                   </label>
                   {consentChecked && (
                     <label className="animate-fade-in mt-3 block pl-7">
-                      <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Nombre de quien acepta</span>
+                      <span className="mb-1 block text-[13px] font-semibold text-[#34465a]">Nombre de quien acepta</span>
                       <input value={signer} onChange={(e) => setSigner(e.target.value)} className="w-full max-w-sm rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-[#50c9d5] focus:outline-none focus:ring-2 focus:ring-[#50c9d5]/15" />
                       <span className="mt-1 block text-[11px] text-slate-400">El paciente, o su tutor si es menor de edad.</span>
                     </label>
@@ -256,14 +256,14 @@ export default function StartGate(props: Props) {
                 ) : (
                   <>
                     <Play size={18} className="transition-transform group-hover:scale-110" />
-                    {selectedType ? `Iniciar ${selectedType.name.toLowerCase()}` : "Elige el tipo de atencion"}
+                    {selectedType ? `Iniciar ${selectedType.name.toLowerCase()}` : "Elige el tipo de atención"}
                   </>
                 )}
               </button>
 
               <p className="mt-3 text-center text-xs text-slate-400">
                 Se registra la hora de inicio y todo lo que escribas queda guardado como borrador
-                hasta que cierres la atencion.
+                hasta que cierres la atención.
               </p>
             </>
           )}
