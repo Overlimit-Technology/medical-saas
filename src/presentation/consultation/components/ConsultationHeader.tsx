@@ -16,6 +16,8 @@ import type { SaveState } from "../ConsultationViewModel";
 import type { ConsultationStageKey, ConsultationStageMeta } from "../consultation.constants";
 import { formatDate, formatElapsed, formatTime, stageProgress } from "../consultation.utils";
 
+const GENDER_LABEL: Record<string, string> = { female: "Femenino", male: "Masculino", other: "Otro", f: "Femenino", m: "Masculino" };
+
 type Props = {
   patient: ConsultationPatient;
   appointment: ConsultationAppointment;
@@ -116,7 +118,13 @@ export default function ConsultationHeader({
   const allergies = meaningful(background?.allergies ?? history?.carriedAllergies);
   const diseases = meaningful(background?.diseases);
   const medications = meaningful(background?.medications ?? history?.carriedMedication);
-  const last = history?.timeline[0];
+  // Atenciones previas que importan hoy: las del mismo profesional y, si se sabe, de la misma especialidad.
+  // Solo en un seguimiento (control, sesión, cierre): en una primera vez no hay "lo de la última vez".
+  const isFollowUp = type ? type.kind === "followup" || type.kind === "closure" || type.kind === "procedure" : false;
+  const withMe = history?.timeline.filter((v) => v.doctorId === appointment.doctorId) ?? [];
+  const sameLine = type ? withMe.filter((v) => !v.attentionTypeKey || v.attentionTypeKey.startsWith(`${type.specialty}.`)) : withMe;
+  const last = isFollowUp ? sameLine[0] ?? withMe[0] ?? null : null;
+  const othersCount = (history?.timeline.length ?? 0) - withMe.length;
   const plan = history?.plans.find((p) => p.status === "ACTIVE");
   const next = stages[currentIndex + 1];
   const isFirst = currentIndex === 0;
@@ -141,7 +149,17 @@ export default function ConsultationHeader({
             <p className="mt-0.5 flex flex-wrap gap-x-2 text-[13px] text-[#4a5c6d]">
               <span className="tabular-nums">RUN {patient.run}</span>
               {patient.age !== null && <span>· {patient.age} años</span>}
-              {patient.gender && <span>· {patient.gender}</span>}
+              {patient.gender && <span>· {GENDER_LABEL[patient.gender.toLowerCase()] ?? patient.gender}</span>}
+              {patient.phone && (
+                <a href={`tel:${patient.phone.replace(/\s+/g, "")}`} className="tabular-nums hover:text-[#17656c] hover:underline">
+                  · {patient.phone}
+                </a>
+              )}
+              {history && (
+                <span className="tabular-nums">
+                  · {history.totalVisits} {history.totalVisits === 1 ? "atención" : "atenciones"}
+                </span>
+              )}
               <span>· {appointment.boxName}</span>
               <span className="tabular-nums">
                 · {formatTime(appointment.startAt)}–{formatTime(appointment.endAt)}
@@ -155,11 +173,15 @@ export default function ConsultationHeader({
               {medications && <Chip tone="amber" icon={Pill} title={medications}>{medications}</Chip>}
               {last ? (
                 <Chip tone="slate" icon={History} title={[last.chiefComplaint, last.diagnosis, last.indications].filter(Boolean).join(" · ")}>
-                  Última atención {formatDate(last.startedAt)}: {last.diagnosis || last.chiefComplaint || "sin registro"}
+                  Tu última atención {formatDate(last.startedAt)}: {last.diagnosis || last.chiefComplaint || "sin registro"}
                 </Chip>
-              ) : (
+              ) : isFollowUp ? (
+                <Chip tone="slate" icon={History}>Primer control contigo</Chip>
+              ) : history && history.timeline.length === 0 ? (
                 <Chip tone="slate" icon={History}>Primera atención en la clínica</Chip>
-              )}
+              ) : othersCount > 0 && withMe.length === 0 ? (
+                <Chip tone="slate" icon={History}>Primera vez contigo · {othersCount} con otros profesionales</Chip>
+              ) : null}
               {plan && <Chip tone="teal" icon={Layers}>{plan.name} · sesión {plan.completedSessions} de {plan.totalSessions}</Chip>}
             </div>
           )}

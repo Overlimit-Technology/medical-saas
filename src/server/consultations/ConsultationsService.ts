@@ -974,6 +974,8 @@ export class ConsultationsService {
           id: true,
           startedAt: true,
           appointmentId: true,
+          doctorId: true,
+          attentionTypeKey: true,
           doctor: { select: { email: true, profile: true } },
           observations: {
             where: {
@@ -1110,7 +1112,9 @@ export class ConsultationsService {
         id: visit.id,
         startedAt: visit.startedAt.toISOString(),
         appointmentId: visit.appointmentId,
+        doctorId: visit.doctorId,
         doctorName: doctorLabel(visit.doctor),
+        attentionTypeKey: visit.attentionTypeKey ?? null,
         chiefComplaint: sectionOf(visit.observations, "chiefComplaint"),
         diagnosis: sectionOf(visit.observations, "diagnosis") ?? blockOf(visit.observations, "note.a"),
         indications: sectionOf(visit.observations, "indications") ?? blockOf(visit.observations, "note.p"),

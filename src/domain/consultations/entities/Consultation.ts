@@ -153,7 +153,10 @@ export type ConsultationTimelineEntry = {
   id: string;
   startedAt: string;
   appointmentId: string | null;
+  doctorId: string;
   doctorName: string;
+  /** Tipo de atencion con que se abrio (ej. "nutricion.control"); null en las antiguas. */
+  attentionTypeKey: string | null;
   chiefComplaint: string | null;
   diagnosis: string | null;
   indications: string | null;
