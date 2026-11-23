@@ -100,6 +100,7 @@ const PROTECTED_PREFIXES = [
   "/inicio",
   "/sin-acceso",
   "/agenda",
+  "/sala-kine",
   "/appointments",
   "/caja",
   "/pacientes",

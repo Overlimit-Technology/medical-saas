@@ -22,6 +22,7 @@ export type AccessContext = {
 export type ModuleKey =
   | "inicio"
   | "agenda"
+  | "salaKine"
   | "caja"
   | "pacientes"
   | "atenciones"
@@ -90,6 +91,15 @@ export const NAV_MODULES: NavModule[] = [
     group: "diario",
     description: "Agendar, mover, confirmar y cancelar citas",
     counter: "agendaUnconfirmed",
+    canAccess: (ctx) => perm(ctx, "AGENDA"),
+  },
+  {
+    key: "salaKine",
+    label: "Sala kine",
+    href: "/sala-kine",
+    icon: "Dumbbell",
+    group: "diario",
+    description: "Pacientes y sesiones de kinesiología del día en una sola vista",
     canAccess: (ctx) => perm(ctx, "AGENDA"),
   },
   {
@@ -275,6 +285,7 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/pacientes/", check: (ctx) => perm(ctx, "PATIENTS") || canSeeClinical(ctx) },
   { prefix: "/pacientes", check: (ctx) => perm(ctx, "PATIENTS") },
   { prefix: "/seguimiento", check: (ctx) => perm(ctx, "SEGUIMIENTO") },
+  { prefix: "/sala-kine", check: (ctx) => perm(ctx, "AGENDA") },
   // La consola de una atención trae datos clínicos: solo quien puede verlos (sesión 6, D-87).
   { prefix: "/atenciones/", check: (ctx) => canSeeClinical(ctx) },
   { prefix: "/atenciones", exact: true, check: (ctx) => ctx.role === "DOCTOR" && perm(ctx, "CLINICAL_VISITS") },

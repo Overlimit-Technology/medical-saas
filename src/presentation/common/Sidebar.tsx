@@ -42,6 +42,7 @@ const GROUP_LABEL: Record<Group, string> = {
 const GROUP_OF: Record<ModuleKey, Group> = {
   inicio: "dia",
   agenda: "dia",
+  salaKine: "dia",
   caja: "dia",
   tareas: "dia",
   mensajes: "dia",
