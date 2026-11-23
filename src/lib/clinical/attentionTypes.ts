@@ -125,7 +125,7 @@ const NUTRITION_GOALS = ["Bajar de peso", "Aumentar masa muscular", "Mejorar hab
 
 // ---------------------------------------------------------------------- catalogo
 
-export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
+const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
   // Medicina general
   {
     key: "medicina.primera",
@@ -511,6 +511,24 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [
     ],
   },
 ];
+
+/**
+ * Atencion libre: para cualquier especialidad, sin bloques propios. Solo motivo, nota en texto
+ * libre y cierre. Es la opcion "libre" que se ofrece junto a primera visita y seguimiento.
+ */
+const FREE_ATTENTION_TYPES: AttentionTypeDef[] = (Object.keys(SPECIALTY_LABEL) as SpecialtyKey[]).map((specialty) => ({
+  key: `${specialty}.libre`,
+  specialty,
+  name: "Atencion libre",
+  description: "Sin plantilla: motivo y nota con tus palabras.",
+  kind: "other",
+  noteFormat: "free",
+  durationMinutes: 30,
+  color: "#64748b",
+  blocks: [],
+}));
+
+export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [...SPECIALTY_ATTENTION_TYPES, ...FREE_ATTENTION_TYPES];
 
 // ------------------------------------------------------------------- formatos de nota
 

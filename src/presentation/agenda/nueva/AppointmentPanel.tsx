@@ -5,9 +5,10 @@ import { BellRing, CalendarCheck2, CalendarX2, Clock3, CreditCard, DoorOpen, Fil
 import { Avatar, Badge, Button, Chip, Field, SidePanel, SuccessCheck, Textarea, useToast } from "@/presentation/ui";
 import { refreshShell } from "@/presentation/shell/useShell";
 import { chileMinutes, hhmm, labelDay, dateOf } from "./time";
+import QuickStart from "./QuickStart";
 import { doctorName, patientName, visibleState, type AgendaAppointment, type AgendaContext } from "./types";
 
-type Mode = "acciones" | "cancelar";
+type Mode = "acciones" | "cancelar" | "iniciar";
 
 const CANCEL_REASONS = ["Lo pidió el paciente", "No pudo venir", "Lo decidió la clínica", "Error al agendar"];
 
@@ -127,7 +128,9 @@ export default function AppointmentPanel({
         ) : undefined
       }
     >
-      {mode === "cancelar" ? (
+      {mode === "iniciar" ? (
+        <QuickStart appointmentId={a.id} onBack={() => setMode("acciones")} />
+      ) : mode === "cancelar" ? (
         <div className="flex flex-col gap-5">
           <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">
             La hora de las {hhmm(start)} queda libre para otro paciente. Podrás deshacerlo desde el aviso.
@@ -200,7 +203,12 @@ export default function AppointmentPanel({
               </Button>
             ) : null}
             {ctx.can.attend && active ? (
-              <Button icon={Stethoscope} fullWidth onClick={() => window.location.assign(`/atenciones/${a.id}`)}>Atender</Button>
+              ctx.me.role === "DOCTOR" && a.doctorId === ctx.me.id ? (
+                // El profesional elige la plantilla aqui mismo y entra directo a la consulta abierta.
+                <Button icon={Stethoscope} fullWidth onClick={() => setMode("iniciar")}>Iniciar cita</Button>
+              ) : (
+                <Button icon={Stethoscope} fullWidth onClick={() => window.location.assign(`/atenciones/${a.id}`)}>Atender</Button>
+              )
             ) : null}
             {ctx.can.caja && a.status !== "CANCELLED" && a.paymentStatus === "PENDING" ? (
               <Button variant="soft" icon={CreditCard} fullWidth onClick={() => onCharge(a.id)}>Cobrar</Button>

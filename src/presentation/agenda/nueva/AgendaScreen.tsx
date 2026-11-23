@@ -63,6 +63,10 @@ export default function AgendaScreen() {
       if (!res.ok || !json.ok) throw new Error();
       setCtx(json.data);
       setCtxError(false);
+      const me = json.data.me as { id: string; role: string };
+      if (me.role === "DOCTOR" && (json.data.doctors as { id: string }[]).some((d) => d.id === me.id)) {
+        setDoctorFilter((current) => current || me.id);
+      }
       // Abrir una cita desde un enlace (/agenda?cita=ID) o agendar para un paciente (/agenda?paciente=ID)
       const params = new URLSearchParams(window.location.search);
       const cita = params.get("cita");
@@ -313,9 +317,6 @@ export default function AgendaScreen() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {ctx && ctx.doctors.length > 1 ? (
-          <Select size="sm" wrapperClassName="w-52" ariaLabel="Profesional" value={doctorFilter} onChange={setDoctorFilter} options={[{ value: "", label: "Todos los profesionales" }, ...ctx.doctors.map((d) => ({ value: d.id, label: d.name }))]} />
-        ) : null}
         {ctx && ctx.boxes.length > 1 ? (
           <Select size="sm" wrapperClassName="w-44" ariaLabel="Box" value={boxFilter} onChange={setBoxFilter} options={[{ value: "", label: "Todos los boxes" }, ...ctx.boxes.map((b) => ({ value: b.id, label: b.name }))]} />
         ) : null}
@@ -329,6 +330,10 @@ export default function AgendaScreen() {
           </div>
         ) : null}
       </div>
+
+      {ctx && ctx.doctors.length > 1 ? (
+        <DoctorTabs ctx={ctx} value={doctorFilter} onChange={setDoctorFilter} items={items} />
+      ) : null}
 
       {view !== "mes" ? (
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Filtrar por estado">
@@ -426,6 +431,69 @@ export default function AgendaScreen() {
         />
       ) : null}
       <ChargePanel appointmentId={charging} onClose={() => setCharging(null)} onCharged={reload} />
+    </div>
+  );
+}
+
+/**
+ * Pestañas de profesionales: "Todos" y una por profesional, con su profesión y cuántas citas
+ * tiene en el rango visible. El profesional que entra ve primero la suya ("Mi agenda").
+ */
+function DoctorTabs({
+  ctx,
+  value,
+  onChange,
+  items,
+}: {
+  ctx: AgendaContext;
+  value: string;
+  onChange: (id: string) => void;
+  items: AgendaAppointment[];
+}) {
+  const counts = new Map<string, number>();
+  for (const a of items) if (a.status !== "CANCELLED") counts.set(a.doctorId, (counts.get(a.doctorId) ?? 0) + 1);
+  const total = Array.from(counts.values()).reduce((x, y) => x + y, 0);
+  const me = ctx.me.role === "DOCTOR" ? ctx.me.id : null;
+  const doctors = me ? [...ctx.doctors].sort((x, y) => (x.id === me ? -1 : y.id === me ? 1 : 0)) : ctx.doctors;
+  const tabs = [{ id: "", name: "Todos", profession: null as string | null }, ...doctors];
+
+  return (
+    <div role="tablist" aria-label="Profesionales" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+      {tabs.map((d) => {
+        const active = value === d.id;
+        const count = d.id ? counts.get(d.id) ?? 0 : total;
+        const label = d.id && d.id === me ? "Mi agenda" : d.name;
+        const initials = d.id ? d.name.split(/\s+/).filter((w) => /^[A-ZÁÉÍÓÚÑ]/i.test(w) && !/^(dr|dra)\.?$/i.test(w)).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") : "";
+        return (
+          <button
+            key={d.id || "todos"}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(d.id)}
+            className={cn(
+              "flex shrink-0 items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3.5 text-left transition",
+              active ? "border-accent bg-accent-soft text-ink shadow-sm" : "border-line bg-surface text-ink-2 hover:border-accent/60 hover:text-ink",
+            )}
+          >
+            <span
+              className={cn(
+                "grid h-7 min-w-7 place-items-center rounded-full px-1 text-[11px] font-bold",
+                active ? "bg-accent text-on-accent" : "bg-surface-2 text-ink-2",
+              )}
+              aria-hidden
+            >
+              {d.id ? initials || "·" : count}
+            </span>
+            <span className="min-w-0">
+              <span className="block max-w-[180px] truncate text-sm font-semibold leading-tight">{label}</span>
+              <span className="block text-[11px] leading-tight text-ink-3">
+                {d.id ? `${d.profession ? `${d.profession} · ` : ""}${count} cita${count === 1 ? "" : "s"}` : "Todo el equipo"}
+              </span>
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
