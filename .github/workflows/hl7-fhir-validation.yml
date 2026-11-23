@@ -13,6 +13,11 @@ permissions:
 jobs:
   fhir-validation:
     runs-on: ubuntu-latest
+    # prisma.config.ts exige una URL para cargar (lo pide `prisma generate` en el postinstall).
+    # Estas pruebas no se conectan a ninguna base: basta una URL ficticia que no apunta a nada real.
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
 
     steps:
       - name: Checkout
