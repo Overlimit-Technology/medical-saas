@@ -147,6 +147,17 @@ export class DoctorsService {
   }
 
   /** Solo se puede actuar sobre un DOCTOR activo de la sede del solicitante. */
+  /** Persona activa en la sede, con cualquier rol (para ver y editar su ficha desde Equipo). */
+  private static async assertMemberInClinic(userId: string, clinicId: string) {
+    const member = await prisma.user.findFirst({
+      where: { id: userId, clinicMemberships: { some: { clinicId, status: "ACTIVE" } } },
+      select: { id: true },
+    });
+    if (!member) {
+      throw new Error("Usuario no encontrado.");
+    }
+  }
+
   private static async assertDoctorInClinic(userId: string, clinicId: string) {
     const doctor = await prisma.user.findFirst({
       where: {
@@ -167,7 +178,7 @@ export class DoctorsService {
     input: Partial<DoctorInput>,
     requesterUserId: string
   ) {
-    await this.assertDoctorInClinic(userId, clinicId);
+    await this.assertMemberInClinic(userId, clinicId);
     const manageable = await this.manageableClinicIds(requesterUserId);
 
     if (input.clinicIds) {

@@ -24,9 +24,10 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     }
 
     const item = await prisma.user.findFirst({
+      // Cualquier persona del equipo de la sede (profesional, secretaria o admin): la ficha
+      // de /equipo/[id] muestra a todos, no solo a los profesionales.
       where: {
         id: params.id,
-        role: "DOCTOR",
         clinicMemberships: {
           some: { clinicId: session.clinicId, status: "ACTIVE" },
         },

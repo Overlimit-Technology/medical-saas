@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { UserCog, UsersRound } from "lucide-react";
+import { ChevronRight, UserCog, UsersRound } from "lucide-react";
 import TeamsCard from "./TeamsCard";
 import { PageHead, Segmented, View, zs } from "@/presentation/ui/zs";
 import { ProfessionSelect } from "./ProfessionSelect";
@@ -21,6 +21,32 @@ const ROLE_COLORS: Record<string, string> = {
   SECRETARY: "bg-[#e8a020]/[0.14] text-[#8a5a0b]",
 };
 
+/** "Kinesiólogo" -> "Kinesiólogos", "Enfermera" -> "Enfermeras", "Médico general" -> "Médicos generales". */
+function pluralize(name: string) {
+  const words = name.split(" ");
+  // Después de "de", "del", "en" o "y" ya no se pluraliza ("Técnicos en enfermería").
+  const stop = words.findIndex((w, i) => i > 0 && /^(de|del|en|y)$/i.test(w));
+  return words
+    .map((w, i) => {
+      if (stop >= 0 && i >= stop) return w;
+      if (/[aeiouáéó]$/i.test(w)) return `${w}s`;
+      if (/[lrnd]$/i.test(w)) return `${w}es`;
+      return w;
+    })
+    .join(" ");
+}
+
+type Group = { id: string; label: string; count: number };
+
+/** Clave de grupo de una persona: su profesión (profesionales), o su rol (secretaria/admin). */
+function groupOf(user: { role: string; doctorProfile?: { profession?: { name: string } | null } | null }) {
+  if (user.role === "DOCTOR") {
+    const name = user.doctorProfile?.profession?.name?.trim();
+    return name ? `prof:${name}` : "prof:";
+  }
+  return `role:${user.role}`;
+}
+
 function getRoleLabel(role: string, isSuperAdmin?: boolean) {
   if (role === "ADMIN" && isSuperAdmin) return "Super Admin";
   return ROLE_LABELS[role] ?? role;
@@ -30,6 +56,25 @@ export default function Doctors({ canEditTeams = false }: { canEditTeams?: boole
   const router = useRouter();
   const { state, actions } = useDoctorsViewModel();
   const [tab, setTab] = useState<"personas" | "equipos">("personas");
+  const [group, setGroup] = useState("todos");
+
+  // Pestañas por profesión (todos los kines, todas las psicólogas...) y por rol.
+  const groups = useMemo<Group[]>(() => {
+    const counts = new Map<string, number>();
+    for (const u of state.items) counts.set(groupOf(u), (counts.get(groupOf(u)) ?? 0) + 1);
+    const label = (id: string) =>
+      id === "prof:" ? "Profesionales sin profesión" : id === "role:SECRETARY" ? "Secretarias" : id === "role:ADMIN" ? "Administradores" : pluralize(id.slice(5));
+    const order = (id: string) => (id.startsWith("prof:") && id !== "prof:" ? 0 : id === "prof:" ? 1 : id === "role:SECRETARY" ? 2 : 3);
+    return Array.from(counts.entries())
+      .map(([id, count]) => ({ id, label: label(id), count }))
+      .sort((a, b) => order(a.id) - order(b.id) || a.label.localeCompare(b.label, "es"));
+  }, [state.items]);
+  const visible = group === "todos" ? state.items : state.items.filter((u) => groupOf(u) === group);
+  const openUser = (id: string, newTab = false) => {
+    const href = `/equipo/${id}`;
+    if (newTab) window.open(href, "_blank", "noopener");
+    else router.push(href);
+  };
 
   return (
     <View label="Usuarios" wide>
@@ -77,6 +122,29 @@ export default function Doctors({ canEditTeams = false }: { canEditTeams?: boole
           </div>
         </div>
 
+        {groups.length > 1 ? (
+          <div role="tablist" aria-label="Ver por profesión" className="-mx-1 mt-4 flex gap-1.5 overflow-x-auto px-1 pb-1">
+            {[{ id: "todos", label: "Todos", count: state.items.length }, ...groups].map((g) => {
+              const active = group === g.id;
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setGroup(g.id)}
+                  className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${
+                    active ? "border-accent bg-accent-soft text-ink shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:border-accent/60 hover:text-slate-900"
+                  }`}
+                >
+                  {g.label}
+                  <span className="ml-1.5 text-xs text-slate-400">{g.count}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
         <div className="mt-4 flex items-center gap-2 border-b border-slate-100 pb-3">
           <button
             onClick={actions.openCreateModal}
@@ -93,7 +161,7 @@ export default function Doctors({ canEditTeams = false }: { canEditTeams?: boole
               <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-400">
                 <th className="px-4 py-3 font-medium">Nombre</th>
                 <th className="px-4 py-3 font-medium">Correo</th>
-                <th className="px-4 py-3 font-medium">Rol</th>
+                <th className="px-4 py-3 font-medium">Rol y profesión</th>
                 <th className="px-4 py-3 font-medium">RUN</th>
                 <th className="px-4 py-3 font-medium">Fecha</th>
                 <th className="px-4 py-3 font-medium" />
@@ -121,7 +189,14 @@ export default function Doctors({ canEditTeams = false }: { canEditTeams?: boole
                   </td>
                 </tr>
               )}
-              {state.items.map((user, idx) => {
+              {!state.loading && state.items.length > 0 && visible.length === 0 && (
+                <tr>
+                  <td className="px-4 py-8 text-center text-slate-400" colSpan={6}>
+                    Nadie en este grupo con esa búsqueda.
+                  </td>
+                </tr>
+              )}
+              {visible.map((user, idx) => {
                 const firstName = user.profile?.firstName ?? "";
                 const lastName = user.profile?.lastName ?? "";
                 const initials = `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase() || "?";
@@ -130,8 +205,18 @@ export default function Doctors({ canEditTeams = false }: { canEditTeams?: boole
                   <tr
                     key={user.id}
                     style={{ animationDelay: `${idx * 25}ms` }}
-                    className="animate-card-in group cursor-pointer border-b border-slate-50 transition-colors last:border-b-0 hover:bg-slate-50/70"
-                    onClick={() => router.push(`/usuarios/${user.id}`)}
+                    // Toda la fila abre la ficha: clic, Enter o Ctrl/Cmd/rueda para abrir en otra pestaña.
+                    role="link"
+                    tabIndex={0}
+                    aria-label={`Abrir ficha de ${firstName} ${lastName}`.trim()}
+                    className="animate-card-in group cursor-pointer border-b border-slate-50 outline-none transition-colors last:border-b-0 hover:bg-slate-50/70 focus-visible:bg-accent-soft"
+                    onClick={(e) => openUser(user.id, e.metaKey || e.ctrlKey)}
+                    onAuxClick={(e) => {
+                      if (e.button === 1) openUser(user.id, true);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") openUser(user.id, e.metaKey || e.ctrlKey);
+                    }}
                   >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
@@ -155,6 +240,9 @@ export default function Doctors({ canEditTeams = false }: { canEditTeams?: boole
                       <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${ROLE_COLORS[user.role] ?? "bg-slate-100 text-slate-600"}`}>
                         {getRoleLabel(user.role, user.isSuperAdmin)}
                       </span>
+                      {user.role === "DOCTOR" && user.doctorProfile?.profession?.name ? (
+                        <span className="mt-0.5 block text-xs text-slate-500">{user.doctorProfile.profession.name}</span>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3 text-slate-500">{rut}</td>
                     <td className="whitespace-nowrap px-4 py-3">
@@ -163,11 +251,14 @@ export default function Doctors({ canEditTeams = false }: { canEditTeams?: boole
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
-                        <DeleteIconButton
-                          ariaLabel={`Eliminar ${firstName || "usuario"}`}
-                          onClick={() => actions.setDeleteTarget(user)}
-                        />
+                      <div className="flex items-center justify-end gap-1">
+                        <div className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                          <DeleteIconButton
+                            ariaLabel={`Eliminar ${firstName || "usuario"}`}
+                            onClick={() => actions.setDeleteTarget(user)}
+                          />
+                        </div>
+                        <ChevronRight className="h-4 w-4 text-slate-300 transition-colors group-hover:text-slate-500" aria-hidden />
                       </div>
                     </td>
                   </tr>

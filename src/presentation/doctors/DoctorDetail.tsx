@@ -96,6 +96,7 @@ export default function DoctorDetail({ userId }: { userId: string }) {
   }
 
   const isDoctor = doctor.role === "DOCTOR";
+  const roleLabel = doctor.role === "ADMIN" ? "Administrador" : doctor.role === "SECRETARY" ? "Secretaria" : "Profesional";
   const Field = editing ? EditableField : ReadOnlyField;
 
   return (
@@ -120,7 +121,7 @@ export default function DoctorDetail({ userId }: { userId: string }) {
           <div className="flex items-center gap-3">
             <h2 className="text-lg font-semibold text-ink">Detalles del usuario</h2>
             <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${isDoctor ? "bg-accent-soft text-accent-strong" : "bg-accent-soft text-accent-strong"}`}>
-              {isDoctor ? doctor.doctorProfile?.profession?.name ?? "Profesional" : "Secretaria"}
+              {isDoctor ? doctor.doctorProfile?.profession?.name ?? "Profesional" : roleLabel}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -205,7 +206,7 @@ export default function DoctorDetail({ userId }: { userId: string }) {
               )}
             </div>
           ) : (
-            <ReadOnlyField label="Rol" value="Secretaria" />
+            <ReadOnlyField label="Rol" value={roleLabel} />
           )}
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3">
