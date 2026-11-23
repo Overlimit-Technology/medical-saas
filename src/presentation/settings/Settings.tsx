@@ -114,7 +114,7 @@ function AdminSettings() {
 
   const options: Option[] = [
     ...PERSONAL,
-    { id: "clinic", group: "Clínica", title: "Perfil de la clínica", description: "Logo, nombre, dirección y teléfono.", href: "/clinic-dashboard/clinica", icon: Building2, keywords: "logo nombre direccion telefono sede" },
+    { id: "clinic", group: "Clínica", title: "Personalización de la clínica", description: "Logo, color, nombre y datos de contacto.", href: "/configuracion/personalizacion", icon: Building2, keywords: "logo color colores marca personalizar nombre direccion telefono correo sitio web sede" },
     { id: "overbooking", group: "Clínica", title: "Sobrecupos", description: "Citas extra encima de horas tomadas.", href: "/configuracion?vista=agenda", icon: CalendarPlus, keywords: "sobrecupo sobrecupos agenda extra cupo tope limite" },
     { id: "boxes", group: "Clínica", title: "Boxes y salas", description: "Dónde se atiende.", href: "/boxes", icon: DoorOpen, keywords: "sala box consulta recursos mapa" },
     { id: "treatments", group: "Clínica", title: "Tratamientos y servicios", description: "Catálogo con precios y códigos.", href: "/treatments", icon: Pill, keywords: "servicios precios fonasa prestaciones" },

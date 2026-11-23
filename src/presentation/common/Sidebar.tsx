@@ -199,7 +199,7 @@ export default function Sidebar({
     const loading = item.href === pending && pending !== activeHref;
     const Icon = item.icon;
     const badge = item.badge;
-    const badgeColor = item.badgeTone === "danger" ? "bg-[#e5484d] text-white" : "bg-[#50c9d5] text-[#080b04]";
+    const badgeColor = item.badgeTone === "danger" ? "bg-[#e5484d] text-white" : "bg-accent text-on-accent";
     const enter = (e: ReactMouseEvent<HTMLElement> | ReactFocusEvent<HTMLElement>) => {
       hoverTo(item.href);
       showTip(item.label)(e);
@@ -222,7 +222,7 @@ export default function Sidebar({
           setTip(null);
         }}
         className={cx(
-          "group relative z-[1] flex items-center rounded-full text-[14px] font-medium leading-5 outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-[#50c9d5]/60",
+          "group relative z-[1] flex items-center rounded-full text-[14px] font-medium leading-5 outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-accent/60",
           rail ? "mx-auto h-11 w-11 shrink-0 justify-center" : "h-11 gap-3 pl-1.5 pr-3",
           active || hovered === item.href ? "text-slate-900" : "text-slate-600"
         )}
@@ -231,7 +231,7 @@ export default function Sidebar({
           className={cx(
             "relative grid h-8 w-8 shrink-0 place-items-center rounded-full transition-[background-color,color,transform] duration-500",
             SPRING,
-            active && "bg-[#50c9d5] text-[#080b04] shadow-[0_6px_16px_-6px_rgba(80,201,213,.9)]",
+            active && "bg-accent text-on-accent shadow-[0_6px_16px_-6px_rgba(80,201,213,.9)]",
             rail && hovered === item.href && "scale-[1.15]",
             loading && "animate-pulse"
           )}
@@ -317,7 +317,7 @@ export default function Sidebar({
               onMouseEnter={showTip("Expandir")}
               onMouseLeave={hideTip}
               className={cx(
-                "grid h-7 w-7 shrink-0 place-items-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm transition-[transform,border-color,color] duration-500 hover:scale-110 hover:border-[#50c9d5] hover:text-[#17656c] max-lg:hidden",
+                "grid h-7 w-7 shrink-0 place-items-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm transition-[transform,border-color,color] duration-500 hover:scale-110 hover:border-accent hover:text-accent-strong max-lg:hidden",
                 SPRING,
                 rail && "absolute right-1 top-2"
               )}
@@ -341,7 +341,7 @@ export default function Sidebar({
                 <Search className={cx("h-[18px] w-[18px] transition-transform duration-500 group-hover:scale-[1.18]", SPRING)} strokeWidth={1.8} />
               </button>
             ) : (
-              <label className="zs-label-in flex h-10 items-center gap-2 rounded-full border border-white/80 bg-white/70 pl-3 pr-1.5 text-slate-500 shadow-[inset_0_1px_2px_rgba(13,27,42,.06)] transition focus-within:border-[#50c9d5] focus-within:ring-[3px] focus-within:ring-[#50c9d5]/20">
+              <label className="zs-label-in flex h-10 items-center gap-2 rounded-full border border-white/80 bg-white/70 pl-3 pr-1.5 text-slate-500 shadow-[inset_0_1px_2px_rgba(13,27,42,.06)] transition focus-within:border-accent focus-within:ring-[3px] focus-within:ring-accent/20">
                 <Search className="h-4 w-4 shrink-0" strokeWidth={1.8} />
                 <input
                   ref={searchRef}
@@ -403,7 +403,7 @@ export default function Sidebar({
               <div className="px-3 py-3 text-[13px] text-slate-500">
                 Ninguna sección se llama así.
                 {onGlobalSearch ? (
-                  <button type="button" onClick={() => { setQuery(""); onGlobalSearch(); }} className="mt-2 flex items-center gap-2 font-medium text-[#17656c] hover:underline">
+                  <button type="button" onClick={() => { setQuery(""); onGlobalSearch(); }} className="mt-2 flex items-center gap-2 font-medium text-accent-strong hover:underline">
                     <Search className="h-4 w-4" strokeWidth={1.8} /> Buscar pacientes y citas
                   </button>
                 ) : null}
@@ -447,12 +447,12 @@ export default function Sidebar({
                             onClick={() => (current ? setClinicMenu(false) : void shell.changeClinic(c.id))}
                             className="flex w-full items-center gap-2.5 rounded-[14px] px-2.5 py-2 text-left transition-colors hover:bg-white"
                           >
-                            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#eef9fa] text-[#17656c]"><Building2 className="h-4 w-4" strokeWidth={1.8} /></span>
+                            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#eef9fa] text-accent-strong"><Building2 className="h-4 w-4" strokeWidth={1.8} /></span>
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-[13.5px] font-semibold text-slate-900">{c.name}</span>
                               {c.city ? <span className="block truncate text-[12px] text-slate-500">{c.city}</span> : null}
                             </span>
-                            {current ? <Check className="h-4 w-4 text-[#17656c]" strokeWidth={2.2} /> : null}
+                            {current ? <Check className="h-4 w-4 text-accent-strong" strokeWidth={2.2} /> : null}
                           </button>
                         );
                       })}
@@ -482,7 +482,7 @@ export default function Sidebar({
               className={cx(
                 "mt-1.5 flex items-center rounded-[20px] transition-[background-color,box-shadow] duration-300",
                 rail ? "mx-auto justify-center p-1" : "gap-3 border border-white/80 bg-white/70 p-2 shadow-[0_6px_18px_-12px_rgba(13,27,42,.4)] hover:bg-white",
-                profileActive && "ring-2 ring-[#50c9d5]/50"
+                profileActive && "ring-2 ring-accent/50"
               )}
             >
               <span className="relative h-9 w-9 shrink-0">
@@ -491,7 +491,7 @@ export default function Sidebar({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={p.image} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#50c9d5] to-[#84d9e1] font-display text-[12px] font-bold text-slate-900">
+                    <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-accent to-[#84d9e1] font-display text-[12px] font-bold text-slate-900">
                       {initials}
                     </span>
                   )}

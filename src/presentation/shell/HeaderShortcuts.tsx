@@ -50,7 +50,7 @@ export default function HeaderShortcuts({ shell, compact = false }: { shell: Ret
         className={cx(
           "zs-press relative grid place-items-center rounded-full border border-white/80 bg-white/80 text-slate-700 shadow-sm transition-colors hover:bg-white hover:text-slate-900",
           size,
-          onNotifications && "ring-2 ring-[#50c9d5]/60"
+          onNotifications && "ring-2 ring-accent/60"
         )}
       >
         <Bell className="h-5 w-5" strokeWidth={1.8} />
@@ -69,7 +69,7 @@ export default function HeaderShortcuts({ shell, compact = false }: { shell: Ret
         className={cx(
           "zs-press flex items-center gap-2.5 rounded-full border border-white/80 bg-white/80 text-slate-700 shadow-sm transition-colors hover:bg-white",
           compact ? "p-1" : "py-1 pl-1 pr-4",
-          onAccount && "ring-2 ring-[#50c9d5]/60"
+          onAccount && "ring-2 ring-accent/60"
         )}
       >
         <span className={cx("block shrink-0 overflow-hidden rounded-full", compact ? "h-8 w-8" : "h-9 w-9")}>
@@ -77,7 +77,7 @@ export default function HeaderShortcuts({ shell, compact = false }: { shell: Ret
             // eslint-disable-next-line @next/next/no-img-element
             <img src={p.image} alt="" className="h-full w-full object-cover" />
           ) : (
-            <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#50c9d5] to-[#84d9e1] font-display text-[12px] font-bold text-slate-900">
+            <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-accent to-[#84d9e1] font-display text-[12px] font-bold text-slate-900">
               {initials}
             </span>
           )}

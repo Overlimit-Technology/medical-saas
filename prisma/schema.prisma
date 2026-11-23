@@ -366,6 +366,8 @@ model ClinicSettings {
   professionalPayoutClinicPercentage Decimal? @db.Decimal(5, 2)
   professionalPayoutSiiPercentage    Decimal? @db.Decimal(5, 2)
   logoBase64                         String?
+  // Color de marca de la clinica (#RRGGBB). Vacio = turquesa de Zensya.
+  brandColor                         String?
   whatsappPhoneNumberId              String?
   whatsappBusinessAccountId          String?
   whatsappAccessToken                String?

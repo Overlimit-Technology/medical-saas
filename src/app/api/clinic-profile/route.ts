@@ -11,6 +11,18 @@ const patchSchema = z.object({
   phone: z.string().optional(),
   legalName: z.string().trim().max(160).optional(),
   taxId: z.string().trim().max(20).optional(),
+  email: z.union([z.literal(""), z.string().trim().email("El correo no es valido.").max(160)]).optional(),
+  websiteUrl: z
+    .string()
+    .trim()
+    .max(200)
+    .refine((v) => v === "" || /^https?:\/\//.test(v), { message: "El sitio web debe empezar con https://" })
+    .optional(),
+  brandColor: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^#[0-9a-fA-F]{6}$/.test(v), { message: "El color debe tener el formato #RRGGBB." })
+    .optional(),
   logoUrl: z
     .string()
     .refine((v) => v === "" || /^https?:\/\//.test(v), {
@@ -34,7 +46,8 @@ export async function GET() {
         legalName: true,
         taxId: true,
         logo: true,
-        settings: { select: { logoBase64: true } },
+        email: true,
+        settings: { select: { logoBase64: true, brandColor: true, websiteUrl: true } },
       },
     });
 
@@ -46,6 +59,9 @@ export async function GET() {
       phone: clinic?.phone ?? "",
       legalName: clinic?.legalName ?? "",
       taxId: clinic?.taxId ?? "",
+      email: clinic?.email ?? "",
+      websiteUrl: clinic?.settings?.websiteUrl ?? "",
+      brandColor: clinic?.settings?.brandColor ?? null,
       // `logo` es la URL de Cloudinary; `logoBase64` es el formato antiguo (fallback).
       logoUrl: clinic?.logo ?? clinic?.settings?.logoBase64 ?? null,
       isAdmin: session.role === "ADMIN",
@@ -69,7 +85,7 @@ export async function PATCH(req: Request) {
       );
     }
 
-    const { name, city, address, phone, legalName, taxId, logoUrl } = parsed.data;
+    const { name, city, address, phone, legalName, taxId, logoUrl, email, websiteUrl, brandColor } = parsed.data;
 
     const clinicUpdate: Record<string, unknown> = {};
     if (name !== undefined) clinicUpdate.name = name;
@@ -78,12 +94,25 @@ export async function PATCH(req: Request) {
     if (phone !== undefined) clinicUpdate.phone = phone;
     if (legalName !== undefined) clinicUpdate.legalName = legalName || null;
     if (taxId !== undefined) clinicUpdate.taxId = taxId || null;
+    if (email !== undefined) clinicUpdate.email = email || null;
     if (logoUrl !== undefined) clinicUpdate.logo = logoUrl || null;
 
     if (Object.keys(clinicUpdate).length > 0) {
       await prisma.clinic.update({
         where: { id: session.clinicId },
         data: clinicUpdate,
+      });
+    }
+
+    // Color de marca y sitio web viven en ClinicSettings (se crea la fila si la sede aun no la tiene).
+    const settingsUpdate: Record<string, string | null> = {};
+    if (brandColor !== undefined) settingsUpdate.brandColor = brandColor ? brandColor.toLowerCase() : null;
+    if (websiteUrl !== undefined) settingsUpdate.websiteUrl = websiteUrl || null;
+    if (Object.keys(settingsUpdate).length > 0) {
+      await prisma.clinicSettings.upsert({
+        where: { clinicId: session.clinicId },
+        update: settingsUpdate,
+        create: { clinicId: session.clinicId, ...settingsUpdate },
       });
     }
 

@@ -27,16 +27,16 @@ export const zs = {
   small: "text-[13px] leading-normal text-slate-500",
   text: "text-[14.5px] leading-relaxed text-slate-600",
   input:
-    "min-h-12 w-full rounded-xl border border-white/80 bg-white/70 px-4 py-[11px] text-[15px] text-slate-900 shadow-[inset_0_1px_2px_rgba(13,27,42,.06)] outline-none transition duration-200 placeholder:text-slate-500 hover:bg-white/85 focus:border-[#50c9d5] focus:bg-white focus:ring-[3px] focus:ring-[#50c9d5]/25",
-  link: "inline-flex items-center gap-1.5 font-display text-sm font-semibold text-[#17656c] [&>svg]:transition-transform hover:[&>svg]:translate-x-1",
+    "min-h-12 w-full rounded-xl border border-white/80 bg-white/70 px-4 py-[11px] text-[15px] text-slate-900 shadow-[inset_0_1px_2px_rgba(13,27,42,.06)] outline-none transition duration-200 placeholder:text-slate-500 hover:bg-white/85 focus:border-accent focus:bg-white focus:ring-[3px] focus:ring-accent/25",
+  link: "inline-flex items-center gap-1.5 font-display text-sm font-semibold text-accent-strong [&>svg]:transition-transform hover:[&>svg]:translate-x-1",
   btn: {
-    base: "relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border font-display font-medium outline-none transition-[transform,box-shadow,background-color,color,border-color] duration-200 [transition-timing-function:cubic-bezier(.22,1,.36,1)] focus-visible:ring-[3px] focus-visible:ring-[#50c9d5]/40 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45",
+    base: "relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border font-display font-medium outline-none transition-[transform,box-shadow,background-color,color,border-color] duration-200 [transition-timing-function:cubic-bezier(.22,1,.36,1)] focus-visible:ring-[3px] focus-visible:ring-accent/40 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45",
     md: "h-12 px-[22px] text-[15px]",
     sm: "h-[38px] px-4 text-sm",
     primary:
-      "zs-magnetic border-[#50c9d5] bg-[#50c9d5] text-[#080b04] hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(80,201,213,.32)]",
-    quiet: "border-white/80 bg-white/70 text-slate-900 shadow-[0_2px_8px_-4px_rgba(13,27,42,.18)] backdrop-blur-md hover:-translate-y-0.5 hover:border-[#50c9d5] hover:bg-white",
-    ghost: "border-[#50c9d5] bg-white/40 text-[#17656c] hover:bg-[#50c9d5] hover:text-[#080b04]",
+      "zs-magnetic border-accent bg-accent text-on-accent hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(80,201,213,.32)]",
+    quiet: "border-white/80 bg-white/70 text-slate-900 shadow-[0_2px_8px_-4px_rgba(13,27,42,.18)] backdrop-blur-md hover:-translate-y-0.5 hover:border-accent hover:bg-white",
+    ghost: "border-accent bg-white/40 text-accent-strong hover:bg-accent hover:text-on-accent",
     /** Accion destacada oscura, en azul marino de Zensya. */
     navy: "border-[#0d1b2a] bg-[#0d1b2a] text-white hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(13,27,42,.28)]",
     danger: "border-white/80 bg-white/60 text-[#b91c1c] hover:border-[#b91c1c] hover:bg-white",
@@ -77,7 +77,7 @@ export function PageHead({
           {tag ? <Tag>{tag}</Tag> : null}
           <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-slate-900 max-sm:text-[30px] max-sm:tracking-[-1px]">
             {typeof title === "string" ? <SplitText text={title} /> : title}
-            {accent ? <> <span className="text-[#50c9d5]">{typeof accent === "string" ? <SplitText text={accent} delay={0.12} /> : accent}</span></> : null}
+            {accent ? <> <span className="text-accent">{typeof accent === "string" ? <SplitText text={accent} delay={0.12} /> : accent}</span></> : null}
           </h1>
           {lead ? (
             <p className="max-w-[640px] font-display text-[17px] font-medium leading-relaxed text-slate-600 max-sm:text-[15.5px]">
@@ -93,7 +93,7 @@ export function PageHead({
 
 export function Tag({ children, icon: Icon }: { children: ReactNode; icon?: LucideIcon }) {
   return (
-    <span className="inline-flex items-center gap-2 self-start whitespace-nowrap rounded-full bg-[#50c9d5]/10 bg-gradient-to-r from-[#50c9d5]/30 to-[#50c9d5]/[0.08] px-3.5 py-1.5 font-display text-sm text-[#17656c]">
+    <span className="inline-flex items-center gap-2 self-start whitespace-nowrap rounded-full bg-accent/10 bg-gradient-to-r from-accent/30 to-accent/[0.08] px-3.5 py-1.5 font-display text-sm text-accent-strong">
       {Icon ? <Icon className="h-[15px] w-[15px]" strokeWidth={1.8} /> : null}
       {children}
     </span>
@@ -201,7 +201,7 @@ export function Count({ children }: { children: ReactNode }) {
 
 export function IconBox({ icon: Icon, tone = "accent", size = 40 }: { icon: LucideIcon; tone?: "accent" | "warn" | "err"; size?: number }) {
   const tones = {
-    accent: "border-white/80 bg-gradient-to-br from-[#50c9d5]/25 to-[#84d9e1]/25 text-[#17656c] shadow-[inset_0_1px_0_rgba(255,255,255,.9)]",
+    accent: "border-white/80 bg-gradient-to-br from-accent/25 to-[#84d9e1]/25 text-accent-strong shadow-[inset_0_1px_0_rgba(255,255,255,.9)]",
     warn: "border-[#e8a020]/35 bg-[#e8a020]/[0.14] text-[#8a5a0b]",
     err: "border-[#e5484d]/30 bg-[#e5484d]/10 text-[#b91c1c]",
   };
@@ -248,7 +248,7 @@ export function Segmented<T extends string>({
             onClick={() => onChange(id)}
             className={cx(
               "relative inline-flex h-[38px] items-center gap-2 whitespace-nowrap rounded-full px-[18px] text-sm font-medium transition-colors duration-300",
-              active ? "text-[#080b04]" : "text-slate-500 hover:text-slate-900"
+              active ? "text-on-accent" : "text-slate-500 hover:text-slate-900"
             )}
           >
             {Icon ? <Icon className="h-4 w-4" strokeWidth={1.8} /> : null}
@@ -395,7 +395,7 @@ export function Notice({ children, tone = "info", icon: Icon }: { children: Reac
       )}
       role={tone === "err" ? "alert" : undefined}
     >
-      {Icon ? <Icon className={cx("mt-px h-[18px] w-[18px] shrink-0", tone === "err" ? "" : "text-[#17656c]")} strokeWidth={1.8} /> : null}
+      {Icon ? <Icon className={cx("mt-px h-[18px] w-[18px] shrink-0", tone === "err" ? "" : "text-accent-strong")} strokeWidth={1.8} /> : null}
       <div className="min-w-0">{children}</div>
     </div>
   );
@@ -407,7 +407,7 @@ export function Notice({ children, tone = "info", icon: Icon }: { children: Reac
 
 /** Tonos de Zensya para el icono de cada cifra; cada etiqueta cae siempre en el mismo. */
 const STAT_TONES = [
-  { box: "bg-[#50c9d5] text-[#080b04]", glow: "rgba(80,201,213,.32)" },
+  { box: "bg-accent text-on-accent", glow: "rgba(80,201,213,.32)" },
   { box: "bg-[#0d1b2a] text-white", glow: "rgba(13,27,42,.18)" },
   { box: "bg-[#84d9e1] text-[#0d1b2a]", glow: "rgba(132,217,225,.45)" },
   { box: "bg-[#1e737b] text-white", glow: "rgba(30,115,123,.28)" },
@@ -441,10 +441,10 @@ export function Stat({
         <span aria-hidden="true" className="pointer-events-none !absolute -right-8 -top-10 h-28 w-28 rounded-full blur-2xl" style={{ background: toneOf(label).glow }} />
       ) : null}
       <div className="flex items-start justify-between gap-3">
-        <span className={cx(zs.label, highlight && "text-[#080b04]/70")}>{label}</span>
+        <span className={cx(zs.label, highlight && "text-on-accent/70")}>{label}</span>
         {Icon ? (
           highlight ? (
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/25 text-[#080b04]">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/25 text-on-accent">
               <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
             </span>
           ) : (
@@ -455,13 +455,13 @@ export function Stat({
         ) : null}
       </div>
       <b className="mt-1 block font-display text-[32px] font-bold leading-none tracking-[-1px] tabular-nums">{typeof value === "string" || typeof value === "number" ? <CountText text={String(value)} /> : value}</b>
-      {hint ? <span className={cx("mt-2 block text-[13px]", highlight ? "text-[#080b04]/70" : "text-slate-500")}>{hint}</span> : null}
+      {hint ? <span className={cx("mt-2 block text-[13px]", highlight ? "text-on-accent/70" : "text-slate-500")}>{hint}</span> : null}
     </>
   );
   const className = cx(
     "relative block min-w-0 overflow-hidden rounded-[var(--radius-card)] border p-5 [&>*]:relative transition-[transform,box-shadow,background-color] duration-200",
     highlight
-      ? "border-[#50c9d5] bg-gradient-to-br from-[#50c9d5] to-[#84d9e1] text-[#080b04] shadow-[0_14px_32px_rgba(80,201,213,.28)]"
+      ? "border-accent bg-gradient-to-br from-accent to-[#84d9e1] text-on-accent shadow-[0_14px_32px_rgba(80,201,213,.28)]"
       : "zs-glass text-slate-900",
     href && "zs-lift zs-press"
   );

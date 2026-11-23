@@ -22,10 +22,10 @@ export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: "zs-magnetic border border-[#50c9d5] bg-[#50c9d5] text-[#080b04] hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(80,201,213,.32)]",
-  secondary: "border border-white/80 bg-white/70 text-slate-900 shadow-[0_2px_8px_-4px_rgba(13,27,42,.18)] backdrop-blur-md hover:-translate-y-0.5 hover:border-[#50c9d5] hover:bg-white",
+  primary: "zs-magnetic border border-accent bg-accent text-on-accent hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(80,201,213,.32)]",
+  secondary: "border border-white/80 bg-white/70 text-slate-900 shadow-[0_2px_8px_-4px_rgba(13,27,42,.18)] backdrop-blur-md hover:-translate-y-0.5 hover:border-accent hover:bg-white",
   ghost: "border border-transparent text-slate-600 hover:bg-white/70 hover:text-slate-900",
-  soft: "border border-[#50c9d5] bg-white/40 text-[#17656c] hover:bg-[#50c9d5] hover:text-[#080b04]",
+  soft: "border border-accent bg-white/40 text-accent-strong hover:bg-accent hover:text-on-accent",
   danger: "border border-white/80 bg-white/60 text-[#b91c1c] hover:border-[#b91c1c] hover:bg-white",
 };
 
@@ -51,7 +51,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={cn(
         "relative inline-flex select-none items-center justify-center whitespace-nowrap rounded-full font-display font-medium",
         "transition-[transform,box-shadow,background-color,color,border-color] duration-200 [transition-timing-function:cubic-bezier(.22,1,.36,1)] active:scale-[0.98]",
-        "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#50c9d5]/40",
+        "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent/40",
         "disabled:pointer-events-none disabled:opacity-45",
         VARIANT[variant],
         square ? SQUARE[size] : SIZE[size],

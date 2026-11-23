@@ -11,6 +11,7 @@ import NotificationsSidebar from "@/presentation/common/NotificationsSidebar";
 import ZensyaLogo from "@/presentation/portal/ZensyaLogo";
 import GlobalSearch from "@/presentation/shell/GlobalSearch";
 import HeaderShortcuts from "@/presentation/shell/HeaderShortcuts";
+import ClinicBrandTheme from "@/presentation/common/ClinicBrandTheme";
 import { useShell } from "@/presentation/shell/useShell";
 import { btnClass } from "@/presentation/ui/zs";
 
@@ -30,6 +31,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <Toaster />
       <MagneticButtons />
       <PresenceTracker />
+      <ClinicBrandTheme />
       <Sidebar shell={shell} mobileOpen={navOpen} onMobileClose={() => setNavOpen(false)} onGlobalSearch={() => setSearch(true)} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Bajo 1024px el menu es un cajon: esta barra lo abre. */}
