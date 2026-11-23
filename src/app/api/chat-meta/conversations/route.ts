@@ -1,18 +1,29 @@
 import { NextResponse } from "next/server";
-import { apiError } from "@/server/http/apiError";
-import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { crmModeInfo } from "@/server/chat-meta/crmMode";
+import { getInboxDirectory } from "@/server/chat-meta/inboxDirectory";
 import { MetaChatService } from "@/server/chat-meta/MetaChatService";
+import { errorResponse, requireMetaChat } from "@/server/chat-meta/metaApi";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+// Lista de conversaciones de la sede (ADMIN o permiso CHAT_META), con contadores de las pestanas
+// Mias / Sin asignar / Todas, el equipo asignable y el modo (real o prototipo).
+export async function GET(req: Request) {
   try {
-    const session = await requireClinicSession();
-    requireRole(session, ["ADMIN"], "CHAT_META");
-
+    const session = await requireMetaChat(req, { mutating: false });
     const data = await MetaChatService.listConversations(session.clinicId, session.userId);
-    return NextResponse.json({ ok: true, items: data.items, summary: data.summary });
+    const team = await getInboxDirectory().listTeam(session.clinicId);
+    return NextResponse.json({
+      ok: true,
+      items: data.items,
+      summary: data.summary,
+      tabs: data.tabs,
+      team,
+      currentUserId: session.userId,
+      isAdmin: session.role === "ADMIN" || session.isSuperAdmin,
+      mode: crmModeInfo(),
+    });
   } catch (error) {
-    return apiError(error, "No se pudieron cargar las conversaciones Meta.");
+    return errorResponse(error, "No se pudieron cargar las conversaciones.", { exposeMessage: true });
   }
 }

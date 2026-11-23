@@ -1,0 +1,175 @@
+import { MetaChatService } from "./MetaChatService";
+import {
+  readConnectionToken,
+  resolveRouteFromDb,
+  touchConnectionEvent,
+  type MetaRouteMatch,
+  type MetaRouteResolver,
+} from "./metaConnections";
+import { fetchInstagramProfile, fetchMessengerProfile, type MetaContactProfile } from "./metaGraph";
+import { parseMetaWebhook, type InboundMetaEvent, type MetaRouteTarget } from "./metaWebhook";
+import { prisma } from "@/lib/prisma";
+
+const DEFAULT_NAMES = {
+  WHATSAPP: "Contacto WhatsApp",
+  MESSENGER: "Contacto Messenger",
+  INSTAGRAM: "Contacto Instagram",
+} as const;
+
+export type ProcessResult = {
+  ingested: number;
+  duplicates: number;
+  statuses: number;
+  // Eventos de numeros, paginas o cuentas que no estan conectados a ninguna sede.
+  ignored: number;
+  // Errores al guardar: el webhook responde 500 para que Meta reintente (la deduplicacion lo permite).
+  failed: number;
+};
+
+function targetKey(target: MetaRouteTarget) {
+  if (target.kind === "WHATSAPP") return `wa:${target.phoneNumberId}`;
+  if (target.kind === "MESSENGER") return `pg:${target.pageId}`;
+  return `ig:${target.accountId}`;
+}
+
+// Messenger e Instagram no mandan el nombre del contacto: se consulta una sola vez, con un
+// limite corto de tiempo, y solo si la conversacion es nueva. Si falla, nombre generico.
+async function lookupProfile(route: MetaRouteMatch, event: InboundMetaEvent) {
+  if (event.channel === "WHATSAPP") return null;
+  try {
+    const connection = await prisma.metaConnection.findUnique({ where: { id: route.connectionId } });
+    const token = connection ? readConnectionToken(connection) : null;
+    if (!token?.ok) return null;
+    return event.channel === "MESSENGER"
+      ? await fetchMessengerProfile(token.token, event.externalUserId)
+      : await fetchInstagramProfile(token.token, event.externalUserId);
+  } catch (error) {
+    console.warn("[meta-webhook] no se pudo leer el perfil del contacto", {
+      clinicId: route.clinicId,
+      channel: event.channel,
+      error: error instanceof Error ? error.message : error,
+    });
+    return null;
+  }
+}
+
+// Enruta cada evento a su sede por el ID del activo (numero, pagina, cuenta de Instagram).
+// Los eventos de activos no conectados se descartan sin guardar nada.
+export async function processMetaWebhook(
+  payload: Record<string, unknown>,
+  resolveRoute: MetaRouteResolver = resolveRouteFromDb,
+  touch: (connectionId: string) => Promise<void> = touchConnectionEvent
+): Promise<ProcessResult> {
+  const { inbound, statuses, receipts, accountEvents } = parseMetaWebhook(payload);
+  const result: ProcessResult = { ingested: 0, duplicates: 0, statuses: 0, ignored: 0, failed: 0 };
+
+  const routes = new Map<string, MetaRouteMatch | null>();
+  const resolve = async (target: MetaRouteTarget) => {
+    const key = targetKey(target);
+    if (!routes.has(key)) routes.set(key, await resolveRoute(target));
+    return routes.get(key) ?? null;
+  };
+  const touched = new Set<string>();
+
+  for (const event of inbound) {
+    try {
+      const route = await resolve(event.target);
+      if (!route) {
+        result.ignored += 1;
+        continue;
+      }
+      touched.add(route.connectionId);
+
+      let displayName = event.displayName;
+      let profile: MetaContactProfile | null = null;
+      if (!displayName) {
+        const existing = await MetaChatService.findContact(route.clinicId, event.channel, event.externalUserId);
+        if (existing) {
+          displayName = existing.displayName;
+        } else {
+          profile = await lookupProfile(route, event);
+          displayName = profile?.displayName ?? null;
+        }
+      }
+
+      const saved = await MetaChatService.ingestInboundMessage({
+        clinicId: route.clinicId,
+        channel: event.channel,
+        externalUserId: event.externalUserId,
+        displayName: displayName ?? DEFAULT_NAMES[event.channel],
+        phone: event.phone ?? undefined,
+        username: profile?.username ?? undefined,
+        avatarUrl: profile?.avatarUrl ?? undefined,
+        text: event.text,
+        media: event.media ?? null,
+        occurredAt: event.occurredAt,
+        externalMessageId: event.externalMessageId,
+        metaThreadId: event.metaThreadId,
+        metaAccountId: event.metaAccountId,
+        rawPayload: event.raw,
+      });
+      if (saved.duplicate) result.duplicates += 1;
+      else result.ingested += 1;
+    } catch (error) {
+      result.failed += 1;
+      console.error("[meta-webhook] error guardando un mensaje", error instanceof Error ? error.message : error);
+    }
+  }
+
+  for (const status of statuses) {
+    try {
+      const route = await resolve(status.target);
+      if (!route) {
+        result.ignored += 1;
+        continue;
+      }
+      touched.add(route.connectionId);
+      await MetaChatService.applyDeliveryStatus({
+        clinicId: route.clinicId,
+        externalMessageId: status.externalMessageId,
+        status: status.status,
+        errorMessage: status.errorMessage,
+      });
+      result.statuses += 1;
+    } catch (error) {
+      result.failed += 1;
+      console.error("[meta-webhook] error aplicando un estado", error instanceof Error ? error.message : error);
+    }
+  }
+
+  // Acuses de Messenger/Instagram: por id de mensaje o, si solo viene la marca de tiempo, a todo lo anterior.
+  for (const receipt of receipts) {
+    try {
+      const route = await resolve(receipt.target);
+      if (!route) {
+        result.ignored += 1;
+        continue;
+      }
+      touched.add(route.connectionId);
+      for (const mid of receipt.mids) {
+        await MetaChatService.applyDeliveryStatus({ clinicId: route.clinicId, externalMessageId: mid, status: receipt.status, errorMessage: null });
+      }
+      if (receipt.watermark) {
+        await MetaChatService.applyReadWatermark({
+          clinicId: route.clinicId,
+          channel: receipt.channel,
+          externalUserId: receipt.externalUserId,
+          watermark: receipt.watermark,
+          status: receipt.status,
+        });
+      }
+      result.statuses += 1;
+    } catch (error) {
+      result.failed += 1;
+      console.error("[meta-webhook] error aplicando un acuse", error instanceof Error ? error.message : error);
+    }
+  }
+
+  for (const event of accountEvents) {
+    // Sin datos personales: solo el tipo de evento y la cuenta.
+    console.info("[meta-webhook] account_update", { event: event.event, wabaId: event.wabaId });
+  }
+
+  await Promise.all(Array.from(touched).map((id) => touch(id)));
+  return result;
+}

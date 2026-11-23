@@ -1,0 +1,138 @@
+import { isCrmDemoMode } from "../crmMode";
+import { windowInfo } from "@/domain/messaging/inboxRules";
+import { MetaChatService, type MetaConversationListItem, type MetaMessageItem } from "../MetaChatService";
+import { InboxError } from "../transport";
+import { GeminiAssistantProvider } from "./geminiAssistant";
+import { SimulatedAssistantProvider } from "./simulatedAssistant";
+import type { AssistantAnswer, AssistantContext, AssistantConversation, ChatAssistantProvider } from "./types";
+
+// "Preguntar a la IA" de la bandeja: elige proveedor, aplica limites y arma el contexto acotado.
+//
+// Proveedor (CRM_AI_PROVIDER):
+//  - "simulado": siempre el simulado.
+//  - "gemini": Gemini real. Exige GEMINI_API_KEY y, fuera del modo prototipo, CRM_AI_PATIENT_DATA_OK=1:
+//    confirmacion explicita de que la clave es de pago y con condiciones que no entrenan con los datos.
+//    La capa gratuita de Gemini NO debe usarse con chats reales de pacientes (docs/CRM-MENSAJERIA.md).
+//  - sin valor: simulado en modo prototipo; Gemini en modo real.
+
+export const ASSISTANT_LIMITS = {
+  maxConversations: 60,
+  maxMessagesPerConversation: 30,
+  maxQuestionChars: 500,
+  perUserPerMinute: 6,
+};
+
+export function dailyClinicLimit() {
+  const value = Number(process.env.CRM_AI_DAILY_LIMIT);
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 200;
+}
+
+const perUser = new Map<string, number[]>();
+const perClinicDay = new Map<string, number>();
+
+export function resetAssistantLimitsForTests() {
+  perUser.clear();
+  perClinicDay.clear();
+}
+
+// Limites en memoria por instancia (igual que los del resto de la app): rafaga por usuario y tope diario por sede.
+export function checkAssistantLimits(clinicId: string, userId: string, now = Date.now()) {
+  const recent = (perUser.get(userId) ?? []).filter((time) => now - time < 60_000);
+  if (recent.length >= ASSISTANT_LIMITS.perUserPerMinute) {
+    perUser.set(userId, recent);
+    throw new InboxError("Hiciste muchas preguntas seguidas. Espera un minuto.", 429, "AI_RATE_LIMITED");
+  }
+  const dayKey = `${clinicId}:${new Date(now).toISOString().slice(0, 10)}`;
+  const used = perClinicDay.get(dayKey) ?? 0;
+  if (used >= dailyClinicLimit()) {
+    throw new InboxError(`La sede llegó al límite diario de ${dailyClinicLimit()} preguntas a la IA. Vuelve mañana.`, 429, "AI_DAILY_LIMIT");
+  }
+  recent.push(now);
+  perUser.set(userId, recent);
+  perClinicDay.set(dayKey, used + 1);
+}
+
+export type AssistantProviderChoice = { provider: ChatAssistantProvider } | { error: string; code: string };
+
+export function chooseAssistantProvider(env: Record<string, string | undefined> = process.env, demo = isCrmDemoMode()): AssistantProviderChoice {
+  const choice = env.CRM_AI_PROVIDER?.trim().toLowerCase();
+  if (choice === "simulado" || choice === "mock" || (!choice && demo)) return { provider: new SimulatedAssistantProvider() };
+  if (choice && choice !== "gemini") return { error: `CRM_AI_PROVIDER="${choice}" no es valido (usa "simulado" o "gemini").`, code: "AI_NOT_CONFIGURED" };
+
+  const key = env.GEMINI_API_KEY?.trim();
+  if (!key) return { error: "La IA de la bandeja no está configurada: falta GEMINI_API_KEY en el servidor.", code: "AI_NOT_CONFIGURED" };
+  const paidConfirmed = ["1", "true", "si"].includes(env.CRM_AI_PATIENT_DATA_OK?.trim().toLowerCase() ?? "");
+  if (!demo && !paidConfirmed) {
+    return {
+      error:
+        "La IA está bloqueada para chats reales: falta confirmar (CRM_AI_PATIENT_DATA_OK=1) que la clave de Gemini es de pago y con condiciones que no usan los datos para entrenar. La capa gratuita no se debe usar con datos de pacientes.",
+      code: "AI_PAID_PLAN_REQUIRED",
+    };
+  }
+  return { provider: new GeminiAssistantProvider(key) };
+}
+
+function attachmentLabel(message: MetaMessageItem) {
+  const first = message.attachments[0];
+  if (!first) return null;
+  if (first.type === "image") return "Imagen";
+  if (first.type === "audio") return "Audio";
+  if (first.type === "video") return "Video";
+  return `Documento${first.name ? ` ${first.name}` : ""}`;
+}
+
+// Quita la etiqueta "[Imagen]" que el webhook pone como texto cuando hay adjunto.
+function cleanText(message: MetaMessageItem) {
+  return message.attachments.length ? message.text.replace(/^\[(Imagen|Audio|Video|Documento|Sticker|Archivo)\]\s*/i, "") : message.text;
+}
+
+export function buildAssistantContext(
+  rows: Array<{ conversation: MetaConversationListItem; messages: MetaMessageItem[] }>,
+  now: Date,
+  clinicName = "la clínica"
+): AssistantContext {
+  const conversations: AssistantConversation[] = rows.map(({ conversation, messages }, index) => ({
+    ref: `C${index + 1}`,
+    id: conversation.id,
+    contactName: conversation.contact.displayName,
+    channel: conversation.channel,
+    status: conversation.status,
+    assignedTo: conversation.assignedToLabel,
+    unread: conversation.unreadCount,
+    waitingReply: conversation.waitingReply,
+    windowOpen: windowInfo(conversation.lastInboundAt ? new Date(conversation.lastInboundAt) : null, now).open,
+    tags: conversation.tags,
+    lastMessageAt: conversation.lastMessageAt ? new Date(conversation.lastMessageAt) : null,
+    messages: messages.map((message) => ({
+      direction: message.direction,
+      text: cleanText(message),
+      at: new Date(message.createdAt),
+      attachment: attachmentLabel(message),
+    })),
+  }));
+  return { now, clinicName, conversations };
+}
+
+export async function askAssistant(input: { clinicId: string; userId: string; question: string }): Promise<AssistantAnswer> {
+  const question = input.question.replace(/\s+/g, " ").trim();
+  if (question.length < 3) throw new InboxError("Escribe una pregunta.", 400, "AI_EMPTY");
+  if (question.length > ASSISTANT_LIMITS.maxQuestionChars) {
+    throw new InboxError(`La pregunta supera los ${ASSISTANT_LIMITS.maxQuestionChars} caracteres.`, 400, "AI_TOO_LONG");
+  }
+  const choice = chooseAssistantProvider();
+  if ("error" in choice) throw new InboxError(choice.error, 503, choice.code);
+
+  checkAssistantLimits(input.clinicId, input.userId);
+  // Solo conversaciones de la sede de la sesion (MetaChatService valida la pertenencia del usuario).
+  const rows = await MetaChatService.getAssistantCorpus(input.clinicId, input.userId, {
+    maxConversations: ASSISTANT_LIMITS.maxConversations,
+    maxMessages: ASSISTANT_LIMITS.maxMessagesPerConversation,
+  });
+  const context = buildAssistantContext(rows, new Date());
+  try {
+    return await choice.provider.answer(question, context);
+  } catch (error) {
+    if (error instanceof InboxError) throw error;
+    throw new InboxError(error instanceof Error ? error.message : "La IA no pudo responder.", 502, "AI_FAILED");
+  }
+}

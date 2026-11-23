@@ -1,0 +1,50 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { MetaChatService } from "@/server/chat-meta/MetaChatService";
+import { errorResponse, requireMetaChat } from "@/server/chat-meta/metaApi";
+import { MAX_TAGS, MAX_TAG_LENGTH } from "@/domain/messaging/inboxRules";
+
+export const dynamic = "force-dynamic";
+
+type Params = { params: { id: string } };
+
+// Mensajes de la conversacion (la marca como leida).
+export async function GET(req: Request, { params }: Params) {
+  try {
+    const session = await requireMetaChat(req, { mutating: false });
+    const data = await MetaChatService.listMessages(session.clinicId, session.userId, params.id);
+    return NextResponse.json({ ok: true, conversation: data.conversation, items: data.items });
+  } catch (error) {
+    return errorResponse(error, "No se pudieron cargar los mensajes.", { exposeMessage: true });
+  }
+}
+
+const patchSchema = z
+  .object({
+    status: z.enum(["OPEN", "PENDING", "RESOLVED"]).optional(),
+    assignedToUserId: z.string().min(1).max(64).nullable().optional(),
+    tags: z.array(z.string().max(MAX_TAG_LENGTH * 2)).max(MAX_TAGS * 2).optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, "Nada que cambiar.");
+
+// Estado (Abierta/Pendiente/Resuelta), asignacion y etiquetas. Deja mensajes de sistema.
+export async function PATCH(req: Request, { params }: Params) {
+  try {
+    const session = await requireMetaChat(req, { mutating: true });
+    const parsed = patchSchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      return NextResponse.json({ ok: false, code: "VALIDATION", error: parsed.error.issues[0]?.message ?? "Datos inválidos." }, { status: 400 });
+    }
+    const conversation = await MetaChatService.updateConversation({
+      clinicId: session.clinicId,
+      userId: session.userId,
+      conversationId: params.id,
+      status: parsed.data.status,
+      assignedToUserId: parsed.data.assignedToUserId,
+      tags: parsed.data.tags,
+    });
+    return NextResponse.json({ ok: true, conversation });
+  } catch (error) {
+    return errorResponse(error, "No se pudo actualizar la conversación.", { exposeMessage: true });
+  }
+}

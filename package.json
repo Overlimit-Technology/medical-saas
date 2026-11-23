@@ -33,7 +33,13 @@
     "test:recepcion:unit": "tsx --test tests/recepcionUnit.test.ts",
     "test:caja": "tsx --test tests/caja.test.ts",
     "test:dashboard:period": "tsx --test tests/dashboardPeriod.test.ts",
-    "test:clinical": "tsx --test tests/clinicalRecord.test.ts"
+    "test:clinical": "tsx --test tests/clinicalRecord.test.ts",
+    "test:meta": "tsx --test tests/metaTechProvider.test.ts",
+    "test:meta:api": "node --test tests/metaApi.test.mjs",
+    "meta:fake-graph": "node tests/fakes/fakeGraphServer.mjs",
+    "test:crm": "tsx --test tests/crmMessaging.test.ts",
+    "test:crm:api": "node --test tests/crmDemoApi.test.mjs",
+    "test:crm:channels": "node --test tests/crmChannelsApi.test.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.1.0",
