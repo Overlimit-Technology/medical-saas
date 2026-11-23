@@ -5,7 +5,6 @@ import {
   Calendar,
   Bell,
   ChevronLeft,
-  Eye,
   Pencil,
   CreditCard,
   Users,
@@ -13,6 +12,10 @@ import {
   Sparkles,
   Zap,
   ArrowRight,
+  Monitor,
+  Smartphone,
+  RotateCcw,
+  Wand2,
 } from "lucide-react";
 import { ClinicSettingsRepositoryHttp } from "@/data/clinic-settings/ClinicSettingsRepository";
 import {
@@ -26,7 +29,8 @@ import {
   type EmailTemplateType,
   type EmailTemplate,
 } from "@/domain/clinic-settings/entities/EmailTemplate";
-import WysiwygEditor from "@/presentation/common/WysiwygEditor";
+import WysiwygEditor, { type WysiwygEditorApi } from "@/presentation/common/WysiwygEditor";
+import { useConfirm } from "@/presentation/common/dialogs";
 import { Card, Notice, StatusPill, btnClass, zs, Loading } from "@/presentation/ui/zs";
 
 type TemplateMap = Partial<Record<EmailTemplateType, EmailTemplate>>;
@@ -127,8 +131,16 @@ export default function EmailTab() {
   const [editing, setEditing] = useState<EmailTemplateType | null>(null);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
-  const [previewMode, setPreviewMode] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
+  const [savedSnapshot, setSavedSnapshot] = useState({ subject: "", body: "" });
+  const [lastField, setLastField] = useState<"subject" | "body">("body");
   const editorKeyRef = useRef(0);
+  const editorApiRef = useRef<WysiwygEditorApi | null>(null);
+  const subjectRef = useRef<HTMLInputElement>(null);
+  const confirm = useConfirm();
+  const onEditorReady = useCallback((api: WysiwygEditorApi) => {
+    editorApiRef.current = api;
+  }, []);
 
   useEffect(() => {
     const load = async () => {
@@ -158,11 +170,14 @@ export default function EmailTab() {
     (eventType: EmailTemplateType) => {
       const existing = templates[eventType];
       const defaults = DEFAULT_TEMPLATES[eventType];
-      setSubject(existing?.subject ?? defaults.subject);
+      const nextSubject = existing?.subject ?? defaults.subject;
       const rawBody = existing?.body ?? defaults.body;
-      setBody(isHtmlContent(rawBody) ? rawBody : plainTextToHtml(rawBody));
+      const nextBody = isHtmlContent(rawBody) ? rawBody : plainTextToHtml(rawBody);
+      setSubject(nextSubject);
+      setBody(nextBody);
+      setSavedSnapshot({ subject: nextSubject, body: nextBody });
       setEditing(eventType);
-      setPreviewMode(false);
+      setLastField("body");
       editorKeyRef.current += 1;
     },
     [templates],
@@ -217,6 +232,7 @@ export default function EmailTab() {
         enabled: currentEnabled,
       });
       setTemplates((prev) => ({ ...prev, [editing]: saved }));
+      setSavedSnapshot({ subject, body });
       setSuccess("Plantilla guardada.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo guardar la plantilla.");
@@ -244,108 +260,183 @@ export default function EmailTab() {
   // ---------- VISTA EDITOR ----------
   if (editing) {
     const meta = EMAIL_TEMPLATE_META[editing];
+    const flow = FLOW[editing];
+    const dirty = subject !== savedSnapshot.subject || body !== savedSnapshot.body;
+
+    const insertVariable = (key: string) => {
+      if (lastField === "subject") {
+        const input = subjectRef.current;
+        const token = `{{${key}}}`;
+        const start = input?.selectionStart ?? subject.length;
+        const end = input?.selectionEnd ?? subject.length;
+        const next = subject.slice(0, start) + token + subject.slice(end);
+        setSubject(next);
+        requestAnimationFrame(() => {
+          input?.focus();
+          input?.setSelectionRange(start + token.length, start + token.length);
+        });
+        return;
+      }
+      editorApiRef.current?.insertVariable(key);
+    };
+
+    const goBack = async () => {
+      if (dirty && !(await confirm({ title: "Salir sin guardar", message: "Tienes cambios sin guardar en este correo. Si sales, se pierden.", confirmLabel: "Salir sin guardar" }))) return;
+      setEditing(null);
+    };
 
     return (
       <div className="space-y-4">
-        {error && (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-            {error}
-          </div>
-        )}
+        {error && <Notice tone="err">{error}</Notice>}
 
-        <div className="flex items-center gap-3">
+        {/* Encabezado: qué correo es, cuándo se envía y acciones */}
+        <div className="flex flex-wrap items-center gap-3 rounded-[24px] border border-slate-200 bg-white px-4 py-3 shadow-sm">
           <button
             type="button"
-            onClick={() => setEditing(null)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50"
+            onClick={() => void goBack()}
+            aria-label="Volver a la lista de correos"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <div className="flex-1">
-            <h3 className="text-base font-semibold text-slate-900">{meta.label}</h3>
-            <p className="text-xs text-slate-500">{meta.description}</p>
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate font-display text-lg font-bold text-slate-900">{meta.label}</h3>
+            <p className="truncate text-xs text-slate-500">
+              Se envía {flow.to} cuando: <span className="font-medium text-slate-700">{flow.when.toLowerCase()}</span>
+            </p>
           </div>
+          {dirty ? <StatusPill tone="warn">Cambios sin guardar</StatusPill> : <StatusPill tone="ok">Guardado</StatusPill>}
+          <button type="button" onClick={handleResetToDefault} className={btnClass("quiet", "sm")}>
+            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.8} />
+            Usar texto original
+          </button>
           <button
             type="button"
-            onClick={() => setPreviewMode((v) => !v)}
-            className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition-all ${
-              previewMode
-                ? "border-[#50c9d5] bg-[#50c9d5]/10 text-[#1e737b]"
-                : "border-slate-200 text-slate-500 hover:bg-slate-50"
-            }`}
+            onClick={() => void handleSave()}
+            disabled={saving || !dirty}
+            className="rounded-full bg-[#50c9d5] px-5 py-2.5 text-sm font-semibold text-[#080b04] transition-colors hover:bg-[#45bcc8] disabled:cursor-not-allowed disabled:bg-[#50c9d5]/45"
           >
-            {previewMode ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-            {previewMode ? "Editar" : "Vista previa"}
+            {saving ? "Guardando..." : "Guardar"}
           </button>
         </div>
 
-        {previewMode ? (
-          /* Preview en frame de email simulado */
-          <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
-            {/* Header simulado de cliente de email */}
-            <div className="border-b border-slate-100 bg-slate-50 px-6 py-3">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <span className="font-medium text-slate-500">De:</span>
-                <span>noreply@tuclínica.cl</span>
-              </div>
-              <div className="mt-1 flex items-center gap-2 text-xs text-slate-400">
-                <span className="font-medium text-slate-500">Para:</span>
-                <span>paciente@email.com</span>
-              </div>
-              <div className="mt-1.5 text-sm font-semibold text-slate-800">
-                {interpolatePlain(subject, editing)}
-              </div>
-            </div>
-            {/* Cuerpo del email */}
-            <div className="px-6 py-6">
-              <div
-                className="prose prose-sm max-w-none text-sm leading-relaxed text-slate-700"
-                dangerouslySetInnerHTML={{ __html: interpolatePreview(body, editing) }}
-              />
-            </div>
-          </section>
-        ) : (
-          <>
-            <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          {/* Columna izquierda: escribir */}
+          <div className="flex min-w-0 flex-col gap-4">
+            <section className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
               <label className="grid gap-2 text-sm text-slate-600">
-                <span className="font-medium">Asunto del email</span>
+                <span className="font-semibold text-slate-800">Asunto</span>
+                <span className="text-xs text-slate-500">Es lo primero que ve la persona en su bandeja de entrada.</span>
                 <input
+                  ref={subjectRef}
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Asunto del email"
-                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none focus:border-slate-400"
+                  onFocus={() => setLastField("subject")}
+                  placeholder="Ej: Tu hora está confirmada"
+                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none focus:border-[#50c9d5] focus:ring-2 focus:ring-[#50c9d5]/20"
                 />
+                {subject.includes("{{") ? (
+                  <span className="text-xs text-slate-500">
+                    Se leerá así: <span className="font-medium text-slate-700">{interpolatePlain(subject, editing)}</span>
+                  </span>
+                ) : null}
               </label>
             </section>
 
-            <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
-              <p className="mb-3 text-sm font-medium text-slate-600">Mensaje</p>
+            <section className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
+              <p className="text-sm font-semibold text-slate-800">Mensaje</p>
+              <p className="mb-3 text-xs text-slate-500">Escribe como en un documento. Usa la barra para negrita, títulos, listas o enlaces.</p>
               <WysiwygEditor
                 key={editorKeyRef.current}
                 content={body}
                 onChange={setBody}
                 variables={meta.variables}
+                hideVariableBar
+                onReady={onEditorReady}
+                onFocus={() => setLastField("body")}
+                placeholder="Escribe aquí el correo..."
               />
             </section>
-          </>
-        )}
 
-        <div className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
-          <button
-            type="button"
-            onClick={handleResetToDefault}
-            className="text-xs text-slate-500 hover:text-slate-700"
-          >
-            Restaurar predeterminado
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="rounded-2xl bg-[#50c9d5] px-5 py-3 text-sm font-medium text-[#080b04] transition-colors hover:bg-[#45bcc8] disabled:cursor-not-allowed disabled:bg-[#50c9d5]/45"
-          >
-            {saving ? "Guardando..." : "Guardar"}
-          </button>
+            {/* Datos automáticos */}
+            <section className="rounded-[24px] border border-[#50c9d5]/40 bg-[#50c9d5]/[0.06] p-5">
+              <div className="flex items-center gap-2">
+                <Wand2 className="h-4 w-4 text-[#17656c]" strokeWidth={1.8} />
+                <p className="text-sm font-semibold text-slate-800">Datos que se completan solos</p>
+              </div>
+              <p className="mt-1 text-xs text-slate-600">
+                Haz clic en un dato y se agrega donde está el cursor ({lastField === "subject" ? "en el asunto" : "en el mensaje"}). Al enviar, se reemplaza por el dato real de cada persona.
+              </p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {meta.variables.map((v) => (
+                  <button
+                    key={v.key}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => insertVariable(v.key)}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-white bg-white px-3 py-2 text-left shadow-sm transition hover:border-[#50c9d5] hover:shadow"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-[13px] font-semibold text-slate-900">{v.label}</span>
+                      <span className="block truncate text-[11.5px] text-slate-500">Ej: {v.example}</span>
+                    </span>
+                    <span className="shrink-0 rounded-full bg-[#50c9d5]/15 px-2 py-0.5 text-[11px] font-semibold text-[#17656c]">Agregar</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          {/* Columna derecha: vista previa en vivo */}
+          <aside className="min-w-0 xl:sticky xl:top-4 xl:self-start">
+            <section className="overflow-hidden rounded-[24px] border border-slate-200 bg-slate-50 shadow-sm">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5">
+                <p className="text-sm font-semibold text-slate-800">Así lo verá la persona</p>
+                <div className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="Tamaño de la vista previa">
+                  {([
+                    ["desktop", Monitor, "Computador"],
+                    ["mobile", Smartphone, "Celular"],
+                  ] as const).map(([key, Icon, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={previewDevice === key}
+                      onClick={() => setPreviewDevice(key)}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition ${
+                        previewDevice === key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" strokeWidth={1.8} />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex justify-center p-4">
+                <div className={`w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-[max-width] duration-300 ${previewDevice === "mobile" ? "max-w-[360px]" : "max-w-full"}`}>
+                  {/* Cabecera del cliente de correo */}
+                  <div className="border-b border-slate-100 px-5 py-3">
+                    <p className="text-[15px] font-semibold text-slate-900">{interpolatePlain(subject, editing) || "(sin asunto)"}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">De: tu clínica · Para: {flow.to.replace(/^a(l)? /, "")}</p>
+                  </div>
+                  {/* Marca de la clínica */}
+                  <div className="bg-[#50c9d5]/10 px-5 py-3">
+                    <p className="font-display text-sm font-bold text-[#17656c]">{meta.variables.find((v) => v.key === "clinicName")?.example ?? "Tu clínica"}</p>
+                  </div>
+                  <div className="px-5 py-5">
+                    <div
+                      className="prose prose-sm max-w-none text-sm leading-relaxed text-slate-700 [&_p]:my-1.5"
+                      dangerouslySetInnerHTML={{ __html: interpolatePreview(body, editing) }}
+                    />
+                  </div>
+                </div>
+              </div>
+              <p className="border-t border-slate-200 bg-white px-4 py-2 text-[11.5px] text-slate-500">
+                Los datos en <strong className="text-slate-700">negrita</strong> son de ejemplo; cada persona recibe los suyos.
+              </p>
+            </section>
+          </aside>
         </div>
       </div>
     );
