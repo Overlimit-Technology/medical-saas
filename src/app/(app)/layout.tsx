@@ -10,6 +10,7 @@ import { MagneticButtons } from "@/presentation/ui/motion";
 import NotificationsSidebar from "@/presentation/common/NotificationsSidebar";
 import ZensyaLogo from "@/presentation/portal/ZensyaLogo";
 import GlobalSearch from "@/presentation/shell/GlobalSearch";
+import HeaderShortcuts from "@/presentation/shell/HeaderShortcuts";
 import { useShell } from "@/presentation/shell/useShell";
 import { btnClass } from "@/presentation/ui/zs";
 
@@ -52,8 +53,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           >
             <Search className="h-5 w-5" strokeWidth={1.8} />
           </button>
+          <HeaderShortcuts shell={shell} compact />
         </header>
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-10 pb-16 pt-8 max-lg:px-6 max-sm:px-4 max-sm:pt-5">
+        {/* Desde 1024px: accesos directos a Notificaciones y Cuenta en la esquina superior derecha. */}
+        <header className="hidden shrink-0 items-center justify-end gap-3 px-10 pt-4 lg:flex">
+          <HeaderShortcuts shell={shell} />
+        </header>
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-10 pb-16 pt-4 max-lg:px-6 max-sm:px-4 max-sm:pt-5">
           {shell.profileError ? (
             <div role="alert" className="zs-glass mb-4 flex flex-wrap items-center gap-3 rounded-[20px] px-4 py-3 text-sm text-[#8a5a0b]">
               No pudimos cargar tu menú. Tus datos están bien; puede ser la conexión.

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Building2, Check, ChevronRight, ChevronsUpDown, LogOut, Search, type LucideIcon } from "lucide-react";
+import { Building2, Check, ChevronRight, ChevronsUpDown, LogOut, Search, type LucideIcon } from "lucide-react";
 
 import { isModuleActive, type ModuleKey } from "@/lib/navigation";
 import ZensyaLogo from "@/presentation/portal/ZensyaLogo";
@@ -57,7 +57,6 @@ const GROUP_OF: Record<ModuleKey, Group> = {
   equipo: "gestion",
   configuracion: "gestion",
 };
-const NOTIFICATIONS_HREF = "/notificaciones";
 
 /** Curvas del sistema de movimiento (ver globals.css): suave para todo, con rebote solo en iconos. */
 const EASE = "[transition-timing-function:cubic-bezier(.22,1,.36,1)]";
@@ -90,7 +89,6 @@ export default function Sidebar({
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [query, setQuery] = useState("");
-  const [unread, setUnread] = useState(0);
   const [hovered, setHovered] = useState<string | null>(null);
   /** Seccion recien clickeada: se marca al instante, aunque la pagina tarde en cargar. */
   const [pending, setPending] = useState<string | null>(null);
@@ -123,20 +121,6 @@ export default function Sidebar({
     } catch {}
   };
 
-  // Avisos sin leer: punto en el riel y contador en el menu abierto.
-  useEffect(() => {
-    let alive = true;
-    fetch("/api/internal-alerts")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (alive) setUnread(Number(data?.unreadCount) || 0);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [pathname]);
-
   const openSearch = () => {
     toggle(false);
     requestAnimationFrame(() => searchRef.current?.focus());
@@ -165,19 +149,7 @@ export default function Sidebar({
     badge: m.counter ? counters?.[m.counter] ?? 0 : 0,
     badgeTone: m.counterTone ?? "accent",
   }));
-  if (shell.profile) {
-    // Avisos: van en "Mi dia" con su contador de no leidos.
-    const at = visibleItems.findIndex((i) => i.group !== "dia");
-    visibleItems.splice(at < 0 ? visibleItems.length : at, 0, {
-      href: NOTIFICATIONS_HREF,
-      label: "Notificaciones",
-      icon: Bell,
-      group: "dia",
-      active: pathname === NOTIFICATIONS_HREF || pathname.startsWith(`${NOTIFICATIONS_HREF}/`),
-      badge: unread,
-      badgeTone: "danger",
-    });
-  }
+  // Notificaciones ya no va en el menú: está en el header, arriba a la derecha (HeaderShortcuts).
 
   const isActive = (prefixes: string[]) => prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   const activeHref = visibleItems.find((i) => i.active)?.href ?? null;
