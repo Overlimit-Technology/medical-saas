@@ -24,7 +24,7 @@ type TabMeta = {
 
 const TABS: TabMeta[] = [
   { key: "pipeline", label: "Embudo", title: "Embudo", description: "Personas interesadas y en qué etapa están.", icon: KanbanSquare },
-  { key: "inbox", label: "Conversaciones", title: "Conversaciones", description: "Lo que escribieron por cada canal.", icon: MessageSquareText },
+  { key: "inbox", label: "Conversaciones", title: "Conversaciones", description: "Chat unificado: WhatsApp, Instagram y Messenger en una sola bandeja.", icon: MessageSquareText },
   { key: "dashboard", label: "Resumen", title: "Resumen", description: "Cuántos llegan, cuántos se agendan y de dónde vienen.", icon: BarChart3 },
   { key: "activities", label: "Actividades", title: "Actividades", description: "Lo último que pasó con cada interesado.", icon: Activity },
   { key: "contacts", label: "Contactos", title: "Contactos", description: "Todos los interesados, con filtros.", icon: Users2 },
@@ -35,54 +35,43 @@ export default function Interesados() {
   const activeTabMeta = TABS.find((tab) => tab.key === activeTab) ?? TABS[0];
 
   return (
-    <div className="flex h-[calc(100dvh-8.5rem)] min-h-[560px] md:h-[calc(100dvh-4rem)]">
-      <div className="min-w-0 flex-1">
-        <div className="flex h-full min-h-0 flex-col gap-2.5">
-          <section className="rounded-[24px] border border-line bg-surface shadow-[0_12px_32px_-28px_rgba(15,23,42,0.28)]">
-            <div className="flex flex-col gap-3 px-4 py-3 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-accent-strong">
-                    Interesados
-                  </span>
-                  <span className="hidden text-[11px] text-ink-3 sm:inline">/</span>
-                  <p className="text-[11px] text-ink-2">{activeTabMeta.description}</p>
-                </div>
-                <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-                  {activeTabMeta.title}
-                </h1>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {TABS.map((tab) => {
-                  const isActive = activeTab === tab.key;
-                  const Icon = tab.icon;
-
-                  return (
-                    <button
-                      key={tab.key}
-                      type="button"
-                      onClick={() => setActiveTab(tab.key)}
-                      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition ${
-                        isActive
-                          ? "border-accent bg-accent text-on-accent shadow-sm"
-                          : "border-line bg-surface-2 text-ink-2 hover:border-accent hover:bg-surface hover:text-accent-strong"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" strokeWidth={2} />
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-
-          <section className="min-h-0 flex-1 overflow-hidden rounded-[24px] border border-line bg-surface shadow-[0_18px_36px_-34px_rgba(15,23,42,0.3)]">
-            <div className="h-full min-h-0 overflow-hidden">{getActiveContent(activeTab)}</div>
-          </section>
+    <div className="flex h-[calc(100dvh-8.5rem)] min-h-[600px] flex-col gap-4 md:h-[calc(100dvh-6rem)]">
+      {/* Encabezado: título de la pestaña y selector de pestañas en una sola franja */}
+      <header className="flex shrink-0 flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+        <div className="min-w-0">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-accent-strong">Interesados</p>
+          <h1 className="mt-1 font-display text-[30px] font-bold leading-tight tracking-[-0.5px] text-ink">{activeTabMeta.title}</h1>
+          <p className="mt-1 text-sm text-ink-2">{activeTabMeta.description}</p>
         </div>
-      </div>
+
+        <nav role="tablist" aria-label="Secciones de Interesados" className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-surface-2/80 p-1 shadow-[inset_0_1px_2px_rgba(15,23,42,0.06)]">
+          {TABS.map((tab) => {
+            const isActive = activeTab === tab.key;
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(tab.key)}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition ${
+                  isActive
+                    ? "bg-surface text-ink shadow-[0_4px_14px_-6px_rgba(15,23,42,0.35)] ring-1 ring-line"
+                    : "text-ink-2 hover:bg-surface/70 hover:text-ink"
+                }`}
+              >
+                <Icon className={`h-4 w-4 ${isActive ? "text-accent-strong" : ""}`} strokeWidth={2} />
+                {tab.label}
+              </button>
+            );
+          })}
+        </nav>
+      </header>
+
+      <section className="min-h-0 flex-1 overflow-hidden rounded-[26px] border border-line bg-surface shadow-[0_18px_40px_-34px_rgba(15,23,42,0.35)]">
+        <div className="h-full min-h-0 overflow-hidden">{getActiveContent(activeTab)}</div>
+      </section>
     </div>
   );
 }
@@ -90,7 +79,7 @@ export default function Interesados() {
 function getActiveContent(activeTab: CrmTab) {
   if (activeTab === "pipeline") return <Leads />;
   // La misma bandeja unificada de /mensajes, con alto fijo dentro del CRM.
-  if (activeTab === "inbox") return <div className="h-[78vh] min-h-[560px]"><MessagingInbox /></div>;
+  if (activeTab === "inbox") return <div className="h-full min-h-[560px]"><MessagingInbox /></div>;
   if (activeTab === "dashboard") return <CrmDashboard />;
   if (activeTab === "activities") return <CrmActivities />;
   return <CrmContacts />;

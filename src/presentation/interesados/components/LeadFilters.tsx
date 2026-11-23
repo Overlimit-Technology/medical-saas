@@ -51,7 +51,7 @@ export default function LeadFilters({ filters, columns, tags, doctors, onFilters
           <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
         <input type="text" value={filters.search} onChange={(e) => set("search", e.target.value)} placeholder="Buscar interesado…" aria-label="Buscar interesado"
-          className="w-48 rounded-lg border border-line bg-surface py-1.5 pl-8 pr-3 text-xs text-ink-2 outline-none transition placeholder:text-ink-3 focus:border-line focus:ring-1 focus:ring-line" />
+          className="w-56 rounded-full border border-line bg-surface py-1.5 pl-8 pr-3 text-xs text-ink-2 outline-none transition placeholder:text-ink-3 focus:border-accent focus:ring-2 focus:ring-accent/20" />
       </div>
 
       {doctors.length > 0 && (
@@ -70,13 +70,13 @@ export default function LeadFilters({ filters, columns, tags, doctors, onFilters
 
       <div className="flex-1" />
 
-      <button type="button" onClick={handleExport} className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium text-ink-2 transition hover:bg-surface-2">
+      <button type="button" onClick={handleExport} className="rounded-full border border-line bg-surface px-3 py-1.5 text-[11px] font-medium text-ink-2 transition hover:bg-surface-2">
         <span className="flex items-center gap-1">
           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
           Exportar
         </span>
       </button>
-      <button type="button" onClick={() => fileRef.current?.click()} className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium text-ink-2 transition hover:bg-surface-2">
+      <button type="button" onClick={() => fileRef.current?.click()} className="rounded-full border border-line bg-surface px-3 py-1.5 text-[11px] font-medium text-ink-2 transition hover:bg-surface-2">
         <span className="flex items-center gap-1">
           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
           Importar

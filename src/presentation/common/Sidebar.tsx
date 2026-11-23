@@ -11,7 +11,6 @@ import ZensyaLogo from "@/presentation/portal/ZensyaLogo";
 import { iconFor } from "@/presentation/shell/icons";
 import type { useShell } from "@/presentation/shell/useShell";
 import SharedSessionSwitcher from "./SharedSessionSwitcher";
-import { AppearanceButton } from "./appearance";
 import { useLiquidBox } from "@/presentation/ui/motion";
 import { Skel } from "@/presentation/ui/zs";
 
@@ -462,8 +461,6 @@ export default function Sidebar({
                 ) : null}
               </div>
             ) : null}
-
-            <AppearanceButton rail={rail} className={footerBtn} onHover={showTip("Apariencia")} onLeave={hideTip} />
 
             <SharedSessionSwitcher collapsed={rail} />
 
