@@ -304,8 +304,10 @@ export class InternalAlertsService {
   }
 
   /** QA sesión 10: solo los avisos de la sede activa (mínimo acceso entre sedes). */
-  static async listForUser(userId: string, clinicId?: string) {
+  /** Los avisos más recientes del usuario (por defecto 100: antes traía todo el historial en cada consulta). */
+  static async listForUser(userId: string, clinicId?: string, take = 100) {
     const rows = await prisma.internalAlertRecipient.findMany({
+      take,
       where: clinicId ? { userId, alert: { clinicId } } : { userId },
       include: {
         alert: {

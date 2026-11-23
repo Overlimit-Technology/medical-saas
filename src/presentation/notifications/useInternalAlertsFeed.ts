@@ -17,7 +17,8 @@ type RefreshOptions = {
 
 // El chat ya sondea cada 3 s; 5 s deja la llegada de un paciente practicamente
 // instantanea para el profesional sin duplicar la carga de aquel.
-const POLL_INTERVAL_MS = 5000;
+// Cada 30 s (antes 5 s: cada consulta tarda ~1 s en el servidor y se pedia aunque nadie mirara).
+const POLL_INTERVAL_MS = 30_000;
 
 export function useInternalAlertsFeed() {
   const { listInternalAlertsUseCase, markInternalAlertAsReadUseCase } = useMemo(() => {
@@ -151,6 +152,8 @@ export function useInternalAlertsFeed() {
 
   useEffect(() => {
     const intervalId = window.setInterval(() => {
+      // Con la pestaña oculta no se consulta; al volver, el listener de visibilidad refresca.
+      if (document.hidden) return;
       void refresh({ silent: true });
     }, POLL_INTERVAL_MS);
 

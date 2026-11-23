@@ -206,8 +206,22 @@ export function MagneticButtons() {
       m.x((e.clientX - r.left - r.width / 2) * 0.24);
       m.y((e.clientY - r.top - r.height / 2) * 0.3);
     };
-    document.addEventListener("pointermove", move);
-    return () => document.removeEventListener("pointermove", move);
+    // Un cálculo por cuadro como máximo (antes, en cada evento del mouse sobre toda la página).
+    let frame = 0;
+    let last: PointerEvent | null = null;
+    const onMove = (e: PointerEvent) => {
+      last = e;
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (last) move(last);
+      });
+    };
+    document.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      document.removeEventListener("pointermove", onMove);
+      cancelAnimationFrame(frame);
+    };
   }, []);
   return null;
 }

@@ -41,16 +41,16 @@ export async function requireClinicSession(): Promise<SessionContext> {
   if (clinic && clinic.userId === session.userId) {
     // Una sede suspendida o cancelada por el super admin deja de operar aunque la cookie siga vigente.
     // El super admin no se bloquea: necesita poder reactivarla.
-    if (session.isSuperAdmin !== true) {
-      const current = await prisma.clinic.findUnique({
-        where: { id: clinic.clinicId },
-        select: { isActive: true },
-      });
-      if (!current || !current.isActive) {
-        throw new Error("La sede esta suspendida. Contacta a soporte.");
-      }
+    // Sede y usuario se consultan en paralelo: esto corre en cada llamada a la API.
+    const [current, fresh] = await Promise.all([
+      session.isSuperAdmin !== true
+        ? prisma.clinic.findUnique({ where: { id: clinic.clinicId }, select: { isActive: true } })
+        : Promise.resolve({ isActive: true }),
+      freshUser(session.userId),
+    ]);
+    if (!current || !current.isActive) {
+      throw new Error("La sede esta suspendida. Contacta a soporte.");
     }
-    const fresh = await freshUser(session.userId);
     return {
       userId: session.userId,
       role: fresh.role,

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
@@ -26,8 +27,11 @@ const createInternalAlertSchema = z.object({
 export async function GET() {
   try {
     const session = await requireClinicSession();
-    const items = await InternalAlertsService.listForUser(session.userId, session.clinicId);
-    const unreadCount = items.filter((item: { isRead: boolean }) => !item.isRead).length;
+    // La lista va acotada a los más recientes; el contador de no leídos se cuenta aparte en la base.
+    const [items, unreadCount] = await Promise.all([
+      InternalAlertsService.listForUser(session.userId, session.clinicId),
+      prisma.internalAlertRecipient.count({ where: { userId: session.userId, readAt: null, alert: { clinicId: session.clinicId } } }),
+    ]);
     return NextResponse.json({ ok: true, items, unreadCount });
   } catch (error) {
     const message =

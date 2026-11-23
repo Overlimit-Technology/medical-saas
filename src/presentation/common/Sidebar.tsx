@@ -163,7 +163,6 @@ export default function Sidebar({
   }));
   // Notificaciones ya no va en el menú: está en el header, arriba a la derecha (HeaderShortcuts).
 
-  const isActive = (prefixes: string[]) => prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   const activeHref = visibleItems.find((i) => i.active)?.href ?? null;
 
   const needle = query.trim().toLowerCase();
@@ -274,10 +273,6 @@ export default function Sidebar({
     );
   };
 
-  const profileActive = isActive(["/mi-cuenta"]);
-  const p = shell.profile;
-  const displayName = p ? `${p.firstName} ${p.lastName}`.trim() || p.email : "";
-  const initials = p ? `${p.firstName?.[0] ?? ""}${p.lastName?.[0] ?? ""}`.toUpperCase() || "?" : "";
   const clinicLabel = shell.activeClinic?.name ?? "Zensya";
   const canChangeClinic = shell.clinics.length > 1;
   const groups = (Object.keys(GROUP_LABEL) as Group[])
@@ -486,39 +481,6 @@ export default function Sidebar({
               </button>
             </form>
 
-            <Link
-              href="/mi-cuenta"
-              aria-current={profileActive ? "page" : undefined}
-              aria-label={rail ? "Mi perfil" : undefined}
-              onMouseEnter={showTip("Mi perfil")}
-              onMouseLeave={hideTip}
-              className={cx(
-                "mt-1.5 flex items-center rounded-[20px] transition-[background-color,box-shadow] duration-300",
-                rail ? "mx-auto justify-center p-1" : "gap-3 border border-white/80 bg-white/70 p-2 shadow-[0_6px_18px_-12px_rgba(13,27,42,.4)] hover:bg-white",
-                profileActive && "ring-2 ring-accent/50"
-              )}
-            >
-              <span className="relative h-9 w-9 shrink-0">
-                <span className="block h-full w-full overflow-hidden rounded-full">
-                  {p?.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.image} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-accent to-[#84d9e1] font-display text-[12px] font-bold text-slate-900">
-                      {initials}
-                    </span>
-                  )}
-                </span>
-                {/* En linea */}
-                <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-[#2fbf71] ring-2 ring-white" aria-hidden="true" />
-              </span>
-              {!rail && (
-                <span className="zs-label-in min-w-0 flex-1">
-                  <span className="block truncate font-display text-[14px] font-semibold text-slate-900">{displayName}</span>
-                  <span className="block truncate text-[12px] text-slate-500">{p?.accessProfile?.name ?? "Mi perfil"}</span>
-                </span>
-              )}
-            </Link>
           </div>
         </div>
       </aside>

@@ -995,3 +995,27 @@ html.zs-dragging, html.zs-dragging * { cursor: grabbing !important; user-select:
   .print-target { position: absolute; inset: 0 auto auto 0; width: 100%; border: 0 !important; box-shadow: none !important; }
   .no-print { display: none !important; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Rendimiento (nov 2026)                                              */
+/* El desenfoque de fondo se recalcula en cada cuadro al hacer scroll. */
+/* Las tarjetas (.zs-glass) estan sobre un fondo casi blanco y plano,  */
+/* donde el blur no se ve pero si cuesta: se apaga ahi y se deja solo  */
+/* donde algo pasa por debajo (cabeceras fijas, menus y modales).      */
+/* ------------------------------------------------------------------ */
+.zs-glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--glass-sheen), var(--glass-bg-solid, rgba(255, 255, 255, 0.86));
+}
+header.zs-glass,
+.sticky.zs-glass,
+.fixed.zs-glass {
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+}
+/* Contenido largo fuera de pantalla: el navegador no lo pinta hasta que se acerca. */
+.zs-offscreen-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 400px;
+}

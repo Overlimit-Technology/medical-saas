@@ -15,21 +15,36 @@ const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean)
  * Accesos directos de la esquina superior derecha: Notificaciones (con contador de no leídas) y Cuenta.
  * Antes Notificaciones vivía en el menú lateral; ahora está siempre a mano en el header.
  */
+// Una sola consulta compartida entre las dos copias del header (celular y escritorio), reutilizada 30 s.
+const UNREAD_TTL_MS = 30_000;
+let unreadCache: { at: number; value: Promise<number> } | null = null;
+function fetchUnread(force = false): Promise<number> {
+  // Aunque se fuerce, dos pedidos casi simultáneos (las dos copias del header) comparten la misma respuesta.
+  const ttl = force ? 5_000 : UNREAD_TTL_MS;
+  if (unreadCache && Date.now() - unreadCache.at < ttl) return unreadCache.value;
+  const value = fetch("/api/internal-alerts")
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => Number(data?.unreadCount) || 0)
+    .catch(() => 0);
+  unreadCache = { at: Date.now(), value };
+  return value;
+}
+
 export default function HeaderShortcuts({ shell, compact = false }: { shell: ReturnType<typeof useShell>; compact?: boolean }) {
   const pathname = usePathname() ?? "";
   const [unread, setUnread] = useState(0);
 
-  // Avisos sin leer: se vuelven a contar al cambiar de página.
+  // Avisos sin leer: al cambiar de página (usando la caché) y cada minuto si la pestaña está visible.
   useEffect(() => {
     let alive = true;
-    fetch("/api/internal-alerts")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (alive) setUnread(Number(data?.unreadCount) || 0);
-      })
-      .catch(() => {});
+    const load = (force = false) => void fetchUnread(force).then((n) => alive && setUnread(n));
+    load(pathname === NOTIFICATIONS_HREF);
+    const timer = window.setInterval(() => {
+      if (!document.hidden) load(true);
+    }, 60_000);
     return () => {
       alive = false;
+      window.clearInterval(timer);
     };
   }, [pathname]);
 

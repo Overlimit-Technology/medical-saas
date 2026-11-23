@@ -110,7 +110,9 @@ export class TareasService {
 
   /** Vencidas + de hoy que son mías (contador de la barra lateral). */
   static async dueCount(s: TaskSession, now = new Date()) {
-    await syncTaskRules(s.clinicId);
+    // El contador del menú no espera a recalcular las reglas (era lo que hacía lento /api/shell/summary):
+    // se lanzan en segundo plano y el número se actualiza en la próxima consulta.
+    void syncTaskRules(s.clinicId).catch((error) => console.error("[tareas] sync en segundo plano falló", error));
     const endToday = chileLocalToDate(chileDateString(new Date(now.getTime() + 86400000)), "00:00");
     const rows = await prisma.task.findMany({
       where: { clinicId: s.clinicId, status: "OPEN", dueAt: { lt: endToday } },

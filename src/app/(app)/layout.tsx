@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Menu, Search } from "lucide-react";
 import Sidebar from "@/presentation/common/Sidebar";
@@ -26,6 +26,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [{ theme }] = useAppearance();
   const shell = useShell();
   const pathname = usePathname() ?? "";
+  // El panel de avisos de la derecha solo se monta en pantallas muy anchas (antes se montaba siempre,
+  // oculto con CSS, y seguía consultando el servidor).
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1536px)");
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   return (
     <div className={`${theme === "liquido" ? "bg-white" : "zs-mesh"} relative isolate flex h-[100dvh] overflow-hidden text-slate-900`}>
@@ -74,7 +84,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       {/* El panel de notificaciones solo cabe en pantallas anchas (abajo se usa la página Notificaciones). Durante una atención se oculta para dejar el ancho a la ficha. */}
-      {!pathname.startsWith("/atenciones/") && (
+      {wide && !pathname.startsWith("/atenciones/") && (
         <div className="hidden 2xl:flex">
           <NotificationsSidebar />
         </div>
