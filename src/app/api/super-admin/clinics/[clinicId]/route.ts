@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { AuditService } from "@/server/audit/AuditService";
 import { jsonError, requireSuperAdmin } from "@/server/super-admin/guard";
+import { recordSuperAdminAction } from "@/server/super-admin/gestion/audit";
+import { getClientProfile } from "@/server/super-admin/gestion/clientsQuery";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,11 @@ const patchSchema = z
     city: z.string().trim().min(1).max(80).optional(),
     planName: z.string().trim().max(60).nullable().optional(),
     monthlyPrice: z.number().int().min(0).max(100_000_000).nullable().optional(),
+    taxId: z.string().trim().max(20).nullable().optional(),
+    phone: z.string().trim().max(30).nullable().optional(),
+    email: z.string().trim().toLowerCase().email().max(160).nullable().optional(),
+    billingDay: z.number().int().min(1).max(28).nullable().optional(),
+    billingMethod: z.enum(["TRANSFER", "CARD", "CASH", "OTHER"]).nullable().optional(),
   })
   .strict();
 
@@ -27,6 +33,11 @@ const detailSelect = {
   subscriptionStartedAt: true,
   canceledAt: true,
   createdAt: true,
+  taxId: true,
+  phone: true,
+  email: true,
+  billingDay: true,
+  billingMethod: true,
 } as const;
 
 type DetailRow = {
@@ -41,6 +52,11 @@ type DetailRow = {
   subscriptionStartedAt: Date | null;
   canceledAt: Date | null;
   createdAt: Date;
+  taxId: string | null;
+  phone: string | null;
+  email: string | null;
+  billingDay: number | null;
+  billingMethod: string | null;
 };
 
 function serialize(c: DetailRow) {
@@ -91,8 +107,17 @@ export async function GET(_req: Request, context: { params: { clinicId: string }
     select: { id: true, occurredAt: true, event: true, author: true },
   });
 
+  // Ficha completa de la gestion de clientes (aditivo: el ClinicPanel existente sigue leyendo clinic/users/history).
+  let profile = null;
+  try {
+    profile = await getClientProfile(clinic.id);
+  } catch (error) {
+    console.error("super-admin/clinics/[id] GET profile", error);
+  }
+
   return NextResponse.json({
     ok: true,
+    profile,
     clinic: serialize(rest),
     users: memberships
       .filter((m) => !m.user.isSuperAdmin)
@@ -128,6 +153,11 @@ export async function PATCH(req: Request, context: { params: { clinicId: string 
       ...(d.city !== undefined ? { city: d.city } : {}),
       ...(d.planName !== undefined ? { planName: d.planName || null } : {}),
       ...(d.monthlyPrice !== undefined ? { monthlyPrice: d.monthlyPrice } : {}),
+      ...(d.taxId !== undefined ? { taxId: d.taxId || null } : {}),
+      ...(d.phone !== undefined ? { phone: d.phone || null } : {}),
+      ...(d.email !== undefined ? { email: d.email || null } : {}),
+      ...(d.billingDay !== undefined ? { billingDay: d.billingDay } : {}),
+      ...(d.billingMethod !== undefined ? { billingMethod: d.billingMethod } : {}),
     },
     select: detailSelect,
   });
@@ -137,12 +167,21 @@ export async function PATCH(req: Request, context: { params: { clinicId: string 
     city: c.city,
     planName: c.planName,
     monthlyPrice: c.monthlyPrice === null ? null : Number(c.monthlyPrice),
+    taxId: c.taxId,
+    phone: c.phone,
+    email: c.email,
+    billingDay: c.billingDay,
+    billingMethod: c.billingMethod,
   });
-  await AuditService.log(
-    "SUPERADMIN_CLINIC_UPDATE",
-    g.actor.email,
-    JSON.stringify({ clinicId: before.id, before: snap(before), after: snap(updated) })
-  );
+  const changed = Object.keys(d).join(", ");
+  await recordSuperAdminAction(prisma, {
+    actor: g.actor,
+    clinicId: before.id,
+    action: "CLINIC_UPDATE",
+    summary: `Se editaron datos de ${updated.name} (${changed}).`,
+    before: snap(before),
+    after: snap(updated),
+  });
 
   return NextResponse.json({ ok: true, clinic: serialize(updated) });
 }
