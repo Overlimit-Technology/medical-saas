@@ -186,25 +186,20 @@ export default function ClientProfile({ clinicId, initialTab }: { clinicId: stri
                 </button>
               </>
             )}
-            <span className="relative inline-flex">
-              <button
-                type="button"
-                className={btnGhost}
-                disabled
-                aria-disabled="true"
-                aria-describedby="soporte-pronto"
-                title="Próximamente"
-              >
-                <LogIn className="h-4 w-4" />
-                Entrar como soporte
-              </button>
-              <span
-                id="soporte-pronto"
-                className="pointer-events-none absolute -right-1 -top-2 rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] font-semibold text-ink-2 ring-1 ring-line"
-              >
+            <button
+              type="button"
+              className={btnGhost}
+              disabled
+              aria-disabled="true"
+              aria-describedby="soporte-pronto"
+              title="Próximamente"
+            >
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+              Entrar como soporte
+              <span id="soporte-pronto" className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] font-semibold text-ink-2 ring-1 ring-line">
                 Próximamente
               </span>
-            </span>
+            </button>
             {suspended ? (
               <button type="button" className={btnPrimary} onClick={() => setDialog("reactivate")}>
                 Reactivar cliente
@@ -296,7 +291,7 @@ export default function ClientProfile({ clinicId, initialTab }: { clinicId: stri
       )}
       {dialog === "reactivate" && (
         <ReactivateClientDialog
-          clinic={{ ...ref, nextChargeDueDate: next?.dueDate ?? null }}
+          clinic={{ ...ref, nextChargeDueDate: next?.chargeId && Date.parse(next.dueDate) > Date.now() ? next.dueDate : null }}
           onClose={() => setDialog(null)}
           onDone={afterAction}
         />

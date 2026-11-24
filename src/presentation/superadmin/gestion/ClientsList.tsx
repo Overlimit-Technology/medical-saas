@@ -8,7 +8,8 @@ import type { ClientListDto, ClientRowDto } from "@/server/super-admin/gestion/d
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
 import { EmptyState, PageHeader, ProgressBar } from "../SuperAdminPrimitives";
 import { api, clp } from "../dashboard/format";
-import { RowMenu, btnGhost, btnPrimary, inputClass } from "../dashboard/ui";
+import { RowMenu, btnGhost, btnPrimary } from "../dashboard/ui";
+import { pageInputClass } from "./GestionUi";
 import ClientStatusBadge from "./ClientStatusBadge";
 import ChangePlanDialog from "./dialogs/ChangePlanDialog";
 import ExtendTrialDialog from "./dialogs/ExtendTrialDialog";
@@ -245,7 +246,7 @@ export default function ClientsList({
               value={qInput}
               onChange={(e) => setQInput(e.target.value)}
               placeholder="Buscar por nombre, RUT o ciudad"
-              className={`${inputClass} pl-9`}
+              className={`${pageInputClass} pl-9`}
             />
           </div>
         </div>
@@ -353,6 +354,7 @@ export default function ClientsList({
                     </td>
                     <td className="px-4 py-3">
                       <ClientStatusBadge status={row.status} label={row.statusLabel} />
+                      {row.statusNote && row.status !== "EN_PRUEBA" && <p className="mt-1 text-xs text-ink-2">{row.statusNote}</p>}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums text-ink">
                       {row.users.active}
@@ -430,7 +432,7 @@ export default function ClientsList({
       )}
       {pending?.kind === "reactivate" && (
         <ReactivateClientDialog
-          clinic={{ id: pending.row.id, name: pending.row.name, nextChargeDueDate: pending.row.nextCharge?.dueDate ?? null }}
+          clinic={{ id: pending.row.id, name: pending.row.name, nextChargeDueDate: pending.row.nextCharge?.chargeId && Date.parse(pending.row.nextCharge.dueDate) > Date.now() ? pending.row.nextCharge.dueDate : null }}
           onClose={() => setPending(null)}
           onDone={done}
         />

@@ -154,32 +154,30 @@ export function periodLabel(period: string | null | undefined): string {
 
 const CL_TZ = "America/Santiago";
 
-/** Fecha corta en hora de Chile ("10 dic 2026"). */
+function chileParts(value: string, withTime: boolean) {
+  const parts = new Intl.DateTimeFormat("es-CL", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    ...(withTime ? { hour: "2-digit", minute: "2-digit", hour12: false } : {}),
+    timeZone: CL_TZ,
+  }).formatToParts(new Date(value));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return { day: get("day"), month: get("month").replace(".", ""), year: get("year"), hour: get("hour"), minute: get("minute") };
+}
+
+/** Fecha corta en hora de Chile ("10 dic 2026" o "10 dic"). */
 export function chileDate(value: string | null | undefined, withYear = true): string {
   if (!value) return "—";
-  return new Intl.DateTimeFormat("es-CL", {
-    day: "2-digit",
-    month: "short",
-    ...(withYear ? { year: "numeric" } : {}),
-    timeZone: CL_TZ,
-  })
-    .format(new Date(value))
-    .replace(".", "");
+  const p = chileParts(value, false);
+  return withYear ? `${p.day} ${p.month} ${p.year}` : `${p.day} ${p.month}`;
 }
 
 /** Fecha y hora en hora de Chile ("24 nov 2026, 09:14"). */
 export function chileDateTime(value: string | null | undefined): string {
   if (!value) return "—";
-  return new Intl.DateTimeFormat("es-CL", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: CL_TZ,
-  })
-    .format(new Date(value))
-    .replace(".", "");
+  const p = chileParts(value, true);
+  return `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute}`;
 }
 
 /** Fecha AAAA-MM-DD y periodo AAAA-MM de hoy en hora de Chile. */

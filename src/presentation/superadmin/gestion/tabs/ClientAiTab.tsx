@@ -80,7 +80,7 @@ export default function ClientAiTab({
 
   const monthSelect = (
     <div className="w-40">
-      <Select ariaLabel="Mes" size="sm" value={month} onChange={setMonth} options={months} />
+      <Select className="!border-line !bg-white" ariaLabel="Mes" size="sm" value={month} onChange={setMonth} options={months} />
     </div>
   );
 

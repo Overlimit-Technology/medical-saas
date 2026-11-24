@@ -7,9 +7,9 @@ import { Check, ChevronRight, Copy } from "lucide-react";
 import type { EmailDeliveryStatus, PaymentMethod, PlanDto } from "@/server/super-admin/gestion/dto";
 import Select from "@/presentation/common/Select";
 import { api, clp } from "../dashboard/format";
-import { Field, Modal, btnGhost, btnPrimary, inputClass } from "../dashboard/ui";
+import { Field, Modal, btnGhost, btnPrimary } from "../dashboard/ui";
 import { CheckRow, ErrorNote } from "./dialogs/DialogParts";
-import { ErrorBox } from "./GestionUi";
+import { ErrorBox, pageInputClass } from "./GestionUi";
 import { EMAIL_STATUS_TEXT, PAYMENT_METHOD_OPTIONS, chileDate, formatTokens } from "./labels";
 
 type Created = {
@@ -194,20 +194,20 @@ export default function NewClientForm() {
           <Block n={1} title="Datos de la clínica">
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Nombre de la clínica">
-                <input className={inputClass} value={form.name} onChange={text("name")} required minLength={2} maxLength={120} autoComplete="organization" />
+                <input className={pageInputClass} value={form.name} onChange={text("name")} required minLength={2} maxLength={120} autoComplete="organization" />
               </Field>
               <Field label="RUT de la empresa" hint="Opcional. Ej.: 76.123.456-7">
-                <input className={inputClass} value={form.taxId} onChange={text("taxId")} maxLength={20} />
+                <input className={pageInputClass} value={form.taxId} onChange={text("taxId")} maxLength={20} />
               </Field>
               <Field label="Ciudad">
-                <input className={inputClass} value={form.city} onChange={text("city")} required maxLength={80} />
+                <input className={pageInputClass} value={form.city} onChange={text("city")} required maxLength={80} />
               </Field>
               <Field label="Teléfono de contacto" hint="Opcional.">
-                <input className={inputClass} type="tel" value={form.phone} onChange={text("phone")} maxLength={30} />
+                <input className={pageInputClass} type="tel" value={form.phone} onChange={text("phone")} maxLength={30} />
               </Field>
               <div className="sm:col-span-2">
                 <Field label="Correo de contacto de la clínica" hint="Opcional. Se usa si la clínica no tiene administrador activo.">
-                  <input className={inputClass} type="email" value={form.email} onChange={text("email")} maxLength={160} />
+                  <input className={pageInputClass} type="email" value={form.email} onChange={text("email")} maxLength={160} />
                 </Field>
               </div>
             </div>
@@ -274,10 +274,10 @@ export default function NewClientForm() {
             {manual && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Nombre del plan (opcional)">
-                  <input className={inputClass} value={form.planName} onChange={text("planName")} maxLength={60} />
+                  <input className={pageInputClass} value={form.planName} onChange={text("planName")} maxLength={60} />
                 </Field>
                 <Field label="Precio mensual (CLP)" hint="Obligatorio si empieza activo.">
-                  <input className={inputClass} inputMode="numeric" value={form.monthlyPrice} onChange={text("monthlyPrice")} />
+                  <input className={pageInputClass} inputMode="numeric" value={form.monthlyPrice} onChange={text("monthlyPrice")} />
                 </Field>
               </div>
             )}
@@ -285,6 +285,7 @@ export default function NewClientForm() {
             <div className="grid gap-3 sm:grid-cols-3">
               <SelectField label="Cómo empieza">
                 <Select
+                  className="!border-line !bg-white"
                   ariaLabel="Cómo empieza"
                   value={form.billingStatus}
                   onChange={(v) => set("billingStatus", v as "TRIAL" | "ACTIVE")}
@@ -296,11 +297,12 @@ export default function NewClientForm() {
               </SelectField>
               {form.billingStatus === "TRIAL" && (
                 <Field label="Días de prueba" hint="Entre 1 y 90.">
-                  <input className={inputClass} type="number" min={1} max={90} value={form.trialDays} onChange={text("trialDays")} required />
+                  <input className={pageInputClass} type="number" min={1} max={90} value={form.trialDays} onChange={text("trialDays")} required />
                 </Field>
               )}
               <SelectField label="Forma de pago">
                 <Select
+                  className="!border-line !bg-white"
                   ariaLabel="Forma de pago"
                   value={form.billingMethod}
                   onChange={(v) => set("billingMethod", v as PaymentMethod)}
@@ -313,14 +315,14 @@ export default function NewClientForm() {
           <Block n={3} title="Administrador inicial">
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Nombre">
-                <input className={inputClass} value={form.firstName} onChange={text("firstName")} required maxLength={80} autoComplete="off" />
+                <input className={pageInputClass} value={form.firstName} onChange={text("firstName")} required maxLength={80} autoComplete="off" />
               </Field>
               <Field label="Apellido">
-                <input className={inputClass} value={form.lastName} onChange={text("lastName")} required maxLength={80} autoComplete="off" />
+                <input className={pageInputClass} value={form.lastName} onChange={text("lastName")} required maxLength={80} autoComplete="off" />
               </Field>
               <div className="sm:col-span-2">
                 <Field label="Correo" hint="Será su usuario para entrar. No puede estar usado por otra cuenta.">
-                  <input className={inputClass} type="email" value={form.adminEmail} onChange={text("adminEmail")} required maxLength={160} autoComplete="off" />
+                  <input className={pageInputClass} type="email" value={form.adminEmail} onChange={text("adminEmail")} required maxLength={160} autoComplete="off" />
                 </Field>
               </div>
             </div>
@@ -345,7 +347,7 @@ export default function NewClientForm() {
                   : `Viene del plan (${planQuota === null ? "sin cuota" : formatTokens(planQuota)}); se puede cambiar por cliente.`
               }
             >
-              <input className={inputClass} inputMode="numeric" value={form.aiQuota} onChange={text("aiQuota")} placeholder="Sin cuota" />
+              <input className={pageInputClass} inputMode="numeric" value={form.aiQuota} onChange={text("aiQuota")} placeholder="Sin cuota" />
             </Field>
           </Block>
         </div>

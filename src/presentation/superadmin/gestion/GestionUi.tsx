@@ -102,3 +102,7 @@ export function useApiData<T>(path: string | null) {
 export const tableHead = "bg-surface-2 text-xs uppercase tracking-wide text-ink-2";
 export const th = "px-4 py-3 font-semibold";
 export const td = "px-4 py-3";
+
+/** Campo de texto para formularios sobre tarjetas blancas (el inputClass de los modales usa borde blanco). */
+export const pageInputClass =
+  "w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-slate-900 shadow-[inset_0_1px_2px_rgba(13,27,42,.06)] outline-none transition duration-200 focus:border-[#0e88ab] focus:ring-[3px] focus:ring-[#50c9d5]/25 disabled:bg-surface-2";
