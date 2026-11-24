@@ -56,6 +56,19 @@ export function isClientTab(value: string | null | undefined): value is ClientTa
   return CLIENT_TABS.some((t) => t.key === value);
 }
 
+/** Filtros de Cobranza (?filtro=) en el orden de los chips. */
+export const BILLING_FILTERS = [
+  { key: "todos", label: "Todos" },
+  { key: "vencidos", label: "Vencidos" },
+  { key: "proximos", label: "Próximos 7 días" },
+  { key: "pagados", label: "Pagados" },
+] as const;
+export type BillingFilter = (typeof BILLING_FILTERS)[number]["key"];
+
+export function isBillingFilter(value: string | null | undefined): value is BillingFilter {
+  return BILLING_FILTERS.some((f) => f.key === value);
+}
+
 export const CHARGE_STATUS_LABEL: Record<ChargeStatus, string> = {
   PENDING: "Pendiente",
   PAID: "Pagado",
