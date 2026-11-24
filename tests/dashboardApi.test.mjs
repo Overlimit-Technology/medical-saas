@@ -305,7 +305,7 @@ test("suspender una sede corta de verdad el acceso de sus usuarios (y reactivar 
 
 after(async () => {
   const url = process.env.DATABASE_URL;
-  if (!url || new URL(url).hostname !== "localhost") return; // nunca limpiar una base que no sea local
+  if (!url || !["localhost", "127.0.0.1", "::1", "[::1]"].includes(new URL(url).hostname)) return; // nunca limpiar una base que no sea local
   const client = new pg.Client({ connectionString: url });
   await client.connect();
   try {
