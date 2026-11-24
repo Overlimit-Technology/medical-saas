@@ -1,4 +1,5 @@
 import { getAiProvider } from "../index";
+import type { AiCallContext } from "../types";
 import { redactSensitive } from "../redact";
 import { DRAFT_RULES, parseDraft, type EvolutionDraftResult } from "./evolutionDraft";
 
@@ -38,8 +39,10 @@ export async function generateVoiceDraft(input: {
   base64: string;
   /** Nombre y apellidos del paciente de la atención, para borrarlos de lo que vuelve. */
   patientNames?: string[];
+  /** Clinica, usuario y funcion para medir tokens y aplicar la cuota. */
+  ctx?: AiCallContext;
 }): Promise<EvolutionDraftResult> {
-  const response = await getAiProvider().generateJsonFromAudio({
+  const response = await getAiProvider(input.ctx).generateJsonFromAudio({
     system: SYSTEM_PROMPT,
     prompt: "Transcribe esta grabacion y redacta el borrador de evolucion.",
     temperature: 0.2,

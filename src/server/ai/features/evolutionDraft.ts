@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getAiProvider } from "../index";
+import type { AiCallContext } from "../types";
 import { redactSensitive } from "../redact";
 
 export const EVOLUTION_DRAFT_SECTIONS = [
@@ -77,10 +78,14 @@ export function parseDraft(raw: string): { draft: EvolutionDraft; transcript: st
   return { draft: { ...draft, camposFaltantes: Array.from(missing) }, transcript: transcripcion };
 }
 
-export async function generateEvolutionDraft(notes: string, patientNames: string[] = []): Promise<EvolutionDraftResult> {
+export async function generateEvolutionDraft(
+  notes: string,
+  patientNames: string[] = [],
+  ctx?: AiCallContext
+): Promise<EvolutionDraftResult> {
   const { text, redactions } = redactSensitive(notes, patientNames);
 
-  const response = await getAiProvider().generateJson({
+  const response = await getAiProvider(ctx).generateJson({
     system: SYSTEM_PROMPT,
     prompt: `Notas del profesional (entre las marcas):\n<<<NOTAS\n${text}\nNOTAS>>>`,
     temperature: 0.2,

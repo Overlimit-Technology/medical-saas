@@ -6,16 +6,14 @@ import type { AiAudioInput, AiJsonRequest, AiJsonResponse, AiProvider } from "..
  */
 export class MockProvider implements AiProvider {
   async generateJson(request: AiJsonRequest): Promise<AiJsonResponse> {
-    void request;
-    return this.sample("");
+    return this.sample("", request);
   }
 
   async generateJsonFromAudio(request: AiJsonRequest & { audio: AiAudioInput }): Promise<AiJsonResponse> {
-    void request;
-    return this.sample("Transcripcion simulada: configura GEMINI_API_KEY para transcribir de verdad.");
+    return this.sample("Transcripcion simulada: configura GEMINI_API_KEY para transcribir de verdad.", request);
   }
 
-  private sample(transcripcion: string): AiJsonResponse {
+  private sample(transcripcion: string, request: AiJsonRequest): AiJsonResponse {
     const json = JSON.stringify({
       transcripcion,
       motivoConsulta: "Respuesta simulada: configura GEMINI_API_KEY para usar el modelo real.",
@@ -25,6 +23,15 @@ export class MockProvider implements AiProvider {
       indicaciones: "",
       camposFaltantes: ["examenClinico", "diagnosticoPresuntivo", "indicaciones"],
     });
-    return { json, provider: "mock", model: "mock", simulated: true };
+    // Uso estimado (caracteres / 4): se registra como simulado y no cuenta para cuota ni costo.
+    const promptTokens = Math.ceil(((request.system?.length ?? 0) + (request.prompt?.length ?? 0)) / 4);
+    const outputTokens = Math.ceil(json.length / 4);
+    return {
+      json,
+      provider: "mock",
+      model: "mock",
+      simulated: true,
+      usage: { promptTokens, outputTokens, thoughtsTokens: 0, totalTokens: promptTokens + outputTokens },
+    };
   }
 }

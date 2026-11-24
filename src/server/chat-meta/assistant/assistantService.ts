@@ -2,6 +2,7 @@ import { isCrmDemoMode } from "../crmMode";
 import { windowInfo } from "@/domain/messaging/inboxRules";
 import { MetaChatService, type MetaConversationListItem, type MetaMessageItem } from "../MetaChatService";
 import { InboxError } from "../transport";
+import { isAiQuotaExceededError } from "@/server/ai/quota";
 import { GeminiAssistantProvider } from "./geminiAssistant";
 import { SimulatedAssistantProvider } from "./simulatedAssistant";
 import type { AssistantAnswer, AssistantContext, AssistantConversation, ChatAssistantProvider } from "./types";
@@ -130,9 +131,26 @@ export async function askAssistant(input: { clinicId: string; userId: string; qu
   });
   const context = buildAssistantContext(rows, new Date());
   try {
-    return await choice.provider.answer(question, context);
+    const meta = { clinicId: input.clinicId, userId: input.userId };
+    const answer = await choice.provider.answer(question, context, meta);
+    if (choice.provider.name === "simulado") {
+      // El simulado no pasa por Gemini: se registra igual (simulated=true, no cuenta para cuota ni costo).
+      const { recordAiUsage } = await import("@/server/ai/usage");
+      await recordAiUsage({
+        clinicId: input.clinicId,
+        userId: input.userId,
+        feature: "INBOX_ASSISTANT",
+        provider: "simulado",
+        model: answer.model || "simulado",
+        usage: { promptTokens: Math.ceil(question.length / 4), outputTokens: Math.ceil(answer.answer.length / 4), thoughtsTokens: 0, totalTokens: Math.ceil(question.length / 4) + Math.ceil(answer.answer.length / 4) },
+        simulated: true,
+        success: true,
+      });
+    }
+    return answer;
   } catch (error) {
     if (error instanceof InboxError) throw error;
+    if (isAiQuotaExceededError(error)) throw new InboxError(error.message, 429, "AI_QUOTA_PAUSED");
     throw new InboxError(error instanceof Error ? error.message : "La IA no pudo responder.", 502, "AI_FAILED");
   }
 }

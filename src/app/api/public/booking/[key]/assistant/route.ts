@@ -3,6 +3,7 @@ import { z } from "zod";
 import { BookingError, BookingService } from "@/server/booking/BookingService";
 import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
 import { runBookingAssistant } from "@/server/ai/features/bookingAssistant";
+import { isAiQuotaExceededError } from "@/server/ai/quota";
 
 export const dynamic = "force-dynamic";
 
@@ -61,9 +62,20 @@ export async function POST(req: Request, { params }: { params: { key: string } }
       );
     }
 
-    const result = await runBookingAssistant({ clinic, messages: parsed.data.messages });
+    const result = await runBookingAssistant({
+      clinic,
+      messages: parsed.data.messages,
+      ctx: { clinicId: clinic.clinicId, userId: null, feature: "BOOKING_ASSISTANT" },
+    });
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
+    if (isAiQuotaExceededError(error)) {
+      // La IA de la sede esta pausada: se informa y la reserva manual sigue disponible.
+      return NextResponse.json(
+        { ok: false, error: `${error.message} Mientras tanto, elige la hora manualmente.`, code: error.code },
+        { status: 429 }
+      );
+    }
     if (error instanceof BookingError) {
       return NextResponse.json({ ok: false, error: error.message }, { status: 404 });
     }

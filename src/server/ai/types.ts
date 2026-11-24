@@ -1,3 +1,5 @@
+import type { AiFeatureKey } from "./featureKeys";
+
 export type AiJsonRequest = {
   system: string;
   prompt: string;
@@ -18,6 +20,22 @@ export type AiJsonResponse = {
   model: string;
   /** true cuando la respuesta fue simulada porque no hay clave configurada. */
   simulated: boolean;
+  /** Tokens que informo el proveedor (usageMetadata en Gemini). undefined si no los informo. */
+  usage?: AiTokenUsage;
+};
+
+export type AiTokenUsage = {
+  promptTokens: number;
+  outputTokens: number;
+  thoughtsTokens: number;
+  totalTokens: number;
+};
+
+/** Quien hace la llamada: con esto se mide el consumo y se aplica la cuota de la clinica. */
+export type AiCallContext = {
+  clinicId: string | null;
+  userId?: string | null;
+  feature: AiFeatureKey;
 };
 
 export interface AiProvider {

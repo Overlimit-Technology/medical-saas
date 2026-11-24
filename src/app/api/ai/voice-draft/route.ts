@@ -53,7 +53,12 @@ export async function POST(req: Request) {
       });
       if (appt) patientNames = [appt.patient.firstName, appt.patient.lastName, appt.patient.secondLastName ?? "", ...appt.patient.firstName.split(/\s+/)];
     }
-    const result = await generateVoiceDraft({ mimeType: audio.type, base64, patientNames });
+    const result = await generateVoiceDraft({
+      mimeType: audio.type,
+      base64,
+      patientNames,
+      ctx: { clinicId: session.clinicId, userId: session.userId, feature: "VOICE_DRAFT" },
+    });
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
     return apiError(error, "No se pudo procesar el audio.");

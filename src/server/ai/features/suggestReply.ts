@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAiProvider } from "../index";
+import type { AiCallContext } from "../types";
 import { redactSensitive } from "../redact";
 import { extractJson } from "./evolutionDraft";
 
@@ -81,6 +82,7 @@ Reglas:
 export async function suggestReply(input: {
   turns: ChatTurn[];
   clinicContext: string;
+  ctx?: AiCallContext;
 }): Promise<ReplySuggestion> {
   const recent = input.turns.slice(-MAX_TURNS);
   if (!recent.some((turn) => turn.from === "CONTACT")) {
@@ -96,7 +98,7 @@ export async function suggestReply(input: {
     })
     .join("\n");
 
-  const response = await getAiProvider().generateJson({
+  const response = await getAiProvider(input.ctx).generateJson({
     system: SYSTEM_PROMPT,
     prompt: `DATOS_DE_LA_CLINICA:\n${input.clinicContext}\n\nCONVERSACION (mas reciente al final):\n<<<CHAT\n${transcript}\nCHAT>>>\n\nRedacta la respuesta al ultimo mensaje del contacto.`,
     temperature: 0.3,

@@ -2,6 +2,13 @@ import { NextResponse } from "next/server";
 
 /** Respuesta de error con el código correcto: 401 sin sesión, 403 sin permiso, 400 en lo demás. */
 export function apiError(error: unknown, fallback: string) {
+  // IA pausada por cuota o por Zensya (src/server/ai/quota.ts): 429 con el mensaje claro.
+  if (typeof error === "object" && error !== null && (error as { code?: unknown }).code === "AI_QUOTA_PAUSED") {
+    return NextResponse.json(
+      { ok: false, error: error instanceof Error ? error.message : fallback, code: "AI_QUOTA_PAUSED" },
+      { status: 429 }
+    );
+  }
   const message = error instanceof Error ? error.message : fallback;
   const lower = message.toLowerCase();
   // QA sesión 10: si falta un servicio externo (p. ej. la base del chat), no mostrar el texto técnico.

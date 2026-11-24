@@ -50,7 +50,11 @@ export async function POST(req: Request) {
       });
       if (appt) names = [appt.patient.firstName, appt.patient.lastName, appt.patient.secondLastName ?? "", ...appt.patient.firstName.split(/\s+/)];
     }
-    const result = await generateEvolutionDraft(parsed.data.notes, names);
+    const result = await generateEvolutionDraft(parsed.data.notes, names, {
+      clinicId: session.clinicId,
+      userId: session.userId,
+      feature: "EVOLUTION_DRAFT",
+    });
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
     return apiError(error, "No se pudo generar el borrador.");

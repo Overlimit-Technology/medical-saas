@@ -29,7 +29,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
     }
 
-    const score = await scoreLead(session.clinicId, parsed.data.leadId);
+    const score = await scoreLead(session.clinicId, parsed.data.leadId, {
+      clinicId: session.clinicId,
+      userId: session.userId,
+      feature: "SCORE_LEAD",
+    });
     return NextResponse.json({ ok: true, score });
   } catch (error) {
     return apiError(error, "No se pudo analizar el lead.");

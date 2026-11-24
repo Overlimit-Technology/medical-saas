@@ -8,6 +8,7 @@ import {
   type PublicDoctor,
 } from "@/server/booking/BookingService";
 import { getAiProvider } from "../index";
+import type { AiCallContext } from "../types";
 import { redactSensitive } from "../redact";
 import { extractJson } from "./evolutionDraft";
 
@@ -96,6 +97,7 @@ function pickSlots(slots: BookingSlot[]) {
 export async function runBookingAssistant(input: {
   clinic: PublicClinic;
   messages: AssistantMessage[];
+  ctx?: AiCallContext;
 }): Promise<AssistantResult> {
   const messages = input.messages
     .slice(-MAX_MESSAGES)
@@ -121,7 +123,7 @@ export async function runBookingAssistant(input: {
     .map((message) => `${message.role === "user" ? "PERSONA" : "ASISTENTE"}: ${message.text}`)
     .join("\n");
 
-  const response = await getAiProvider().generateJson({
+  const response = await getAiProvider(input.ctx).generateJson({
     system: SYSTEM_PROMPT,
     prompt: `HOY: ${today} (${WEEKDAYS[weekdayOf(today)]})\n\nDATOS:\n${await publicInfo(input.clinic)}\n\nPROFESIONALES:\n${doctorList}\n\nCONVERSACION:\n<<<CHAT\n${transcript}\nCHAT>>>`,
     temperature: 0.2,

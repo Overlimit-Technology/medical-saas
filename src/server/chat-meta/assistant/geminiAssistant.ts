@@ -1,10 +1,19 @@
 import { z } from "zod";
 import { formatChileDateTime } from "@/lib/chileTime";
 import { GeminiProvider } from "@/server/ai/providers/gemini";
+import { withAiMetering } from "@/server/ai/metering";
+import type { AiProvider } from "@/server/ai/types";
 import { extractJson } from "@/server/ai/features/evolutionDraft";
 import { redactSensitive } from "@/server/ai/redact";
 import { CHANNEL_LABELS, STATUS_LABELS } from "@/domain/messaging/inboxRules";
-import type { AssistantAnswer, AssistantCitation, AssistantContext, AssistantConversation, ChatAssistantProvider } from "./types";
+import type {
+  AssistantAnswer,
+  AssistantCallMeta,
+  AssistantCitation,
+  AssistantContext,
+  AssistantConversation,
+  ChatAssistantProvider,
+} from "./types";
 
 // Proveedor real con Google Gemini (reutiliza src/server/ai/providers/gemini.ts).
 // Minimizacion de datos antes de salir del servidor:
@@ -75,9 +84,13 @@ export class GeminiAssistantProvider implements ChatAssistantProvider {
 
   constructor(private readonly apiKey: string) {}
 
-  async answer(question: string, context: AssistantContext): Promise<AssistantAnswer> {
+  async answer(question: string, context: AssistantContext, meta?: AssistantCallMeta): Promise<AssistantAnswer> {
     const model = assistantModel();
-    const provider = new GeminiProvider(this.apiKey, model);
+    const gemini = new GeminiProvider(this.apiKey, model);
+    // Con meta se miden los tokens y se respeta la cuota de IA de la sede (AiQuotaExceededError si esta pausada).
+    const provider: AiProvider = meta
+      ? withAiMetering(gemini, { clinicId: meta.clinicId, userId: meta.userId, feature: "INBOX_ASSISTANT" })
+      : gemini;
     const transcript = buildPseudonymizedTranscript(context);
     const response = await provider.generateJson({
       system: SYSTEM_PROMPT,

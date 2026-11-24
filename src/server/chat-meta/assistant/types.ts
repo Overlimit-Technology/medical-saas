@@ -50,7 +50,10 @@ export type AssistantAnswer = {
   simulated: boolean;
 };
 
+/** Quien pregunta: se usa para medir tokens y aplicar la cuota de IA de la sede. */
+export type AssistantCallMeta = { clinicId: string; userId: string };
+
 export interface ChatAssistantProvider {
   readonly name: "simulado" | "gemini";
-  answer(question: string, context: AssistantContext): Promise<AssistantAnswer>;
+  answer(question: string, context: AssistantContext, meta?: AssistantCallMeta): Promise<AssistantAnswer>;
 }

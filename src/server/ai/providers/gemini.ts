@@ -1,4 +1,4 @@
-import type { AiAudioInput, AiJsonRequest, AiJsonResponse, AiProvider } from "../types";
+import type { AiAudioInput, AiJsonRequest, AiJsonResponse, AiProvider, AiTokenUsage } from "../types";
 
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -9,8 +9,26 @@ type GeminiPart = { text: string } | { inlineData: { mimeType: string; data: str
 type GeminiResponse = {
   candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
   promptFeedback?: { blockReason?: string };
+  usageMetadata?: {
+    promptTokenCount?: number;
+    candidatesTokenCount?: number;
+    thoughtsTokenCount?: number;
+    totalTokenCount?: number;
+  };
   error?: { message?: string; status?: string };
 };
+
+const toCount = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.round(value) : 0);
+
+/** Traduce usageMetadata de Gemini a AiTokenUsage. undefined si la respuesta no lo trae. */
+export function mapGeminiUsage(meta: GeminiResponse["usageMetadata"] | undefined | null): AiTokenUsage | undefined {
+  if (!meta || typeof meta !== "object") return undefined;
+  const promptTokens = toCount(meta.promptTokenCount);
+  const outputTokens = toCount(meta.candidatesTokenCount);
+  const thoughtsTokens = toCount(meta.thoughtsTokenCount);
+  const total = toCount(meta.totalTokenCount);
+  return { promptTokens, outputTokens, thoughtsTokens, totalTokens: total || promptTokens + outputTokens + thoughtsTokens };
+}
 
 export class GeminiProvider implements AiProvider {
   constructor(
@@ -70,7 +88,7 @@ export class GeminiProvider implements AiProvider {
         throw new Error("Gemini no devolvio contenido.");
       }
 
-      return { json: text, provider: "gemini", model: this.model, simulated: false };
+      return { json: text, provider: "gemini", model: this.model, simulated: false, usage: mapGeminiUsage(data?.usageMetadata) };
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
         throw new Error("Gemini tardo demasiado en responder.");

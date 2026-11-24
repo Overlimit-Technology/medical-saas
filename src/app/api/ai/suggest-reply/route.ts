@@ -39,7 +39,11 @@ export async function POST(req: Request) {
       buildClinicContext(session.clinicId),
     ]);
 
-    const suggestion = await suggestReply({ turns, clinicContext });
+    const suggestion = await suggestReply({
+      turns,
+      clinicContext,
+      ctx: { clinicId: session.clinicId, userId: session.userId, feature: "SUGGEST_REPLY" },
+    });
     return NextResponse.json({ ok: true, suggestion });
   } catch (error) {
     return apiError(error, "No se pudo sugerir una respuesta.");
