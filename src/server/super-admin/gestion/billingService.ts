@@ -670,11 +670,13 @@ export async function getBillingBoard(
   const due7 = open.filter((c) => c.status === "PENDING" && c.dueDate >= todayStart && c.dueDate <= in7);
   const overdue = open.filter((c) => c.status === "OVERDUE");
 
-  // Proximas 6 semanas desde el lunes de esta semana.
+  // Proximas 6 semanas desde el lunes de esta semana. Solo cobros PENDIENTES: lo vencido ya esta en kpis.overdueAmount
+  // (la grafica lo muestra como una barra aparte) y asi no se cuenta dos veces.
   const firstWeek = weekStartOf(now);
   const weeks = Array.from({ length: 6 }, (_, i) => addDaysToDateString(firstWeek, i * 7));
   const weekly = weeks.map((weekStart) => ({ weekStart, amount: 0 }));
   for (const c of open) {
+    if (c.status !== "PENDING") continue;
     const key = weekStartOf(c.dueDate);
     const slot = weekly.find((w) => w.weekStart === key);
     if (slot) slot.amount += remaining(c);

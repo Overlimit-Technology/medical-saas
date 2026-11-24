@@ -153,7 +153,7 @@ export type BillingBoardDto = {
   total: number;
   page: number;
   pageSize: number;
-  /** Proximas 6 semanas: monto PENDING/OVERDUE por semana de vencimiento. */
+  /** Proximas 6 semanas: saldo PENDING por semana de vencimiento (lo vencido va en kpis.overdueAmount). */
   weekly: { weekStart: string; amount: number }[];
 };
 

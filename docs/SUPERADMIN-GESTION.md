@@ -356,7 +356,7 @@ export type BillingBoardDto = {
     overdueAmount: number; overdueClients: number; suspendedForNonPayment: number };
   counts: { todos: number; vencidos: number; proximos: number; pagados: number };
   rows: ChargeRowDto[]; total: number; page: number; pageSize: number;
-  weekly: { weekStart: string; amount: number }[]; // próximas 6 semanas, PENDING/OVERDUE por semana de vencimiento
+  weekly: { weekStart: string; amount: number }[]; // próximas 6 semanas, saldo PENDING por semana de vencimiento (lo vencido va en kpis.overdueAmount)
 };
 
 export type AiUsageBoardDto = {
