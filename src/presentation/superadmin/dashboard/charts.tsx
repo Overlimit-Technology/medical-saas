@@ -205,11 +205,16 @@ export function BarChart({
   series,
   ariaLabel,
   yFormat,
+  barColor,
+  hideLegend,
 }: {
   points: ChartPoint[];
   series: ChartSeries[];
   ariaLabel: string;
   yFormat?: (v: number) => string;
+  /** Color propio por barra (p. ej. fines de semana mas claros); si devuelve undefined se usa el de la serie. */
+  barColor?: (point: ChartPoint, index: number, seriesKey: string) => string | undefined;
+  hideLegend?: boolean;
 }) {
   const { hidden, toggle } = useHidden();
   const [hover, setHover] = useState<number | null>(null);
@@ -225,7 +230,7 @@ export function BarChart({
 
   return (
     <div>
-      <Legend series={series} hidden={hidden} onToggle={toggle} />
+      {!hideLegend && <Legend series={series} hidden={hidden} onToggle={toggle} />}
       <div className="relative" onMouseLeave={() => setHover(null)}>
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} className="w-full">
           <Axes max={max} ticks={ticks} format={yFormat} />
@@ -244,7 +249,7 @@ export function BarChart({
                       width={Math.max(2, barW - 2)}
                       height={h(v)}
                       rx={3}
-                      fill={s.color}
+                      fill={barColor?.(p, i, s.key) ?? s.color}
                       className="zs-grow-y"
                       style={{ "--b": i } as CSSProperties}
                     />
