@@ -66,10 +66,34 @@ async function main() {
     console.log("listo");
   }
 
+  // Funciones que crean las migraciones. Una base armada con `prisma db push` no las tiene: se crean desde el
+  // SQL de la migracion (CREATE OR REPLACE, sin tocar tablas) y, si no se encuentra, se avisa y se sigue.
+  const definitionFromMigrations = (fn) => {
+    const migrationsDir = path.join(prismaDir, "migrations");
+    for (const dir of fs.readdirSync(migrationsDir).sort()) {
+      const file = path.join(migrationsDir, dir, "migration.sql");
+      if (!fs.existsSync(file)) continue;
+      const sql = fs.readFileSync(file, "utf8");
+      const start = sql.indexOf(`CREATE OR REPLACE FUNCTION ${fn}()`);
+      if (start < 0) continue;
+      const end = sql.indexOf("LANGUAGE plpgsql;", start);
+      if (end > start) return sql.slice(start, end + "LANGUAGE plpgsql;".length);
+    }
+    return null;
+  };
+  const callIfExists = async (fn, label) => {
+    const exists = async () => (await client.query("select to_regprocedure($1) is not null as ok", [`${fn}()`])).rows[0].ok;
+    if (!(await exists())) {
+      const definition = definitionFromMigrations(fn);
+      if (definition) await client.query(definition);
+    }
+    if (await exists()) await client.query(`SELECT ${fn}()`);
+    else console.warn(`Aviso: no existe ${fn}() (base sin migraciones); se omite ${label}.`);
+  };
   // Cada sede tiene su propio catálogo de tratamientos (migración 20261112140000): reparte los nuevos.
-  await client.query("SELECT zensya_assign_treatments_to_clinics()");
+  await callIfExists("zensya_assign_treatments_to_clinics", "el reparto de tratamientos por sede");
   // Sesión 8: CAJA a secretarias con AGENDA y TAREAS a todos (mismo traspaso que la migración).
-  await client.query("SELECT zensya_backfill_permissions()");
+  await callIfExists("zensya_backfill_permissions", "el traspaso de permisos");
 
   const counts = await client.query(`
     select

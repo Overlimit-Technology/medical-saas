@@ -84,6 +84,14 @@ INSERT INTO "ClinicMembership" (id, "userId", "clinicId", status, "createdAt", "
   ('seed_env_mem_contador_centro', 'seed_env_contador', 'seed_cm_clinic_centro', 'ACTIVE', NOW(), NOW());
 
 -- Profesionales de ejemplo de distintas profesiones (cuentas seed_env_*, clave de docs/CUENTAS-DE-PRUEBA.md).
+-- El catalogo global lo crea la migracion 20261029130000_add_professions; una base armada con `prisma db push`
+-- no lo tiene, asi que se asegura aqui (sin tocar filas existentes) para no romper la llave foranea.
+INSERT INTO "Profession" (id, "clinicId", name, slug, "updatedAt") VALUES
+  ('prof_psicologo', NULL, 'Psicólogo/a', 'psicologo', NOW()),
+  ('prof_kinesiologo', NULL, 'Kinesiólogo/a', 'kinesiologo', NOW()),
+  ('prof_dentista', NULL, 'Odontólogo/a', 'odontologo', NOW())
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO "Profession" (id, "clinicId", name, slug, "updatedAt") VALUES
   ('seed_env_prof_otra_masoterapeuta', 'seed_cm_clinic_centro', 'Masoterapeuta', 'masoterapeuta', NOW());
 
