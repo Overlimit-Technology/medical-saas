@@ -136,22 +136,66 @@ export async function assertSimulatedAssistantAllowed(
     return;
   }
   if (!blocked) return;
-  if (deps.record) {
-    await deps.record({ clinicId, userId });
-  } else {
-    const { recordAiUsage } = await import("@/server/ai/usage");
-    await recordAiUsage({
-      clinicId,
-      userId,
-      feature: "INBOX_ASSISTANT",
-      provider: "simulado",
-      model: "-",
-      simulated: true,
-      success: false,
-      blocked: true,
-    });
-  }
+  // Un fallo al registrar el intento bloqueado no debe cambiar el error que ve el usuario (sigue siendo 429).
+  await safeRecordAssistantUsage(async () => {
+    if (deps.record) {
+      await deps.record({ clinicId, userId });
+    } else {
+      const { recordAiUsage } = await import("@/server/ai/usage");
+      await recordAiUsage({
+        clinicId,
+        userId,
+        feature: "INBOX_ASSISTANT",
+        provider: "simulado",
+        model: "-",
+        simulated: true,
+        success: false,
+        blocked: true,
+      });
+    }
+  });
   throw new InboxError(AI_QUOTA_PAUSED_MESSAGE, 429, "AI_QUOTA_PAUSED");
+}
+
+/** Ejecuta un registro de consumo de IA sin propagar errores: si el registro falla, la respuesta igual llega. */
+export async function safeRecordAssistantUsage(run: () => Promise<void>): Promise<void> {
+  try {
+    await run();
+  } catch (error) {
+    console.error("[asistente] no se pudo registrar el consumo de IA:", error instanceof Error ? error.message : error);
+  }
+}
+
+type SimulatedUsageRecorder = (row: {
+  clinicId: string;
+  userId: string;
+  model: string;
+  question: string;
+  answer: string;
+}) => Promise<void>;
+
+async function defaultSimulatedUsageRecorder(row: Parameters<SimulatedUsageRecorder>[0]) {
+  const { recordAiUsage } = await import("@/server/ai/usage");
+  const promptTokens = Math.ceil(row.question.length / 4);
+  const outputTokens = Math.ceil(row.answer.length / 4);
+  await recordAiUsage({
+    clinicId: row.clinicId,
+    userId: row.userId,
+    feature: "INBOX_ASSISTANT",
+    provider: "simulado",
+    model: row.model || "simulado",
+    usage: { promptTokens, outputTokens, thoughtsTokens: 0, totalTokens: promptTokens + outputTokens },
+    simulated: true,
+    success: true,
+  });
+}
+
+/** Registra el consumo del asistente simulado (simulated=true, no cuenta para cuota ni costo). Nunca lanza. */
+export async function recordSimulatedAssistantUsage(
+  row: Parameters<SimulatedUsageRecorder>[0],
+  record: SimulatedUsageRecorder = defaultSimulatedUsageRecorder
+): Promise<void> {
+  await safeRecordAssistantUsage(() => record(row));
 }
 
 export async function askAssistant(input: { clinicId: string; userId: string; question: string }): Promise<AssistantAnswer> {
@@ -174,27 +218,25 @@ export async function askAssistant(input: { clinicId: string; userId: string; qu
     maxMessages: ASSISTANT_LIMITS.maxMessagesPerConversation,
   });
   const context = buildAssistantContext(rows, new Date());
+  let answer: AssistantAnswer;
   try {
     const meta = { clinicId: input.clinicId, userId: input.userId };
-    const answer = await choice.provider.answer(question, context, meta);
-    if (choice.provider.name === "simulado") {
-      // El simulado no pasa por Gemini: se registra igual (simulated=true, no cuenta para cuota ni costo).
-      const { recordAiUsage } = await import("@/server/ai/usage");
-      await recordAiUsage({
-        clinicId: input.clinicId,
-        userId: input.userId,
-        feature: "INBOX_ASSISTANT",
-        provider: "simulado",
-        model: answer.model || "simulado",
-        usage: { promptTokens: Math.ceil(question.length / 4), outputTokens: Math.ceil(answer.answer.length / 4), thoughtsTokens: 0, totalTokens: Math.ceil(question.length / 4) + Math.ceil(answer.answer.length / 4) },
-        simulated: true,
-        success: true,
-      });
-    }
-    return answer;
+    answer = await choice.provider.answer(question, context, meta);
   } catch (error) {
     if (error instanceof InboxError) throw error;
     if (isAiQuotaExceededError(error)) throw new InboxError(error.message, 429, "AI_QUOTA_PAUSED");
     throw new InboxError(error instanceof Error ? error.message : "La IA no pudo responder.", 502, "AI_FAILED");
   }
+  if (choice.provider.name === "simulado") {
+    // El simulado no pasa por Gemini: se registra igual, fuera del try de la respuesta y sin lanzar,
+    // para que un fallo del registro no le quite al usuario una respuesta que si se genero.
+    await recordSimulatedAssistantUsage({
+      clinicId: input.clinicId,
+      userId: input.userId,
+      model: answer.model,
+      question,
+      answer: answer.answer,
+    });
+  }
+  return answer;
 }

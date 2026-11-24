@@ -5,7 +5,7 @@ import test from "node:test";
 import { z } from "zod";
 import { configuredAppBaseUrl, emailLinkBaseUrl } from "../src/lib/appBaseUrl";
 import { firstIssueMessage, parseEs } from "../src/server/super-admin/gestion/errors";
-import { assertSimulatedAssistantAllowed } from "../src/server/chat-meta/assistant/assistantService";
+import { assertSimulatedAssistantAllowed, recordSimulatedAssistantUsage } from "../src/server/chat-meta/assistant/assistantService";
 
 const schema = z
   .object({
@@ -67,4 +67,40 @@ test("asistente simulado: respeta la pausa de IA de la sede y es fail-open si no
     (error: unknown) => (error as { code?: string; status?: number }).code === "AI_QUOTA_PAUSED" && (error as { status?: number }).status === 429
   );
   assert.deepEqual(recorded, [{ clinicId: "c1", userId: "u1" }]);
+
+  // Si el registro del intento bloqueado falla, el usuario igual recibe el 429 (no un error generico).
+  await assert.rejects(
+    assertSimulatedAssistantAllowed("c1", "u1", {
+      getPolicy: async () => ({ blocked: true }),
+      record: async () => {
+        throw new Error("base caida");
+      },
+    }),
+    (error: unknown) => (error as { code?: string }).code === "AI_QUOTA_PAUSED"
+  );
+});
+
+test("asistente simulado: si falla el registro de consumo, la respuesta igual llega", async () => {
+  const originalError = console.error;
+  console.error = () => {};
+  try {
+    await assert.doesNotReject(
+      recordSimulatedAssistantUsage(
+        { clinicId: "c1", userId: "u1", model: "simulado", question: "hola", answer: "respuesta" },
+        async () => {
+          throw new Error("timeout de la base");
+        }
+      )
+    );
+  } finally {
+    console.error = originalError;
+  }
+  const rows: unknown[] = [];
+  await recordSimulatedAssistantUsage(
+    { clinicId: "c1", userId: "u1", model: "simulado", question: "hola", answer: "respuesta" },
+    async (row) => {
+      rows.push(row);
+    }
+  );
+  assert.equal(rows.length, 1);
 });
