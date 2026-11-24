@@ -220,7 +220,9 @@ export default function AiUsageBoard({ initialMonth }: { initialMonth: string | 
             <div key={i} className="h-28 animate-pulse rounded-xl bg-surface" />
           ))}
         </div>
-        <LoadingRows rows={6} label="Cargando consumo de IA" />
+        <div className="rounded-xl border border-line bg-surface p-5 shadow-sm">
+          <LoadingRows rows={6} label="Cargando consumo de IA" />
+        </div>
       </div>
     );
   }
@@ -230,7 +232,9 @@ export default function AiUsageBoard({ initialMonth }: { initialMonth: string | 
   const delta = k.tokensPrevMonth > 0 ? Math.round(((k.tokens - k.tokensPrevMonth) / k.tokensPrevMonth) * 1000) / 10 : null;
   const prevLabel = periodLabel(shiftPeriod(data.month, -1)).replace(/ \d{4}$/, "");
   const noPrices = data.settings.inputUsdPerMillion === null && data.settings.outputUsdPerMillion === null;
-  const lastDay = data.byDay.length ? data.byDay[data.byDay.length - 1].date.slice(8, 10) : null;
+  // En el mes en curso el rango llega hasta hoy (los dias que faltan aun no tienen consumo).
+  const lastDay =
+    data.month === current ? chileToday().date.slice(8, 10) : data.byDay.length ? data.byDay[data.byDay.length - 1].date.slice(8, 10) : null;
   const hasDaily = data.byDay.some((d) => d.tokens > 0);
 
   return (
@@ -268,7 +272,7 @@ export default function AiUsageBoard({ initialMonth }: { initialMonth: string | 
         />
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-4 xl:grid-cols-3 [&>*]:min-w-0">
         <Panel
           title="Tokens por día"
           description={lastDay ? `1 al ${Number(lastDay)} de ${periodLabel(data.month).replace(/ \d{4}$/, "")}` : undefined}

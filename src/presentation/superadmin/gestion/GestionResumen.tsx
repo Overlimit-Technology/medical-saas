@@ -102,7 +102,9 @@ export default function GestionResumen() {
             <div key={i} className="h-28 animate-pulse rounded-xl bg-surface" />
           ))}
         </div>
-        <LoadingRows rows={6} label="Cargando resumen" />
+        <div className="rounded-xl border border-line bg-surface p-5 shadow-sm">
+          <LoadingRows rows={6} label="Cargando resumen" />
+        </div>
       </div>
     );
   }
@@ -169,7 +171,7 @@ export default function GestionResumen() {
         />
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-4 xl:grid-cols-3 [&>*]:min-w-0">
         <Panel title="Ingreso mensual recurrente (MRR)" description="Últimos 6 meses · CLP" className="xl:col-span-2">
           {data.mrrSeries.every((m) => m.mrr === 0) ? (
             <EmptyState title="Todavía no hay ingreso recurrente">
@@ -209,7 +211,7 @@ export default function GestionResumen() {
         </Panel>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-4 xl:grid-cols-3 [&>*]:min-w-0">
         <Panel
           title="Requiere acción"
           description={data.requiresAction.length > 0 ? `${data.requiresAction.length} ${data.requiresAction.length === 1 ? "pendiente" : "pendientes"}` : undefined}

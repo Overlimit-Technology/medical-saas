@@ -322,7 +322,7 @@ export default function BillingBoard({ initialFilter, initialQuery }: { initialF
         )}
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-4 xl:grid-cols-3 [&>*]:min-w-0">
         <div className="space-y-4 xl:col-span-2">
           <section aria-label="Filtros" className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-sm lg:flex-row lg:items-end">
             <div className="w-full lg:max-w-xs">
@@ -429,11 +429,6 @@ export default function BillingBoard({ initialFilter, initialQuery }: { initialF
                             >
                               {row.clinicName}
                             </Link>
-                            {row.lastReminderAt && (
-                              <p className="text-xs text-ink-2">
-                                {row.reminderCount === 1 ? "1 recordatorio" : `${row.reminderCount} recordatorios`} · último {chileDate(row.lastReminderAt, false)}
-                              </p>
-                            )}
                           </td>
                           <td className={td}>
                             {row.planName ?? "Suscripción"} · {periodLabel(row.period)}
@@ -445,6 +440,12 @@ export default function BillingBoard({ initialFilter, initialQuery }: { initialF
                           <td className={`${td} whitespace-nowrap`}>{chileDate(row.dueDate, false)}</td>
                           <td className={td}>
                             <StatusCell row={row} />
+                            {row.lastReminderAt && isOpen(row) && (
+                              <p className="mt-1 whitespace-nowrap text-xs text-ink-2">
+                                Recordado el {chileDate(row.lastReminderAt, false)}
+                                {row.reminderCount > 1 ? ` (${row.reminderCount} veces)` : ""}
+                              </p>
+                            )}
                           </td>
                           <td className={td}>
                             <div className="flex items-center justify-end gap-1">
