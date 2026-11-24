@@ -34,22 +34,68 @@ export function Modal({
   children: React.ReactNode;
   wide?: boolean;
 }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // Foco: al abrir pasa al primer campo del dialogo (o al titulo) y al cerrar vuelve a quien lo abrio.
+  // Quien tenia el foco al abrir (se lee en el primer render, antes de que un autoFocus interno lo mueva).
+  const [opener] = useState<HTMLElement | null>(() =>
+    typeof document !== "undefined" && document.activeElement instanceof HTMLElement ? document.activeElement : null
+  );
+
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (body && body.contains(document.activeElement)) {
+      return () => {
+        if (opener && opener.isConnected) opener.focus();
+      };
+    }
+    const first = body?.querySelector<HTMLElement>(
+      'input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), [role="combobox"], [role="radio"], button[aria-haspopup]:not([disabled])'
+    );
+    (first ?? headingRef.current)?.focus();
+    return () => {
+      if (opener && opener.isConnected) opener.focus();
+    };
+  }, [opener]);
+
+  // Tab y Shift+Tab quedan dentro del dialogo mientras esta abierto.
+  const trapTab = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Tab" || !panelRef.current) return;
+    const focusables = Array.from(
+      panelRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((el) => el.offsetParent !== null);
+    if (focusables.length === 0) return;
+    const firstEl = focusables[0];
+    const lastEl = focusables[focusables.length - 1];
+    if (e.shiftKey && (document.activeElement === firstEl || document.activeElement === headingRef.current)) {
+      e.preventDefault();
+      lastEl.focus();
+    } else if (!e.shiftKey && document.activeElement === lastEl) {
+      e.preventDefault();
+      firstEl.focus();
+    }
+  };
+
   return (
-    <div className="zs-overlay-in fixed inset-0 z-50 flex items-end justify-center bg-[#0d1b2a]/30 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <div className={`zs-glass-strong zs-modal-in max-h-[92vh] w-full overflow-y-auto rounded-t-[28px] sm:rounded-[28px] ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}>
+    <div className="zs-overlay-in fixed inset-0 z-50 flex items-end justify-center bg-[#0d1b2a]/30 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title} onKeyDown={trapTab}>
+      <div ref={panelRef} className={`zs-glass-strong zs-modal-in max-h-[92vh] w-full overflow-y-auto rounded-t-[28px] sm:rounded-[28px] ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}>
         <div className="flex items-center justify-between border-b border-white/70 px-5 py-4">
-          <h2 className="text-base font-semibold text-slate-950">{title}</h2>
+          <h2 ref={headingRef} tabIndex={-1} className="text-base font-semibold text-slate-950 focus:outline-none">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Cerrar" className="rounded-lg p-1.5 text-slate-500 hover:bg-white/70">
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="px-5 py-4">{children}</div>
+        <div ref={bodyRef} className="px-5 py-4">{children}</div>
       </div>
     </div>
   );
@@ -119,12 +165,28 @@ export type MenuItem = { label: string; onClick: () => void; danger?: boolean; h
 export function RowMenu({ items, label }: { items: MenuItem[]; label: string }) {
   const [pos, setPos] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const open = pos !== null;
 
+  const menuItems = () => Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+  const focusItem = (index: number) => {
+    const list = menuItems();
+    if (list.length === 0) return;
+    list[(index + list.length) % list.length].focus();
+  };
   useEffect(() => {
     if (!open) return;
+    // Al abrir, el foco pasa al primer elemento del menu (navegable con flechas, Inicio/Fin y Escape).
+    menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
     const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setPos(null);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setPos(null);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setPos(null);
+        triggerRef.current?.focus();
+      }
+    };
     const hide = () => setPos(null);
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", esc);
@@ -138,10 +200,31 @@ export function RowMenu({ items, label }: { items: MenuItem[]; label: string }) 
     };
   }, [open]);
 
+  const onMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const list = menuItems();
+    const current = list.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      focusItem(current + 1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      focusItem(current - 1);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      focusItem(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      focusItem(list.length - 1);
+    } else if (e.key === "Tab") {
+      setPos(null);
+    }
+  };
+
   const visible = items.filter((i) => !i.hidden);
   return (
     <div ref={ref} className="inline-block text-left">
       <button
+        ref={triggerRef}
         type="button"
         aria-label={label}
         aria-haspopup="menu"
@@ -160,18 +243,28 @@ export function RowMenu({ items, label }: { items: MenuItem[]; label: string }) 
         <MoreVertical className="h-4 w-4" />
       </button>
       {pos && (
-        <div role="menu" style={{ position: "fixed", ...pos }} className="zs-glass-strong zs-menu-in z-50 w-56 rounded-2xl p-1">
+        <div
+          ref={menuRef}
+          role="menu"
+          aria-label={label}
+          onKeyDown={onMenuKeyDown}
+          style={{ position: "fixed", ...pos }}
+          className="zs-glass-strong zs-menu-in z-50 w-56 rounded-2xl p-1"
+        >
           {visible.map((item) => (
             <button
               key={item.label}
               type="button"
               role="menuitem"
+              tabIndex={-1}
               onClick={(e) => {
                 e.stopPropagation();
                 setPos(null);
+                // El foco vuelve al boton del menu antes de la accion: si abre un dialogo, al cerrarlo vuelve aqui.
+                triggerRef.current?.focus();
                 item.onClick();
               }}
-              className={`block w-full px-3 py-2 text-left text-sm hover:bg-white/70 ${item.danger ? "text-rose-600" : "text-slate-700"}`}
+              className={`block w-full px-3 py-2 text-left text-sm hover:bg-white/70 focus:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${item.danger ? "text-rose-600" : "text-slate-700"}`}
             >
               {item.label}
             </button>

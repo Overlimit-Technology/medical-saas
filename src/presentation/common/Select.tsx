@@ -318,10 +318,12 @@ export default function Select({
                         role="option"
                         aria-selected={isSelected}
                         aria-disabled={option.disabled || undefined}
-                        onMouseEnter={() => setActive(index)}
+                        // onMouseMove y no onMouseEnter: al abrir con teclado la lista se desplaza bajo un puntero quieto y
+                        // mouseenter movia la opcion activa (las flechas parecian saltarse opciones).
+                        onMouseMove={() => active !== index && setActive(index)}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => choose(option)}
-                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2 text-sm ${isOther ? "mt-0.5 border-t border-line pt-2.5" : ""} ${option.disabled ? "cursor-not-allowed opacity-50" : ""} ${isSelected ? "bg-accent-soft font-medium text-accent-strong" : "text-ink"} ${active === index && !isSelected ? "bg-surface-2" : ""}`}
+                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2 text-sm ${isOther ? "mt-0.5 border-t border-line pt-2.5" : ""} ${option.disabled ? "cursor-not-allowed opacity-50" : ""} ${isSelected ? "bg-accent-soft font-medium text-accent-strong" : "text-ink"} ${active === index ? (isSelected ? "ring-1 ring-inset ring-accent/40" : "bg-surface-2") : ""}`}
                       >
                         <span className="min-w-0 flex-1 truncate">{option.label}</span>
                         {option.hint ? <span className="shrink-0 text-xs text-ink-3">{option.hint}</span> : null}

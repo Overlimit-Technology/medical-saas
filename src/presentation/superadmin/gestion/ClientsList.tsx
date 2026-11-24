@@ -60,7 +60,7 @@ function NextChargeCell({ row }: { row: ClientRowDto }) {
 function AiCell({ row }: { row: ClientRowDto }) {
   const { usedTokens, quota, pct } = row.ai;
   return (
-    <div className="min-w-[120px]">
+    <div className="min-w-[96px] xl:min-w-[120px]">
       <p className="text-sm tabular-nums text-ink">
         {formatTokens(usedTokens)}
         {quota !== null && <span className="text-ink-2"> · {formatPct(pct)}</span>}
@@ -318,23 +318,23 @@ export default function ClientsList({
           </div>
         ) : data ? (
           <div className={`overflow-x-auto transition-opacity ${loading ? "opacity-60" : ""}`}>
-            <table className="w-full min-w-[900px] text-left text-sm">
+            <table className="w-full min-w-[640px] text-left text-sm xl:min-w-[900px]">
               <caption className="sr-only">Listado de clientes</caption>
               <thead className="bg-surface-2 text-xs uppercase tracking-wide text-ink-2">
                 <tr>
-                  <th scope="col" className="px-4 py-3 font-semibold">Cliente</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Plan</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Estado</th>
-                  <th scope="col" className="px-4 py-3 text-right font-semibold">Usuarios</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Próximo cobro</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">IA del mes</th>
-                  <th scope="col" className="px-4 py-3 text-right font-semibold">Acción</th>
+                  <th scope="col" className="px-3 py-3 xl:px-4 font-semibold">Cliente</th>
+                  <th scope="col" className="px-3 py-3 xl:px-4 font-semibold">Plan</th>
+                  <th scope="col" className="px-3 py-3 xl:px-4 font-semibold">Estado</th>
+                  <th scope="col" className="hidden px-3 py-3 xl:px-4 text-right font-semibold xl:table-cell">Usuarios</th>
+                  <th scope="col" className="px-3 py-3 xl:px-4 font-semibold">Próximo cobro</th>
+                  <th scope="col" className="px-3 py-3 xl:px-4 font-semibold">IA del mes</th>
+                  <th scope="col" className="px-3 py-3 xl:px-4 text-right font-semibold">Acción</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {data.items.map((row) => (
                   <tr key={row.id} className="transition hover:bg-surface-2/60">
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3 xl:px-4">
                       <Link
                         href={`/super-admin/clientes/${encodeURIComponent(row.id)}`}
                         className="font-semibold text-ink hover:text-[#0e88ab] focus:outline-none focus-visible:underline"
@@ -346,30 +346,36 @@ export default function ClientsList({
                         {row.taxId ? ` · ${row.taxId}` : ""}
                       </p>
                     </td>
-                    <td className="px-4 py-3 text-ink">
+                    <td className="px-3 py-3 xl:px-4 text-ink">
                       {row.plan.name ?? <span className="text-ink-3">Sin plan</span>}
                       {row.monthlyPrice !== null && row.monthlyPrice > 0 && (
                         <p className="text-xs text-ink-2">{clp(row.monthlyPrice)} / mes</p>
                       )}
+                      {/* Bajo xl la columna Usuarios se oculta y su dato pasa aqui. */}
+                      <p className={`text-xs xl:hidden ${row.users.max !== null && row.users.active > row.users.max ? "font-semibold text-warning" : "text-ink-2"}`}>
+                        {row.users.active}
+                        {row.users.max !== null ? ` / ${row.users.max}` : ""} {row.users.active === 1 && row.users.max === null ? "usuario" : "usuarios"}
+                        {row.users.max !== null && row.users.active > row.users.max ? " · sobre el plan" : ""}
+                      </p>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3 xl:px-4">
                       <ClientStatusBadge status={row.status} label={row.statusLabel} />
                       {row.statusNote && row.status !== "EN_PRUEBA" && <p className="mt-1 text-xs text-ink-2">{row.statusNote}</p>}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-ink">
+                    <td className="hidden px-3 py-3 xl:px-4 text-right tabular-nums text-ink xl:table-cell">
                       {row.users.active}
                       {row.users.max !== null && <span className="text-ink-2"> / {row.users.max}</span>}
                       {row.users.max !== null && row.users.active > row.users.max && (
                         <p className="text-xs font-semibold text-warning">Sobre el plan</p>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3 xl:px-4">
                       <NextChargeCell row={row} />
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3 xl:px-4">
                       <AiCell row={row} />
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3 xl:px-4">
                       <div className="flex items-center justify-end gap-1">
                         {primaryCta(row)}
                         <RowMenu

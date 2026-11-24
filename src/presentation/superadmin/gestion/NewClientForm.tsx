@@ -189,7 +189,7 @@ export default function NewClientForm() {
         </p>
       </header>
 
-      <form onSubmit={submit} aria-label="Formulario de nuevo cliente" className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <form onSubmit={submit} aria-label="Formulario de nuevo cliente" className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5">
           <Block n={1} title="Datos de la clínica">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -221,9 +221,9 @@ export default function NewClientForm() {
                 Cargando planes...
               </p>
             ) : (
-              <div role="radiogroup" aria-label="Plan" className="grid gap-3 sm:grid-cols-3">
+              <div role="radiogroup" aria-label="Plan" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {plans.length === 0 && (
-                  <p className="rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning sm:col-span-3">
+                  <p className="rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning sm:col-span-2 xl:col-span-3">
                     Aún no hay planes activos.{" "}
                     <Link href="/super-admin/planes" className="font-semibold underline">
                       Crea los planes
@@ -253,7 +253,7 @@ export default function NewClientForm() {
                       </span>
                       {p ? (
                         <>
-                          <span className="text-lg font-semibold text-ink">
+                          <span className="whitespace-nowrap text-lg font-semibold text-ink">
                             {clp(p.monthlyPrice)}
                             <span className="text-xs font-normal text-ink-2"> / mes</span>
                           </span>
@@ -282,7 +282,7 @@ export default function NewClientForm() {
               </div>
             )}
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <SelectField label="Cómo empieza">
                 <Select
                   className="!border-line !bg-white"
@@ -352,7 +352,7 @@ export default function NewClientForm() {
           </Block>
         </div>
 
-        <aside className="h-fit space-y-4 rounded-xl border border-line bg-surface p-5 shadow-sm lg:sticky lg:top-4" aria-label="Resumen del nuevo cliente">
+        <aside className="h-fit space-y-4 rounded-xl border border-line bg-surface p-5 shadow-sm xl:sticky xl:top-4" aria-label="Resumen del nuevo cliente">
           <h2 className="text-base font-semibold text-ink">Resumen</h2>
           <dl className="divide-y divide-line text-sm">
             {[

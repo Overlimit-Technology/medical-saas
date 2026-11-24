@@ -24,7 +24,8 @@ export default function ChangePlanDialog({
   const toast = useToast();
   const [plans, setPlans] = useState<PlanDto[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [planId, setPlanId] = useState("");
+  // Empieza en el plan actual del cliente; "Cambiar plan" se habilita cuando se elige otro.
+  const [planId, setPlanId] = useState(clinic.planId ?? "");
   const [applyPlanPrice, setApplyPlanPrice] = useState(true);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,10 +36,8 @@ export default function ChangePlanDialog({
     api<{ plans: PlanDto[] }>("/api/super-admin/plans")
       .then((res) => {
         if (!alive) return;
-        const active = res.plans.filter((p) => p.isActive);
-        setPlans(active);
-        const first = active.find((p) => p.id !== clinic.planId);
-        if (first) setPlanId(first.id);
+        // Planes activos, mas el actual del cliente aunque este desactivado (para mostrarlo como punto de partida).
+        setPlans(res.plans.filter((p) => p.isActive || p.id === clinic.planId));
       })
       .catch((err) => alive && setLoadError(err instanceof Error ? err.message : "No se pudieron cargar los planes."));
     return () => {
@@ -47,6 +46,7 @@ export default function ChangePlanDialog({
   }, [clinic.planId]);
 
   const selected = plans?.find((p) => p.id === planId) ?? null;
+  const changed = planId !== "" && planId !== clinic.planId;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,11 +94,11 @@ export default function ChangePlanDialog({
                 ariaLabel="Nuevo plan"
                 value={planId}
                 onChange={setPlanId}
+                placeholder="Elige un plan"
                 options={plans.map((p) => ({
                   value: p.id,
                   label: p.id === clinic.planId ? `${p.name} (actual)` : p.name,
                   hint: clp(p.monthlyPrice),
-                  disabled: p.id === clinic.planId,
                 }))}
               />
             </div>
@@ -120,6 +120,7 @@ export default function ChangePlanDialog({
                 </div>
               </dl>
             )}
+            {!changed && <p className="text-xs text-ink-2">Elige un plan distinto al actual para continuar.</p>}
             <CheckRow checked={applyPlanPrice} onChange={setApplyPlanPrice}>
               Usar el precio del plan
               {selected ? ` (${clp(selected.monthlyPrice)})` : ""}
@@ -136,7 +137,7 @@ export default function ChangePlanDialog({
           onCancel={onClose}
           confirmLabel="Cambiar plan"
           busyLabel="Cambiando..."
-          disabled={!plans || plans.length === 0}
+          disabled={!plans || plans.length === 0 || !changed}
         />
       </form>
     </Modal>
