@@ -263,7 +263,14 @@ Lógica pura en `src/server/super-admin/gestion/billingCalc.ts`; acceso a BD en 
   muestra "Pago parcial". Si ya no quedan `OVERDUE`, `PAST_DUE → ACTIVE`. Si `reactivate=true` y la sede estaba
   suspendida → `isActive=true`, limpia `suspendedAt/suspensionReason/suspensionNote/graceUntil`. Si `sendReceipt=true`
   envía comprobante al administrador (fuera de la transacción) y guarda `receiptEmailStatus`. No se puede pagar un cobro
-  `VOID`. Monto > 0 y ≤ 100.000.000; fecha no futura.
+  `VOID`. Monto > 0 y ≤ 100.000.000; fecha no futura y que exista (2026-02-31 → 400).
+  - **Concurrencia**: dentro de la transacción se bloquea la fila del cobro (`SELECT … FOR UPDATE`) y recién entonces se
+    leen el estado y la suma pagada; dos pagos simultáneos (doble clic, reintento de red) quedan en fila y el segundo ve
+    el cobro ya pagado. Si dos pagos crean a la vez el cobro de un período nuevo, el que choca con la llave única se
+    reintenta una vez. `voidCharge` usa el mismo bloqueo.
+  - **Sobrepago**: un cobro `PAID` o un monto mayor al saldo → 409, salvo `allowOverpayment: true` con el motivo en
+    `note` (≥ 5 caracteres); queda auditado con el monto del sobrepago.
+  - **Período**: si el cobro no existe solo se crea entre el mes de alta del cliente y el mes actual + 12 (400 si no).
 - **Anular** un cobro: solo `PENDING/OVERDUE` sin pagos, con motivo. Recalcula `PAST_DUE`.
 - **Recordatorio**: solo `PENDING/OVERDUE`; máximo 1 cada 24 h por cobro (409 si no); actualiza `lastReminderAt`,
   `reminderCount`.
@@ -422,7 +429,7 @@ inyección de fórmulas (`src/server/super-admin/gestion/csv.ts`).
 |---|---|---|---|
 | `GET /api/super-admin/billing/charges` | `filtro` (`todos\|vencidos\|proximos\|pagados`), `q`, `page`, `pageSize`, `format=csv` | `BillingBoardDto` | Ejecuta `syncCharges` antes de leer. `proximos` = PENDING con vencimiento en 7 días |
 | `POST /api/super-admin/billing/charges/generate` | `{ period?: "YYYY-MM" }` (def. actual + siguiente) | `{ created, overdueMarked, pastDueClinics }` | Idempotente |
-| `POST /api/super-admin/billing/payments` | `{ clinicId, period: "YYYY-MM", amount: int>0, paidAt: "YYYY-MM-DD", method, reference?, note?, reactivate: boolean, sendReceipt: boolean }` | `{ payment: PaymentRowDto, charge: ChargeRowDto, clinic: { status, isActive }, receiptEmail }` | 409 si el cobro está anulado |
+| `POST /api/super-admin/billing/payments` | `{ clinicId, period: "YYYY-MM", amount: int>0, paidAt: "YYYY-MM-DD", method, reference?, note?, reactivate: boolean, sendReceipt: boolean, allowOverpayment?: boolean }` | `{ payment: PaymentRowDto, charge: ChargeRowDto, clinic: { status, isActive }, receiptEmail }` | 409 si el cobro está anulado, ya pagado o el monto supera el saldo (salvo `allowOverpayment: true` + `note`); 400 si la fecha no existe o el período sin cobro está fuera de rango |
 | `POST /api/super-admin/billing/charges/[chargeId]/remind` | `{}` | `{ email: "ENVIADO"\|"SIMULADO"\|"FALLIDO", lastReminderAt }` | 409 si ya se envió en 24 h o si está pagado/anulado |
 | `POST /api/super-admin/billing/charges/[chargeId]/void` | `{ reason: 3..300 }` | `{ charge }` | Solo sin pagos |
 
@@ -476,8 +483,9 @@ Archivos (backend):
 3. `providers/mock.ts`: devuelve `usage` estimado (`ceil(caracteres/4)`); se registra como `simulated=true`.
 4. `src/server/ai/quota.ts`: `evaluateQuota` (pura) y `AiQuotaExceededError`.
 5. `src/server/ai/usage.ts`: `recordAiUsage(row)` (nunca lanza: `catch` + `console.error`),
-   `getClinicAiPolicy(clinicId, now)` (lee plan/override/regla/pausa/uso del mes; caché en memoria 30 s por sede y 60 s
-   para `PlatformSettings`), `invalidateClinicAiPolicy(clinicId)` (lo llaman `PATCH …/ai` y settings).
+   `getClinicAiPolicy(clinicId, now)` (lee plan/override/regla/pausa/uso del mes; caché en memoria 15 s por sede y 15 s
+   para `PlatformSettings`, por instancia: en Vercel con varias instancias un cambio de pausa/cuota tarda hasta 15 s en
+   verse en las demás; `PATCH …/ai` y `PATCH /ai-usage/settings` devuelven `notice` con ese aviso para la UI), `invalidateClinicAiPolicy(clinicId)` (lo llaman `PATCH …/ai` y settings).
 6. `src/server/ai/metering.ts`: `withAiMetering(provider, ctx, deps = defaultDeps)` devuelve un `AiProvider` que:
    a) si `ctx.clinicId`, evalúa la política; si bloquea → registra fila `blocked=true` y lanza `AiQuotaExceededError`;
    si la evaluación falla → sigue (fail-open);
@@ -612,7 +620,7 @@ filas `AiUsageLog` con `model = 'ejemplo-seed'`. Nunca en producción.
    página igual carga (try/catch) y lo informa.
 3. **Cambio automático a `PAST_DUE`** altera "ingreso en riesgo" del Dashboard actual (es lo correcto, pero cambia cifras).
 4. **Zona horaria**: períodos y vencimientos en hora de Chile; errores de borde a fin de mes. Cubierto con pruebas.
-5. **Latencia de la cuota**: una consulta `SUM` por llamada de IA mitigada con caché de 30 s (puede pasarse un poco de la
+5. **Latencia de la cuota**: una consulta `SUM` por llamada de IA mitigada con caché de 15 s (puede pasarse un poco de la
    cuota; aceptable porque solo `PAUSAR` bloquea).
 6. **Costo estimado**: sin precios configurados se muestra "—"; los precios se fotografían por fila (cambiarlos no
    recalcula el pasado).

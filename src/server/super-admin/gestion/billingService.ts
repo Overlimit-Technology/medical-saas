@@ -13,6 +13,7 @@ import {
   isPastDue,
   isValidPeriod,
   parsePaidAt,
+  paymentPeriodRange,
   pastDueTransition,
   periodOf,
   periodStart,
@@ -298,14 +299,29 @@ export type RecordPaymentInput = {
   note?: string | null;
   reactivate: boolean;
   sendReceipt: boolean;
+  /** Permite pagar un cobro ya pagado o mas que el saldo; exige el motivo en la nota. */
+  allowOverpayment?: boolean;
 };
+
+/**
+ * Bloquea la fila del cobro hasta el fin de la transaccion. Dos pagos (o un pago y una anulacion) simultaneos sobre el
+ * mismo cobro quedan en fila: el segundo ve el estado y la suma ya actualizados por el primero.
+ */
+async function lockCharge(tx: Db, chargeId: string) {
+  await tx.$queryRaw`SELECT id FROM "SubscriptionCharge" WHERE id = ${chargeId} FOR UPDATE`;
+}
 
 export async function recordPayment(input: RecordPaymentInput, actor: AuditActor, now = new Date()) {
   if (!isValidPeriod(input.period)) throw new GestionError("Periodo invalido (usa AAAA-MM).", 400);
   const paidAt = parsePaidAt(input.paidAt, now);
   if (!paidAt) throw new GestionError("La fecha de pago no es valida o es futura.", 400);
+  if (input.allowOverpayment && (input.note?.trim().length ?? 0) < 5) {
+    throw new GestionError("Para registrar un sobrepago escribe el motivo en la nota.", 400);
+  }
 
-  const result = await prisma.$transaction(async (tx) => {
+  // Si dos pagos crean a la vez el cobro de un periodo nuevo, uno choca con la llave unica (P2002): se reintenta una vez
+  // y el reintento ya encuentra el cobro (y espera su bloqueo).
+  const runOnce = () => prisma.$transaction(async (tx) => {
     const clinic = await tx.clinic.findUnique({
       where: { id: input.clinicId },
       select: {
@@ -319,6 +335,7 @@ export async function recordPayment(input: RecordPaymentInput, actor: AuditActor
         subscriptionStartedAt: true,
         suspendedAt: true,
         suspensionReason: true,
+        createdAt: true,
       },
     });
     if (!clinic) throw new GestionError("Cliente no encontrado.", 404);
@@ -328,6 +345,14 @@ export async function recordPayment(input: RecordPaymentInput, actor: AuditActor
       select: { id: true, amount: true, status: true, dueDate: true },
     });
     if (!charge) {
+      // Solo se crea un cobro nuevo dentro de un rango razonable (no 5 anos adelante ni antes del alta).
+      const range = paymentPeriodRange(clinic.createdAt, now);
+      if (input.period < range.min) {
+        throw new GestionError(`No hay cobro de ${input.period} y ese periodo es anterior al alta del cliente (${range.min}).`, 400);
+      }
+      if (input.period > range.max) {
+        throw new GestionError(`El periodo ${input.period} esta demasiado lejos: se aceptan pagos hasta ${range.max}.`, 400);
+      }
       // Pago de un periodo sin cobro generado: se crea el cobro con el precio de la sede (o el monto pagado).
       const amount = clinic.monthlyPrice && Number(clinic.monthlyPrice) > 0 ? Number(clinic.monthlyPrice) : input.amount;
       charge = await tx.subscriptionCharge.upsert({
@@ -345,10 +370,18 @@ export async function recordPayment(input: RecordPaymentInput, actor: AuditActor
       });
     }
 
+    // Bloqueo y relectura: el estado y la suma pagada se leen DESPUES de tener la fila.
+    await lockCharge(tx, charge.id);
+    charge = await tx.subscriptionCharge.findUniqueOrThrow({
+      where: { id: charge.id },
+      select: { id: true, amount: true, status: true, dueDate: true },
+    });
     const paidSoFar = num(
       (await tx.subscriptionPayment.aggregate({ where: { chargeId: charge.id }, _sum: { amount: true } }))._sum.amount
     );
-    const applied = applyPayment({ amount: num(charge.amount), status: charge.status }, paidSoFar, input.amount);
+    const applied = applyPayment({ amount: num(charge.amount), status: charge.status }, paidSoFar, input.amount, {
+      allowOverpayment: input.allowOverpayment === true,
+    });
     if (!applied.ok) throw new GestionError(applied.error, applied.status);
 
     const payment = await tx.subscriptionPayment.create({
@@ -368,6 +401,7 @@ export async function recordPayment(input: RecordPaymentInput, actor: AuditActor
     });
 
     // Pago completo -> PAID. Parcial: conserva el estado (y si el plazo ya paso, queda vencido).
+    const overpaid = applied.paidTotal > num(charge.amount);
     const nextStatus: ChargeStatus = applied.fullyPaid
       ? "PAID"
       : charge.status === "PENDING" && isPastDue(charge.dueDate, now)
@@ -375,7 +409,7 @@ export async function recordPayment(input: RecordPaymentInput, actor: AuditActor
         : charge.status;
     await tx.subscriptionCharge.update({
       where: { id: charge.id },
-      data: { status: nextStatus, paidAt: applied.fullyPaid ? paidAt : null },
+      data: { status: nextStatus, paidAt: applied.fullyPaid ? (charge.status === "PAID" ? undefined : paidAt) : null },
     });
 
     await recordSuperAdminAction(tx, {
@@ -384,9 +418,15 @@ export async function recordPayment(input: RecordPaymentInput, actor: AuditActor
       action: "PAYMENT_RECORD",
       summary: `Pago manual de ${formatClp(input.amount)} (${PAYMENT_METHOD_LABELS[input.method]}) para ${input.period}${
         applied.fullyPaid ? "" : `: pago parcial, faltan ${formatClp(applied.remaining)}`
-      }.`,
+      }${overpaid ? ` (sobrepago de ${formatClp(applied.paidTotal - num(charge.amount))})` : ""}.`,
       before: { chargeStatus: charge.status, paidSoFar },
-      after: { chargeStatus: nextStatus, paidTotal: applied.paidTotal, paymentId: payment.id, reference: payment.reference },
+      after: {
+        chargeStatus: nextStatus,
+        paidTotal: applied.paidTotal,
+        paymentId: payment.id,
+        reference: payment.reference,
+        ...(overpaid ? { overpayment: applied.paidTotal - num(charge.amount) } : {}),
+      },
       note: input.note ?? null,
     });
 
@@ -419,6 +459,13 @@ export async function recordPayment(input: RecordPaymentInput, actor: AuditActor
 
     return { clinicId: clinic.id, chargeId: charge.id, paymentId: payment.id, reactivated };
   });
+  let result: Awaited<ReturnType<typeof runOnce>>;
+  try {
+    result = await runOnce();
+  } catch (error) {
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) throw error;
+    result = await runOnce();
+  }
 
   let receiptEmail: EmailDeliveryStatus | null = null;
   if (input.sendReceipt) {
@@ -509,6 +556,8 @@ export async function remindCharge(chargeId: string, actor: AuditActor, now = ne
 
 export async function voidCharge(chargeId: string, reason: string, actor: AuditActor, now = new Date()) {
   const id = await prisma.$transaction(async (tx) => {
+    // Mismo bloqueo que recordPayment: un pago no puede colarse entre la revision y la anulacion.
+    await lockCharge(tx, chargeId);
     const charge = await tx.subscriptionCharge.findUnique({
       where: { id: chargeId },
       select: { id: true, clinicId: true, period: true, status: true, _count: { select: { payments: true } } },

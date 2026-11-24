@@ -13,6 +13,7 @@ import {
   effectiveBillingDay,
   generationPeriods,
   parsePaidAt,
+  paymentPeriodRange,
   pastDueTransition,
   periodOf,
   planChargeGeneration,
@@ -144,4 +145,42 @@ test("proximo vencimiento proyectado, semana y fecha de pago", () => {
   assert.ok(parsePaidAt("2026-11-24", now));
   assert.equal(parsePaidAt("2026-11-25", now), null);
   assert.equal(parsePaidAt("24-11-2026", now), null);
+});
+
+test("sobrepago: cobro ya pagado o monto mayor al saldo se rechaza (409) salvo permiso explicito", () => {
+  const paid = applyPayment({ amount: 30_000, status: "PAID" }, 30_000, 5_000);
+  assert.ok(!paid.ok && paid.status === 409);
+  const over = applyPayment({ amount: 30_000, status: "PENDING" }, 20_000, 15_000);
+  assert.ok(!over.ok && over.status === 409 && /saldo pendiente/.test(over.error));
+  const exact = applyPayment({ amount: 30_000, status: "PENDING" }, 20_000, 10_000);
+  assert.ok(exact.ok && exact.fullyPaid);
+  const allowed = applyPayment({ amount: 30_000, status: "PAID" }, 30_000, 5_000, { allowOverpayment: true });
+  assert.ok(allowed.ok && allowed.paidTotal === 35_000 && allowed.status === "PAID");
+  // Aun con permiso, un cobro anulado no admite pagos.
+  assert.equal(applyPayment({ amount: 30_000, status: "VOID" }, 0, 1, { allowOverpayment: true }).ok, false);
+});
+
+test("fecha de pago: rechaza fechas que no existen", () => {
+  const now = new Date("2026-11-24T15:00:00Z");
+  assert.equal(parsePaidAt("2026-02-31", now), null);
+  assert.equal(parsePaidAt("2026-02-29", now), null); // 2026 no es bisiesto
+  assert.equal(parsePaidAt("2026-13-01", now), null);
+  assert.equal(parsePaidAt("2026-00-10", now), null);
+  assert.ok(parsePaidAt("2024-02-29", now)); // bisiesto
+  assert.equal(parsePaidAt("2026-02-28", now)?.toISOString().slice(0, 10), "2026-02-28");
+});
+
+test("proximo cobro proyectado salta los periodos que ya tienen cobro", () => {
+  const now = new Date("2026-11-24T15:00:00Z");
+  // Dia de cobro 24 (hoy): sin cobros, el de hoy; con 2026-11 ya cobrado (p. ej. pagado), el de diciembre.
+  assert.equal(projectedNextDueDate(24, now).toISOString().slice(0, 10), "2026-11-24");
+  assert.equal(projectedNextDueDate(24, now, "2026-11").toISOString().slice(0, 10), "2026-12-24");
+  assert.equal(projectedNextDueDate(24, now, "2026-12").toISOString().slice(0, 10), "2027-01-24");
+  // Un cobro antiguo no adelanta nada.
+  assert.equal(projectedNextDueDate(24, now, "2026-09").toISOString().slice(0, 10), "2026-11-24");
+});
+
+test("rango de periodos para crear un cobro al registrar un pago", () => {
+  const range = paymentPeriodRange(new Date("2026-03-10T15:00:00Z"), new Date("2026-11-24T15:00:00Z"));
+  assert.deepEqual(range, { min: "2026-03", max: "2027-11" });
 });

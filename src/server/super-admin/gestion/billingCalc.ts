@@ -143,15 +143,33 @@ export type PaymentApplication =
   | { ok: true; paidTotal: number; status: ChargeStatus; fullyPaid: boolean; remaining: number }
   | { ok: false; error: string; status: number };
 
-/** Aplica un pago a un cobro. Pago parcial: el cobro conserva su estado. */
+/**
+ * Aplica un pago a un cobro. Pago parcial: el cobro conserva su estado.
+ * Un cobro ya pagado o un monto mayor al saldo se rechazan (409), salvo `allowOverpayment` (con motivo en la nota,
+ * que valida quien llama).
+ */
 export function applyPayment(
   charge: { amount: number; status: ChargeStatus },
   paidSoFar: number,
-  paymentAmount: number
+  paymentAmount: number,
+  options: { allowOverpayment?: boolean } = {}
 ): PaymentApplication {
   if (charge.status === "VOID") return { ok: false, error: "El cobro esta anulado: no se le pueden registrar pagos.", status: 409 };
   if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) return { ok: false, error: "El monto debe ser mayor a 0.", status: 400 };
   if (paymentAmount > MAX_PAYMENT_AMOUNT) return { ok: false, error: "El monto supera el maximo permitido.", status: 400 };
+  const balance = Math.max(0, charge.amount - paidSoFar);
+  if (!options.allowOverpayment) {
+    if (charge.status === "PAID" || balance === 0) {
+      return { ok: false, error: "Este cobro ya esta pagado. Si de verdad es un pago adicional, marca sobrepago y explica el motivo en la nota.", status: 409 };
+    }
+    if (paymentAmount > balance) {
+      return {
+        ok: false,
+        error: `El monto supera el saldo pendiente (${balance.toLocaleString("es-CL")}). Si de verdad pago de mas, marca sobrepago y explica el motivo en la nota.`,
+        status: 409,
+      };
+    }
+  }
   const paidTotal = paidSoFar + paymentAmount;
   const fullyPaid = paidTotal >= charge.amount;
   return {
@@ -184,12 +202,18 @@ export function canRemind(
   return { ok: true };
 }
 
-/** Proximo vencimiento proyectado (hoy o despues) con el dia de cobro. */
-export function projectedNextDueDate(billingDay: number, now: Date): Date {
+/**
+ * Proximo vencimiento proyectado (hoy o despues) con el dia de cobro. Si se indica el ultimo periodo que ya tiene
+ * cobro (en cualquier estado), se proyecta desde el periodo siguiente: un mes ya cobrado o pagado no se vuelve a mostrar.
+ */
+export function projectedNextDueDate(billingDay: number, now: Date, lastChargedPeriod: string | null = null): Date {
   const today = chileDateString(now);
-  const period = periodOf(now);
-  const thisMonth = dueDateFor(period, billingDay);
-  return chileDateString(thisMonth) >= today ? thisMonth : dueDateFor(shiftPeriod(period, 1), billingDay);
+  let period = periodOf(now);
+  if (chileDateString(dueDateFor(period, billingDay)) < today) period = shiftPeriod(period, 1);
+  if (lastChargedPeriod && isValidPeriod(lastChargedPeriod) && period <= lastChargedPeriod) {
+    period = shiftPeriod(lastChargedPeriod, 1);
+  }
+  return dueDateFor(period, billingDay);
 }
 
 /** Lunes (YYYY-MM-DD, Chile) de la semana de una fecha. */
@@ -200,9 +224,18 @@ export function weekStartOf(date: Date): string {
   return addDaysToDateString(day, -back);
 }
 
-/** Fecha "YYYY-MM-DD" del pago a las 12:00 de Chile; error si es futura. */
+/** Fecha "YYYY-MM-DD" del pago a las 12:00 de Chile; null si no existe (p. ej. 2026-02-31) o es futura. */
 export function parsePaidAt(dateStr: string, now: Date): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const utc = new Date(Date.UTC(y, m - 1, d));
+  if (utc.getUTCFullYear() !== y || utc.getUTCMonth() !== m - 1 || utc.getUTCDate() !== d) return null;
   if (dateStr > chileDateString(now)) return null;
-  return chileLocalToDate(dateStr, "12:00");
+  const date = chileLocalToDate(dateStr, "12:00");
+  return chileDateString(date) === dateStr ? date : null;
+}
+
+/** Rango de periodos en que se puede crear un cobro al registrar un pago: desde el mes de alta hasta 12 meses adelante. */
+export function paymentPeriodRange(clinicCreatedAt: Date, now: Date): { min: string; max: string } {
+  return { min: periodOf(clinicCreatedAt), max: shiftPeriod(periodOf(now), 12) };
 }

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { jsonError, requireSuperAdmin } from "@/server/super-admin/guard";
 import { MAX_PAYMENT_AMOUNT } from "@/server/super-admin/gestion/billingCalc";
 import { recordPayment } from "@/server/super-admin/gestion/billingService";
-import { gestionErrorResponse, readJson } from "@/server/super-admin/gestion/errors";
+import { gestionErrorResponse, readJson, parseEs, firstIssueMessage } from "@/server/super-admin/gestion/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +18,8 @@ const schema = z
     note: z.string().trim().max(500, "La nota admite hasta 500 caracteres.").nullable().optional(),
     reactivate: z.boolean(),
     sendReceipt: z.boolean(),
+    // Sobrepago explicito (cobro ya pagado o monto mayor al saldo): exige el motivo en la nota.
+    allowOverpayment: z.boolean().optional(),
   })
   .strict();
 
@@ -25,8 +27,8 @@ const schema = z
 export async function POST(req: Request) {
   const g = await requireSuperAdmin();
   if (!g.ok) return g.response;
-  const parsed = schema.safeParse(await readJson(req));
-  if (!parsed.success) return jsonError(parsed.error.issues[0]?.message ?? "Datos invalidos.", 400);
+  const parsed = parseEs(schema, await readJson(req));
+  if (!parsed.success) return jsonError(firstIssueMessage(parsed.error), 400);
   try {
     const result = await recordPayment(parsed.data, g.actor);
     return NextResponse.json({ ok: true, ...result }, { status: 201 });

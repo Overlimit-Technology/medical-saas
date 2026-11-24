@@ -410,6 +410,87 @@ test("pago manual con reactivar: cobro PAID, sede activa y al dia; pago sobre co
   for (const a of ["PAYMENT_RECORD", "CHARGE_VOID", "CHARGE_REMIND", "CHARGE_OVERDUE", "CLINIC_PAST_DUE"]) assert.ok(actions.includes(a), a);
 });
 
+test("pagos simultaneos sobre el mismo cobro: solo uno entra; sobrepago, fecha inexistente y periodo lejano se rechazan", async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const pay = (body) =>
+    call(state.superCookie, "POST", "/api/super-admin/billing/payments", {
+      clinicId: state.clinicId, method: "TRANSFER", paidAt: today, reactivate: false, sendReceipt: false, ...body,
+    });
+
+  // 1) Cobro existente: 5 pagos completos a la vez (doble clic / reintento de red).
+  const chargeId = `qa_${RUN}_race`;
+  await db.query(
+    `INSERT INTO "SubscriptionCharge" (id, "clinicId", period, amount, "dueDate", status, "createdAt", "updatedAt")
+     VALUES ($1, $2, '2020-03', 30000, NOW() AT TIME ZONE 'UTC' + INTERVAL '5 days', 'PENDING', NOW(), NOW())`,
+    [chargeId, state.clinicId]
+  );
+  const results = await Promise.all(Array.from({ length: 5 }, () => pay({ period: "2020-03", amount: 30000 })));
+  const statuses = results.map((r) => r.status).sort();
+  assert.deepEqual(statuses, [201, 409, 409, 409, 409], JSON.stringify(results.map((r) => [r.status, r.data?.error])));
+  const sum = await db.query(`SELECT COUNT(*)::int AS n, COALESCE(SUM(amount), 0)::int AS total FROM "SubscriptionPayment" WHERE "chargeId" = $1`, [chargeId]);
+  assert.deepEqual(sum.rows[0], { n: 1, total: 30000 });
+  const audits = await db.query(
+    `SELECT COUNT(*)::int AS n FROM "SuperAdminAuditLog" WHERE "clinicId" = $1 AND action = 'PAYMENT_RECORD' AND "after"::text LIKE $2`,
+    [state.clinicId, `%${results.find((r) => r.status === 201).data.payment.id}%`]
+  );
+  assert.equal(audits.rows[0].n, 1);
+
+  // 2) Cobro ya pagado: un pago mas -> 409; sobrepago explicito sin motivo -> 400; con motivo -> 201 (auditado).
+  const extra = await pay({ period: "2020-03", amount: 5000 });
+  assert.equal(extra.status, 409, JSON.stringify(extra.data));
+  assert.equal((await pay({ period: "2020-03", amount: 5000, allowOverpayment: true })).status, 400);
+  const over = await pay({ period: "2020-03", amount: 5000, allowOverpayment: true, note: "Pago duplicado del cliente, se devuelve el proximo mes" });
+  assert.equal(over.status, 201, JSON.stringify(over.data));
+
+  // 3) Monto mayor al saldo de un cobro con pago parcial -> 409.
+  await db.query(
+    `INSERT INTO "SubscriptionCharge" (id, "clinicId", period, amount, "dueDate", status, "createdAt", "updatedAt")
+     VALUES ($1, $2, '2020-04', 30000, NOW() AT TIME ZONE 'UTC' + INTERVAL '5 days', 'PENDING', NOW(), NOW())`,
+    [`qa_${RUN}_partial`, state.clinicId]
+  );
+  assert.equal((await pay({ period: "2020-04", amount: 10000 })).status, 201);
+  assert.equal((await pay({ period: "2020-04", amount: 25000 })).status, 409);
+  assert.equal((await pay({ period: "2020-04", amount: 20000 })).status, 201);
+
+  // 4) Periodo sin cobro: varios pagos a la vez crean un solo cobro y un solo pago.
+  const now = new Date();
+  const ahead = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 4, 1)).toISOString().slice(0, 7);
+  const price = Number((await db.query(`SELECT "monthlyPrice" FROM "Clinic" WHERE id = $1`, [state.clinicId])).rows[0].monthlyPrice) || 30000;
+  const fresh = await Promise.all(Array.from({ length: 4 }, () => pay({ period: ahead, amount: price })));
+  assert.equal(fresh.filter((r) => r.status === 201).length, 1, JSON.stringify(fresh.map((r) => [r.status, r.data?.error])));
+  const freshRows = await db.query(
+    `SELECT COUNT(DISTINCT c.id)::int AS charges, COUNT(p.id)::int AS payments
+       FROM "SubscriptionCharge" c LEFT JOIN "SubscriptionPayment" p ON p."chargeId" = c.id
+      WHERE c."clinicId" = $1 AND c.period = $2`,
+    [state.clinicId, ahead]
+  );
+  assert.deepEqual(freshRows.rows[0], { charges: 1, payments: 1 });
+
+  // 5) Fecha que no existe y periodo demasiado lejano.
+  const badDate = await pay({ period: "2020-03", amount: 1, paidAt: "2026-02-31", allowOverpayment: true, note: "fecha imposible" });
+  assert.equal(badDate.status, 400);
+  const far = new Date(Date.UTC(now.getUTCFullYear() + 5, now.getUTCMonth(), 1)).toISOString().slice(0, 7);
+  const farPay = await pay({ period: far, amount: 1000 });
+  assert.equal(farPay.status, 400, JSON.stringify(farPay.data));
+  const farRows = await db.query(`SELECT COUNT(*)::int AS n FROM "SubscriptionCharge" WHERE "clinicId" = $1 AND period = $2`, [state.clinicId, far]);
+  assert.equal(farRows.rows[0].n, 0);
+});
+
+test("validacion: los errores de datos llegan en espanol (sin mensajes por defecto de zod en ingles)", async () => {
+  const english = /Unrecognized key|Too small|Too big|Invalid input|Invalid option|expected/;
+  const cases = [
+    ["POST", "/api/super-admin/plans", { name: `${PREFIX}-val`, monthlyPrice: 1000, extra: 1 }],
+    ["POST", "/api/super-admin/clinics", { name: "A" }],
+    ["PATCH", `/api/super-admin/clinics/${CENTRO}/ai`, { rule: "OTRA" }],
+    ["POST", "/api/super-admin/billing/payments", { clinicId: CENTRO, extra: true }],
+  ];
+  for (const [method, path, body] of cases) {
+    const res = await call(state.superCookie, method, path, body);
+    assert.equal(res.status, 400, `${path}: ${JSON.stringify(res.data)}`);
+    assert.doesNotMatch(res.data.error, english, `${path}: ${res.data.error}`);
+  }
+});
+
 test("restablecer clave de un usuario de la sede (y 404 si no es de esa sede)", async () => {
   const { rows } = await db.query(`SELECT id FROM "User" WHERE email = $1`, [state.adminEmail]);
   const ok = await call(state.superCookie, "POST", `/api/super-admin/clinics/${state.clinicId}/users/${rows[0].id}/reset-password`, {});

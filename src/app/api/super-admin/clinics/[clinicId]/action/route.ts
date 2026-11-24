@@ -6,6 +6,7 @@ import { recordSuperAdminAction } from "@/server/super-admin/gestion/audit";
 import { effectiveBillingDay, projectedNextDueDate } from "@/server/super-admin/gestion/billingCalc";
 import { formatChileDate, sendPlatformNotice, SUSPENSION_REASON_LABELS } from "@/server/super-admin/gestion/billingEmails";
 import type { EmailDeliveryStatus } from "@/server/super-admin/gestion/dto";
+import { parseEs } from "@/server/super-admin/gestion/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,7 @@ export async function POST(req: Request, context: { params: { clinicId: string }
   if (!g.ok) return g.response;
 
   const body = await req.json().catch(() => null);
-  const parsed = clinicActionSchema.safeParse(body);
+  const parsed = parseEs(clinicActionSchema, body);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     return jsonError(issue?.path.includes("note") ? issue.message : "Accion invalida.", 400);
@@ -82,7 +83,10 @@ export async function POST(req: Request, context: { params: { clinicId: string }
       orderBy: { dueDate: "asc" },
       select: { dueDate: true },
     });
-    nextChargeDueDate = next?.dueDate ?? projectedNextDueDate(effectiveBillingDay(clinic), now);
+    const last = next
+      ? null
+      : await prisma.subscriptionCharge.findFirst({ where: { clinicId: clinic.id }, orderBy: { period: "desc" }, select: { period: true } });
+    nextChargeDueDate = next?.dueDate ?? projectedNextDueDate(effectiveBillingDay(clinic), now, last?.period ?? null);
   }
 
   const plan = planClinicAction(

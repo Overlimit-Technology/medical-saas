@@ -36,7 +36,10 @@ function searchWhere(q: string): Prisma.ClinicWhereInput {
 
 type OpenCharge = { id: string; clinicId: string; dueDate: Date; amount: Prisma.Decimal; status: "PENDING" | "OVERDUE" };
 
-/** Proximo cobro: el pendiente/vencido mas antiguo; si no hay y paga, proyectado; en prueba, fin de la prueba. */
+/**
+ * Proximo cobro: el pendiente/vencido mas antiguo; si no hay y paga, proyectado desde el mes siguiente al ultimo periodo
+ * que ya tiene cobro (un mes pagado no se vuelve a proyectar); en prueba, fin de la prueba.
+ */
 export function buildNextCharge(
   clinic: {
     billingStatus: "TRIAL" | "ACTIVE" | "PAST_DUE" | "CANCELED";
@@ -47,7 +50,8 @@ export function buildNextCharge(
     trialEndsAt: Date | null;
   },
   open: OpenCharge | undefined,
-  now: Date
+  now: Date,
+  lastChargedPeriod: string | null = null
 ): NextChargeDto {
   if (open) {
     return {
@@ -67,7 +71,7 @@ export function buildNextCharge(
   if ((clinic.billingStatus === "ACTIVE" || clinic.billingStatus === "PAST_DUE") && clinic.isActive && (clinic.monthlyPrice ?? 0) > 0) {
     return {
       chargeId: null,
-      dueDate: projectedNextDueDate(effectiveBillingDay(clinic), now).toISOString(),
+      dueDate: projectedNextDueDate(effectiveBillingDay(clinic), now, lastChargedPeriod).toISOString(),
       amount: clinic.monthlyPrice ?? 0,
       status: null,
       projected: true,
@@ -89,6 +93,17 @@ async function openChargesFor(clinicIds: string[]): Promise<Map<string, OpenChar
     if (!map.has(row.clinicId)) map.set(row.clinicId, row as OpenCharge);
   }
   return map;
+}
+
+/** Ultimo periodo con cobro (cualquier estado) de cada sede. */
+export async function lastChargedPeriodFor(clinicIds: string[]): Promise<Map<string, string>> {
+  if (!clinicIds.length) return new Map();
+  const rows = await prisma.subscriptionCharge.groupBy({
+    by: ["clinicId"],
+    where: { clinicId: { in: clinicIds } },
+    _max: { period: true },
+  });
+  return new Map(rows.filter((r) => r._max.period).map((r) => [r.clinicId, r._max.period as string]));
 }
 
 async function activeUsersFor(clinicIds: string[]): Promise<Map<string, number>> {
@@ -167,9 +182,10 @@ export async function searchClients(params: ClientSearchParams, now = new Date()
 export async function loadClientRows(ids: string[], now = new Date()): Promise<ClientRowDto[]> {
   if (!ids.length) return [];
   const month = periodOf(now);
-  const [clinics, open, users, usage, settings] = await Promise.all([
+  const [clinics, open, lastCharged, users, usage, settings] = await Promise.all([
     prisma.clinic.findMany({ where: { id: { in: ids } }, select: listSelect }),
     openChargesFor(ids),
+    lastChargedPeriodFor(ids),
     activeUsersFor(ids),
     usageByClinic(periodStart(month), periodStart(shiftPeriod(month, 1)), ids),
     getPlatformAiSettings(),
@@ -181,7 +197,7 @@ export async function loadClientRows(ids: string[], now = new Date()): Promise<C
     .map((c) => {
       const monthlyPrice = num(c.monthlyPrice);
       const derived = deriveClientStatus(c, now);
-      const nextCharge = buildNextCharge({ ...c, monthlyPrice }, open.get(c.id), now);
+      const nextCharge = buildNextCharge({ ...c, monthlyPrice }, open.get(c.id), now, lastCharged.get(c.id) ?? null);
       const used = usage.get(c.id)?.tokens ?? 0;
       const quota = buildAiQuotaDto(c, used, null, settings, month);
       const statusNote =
@@ -227,8 +243,9 @@ export async function getClientProfile(clinicId: string, now = new Date()): Prom
   const month = periodOf(now);
   const monthStart = periodStart(month);
   const monthEnd = periodStart(shiftPeriod(month, 1));
-  const [open, users, usage, settings, lastPayment, overdueCount, patients, appointments, lastAccess] = await Promise.all([
+  const [open, lastCharged, users, usage, settings, lastPayment, overdueCount, patients, appointments, lastAccess] = await Promise.all([
     openChargesFor([clinicId]),
+    lastChargedPeriodFor([clinicId]),
     activeUsersFor([clinicId]),
     usageByClinic(monthStart, monthEnd, [clinicId]),
     getPlatformAiSettings(),
@@ -278,7 +295,7 @@ export async function getClientProfile(clinicId: string, now = new Date()): Prom
     subscription: {
       plan: { id: clinic.planId, name: clinic.plan?.name ?? clinic.planName },
       monthlyPrice,
-      nextCharge: buildNextCharge({ ...clinic, monthlyPrice }, open.get(clinicId), now),
+      nextCharge: buildNextCharge({ ...clinic, monthlyPrice }, open.get(clinicId), now, lastCharged.get(clinicId) ?? null),
       lastPayment: lastPayment
         ? { paidAt: lastPayment.paidAt.toISOString(), amount: Number(lastPayment.amount), method: lastPayment.method as PaymentMethod }
         : null,
