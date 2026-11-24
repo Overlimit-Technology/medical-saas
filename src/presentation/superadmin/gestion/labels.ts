@@ -40,6 +40,21 @@ export function isClientFilter(value: string | null | undefined): value is Clien
   return CLIENT_FILTERS.some((f) => f.key === value);
 }
 
+/** Pestanas de la ficha del cliente (?tab=). */
+export const CLIENT_TABS = [
+  { key: "resumen", label: "Resumen" },
+  { key: "pagos", label: "Pagos" },
+  { key: "ia", label: "Consumo de IA" },
+  { key: "usuarios", label: "Usuarios" },
+  { key: "modulos", label: "Módulos" },
+  { key: "actividad", label: "Actividad" },
+] as const;
+export type ClientTab = (typeof CLIENT_TABS)[number]["key"];
+
+export function isClientTab(value: string | null | undefined): value is ClientTab {
+  return CLIENT_TABS.some((t) => t.key === value);
+}
+
 export const CHARGE_STATUS_LABEL: Record<ChargeStatus, string> = {
   PENDING: "Pendiente",
   PAID: "Pagado",
