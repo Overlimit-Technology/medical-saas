@@ -5,6 +5,7 @@ import {
   type EmailTemplateType,
 } from "@/domain/clinic-settings/entities/EmailTemplate";
 import { ManualEmail } from "./ManualEmail";
+import { PLATFORM_NOTICE_SUBJECTS, PlatformNoticeEmail, type PlatformNoticeVariant } from "./PlatformNoticeEmail";
 import { ProfessionalPayoutEmail } from "./ProfessionalPayoutEmail";
 import { TemplateEmail } from "./TemplateEmail";
 import { buildDefaultContent, buildTemplateContent } from "./templateContent";
@@ -103,6 +104,34 @@ export function getEmailSamples(): EmailSample[] {
       />
     ),
   });
+
+  // Correos de Zensya a sus clientes (cobranza del super admin). Datos de ejemplo.
+  const noticeDetails = [
+    { label: "Periodo", value: "2026-11" },
+    { label: "Monto", value: "$59.990", emphasis: true },
+    { label: "Vencimiento", value: "5 de noviembre de 2026" },
+  ];
+  const notices: { variant: PlatformNoticeVariant; label: string; note?: string }[] = [
+    { variant: "recordatorio", label: "Zensya: recordatorio de pago" },
+    { variant: "comprobante", label: "Zensya: comprobante de pago" },
+    { variant: "suspension", label: "Zensya: aviso de suspension", note: "Motivo: falta de pago." },
+  ];
+  for (const notice of notices) {
+    samples.push({
+      id: `zensya-${notice.variant}`,
+      label: notice.label,
+      subject: PLATFORM_NOTICE_SUBJECTS[notice.variant]("Clinica Dental Central"),
+      element: (
+        <PlatformNoticeEmail
+          variant={notice.variant}
+          clinicName="Clinica Dental Central"
+          recipientName="Ana Perez"
+          details={notice.variant === "suspension" ? [] : noticeDetails}
+          note={notice.note}
+        />
+      ),
+    });
+  }
 
   return samples;
 }
