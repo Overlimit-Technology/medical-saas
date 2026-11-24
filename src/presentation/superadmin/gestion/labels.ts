@@ -7,6 +7,7 @@ import type {
   SuspensionReason,
 } from "@/server/super-admin/gestion/dto";
 import { AI_FEATURE_LABELS, aiFeatureLabel } from "@/server/ai/featureKeys";
+import { formatPeriodLabel } from "@/server/super-admin/gestion/billingCalc";
 
 export { AI_FEATURE_LABELS, aiFeatureLabel };
 
@@ -142,15 +143,7 @@ export function formatPct(value: number | null | undefined): string {
 }
 
 /** "nov 2026" para un periodo AAAA-MM. */
-export function periodLabel(period: string | null | undefined): string {
-  if (!period) return "—";
-  const [y, m] = period.split("-").map(Number);
-  if (!y || !m) return period;
-  const label = new Intl.DateTimeFormat("es-CL", { month: "short", year: "numeric", timeZone: "UTC" }).format(
-    new Date(Date.UTC(y, m - 1, 15))
-  );
-  return label.replace(".", "");
-}
+export const periodLabel = formatPeriodLabel;
 
 const CL_TZ = "America/Santiago";
 

@@ -7,6 +7,17 @@ const DAY_MS = 86_400_000;
 export const REMINDER_WINDOW_MS = DAY_MS;
 export const MAX_PAYMENT_AMOUNT = 100_000_000;
 
+/** "nov 2026" para un periodo AAAA-MM (mismo formato en pantallas, correos y registro de actividad). */
+export function formatPeriodLabel(period: string | null | undefined): string {
+  if (!period) return "—";
+  const [y, m] = period.split("-").map(Number);
+  if (!y || !m) return period;
+  const label = new Intl.DateTimeFormat("es-CL", { month: "short", year: "numeric", timeZone: "UTC" }).format(
+    new Date(Date.UTC(y, m - 1, 15))
+  );
+  return label.replace(".", "");
+}
+
 export function clampBillingDay(day: number): number {
   if (!Number.isFinite(day)) return 1;
   return Math.min(28, Math.max(1, Math.trunc(day)));
@@ -80,7 +91,9 @@ export function clinicGeneratesCharge(clinic: ChargeableClinic, period: string):
   if (clinic.billingStatus !== "ACTIVE" && clinic.billingStatus !== "PAST_DUE") return false;
   if (!clinic.monthlyPrice || clinic.monthlyPrice <= 0) return false;
   const due = dueDateFor(period, effectiveBillingDay(clinic));
-  if (clinic.subscriptionStartedAt && clinic.subscriptionStartedAt.getTime() > due.getTime()) return false;
+  // Se compara por dia de Chile, no por hora: quien empieza a pagar hoy (alta ACTIVE o prueba convertida, con dia de
+  // cobro = hoy) tiene su primer cobro con vencimiento hoy, aunque la conversion ocurra despues de las 12:00.
+  if (clinic.subscriptionStartedAt && chileDateString(clinic.subscriptionStartedAt) > chileDateString(due)) return false;
   return true;
 }
 

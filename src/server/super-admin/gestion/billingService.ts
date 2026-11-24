@@ -9,6 +9,7 @@ import {
   daysOverdue,
   dueDateFor,
   effectiveBillingDay,
+  formatPeriodLabel,
   generationPeriods,
   isPastDue,
   isValidPeriod,
@@ -114,7 +115,7 @@ export async function syncCharges(now = new Date(), options: { actor?: AuditActo
       actor: SYSTEM_ACTOR,
       clinicId: charge.clinicId,
       action: "CHARGE_OVERDUE",
-      summary: `El cobro de ${charge.period} de ${charge.clinic.name} quedó vencido.`,
+      summary: `El cobro de ${formatPeriodLabel(charge.period)} de ${charge.clinic.name} quedó vencido.`,
       before: { status: "PENDING" },
       after: { status: "OVERDUE", chargeId: charge.id },
     });
@@ -348,10 +349,10 @@ export async function recordPayment(input: RecordPaymentInput, actor: AuditActor
       // Solo se crea un cobro nuevo dentro de un rango razonable (no 5 anos adelante ni antes del alta).
       const range = paymentPeriodRange(clinic.createdAt, now);
       if (input.period < range.min) {
-        throw new GestionError(`No hay cobro de ${input.period} y ese periodo es anterior al alta del cliente (${range.min}).`, 400);
+        throw new GestionError(`No hay cobro de ${formatPeriodLabel(input.period)} y ese periodo es anterior al alta del cliente (${formatPeriodLabel(range.min)}).`, 400);
       }
       if (input.period > range.max) {
-        throw new GestionError(`El periodo ${input.period} esta demasiado lejos: se aceptan pagos hasta ${range.max}.`, 400);
+        throw new GestionError(`El periodo ${formatPeriodLabel(input.period)} está demasiado lejos: se aceptan pagos hasta ${formatPeriodLabel(range.max)}.`, 400);
       }
       // Pago de un periodo sin cobro generado: se crea el cobro con el precio de la sede (o el monto pagado).
       const amount = clinic.monthlyPrice && Number(clinic.monthlyPrice) > 0 ? Number(clinic.monthlyPrice) : input.amount;
@@ -416,7 +417,7 @@ export async function recordPayment(input: RecordPaymentInput, actor: AuditActor
       actor,
       clinicId: clinic.id,
       action: "PAYMENT_RECORD",
-      summary: `Pago manual de ${formatClp(input.amount)} (${PAYMENT_METHOD_LABELS[input.method]}) para ${input.period}${
+      summary: `Pago manual de ${formatClp(input.amount)} (${PAYMENT_METHOD_LABELS[input.method]}) para ${formatPeriodLabel(input.period)}${
         applied.fullyPaid ? "" : `: pago parcial, faltan ${formatClp(applied.remaining)}`
       }${overpaid ? ` (sobrepago de ${formatClp(applied.paidTotal - num(charge.amount))})` : ""}.`,
       before: { chargeStatus: charge.status, paidSoFar },
@@ -544,7 +545,7 @@ export async function remindCharge(chargeId: string, actor: AuditActor, now = ne
     actor,
     clinicId: charge.clinicId,
     action: "CHARGE_REMIND",
-    summary: `Recordatorio de pago de ${charge.period} ${outcome.status === "FALLIDO" ? "no se pudo enviar" : outcome.status === "SIMULADO" ? "enviado (simulado)" : "enviado"}.`,
+    summary: `Recordatorio de pago de ${formatPeriodLabel(charge.period)} ${outcome.status === "FALLIDO" ? "no se pudo enviar" : outcome.status === "SIMULADO" ? "enviado (simulado)" : "enviado"}.`,
     after: { chargeId, email: outcome.status, to: outcome.to.length },
   });
   return {
@@ -574,7 +575,7 @@ export async function voidCharge(chargeId: string, reason: string, actor: AuditA
       actor,
       clinicId: charge.clinicId,
       action: "CHARGE_VOID",
-      summary: `Se anuló el cobro de ${charge.period}.`,
+      summary: `Se anuló el cobro de ${formatPeriodLabel(charge.period)}.`,
       before: { status: charge.status },
       after: { status: "VOID", chargeId: charge.id },
       note: reason,

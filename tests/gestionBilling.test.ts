@@ -82,6 +82,15 @@ test("que sedes generan cobro en un periodo", () => {
   assert.equal(c1?.dueDate.toISOString(), "2026-11-05T15:00:00.000Z");
 });
 
+test("prueba convertida hoy despues de las 12:00 genera el cobro del periodo actual con vencimiento hoy", () => {
+  // 24-nov 17:00 Chile: dia de cobro 24, el vencimiento de noviembre (24-nov 12:00) es anterior a la hora de conversion.
+  const converted: ChargeableClinic = { ...base, id: "conv", billingDay: 24, subscriptionStartedAt: new Date("2026-11-24T20:00:00Z") };
+  const plan = planChargeGeneration([converted], ["2026-11", "2026-12"], new Set());
+  assert.deepEqual(plan.map((c) => c.period), ["2026-11", "2026-12"]);
+  assert.equal(plan[0].dueDate.toISOString(), "2026-11-24T15:00:00.000Z");
+  assert.equal(shouldMarkOverdue({ status: "PENDING", dueDate: plan[0].dueDate }, new Date("2026-11-24T23:00:00Z")), false);
+});
+
 test("no duplica: los cobros existentes (incluso anulados) no se vuelven a crear", () => {
   const first = planChargeGeneration([base], ["2026-11", "2026-12"], new Set());
   assert.equal(first.length, 2);
