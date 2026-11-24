@@ -76,9 +76,9 @@ export default function SuperAdminSettings({ data }: { data: SuperAdminPlatformD
       <div className="grid gap-4 lg:grid-cols-2">
         <SettingCard title="General" icon={Settings}>
           <SettingLine label="Nombre plataforma" value="Zensya" />
-          <SettingLine label="Clínicas activas" value={`${data.stats.activeClinics}/${data.stats.totalClinics}`} href="/super-admin/clinicas" />
+          <SettingLine label="Clínicas activas" value={`${data.stats.activeClinics}/${data.stats.totalClinics}`} href="/super-admin/clientes" />
           <SettingLine label="Última lectura" value={formatDate(data.generatedAt, { dateStyle: "medium", timeStyle: "short" })} />
-          <SettingLine label="Trials activos" value={data.stats.activeTrials} href="/super-admin/trials" />
+          <SettingLine label="Trials activos" value={data.stats.activeTrials} href="/super-admin/clientes?estado=prueba" />
         </SettingCard>
 
         <SettingCard title="Seguridad" icon={Shield}>

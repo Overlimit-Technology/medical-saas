@@ -1,14 +1,7 @@
 import { redirect } from "next/navigation";
-import SuperAdminClinics from "@/presentation/superadmin/SuperAdminClinics";
-import { requireAuthSession } from "@/server/auth/requireSession";
-import { getSuperAdminPlatformData } from "@/server/super-admin/platformData";
 
-export default async function SuperAdminClinicasPage() {
-  const session = await requireAuthSession();
-  if (!session.isSuperAdmin) {
-    redirect("/inicio");
-  }
-
-  const data = await getSuperAdminPlatformData();
-  return <SuperAdminClinics data={data} />;
+// La antigua lista de Clinicas (que inferia el plan) se reemplazo por Clientes, con datos reales.
+// El componente SuperAdminClinics queda sin uso en v1, pero no se borra.
+export default function SuperAdminClinicasPage() {
+  redirect("/super-admin/clientes");
 }
