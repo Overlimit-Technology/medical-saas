@@ -50,7 +50,14 @@ async function main() {
 
   const files = accountsOnly
     ? ["test-seed-env-accounts.sql"]
-    : ["test-seed-current-month.sql", "test-seed-env-accounts.sql", "test-seed-billing.sql", "test-seed-dashboard.sql"];
+    : [
+        "test-seed-current-month.sql",
+        "test-seed-env-accounts.sql",
+        "test-seed-billing.sql",
+        "test-seed-dashboard.sql",
+        // Gestion de clientes del super admin: planes "Ejemplo …", cobros y consumo de IA de ejemplo.
+        "test-seed-gestion.sql",
+      ];
 
   for (const file of files) {
     const sql = fs.readFileSync(path.join(prismaDir, file), "utf8");
