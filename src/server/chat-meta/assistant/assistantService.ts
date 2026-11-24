@@ -2,7 +2,7 @@ import { isCrmDemoMode } from "../crmMode";
 import { windowInfo } from "@/domain/messaging/inboxRules";
 import { MetaChatService, type MetaConversationListItem, type MetaMessageItem } from "../MetaChatService";
 import { InboxError } from "../transport";
-import { isAiQuotaExceededError } from "@/server/ai/quota";
+import { AI_QUOTA_PAUSED_MESSAGE, isAiQuotaExceededError } from "@/server/ai/quota";
 import { GeminiAssistantProvider } from "./geminiAssistant";
 import { SimulatedAssistantProvider } from "./simulatedAssistant";
 import type { AssistantAnswer, AssistantContext, AssistantConversation, ChatAssistantProvider } from "./types";
@@ -114,6 +114,46 @@ export function buildAssistantContext(
   return { now, clinicName, conversations };
 }
 
+/** Revisa la cuota/pausa de IA de la sede para el asistente simulado. Fail-open si no se puede revisar. */
+export async function assertSimulatedAssistantAllowed(
+  clinicId: string,
+  userId: string,
+  deps: {
+    getPolicy?: (clinicId: string) => Promise<{ blocked: boolean } | null>;
+    record?: (row: { clinicId: string; userId: string }) => Promise<void>;
+  } = {}
+) {
+  let blocked = false;
+  try {
+    if (deps.getPolicy) {
+      blocked = Boolean((await deps.getPolicy(clinicId))?.blocked);
+    } else {
+      const { getClinicAiPolicy } = await import("@/server/ai/usage");
+      blocked = Boolean((await getClinicAiPolicy(clinicId))?.evaluation.blocked);
+    }
+  } catch (error) {
+    console.error("[asistente] no se pudo revisar la cuota de IA; se permite la consulta:", error instanceof Error ? error.message : error);
+    return;
+  }
+  if (!blocked) return;
+  if (deps.record) {
+    await deps.record({ clinicId, userId });
+  } else {
+    const { recordAiUsage } = await import("@/server/ai/usage");
+    await recordAiUsage({
+      clinicId,
+      userId,
+      feature: "INBOX_ASSISTANT",
+      provider: "simulado",
+      model: "-",
+      simulated: true,
+      success: false,
+      blocked: true,
+    });
+  }
+  throw new InboxError(AI_QUOTA_PAUSED_MESSAGE, 429, "AI_QUOTA_PAUSED");
+}
+
 export async function askAssistant(input: { clinicId: string; userId: string; question: string }): Promise<AssistantAnswer> {
   const question = input.question.replace(/\s+/g, " ").trim();
   if (question.length < 3) throw new InboxError("Escribe una pregunta.", 400, "AI_EMPTY");
@@ -122,6 +162,10 @@ export async function askAssistant(input: { clinicId: string; userId: string; qu
   }
   const choice = chooseAssistantProvider();
   if ("error" in choice) throw new InboxError(choice.error, 503, choice.code);
+
+  // El proveedor real pasa por withAiMetering (cuota y pausa). El simulado no llama a Gemini, pero respeta igual la
+  // pausa y la regla PAUSAR de la sede para que el comportamiento sea el mismo en ambos modos.
+  if (choice.provider.name === "simulado") await assertSimulatedAssistantAllowed(input.clinicId, input.userId);
 
   checkAssistantLimits(input.clinicId, input.userId);
   // Solo conversaciones de la sede de la sesion (MetaChatService valida la pertenencia del usuario).

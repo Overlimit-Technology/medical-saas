@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { AuditService } from "@/server/audit/AuditService";
 import { jsonError, requireSuperAdmin } from "@/server/super-admin/guard";
+import { parseEs, firstIssueMessage } from "@/server/super-admin/gestion/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -39,8 +40,8 @@ export async function POST(req: Request) {
   const g = await requireSuperAdmin();
   if (!g.ok) return g.response;
 
-  const parsed = costSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return jsonError(parsed.error.issues[0]?.message || "Datos invalidos.", 400);
+  const parsed = parseEs(costSchema, await req.json().catch(() => null));
+  if (!parsed.success) return jsonError(firstIssueMessage(parsed.error), 400);
 
   const item = await prisma.platformCost.create({
     data: { ...parsed.data, description: parsed.data.description ?? null },

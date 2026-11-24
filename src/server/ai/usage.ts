@@ -39,8 +39,13 @@ export type ClinicAiPolicy = {
   evaluation: QuotaEvaluation;
 };
 
-const CLINIC_TTL_MS = 30_000;
-const SETTINGS_TTL_MS = 60_000;
+// Cache en memoria POR INSTANCIA. En Vercel (varias instancias) invalidateClinicAiPolicy solo limpia la instancia que
+// atendio el cambio: en las demas, pausar/reanudar la IA o cambiar la cuota se aplica al vencer el TTL. Por eso es corto
+// y la API lo informa (AI_POLICY_PROPAGATION_NOTICE).
+const CLINIC_TTL_MS = 15_000;
+const SETTINGS_TTL_MS = 15_000;
+export const AI_POLICY_PROPAGATION_SECONDS = Math.ceil(Math.max(CLINIC_TTL_MS, SETTINGS_TTL_MS) / 1000);
+export const AI_POLICY_PROPAGATION_NOTICE = `El cambio puede tardar hasta ${AI_POLICY_PROPAGATION_SECONDS} segundos en aplicarse en todos los servidores.`;
 
 const clinicCache = new Map<string, { at: number; policy: ClinicAiPolicy }>();
 let settingsCache: { at: number; value: PlatformAiSettings } | null = null;

@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { invalidateClinicAiPolicy } from "@/server/ai/usage";
+import { AI_POLICY_PROPAGATION_NOTICE, invalidateClinicAiPolicy } from "@/server/ai/usage";
 import { jsonError, requireSuperAdmin } from "@/server/super-admin/guard";
 import { getClientAiQuota } from "@/server/super-admin/gestion/aiQuery";
 import { recordSuperAdminAction } from "@/server/super-admin/gestion/audit";
-import { gestionErrorResponse, readJson } from "@/server/super-admin/gestion/errors";
+import { gestionErrorResponse, readJson, parseEs, firstIssueMessage } from "@/server/super-admin/gestion/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -27,8 +27,8 @@ const schema = z
 export async function PATCH(req: Request, context: { params: { clinicId: string } }) {
   const g = await requireSuperAdmin();
   if (!g.ok) return g.response;
-  const parsed = schema.safeParse(await readJson(req));
-  if (!parsed.success) return jsonError(parsed.error.issues[0]?.message ?? "Datos invalidos.", 400);
+  const parsed = parseEs(schema, await readJson(req));
+  if (!parsed.success) return jsonError(firstIssueMessage(parsed.error), 400);
   const d = parsed.data;
   try {
     const before = await prisma.clinic.findUnique({
@@ -65,7 +65,7 @@ export async function PATCH(req: Request, context: { params: { clinicId: string 
       });
     });
     invalidateClinicAiPolicy(before.id);
-    return NextResponse.json({ ok: true, ai: await getClientAiQuota(before.id) });
+    return NextResponse.json({ ok: true, ai: await getClientAiQuota(before.id), notice: AI_POLICY_PROPAGATION_NOTICE });
   } catch (error) {
     return gestionErrorResponse(error, "No se pudo actualizar la IA del cliente.", "clinics/[id]/ai PATCH");
   }

@@ -8,6 +8,8 @@ import { recordSuperAdminAction } from "@/server/super-admin/gestion/audit";
 import { billingDayFromDate } from "@/server/super-admin/gestion/billingCalc";
 import { sendClientWelcomeEmail } from "@/server/super-admin/gestion/billingEmails";
 import type { EmailDeliveryStatus } from "@/server/super-admin/gestion/dto";
+import { parseEs, firstIssueMessage } from "@/server/super-admin/gestion/errors";
+import { emailLinkBaseUrl } from "@/lib/appBaseUrl";
 
 export const dynamic = "force-dynamic";
 
@@ -93,9 +95,9 @@ export async function POST(req: Request) {
   if (!g.ok) return g.response;
 
   const body = await req.json().catch(() => null);
-  const parsed = createSchema.safeParse(body);
+  const parsed = parseEs(createSchema, body);
   if (!parsed.success) {
-    return jsonError(parsed.error.issues[0]?.message || "Datos invalidos.", 400);
+    return jsonError(firstIssueMessage(parsed.error), 400);
   }
   const d = parsed.data;
 
@@ -184,7 +186,7 @@ export async function POST(req: Request) {
     let welcomeEmail: EmailDeliveryStatus | null = null;
     if (d.sendWelcomeEmail) {
       const outcome = await sendClientWelcomeEmail({
-        origin: new URL(req.url).origin,
+        origin: emailLinkBaseUrl(req),
         clinicId: result.clinic.id,
         clinicName: result.clinic.name,
         adminEmail: result.user.email,

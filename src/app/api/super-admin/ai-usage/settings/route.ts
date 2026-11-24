@@ -2,11 +2,11 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getPlatformAiSettings, invalidatePlatformAiSettings } from "@/server/ai/usage";
+import { AI_POLICY_PROPAGATION_NOTICE, getPlatformAiSettings, invalidatePlatformAiSettings } from "@/server/ai/usage";
 import { jsonError, requireSuperAdmin } from "@/server/super-admin/guard";
 import { settingsToDto } from "@/server/super-admin/gestion/aiQuery";
 import { recordSuperAdminAction } from "@/server/super-admin/gestion/audit";
-import { gestionErrorResponse, readJson } from "@/server/super-admin/gestion/errors";
+import { gestionErrorResponse, readJson, parseEs, firstIssueMessage } from "@/server/super-admin/gestion/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -36,8 +36,8 @@ export async function GET() {
 export async function PATCH(req: Request) {
   const g = await requireSuperAdmin();
   if (!g.ok) return g.response;
-  const parsed = schema.safeParse(await readJson(req));
-  if (!parsed.success) return jsonError(parsed.error.issues[0]?.message ?? "Datos invalidos.", 400);
+  const parsed = parseEs(schema, await readJson(req));
+  if (!parsed.success) return jsonError(firstIssueMessage(parsed.error), 400);
   const d = parsed.data;
   try {
     const before = settingsToDto(await getPlatformAiSettings({ fresh: true }));
@@ -61,7 +61,7 @@ export async function PATCH(req: Request) {
       });
     });
     invalidatePlatformAiSettings();
-    return NextResponse.json({ ok: true, ...settingsToDto(await getPlatformAiSettings({ fresh: true })) });
+    return NextResponse.json({ ok: true, ...settingsToDto(await getPlatformAiSettings({ fresh: true })), notice: AI_POLICY_PROPAGATION_NOTICE });
   } catch (error) {
     return gestionErrorResponse(error, "No se pudo guardar la configuracion de IA.", "ai-usage/settings PATCH");
   }

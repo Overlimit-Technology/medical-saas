@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { invalidateClinicAiPolicy } from "@/server/ai/usage";
 import { jsonError, requireSuperAdmin } from "@/server/super-admin/guard";
-import { gestionErrorResponse, readJson } from "@/server/super-admin/gestion/errors";
+import { gestionErrorResponse, readJson, parseEs, firstIssueMessage } from "@/server/super-admin/gestion/errors";
 import { planUpdateSchema, updatePlan } from "@/server/super-admin/gestion/plans";
 
 export const dynamic = "force-dynamic";
@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
 export async function PATCH(req: Request, context: { params: { planId: string } }) {
   const g = await requireSuperAdmin();
   if (!g.ok) return g.response;
-  const parsed = planUpdateSchema.safeParse(await readJson(req));
-  if (!parsed.success) return jsonError(parsed.error.issues[0]?.message ?? "Datos invalidos.", 400);
+  const parsed = parseEs(planUpdateSchema, await readJson(req));
+  if (!parsed.success) return jsonError(firstIssueMessage(parsed.error), 400);
   try {
     const plan = await updatePlan(context.params.planId, parsed.data, g.actor);
     // La cuota de IA del plan pudo cambiar: que la proxima llamada la lea de nuevo.

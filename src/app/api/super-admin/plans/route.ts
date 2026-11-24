@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { jsonError, requireSuperAdmin } from "@/server/super-admin/guard";
-import { gestionErrorResponse, readJson } from "@/server/super-admin/gestion/errors";
+import { gestionErrorResponse, readJson, parseEs, firstIssueMessage } from "@/server/super-admin/gestion/errors";
 import { createPlan, listPlans, planCreateSchema } from "@/server/super-admin/gestion/plans";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +20,8 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const g = await requireSuperAdmin();
   if (!g.ok) return g.response;
-  const parsed = planCreateSchema.safeParse(await readJson(req));
-  if (!parsed.success) return jsonError(parsed.error.issues[0]?.message ?? "Datos invalidos.", 400);
+  const parsed = parseEs(planCreateSchema, await readJson(req));
+  if (!parsed.success) return jsonError(firstIssueMessage(parsed.error), 400);
   try {
     const plan = await createPlan(parsed.data, g.actor);
     return NextResponse.json({ ok: true, plan }, { status: 201 });

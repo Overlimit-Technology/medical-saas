@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, requireSuperAdmin } from "@/server/super-admin/guard";
 import { assertGenerablePeriod, syncCharges } from "@/server/super-admin/gestion/billingService";
-import { gestionErrorResponse, readJson } from "@/server/super-admin/gestion/errors";
+import { gestionErrorResponse, readJson, parseEs } from "@/server/super-admin/gestion/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ const schema = z.object({ period: z.string().trim().optional() }).strict();
 export async function POST(req: Request) {
   const g = await requireSuperAdmin();
   if (!g.ok) return g.response;
-  const parsed = schema.safeParse((await readJson(req)) ?? {});
+  const parsed = parseEs(schema, (await readJson(req)) ?? {});
   if (!parsed.success) return jsonError("Datos invalidos.", 400);
   try {
     const now = new Date();
