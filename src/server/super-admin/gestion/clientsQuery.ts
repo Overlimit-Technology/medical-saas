@@ -1,6 +1,5 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { PLATFORM_MODULES } from "@/presentation/superadmin/platformConstants";
 import { getPlatformAiSettings } from "@/server/ai/usage";
 import { buildAiQuotaDto, usageByClinic } from "./aiQuery";
 import { daysOverdue, effectiveBillingDay, periodOf, periodStart, projectedNextDueDate, shiftPeriod } from "./billingCalc";
@@ -14,6 +13,7 @@ import type {
   NextChargeDto,
   PaymentMethod,
 } from "./dto";
+import { SQL_FOLD_FROM, SQL_FOLD_TO, foldSearchText, normalizeRutQuery, permissionModuleRows } from "./clientsCalc";
 import { GestionError } from "./errors";
 
 // Lecturas de clientes (sedes) para el panel de gestion: listado paginado, ficha, modulos y actividad.
@@ -22,16 +22,25 @@ const num = (v: Prisma.Decimal | number | null | undefined) => (v === null || v 
 
 export type ClientSearchParams = { q: string; estado: ClientStatusFilter; page: number; pageSize: number };
 
-function searchWhere(q: string): Prisma.ClinicWhereInput {
+const escapeLike = (v: string) => v.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/**
+ * Busca por nombre, ciudad (sin distinguir tildes ni mayusculas) o RUT (sin puntos ni guion). Se resuelve con SQL
+ * (translate/regexp_replace) para no depender de la extension unaccent, y devuelve un filtro por id.
+ */
+async function searchWhere(q: string): Promise<Prisma.ClinicWhereInput> {
   const text = q.trim();
   if (!text) return {};
-  return {
-    OR: [
-      { name: { contains: text, mode: "insensitive" } },
-      { taxId: { contains: text, mode: "insensitive" } },
-      { city: { contains: text, mode: "insensitive" } },
-    ],
-  };
+  const folded = `%${escapeLike(foldSearchText(text))}%`;
+  const rut = normalizeRutQuery(text);
+  const rutLike = rut ? `%${escapeLike(rut)}%` : null;
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "Clinic"
+    WHERE translate(lower(name), ${SQL_FOLD_FROM}, ${SQL_FOLD_TO}) LIKE ${folded}
+       OR translate(lower(city), ${SQL_FOLD_FROM}, ${SQL_FOLD_TO}) LIKE ${folded}
+       OR translate(lower(coalesce("taxId", '')), ${SQL_FOLD_FROM}, ${SQL_FOLD_TO}) LIKE ${folded}
+       OR (${rutLike}::text IS NOT NULL AND regexp_replace(lower(coalesce("taxId", '')), '[.[:space:]-]', '', 'g') LIKE ${rutLike})`;
+  return { id: { in: rows.map((r) => r.id) } };
 }
 
 type OpenCharge = { id: string; clinicId: string; dueDate: Date; amount: Prisma.Decimal; status: "PENDING" | "OVERDUE" };
@@ -146,7 +155,7 @@ function sortRank(c: { isActive: boolean; billingStatus: string; trialEndsAt: Da
 }
 
 export async function searchClients(params: ClientSearchParams, now = new Date()): Promise<ClientListDto> {
-  const textWhere = searchWhere(params.q);
+  const textWhere = await searchWhere(params.q);
   const where: Prisma.ClinicWhereInput = { ...textWhere, ...statusFilterWhere(params.estado) };
 
   const [candidates, todos, activo, prueba, vencido, suspendido] = await Promise.all([
@@ -326,7 +335,7 @@ export async function getClientModules(clinicId: string): Promise<ModuleRowDto[]
       },
       memberships: {
         where: { status: "ACTIVE", user: { status: "ACTIVE" } },
-        select: { user: { select: { permissions: true, isSuperAdmin: true } } },
+        select: { user: { select: { role: true, permissions: true, isSuperAdmin: true } } },
       },
       _count: { select: { metaConnections: { where: { status: "CONNECTED" } } } },
     },
@@ -334,15 +343,7 @@ export async function getClientModules(clinicId: string): Promise<ModuleRowDto[]
   if (!clinic) throw new GestionError("Cliente no encontrado.", 404);
 
   const users = clinic.memberships.map((m) => m.user).filter((u) => !u.isSuperAdmin);
-  const modules: ModuleRowDto[] = PLATFORM_MODULES.map((m) => {
-    const count = users.filter((u) => u.permissions.includes(m.key)).length;
-    return {
-      key: m.key,
-      label: m.label,
-      state: count > 0 ? "ACTIVO" : "DESACTIVADO",
-      source: count > 0 ? `Permiso de ${count} ${count === 1 ? "usuario" : "usuarios"}` : "Ningún usuario con permiso",
-    };
-  });
+  const modules = permissionModuleRows(users);
   const s = clinic.settings;
   const flag = (key: string, label: string, on: boolean | undefined) =>
     modules.push({ key, label, state: on ? "ACTIVO" : "DESACTIVADO", source: "Configuración de la sede" });

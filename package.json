@@ -16,6 +16,7 @@
     "db:clinic-seed": "tsx prisma/clinic-seed.ts",
     "seed:test": "node scripts/seed-test-data.mjs",
     "seed:test:accounts": "node scripts/seed-test-data.mjs --accounts-only",
+    "qa:limpiar": "node scripts/limpiar-datos-qa.mjs",
     "test:emails": "tsx --test tests/emails.test.tsx",
     "emails:preview": "tsx scripts/emails-preview.tsx",
     "test:billing": "tsx --test tests/billingMetrics.test.ts",
@@ -40,7 +41,7 @@
     "test:crm": "tsx --test tests/crmMessaging.test.ts",
     "test:crm:api": "node --test tests/crmDemoApi.test.mjs",
     "test:crm:channels": "node --test tests/crmChannelsApi.test.mjs",
-    "test:gestion": "tsx --test tests/gestionClientStatus.test.ts tests/gestionBilling.test.ts tests/aiQuota.test.ts tests/aiMetering.test.ts tests/geminiUsage.test.ts tests/gestionCsv.test.ts tests/gestionValidation.test.ts",
+    "test:gestion": "tsx --test tests/gestionClientStatus.test.ts tests/gestionBilling.test.ts tests/aiQuota.test.ts tests/aiMetering.test.ts tests/geminiUsage.test.ts tests/gestionCsv.test.ts tests/gestionValidation.test.ts tests/gestionClients.test.ts",
     "test:gestion:api": "node --test tests/gestionApi.test.mjs"
   },
   "dependencies": {
