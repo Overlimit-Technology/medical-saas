@@ -82,7 +82,7 @@ export default function PatientClinicalSummary({ patientId }: { patientId: strin
       </div>
 
       <article className="print-target rounded-2xl border border-slate-200 bg-white px-8 py-7 text-slate-800 shadow-sm">
-        <header className="flex items-end justify-between border-b-2 border-[#50c9d5] pb-4">
+        <header className="flex items-end justify-between border-b-2 border-accent pb-4">
           <div>
             <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">Resumen clinico</p>
             <h1 className="font-display text-2xl font-bold text-slate-900">{patient.fullName}</h1>
@@ -96,7 +96,7 @@ export default function PatientClinicalSummary({ patientId }: { patientId: strin
         </header>
 
         <section className="mt-5 break-inside-avoid">
-          <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#1e737b]">Antecedentes</h2>
+          <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-accent-strong">Antecedentes</h2>
           <dl className="grid gap-x-8 gap-y-1.5 sm:grid-cols-2">
             {bg.map((item) => (
               <div key={item.label} className="text-[13px]">
@@ -109,7 +109,7 @@ export default function PatientClinicalSummary({ patientId }: { patientId: strin
 
         {plans.length > 0 && (
           <section className="mt-6 break-inside-avoid">
-            <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#1e737b]">Planes en curso</h2>
+            <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-accent-strong">Planes en curso</h2>
             <ul className="space-y-1 text-[13px]">
               {plans.map((plan) => (
                 <li key={plan.name}>{plan.name} · sesion {plan.done} de {plan.total}</li>
@@ -119,7 +119,7 @@ export default function PatientClinicalSummary({ patientId }: { patientId: strin
         )}
 
         <section className="mt-6">
-          <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-[#1e737b]">Atenciones ({visits.length})</h2>
+          <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-accent-strong">Atenciones ({visits.length})</h2>
           {visits.length === 0 && <p className="text-sm text-slate-400">Aun no hay atenciones cerradas.</p>}
           <ol className="space-y-4">
             {visits.map((visit) => (

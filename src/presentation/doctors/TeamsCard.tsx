@@ -141,7 +141,7 @@ export default function TeamsCard({ canEdit }: { canEdit: boolean }) {
                         title={`${m.firstName} ${m.lastName}`}
                         className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-2.5 text-[12.5px] text-slate-700"
                       >
-                        <span className="grid h-6 w-6 place-items-center rounded-full bg-gradient-to-br from-[#50c9d5] to-[#84d9e1] font-display text-[10px] font-bold text-slate-900">
+                        <span className="grid h-6 w-6 place-items-center rounded-full bg-gradient-to-br from-accent to-accent-2 font-display text-[10px] font-bold text-slate-900">
                           {initials(m)}
                         </span>
                         {m.firstName}

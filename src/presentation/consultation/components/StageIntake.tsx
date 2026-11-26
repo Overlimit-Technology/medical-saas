@@ -45,7 +45,7 @@ function SaveBadge({ state }: { state: SaveState }) {
   }
   if (state === "saved") {
     return (
-      <span className="inline-flex items-center gap-1 text-[12.5px] text-[#17656c]">
+      <span className="inline-flex items-center gap-1 text-[12.5px] text-accent-deep">
         <Check size={12} strokeWidth={3} /> Guardado
       </span>
     );

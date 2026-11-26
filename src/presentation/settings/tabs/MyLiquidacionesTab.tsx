@@ -100,7 +100,7 @@ export default function MyLiquidacionesTab() {
 
       {loading && !data && (
         <div className="flex items-center justify-center rounded-2xl border border-line bg-surface p-12">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-accent border-t-[#19b3bc]" />
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-accent border-t-accent-mid" />
         </div>
       )}
 
@@ -187,7 +187,7 @@ function SummaryCard({
     <div
       className={`rounded-2xl border p-4 shadow-sm ${
         emphasized
-          ? "border-accent bg-[#f2fbfb]"
+          ? "border-accent bg-accent-mist"
           : "border-line bg-surface"
       }`}
     >

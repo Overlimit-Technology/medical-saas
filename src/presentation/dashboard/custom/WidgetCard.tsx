@@ -325,7 +325,7 @@ function WidgetCard({
                 type="button"
                 data-no-drag
                 onClick={() => onConfigure(id)}
-                className="grid h-7 w-7 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-[#17656c]"
+                className="grid h-7 w-7 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-accent-deep"
                 aria-label={`Ajustar ${title}`}
                 title="Ajustar"
               >
@@ -341,7 +341,7 @@ function WidgetCard({
               <Link
                 href={def.href}
                 data-no-drag
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-slate-200 bg-white/60 text-slate-500 transition hover:border-[#50c9d5] hover:text-[#17656c]"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-slate-200 bg-white/60 text-slate-500 transition hover:border-accent hover:text-accent-deep"
                 aria-label={`Ir a ${title}`}
               >
                 <ArrowUpRight className="h-4 w-4" strokeWidth={1.8} />

@@ -203,7 +203,7 @@ function PinPad({ onUnlocked, onNeedSetup }: { onUnlocked: (s: Status) => void; 
 
   return (
     <Card>
-      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#50c9d5]/12 text-[#1e737b]">
+      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/12 text-accent-strong">
         <Lock size={20} />
       </span>
       <h2 className="mt-4 text-lg font-semibold text-slate-900">Ficha bloqueada</h2>
@@ -213,7 +213,7 @@ function PinPad({ onUnlocked, onNeedSetup }: { onUnlocked: (s: Status) => void; 
         {Array.from({ length: 6 }, (_, i) => (
           <span
             key={i}
-            className={`h-3 w-3 rounded-full transition-all duration-200 ${i < pin.length ? "scale-110 bg-[#50c9d5]" : i < 4 ? "bg-slate-200" : "bg-slate-100"}`}
+            className={`h-3 w-3 rounded-full transition-all duration-200 ${i < pin.length ? "scale-110 bg-accent" : i < 4 ? "bg-slate-200" : "bg-slate-100"}`}
           />
         ))}
       </div>
@@ -231,13 +231,13 @@ function PinPad({ onUnlocked, onNeedSetup }: { onUnlocked: (s: Status) => void; 
           type="button"
           onClick={() => void submit(pin)}
           disabled={pin.length < 4 || busy}
-          className="flex h-14 items-center justify-center rounded-2xl bg-[#50c9d5] text-sm font-semibold text-[#080b04] transition-all hover:bg-[#45bcc8] disabled:bg-slate-100 disabled:text-slate-400"
+          className="flex h-14 items-center justify-center rounded-2xl bg-accent text-sm font-semibold text-[#080b04] transition-all hover:bg-accent disabled:bg-slate-100 disabled:text-slate-400"
         >
           {busy ? <Loader2 size={18} className="animate-spin" /> : "Entrar"}
         </button>
       </div>
 
-      <button type="button" onClick={() => onNeedSetup(false)} className="mt-5 text-xs font-medium text-slate-400 underline-offset-2 hover:text-[#1e737b] hover:underline">
+      <button type="button" onClick={() => onNeedSetup(false)} className="mt-5 text-xs font-medium text-slate-400 underline-offset-2 hover:text-accent-strong hover:underline">
         Olvide mi PIN
       </button>
     </Card>
@@ -275,12 +275,12 @@ function PinSetup({ blocked, onDone }: { blocked: boolean; onDone: (s: Status) =
     setError(r.error ?? "No se pudo guardar el PIN.");
   };
 
-  const input = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-[#50c9d5] focus:outline-none focus:ring-2 focus:ring-[#50c9d5]/15";
+  const input = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15";
   const digits = (v: string) => v.replace(/\D/g, "").slice(0, 6);
 
   return (
     <Card>
-      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#50c9d5]/12 text-[#1e737b]">
+      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/12 text-accent-strong">
         {blocked ? <KeyRound size={20} /> : <ShieldCheck size={20} />}
       </span>
       <h2 className="mt-4 text-lg font-semibold text-slate-900">{blocked ? "PIN bloqueado" : "Crea tu PIN clinico"}</h2>
@@ -306,7 +306,7 @@ function PinSetup({ blocked, onDone }: { blocked: boolean; onDone: (s: Status) =
         </div>
         <p className="text-xs text-slate-400">4 a 6 numeros, sin repetidos ni correlativos (1234, 0000).</p>
         {error && <p className="text-sm text-rose-600">{error}</p>}
-        <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#50c9d5] px-5 py-3 text-sm font-semibold text-[#080b04] transition-all hover:bg-[#45bcc8] disabled:opacity-60">
+        <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-3 text-sm font-semibold text-[#080b04] transition-all hover:bg-accent disabled:opacity-60">
           {busy && <Loader2 size={16} className="animate-spin" />} Guardar PIN y abrir la ficha
         </button>
       </form>

@@ -265,7 +265,7 @@ function DialogView({ item, isTop, onDone }: { item: DialogItem; isTop: boolean;
               ref={cancelRef}
               type="button"
               onClick={() => settle(false)}
-              className="h-11 rounded-full border border-white/80 bg-white/70 px-5 font-display text-sm font-medium text-ink hover:border-[#50c9d5] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="h-11 rounded-full border border-white/80 bg-white/70 px-5 font-display text-sm font-medium text-ink hover:border-accent hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             >
               {item.opts.cancelLabel ?? "Cancelar"}
             </button>

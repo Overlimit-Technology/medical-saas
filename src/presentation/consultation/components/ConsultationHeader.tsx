@@ -41,8 +41,8 @@ type Props = {
 const SAVE_LABELS: Record<SaveState, { text: string; className: string }> = {
   idle: { text: "Sin cambios", className: "text-[#4a5c6d]" },
   pending: { text: "Cambios sin guardar", className: "text-[#8a5a0b]" },
-  saving: { text: "Guardando…", className: "text-[#17656c]" },
-  saved: { text: "Guardado", className: "text-[#17656c]" },
+  saving: { text: "Guardando…", className: "text-accent-deep" },
+  saved: { text: "Guardado", className: "text-accent-deep" },
   error: { text: "No se pudo guardar", className: "text-[#b91c1c]" },
 };
 
@@ -63,7 +63,7 @@ function Chip({ tone, icon: Icon, title, children }: { tone: "red" | "amber" | "
     red: "bg-[#fde4e4] text-[#b91c1c]",
     amber: "bg-[#fcefd6] text-[#8a5a0b]",
     slate: "bg-[#e8edf1] text-[#34465a]",
-    teal: "bg-[#d9f4f6] text-[#17656c]",
+    teal: "bg-accent-soft text-accent-deep",
   };
   return (
     <span title={title} className={`inline-flex max-w-[320px] items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-medium ${tones[tone]}`}>
@@ -143,7 +143,7 @@ export default function ConsultationHeader({
           >
             <ArrowLeft size={18} />
           </Link>
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#50c9d5] font-display text-[14px] font-bold text-[#080b04]">{initials}</div>
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent font-display text-[14px] font-bold text-[#080b04]">{initials}</div>
           <div className="min-w-0 max-w-[340px] shrink">
             <h1 className="truncate font-display text-[19px] font-bold leading-tight tracking-[-0.4px] text-[#0d1b2a]">{patient.fullName}</h1>
             <p className="mt-0.5 flex flex-wrap gap-x-2 text-[13px] text-[#4a5c6d]">
@@ -151,7 +151,7 @@ export default function ConsultationHeader({
               {patient.age !== null && <span>· {patient.age} años</span>}
               {patient.gender && <span>· {GENDER_LABEL[patient.gender.toLowerCase()] ?? patient.gender}</span>}
               {patient.phone && (
-                <a href={`tel:${patient.phone.replace(/\s+/g, "")}`} className="tabular-nums hover:text-[#17656c] hover:underline">
+                <a href={`tel:${patient.phone.replace(/\s+/g, "")}`} className="tabular-nums hover:text-accent-deep hover:underline">
                   · {patient.phone}
                 </a>
               )}
@@ -203,7 +203,7 @@ export default function ConsultationHeader({
                 const covered = stage.key === "records" ? recordsCount > 0 : stageProgress(stage.key, draft, type).isCovered;
                 return (
                   <li key={stage.key} className="flex items-center gap-1">
-                    {index > 0 && <span aria-hidden className={`h-px w-4 ${index <= currentIndex ? "bg-[#50c9d5]" : "bg-[#dce3e8]"}`} />}
+                    {index > 0 && <span aria-hidden className={`h-px w-4 ${index <= currentIndex ? "bg-accent" : "bg-[#dce3e8]"}`} />}
                     <button
                       type="button"
                       onClick={() => onSelect(stage.key)}
@@ -214,7 +214,7 @@ export default function ConsultationHeader({
                     >
                       <span
                         className={`grid h-7 w-7 place-items-center rounded-full text-[12.5px] font-semibold tabular-nums ${
-                          isCurrent ? "bg-[#50c9d5] text-[#080b04]" : covered ? "bg-[#d9f4f6] text-[#17656c]" : "border border-[#c3ced6] bg-white text-[#4a5c6d]"
+                          isCurrent ? "bg-accent text-[#080b04]" : covered ? "bg-accent-soft text-accent-deep" : "border border-[#c3ced6] bg-white text-[#4a5c6d]"
                         }`}
                       >
                         {covered && !isCurrent ? <Check size={14} strokeWidth={3} /> : index + 1}

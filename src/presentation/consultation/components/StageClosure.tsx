@@ -149,10 +149,10 @@ export default function StageClosure({
                     disabled={locked}
                     onClick={() => onUpdate("followUpMode", option.mode)}
                     className={`flex items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-colors ${
-                      on ? "border-[#50c9d5] bg-[#eef9fa]" : "border-[#c3ced6] bg-white hover:border-[#50c9d5]"
+                      on ? "border-accent bg-accent-mist" : "border-[#c3ced6] bg-white hover:border-accent"
                     }`}
                   >
-                    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${on ? "bg-[#50c9d5] text-[#080b04]" : "bg-[#e8edf1] text-[#34465a]"}`}>
+                    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${on ? "bg-accent text-[#080b04]" : "bg-[#e8edf1] text-[#34465a]"}`}>
                       <option.icon size={17} />
                     </span>
                     <span className="min-w-0">
@@ -234,7 +234,7 @@ export default function StageClosure({
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
                 <h3 className={`${ui.cardTitle} flex items-center gap-2`}>
-                  <ArrowRightLeft size={16} className="text-[#17656c]" /> Derivar a otro profesional
+                  <ArrowRightLeft size={16} className="text-accent-deep" /> Derivar a otro profesional
                 </h3>
                 {!closure.referralOn && <p className={ui.cardHint}>Por ejemplo a kinesiología, con las sesiones y los equipos que necesita.</p>}
               </div>
@@ -245,7 +245,7 @@ export default function StageClosure({
                 aria-label="Derivar a otro profesional"
                 disabled={locked}
                 onClick={() => onUpdate("referralOn", !closure.referralOn)}
-                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${closure.referralOn ? "bg-[#50c9d5]" : "bg-[#c3ced6]"}`}
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${closure.referralOn ? "bg-accent" : "bg-[#c3ced6]"}`}
               >
                 <span className={`absolute left-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${closure.referralOn ? "translate-x-5" : ""}`} />
               </button>
@@ -311,7 +311,7 @@ export default function StageClosure({
 
         {/* ------------------------------------------------------- firma y documento */}
         <aside className="min-w-0 space-y-3 xl:sticky xl:top-[150px] xl:self-start">
-          <div className="rounded-[22px] border border-[#50c9d5]/30 bg-[linear-gradient(150deg,#0f3d4a_0%,#0a2b38_45%,#071b2e_100%)] p-5 text-white">
+          <div className="rounded-[22px] border border-accent/30 bg-[linear-gradient(150deg,#0f3d4a_0%,#0a2b38_45%,#071b2e_100%)] p-5 text-white">
             {error && <p className="animate-fade-in mb-3 rounded-xl bg-[#fde4e4] px-3.5 py-2.5 text-[13.5px] text-[#b91c1c]">{error}</p>}
             {confirm === "sign" ? (
               <div className="animate-slide-down space-y-3">
@@ -324,7 +324,7 @@ export default function StageClosure({
                     type="button"
                     disabled={closing}
                     onClick={() => onClose("COMPLETED")}
-                    className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#50c9d5] px-4 font-display text-[14px] font-semibold text-[#080b04] disabled:opacity-60"
+                    className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-accent px-4 font-display text-[14px] font-semibold text-[#080b04] disabled:opacity-60"
                   >
                     {closing ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />} Sí, firmar
                   </button>
@@ -350,7 +350,7 @@ export default function StageClosure({
                   type="button"
                   disabled={locked}
                   onClick={() => setConfirm("sign")}
-                  className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#50c9d5] px-5 font-display text-[15px] font-semibold text-[#080b04] transition-transform hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50"
+                  className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent px-5 font-display text-[15px] font-semibold text-[#080b04] transition-transform hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50"
                 >
                   <PenLine size={17} /> Firmar y cerrar
                 </button>

@@ -176,7 +176,7 @@ export default function VacationsTeam() {
                   <b className="block truncate font-display text-[15px] font-semibold text-slate-900">{professional.userName}</b>
                   <span className="block truncate text-[12.5px] text-slate-500">{professional.userEmail}</span>
                   <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-                    <div className="h-full rounded-full bg-[#50c9d5]" style={{ width: `${pct}%` }} />
+                    <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
                   </div>
                   <span className="mt-1 block text-[12.5px] text-slate-500">
                     {professional.usedDays} de {professional.annualDays} días usados · quedan {professional.availableDays}

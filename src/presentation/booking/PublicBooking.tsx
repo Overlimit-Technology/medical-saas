@@ -303,7 +303,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
                 type="button"
                 onClick={() => void ask()}
                 disabled={asking || !input.trim()}
-                className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-accent px-4 text-[14px] font-semibold text-on-accent transition hover:bg-[#0b8e97] disabled:bg-accent"
+                className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-accent px-4 text-[14px] font-semibold text-on-accent transition hover:bg-accent-strong disabled:bg-accent"
               >
                 <Send className="h-4 w-4" />
                 {asking ? "Buscando..." : "Buscar"}
@@ -328,7 +328,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
                 type="button"
                 onClick={() => void loadManualSlots(manualDoctor)}
                 disabled={slotsLoading}
-                className="h-11 rounded-xl border border-accent px-4 text-[14px] font-semibold text-accent-strong transition hover:bg-[#f2fbfb] disabled:opacity-60"
+                className="h-11 rounded-xl border border-accent px-4 text-[14px] font-semibold text-accent-strong transition hover:bg-accent-mist disabled:opacity-60"
               >
                 {slotsLoading ? "Cargando..." : "Ver horas"}
               </button>
@@ -353,7 +353,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
                             setSelected(slot);
                             setFormError(null);
                           }}
-                          className="rounded-xl border border-line bg-surface px-3 py-2 text-left text-[13px] transition hover:border-accent hover:bg-[#f2fbfb]"
+                          className="rounded-xl border border-line bg-surface px-3 py-2 text-left text-[13px] transition hover:border-accent hover:bg-accent-mist"
                         >
                           <span className="block text-[15px] font-semibold text-ink">{slot.time}</span>
                           <span className="block text-ink-2">
@@ -443,7 +443,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
             type="button"
             onClick={() => void submit()}
             disabled={submitting}
-            className="mt-4 h-12 w-full rounded-xl bg-accent text-[15px] font-semibold text-on-accent transition hover:bg-[#0b8e97] disabled:bg-accent"
+            className="mt-4 h-12 w-full rounded-xl bg-accent text-[15px] font-semibold text-on-accent transition hover:bg-accent-strong disabled:bg-accent"
           >
             {submitting ? "Reservando..." : "Confirmar reserva"}
           </button>

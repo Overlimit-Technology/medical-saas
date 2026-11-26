@@ -7,8 +7,8 @@ import type { ReceptionAppointment } from "@/server/recepcion/RecepcionService";
 import { SkeletonRows, StatusPill } from "@/presentation/ui/zs";
 import { STAGE, WidgetBody, WidgetEmpty, hhmm, minutesSince, useReception, waitLabel } from "./shared";
 
-const mini = "inline-flex h-8 items-center gap-1.5 rounded-full border border-white/80 bg-white/70 px-3 text-[12.5px] font-medium text-slate-700 transition hover:border-[#50c9d5] hover:bg-white disabled:opacity-50";
-const primary = `${mini} !border-[#50c9d5] !bg-[#50c9d5] !text-[#080b04]`;
+const mini = "inline-flex h-8 items-center gap-1.5 rounded-full border border-white/80 bg-white/70 px-3 text-[12.5px] font-medium text-slate-700 transition hover:border-accent hover:bg-white disabled:opacity-50";
+const primary = `${mini} !border-accent !bg-accent !text-[#080b04]`;
 
 /** Un "ding" corto sin archivos de audio. Solo si la persona lo activó en las opciones. */
 function ding() {

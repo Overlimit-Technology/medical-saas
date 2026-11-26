@@ -52,7 +52,7 @@ import { delta, formatCompact, formatValue, niceTicks, smoothPath } from "./form
  * Orden fijo de colores para categorias: los mismos de --chart-1..8 en globals.css. Solo la paleta
  * de Zensya: turquesa, marino, turquesa claro y oscuro, y el ambar y rojo de los estados.
  */
-export const PALETTE = ["#1d9aa6", "#0d1b2a", "#50c9d5", "#1e737b", "#e8a020", "#84d9e1", "#e5484d", "#8c9aa8"];
+export const PALETTE = ["rgb(var(--rd-accent-mid))", "#0d1b2a", "rgb(var(--rd-accent))", "rgb(var(--rd-accent-strong))", "#e8a020", "rgb(var(--rd-accent-2))", "#e5484d", "#8c9aa8"];
 const ACCENT = PALETTE[0];
 // Lineas de guia: variables de globals.css (oscuras en tema claro, claras en el tema Liquido).
 // Van en style: los atributos de SVG no aceptan var().
@@ -106,7 +106,7 @@ function goalState(value: number, goal: number, higherIsBetter: boolean): { tone
 }
 
 const GOAL_UI: Record<GoalTone, { label: string; color: string; icon: typeof CircleCheck; text: string }> = {
-  ok: { label: "En meta", color: ACCENT, icon: CircleCheck, text: "text-[#17656c]" },
+  ok: { label: "En meta", color: ACCENT, icon: CircleCheck, text: "text-accent-deep" },
   warn: { label: "Cerca de la meta", color: "#e8a020", icon: TriangleAlert, text: "text-[#8a5a0b]" },
   err: { label: "Lejos de la meta", color: "#e5484d", icon: CircleX, text: "text-[#b91c1c]" },
 };
@@ -127,7 +127,7 @@ export function GoalBar({ value, goal, unit, higherIsBetter }: { value: number; 
           {formatValue(goal, unit)}
         </span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full" style={{ background: `${ui.color}26` }}>
+      <div className="h-2 overflow-hidden rounded-full" style={{ background: `color-mix(in srgb, ${ui.color} 15%, transparent)` }}>
         <div className="zs-grow-x h-full rounded-full transition-[width] duration-500" style={{ width: `${progress * 100}%`, background: ui.color }} />
       </div>
     </div>
@@ -144,7 +144,7 @@ export function Delta({ value, previous, unit, higherIsBetter, label }: { value:
       <span
         className={cx(
           "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-semibold",
-          good === null ? "bg-slate-100 text-slate-600" : good ? "bg-[#50c9d5]/15 text-[#17656c]" : "bg-[#e5484d]/10 text-[#b91c1c]"
+          good === null ? "bg-slate-100 text-slate-600" : good ? "bg-accent/15 text-accent-deep" : "bg-[#e5484d]/10 text-[#b91c1c]"
         )}
       >
         <Icon className="h-3.5 w-3.5" strokeWidth={2.2} />
@@ -243,7 +243,7 @@ export function RingChart({ result, unit, higherIsBetter, goal, compareLabel }: 
   return (
     <div ref={ref} className={cx("flex h-full gap-x-5 gap-y-3", stacked ? "flex-col justify-center" : "items-center")}>
       <svg width={d} height={d} viewBox={`0 0 ${d} ${d}`} className="shrink-0" role="img" aria-label={formatValue(value, unit)}>
-        <circle cx={d / 2} cy={d / 2} r={r} fill="none" stroke={`${color}26`} strokeWidth={stroke} />
+        <circle cx={d / 2} cy={d / 2} r={r} fill="none" stroke={`color-mix(in srgb, ${color} 15%, transparent)`} strokeWidth={stroke} />
         <circle
           cx={d / 2}
           cy={d / 2}
@@ -316,7 +316,7 @@ export function SeriesChart({ points, previous, unit, type }: { points: SeriesPo
         <svg width={size.w} height={size.h} role="img" aria-label={points.map((p) => `${p.label}: ${formatValue(p.value, unit)}`).join(", ")}>
           <defs>
             <linearGradient id={`bar${gid}`} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#50c9d5" />
+              <stop offset="0%" stopColor="rgb(var(--rd-accent))" />
               <stop offset="100%" stopColor={ACCENT} />
             </linearGradient>
             <linearGradient id={`area${gid}`} x1="0" x2="0" y1="0" y2="1">
@@ -582,7 +582,7 @@ export function ListChart({ rows, empty }: { rows: ListRow[]; empty: string }) {
     <ul className="flex h-full flex-col overflow-y-auto pr-1">
       {rows.map((row, i) => (
         <li key={row.id} style={{ "--i": Math.min(i, 8) } as CSSProperties} className="zs-in flex items-center gap-4 border-t border-white/80 py-2.5 first:border-t-0 first:pt-0">
-          {row.meta ? <span className="w-[76px] shrink-0 font-display text-[14px] font-bold tabular-nums text-[#17656c]">{row.meta}</span> : null}
+          {row.meta ? <span className="w-[76px] shrink-0 font-display text-[14px] font-bold tabular-nums text-accent-deep">{row.meta}</span> : null}
           <div className="min-w-0 flex-1">
             <b className="block truncate font-display text-[14.5px] font-semibold text-slate-900">{row.primary}</b>
             {row.secondary ? <span className="block truncate text-[13px] text-slate-500">{row.secondary}</span> : null}

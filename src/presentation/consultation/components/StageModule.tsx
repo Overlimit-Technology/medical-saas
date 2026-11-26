@@ -40,7 +40,7 @@ const fmt = (n: number, d = 1) => new Intl.NumberFormat("es-CL", { maximumFracti
 
 const TONE: Record<string, string> = {
   low: "bg-[#e0f2fe] text-[#075985]",
-  ok: "bg-[#d9f4f6] text-[#17656c]",
+  ok: "bg-accent-soft text-accent-deep",
   warn: "bg-[#fcefd6] text-[#8a5a0b]",
   high: "bg-[#fde4e4] text-[#b91c1c]",
 };
@@ -58,7 +58,7 @@ function isWideBlock(block: AttentionBlock) {
 function CalcBox({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="min-w-0 rounded-2xl border border-[#dce3e8] bg-[#f4f7f9] p-4">
-      <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#17656c]">{title}</p>
+      <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-accent-deep">{title}</p>
       <div className="mt-1.5">{children}</div>
     </div>
   );
@@ -173,7 +173,7 @@ function PortionsTable({ field, value, draft, readOnly, onBlockChange }: { field
       <div className="overflow-x-auto rounded-2xl border border-[#dce3e8]">
         <table className="w-full min-w-[640px] border-collapse text-[14px]">
           <thead>
-            <tr className="bg-[#eef9fa] text-[12.5px] font-semibold text-[#17656c]">
+            <tr className="bg-accent-mist text-[12.5px] font-semibold text-accent-deep">
               <th className="px-3 py-2.5 text-left">Tiempo de comida</th>
               {FOOD_GROUPS.map((g) => (
                 <th key={g.key} className="px-2 py-2.5 text-center" title={`${KCAL_PER_PORTION[g.key]} kcal por porción`}>
@@ -196,7 +196,7 @@ function PortionsTable({ field, value, draft, readOnly, onBlockChange }: { field
                       value={table[meal]?.[g.key] ? String(table[meal]![g.key]).replace(".", ",") : ""}
                       onChange={(e) => setCell(meal, g.key, e.target.value)}
                       placeholder="–"
-                      className="h-9 w-14 rounded-lg border border-[#c3ced6] bg-white text-center tabular-nums text-[#0d1b2a] placeholder:text-[#c3ced6] focus:border-[#50c9d5] focus:outline-none focus:ring-[3px] focus:ring-[#50c9d5]/20"
+                      className="h-9 w-14 rounded-lg border border-[#c3ced6] bg-white text-center tabular-nums text-[#0d1b2a] placeholder:text-[#c3ced6] focus:border-accent focus:outline-none focus:ring-[3px] focus:ring-accent/20"
                     />
                   </td>
                 ))}
@@ -319,8 +319,8 @@ export default function StageModule({ type, bootstrap, draft, readOnly, placemen
   return (
     <div ref={ref} className="space-y-4">
       {pending.length > 0 && !readOnly && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-[#50c9d5]/60 bg-[#eef9fa] px-4 py-2.5">
-          <p className="text-[13.5px] text-[#17656c]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-accent/60 bg-accent-mist px-4 py-2.5">
+          <p className="text-[13.5px] text-accent-deep">
             {pending.length === 1 ? "Hay 1 dato" : `Hay ${pending.length} datos`} de la atención anterior que puedes traer.
           </p>
           <button type="button" onClick={copyPrevious} className={ui.soft}>

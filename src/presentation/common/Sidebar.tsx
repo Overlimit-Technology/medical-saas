@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Building2, Check, ChevronRight, ChevronsUpDown, LogOut, Search, type LucideIcon } from "lucide-react";
 
 import { isModuleActive, type ModuleKey } from "@/lib/navigation";
-import ZensyaLogo from "@/presentation/portal/ZensyaLogo";
+import { ClinicMark } from "@/presentation/common/ClinicBrandTheme";
 import { iconFor } from "@/presentation/shell/icons";
 import type { useShell } from "@/presentation/shell/useShell";
 import SharedSessionSwitcher from "./SharedSessionSwitcher";
@@ -243,14 +243,14 @@ export default function Sidebar({
           className={cx(
             "relative grid h-8 w-8 shrink-0 place-items-center rounded-full transition-[background-color,color,transform] duration-500",
             SPRING,
-            active && "bg-accent text-on-accent shadow-[0_6px_16px_-6px_rgba(80,201,213,.9)]",
+            active && "bg-accent text-on-accent shadow-[0_6px_16px_-6px_rgb(var(--rd-accent)/.9)]",
             rail && hovered === item.href && "scale-[1.15]",
             loading && "animate-pulse"
           )}
         >
           <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
           {badge > 0 && rail ? (
-            <span className={cx("absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white", item.badgeTone === "danger" ? "bg-[#e5484d]" : "bg-[#1e737b]")} aria-hidden="true" />
+            <span className={cx("absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white", item.badgeTone === "danger" ? "bg-[#e5484d]" : "bg-accent-strong")} aria-hidden="true" />
           ) : null}
         </span>
         {!rail ? (
@@ -301,14 +301,14 @@ export default function Sidebar({
           {/* Brillo turquesa que sube desde abajo, como la luz calida del video de referencia. */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(120%_70%_at_50%_100%,rgba(80,201,213,.30),rgba(80,201,213,.08)_45%,transparent_75%)]"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(120%_70%_at_50%_100%,rgb(var(--rd-accent)/.30),rgb(var(--rd-accent)/.08)_45%,transparent_75%)]"
           />
 
           {/* Marca y boton para plegar */}
           <div className={cx("relative flex items-center pt-4", rail ? "flex-col gap-3 px-2" : "gap-3 px-4")}>
             <Link href="/inicio" className="flex min-w-0 flex-1 items-center gap-3" aria-label="Ir al inicio">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white shadow-[0_6px_18px_-8px_rgba(13,27,42,.35)]">
-                <ZensyaLogo size={28} className="h-auto" />
+              <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-white shadow-[0_6px_18px_-8px_rgba(13,27,42,.35)]">
+                <ClinicMark size={28} logoSize={34} />
               </span>
               {!rail && (
                 <span className="zs-label-in min-w-0">
@@ -455,7 +455,7 @@ export default function Sidebar({
                             onClick={() => (current ? setClinicMenu(false) : void shell.changeClinic(c.id))}
                             className="flex w-full items-center gap-2.5 rounded-[14px] px-2.5 py-2 text-left transition-colors hover:bg-white"
                           >
-                            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#eef9fa] text-accent-strong"><Building2 className="h-4 w-4" strokeWidth={1.8} /></span>
+                            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-mist text-accent-strong"><Building2 className="h-4 w-4" strokeWidth={1.8} /></span>
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-[13.5px] font-semibold text-slate-900">{c.name}</span>
                               {c.city ? <span className="block truncate text-[12px] text-slate-500">{c.city}</span> : null}

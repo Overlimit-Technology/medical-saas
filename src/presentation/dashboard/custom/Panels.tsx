@@ -186,7 +186,7 @@ export function WidgetEditor({
                 onClick={() => update({ chart: c })}
                 className={cx(
                   "flex flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 text-xs font-medium transition-colors",
-                  active ? "border-[#50c9d5] bg-[#50c9d5]/15 text-[#17656c]" : "border-white/80 bg-white/70 text-slate-600 hover:border-[#50c9d5] hover:bg-white"
+                  active ? "border-accent bg-accent/15 text-accent-deep" : "border-white/80 bg-white/70 text-slate-600 hover:border-accent hover:bg-white"
                 )}
               >
                 <Icon className="h-5 w-5" strokeWidth={1.8} />

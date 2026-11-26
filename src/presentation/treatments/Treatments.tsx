@@ -52,7 +52,7 @@ export default function Treatments() {
               value={state.query}
               onChange={(e) => actions.setQuery(e.target.value)}
               placeholder="Buscar por nombre o código"
-              className="h-11 w-64 rounded-full border border-slate-200 bg-white/60 pl-10 pr-4 text-sm outline-none transition focus:border-[#50c9d5] focus:ring-[3px] focus:ring-[#50c9d5]/20"
+              className="h-11 w-64 rounded-full border border-slate-200 bg-white/60 pl-10 pr-4 text-sm outline-none transition focus:border-accent focus:ring-[3px] focus:ring-accent/20"
             />
           </label>
         }
@@ -88,7 +88,7 @@ export default function Treatments() {
                   <tr
                     key={item.id}
                     style={{ animationDelay: `${idx * 25}ms` }}
-                    className="animate-card-in cursor-pointer border-b border-slate-200 transition-colors last:border-b-0 hover:bg-[#50c9d5]/[0.05]"
+                    className="animate-card-in cursor-pointer border-b border-slate-200 transition-colors last:border-b-0 hover:bg-accent/[0.05]"
                     onClick={() => actions.openEditModal(item)}
                   >
                     <td className="px-3 py-3">

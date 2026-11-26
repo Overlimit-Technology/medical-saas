@@ -62,7 +62,7 @@ export function Toaster() {
       className="zs-glass-strong invisible fixed bottom-6 left-1/2 z-[95] flex items-center gap-3 rounded-full py-2 pl-2 pr-2.5 text-[13.5px] text-slate-900"
       style={{ translate: "-50% 0" }}
     >
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#50c9d5] text-[#080b04]">
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-[#080b04]">
         <Icon className="h-4 w-4" strokeWidth={2.2} />
       </span>
       <span className="font-medium">{msg.text}</span>

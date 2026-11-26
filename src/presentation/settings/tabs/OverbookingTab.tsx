@@ -78,7 +78,7 @@ export default function OverbookingTab() {
               checked={config.enabled}
               disabled={saving}
               onChange={(event) => void save({ enabled: event.target.checked })}
-              className="h-4 w-4 accent-[#0f9ea8]"
+              className="h-4 w-4 accent-accent-mid"
             />
             {config.enabled ? "Habilitado" : "Deshabilitado"}
           </label>
@@ -102,7 +102,7 @@ export default function OverbookingTab() {
             type="button"
             disabled={saving || !dirty || maxInvalid || !config.enabled}
             onClick={() => void save({ maxPerDay: draftMax })}
-            className="h-10 rounded-xl bg-[#50c9d5] px-4 text-sm font-semibold text-[#080b04] hover:bg-[#45bcc8] disabled:opacity-50"
+            className="h-10 rounded-xl bg-accent px-4 text-sm font-semibold text-[#080b04] hover:bg-accent disabled:opacity-50"
           >
             Guardar
           </button>

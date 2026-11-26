@@ -252,7 +252,7 @@ export default function Select({
         aria-label={ariaLabel}
         onClick={() => (open ? close() : setOpen(true))}
         onKeyDown={onTriggerKey}
-        className={`flex w-full items-center justify-between gap-2 rounded-xl border bg-white/70 text-left shadow-[inset_0_1px_2px_rgba(13,27,42,.06)] transition-colors hover:bg-white/85 focus:outline-none focus-visible:border-accent-strong focus-visible:ring-2 focus-visible:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-60 ${pad} ${open ? "border-[#50c9d5] bg-white ring-[3px] ring-[#50c9d5]/25" : "border-white/80"} ${className}`}
+        className={`flex w-full items-center justify-between gap-2 rounded-xl border bg-white/70 text-left shadow-[inset_0_1px_2px_rgba(13,27,42,.06)] transition-colors hover:bg-white/85 focus:outline-none focus-visible:border-accent-strong focus-visible:ring-2 focus-visible:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-60 ${pad} ${open ? "border-accent bg-white ring-[3px] ring-accent/25" : "border-white/80"} ${className}`}
       >
         <span className={`min-w-0 flex-1 truncate ${selected ? "text-ink" : "text-ink-3"}`}>{selected?.label ?? placeholder}</span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-accent-strong transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} strokeWidth={2.2} />

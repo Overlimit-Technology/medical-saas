@@ -23,7 +23,7 @@ export function Chip({ label, count, selected, icon: Icon, onClick, className }:
       className={cn(
         "inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium",
         "transition-[background-color,color,border-color,box-shadow] duration-200",
-        selected ? "border-[#0d1b2a] bg-[#0d1b2a] text-white shadow-[0_8px_18px_-10px_rgba(13,27,42,.6)]" : "border-white/80 bg-white/70 text-slate-600 shadow-[0_2px_8px_-4px_rgba(13,27,42,.18)] backdrop-blur-md hover:border-[#50c9d5] hover:bg-white hover:text-slate-900",
+        selected ? "border-[#0d1b2a] bg-[#0d1b2a] text-white shadow-[0_8px_18px_-10px_rgba(13,27,42,.6)]" : "border-white/80 bg-white/70 text-slate-600 shadow-[0_2px_8px_-4px_rgba(13,27,42,.18)] backdrop-blur-md hover:border-accent hover:bg-white hover:text-slate-900",
         className,
       )}
     >

@@ -505,7 +505,7 @@ function ActivateForm({ busy, error, onSubmit }: { busy: boolean; error: string 
         </ul>
       </div>
       <label className="flex items-start gap-2 text-sm text-ink">
-        <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0f9ea8]" />
+        <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 h-4 w-4 accent-accent-mid" />
         Entiendo los riesgos y los acepto.
       </label>
       <label className="block text-xs font-medium text-ink-2">

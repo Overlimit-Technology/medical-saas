@@ -21,10 +21,10 @@ import { NOTE_FORMATS, type AttentionTypeDef } from "@/lib/clinical/attentionTyp
 
 /** Paleta corporativa. Se centraliza aca para no repetir el hex por toda la UI. */
 export const BRAND = {
-  base: "#50c9d5",
-  deep: "#1e737b",
-  hover: "#45bcc8",
-  mist: "#eef9fa",
+  base: "rgb(var(--rd-accent))",
+  deep: "rgb(var(--rd-accent-strong))",
+  hover: "rgb(var(--rd-accent))",
+  mist: "rgb(var(--rd-accent-mist))",
 } as const;
 
 export type ConsultationStageKey =

@@ -19,8 +19,8 @@ function resolveToneStyles(tone: NotificationPanelTone) {
       // (paciente en sala). Es el unico tono que resalta la tarjeta completa.
       return {
         dot: "bg-accent",
-        icon: "bg-[#e8f8f9] text-accent-strong",
-        container: "border border-accent bg-[#e8f8f9]",
+        icon: "bg-accent-mist text-accent-strong",
+        container: "border border-accent bg-accent-mist",
       };
     case "info":
       return {

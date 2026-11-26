@@ -166,7 +166,7 @@ export default function WidgetGallery({
 
         <header className="flex items-start gap-3 px-6 pb-3 pt-3 max-sm:px-4">
           {picked ? (
-            <button type="button" onClick={() => setPicked(null)} className="zs-press grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/80 bg-white/70 text-slate-600 hover:border-[#50c9d5] hover:bg-white" aria-label="Volver a la galería">
+            <button type="button" onClick={() => setPicked(null)} className="zs-press grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/80 bg-white/70 text-slate-600 hover:border-accent hover:bg-white" aria-label="Volver a la galería">
               <ArrowLeft className="h-5 w-5" strokeWidth={1.8} />
             </button>
           ) : null}
@@ -177,7 +177,7 @@ export default function WidgetGallery({
                 picked.label
               ) : (
                 <>
-                  ¿Qué quieres <span className="text-[#50c9d5]">ver</span>?
+                  ¿Qué quieres <span className="text-accent">ver</span>?
                 </>
               )}
             </h2>
@@ -218,7 +218,7 @@ export default function WidgetGallery({
                         onClick={() => changeChart(c)}
                         className={cx(
                           "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors",
-                          chart === c ? "border-[#50c9d5] bg-[#50c9d5]/15 text-[#17656c]" : "border-white/80 bg-white/70 text-slate-600 hover:border-[#50c9d5] hover:bg-white"
+                          chart === c ? "border-accent bg-accent/15 text-accent-deep" : "border-white/80 bg-white/70 text-slate-600 hover:border-accent hover:bg-white"
                         )}
                       >
                         <Icon className="h-4 w-4" strokeWidth={1.8} />
@@ -262,7 +262,7 @@ export default function WidgetGallery({
                     onClick={() => setGroup(g)}
                     className={cx(
                       "h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-medium transition-colors",
-                      group === g ? "border-[#50c9d5] bg-[#50c9d5] text-[#080b04]" : "border-white/80 bg-white/70 text-slate-600 hover:border-[#50c9d5] hover:bg-white"
+                      group === g ? "border-accent bg-accent text-[#080b04]" : "border-white/80 bg-white/70 text-slate-600 hover:border-accent hover:bg-white"
                     )}
                   >
                     {g === "all" ? "Todo" : GROUP_LABEL[g]}
@@ -288,7 +288,7 @@ export default function WidgetGallery({
                               {...(canDrag ? draggable({ metric: def.id, chart: def.defaultChart, span: s }) : {})}
                               onClick={() => pick(def)}
                               className={cx(
-                                "zs-glass-inner zs-lift zs-press group flex h-full w-full flex-col gap-3 rounded-[22px] p-3 text-left hover:!border-[#50c9d5]",
+                                "zs-glass-inner zs-lift zs-press group flex h-full w-full flex-col gap-3 rounded-[22px] p-3 text-left hover:!border-accent",
                                 canDrag && "cursor-grab select-none active:cursor-grabbing"
                               )}
                             >
@@ -356,7 +356,7 @@ export function SizeGlyph({ span, active }: { span: Span; active?: boolean }) {
             width={5.6}
             height={6}
             rx={1.4}
-            className={on ? (active ? "fill-[#080b04]" : "fill-[#17656c]") : active ? "fill-[#080b04]/20" : "fill-slate-300"}
+            className={on ? (active ? "fill-[#080b04]" : "fill-accent-deep") : active ? "fill-[#080b04]/20" : "fill-slate-300"}
           />
         );
       })}
@@ -398,7 +398,7 @@ export function SpanPicker({ chart, span, onChange }: { chart: ChartType; span: 
               onClick={() => set({ w: p.w, h: p.h })}
               className={cx(
                 "inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors",
-                active ? "border-[#50c9d5] bg-[#50c9d5] text-[#080b04]" : "border-white/80 bg-white/70 text-slate-600 hover:border-[#50c9d5] hover:bg-white"
+                active ? "border-accent bg-accent text-[#080b04]" : "border-white/80 bg-white/70 text-slate-600 hover:border-accent hover:bg-white"
               )}
             >
               <SizeGlyph span={p} active={active} />

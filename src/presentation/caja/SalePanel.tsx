@@ -299,7 +299,7 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
         <div className="flex flex-col items-center gap-3 py-10 text-center">
           <b className="font-display text-lg font-bold text-slate-900">La caja está cerrada</b>
           <p className="max-w-sm text-sm text-slate-500">Para cobrar, primero abre la caja con su monto inicial.</p>
-          <a href="/caja" className="inline-flex h-11 items-center rounded-full bg-[#50c9d5] px-5 font-display text-[15px] font-medium text-[#080b04]">Ir a abrir la caja</a>
+          <a href="/caja" className="inline-flex h-11 items-center rounded-full bg-accent px-5 font-display text-[15px] font-medium text-[#080b04]">Ir a abrir la caja</a>
         </div>
       ) : done ? (
         <div className="flex flex-col items-center gap-3 py-10 text-center">
@@ -312,8 +312,8 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
         </div>
       ) : pos && !posFailed ? (
         <div className="flex flex-col items-center gap-4 py-12 text-center" role="status" aria-live="polite">
-          <span className="relative grid h-20 w-20 place-items-center rounded-full bg-[#eef9fa] text-[#17656c]">
-            <span className="absolute inset-0 animate-ping rounded-full bg-[#50c9d5]/30" />
+          <span className="relative grid h-20 w-20 place-items-center rounded-full bg-accent-mist text-accent-deep">
+            <span className="absolute inset-0 animate-ping rounded-full bg-accent/30" />
             <MonitorSmartphone className="relative h-8 w-8" strokeWidth={1.7} />
           </span>
           <b className="font-display text-xl font-bold text-slate-900">Esperando pago en la máquina…</b>
@@ -414,7 +414,7 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
                 <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Medio de pago">
                   {methodOptions.map(({ id, label, icon: Icon }) => (
                     <button key={id} type="button" role="radio" aria-checked={p.method === id} onClick={() => setPay(p.key, { method: id })}
-                      className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition ${p.method === id ? "border-[#0d1b2a] bg-[#0d1b2a] text-white" : "border-white/80 bg-white/70 text-slate-600 hover:border-[#50c9d5]"}`}>
+                      className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition ${p.method === id ? "border-[#0d1b2a] bg-[#0d1b2a] text-white" : "border-white/80 bg-white/70 text-slate-600 hover:border-accent"}`}>
                       <Icon className="h-3.5 w-3.5" />{label}
                     </button>
                   ))}

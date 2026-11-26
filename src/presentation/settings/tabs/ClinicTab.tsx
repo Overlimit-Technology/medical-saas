@@ -112,7 +112,7 @@ export default function ClinicTab() {
   if (loading) {
     return (
       <div className="flex items-center justify-center rounded-2xl border border-line bg-surface p-12">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-accent border-t-[#19b3bc]" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-accent border-t-accent-mid" />
       </div>
     );
   }
@@ -384,7 +384,7 @@ function TeamCategoryManager() {
 
       {loadingTeams ? (
         <div className="mt-4 flex justify-center py-4">
-          <div className="h-5 w-5 animate-spin rounded-full border-2 border-accent border-t-[#19b3bc]" />
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-accent border-t-accent-mid" />
         </div>
       ) : teams.length > 0 ? (
         <div className="mt-4 divide-y divide-line rounded-2xl border border-line">

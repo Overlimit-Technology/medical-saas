@@ -3,8 +3,8 @@
 
 .zcrm {
   --bg: #f5f7fb; --surface: #ffffff; --surface-2: #eef2f7; --line: #dde4ee; --fg: #101828; --muted: #4b5a70;
-  --accent: #19b3bc; --accent-strong: #0b7a82; --accent-hover: #08656c; --on-accent: #ffffff; --accent-soft: #e2f5f6;
-  --accent-ink: #09646b; --ring: #0b7a82; --out-bg: #d9f1f2; --open-fg: #1b54a8; --open-bg: #e5eefc; --pend-fg: #784d00;
+  --accent: rgb(var(--rd-accent-mid)); --accent-strong: rgb(var(--rd-accent-deep)); --accent-hover: rgb(var(--rd-accent-deep)); --on-accent: #ffffff; --accent-soft: rgb(var(--rd-accent-soft));
+  --accent-ink: rgb(var(--rd-accent-deep)); --ring: rgb(var(--rd-accent-deep)); --out-bg: rgb(var(--rd-accent-soft)); --open-fg: #1b54a8; --open-bg: #e5eefc; --pend-fg: #784d00;
   --pend-bg: #fcefd2; --res-fg: #1a6b3d; --res-bg: #e0f2e7; --danger-fg: #a8241a; --danger-bg: #fdeceb; --badge-bg: #c2321f;
   --badge-fg: #ffffff; --scrim: rgba(10, 16, 30, .45);
   --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 10px 30px rgba(16, 24, 40, .08);
@@ -12,17 +12,17 @@
   color: var(--fg); font-size: 14px; line-height: 1.45; color-scheme: light;
 }
 .zcrm[data-theme="dark"] {
-  --bg: #0b111d; --surface: #121a2a; --surface-2: #1a2437; --line: #28344b; --fg: #e8edf5; --muted: #a1aec2; --accent: #2cc4cc;
-  --accent-strong: #3ccbd2; --accent-hover: #6fdbe0; --on-accent: #04262a; --accent-soft: #0f3236; --accent-ink: #86e2e7;
-  --ring: #5fd6dc; --out-bg: #103a3e; --open-fg: #a3c4ff; --open-bg: #18294a; --pend-fg: #f3c46a; --pend-bg: #37290c;
+  --bg: #0b111d; --surface: #121a2a; --surface-2: #1a2437; --line: #28344b; --fg: #e8edf5; --muted: #a1aec2; --accent: rgb(var(--rd-accent));
+  --accent-strong: rgb(var(--rd-accent)); --accent-hover: rgb(var(--rd-accent-2)); --on-accent: rgb(var(--rd-accent-ink)); --accent-soft: rgb(var(--rd-accent-ink)); --accent-ink: rgb(var(--rd-accent-2));
+  --ring: rgb(var(--rd-accent)); --out-bg: rgb(var(--rd-accent-ink)); --open-fg: #a3c4ff; --open-bg: #18294a; --pend-fg: #f3c46a; --pend-bg: #37290c;
   --res-fg: #8edbab; --res-bg: #12331f; --danger-fg: #ffa197; --danger-bg: #3b1613; --badge-bg: #ff8d80; --badge-fg: #2a0906;
   --scrim: rgba(0, 0, 0, .6); --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px rgba(0, 0, 0, .35); color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   .zcrm[data-theme="system"] {
-    --bg: #0b111d; --surface: #121a2a; --surface-2: #1a2437; --line: #28344b; --fg: #e8edf5; --muted: #a1aec2; --accent: #2cc4cc;
-    --accent-strong: #3ccbd2; --accent-hover: #6fdbe0; --on-accent: #04262a; --accent-soft: #0f3236; --accent-ink: #86e2e7;
-    --ring: #5fd6dc; --out-bg: #103a3e; --open-fg: #a3c4ff; --open-bg: #18294a; --pend-fg: #f3c46a; --pend-bg: #37290c;
+    --bg: #0b111d; --surface: #121a2a; --surface-2: #1a2437; --line: #28344b; --fg: #e8edf5; --muted: #a1aec2; --accent: rgb(var(--rd-accent));
+    --accent-strong: rgb(var(--rd-accent)); --accent-hover: rgb(var(--rd-accent-2)); --on-accent: rgb(var(--rd-accent-ink)); --accent-soft: rgb(var(--rd-accent-ink)); --accent-ink: rgb(var(--rd-accent-2));
+    --ring: rgb(var(--rd-accent)); --out-bg: rgb(var(--rd-accent-ink)); --open-fg: #a3c4ff; --open-bg: #18294a; --pend-fg: #f3c46a; --pend-bg: #37290c;
     --res-fg: #8edbab; --res-bg: #12331f; --danger-fg: #ffa197; --danger-bg: #3b1613; --badge-bg: #ff8d80; --badge-fg: #2a0906;
     --scrim: rgba(0, 0, 0, .6); --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px rgba(0, 0, 0, .35); color-scheme: dark;
   }

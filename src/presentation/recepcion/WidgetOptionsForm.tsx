@@ -8,7 +8,7 @@ type Doctor = { id: string; name: string };
 function Check({ label, checked, onChange, hint }: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string }) {
   return (
     <label className="flex cursor-pointer items-start gap-3 text-sm text-slate-900">
-      <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#1e737b]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-accent-strong" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>
         {label}
         {hint ? <span className="mt-0.5 block text-[12.5px] text-slate-500">{hint}</span> : null}

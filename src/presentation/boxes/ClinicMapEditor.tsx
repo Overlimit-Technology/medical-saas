@@ -170,9 +170,9 @@ export default function ClinicMapEditor({ canEdit }: { canEdit: boolean }) {
                 onPointerDown={(e) => onPointerDown(e, s, "move")}
                 className={`absolute flex items-center justify-center overflow-hidden rounded-xl border-2 p-1 text-center transition-shadow ${
                   s.kind === "box"
-                    ? "border-[#50c9d5] bg-[#50c9d5]/20 text-slate-900"
+                    ? "border-accent bg-accent/20 text-slate-900"
                     : "border-dashed border-slate-400 bg-white/80 text-slate-600"
-                } ${isSel ? "z-10 shadow-[0_0_0_3px_rgba(80,201,213,.35)]" : ""} ${canEdit ? "cursor-move" : "cursor-pointer"}`}
+                } ${isSel ? "z-10 shadow-[0_0_0_3px_rgb(var(--rd-accent)/.35)]" : ""} ${canEdit ? "cursor-move" : "cursor-pointer"}`}
                 style={{
                   left: `${(s.x / MAP_COLS) * 100}%`,
                   top: `${(s.y / MAP_ROWS) * 100}%`,
@@ -187,7 +187,7 @@ export default function ClinicMapEditor({ canEdit }: { canEdit: boolean }) {
                 {canEdit && isSel ? (
                   <span
                     onPointerDown={(e) => onPointerDown(e, s, "resize")}
-                    className="absolute bottom-0.5 right-0.5 h-3.5 w-3.5 cursor-se-resize rounded-[4px] border-2 border-[#1e737b] bg-white"
+                    className="absolute bottom-0.5 right-0.5 h-3.5 w-3.5 cursor-se-resize rounded-[4px] border-2 border-accent-strong bg-white"
                     aria-label="Cambiar tamaño"
                   />
                 ) : null}

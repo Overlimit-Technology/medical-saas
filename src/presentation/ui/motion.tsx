@@ -109,7 +109,7 @@ export function SegPill({ active }: { active: string }) {
     <span
       ref={ref}
       aria-hidden="true"
-      className={box ? "zs-seg-pill pointer-events-none absolute inset-y-[5px] rounded-full bg-[#50c9d5]" : "hidden"}
+      className={box ? "zs-seg-pill pointer-events-none absolute inset-y-[5px] rounded-full bg-accent" : "hidden"}
       style={box ?? undefined}
     />
   );

@@ -55,7 +55,7 @@ function SidebarHeader({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#50c9d5]/30 bg-gradient-to-br from-[#50c9d5]/20 to-[#50c9d5]/[0.06] text-[#17656c]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent/30 bg-gradient-to-br from-accent/20 to-accent/[0.06] text-accent-deep">
               <Bell className="h-4 w-4" />
             </div>
             <h2 className="font-display text-[15px] font-bold tracking-[-0.3px] text-slate-900">

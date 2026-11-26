@@ -50,7 +50,7 @@ export function Field({ label, hint, error, required, optional, className, child
 }
 
 const controlBase =
-  "w-full rounded-xl border bg-white/70 text-[15px] text-ink shadow-[inset_0_1px_2px_rgba(13,27,42,.06)] outline-none transition duration-200 placeholder:text-slate-500 hover:bg-white/85 focus:border-[#50c9d5] focus:bg-white focus:ring-[3px] focus:ring-[#50c9d5]/25 disabled:cursor-not-allowed disabled:bg-white/40 disabled:text-ink-3";
+  "w-full rounded-xl border bg-white/70 text-[15px] text-ink shadow-[inset_0_1px_2px_rgba(13,27,42,.06)] outline-none transition duration-200 placeholder:text-slate-500 hover:bg-white/85 focus:border-accent focus:bg-white focus:ring-[3px] focus:ring-accent/25 disabled:cursor-not-allowed disabled:bg-white/40 disabled:text-ink-3";
 
 export type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
   icon?: LucideIcon;

@@ -314,7 +314,7 @@ export default function EmailTab() {
             type="button"
             onClick={() => void handleSave()}
             disabled={saving || !dirty}
-            className="rounded-full bg-[#50c9d5] px-5 py-2.5 text-sm font-semibold text-[#080b04] transition-colors hover:bg-[#45bcc8] disabled:cursor-not-allowed disabled:bg-[#50c9d5]/45"
+            className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-[#080b04] transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:bg-accent/45"
           >
             {saving ? "Guardando..." : "Guardar"}
           </button>
@@ -333,7 +333,7 @@ export default function EmailTab() {
                   onChange={(e) => setSubject(e.target.value)}
                   onFocus={() => setLastField("subject")}
                   placeholder="Ej: Tu hora está confirmada"
-                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none focus:border-[#50c9d5] focus:ring-2 focus:ring-[#50c9d5]/20"
+                  className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
                 />
                 {subject.includes("{{") ? (
                   <span className="text-xs text-slate-500">
@@ -359,9 +359,9 @@ export default function EmailTab() {
             </section>
 
             {/* Datos automáticos */}
-            <section className="rounded-[24px] border border-[#50c9d5]/40 bg-[#50c9d5]/[0.06] p-5">
+            <section className="rounded-[24px] border border-accent/40 bg-accent/[0.06] p-5">
               <div className="flex items-center gap-2">
-                <Wand2 className="h-4 w-4 text-[#17656c]" strokeWidth={1.8} />
+                <Wand2 className="h-4 w-4 text-accent-deep" strokeWidth={1.8} />
                 <p className="text-sm font-semibold text-slate-800">Datos que se completan solos</p>
               </div>
               <p className="mt-1 text-xs text-slate-600">
@@ -374,13 +374,13 @@ export default function EmailTab() {
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => insertVariable(v.key)}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-white bg-white px-3 py-2 text-left shadow-sm transition hover:border-[#50c9d5] hover:shadow"
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-white bg-white px-3 py-2 text-left shadow-sm transition hover:border-accent hover:shadow"
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-[13px] font-semibold text-slate-900">{v.label}</span>
                       <span className="block truncate text-[11.5px] text-slate-500">Ej: {v.example}</span>
                     </span>
-                    <span className="shrink-0 rounded-full bg-[#50c9d5]/15 px-2 py-0.5 text-[11px] font-semibold text-[#17656c]">Agregar</span>
+                    <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent-deep">Agregar</span>
                   </button>
                 ))}
               </div>
@@ -421,8 +421,8 @@ export default function EmailTab() {
                     <p className="mt-0.5 text-xs text-slate-500">De: tu clínica · Para: {flow.to.replace(/^a(l)? /, "")}</p>
                   </div>
                   {/* Marca de la clínica */}
-                  <div className="bg-[#50c9d5]/10 px-5 py-3">
-                    <p className="font-display text-sm font-bold text-[#17656c]">{meta.variables.find((v) => v.key === "clinicName")?.example ?? "Tu clínica"}</p>
+                  <div className="bg-accent/10 px-5 py-3">
+                    <p className="font-display text-sm font-bold text-accent-deep">{meta.variables.find((v) => v.key === "clinicName")?.example ?? "Tu clínica"}</p>
                   </div>
                   <div className="px-5 py-5">
                     <div
@@ -501,17 +501,17 @@ export default function EmailTab() {
                       <ArrowRight className="hidden h-5 w-5 shrink-0 text-slate-400 lg:block" strokeWidth={1.8} aria-hidden="true" />
 
                       {/* Accion */}
-                      <div className="flex min-w-0 flex-1 basis-56 items-center gap-2.5 rounded-2xl bg-[#50c9d5]/[0.08] px-3 py-2.5">
-                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#50c9d5]/20 text-[#1e737b]">
+                      <div className="flex min-w-0 flex-1 basis-56 items-center gap-2.5 rounded-2xl bg-accent/[0.08] px-3 py-2.5">
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-accent/20 text-accent-strong">
                           {TEMPLATE_ICONS[eventType]}
                         </span>
                         <span className="min-w-0">
-                          <span className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#1e737b]">
+                          <span className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-accent-strong">
                             Enviar correo {flow.to}
                           </span>
                           <span className="block truncate text-[14px] font-medium text-slate-900">
                             {meta.label}
-                            {isCustomized ? <span className="ml-1.5 text-[12px] font-normal text-[#1e737b]">· tu texto</span> : null}
+                            {isCustomized ? <span className="ml-1.5 text-[12px] font-normal text-accent-strong">· tu texto</span> : null}
                           </span>
                         </span>
                       </div>
@@ -527,7 +527,7 @@ export default function EmailTab() {
                           aria-checked={isEnabled}
                           aria-label={`${isEnabled ? "Desactivar" : "Activar"}: ${meta.label}`}
                           onClick={() => void handleToggleEnabled(eventType)}
-                          className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${isEnabled ? "bg-[#50c9d5]" : "bg-slate-300"}`}
+                          className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${isEnabled ? "bg-accent" : "bg-slate-300"}`}
                         >
                           <span className={`absolute left-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${isEnabled ? "translate-x-5" : ""}`} />
                         </button>

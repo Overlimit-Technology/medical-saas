@@ -194,14 +194,14 @@ function PatientPanel({ group, onClose }: { group: PatientGroup; onClose: () => 
         className="fixed inset-y-0 right-0 z-50 flex w-[min(520px,100vw)] flex-col gap-5 overflow-y-auto bg-[#f4f7f9] p-6 shadow-2xl animate-fade-in"
       >
         <div className="flex items-start gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#50c9d5] to-[#84d9e1] font-display text-sm font-bold text-slate-900">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-accent-2 font-display text-sm font-bold text-slate-900">
             {initialsOf(group.patientName)}
           </span>
           <div className="min-w-0 flex-1">
             <span className={zs.label}>Seguimiento</span>
             <h2 className="font-display text-2xl font-bold tracking-[-0.6px] text-slate-900">{group.patientName}</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-[#50c9d5]">
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-accent">
             <X className="h-5 w-5" strokeWidth={1.8} />
           </button>
         </div>
@@ -246,11 +246,11 @@ function PatientPanel({ group, onClose }: { group: PatientGroup; onClose: () => 
                           key={i}
                           className={`h-2.5 flex-[1_0_14px] rounded-full ${
                             i < done
-                              ? "bg-[#50c9d5]"
+                              ? "bg-accent"
                               : i < done + miss
                                 ? "border border-[#e8a020]/50 bg-[#e8a020]/[0.14]"
                                 : i === done + miss && plan.sessions.nextSessionAt
-                                  ? "border-[1.5px] border-dashed border-[#50c9d5]"
+                                  ? "border-[1.5px] border-dashed border-accent"
                                   : "bg-slate-100"
                           }`}
                         />
@@ -352,7 +352,7 @@ export default function Seguimiento() {
               type="button"
               onClick={() => router.push(`/patients/${state.patientIdFilter}`)}
               aria-label="Volver a la ficha"
-              className="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-[#50c9d5]"
+              className="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-accent"
             >
               <ChevronLeft className="h-5 w-5" strokeWidth={1.8} />
             </button>
@@ -408,10 +408,10 @@ export default function Seguimiento() {
                 type="button"
                 onClick={() => setOpenPatient(g.patientId)}
                 style={{ animationDelay: `${idx * 40}ms` }}
-                className={`${zs.card} animate-card-in text-left transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-[#50c9d5] hover:shadow-md`}
+                className={`${zs.card} animate-card-in text-left transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-accent hover:shadow-md`}
               >
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#50c9d5] to-[#84d9e1] font-display text-xs font-bold text-slate-900">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-accent-2 font-display text-xs font-bold text-slate-900">
                     {initialsOf(g.patientName)}
                   </span>
                   <div className="min-w-0 flex-1">

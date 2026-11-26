@@ -26,7 +26,7 @@ export default function ChatsWidget({ options }: { options: WidgetOptions["chats
   useEffect(() => void load(), [load]);
   useClinicEvents(["chats"], () => void load(), 45_000);
 
-  if (error && !items) return <WidgetEmpty title="Mensajes no disponibles">{error} <button type="button" className="font-medium text-[#17656c] underline" onClick={() => void load()}>Reintentar</button></WidgetEmpty>;
+  if (error && !items) return <WidgetEmpty title="Mensajes no disponibles">{error} <button type="button" className="font-medium text-accent-deep underline" onClick={() => void load()}>Reintentar</button></WidgetEmpty>;
   if (!items) return <SkeletonRows rows={3} />;
   const list = items.filter((c) => !options.unreadOnly || c.unreadCount > 0).slice(0, 12);
   if (!list.length) return <WidgetEmpty title={options.unreadOnly ? "Sin mensajes por leer" : "Todavía no hay conversaciones"} />;
@@ -36,7 +36,7 @@ export default function ChatsWidget({ options }: { options: WidgetOptions["chats
         {list.map((c) => (
           <li key={c.id}>
             <a href={`/mensajes?c=${encodeURIComponent(c.id)}`} className="flex items-center gap-3 border-b border-[rgba(13,27,42,.07)] py-2.5 hover:bg-white/60">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#eef9fa] font-display text-[12px] font-bold text-[#17656c]">{(c.contact?.displayName ?? "?").slice(0, 2).toUpperCase()}</span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent-mist font-display text-[12px] font-bold text-accent-deep">{(c.contact?.displayName ?? "?").slice(0, 2).toUpperCase()}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13.5px] font-semibold text-slate-900">{c.contact?.displayName ?? "Sin nombre"}</span>
                 <span className="block truncate text-[12.5px] text-slate-500">{c.lastMessageText ?? ""}</span>

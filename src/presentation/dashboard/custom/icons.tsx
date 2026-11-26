@@ -15,10 +15,10 @@ const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(
 
 /** Fondo y trazo de cada color (texto/icono con contraste sobre su fondo). */
 export const ICON_TONE: Record<IconColor, { label: string; box: string; swatch: string }> = {
-  turquesa: { label: "Turquesa", box: "bg-[#50c9d5] text-[#080b04]", swatch: "#50c9d5" },
-  oscuro: { label: "Turquesa oscuro", box: "bg-[#1e737b] text-white", swatch: "#1e737b" },
+  turquesa: { label: "Turquesa", box: "bg-accent text-[#080b04]", swatch: "rgb(var(--rd-accent))" },
+  oscuro: { label: "Turquesa oscuro", box: "bg-accent-strong text-white", swatch: "rgb(var(--rd-accent-strong))" },
   marino: { label: "Azul marino", box: "bg-[#0d1b2a] text-white", swatch: "#0d1b2a" },
-  aqua: { label: "Aqua", box: "bg-[#84d9e1] text-[#0d1b2a]", swatch: "#84d9e1" },
+  aqua: { label: "Aqua", box: "bg-accent-2 text-[#0d1b2a]", swatch: "rgb(var(--rd-accent-2))" },
   ambar: { label: "Ámbar", box: "bg-[#e8a020] text-[#0d1b2a]", swatch: "#e8a020" },
   rojo: { label: "Rojo", box: "bg-[#e5484d] text-white", swatch: "#e5484d" },
   gris: { label: "Gris", box: "bg-[#e8edf1] text-[#4a5c6d]", swatch: "#c3ced6" },
@@ -231,7 +231,7 @@ export function IconPicker({ value, fallback, onChange }: { value: WidgetIcon | 
               onClick={() => setCategory(c.id)}
               className={cx(
                 "zs-press rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                category === c.id ? "border-[#50c9d5] bg-[#50c9d5] text-[#080b04]" : "border-white/80 bg-white/70 text-slate-600 hover:border-[#50c9d5] hover:bg-white"
+                category === c.id ? "border-accent bg-accent text-[#080b04]" : "border-white/80 bg-white/70 text-slate-600 hover:border-accent hover:bg-white"
               )}
             >
               {c.label}
@@ -254,7 +254,7 @@ export function IconPicker({ value, fallback, onChange }: { value: WidgetIcon | 
               onClick={() => set({ name })}
               className={cx(
                 "zs-in grid aspect-square place-items-center rounded-xl border transition duration-200 hover:-translate-y-0.5",
-                active ? "border-[#50c9d5] bg-[#50c9d5]/20 text-[#17656c]" : "border-white/80 bg-white/60 text-slate-700 hover:border-[#50c9d5] hover:bg-white"
+                active ? "border-accent bg-accent/20 text-accent-deep" : "border-white/80 bg-white/60 text-slate-700 hover:border-accent hover:bg-white"
               )}
               style={{ ["--i" as string]: Math.min(i, 12) * 0.3 }}
             >
@@ -297,7 +297,7 @@ export function IconPicker({ value, fallback, onChange }: { value: WidgetIcon | 
               role="radio"
               aria-checked={current.size === s}
               onClick={() => set({ size: s })}
-              className={cx("zs-press rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors", current.size === s ? "bg-[#50c9d5] text-[#080b04]" : "text-slate-600 hover:bg-white")}
+              className={cx("zs-press rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors", current.size === s ? "bg-accent text-[#080b04]" : "text-slate-600 hover:bg-white")}
             >
               {ICON_PX[s].label}
             </button>

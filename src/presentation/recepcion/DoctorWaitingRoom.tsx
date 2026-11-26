@@ -18,7 +18,7 @@ export default function DoctorWaitingRoom() {
       {/* El widget queda montado aunque no haya nadie, para que suene cuando llegue el primero. */}
       <section aria-label="Sala de espera" className={waiting.length ? "zs-glass flex max-h-[420px] flex-col rounded-[var(--radius-card)] p-4" : "hidden"}>
         <header className="mb-3 flex items-center gap-2.5">
-          <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-[#50c9d5]/25 to-[#84d9e1]/25 text-[#17656c]"><Hourglass className="h-4 w-4" strokeWidth={1.9} /></span>
+          <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-accent/25 to-accent-2/25 text-accent-deep"><Hourglass className="h-4 w-4" strokeWidth={1.9} /></span>
           <h2 className="font-display text-[16px] font-bold tracking-[-0.3px] text-slate-900">Tus pacientes en sala de espera</h2>
         </header>
         <WaitingWidget options={{ ...optionsOf("waiting", {}), sound: true }} />

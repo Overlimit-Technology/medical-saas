@@ -67,7 +67,7 @@ export function ShortcutWidget({ widget, span, interactive }: { widget: WidgetCo
       <IconBadge icon={icon} size={big ? "lg" : icon.size} className="group-hover/shortcut:-rotate-6 group-hover/shortcut:scale-110" />
       <span className="min-w-0">
         <b className="block truncate font-display text-[16px] font-bold tracking-[-0.3px] text-slate-900">{link.label}</b>
-        <span className="inline-flex items-center gap-1 text-[12.5px] text-[#17656c]">
+        <span className="inline-flex items-center gap-1 text-[12.5px] text-accent-deep">
           Abrir
           <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover/shortcut:-translate-y-0.5 group-hover/shortcut:translate-x-0.5" strokeWidth={2} />
         </span>
@@ -76,7 +76,7 @@ export function ShortcutWidget({ widget, span, interactive }: { widget: WidgetCo
   );
   const className = cx("group/shortcut flex h-full gap-3 rounded-2xl", big ? "flex-col justify-end" : "items-end");
   return interactive ? (
-    <Link href={link.href} className={cx(className, "outline-none focus-visible:ring-2 focus-visible:ring-[#50c9d5]/60")}>
+    <Link href={link.href} className={cx(className, "outline-none focus-visible:ring-2 focus-visible:ring-accent/60")}>
       {body}
     </Link>
   ) : (
@@ -93,9 +93,9 @@ const EXT_OK = new Set(ACCEPT.split(","));
 
 function kindOf(file: { name: string; mime: string }): { icon: LucideIcon; label: string; tone: string } {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  if (file.mime.startsWith("image/")) return { icon: FileImage, label: "Imagen", tone: "bg-[#84d9e1] text-[#0d1b2a]" };
+  if (file.mime.startsWith("image/")) return { icon: FileImage, label: "Imagen", tone: "bg-accent-2 text-[#0d1b2a]" };
   if (ext === "pdf") return { icon: FileText, label: "PDF", tone: "bg-[#e5484d] text-white" };
-  if (["csv", "xls", "xlsx"].includes(ext)) return { icon: FileSpreadsheet, label: "Planilla", tone: "bg-[#1e737b] text-white" };
+  if (["csv", "xls", "xlsx"].includes(ext)) return { icon: FileSpreadsheet, label: "Planilla", tone: "bg-accent-strong text-white" };
   if (["doc", "docx", "txt"].includes(ext)) return { icon: FileText, label: "Documento", tone: "bg-[#0d1b2a] text-white" };
   if (ext === "zip") return { icon: FileArchive, label: "Comprimido", tone: "bg-[#e8a020] text-[#0d1b2a]" };
   return { icon: FileIcon, label: "Archivo", tone: "bg-[#e8edf1] text-[#4a5c6d]" };
@@ -327,7 +327,7 @@ function Viewer({
               onClick={() => onIndex(i)}
               className={cx(
                 "zs-press relative h-12 w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-white transition duration-200",
-                i === index ? "border-[#50c9d5] shadow-[0_6px_14px_-6px_rgba(80,201,213,.8)]" : "border-transparent opacity-70 hover:opacity-100"
+                i === index ? "border-accent shadow-[0_6px_14px_-6px_rgb(var(--rd-accent)/.8)]" : "border-transparent opacity-70 hover:opacity-100"
               )}
               title={file.name}
             >
@@ -457,7 +457,7 @@ export function FilesWidget({ widget, span, onUpdate, interactive }: { widget: W
 
   return (
     <div
-      className={cx("relative flex h-full min-h-0 flex-col gap-2.5 rounded-2xl transition-colors duration-200", over && "bg-[#50c9d5]/10 ring-2 ring-[#50c9d5]")}
+      className={cx("relative flex h-full min-h-0 flex-col gap-2.5 rounded-2xl transition-colors duration-200", over && "bg-accent/10 ring-2 ring-accent")}
       onDragOver={(e) => {
         if (!canEdit || !Array.from(e.dataTransfer.types).includes("Files")) return;
         e.preventDefault();
@@ -510,7 +510,7 @@ export function FilesWidget({ widget, span, onUpdate, interactive }: { widget: W
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="zs-press ml-auto inline-flex items-center gap-1.5 rounded-full bg-[#50c9d5] px-3 py-1 text-[12px] font-semibold text-[#080b04] transition hover:shadow-[0_8px_18px_rgba(80,201,213,.35)]"
+              className="zs-press ml-auto inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-[12px] font-semibold text-[#080b04] transition hover:shadow-[0_8px_18px_rgb(var(--rd-accent)/.35)]"
             >
               <UploadCloud className="h-3.5 w-3.5" strokeWidth={1.9} />
               Subir
@@ -528,11 +528,11 @@ export function FilesWidget({ widget, span, onUpdate, interactive }: { widget: W
           onClick={() => inputRef.current?.click()}
           className={cx(
             "zs-press group/drop flex shrink-0 items-center gap-3 rounded-2xl border-2 border-dashed px-3 text-left transition duration-200",
-            over ? "border-[#50c9d5] bg-white/80" : "border-[#50c9d5]/40 bg-white/40 hover:border-[#50c9d5] hover:bg-white/70",
+            over ? "border-accent bg-white/80" : "border-accent/40 bg-white/40 hover:border-accent hover:bg-white/70",
             files.length || uploads.length ? "py-2" : "flex-1 flex-col justify-center py-4 text-center"
           )}
         >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#50c9d5] text-[#080b04] transition-transform duration-300 group-hover/drop:-translate-y-0.5">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-[#080b04] transition-transform duration-300 group-hover/drop:-translate-y-0.5">
             <UploadCloud className="h-[18px] w-[18px]" strokeWidth={1.9} />
           </span>
           <span className="min-w-0 text-[12.5px] leading-snug text-slate-600">
@@ -565,11 +565,11 @@ export function FilesWidget({ widget, span, onUpdate, interactive }: { widget: W
             <span className="block truncate">{ask[0].name}{ask.length > 1 ? ` · y ${ask.length - 1} más` : ""}</span>
           </span>
           <span className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-            <button type="button" onClick={() => answer(true)} className="zs-press rounded-full bg-[#50c9d5] px-3 py-1.5 text-[12px] font-semibold text-[#080b04] hover:shadow-[0_8px_18px_rgba(80,201,213,.35)]">
+            <button type="button" onClick={() => answer(true)} className="zs-press rounded-full bg-accent px-3 py-1.5 text-[12px] font-semibold text-[#080b04] hover:shadow-[0_8px_18px_rgb(var(--rd-accent)/.35)]">
               Sí, mostrar
             </button>
             {ask.length > 1 ? (
-              <button type="button" onClick={() => answer(true, true)} className="zs-press rounded-full bg-white/80 px-3 py-1.5 text-[12px] font-semibold text-[#17656c] hover:bg-white">
+              <button type="button" onClick={() => answer(true, true)} className="zs-press rounded-full bg-white/80 px-3 py-1.5 text-[12px] font-semibold text-accent-deep hover:bg-white">
                 Todos
               </button>
             ) : null}
@@ -595,16 +595,16 @@ export function FilesWidget({ widget, span, onUpdate, interactive }: { widget: W
       <ul className={cx("min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1", view === "viewer" && files.length > 0 && !uploads.length && "hidden")}>
         {uploads.map((u) => (
           <li key={u.id} className="zs-in flex items-center gap-3 rounded-xl bg-white/60 px-2.5 py-2">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#50c9d5]/20 text-[#17656c]">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent/20 text-accent-deep">
               <UploadCloud className="h-4 w-4 animate-pulse" strokeWidth={1.9} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-medium text-slate-900">{u.replaces ? "Reemplazando: " : ""}{u.name}</span>
               <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white shadow-[inset_0_1px_2px_rgba(13,27,42,.08)]" role="progressbar" aria-valuenow={u.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Subiendo ${u.name}`}>
-                <span className="block h-full rounded-full bg-gradient-to-r from-[#1e737b] to-[#50c9d5] transition-[width] duration-200" style={{ width: `${Math.max(4, u.pct)}%` }} />
+                <span className="block h-full rounded-full bg-gradient-to-r from-accent-strong to-accent transition-[width] duration-200" style={{ width: `${Math.max(4, u.pct)}%` }} />
               </span>
             </span>
-            <span className="w-9 shrink-0 text-right text-xs font-semibold tabular-nums text-[#17656c]">{u.pct}%</span>
+            <span className="w-9 shrink-0 text-right text-xs font-semibold tabular-nums text-accent-deep">{u.pct}%</span>
           </li>
         ))}
 
@@ -648,11 +648,11 @@ export function FilesWidget({ widget, span, onUpdate, interactive }: { widget: W
                       if (e.key === "Escape") setRenaming(null);
                     }}
                     maxLength={160}
-                    className="w-full rounded-lg border border-[#50c9d5] bg-white px-2 py-1 text-[13px] text-slate-900 outline-none ring-[3px] ring-[#50c9d5]/25"
+                    className="w-full rounded-lg border border-accent bg-white px-2 py-1 text-[13px] text-slate-900 outline-none ring-[3px] ring-accent/25"
                     aria-label="Nuevo nombre"
                   />
                 ) : (
-                  <a href={file.url} target="_blank" rel="noreferrer" className="block truncate text-[13px] font-medium text-slate-900 hover:text-[#17656c]">
+                  <a href={file.url} target="_blank" rel="noreferrer" className="block truncate text-[13px] font-medium text-slate-900 hover:text-accent-deep">
                     {file.name}
                   </a>
                 )}

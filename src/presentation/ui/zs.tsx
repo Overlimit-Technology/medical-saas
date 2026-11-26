@@ -1,6 +1,6 @@
 /**
  * Componentes compartidos de la app del equipo con el sistema visual del portal del paciente
- * (src/presentation/portal/portal.css): Syne + Lexend, turquesa #50c9d5, tarjetas de 24px,
+ * (src/presentation/portal/portal.css): Syne + Lexend, turquesa rgb(var(--rd-accent)), tarjetas de 24px,
  * botones pildora y estados con punto. Las pantallas nuevas o rediseñadas usan esto en vez de
  * escribir clases sueltas.
  */
@@ -34,7 +34,7 @@ export const zs = {
     md: "h-12 px-[22px] text-[15px]",
     sm: "h-[38px] px-4 text-sm",
     primary:
-      "zs-magnetic border-accent bg-accent text-on-accent hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(80,201,213,.32)]",
+      "zs-magnetic border-accent bg-accent text-on-accent hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgb(var(--rd-accent)/.32)]",
     quiet: "border-white/80 bg-white/70 text-slate-900 shadow-[0_2px_8px_-4px_rgba(13,27,42,.18)] backdrop-blur-md hover:-translate-y-0.5 hover:border-accent hover:bg-white",
     ghost: "border-accent bg-white/40 text-accent-strong hover:bg-accent hover:text-on-accent",
     /** Accion destacada oscura, en azul marino de Zensya. */
@@ -201,7 +201,7 @@ export function Count({ children }: { children: ReactNode }) {
 
 export function IconBox({ icon: Icon, tone = "accent", size = 40 }: { icon: LucideIcon; tone?: "accent" | "warn" | "err"; size?: number }) {
   const tones = {
-    accent: "border-white/80 bg-gradient-to-br from-accent/25 to-[#84d9e1]/25 text-accent-strong shadow-[inset_0_1px_0_rgba(255,255,255,.9)]",
+    accent: "border-white/80 bg-gradient-to-br from-accent/25 to-accent-2/25 text-accent-strong shadow-[inset_0_1px_0_rgba(255,255,255,.9)]",
     warn: "border-[#e8a020]/35 bg-[#e8a020]/[0.14] text-[#8a5a0b]",
     err: "border-[#e5484d]/30 bg-[#e5484d]/10 text-[#b91c1c]",
   };
@@ -407,10 +407,10 @@ export function Notice({ children, tone = "info", icon: Icon }: { children: Reac
 
 /** Tonos de Zensya para el icono de cada cifra; cada etiqueta cae siempre en el mismo. */
 const STAT_TONES = [
-  { box: "bg-accent text-on-accent", glow: "rgba(80,201,213,.32)" },
+  { box: "bg-accent text-on-accent", glow: "rgb(var(--rd-accent)/.32)" },
   { box: "bg-[#0d1b2a] text-white", glow: "rgba(13,27,42,.18)" },
-  { box: "bg-[#84d9e1] text-[#0d1b2a]", glow: "rgba(132,217,225,.45)" },
-  { box: "bg-[#1e737b] text-white", glow: "rgba(30,115,123,.28)" },
+  { box: "bg-accent-2 text-[#0d1b2a]", glow: "rgb(var(--rd-accent-2)/.45)" },
+  { box: "bg-accent-strong text-white", glow: "rgb(var(--rd-accent-strong)/.28)" },
 ];
 const toneOf = (label: ReactNode) => {
   const text = typeof label === "string" ? label : "";
@@ -461,7 +461,7 @@ export function Stat({
   const className = cx(
     "relative block min-w-0 overflow-hidden rounded-[var(--radius-card)] border p-5 [&>*]:relative transition-[transform,box-shadow,background-color] duration-200",
     highlight
-      ? "border-accent bg-gradient-to-br from-accent to-[#84d9e1] text-on-accent shadow-[0_14px_32px_rgba(80,201,213,.28)]"
+      ? "border-accent bg-gradient-to-br from-accent to-accent-2 text-on-accent shadow-[0_14px_32px_rgb(var(--rd-accent)/.28)]"
       : "zs-glass text-slate-900",
     href && "zs-lift zs-press"
   );

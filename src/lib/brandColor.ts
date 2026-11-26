@@ -61,7 +61,7 @@ function strongTone(base: Rgb): Rgb {
 
 const toToken = ([r, g, b]: Rgb) => `${r} ${g} ${b}`;
 
-/** Tokens CSS de la marca en modo claro. */
+/** Tokens CSS de la marca en modo claro. Los tonos siguen la misma proporción que el turquesa original. */
 export function brandTokens(hex: string) {
   const base = hexToRgb(hex);
   const onAccent = contrastRatio(base, INK) >= contrastRatio(base, WHITE) ? INK : WHITE;
@@ -70,7 +70,24 @@ export function brandTokens(hex: string) {
     "--rd-accent-strong": toToken(strongTone(base)),
     "--rd-accent-soft": toToken(mix(base, WHITE, 0.86)),
     "--rd-on-accent": toToken(onAccent),
+    "--rd-accent-2": toToken(mix(base, WHITE, 0.3)),
+    "--rd-accent-tint": toToken(mix(base, WHITE, 0.62)),
+    "--rd-accent-mist": toToken(mix(base, WHITE, 0.92)),
+    "--rd-accent-mid": toToken(mix(base, [0, 0, 0], 0.25)),
+    "--rd-accent-deep": toToken(mix(base, [0, 0, 0], 0.5)),
+    "--rd-accent-ink": toToken(mix(base, [0, 0, 0], 0.72)),
   } as const;
+}
+
+/** Hoja de estilo con los tokens de la marca, en claro y oscuro. Vacía si es el turquesa de Zensya. */
+export function brandCss(hex: string | null | undefined): string {
+  if (!isHexColor(hex) || hex.toLowerCase() === DEFAULT_BRAND_COLOR) return "";
+  const tokens = brandTokens(hex);
+  const decl = (keys: string[]) => keys.map((k) => `${k}: ${tokens[k as keyof typeof tokens]};`).join(" ");
+  const all = Object.keys(tokens);
+  // En oscuro se mantienen los tonos de texto y fondo suave del tema oscuro; el resto sigue a la marca.
+  const dark = all.filter((k) => k !== "--rd-accent-strong" && k !== "--rd-accent-soft");
+  return `:root:not([data-theme="dark"]) { ${decl(all)} } :root[data-theme="dark"] { ${decl(dark)} }`;
 }
 
 /** Igual que brandTokens pero en hex, para vistas previas que no usan las variables CSS. */
@@ -80,3 +97,14 @@ export function brandSwatches(hex: string) {
   const onAccent = contrastRatio(base, INK) >= contrastRatio(base, WHITE) ? INK : WHITE;
   return { accent: hex, strong: toHex(strongTone(base)), soft: toHex(mix(base, WHITE, 0.86)), onAccent: toHex(onAccent) };
 }
+
+export const BRAND_STYLE_ID = "zs-clinic-brand";
+// La marca se guarda en el navegador para pintarla antes del primer cuadro (ver BRAND_BOOT_SCRIPT).
+export const BRAND_CSS_KEY = "zs-brand-css";
+export const BRAND_LOGO_KEY = "zs-brand-logo";
+
+/**
+ * Script en línea para el <head>: aplica el color guardado antes de pintar, así la app no parpadea
+ * en turquesa al abrir. Después ClinicBrandTheme lo confirma con el dato del servidor.
+ */
+export const BRAND_BOOT_SCRIPT = `try{var c=localStorage.getItem("${BRAND_CSS_KEY}");if(c){var s=document.createElement("style");s.id="${BRAND_STYLE_ID}";s.textContent=c;document.head.appendChild(s)}}catch(e){}`;

@@ -54,13 +54,13 @@ function ChipsInput({ id, value, options, readOnly, onChange }: { id: string; va
   return (
     <div>
       <div
-        className={`flex min-h-11 flex-wrap items-center gap-1.5 rounded-xl border border-[#c3ced6] px-2 py-1.5 transition-[border-color,box-shadow] focus-within:border-[#50c9d5] focus-within:ring-[3px] focus-within:ring-[#50c9d5]/20 ${readOnly ? "bg-[#f4f7f9]" : "bg-white"}`}
+        className={`flex min-h-11 flex-wrap items-center gap-1.5 rounded-xl border border-[#c3ced6] px-2 py-1.5 transition-[border-color,box-shadow] focus-within:border-accent focus-within:ring-[3px] focus-within:ring-accent/20 ${readOnly ? "bg-[#f4f7f9]" : "bg-white"}`}
       >
         {items.map((item) => (
-          <span key={item} className="inline-flex items-center gap-1 rounded-full bg-[#d9f4f6] py-1 pl-3 pr-1.5 text-[13px] font-medium text-[#0d1b2a]">
+          <span key={item} className="inline-flex items-center gap-1 rounded-full bg-accent-soft py-1 pl-3 pr-1.5 text-[13px] font-medium text-[#0d1b2a]">
             {item}
             {!readOnly && (
-              <button type="button" onClick={() => remove(item)} aria-label={`Quitar ${item}`} className="rounded-full p-0.5 text-[#17656c] hover:bg-[#50c9d5]/30">
+              <button type="button" onClick={() => remove(item)} aria-label={`Quitar ${item}`} className="rounded-full p-0.5 text-accent-deep hover:bg-accent/30">
                 <X size={12} />
               </button>
             )}
@@ -113,7 +113,7 @@ function MealTimesInput({ value, readOnly, onChange }: { value: string; readOnly
         return (
           <div
             key={m.key}
-            className={`flex h-11 items-center gap-2 rounded-xl border pl-3 pr-1.5 transition-colors ${on ? "border-[#50c9d5] bg-[#eef9fa]" : "border-[#c3ced6] bg-white"}`}
+            className={`flex h-11 items-center gap-2 rounded-xl border pl-3 pr-1.5 transition-colors ${on ? "border-accent bg-accent-mist" : "border-[#c3ced6] bg-white"}`}
           >
             <button
               type="button"
@@ -129,7 +129,7 @@ function MealTimesInput({ value, readOnly, onChange }: { value: string; readOnly
               }}
               className="flex flex-1 items-center gap-2 text-left text-[14px] font-medium text-[#0d1b2a]"
             >
-              <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md border ${on ? "border-[#50c9d5] bg-[#50c9d5] text-[#080b04]" : "border-[#8c9aa8] bg-white"}`}>
+              <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md border ${on ? "border-accent bg-accent text-[#080b04]" : "border-[#8c9aa8] bg-white"}`}>
                 {on && <Check size={12} strokeWidth={3} />}
               </span>
               {m.label}
@@ -140,7 +140,7 @@ function MealTimesInput({ value, readOnly, onChange }: { value: string; readOnly
                 value={meals[m.key]}
                 disabled={readOnly}
                 onChange={(e) => save({ ...meals, [m.key]: e.target.value })}
-                className="h-8 w-[96px] rounded-lg border border-[#c3ced6] bg-white px-2 text-[13px] tabular-nums text-[#0d1b2a] focus:border-[#50c9d5] focus:outline-none"
+                className="h-8 w-[96px] rounded-lg border border-[#c3ced6] bg-white px-2 text-[13px] tabular-nums text-[#0d1b2a] focus:border-accent focus:outline-none"
                 aria-label={`Horario de ${m.label}`}
               />
             )}
@@ -193,7 +193,7 @@ function PreviousChip({ field, value, previous }: { field: AttentionField; value
     if (Number.isFinite(a) && Number.isFinite(b) && a !== b) {
       const diff = b - a;
       delta = (
-        <span className={`font-semibold ${diff > 0 ? "text-[#8a5a0b]" : "text-[#17656c]"}`}>
+        <span className={`font-semibold ${diff > 0 ? "text-[#8a5a0b]" : "text-accent-deep"}`}>
           {diff > 0 ? "+" : ""}
           {numberFormat.format(diff)}
         </span>
@@ -319,9 +319,9 @@ export default function AttentionFieldInput({ field, value, previous, readOnly, 
                 disabled={readOnly}
                 onClick={() => set(on ? "" : String(n))}
                 className={`flex h-9 min-w-9 items-center justify-center rounded-full border text-[14px] font-semibold tabular-nums transition-colors duration-150 ${
-                  on ? "border-transparent text-white" : "border-[#c3ced6] bg-white text-[#1f3142] hover:border-[#50c9d5] hover:bg-[#eef9fa]"
+                  on ? "border-transparent text-white" : "border-[#c3ced6] bg-white text-[#1f3142] hover:border-accent hover:bg-accent-mist"
                 }`}
-                style={on ? { background: hue !== null ? `hsl(${hue} 65% 40%)` : "#1e737b" } : undefined}
+                style={on ? { background: hue !== null ? `hsl(${hue} 65% 40%)` : "rgb(var(--rd-accent-strong))" } : undefined}
               >
                 {n}
               </button>

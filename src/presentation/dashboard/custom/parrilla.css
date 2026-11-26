@@ -5,12 +5,11 @@
    rejilla que aparece al arrastrar, la sombra de encaje, el levantar e inclinar, los resortes, el tirador,
    el nacer y el apagarse. */
 :root {
-  --pa-azul: #50c9d5;                   /* lo que se pulsa y lo que marca el hueco */
-  --pa-azul-rgb: 80, 201, 213;
-  --pa-azul-t: #17656c;                 /* turquesa para texto e iconos */
-  --pa-azul-suave: rgba(80, 201, 213, .14);
-  --pa-rejilla: #8ddfe7;                /* las casillas que aparecen al arrastrar */
-  --pa-brillo-rgb: 80, 201, 213;        /* la sombra del hueco (en Parrilla, naranja) */
+  --pa-azul: rgb(var(--rd-accent));                   /* lo que se pulsa y lo que marca el hueco */
+  --pa-azul-t: rgb(var(--rd-accent-deep));                 /* turquesa para texto e iconos */
+  --pa-azul-suave: rgb(var(--rd-accent)/.14);
+  --pa-rejilla: rgb(var(--rd-accent-2));                /* las casillas que aparecen al arrastrar */
+
   --pa-tinta-rgb: 13, 27, 42;
   --pa-tenue: #94a3b8;                  /* marcas, nunca texto de lectura */
   --pa-sombra: rgba(36, 52, 96, .3);
@@ -27,11 +26,11 @@ html.pa-redimensiona, html.pa-redimensiona * { -webkit-user-select: none !import
 .pa-widgets { position: absolute; inset: 0; }
 
 /* el espacio libre del final: una zona para soltar (y, con un toque, abrir la galeria) */
-.pa-vacio { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: var(--radius-card, 24px); border: 2px dashed rgba(var(--pa-azul-rgb), .45);
+.pa-vacio { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: var(--radius-card, 24px); border: 2px dashed rgb(var(--rd-accent) / .45);
   background: transparent; color: #475569; font-size: 14.5px; font-weight: 500; line-height: 1; cursor: pointer; pointer-events: none; opacity: 0; transition: opacity .35s, height .6s var(--pa-curva), transform .6s var(--pa-curva), background-color .25s, border-color .25s; }
 .pa-vacio svg { width: 20px; height: 20px; fill: none; stroke: var(--pa-azul); stroke-width: 2.2; stroke-linecap: round; opacity: .9; }
 .pa-vacio.is-visible { opacity: 1; pointer-events: auto; }
-@media (hover: hover) { .pa-vacio.is-visible:hover { background: rgba(var(--pa-azul-rgb), .07); border-color: rgba(var(--pa-azul-rgb), .75); } }
+@media (hover: hover) { .pa-vacio.is-visible:hover { background: rgb(var(--rd-accent) / .07); border-color: rgb(var(--rd-accent) / .75); } }
 
 /* la rejilla: aparece al arrastrar, con casillas turquesa claro */
 .pa-rejilla { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: 0; transition: opacity .35s; }
@@ -39,8 +38,8 @@ html.pa-redimensiona, html.pa-redimensiona * { -webkit-user-select: none !import
 .pa-caja.is-arrastra .pa-rejilla { opacity: 1; }
 
 /* el hueco donde va a encajar: borde punteado y una sombra de color */
-.pa-encaje { position: absolute; left: 0; top: 0; z-index: 1; border-radius: var(--radius-card, 24px); pointer-events: none; opacity: 0; background: rgba(var(--pa-azul-rgb), .07); border: 2px dashed rgba(var(--pa-azul-rgb), .7);
-  box-shadow: 0 0 0 6px rgba(var(--pa-brillo-rgb), .1), 0 26px 44px -14px rgba(var(--pa-brillo-rgb), .55); transition: transform .5s var(--pa-muelle), width .5s var(--pa-muelle), height .5s var(--pa-muelle), opacity .25s; }
+.pa-encaje { position: absolute; left: 0; top: 0; z-index: 1; border-radius: var(--radius-card, 24px); pointer-events: none; opacity: 0; background: rgb(var(--rd-accent) / .07); border: 2px dashed rgb(var(--rd-accent) / .7);
+  box-shadow: 0 0 0 6px rgb(var(--rd-accent) / .1), 0 26px 44px -14px rgb(var(--rd-accent) / .55); transition: transform .5s var(--pa-muelle), width .5s var(--pa-muelle), height .5s var(--pa-muelle), opacity .25s; }
 .pa-caja.is-arrastra .pa-encaje.is-vivo { opacity: 1; }
 
 /* ── un widget ────────────────────────────────────────────────────── */
@@ -50,8 +49,8 @@ html.pa-redimensiona, html.pa-redimensiona * { -webkit-user-select: none !import
 .pa-w > .pa-cara { transition: box-shadow .35s, background-color .2s var(--pa-curva), border-color .2s var(--pa-curva), transform .2s var(--pa-curva); }
 .pa-w.is-mueve, .pa-w.is-tamano { z-index: 20; transition: scale .35s var(--pa-muelle), rotate .35s var(--pa-muelle), opacity .3s; }
 .pa-w.is-mueve { scale: 1.025; rotate: -.6deg; }
-.pa-w.is-mueve > .pa-cara { box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 0 0 1px rgba(var(--pa-azul-rgb), .55), 0 46px 60px -26px rgba(36, 52, 96, .5); }
-.pa-w.is-tamano > .pa-cara { box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 0 0 1.5px rgba(var(--pa-azul-rgb), .75), 0 40px 56px -26px rgba(36, 52, 96, .45); }
+.pa-w.is-mueve > .pa-cara { box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 0 0 1px rgb(var(--rd-accent) / .55), 0 46px 60px -26px rgba(36, 52, 96, .5); }
+.pa-w.is-tamano > .pa-cara { box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 0 0 1.5px rgb(var(--rd-accent) / .75), 0 40px 56px -26px rgba(36, 52, 96, .45); }
 .pa-w.is-nace { animation: pa-nace .8s var(--pa-muelle) both; }
 @keyframes pa-nace { from { opacity: 0; transform-origin: 50% 50%; scale: .45; } 50% { opacity: 1; } to { opacity: 1; scale: 1; } }
 .pa-w.is-sale { opacity: 0; scale: .7; pointer-events: none; }
@@ -88,7 +87,7 @@ html.pa-redimensiona, html.pa-redimensiona * { -webkit-user-select: none !import
 .pa-fantasma { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; transition: scale .35s var(--pa-muelle), rotate .35s var(--pa-muelle), opacity .3s; }
 
 /* el ✓ de "Cambios guardados" se dibuja */
-.pa-ok { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 8px; border-radius: 99px; background: rgba(var(--pa-azul-rgb), .14); color: var(--pa-azul-t); font-size: 12px; font-weight: 600; line-height: 1; animation: pa-ok .6s var(--pa-muelle) both; }
+.pa-ok { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 8px; border-radius: 99px; background: rgb(var(--rd-accent) / .14); color: var(--pa-azul-t); font-size: 12px; font-weight: 600; line-height: 1; animation: pa-ok .6s var(--pa-muelle) both; }
 .pa-ok svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .pa-ok path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pa-traza .45s var(--pa-curva) .1s forwards; }
 @keyframes pa-ok { from { opacity: 0; transform: translateY(4px) scale(.9); } to { opacity: 1; transform: none; } }

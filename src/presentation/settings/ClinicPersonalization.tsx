@@ -6,7 +6,7 @@ import { Building2, Check, ChevronLeft, ImagePlus, Palette, Trash2, Upload } fro
 import { Button, Field, Input } from "@/presentation/ui";
 import { Loading, Notice, PageHead } from "@/presentation/ui/zs";
 import { useToast } from "@/presentation/common/dialogs";
-import { announceBrandColor } from "@/presentation/common/ClinicBrandTheme";
+import { announceBrandColor, announceBrandLogo } from "@/presentation/common/ClinicBrandTheme";
 import { refreshShell } from "@/presentation/shell/useShell";
 import { BRAND_PRESETS, DEFAULT_BRAND_COLOR, brandSwatches, isHexColor } from "@/lib/brandColor";
 
@@ -70,6 +70,16 @@ export default function ClinicPersonalization() {
   );
   const colorValid = isHexColor(form.brandColor);
   const sw = brandSwatches(colorValid ? form.brandColor : DEFAULT_BRAND_COLOR);
+  // El color se prueba en vivo en toda la app; si sales sin guardar, vuelve el guardado.
+  const savedColor = saved.brandColor;
+  const savedColorRef = useRef(savedColor);
+  savedColorRef.current = savedColor;
+  useEffect(() => () => void announceBrandColor(savedColorRef.current), []);
+  useEffect(() => {
+    if (loading) return;
+    announceBrandColor(colorValid ? form.brandColor : savedColor);
+  }, [form.brandColor, colorValid, savedColor, loading]);
+
   const set = <K extends keyof Profile>(key: K, value: Profile[K]) => setForm((f) => ({ ...f, [key]: value }));
 
   const save = async () => {
@@ -117,6 +127,7 @@ export default function ClinicPersonalization() {
       if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo subir el logo.");
       setForm((f) => ({ ...f, logoUrl: json.logoUrl }));
       setSaved((s) => ({ ...s, logoUrl: json.logoUrl }));
+      announceBrandLogo(json.logoUrl);
       toast({ tone: "success", message: "Logo actualizado." });
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo subir el logo.");
@@ -132,6 +143,7 @@ export default function ClinicPersonalization() {
       if (!res.ok) throw new Error();
       setForm((f) => ({ ...f, logoUrl: null }));
       setSaved((s) => ({ ...s, logoUrl: null }));
+      announceBrandLogo(null);
     } catch {
       setError("No se pudo quitar el logo.");
     } finally {
@@ -179,7 +191,7 @@ export default function ClinicPersonalization() {
           {/* Logo */}
           <section className="rounded-[24px] border border-line bg-surface p-5 shadow-sm">
             <h2 className="font-display text-lg font-bold text-ink">Logo</h2>
-            <p className="text-sm text-ink-2">PNG o JPG de hasta 2 MB. Se ve mejor cuadrado y con fondo transparente.</p>
+            <p className="text-sm text-ink-2">Reemplaza al logo de Zensya en la barra lateral y aparece en correos, fichas y el portal. PNG, JPG o SVG de hasta 2 MB; se ve mejor cuadrado.</p>
             <div className="mt-4 flex flex-wrap items-center gap-4">
               <div className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-[22px] border border-line bg-surface-2">
                 {form.logoUrl ? (
@@ -221,7 +233,7 @@ export default function ClinicPersonalization() {
               <Palette className="h-5 w-5 text-accent-strong" strokeWidth={1.8} aria-hidden />
               <h2 className="font-display text-lg font-bold text-ink">Color de la clínica</h2>
             </div>
-            <p className="text-sm text-ink-2">Se usa en botones, pestañas y detalles de la app. Ajustamos el tono del texto para que siempre se lea bien.</p>
+            <p className="text-sm text-ink-2">Se aplica en toda la app: botones, menú, íconos, gráficos, pestañas y el difuminado del fondo. Lo ves en vivo mientras eliges; ajustamos el tono del texto para que siempre se lea bien.</p>
             <div className="mt-4 flex flex-wrap gap-2.5" role="radiogroup" aria-label="Colores sugeridos">
               {BRAND_PRESETS.map((c) => {
                 const active = form.brandColor.toLowerCase() === c.hex;

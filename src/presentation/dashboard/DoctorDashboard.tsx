@@ -54,7 +54,7 @@ export default function DoctorDashboard() {
       <div className="flex flex-col items-center justify-center gap-4 py-20 text-slate-500">
         <AlertCircle size={40} className="text-rose-400" />
         <p className="text-sm">{error}</p>
-        <button onClick={fetchData} className="text-sm text-[#17656c] underline hover:text-[#17656c]">
+        <button onClick={fetchData} className="text-sm text-accent-deep underline hover:text-accent-deep">
           Reintentar
         </button>
       </div>
@@ -81,7 +81,7 @@ export default function DoctorDashboard() {
         <div className="flex min-w-0 flex-col gap-3">
           <Tag>{today.charAt(0).toUpperCase() + today.slice(1)}</Tag>
           <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-slate-900 max-sm:text-[30px] max-sm:tracking-[-1px]">
-            Hola, <span className="text-[#50c9d5]">{doctorName}</span>
+            Hola, <span className="text-accent">{doctorName}</span>
           </h1>
           <p className="font-display text-[17px] font-medium leading-relaxed text-slate-600">
             {specialty ? `${specialty} · ` : ""}
@@ -98,7 +98,7 @@ export default function DoctorDashboard() {
             <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
             Actualizar
           </button>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#50c9d5]/15 bg-[#50c9d5]/10 px-3 py-1.5 text-xs font-medium text-[#17656c]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/15 bg-accent/10 px-3 py-1.5 text-xs font-medium text-accent-deep">
             Panel Doctor
           </span>
         </div>
@@ -117,7 +117,7 @@ export default function DoctorDashboard() {
           label="Mis pacientes"
           value={kpis.totalPatients}
           icon={Users}
-          iconColor="bg-[#e8f8f9] text-[#17656c]"
+          iconColor="bg-accent-mist text-accent-deep"
           delay={60}
         />
         <StatCard
@@ -133,7 +133,7 @@ export default function DoctorDashboard() {
           value={formatCurrency(kpis.revenue)}
           delta={kpis.revenueDelta}
           icon={DollarSign}
-          iconColor="bg-[#e8f8f9] text-[#17656c]"
+          iconColor="bg-accent-mist text-accent-deep"
           delay={180}
           highlighted
         />
@@ -142,10 +142,10 @@ export default function DoctorDashboard() {
       {/* Second row: quick stats */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {[
-          { label: "Completadas hoy", value: kpis.todayCompleted, icon: CheckCircle2, color: "text-[#17656c]" },
+          { label: "Completadas hoy", value: kpis.todayCompleted, icon: CheckCircle2, color: "text-accent-deep" },
           { label: "Pendientes hoy", value: kpis.todayScheduled, icon: Clock, color: "text-cyan-700" },
           { label: "No asistieron", value: kpis.todayNoShow, icon: XCircle, color: "text-red-500" },
-          { label: "Asistencia hoy", value: `${kpis.attendanceRate}%`, icon: Activity, color: "text-[#17656c]" },
+          { label: "Asistencia hoy", value: `${kpis.attendanceRate}%`, icon: Activity, color: "text-accent-deep" },
         ].map((item, i) => (
           <div
             key={item.label}
@@ -183,7 +183,7 @@ export default function DoctorDashboard() {
                       </div>
                       <div className="h-1.5 rounded-full bg-slate-100">
                         <div
-                          className="h-1.5 rounded-full bg-gradient-to-r from-[#50c9d5] to-cyan-300 transition-all duration-500"
+                          className="h-1.5 rounded-full bg-gradient-to-r from-accent to-cyan-300 transition-all duration-500"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -207,11 +207,11 @@ export default function DoctorDashboard() {
               {topTreatments.map((treatment, i) => {
                 const pct = ((treatment.count / totalTreatmentCount) * 100).toFixed(1);
                 const colors = [
-                  "bg-[#50c9d5]",
+                  "bg-accent",
                   "bg-cyan-400",
                   "bg-teal-400",
-                  "bg-[#7adbe1]",
-                  "bg-[#17656c]",
+                  "bg-accent-2",
+                  "bg-accent-deep",
                 ];
                 return (
                   <div key={i} className="flex items-center justify-between">
@@ -295,7 +295,7 @@ export default function DoctorDashboard() {
                       {appt.status !== "CANCELLED" && (
                         <Link
                           href={`/consultation/${appt.id}`}
-                          className="inline-flex items-center rounded-full bg-[#50c9d5] px-3.5 py-1.5 text-xs font-semibold text-[#080b04] transition-all hover:-translate-y-px hover:bg-[#45bcc8]"
+                          className="inline-flex items-center rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-[#080b04] transition-all hover:-translate-y-px hover:bg-accent"
                         >
                           {appt.status === "COMPLETED" ? "Ver ficha" : "Atender"}
                         </Link>
@@ -310,7 +310,7 @@ export default function DoctorDashboard() {
       </div>
 
       {/* Monthly summary card */}
-      <div className="rounded-[var(--radius-card)] border border-white/70 bg-gradient-to-br from-[#50c9d5] to-[#84d9e1] p-6 text-[#080b04] shadow-[0_14px_32px_-12px_rgba(80,201,213,.55)] animate-card-in" style={{ animationDelay: "480ms" }}>
+      <div className="rounded-[var(--radius-card)] border border-white/70 bg-gradient-to-br from-accent to-accent-2 p-6 text-[#080b04] shadow-[0_14px_32px_-12px_rgb(var(--rd-accent)/.55)] animate-card-in" style={{ animationDelay: "480ms" }}>
         <p className="text-sm font-medium text-[#080b04]/80 mb-3">Mi resumen del mes</p>
         <div className="grid grid-cols-3 gap-4">
           <div>

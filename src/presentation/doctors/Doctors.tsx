@@ -16,7 +16,7 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 const ROLE_COLORS: Record<string, string> = {
-  ADMIN: "bg-[#50c9d5]/[0.12] text-[#1e737b]",
+  ADMIN: "bg-accent/[0.12] text-accent-strong",
   DOCTOR: "bg-slate-100 text-slate-700",
   SECRETARY: "bg-[#e8a020]/[0.14] text-[#8a5a0b]",
 };

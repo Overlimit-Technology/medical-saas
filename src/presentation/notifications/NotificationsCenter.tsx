@@ -148,7 +148,7 @@ function priorityIcon(item: NotificationPanelItem) {
 const PRIORITY_CARD: Record<"accent" | "warn" | "err", string> = {
   err: "border-[#e5484d]/30 bg-[#e5484d]/[0.04]",
   warn: "border-[#e8a020]/35 bg-[#e8a020]/[0.06]",
-  accent: "border-[#50c9d5]/30 bg-[#50c9d5]/[0.06]",
+  accent: "border-accent/30 bg-accent/[0.06]",
 };
 
 export default function NotificationsCenter() {
@@ -279,7 +279,7 @@ export default function NotificationsCenter() {
                   aria-selected={active}
                   onClick={() => setActiveFilter(filter.key)}
                   className={`inline-flex h-[38px] items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors ${
-                    active ? "bg-[#50c9d5] text-[#080b04]" : "text-slate-500 hover:text-slate-900"
+                    active ? "bg-accent text-[#080b04]" : "text-slate-500 hover:text-slate-900"
                   }`}
                 >
                   <Icon className="h-4 w-4" />

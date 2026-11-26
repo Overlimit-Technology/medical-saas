@@ -191,11 +191,11 @@ export default function ReceptionPanel({ firstName, clinicDefault = false }: { f
                     onDragStart={(e) => { setDragId(w.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", w.id); }}
                     onDragEnd={() => setDragId(null)}
                     onDragOver={(e) => { if (dragId) { e.preventDefault(); moveOver(w.id); } }}
-                    className={cx("zs-w zs-glass relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--radius-card)] p-4", editing && "cursor-grab ring-2 ring-[#50c9d5]/30", dragId === w.id && "opacity-60")}
+                    className={cx("zs-w zs-glass relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--radius-card)] p-4", editing && "cursor-grab ring-2 ring-accent/30", dragId === w.id && "opacity-60")}
                   >
                     <header className="mb-3 flex shrink-0 items-center gap-2.5">
                       {editing ? <GripVertical className="h-4 w-4 shrink-0 text-slate-400" aria-hidden /> : null}
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#50c9d5]/25 to-[#84d9e1]/25 text-[#17656c]"><Icon className="h-4 w-4" strokeWidth={1.9} /></span>
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-accent/25 to-accent-2/25 text-accent-deep"><Icon className="h-4 w-4" strokeWidth={1.9} /></span>
                       <h2 className="min-w-0 flex-1 truncate font-display text-[16px] font-bold tracking-[-0.3px] text-slate-900">{def.title}</h2>
                       {editing ? (
                         <div className="flex shrink-0 items-center gap-1" onPointerDown={(e) => e.stopPropagation()}>
@@ -217,7 +217,7 @@ export default function ReceptionPanel({ firstName, clinicDefault = false }: { f
                       ) : (
                         <>
                           {w.key !== "kpis" ? <button type="button" className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-white/80 hover:text-slate-900" onClick={() => setOptionsFor(w.id)} aria-label={`Opciones de ${def.title}`}><Settings2 className="h-4 w-4" /></button> : null}
-                          {view.href ? <a href={view.href} className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/80 bg-white/70 text-slate-600 hover:border-[#50c9d5] hover:text-slate-900" aria-label={`Abrir ${def.title}`}><ArrowUpRight className="h-4 w-4" /></a> : null}
+                          {view.href ? <a href={view.href} className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/80 bg-white/70 text-slate-600 hover:border-accent hover:text-slate-900" aria-label={`Abrir ${def.title}`}><ArrowUpRight className="h-4 w-4" /></a> : null}
                         </>
                       )}
                     </header>
@@ -240,12 +240,12 @@ export default function ReceptionPanel({ firstName, clinicDefault = false }: { f
               return (
                 <li key={k}>
                   <button type="button" onClick={() => add(k)} className="zs-glass-inner zs-lift flex w-full items-center gap-3 rounded-[16px] p-3.5 text-left">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#50c9d5]/25 to-[#84d9e1]/25 text-[#17656c]"><Icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></span>
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-accent/25 to-accent-2/25 text-accent-deep"><Icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-display text-[15px] font-bold text-slate-900">{WIDGETS[k].title}</span>
                       <span className="block text-[13px] text-slate-500">{WIDGETS[k].description}</span>
                     </span>
-                    <Plus className="h-4 w-4 shrink-0 text-[#17656c]" />
+                    <Plus className="h-4 w-4 shrink-0 text-accent-deep" />
                   </button>
                 </li>
               );

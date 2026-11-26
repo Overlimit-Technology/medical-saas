@@ -40,7 +40,7 @@ export default function StageNote({ stage, type, draft, readOnly, onBlockChange 
   return (
     <StagePanel
       stage={stage}
-      aside={<span className="rounded-full bg-[#d9f4f6] px-3 py-1 text-[12.5px] font-semibold text-[#17656c]">{format.label}</span>}
+      aside={<span className="rounded-full bg-accent-soft px-3 py-1 text-[12.5px] font-semibold text-accent-deep">{format.label}</span>}
     >
       <div className={`grid gap-x-6 gap-y-6 ${format.fields.length > 1 ? "lg:grid-cols-2" : ""}`}>
         {format.fields.map((field) => (

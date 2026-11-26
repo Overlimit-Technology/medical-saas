@@ -16,7 +16,7 @@ import { CountUp } from "@/presentation/ui/motion";
 import { Delta, GoalBar } from "./charts";
 import { formatCompact, formatValue, smoothPath } from "./format";
 
-const ACCENT = "#1d9aa6";
+const ACCENT = "rgb(var(--rd-accent-mid))";
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(" ");
 
 type Props = {
@@ -95,7 +95,7 @@ function Ring({ value, unit, diameter }: { value: number; unit: Unit; diameter: 
   const r = 42;
   return (
     <svg viewBox="0 0 100 100" className="shrink-0" style={{ width: diameter, height: diameter }} role="img" aria-label={formatValue(value, unit)}>
-      <circle cx="50" cy="50" r={r} fill="none" stroke={`${ACCENT}22`} strokeWidth="11" />
+      <circle cx="50" cy="50" r={r} fill="none" stroke={`color-mix(in srgb, ${ACCENT} 13%, transparent)`} strokeWidth="11" />
       <circle
         cx="50"
         cy="50"

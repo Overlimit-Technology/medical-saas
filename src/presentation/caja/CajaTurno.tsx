@@ -172,7 +172,7 @@ export default function CajaTurno() {
             <ul className="flex flex-col">
               {overview.movements.map((m) => (
                 <li key={`${m.kind}-${m.id}`} className={`flex flex-wrap items-center gap-3 border-b border-[rgba(13,27,42,.07)] py-3 last:border-0 ${m.voided ? "opacity-55" : ""}`}>
-                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${m.amount < 0 ? "bg-[var(--err-bg)] text-[#b91c1c]" : "bg-[var(--ok-bg)] text-[#17656c]"}`}>{m.amount < 0 ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}</span>
+                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${m.amount < 0 ? "bg-[var(--err-bg)] text-[#b91c1c]" : "bg-[var(--ok-bg)] text-accent-deep"}`}>{m.amount < 0 ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}</span>
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate font-medium text-slate-900 ${m.voided ? "line-through" : ""}`}>{m.label}</span>
                     <span className="block truncate text-[13px] text-slate-500">{hhmm(m.at)} · {KIND_LABEL[m.kind]} · {METHOD_LABEL[m.method] ?? m.method}{m.by ? ` · ${m.by}` : ""}</span>
@@ -245,7 +245,7 @@ function OpenShift({ overview, onOpened }: { overview: Overview; onOpened: () =>
       <PageHead title="Caja" accent="cerrada" lead="Para cobrar o registrar egresos, abre la caja con el efectivo con el que partes." />
       <div className={`${zs.card} max-w-xl`}>
         <div className="flex flex-col gap-5">
-          <div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-[#50c9d5]/25 to-[#84d9e1]/25 text-[#17656c]"><Unlock className="h-5 w-5" /></span><div><b className="block font-display text-lg font-bold text-slate-900">Abrir caja</b><span className="text-sm text-slate-500">Queda a tu nombre hasta que la cierres o la traspases.</span></div></div>
+          <div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-accent/25 to-accent-2/25 text-accent-deep"><Unlock className="h-5 w-5" /></span><div><b className="block font-display text-lg font-bold text-slate-900">Abrir caja</b><span className="text-sm text-slate-500">Queda a tu nombre hasta que la cierres o la traspases.</span></div></div>
           {free.length ? (
             <>
               {overview.registers.length > 1 ? <Field label="Caja"><Select value={registerId} onChange={setRegisterId} options={free.map((r) => ({ value: r.id, label: r.name }))} ariaLabel="Caja" /></Field> : null}
@@ -369,7 +369,7 @@ function ClosePanel({ open, shiftId, expected, pending, onClose, onClosed }: { o
             );
           })}
         </div>
-        <label className="flex cursor-pointer items-center gap-3 text-sm text-slate-900"><input type="checkbox" className="h-5 w-5 accent-[#1e737b]" checked={counter} onChange={(e) => setCounter(e.target.checked)} />Contar billetes y monedas</label>
+        <label className="flex cursor-pointer items-center gap-3 text-sm text-slate-900"><input type="checkbox" className="h-5 w-5 accent-accent-strong" checked={counter} onChange={(e) => setCounter(e.target.checked)} />Contar billetes y monedas</label>
         {counter ? (
           <div className="grid grid-cols-3 gap-2">
             {DENOMINATIONS.map((d) => (
@@ -492,7 +492,7 @@ function Reports() {
             <h3 className="mb-4 font-display text-base font-bold text-slate-900">Cobrado por día</h3>
             {data.byDay.length ? (
               <div className="flex h-40 items-end gap-1.5" role="img" aria-label="Cobrado por día">
-                {data.byDay.map((d) => <div key={d.key} className="group relative flex-1" title={`${d.key}: ${formatCLP(d.value)}`}><div className="w-full rounded-t-md bg-gradient-to-t from-[#1e737b] to-[#50c9d5]" style={{ height: `${Math.max(4, (d.value / max) * 160)}px` }} /><span className="mt-1 block truncate text-center text-[10px] text-slate-500">{d.key.slice(8)}</span></div>)}
+                {data.byDay.map((d) => <div key={d.key} className="group relative flex-1" title={`${d.key}: ${formatCLP(d.value)}`}><div className="w-full rounded-t-md bg-gradient-to-t from-accent-strong to-accent" style={{ height: `${Math.max(4, (d.value / max) * 160)}px` }} /><span className="mt-1 block truncate text-center text-[10px] text-slate-500">{d.key.slice(8)}</span></div>)}
               </div>
             ) : <p className="text-sm text-slate-500">Sin cobros en estas fechas.</p>}
           </div>
@@ -537,7 +537,7 @@ function Terminals({ catalog, registers, onChange }: { catalog: Catalog; registe
               const st = status[x.id] ?? x.lastStatus;
               return (
                 <li key={x.id} className="flex flex-wrap items-center gap-3 border-b border-[rgba(13,27,42,.07)] py-3 last:border-0">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#50c9d5]/25 to-[#84d9e1]/25 text-[#17656c]"><MonitorSmartphone className="h-[18px] w-[18px]" /></span>
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-accent/25 to-accent-2/25 text-accent-deep"><MonitorSmartphone className="h-[18px] w-[18px]" /></span>
                   <span className="min-w-0 flex-1"><span className="block truncate font-medium text-slate-900">{x.name}{t.defaultTerminalId === x.id ? " · tu terminal" : ""}</span><span className="block truncate text-[13px] text-slate-500">ID {x.providerTerminalId}{x.registerName ? ` · ${x.registerName}` : ""}</span></span>
                   <StatusPill tone={st === "ONLINE" ? "ok" : st === "OFFLINE" ? "err" : "off"}>{label(st)}</StatusPill>
                   <button type="button" className={btnClass("quiet", "sm")} onClick={() => void test(x.id)}>Probar conexión</button>

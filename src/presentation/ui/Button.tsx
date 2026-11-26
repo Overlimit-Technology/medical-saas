@@ -22,7 +22,7 @@ export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: "zs-magnetic border border-accent bg-accent text-on-accent hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(80,201,213,.32)]",
+  primary: "zs-magnetic border border-accent bg-accent text-on-accent hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgb(var(--rd-accent)/.32)]",
   secondary: "border border-white/80 bg-white/70 text-slate-900 shadow-[0_2px_8px_-4px_rgba(13,27,42,.18)] backdrop-blur-md hover:-translate-y-0.5 hover:border-accent hover:bg-white",
   ghost: "border border-transparent text-slate-600 hover:bg-white/70 hover:text-slate-900",
   soft: "border border-accent bg-white/40 text-accent-strong hover:bg-accent hover:text-on-accent",

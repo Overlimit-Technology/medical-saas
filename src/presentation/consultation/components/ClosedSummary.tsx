@@ -36,7 +36,7 @@ export default function ClosedSummary({ bootstrap, result, attention, draft }: P
         </span>
         <h1 className="mt-4 text-xl font-semibold text-slate-900">Cita cerrada como ausencia</h1>
         <p className="mt-1 text-sm text-slate-500">{bootstrap.patient.fullName} · {formatDateTime(result.closedAt)}</p>
-        <Link href="/agenda" className="mt-6 inline-flex rounded-full bg-[#50c9d5] px-5 py-2.5 text-sm font-semibold text-[#080b04]">
+        <Link href="/agenda" className="mt-6 inline-flex rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-[#080b04]">
           Volver a mi agenda
         </Link>
       </div>
@@ -81,11 +81,11 @@ export default function ClosedSummary({ bootstrap, result, attention, draft }: P
         </button>
         <Link
           href="/agenda"
-          className="block rounded-full bg-[#50c9d5] px-5 py-3 text-center text-sm font-semibold text-[#080b04] shadow-lg shadow-[#50c9d5]/25 transition-all hover:-translate-y-0.5"
+          className="block rounded-full bg-accent px-5 py-3 text-center text-sm font-semibold text-[#080b04] shadow-lg shadow-accent/25 transition-all hover:-translate-y-0.5"
         >
           Siguiente paciente
         </Link>
-        <Link href={`/pacientes/${bootstrap.patient.id}`} className="block text-center text-xs font-medium text-slate-500 hover:text-[#1e737b]">
+        <Link href={`/pacientes/${bootstrap.patient.id}`} className="block text-center text-xs font-medium text-slate-500 hover:text-accent-strong">
           Ver ficha del paciente
         </Link>
       </aside>

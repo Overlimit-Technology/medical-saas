@@ -170,7 +170,7 @@ export default function LegacyPortalMock() {
                     onClick={() => setActiveView(item.key)}
                     className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm transition ${
                       active
-                        ? "bg-accent-soft text-[#0d90a0] shadow-sm"
+                        ? "bg-accent-soft text-accent-strong shadow-sm"
                         : "text-ink-2 hover:bg-surface-2 hover:text-ink"
                     }`}
                   >
@@ -214,7 +214,7 @@ export default function LegacyPortalMock() {
                   <Bell className="h-4 w-4" />
                 </button>
                 <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2 shadow-sm">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#177f9f] text-sm font-semibold text-white">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-mid text-sm font-semibold text-white">
                     LF
                   </div>
                   <div>
@@ -648,7 +648,7 @@ function AccountView() {
         <SectionHeader icon={<User className="h-4 w-4" />} title="Su ejecutivo de cuenta" />
         <div className="flex flex-col gap-5 px-6 py-5 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#177f9f] text-lg font-semibold text-white">PR</div>
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-accent-mid text-lg font-semibold text-white">PR</div>
             <div>
               <p className="text-xl font-semibold text-ink">Pablo Reyes</p>
               <p className="text-sm text-ink-2">Customer Success Manager</p>

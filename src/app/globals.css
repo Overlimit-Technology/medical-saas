@@ -15,7 +15,7 @@ body {
   background: var(--background);
   font-family: var(--zs-font-body), "Segoe UI", system-ui, sans-serif;
   scrollbar-width: thin;
-  scrollbar-color: #50c9d5 #eef9fa;
+  scrollbar-color: rgb(var(--rd-accent)) rgb(var(--rd-accent-mist));
 }
 
 @layer base {
@@ -33,18 +33,18 @@ body {
     background-color: #ffffff;
   }
   :focus-visible {
-    outline-color: #50c9d5;
+    outline-color: rgb(var(--rd-accent));
   }
 }
 
 html {
   scrollbar-width: thin;
-  scrollbar-color: #50c9d5 #eef9fa;
+  scrollbar-color: rgb(var(--rd-accent)) rgb(var(--rd-accent-mist));
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #50c9d5 #eef9fa;
+  scrollbar-color: rgb(var(--rd-accent)) rgb(var(--rd-accent-mist));
 }
 
 html::-webkit-scrollbar,
@@ -57,27 +57,27 @@ body::-webkit-scrollbar,
 html::-webkit-scrollbar-track,
 body::-webkit-scrollbar-track,
 *::-webkit-scrollbar-track {
-  background: #eef9fa;
+  background: rgb(var(--rd-accent-mist));
   border-radius: 999px;
 }
 
 html::-webkit-scrollbar-thumb,
 body::-webkit-scrollbar-thumb,
 *::-webkit-scrollbar-thumb {
-  background: #50c9d5;
+  background: rgb(var(--rd-accent));
   border-radius: 999px;
-  border: 2px solid #eef9fa;
+  border: 2px solid rgb(var(--rd-accent-mist));
 }
 
 html::-webkit-scrollbar-thumb:hover,
 body::-webkit-scrollbar-thumb:hover,
 *::-webkit-scrollbar-thumb:hover {
-  background: #45bcc8;
+  background: rgb(var(--rd-accent));
 }
 
 .sidebar-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #50c9d5 #eef9fa;
+  scrollbar-color: rgb(var(--rd-accent)) rgb(var(--rd-accent-mist));
 }
 
 .sidebar-scrollbar::-webkit-scrollbar {
@@ -85,18 +85,18 @@ body::-webkit-scrollbar-thumb:hover,
 }
 
 .sidebar-scrollbar::-webkit-scrollbar-track {
-  background: #eef9fa;
+  background: rgb(var(--rd-accent-mist));
   border-radius: 999px;
 }
 
 .sidebar-scrollbar::-webkit-scrollbar-thumb {
-  background: #50c9d5;
+  background: rgb(var(--rd-accent));
   border-radius: 999px;
-  border: 2px solid #eef9fa;
+  border: 2px solid rgb(var(--rd-accent-mist));
 }
 
 .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #45bcc8;
+  background: rgb(var(--rd-accent));
 }
 
 /* Panel personalizable del admin: grilla de celdas, como los widgets del iPhone. Cada widget
@@ -526,9 +526,9 @@ body::-webkit-scrollbar-thumb:hover,
 :root {
   /* Lienzo y manchas difuminadas detras del vidrio: solo la familia turquesa de Zensya. */
   --zs-canvas: #f4f7f9;
-  --zs-blob-turquesa: #50c9d5;
-  --zs-blob-aqua: #84d9e1;
-  --zs-blob-bruma: #c9eef2;
+  --zs-blob-turquesa: rgb(var(--rd-accent));
+  --zs-blob-aqua: rgb(var(--rd-accent-2));
+  --zs-blob-bruma: rgb(var(--rd-accent-tint));
 
   /* Vidrio */
   /* Sobre el fondo limpio el vidrio va casi blanco, como la cabecera del panel. */
@@ -541,7 +541,7 @@ body::-webkit-scrollbar-thumb:hover,
   --glass-border-inner: rgba(13, 27, 42, 0.08);
   --glass-rim: inset 0 0 0 1px rgba(255, 255, 255, 0.75);
   /* Reflejo diagonal sutil, como la luz sobre un vidrio. */
-  --glass-sheen: linear-gradient(150deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 38%, rgba(80, 201, 213, 0.06) 100%);
+  --glass-sheen: linear-gradient(150deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 38%, rgb(var(--rd-accent)/0.06) 100%);
   --glass-blur: 18px;
   --glass-blur-strong: 28px;
   --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
@@ -555,34 +555,34 @@ body::-webkit-scrollbar-thumb:hover,
   --radius-pill: 999px;
 
   /* Acentos de Zensya (contraste AA medido sobre vidrio en el peor caso, sobre la mancha turquesa) */
-  --zs-turquesa: #50c9d5; /* boton principal, con texto #080b04 (10:1) */
-  --zs-turquesa-oscuro: #1e737b; /* acento fuerte, con texto blanco */
-  --zs-turquesa-texto: #17656c; /* enlaces y cifras destacadas */
-  --zs-aqua: #84d9e1;
+  --zs-turquesa: rgb(var(--rd-accent)); /* boton principal, con texto #080b04 (10:1) */
+  --zs-turquesa-oscuro: rgb(var(--rd-accent-strong)); /* acento fuerte, con texto blanco */
+  --zs-turquesa-texto: rgb(var(--rd-accent-deep)); /* enlaces y cifras destacadas */
+  --zs-aqua: rgb(var(--rd-accent-2));
   --zs-marino: #0d1b2a; /* texto y acento oscuro */
   --zs-texto: #0d1b2a;
   --zs-texto-2: #4a5c6d;
 
   /* Estados: fondo + texto (badges) */
   /* Los mismos tonos del portal: turquesa (bien), ambar (aviso), rojo (error) y marino (neutro). */
-  --ok-bg: #d9f4f6;
-  --ok-text: #17656c;
+  --ok-bg: rgb(var(--rd-accent-soft));
+  --ok-text: rgb(var(--rd-accent-deep));
   --warn-bg: #fcefd6;
   --warn-text: #8a5a0b;
   --err-bg: #fde4e4;
   --err-text: #b91c1c;
   --info-bg: #e8edf1;
   --info-text: #0d1b2a;
-  --soft-bg: #eef9fa;
-  --soft-text: #17656c;
+  --soft-bg: rgb(var(--rd-accent-mist));
+  --soft-text: rgb(var(--rd-accent-deep));
 
   /* Series de graficos: escala turquesa de Zensya, marino y los colores de estado. */
-  --chart-1: #1d9aa6;
+  --chart-1: rgb(var(--rd-accent-mid));
   --chart-2: #0d1b2a;
-  --chart-3: #50c9d5;
-  --chart-4: #1e737b;
+  --chart-3: rgb(var(--rd-accent));
+  --chart-4: rgb(var(--rd-accent-strong));
   --chart-5: #e8a020;
-  --chart-6: #84d9e1;
+  --chart-6: rgb(var(--rd-accent-2));
   --chart-7: #e5484d;
   --chart-8: #8c9aa8;
 
@@ -771,7 +771,7 @@ body::-webkit-scrollbar-thumb:hover,
   --glass-highlight: inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 1px 0 0 rgba(255, 255, 255, 0.7), inset 0 -1px 0 rgba(13, 27, 42, 0.05), inset 0 0 24px rgba(255, 255, 255, 0.55);
   --glass-sheen:
     radial-gradient(120% 70% at 0% 0%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 55%),
-    radial-gradient(90% 60% at 100% 100%, rgba(80, 201, 213, 0.1) 0%, rgba(80, 201, 213, 0) 60%),
+    radial-gradient(90% 60% at 100% 100%, rgb(var(--rd-accent)/0.1) 0%, rgb(var(--rd-accent)/0) 60%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.05));
   --glass-shadow: var(--glass-highlight), var(--glass-rim), 0 2px 6px -2px rgba(13, 27, 42, 0.06), 0 16px 40px -20px rgba(13, 27, 42, 0.22);
   --glass-shadow-hover: var(--glass-highlight), var(--glass-rim), 0 4px 10px -4px rgba(13, 27, 42, 0.08), 0 24px 54px -22px rgba(13, 27, 42, 0.3);
@@ -785,8 +785,8 @@ body::-webkit-scrollbar-thumb:hover,
   z-index: -10;
   pointer-events: none;
   background:
-    radial-gradient(40% 34% at 100% 0%, rgba(132, 217, 225, 0.12), transparent 70%),
-    radial-gradient(36% 30% at 0% 100%, rgba(80, 201, 213, 0.08), transparent 70%),
+    radial-gradient(40% 34% at 100% 0%, rgb(var(--rd-accent-2)/0.12), transparent 70%),
+    radial-gradient(36% 30% at 0% 100%, rgb(var(--rd-accent)/0.08), transparent 70%),
     #ffffff;
 }
 
@@ -872,7 +872,7 @@ body::-webkit-scrollbar-thumb:hover,
 .zs-float-up {
   position: fixed; z-index: 90; pointer-events: none; white-space: nowrap;
   font-family: var(--zs-font-display), sans-serif; font-weight: 700; font-size: 14px;
-  color: #0d3b40; background: #c9f2f5; border: 1px solid rgba(80, 201, 213, 0.6);
+  color: rgb(var(--rd-accent-ink)); background: rgb(var(--rd-accent-tint)); border: 1px solid rgb(var(--rd-accent)/0.6);
   border-radius: 999px; padding: 4px 10px; box-shadow: 0 8px 20px -10px rgba(13, 27, 42, 0.35);
 }
 @media (prefers-reduced-motion: reduce) { .zs-flash { animation: none; } }
@@ -923,9 +923,16 @@ html.zs-dragging, html.zs-dragging * { cursor: grabbing !important; user-select:
   --rd-ink: 13 27 42;            /* texto principal  (#0d1b2a, 17.4:1 sobre blanco) */
   --rd-ink-2: 74 92 109;         /* texto secundario (#4a5c6d, 6.9:1) */
   --rd-ink-3: 93 107 121;        /* texto de ayuda   (#5d6b79, 5.0:1 sobre canvas) */
-  --rd-accent: 80 201 213;       /* turquesa de la marca (#50c9d5): fondos, no texto */
-  --rd-accent-strong: 30 115 123;/* turquesa para texto y enlaces (#1e737b, 5.5:1) */
+  --rd-accent: 80 201 213;       /* turquesa de la marca (rgb(var(--rd-accent))): fondos, no texto */
+  --rd-accent-strong: 30 115 123;/* turquesa para texto y enlaces (rgb(var(--rd-accent-strong)), 5.5:1) */
   --rd-accent-soft: 224 245 247; /* fondo suave del acento */
+  /* Tonos derivados del color de marca (los recalcula ClinicBrandTheme si la sede elige otro color). */
+  --rd-accent-2: 132 217 225;    /* acento claro (#84d9e1) */
+  --rd-accent-tint: 191 233 236; /* bruma del acento */
+  --rd-accent-mist: 238 249 250; /* casi blanco con tinte (#eef9fa) */
+  --rd-accent-mid: 29 154 166;   /* acento medio (#1d9aa6) */
+  --rd-accent-deep: 23 101 108;  /* acento profundo (#17656c) */
+  --rd-accent-ink: 13 59 64;     /* acento casi negro (#0d3b40) */
   --rd-on-accent: 8 11 4;        /* texto sobre turquesa (#080b04, 10.1:1) */
   --rd-success: 4 120 87;
   --rd-success-soft: 220 245 234;
@@ -980,12 +987,12 @@ html.zs-dragging, html.zs-dragging * { cursor: grabbing !important; user-select:
 /* Dato automatico dentro del editor de plantillas de correo ({{patientName}} -> "Nombre paciente"). */
 .zs-var-chip {
   display: inline-flex; align-items: center; gap: 4px; margin: 0 1px; padding: 1px 8px;
-  border-radius: 999px; background: rgb(80 201 213 / 0.16); color: #17656c;
+  border-radius: 999px; background: rgb(80 201 213 / 0.16); color: rgb(var(--rd-accent-deep));
   font-size: 0.86em; font-weight: 600; line-height: 1.5; white-space: nowrap; cursor: default;
   box-shadow: inset 0 0 0 1px rgb(80 201 213 / 0.45); vertical-align: baseline;
 }
 .zs-var-chip::before { content: "●"; font-size: 0.6em; opacity: 0.7; }
-.ProseMirror-selectednode.zs-var-chip { box-shadow: inset 0 0 0 2px #17656c; }
+.ProseMirror-selectednode.zs-var-chip { box-shadow: inset 0 0 0 2px rgb(var(--rd-accent-deep)); }
 =======
 /* Impresion del documento de atencion: solo sale la hoja, sin menu ni botones. */
 @media print {

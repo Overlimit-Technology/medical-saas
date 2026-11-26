@@ -87,7 +87,7 @@ export default function BookingTab() {
               checked={settings.enabled}
               disabled={saving}
               onChange={(event) => void save({ enabled: event.target.checked })}
-              className="h-4 w-4 accent-[#0f9ea8]"
+              className="h-4 w-4 accent-accent-mid"
             />
             {settings.enabled ? "Activada" : "Desactivada"}
           </label>

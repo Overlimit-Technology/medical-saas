@@ -33,7 +33,7 @@ export default function CashWidget({ options }: { options: WidgetOptions["cash"]
   useEffect(() => void load(), [load]);
   useClinicEvents(["cash", "pos"], () => void load(), 60_000);
 
-  if (error && !data) return <WidgetEmpty title="No pudimos cargar la caja"><button type="button" className="font-medium text-[#17656c] underline" onClick={() => void load()}>Reintentar</button></WidgetEmpty>;
+  if (error && !data) return <WidgetEmpty title="No pudimos cargar la caja"><button type="button" className="font-medium text-accent-deep underline" onClick={() => void load()}>Reintentar</button></WidgetEmpty>;
   if (!data) return <SkeletonRows rows={3} />;
   if (!data.shift) {
     return (
@@ -64,7 +64,7 @@ export default function CashWidget({ options }: { options: WidgetOptions["cash"]
           <ul className="flex flex-col">
             {last.map((m) => (
               <li key={`${m.kind}-${m.id}`} className="flex items-center gap-2.5 border-b border-[rgba(13,27,42,.07)] py-2 text-[13px] last:border-0">
-                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${m.amount < 0 ? "bg-[var(--err-bg)] text-[#b91c1c]" : "bg-[var(--ok-bg)] text-[#17656c]"}`}>
+                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${m.amount < 0 ? "bg-[var(--err-bg)] text-[#b91c1c]" : "bg-[var(--ok-bg)] text-accent-deep"}`}>
                   {m.amount < 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-slate-900">{m.label}</span>

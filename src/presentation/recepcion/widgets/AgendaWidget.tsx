@@ -7,7 +7,7 @@ import type { ReceptionAppointment } from "@/server/recepcion/RecepcionService";
 import { SkeletonRows, StatusPill, btnClass } from "@/presentation/ui/zs";
 import { STAGE, WidgetBody, WidgetEmpty, hhmm, useReception } from "./shared";
 
-const mini = "inline-flex h-8 items-center gap-1.5 rounded-full border border-white/80 bg-white/70 px-3 text-[12.5px] font-medium text-slate-700 transition hover:border-[#50c9d5] hover:bg-white disabled:opacity-50";
+const mini = "inline-flex h-8 items-center gap-1.5 rounded-full border border-white/80 bg-white/70 px-3 text-[12.5px] font-medium text-slate-700 transition hover:border-accent hover:bg-white disabled:opacity-50";
 
 function Row({ a }: { a: ReceptionAppointment }) {
   const { act, busy, charge, data, now } = useReception();
@@ -28,7 +28,7 @@ function Row({ a }: { a: ReceptionAppointment }) {
       {can.reception || can.charge ? (
         <div className="mt-2.5 flex flex-wrap gap-1.5">
           {can.reception && a.stage === "SCHEDULED" ? <button type="button" disabled={disabled} className={mini} onClick={() => void act(a.id, "confirm")}><CalendarCheck2 className="h-3.5 w-3.5" />Confirmar</button> : null}
-          {can.reception && open ? <button type="button" disabled={disabled} className={`${mini} !border-[#50c9d5] !bg-[#50c9d5] !text-[#080b04]`} onClick={() => void act(a.id, "arrive")}><DoorOpen className="h-3.5 w-3.5" />Paciente llegó</button> : null}
+          {can.reception && open ? <button type="button" disabled={disabled} className={`${mini} !border-accent !bg-accent !text-[#080b04]`} onClick={() => void act(a.id, "arrive")}><DoorOpen className="h-3.5 w-3.5" />Paciente llegó</button> : null}
           {can.reception && open && started ? <button type="button" disabled={disabled} className={mini} onClick={() => void act(a.id, "noshow")}><UserX className="h-3.5 w-3.5" />No vino</button> : null}
           {can.charge && a.paymentStatus === "PENDING" && a.stage !== "CANCELLED" && a.stage !== "NO_SHOW" && (a.arrivedAt || started) ? <button type="button" className={mini} onClick={() => charge(a.id)}><Wallet className="h-3.5 w-3.5" />Cobrar</button> : null}
           {can.reception && open ? <a className={mini} href={`/agenda?cita=${a.id}`}><CalendarClock className="h-3.5 w-3.5" />Reagendar o cancelar</a> : null}

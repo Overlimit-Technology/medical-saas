@@ -75,7 +75,7 @@ export default function OptionFinder({ options, placeholder = "Buscar una opció
                   <li key={o.id} className="border-t border-slate-200 first:border-t-0">
                     <Link
                       href={o.href}
-                      className="group -mx-3 flex items-center gap-3.5 rounded-2xl px-3 py-3 transition-colors hover:bg-[#50c9d5]/[0.06]"
+                      className="group -mx-3 flex items-center gap-3.5 rounded-2xl px-3 py-3 transition-colors hover:bg-accent/[0.06]"
                     >
                       <IconBox icon={o.icon} />
                       <span className="min-w-0 flex-1">
@@ -84,7 +84,7 @@ export default function OptionFinder({ options, placeholder = "Buscar una opció
                       </span>
                       {o.meta ? <span className="shrink-0 text-[13px] tabular-nums text-slate-500">{o.meta}</span> : null}
                       <ArrowRight
-                        className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-[#1e737b]"
+                        className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-accent-strong"
                         strokeWidth={1.8}
                       />
                     </Link>

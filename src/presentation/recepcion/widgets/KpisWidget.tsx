@@ -23,7 +23,7 @@ export default function KpisWidget() {
       {items.map(({ label, value, icon: Icon, href, alert }) => (
         <a key={label} href={href} className="zs-glass-inner zs-lift flex min-w-0 flex-col justify-between rounded-[16px] px-3.5 py-3">
           <span className="flex items-center gap-1.5 truncate text-[12px] font-medium text-slate-500">
-            <Icon className={`h-3.5 w-3.5 shrink-0 ${alert ? "text-[#8a5a0b]" : "text-[#17656c]"}`} strokeWidth={2} />
+            <Icon className={`h-3.5 w-3.5 shrink-0 ${alert ? "text-[#8a5a0b]" : "text-accent-deep"}`} strokeWidth={2} />
             <span className="truncate">{label}</span>
           </span>
           <b className={`font-display text-[28px] font-bold leading-none tracking-[-1px] tabular-nums ${alert ? "text-[#8a5a0b]" : "text-slate-900"}`}>{value}</b>

@@ -179,7 +179,7 @@ export default function ClinicDashboard() {
                     type="button"
                     disabled={logoUploading}
                     onClick={() => fileInputRef.current?.click()}
-                    className="text-xs text-[#17656c] hover:underline disabled:opacity-50"
+                    className="text-xs text-accent-deep hover:underline disabled:opacity-50"
                   >
                     {logoUploading ? "Subiendo..." : clinicProfile.logoUrl ? "Cambiar logo" : "Subir logo"}
                   </button>

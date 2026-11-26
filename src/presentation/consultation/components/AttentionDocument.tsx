@@ -26,7 +26,7 @@ const has = (value: string | undefined | null) => Boolean(value && value.trim())
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="doc-block break-inside-avoid">
-      <h3 className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#1e737b]">{title}</h3>
+      <h3 className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-accent-strong">{title}</h3>
       <div className="text-[13px] leading-relaxed text-slate-800">{children}</div>
     </section>
   );
@@ -96,7 +96,7 @@ export default function AttentionDocument({ bootstrap, attention, draft, signed,
 
   return (
     <article className={`attention-document rounded-[22px] border border-[#dce3e8] bg-[#ffffff] text-[#0d1b2a] ${className}`}>
-      <header className="flex items-start justify-between gap-4 border-b-2 border-[#50c9d5] px-7 pb-4 pt-6">
+      <header className="flex items-start justify-between gap-4 border-b-2 border-accent px-7 pb-4 pt-6">
         <div>
           <p className="font-display text-[15px] font-bold text-slate-900">{appointment.clinicName}</p>
           <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">Registro de atención</p>

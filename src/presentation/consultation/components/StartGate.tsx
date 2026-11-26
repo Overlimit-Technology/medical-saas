@@ -78,7 +78,7 @@ export default function StartGate(props: Props) {
   return (
     <div className="animate-rise-in mx-auto w-full max-w-4xl">
       <div className="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-xl shadow-slate-900/5">
-        <div className="relative bg-gradient-to-br from-[#50c9d5] to-[#84d9e1] px-8 py-9 text-white">
+        <div className="relative bg-gradient-to-br from-accent to-accent-2 px-8 py-9 text-white">
           <div className="absolute inset-0 opacity-10 [background-image:radial-gradient(circle_at_20%_20%,white_1px,transparent_1px)] [background-size:22px_22px]" />
 
           <div className="relative flex flex-wrap items-center gap-5">
@@ -148,7 +148,7 @@ export default function StartGate(props: Props) {
                 <BadgeCheck size={13} /> {history.totalVisits} atenciones previas
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#50c9d5]/10 px-3 py-1 text-xs font-semibold text-[#1e737b]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent-strong">
                 <BadgeCheck size={13} /> Primera atención
               </span>
             )}
@@ -213,16 +213,16 @@ export default function StartGate(props: Props) {
               </div>
 
               {needsConsent ? (
-                <div className={`mt-6 rounded-2xl border p-4 transition-colors ${consentChecked ? "border-[#50c9d5]/50 bg-[#50c9d5]/5" : "border-amber-200 bg-amber-50/60"}`}>
+                <div className={`mt-6 rounded-2xl border p-4 transition-colors ${consentChecked ? "border-accent/50 bg-accent/5" : "border-amber-200 bg-amber-50/60"}`}>
                   <label className="flex cursor-pointer items-start gap-3">
-                    <input type="checkbox" checked={consentChecked} onChange={(e) => setConsentChecked(e.target.checked)} className="mt-1 h-4 w-4 accent-[#50c9d5]" />
+                    <input type="checkbox" checked={consentChecked} onChange={(e) => setConsentChecked(e.target.checked)} className="mt-1 h-4 w-4 accent-accent" />
                     <span className="flex-1 text-sm text-slate-700">
                       <span className="flex items-center gap-1.5 font-semibold text-slate-900">
                         <FileSignature size={14} /> Consentimiento informado
                       </span>
                       <span className="mt-0.5 block text-xs text-slate-500">
                         Primera atención con registro de consentimiento. Queda guardado con fecha, texto y quién lo registró.{" "}
-                        <button type="button" onClick={(e) => { e.preventDefault(); setShowConsent((v) => !v); }} className="font-semibold text-[#1e737b] hover:underline">
+                        <button type="button" onClick={(e) => { e.preventDefault(); setShowConsent((v) => !v); }} className="font-semibold text-accent-strong hover:underline">
                           {showConsent ? "Ocultar texto" : "Ver texto"}
                         </button>
                       </span>
@@ -232,7 +232,7 @@ export default function StartGate(props: Props) {
                   {consentChecked && (
                     <label className="animate-fade-in mt-3 block pl-7">
                       <span className="mb-1 block text-[13px] font-semibold text-[#34465a]">Nombre de quien acepta</span>
-                      <input value={signer} onChange={(e) => setSigner(e.target.value)} className="w-full max-w-sm rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-[#50c9d5] focus:outline-none focus:ring-2 focus:ring-[#50c9d5]/15" />
+                      <input value={signer} onChange={(e) => setSigner(e.target.value)} className="w-full max-w-sm rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15" />
                       <span className="mt-1 block text-[11px] text-slate-400">El paciente, o su tutor si es menor de edad.</span>
                     </label>
                   )}
@@ -247,7 +247,7 @@ export default function StartGate(props: Props) {
                 type="button"
                 onClick={() => selectedType && onStart(selectedType.key, needsConsent ? signer.trim() : null)}
                 disabled={starting || !canStart}
-                className="group relative mt-6 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#50c9d5] px-6 py-4 text-base font-semibold text-[#080b04] shadow-lg shadow-[#50c9d5]/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#45bcc8] hover:shadow-xl hover:shadow-[#50c9d5]/35 disabled:translate-y-0 disabled:cursor-wait disabled:bg-[#50c9d5]/60 disabled:shadow-none"
+                className="group relative mt-6 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-accent px-6 py-4 text-base font-semibold text-[#080b04] shadow-lg shadow-accent/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-accent hover:shadow-xl hover:shadow-accent/35 disabled:translate-y-0 disabled:cursor-wait disabled:bg-accent/60 disabled:shadow-none"
               >
                 {starting ? (
                   <>

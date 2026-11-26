@@ -9,10 +9,9 @@ import { SceneBackground, useAppearance } from "@/presentation/common/appearance
 import { Toaster } from "@/presentation/ui/toast";
 import { MagneticButtons } from "@/presentation/ui/motion";
 import NotificationsSidebar from "@/presentation/common/NotificationsSidebar";
-import ZensyaLogo from "@/presentation/portal/ZensyaLogo";
 import GlobalSearch from "@/presentation/shell/GlobalSearch";
 import HeaderShortcuts from "@/presentation/shell/HeaderShortcuts";
-import ClinicBrandTheme from "@/presentation/common/ClinicBrandTheme";
+import ClinicBrandTheme, { ClinicMark } from "@/presentation/common/ClinicBrandTheme";
 import { useShell } from "@/presentation/shell/useShell";
 import { btnClass } from "@/presentation/ui/zs";
 
@@ -57,7 +56,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           >
             <Menu className="h-5 w-5" strokeWidth={1.8} />
           </button>
-          <ZensyaLogo size={30} className="h-auto" />
+          <ClinicMark size={30} />
           <span className="min-w-0 flex-1 truncate font-display text-[16px] font-bold tracking-[-0.3px] text-slate-900">{shell.activeClinic?.name ?? "Zensya"}</span>
           <button
             type="button"

@@ -12,13 +12,13 @@ export const STATUS_LABELS: Record<string, string> = {
 export const STATUS_COLORS: Record<string, string> = {
   SCHEDULED: "bg-cyan-50 text-cyan-700",
   CONFIRMED: "bg-teal-50 text-teal-700",
-  COMPLETED: "bg-[#e8f8f9] text-[#17656c]",
+  COMPLETED: "bg-accent-mist text-accent-deep",
   CANCELLED: "bg-slate-100 text-slate-500",
   NO_SHOW: "bg-red-50 text-red-600",
 };
 
 export const PAYMENT_COLORS: Record<string, string> = {
-  PAID: "text-[#17656c]",
+  PAID: "text-accent-deep",
   PENDING: "text-cyan-700",
   WAIVED: "text-slate-500",
 };
@@ -46,7 +46,7 @@ export function formatPaymentLabel(status: string) {
 
 export function DeltaBadge({
   value,
-  positiveClassName = "text-[#17656c]",
+  positiveClassName = "text-accent-deep",
   negativeClassName = "text-red-500",
 }: {
   value: string;
@@ -87,7 +87,7 @@ export function StatCard({
     <div
       className={`animate-card-in rounded-[var(--radius-card)] p-5 ${
         highlighted
-          ? "border border-white/70 bg-gradient-to-br from-[#50c9d5] to-[#84d9e1] text-[#080b04] shadow-[0_14px_32px_-12px_rgba(80,201,213,.55)]"
+          ? "border border-white/70 bg-gradient-to-br from-accent to-accent-2 text-[#080b04] shadow-[0_14px_32px_-12px_rgb(var(--rd-accent)/.55)]"
           : "zs-glass zs-lift"
       }`}
       style={{ animationDelay: `${delay}ms` }}
@@ -115,7 +115,7 @@ export function StatCard({
         <div className="mt-1">
           <DeltaBadge
             value={delta}
-            positiveClassName={highlighted ? "text-[#080b04]" : "text-[#17656c]"}
+            positiveClassName={highlighted ? "text-[#080b04]" : "text-accent-deep"}
             negativeClassName={highlighted ? "text-[#7a1010]" : "text-[var(--err-text)]"}
           />
           <span className={`ml-1 text-[10px] ${highlighted ? "text-[#080b04]/70" : "text-slate-500"}`}>
