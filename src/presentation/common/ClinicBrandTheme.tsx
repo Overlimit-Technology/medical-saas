@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import BrandSymbol from "@/presentation/ui/BrandSymbol";
 import { BRAND_CSS_KEY as CSS_KEY, BRAND_LOGO_KEY as LOGO_KEY, BRAND_STYLE_ID as STYLE_ID, brandCss } from "@/lib/brandColor";
 
 export const BRAND_CHANGE_EVENT = "zs-brand-change";
@@ -103,13 +104,5 @@ export function ClinicMark({ size, logoSize = size }: { size: number; logoSize?:
       <img src={logo} alt="" width={logoSize} height={logoSize} className="block object-contain" style={{ width: logoSize, height: logoSize }} />
     );
   }
-  const mask = "url(/portal/zensya-logo.svg) center / contain no-repeat";
-  return (
-    <span
-      role="img"
-      aria-label="Zensya"
-      className="block bg-accent"
-      style={{ width: size, height: Math.round((size * 89) / 90), WebkitMask: mask, mask }}
-    />
-  );
+  return <BrandSymbol size={size} />;
 }

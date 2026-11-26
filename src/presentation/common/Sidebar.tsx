@@ -86,6 +86,9 @@ export default function Sidebar({
 }) {
   const pathname = usePathname() ?? "";
   const [clinicMenu, setClinicMenu] = useState(false);
+  // El menú de sedes se abre desde el nombre de la clínica; va en el body para que el vidrio no lo recorte.
+  const [clinicMenuPos, setClinicMenuPos] = useState<{ top: number; left: number } | null>(null);
+  const clinicBtnRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [query, setQuery] = useState("");
@@ -280,6 +283,34 @@ export default function Sidebar({
     .filter((g) => g.items.length);
   let counter = 0;
 
+  const brandBlock = (
+    <>
+      <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-white shadow-[0_6px_18px_-8px_rgba(13,27,42,.35)]">
+        <ClinicMark size={28} logoSize={34} />
+      </span>
+      {!rail && (
+        <span className="zs-label-in min-w-0 flex-1">
+          <b className="block truncate font-display text-[15.5px] font-bold leading-tight tracking-[-0.3px] text-slate-900">{clinicLabel}</b>
+          <small className="flex min-w-0 items-center gap-1 text-[12px] leading-tight text-slate-500">
+            <span className="truncate">{shell.activeClinic?.city || "Panel de la clínica"}</span>
+            {/* Señal de que el nombre abre el cambio de sede. */}
+            {canChangeClinic ? <ChevronsUpDown className="h-3 w-3 shrink-0 text-slate-400 transition-colors group-hover:text-slate-700" strokeWidth={2.4} aria-hidden="true" /> : null}
+          </small>
+        </span>
+      )}
+    </>
+  );
+
+  function toggleClinicMenu() {
+    if (clinicMenu) return setClinicMenu(false);
+    const r = clinicBtnRef.current?.getBoundingClientRect();
+    if (!r) return;
+    hideTip();
+    // Plegado: a la derecha del logo. Abierto: justo debajo del nombre.
+    setClinicMenuPos(rail ? { top: r.top, left: r.right + 12 } : { top: r.bottom + 8, left: r.left });
+    setClinicMenu(true);
+  }
+
   const footerBtn = cx(
     "flex items-center rounded-full text-[14px] font-medium text-slate-600 transition-colors duration-300 hover:bg-white/80 hover:text-slate-900",
     rail ? "mx-auto h-11 w-11 justify-center" : "h-11 w-full gap-3 pl-1.5 pr-3"
@@ -305,20 +336,30 @@ export default function Sidebar({
           />
 
           {/* Marca y boton para plegar */}
-          <div className={cx("relative flex items-center pt-4", rail ? "flex-col gap-3 px-2" : "gap-3 px-4")}>
-            <Link href="/inicio" className="flex min-w-0 flex-1 items-center gap-3" aria-label="Ir al inicio">
-              <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-white shadow-[0_6px_18px_-8px_rgba(13,27,42,.35)]">
-                <ClinicMark size={28} logoSize={34} />
-              </span>
-              {!rail && (
-                <span className="zs-label-in min-w-0">
-                  <b className="block truncate font-display text-[15.5px] font-bold leading-tight tracking-[-0.3px] text-slate-900">
-                    {clinicLabel}
-                  </b>
-                  <small className="block truncate text-[12px] leading-tight text-slate-500">{shell.activeClinic?.city || "Panel de la clínica"}</small>
-                </span>
-              )}
-            </Link>
+          <div className={cx("relative flex items-center pt-4", rail ? "flex-col gap-3 px-2" : "gap-2 px-3")}>
+            {canChangeClinic ? (
+              <button
+                ref={clinicBtnRef}
+                type="button"
+                onClick={toggleClinicMenu}
+                onMouseEnter={rail ? showTip("Cambiar sede") : undefined}
+                onMouseLeave={rail ? hideTip : undefined}
+                className={cx(
+                  "group flex min-w-0 items-center rounded-[24px] text-left outline-none transition-colors duration-300 hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-accent/60",
+                  rail ? "p-0" : "-m-1.5 flex-1 gap-2 p-1.5 pr-2",
+                  clinicMenu && "bg-white/80"
+                )}
+                aria-haspopup="menu"
+                aria-expanded={clinicMenu}
+                aria-label={`Sede actual: ${clinicLabel}. Cambiar de sede`}
+              >
+                {brandBlock}
+              </button>
+            ) : (
+              <Link href="/inicio" className="flex min-w-0 flex-1 items-center gap-3" aria-label="Ir al inicio">
+                {brandBlock}
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => toggle()}
@@ -432,44 +473,6 @@ export default function Sidebar({
 
           {/* Perfil y sesion */}
           <div className={cx("relative flex flex-col gap-0.5 border-t border-white/70 pb-3 pt-3", rail ? "px-2" : "px-3")}>
-            {canChangeClinic ? (
-              <div className="relative">
-                <button type="button" onClick={() => setClinicMenu((v) => !v)} className={footerBtn} onMouseEnter={showTip("Cambiar sede")} onMouseLeave={hideTip} aria-label="Cambiar sede" aria-haspopup="menu" aria-expanded={clinicMenu}>
-                  <span className="grid h-8 w-8 shrink-0 place-items-center">
-                    <ChevronsUpDown className="h-[18px] w-[18px]" strokeWidth={1.8} />
-                  </span>
-                  {!rail && <span className="zs-label-in min-w-0 flex-1 text-left">Cambiar sede</span>}
-                </button>
-                {clinicMenu ? (
-                  <>
-                    <div className="fixed inset-0 z-[60]" onClick={() => setClinicMenu(false)} aria-hidden="true" />
-                    <div role="menu" className="zs-glass-strong zs-menu-in absolute bottom-full left-0 z-[61] mb-2 w-[244px] rounded-[20px] p-1.5">
-                      {shell.clinics.map((c) => {
-                        const current = c.id === shell.activeClinic?.id;
-                        return (
-                          <button
-                            key={c.id}
-                            role="menuitemradio"
-                            aria-checked={current}
-                            type="button"
-                            onClick={() => (current ? setClinicMenu(false) : void shell.changeClinic(c.id))}
-                            className="flex w-full items-center gap-2.5 rounded-[14px] px-2.5 py-2 text-left transition-colors hover:bg-white"
-                          >
-                            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-mist text-accent-strong"><Building2 className="h-4 w-4" strokeWidth={1.8} /></span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[13.5px] font-semibold text-slate-900">{c.name}</span>
-                              {c.city ? <span className="block truncate text-[12px] text-slate-500">{c.city}</span> : null}
-                            </span>
-                            {current ? <Check className="h-4 w-4 text-accent-strong" strokeWidth={2.2} /> : null}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </>
-                ) : null}
-              </div>
-            ) : null}
-
             <SharedSessionSwitcher collapsed={rail} />
 
             <form action="/api/auth/logout" method="post">
@@ -484,6 +487,53 @@ export default function Sidebar({
           </div>
         </div>
       </aside>
+
+      {clinicMenu && clinicMenuPos && typeof document !== "undefined"
+        ? createPortal(
+            <>
+              <div className="fixed inset-0 z-[60]" onClick={() => setClinicMenu(false)} aria-hidden="true" />
+              <div
+                role="menu"
+                aria-label="Cambiar de sede"
+                className="zs-glass-strong zs-menu-in fixed z-[61] w-[264px] rounded-[20px] p-1.5"
+                style={{ top: clinicMenuPos.top, left: clinicMenuPos.left }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setClinicMenu(false);
+                    clinicBtnRef.current?.focus();
+                  }
+                }}
+              >
+                <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Cambiar de sede</p>
+                {shell.clinics.map((c) => {
+                  const current = c.id === shell.activeClinic?.id;
+                  return (
+                    <button
+                      key={c.id}
+                      role="menuitemradio"
+                      aria-checked={current}
+                      type="button"
+                      autoFocus={current}
+                      onClick={() => {
+                        setClinicMenu(false);
+                        if (!current) void shell.changeClinic(c.id);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-[14px] px-2.5 py-2 text-left outline-none transition-colors hover:bg-white focus-visible:bg-white"
+                    >
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-mist text-accent-strong"><Building2 className="h-4 w-4" strokeWidth={1.8} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13.5px] font-semibold text-slate-900">{c.name}</span>
+                        {c.city ? <span className="block truncate text-[12px] text-slate-500">{c.city}</span> : null}
+                      </span>
+                      {current ? <Check className="h-4 w-4 text-accent-strong" strokeWidth={2.2} /> : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </>,
+            document.body
+          )
+        : null}
 
       {/* Etiqueta del riel: va en el body para que el vidrio y el scroll no la recorten. */}
       {tip && typeof document !== "undefined"

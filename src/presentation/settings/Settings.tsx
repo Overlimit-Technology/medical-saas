@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   UserCircle,
-  Building2,
   Mail,
   KanbanSquare,
   ChevronLeft,
@@ -19,8 +18,12 @@ import {
   Wallet,
   HeartPulse,
   Receipt,
-  Bell, LayoutGrid,
+  Bell,
+  LayoutGrid,
   Sparkles,
+  Zap,
+  IdCard,
+  Palette,
 } from "lucide-react";
 import { ProfileRepositoryHttp } from "@/data/profile/ProfileRepository";
 import { GetMyProfileUseCase } from "@/domain/profile/usecases/ProfileUseCases";
@@ -30,7 +33,7 @@ import EmailTab from "./tabs/EmailTab";
 import SharedSessionsTab from "./tabs/SharedSessionsTab";
 import OverbookingTab from "./tabs/OverbookingTab";
 import ClinicalAiTab from "./tabs/ClinicalAiTab";
-import OptionFinder, { type Option } from "@/presentation/ui/OptionFinder";
+import SettingsHub, { type SettingItem } from "./SettingsHub";
 import { Loading, PageHead, Segmented, View } from "@/presentation/ui/zs";
 
 type AdminView = "landing" | "comunicaciones" | "seguridad" | "agenda" | "ia";
@@ -38,33 +41,73 @@ type ComunicacionesTab = "contactabilidad" | "crm" | "reserva";
 
 export default function Settings() {
   const getMyProfileUseCase = useMemo(() => new GetMyProfileUseCase(new ProfileRepositoryHttp()), []);
-  const [role, setRole] = useState<string | null>(null);
+  const [me, setMe] = useState<{ role: string | null; id: string }>({ role: null, id: "anon" });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     getMyProfileUseCase
       .execute()
-      .then((profile) => setRole(profile.role))
-      .catch(() => setRole(null))
+      .then((profile) => setMe({ role: profile.role, id: profile.id }))
+      .catch(() => setMe({ role: null, id: "anon" }))
       .finally(() => setLoading(false));
   }, [getMyProfileUseCase]);
 
   if (loading) return <Loading shape="cards" />;
-  if (role === "ADMIN") return <AdminSettings />;
-  return <StaffSettings role={role} />;
+  // Accesos fijados y recientes de cada persona (en este navegador).
+  const storageKey = `zs-settings:${me.id}`;
+  if (me.role === "ADMIN") return <AdminSettings storageKey={storageKey} />;
+  return <StaffSettings role={me.role} storageKey={storageKey} />;
 }
 
-// Lo personal vive en Mi perfil; aca se busca y se entra a cada ajuste.
-const PERSONAL: Option[] = [
-  { id: "me", group: "Mi cuenta", title: "Mis datos y foto", description: "Nombre, correo, teléfono y contraseña.", href: "/profile", icon: UserCircle, keywords: "perfil nombre foto contraseña clave correo" },
-  { id: "my-vacations", group: "Mi cuenta", title: "Mis vacaciones", description: "Pide días y revisa cuántos te quedan.", href: "/profile?tab=vacaciones", icon: CalendarDays, keywords: "vacaciones dias libres ausencia permiso" },
+// Lo personal vive en Mi cuenta; aquí se busca y se entra a cada ajuste.
+const PERSONAL: SettingItem[] = [
+  { id: "me", group: "Mi cuenta", title: "Mis datos y foto", description: "Nombre, correo, teléfono y contraseña.", href: "/mi-cuenta", icon: UserCircle, keywords: "perfil nombre foto contraseña clave correo cuenta" },
+  { id: "my-vacations", group: "Mi cuenta", title: "Mis vacaciones", description: "Pide días y revisa cuántos te quedan.", href: "/mi-cuenta?tab=vacaciones", icon: CalendarDays, keywords: "vacaciones dias libres ausencia permiso" },
 ];
+
+type Summary = {
+  boxes: number;
+  treatments: number;
+  team: number;
+  vacationsPending: number;
+  bookingEnabled: boolean;
+  overbookingEnabled: boolean;
+  overbookingMaxPerDay: number;
+  portalEnabled: boolean;
+  sharedSessionsEnabled: boolean;
+  clinicalAiEnabled: boolean;
+  brandColor: string | null;
+  hasLogo: boolean;
+};
+
+/** Estado corto de cada ajuste (cuántos hay, qué está encendido). null mientras carga. */
+function useSettingsSummary(enabled: boolean) {
+  const [summary, setSummary] = useState<Summary | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    fetch("/api/settings/summary", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (alive) setSummary(d?.summary ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [enabled]);
+  return summary;
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const onOff = (on: boolean | undefined, yes: string, no: string): SettingItem["status"] =>
+  on === undefined ? null : on ? { label: yes, tone: "on" } : { label: no, tone: "off" };
 
 // =============================================================================
 // ADMIN
 // =============================================================================
 
-function AdminSettings() {
+function AdminSettings({ storageKey }: { storageKey: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const requested = params.get("vista");
@@ -73,6 +116,7 @@ function AdminSettings() {
   const [comTab, setComTab] = useState<ComunicacionesTab>(
     (["contactabilidad", "crm", "reserva"] as const).find((t) => t === params.get("tab")) ?? "contactabilidad"
   );
+  const s = useSettingsSummary(view === "landing");
 
   const back = () => router.push("/configuracion");
 
@@ -124,29 +168,74 @@ function AdminSettings() {
     );
   }
 
-  const options: Option[] = [
-    ...PERSONAL,
-    { id: "clinic", group: "Clínica", title: "Personalización de la clínica", description: "Logo, color, nombre y datos de contacto.", href: "/configuracion/personalizacion", icon: Building2, keywords: "logo color colores marca personalizar nombre direccion telefono correo sitio web sede" },
-    { id: "overbooking", group: "Clínica", title: "Sobrecupos", description: "Citas extra encima de horas tomadas.", href: "/configuracion?vista=agenda", icon: CalendarPlus, keywords: "sobrecupo sobrecupos agenda extra cupo tope limite" },
-    { id: "boxes", group: "Clínica", title: "Boxes y salas", description: "Dónde se atiende.", href: "/boxes", icon: DoorOpen, keywords: "sala box consulta recursos mapa" },
-    { id: "treatments", group: "Clínica", title: "Tratamientos y servicios", description: "Catálogo con precios y códigos.", href: "/treatments", icon: Pill, keywords: "servicios precios fonasa prestaciones" },
-    { id: "forms", group: "Clínica", title: "Fichas clínicas", description: "Plantillas por especialidad.", href: "/form-templates", icon: FileText, keywords: "plantillas formulario anamnesis" },
+  // Orden pensado para quien administra: lo que más se toca arriba y lo personal al final.
+  const items: SettingItem[] = [
+    {
+      id: "clinic",
+      group: "Clínica",
+      title: "Personalización",
+      description: "Logo, color, nombre y datos de contacto.",
+      href: "/configuracion/personalizacion",
+      icon: Palette,
+      keywords: "logo color colores marca personalizar nombre direccion telefono correo sitio web sede tema",
+      swatch: s ? (s.brandColor ?? "#50c9d5") : null,
+      status: s && !s.hasLogo ? { label: "Sin logo", tone: "info" } : null,
+    },
+    { id: "boxes", group: "Clínica", title: "Boxes y salas", description: "Dónde se atiende.", href: "/configuracion/boxes", icon: DoorOpen, keywords: "sala box consulta recursos mapa", status: s ? { label: plural(s.boxes, "box", "boxes"), tone: "info" } : null },
+    { id: "treatments", group: "Clínica", title: "Tratamientos y servicios", description: "Catálogo con precios y códigos.", href: "/configuracion/tratamientos", icon: Pill, keywords: "servicios precios fonasa prestaciones arancel", status: s ? { label: plural(s.treatments, "servicio", "servicios"), tone: "info" } : null },
+    { id: "forms", group: "Clínica", title: "Fichas clínicas", description: "Plantillas por especialidad.", href: "/plantillas", icon: FileText, keywords: "plantillas formulario anamnesis ficha" },
+    {
+      id: "overbooking",
+      group: "Clínica",
+      title: "Sobrecupos",
+      description: "Citas extra encima de horas tomadas.",
+      href: "/configuracion?vista=agenda",
+      icon: CalendarPlus,
+      keywords: "sobrecupo sobrecupos agenda extra cupo tope limite",
+      status: s ? (s.overbookingEnabled ? { label: `Hasta ${s.overbookingMaxPerDay} al día`, tone: "on" } : { label: "Apagados", tone: "off" }) : null,
+    },
+    { id: "clinical-ai", group: "Clínica", title: "IA en la ficha clínica", description: "Dictado y nota sugerida.", href: "/configuracion?vista=ia", icon: Sparkles, keywords: "inteligencia artificial ia dictado transcripcion nota asistente", status: onOff(s?.clinicalAiEnabled, "Encendida", "Apagada") },
+    { id: "users", group: "Equipo", title: "Equipo y permisos", description: "Profesionales, recepción y qué ve cada uno.", href: "/equipo", icon: UserCog, keywords: "usuarios doctores equipo roles permisos personas invitar", status: s ? { label: plural(s.team, "persona", "personas"), tone: "info" } : null },
+    { id: "profiles", group: "Equipo", title: "Perfiles y cargos", description: "Permisos por cargo, para asignar al tiro.", href: "/equipo/perfiles", icon: IdCard, keywords: "perfil cargo rol permisos plantilla acceso" },
+    {
+      id: "team-vacations",
+      group: "Equipo",
+      title: "Vacaciones del equipo",
+      description: "Límites y solicitudes por aprobar.",
+      href: "/vacaciones",
+      icon: CalendarDays,
+      keywords: "ausencias aprobar dias vacaciones",
+      status: s && s.vacationsPending > 0 ? { label: `${plural(s.vacationsPending, "solicitud", "solicitudes")} por aprobar`, tone: "warn" } : null,
+    },
+    { id: "payouts", group: "Equipo", title: "Liquidaciones", description: "Pago mensual a cada profesional.", href: "/liquidaciones", icon: Wallet, keywords: "honorarios boletas sii pagos sueldo" },
     { id: "reception-panel", group: "Equipo", title: "Panel de recepción", description: "El inicio que ve el equipo la primera vez.", href: "/configuracion/panel-recepcion", icon: LayoutGrid, keywords: "panel inicio widgets recepcion secretaria predeterminado" },
-    { id: "users", group: "Equipo", title: "Usuarios y permisos", description: "Profesionales, secretarias y roles.", href: "/usuarios", icon: UserCog, keywords: "doctores equipo roles permisos" },
-    { id: "team-vacations", group: "Equipo", title: "Vacaciones del equipo", description: "Límites y solicitudes por aprobar.", href: "/vacaciones", icon: CalendarDays, keywords: "ausencias aprobar dias" },
-    { id: "payouts", group: "Equipo", title: "Liquidaciones", description: "Pago mensual a cada profesional.", href: "/liquidaciones", icon: Wallet, keywords: "honorarios boletas sii pagos" },
-    { id: "emails", group: "Comunicación", title: "Avisos automáticos", description: "Confirmaciones, recordatorios y bienvenidas.", href: "/configuracion?vista=comunicaciones", icon: Mail, keywords: "correo email recordatorio confirmacion whatsapp plantilla" },
-    { id: "crm", group: "Comunicación", title: "CRM", description: "Canales, etapas y asistente.", href: "/configuracion?vista=comunicaciones&tab=crm", icon: KanbanSquare, keywords: "leads whatsapp instagram messenger agente ia" },
-    { id: "booking", group: "Comunicación", title: "Reserva online", description: "Enlace público para reservar horas.", href: "/configuracion?vista=comunicaciones&tab=reserva", icon: CalendarDays, keywords: "link reserva agendamiento online" },
-    { id: "portal", group: "Comunicación", title: "Portal del paciente", description: "Enlace de tus pacientes.", href: "/portal-paciente", icon: HeartPulse, keywords: "portal pacientes enlace" },
-    { id: "clinical-ai", group: "Clínica", title: "IA en la ficha clínica", description: "Dictado y nota sugerida. Apagada por defecto.", href: "/configuracion?vista=ia", icon: Sparkles, keywords: "inteligencia artificial ia dictado transcripcion nota asistente" },
-    { id: "security", group: "Seguridad", title: "Seguridad de acceso", description: "Equipos compartidos y bloqueo automático.", href: "/configuracion?vista=seguridad", icon: ShieldCheck, keywords: "sesiones pin bloqueo compartido contraseña" },
+    { id: "task-rules", group: "Equipo", title: "Tareas automáticas", description: "Pendientes que Zensya crea y cierra sola.", href: "/configuracion/tareas", icon: Zap, keywords: "tareas reglas automaticas pendientes recordatorio seguimiento" },
+    { id: "emails", group: "Comunicación", title: "Avisos automáticos", description: "Confirmaciones, recordatorios y bienvenidas.", href: "/configuracion?vista=comunicaciones", icon: Mail, keywords: "correo email recordatorio confirmacion whatsapp plantilla aviso" },
+    { id: "booking", group: "Comunicación", title: "Reserva online", description: "Enlace público para reservar horas.", href: "/configuracion?vista=comunicaciones&tab=reserva", icon: CalendarDays, keywords: "link reserva agendamiento online web", status: onOff(s?.bookingEnabled, "Activa", "Apagada") },
+    { id: "portal", group: "Comunicación", title: "Portal del paciente", description: "Donde tus pacientes ven sus citas.", href: "/configuracion/portal", icon: HeartPulse, keywords: "portal pacientes enlace cuenta", status: onOff(s?.portalEnabled, "Activo", "Apagado") },
+    { id: "crm", group: "Comunicación", title: "CRM", description: "Canales, etapas y asistente.", href: "/configuracion?vista=comunicaciones&tab=crm", icon: KanbanSquare, keywords: "leads interesados whatsapp instagram messenger agente ia etapas" },
+    {
+      id: "security",
+      group: "Seguridad",
+      title: "Seguridad de acceso",
+      description: "Equipos compartidos y bloqueo automático.",
+      href: "/configuracion?vista=seguridad",
+      icon: ShieldCheck,
+      keywords: "sesiones pin bloqueo compartido contraseña",
+      status: onOff(s?.sharedSessionsEnabled, "Equipo compartido", "Apagada"),
+    },
+    ...PERSONAL,
   ];
 
   return (
     <View label="Configuración">
-      <PageHead tag="Configuración" title="¿Qué quieres" accent="ajustar hoy?" lead="Escribe lo que buscas o entra por sección." />
-      <OptionFinder options={options} placeholder="Buscar: correo, boxes, permisos, vacaciones…" />
+      <PageHead tag="Configuración" title="¿Qué quieres" accent="ajustar hoy?" lead="Busca, fija lo que más usas y entra directo." />
+      <SettingsHub
+        items={items}
+        defaults={["clinic", "users", "emails", "treatments", "booking", "boxes"]}
+        storageKey={storageKey}
+        placeholder="Buscar: logo, correo, boxes, permisos, vacaciones…"
+      />
     </View>
   );
 }
@@ -155,21 +244,21 @@ function AdminSettings() {
 // PROFESIONAL Y SECRETARIA
 // =============================================================================
 
-function StaffSettings({ role }: { role: string | null }) {
-  const options: Option[] = [
+function StaffSettings({ role, storageKey }: { role: string | null; storageKey: string }) {
+  const items: SettingItem[] = [
     ...PERSONAL,
     ...(role === "DOCTOR"
-      ? [{ id: "boleta", group: "Mi cuenta", title: "Mi boleta de honorarios", description: "Datos para emitir tu boleta del mes.", href: "/profile?tab=boleta", icon: Receipt, keywords: "boleta sii honorarios" }]
+      ? [{ id: "boleta", group: "Mi cuenta", title: "Mi boleta de honorarios", description: "Datos para emitir tu boleta del mes.", href: "/mi-cuenta?tab=boleta", icon: Receipt, keywords: "boleta sii honorarios" }]
       : []),
-    { id: "my-payouts", group: "Mi cuenta", title: "Mis liquidaciones", description: "Lo que te corresponde cada mes.", href: "/profile?tab=liquidaciones", icon: Coins, keywords: "pagos sueldo liquidacion" },
-    { id: "forms", group: "Trabajo clínico", title: "Fichas clínicas", description: "Plantillas que usas en tus consultas.", href: "/form-templates", icon: FileText, keywords: "plantillas formulario anamnesis" },
-    { id: "notifications", group: "Trabajo clínico", title: "Notificaciones", description: "Avisos de citas, llegadas y mensajes.", href: "/notifications", icon: Bell, keywords: "avisos alertas" },
+    { id: "my-payouts", group: "Mi cuenta", title: "Mis liquidaciones", description: "Lo que te corresponde cada mes.", href: "/mi-cuenta?tab=liquidaciones", icon: Coins, keywords: "pagos sueldo liquidacion" },
+    { id: "forms", group: "Trabajo clínico", title: "Fichas clínicas", description: "Plantillas que usas en tus consultas.", href: "/plantillas", icon: FileText, keywords: "plantillas formulario anamnesis" },
+    { id: "notifications", group: "Trabajo clínico", title: "Notificaciones", description: "Avisos de citas, llegadas y mensajes.", href: "/notificaciones", icon: Bell, keywords: "avisos alertas" },
   ];
 
   return (
     <View label="Configuración">
-      <PageHead tag="Configuración" title="Tus" accent="ajustes" lead="Lo personal está en Mi perfil; aquí lo encuentras rápido." />
-      <OptionFinder options={options} />
+      <PageHead tag="Configuración" title="Tus" accent="ajustes" lead="Busca, fija lo que más usas y entra directo." />
+      <SettingsHub items={items} defaults={["me", "my-vacations", "my-payouts", "forms", "notifications"]} storageKey={storageKey} />
     </View>
   );
 }
@@ -186,4 +275,3 @@ function BackButton({ onClick }: { onClick: () => void }) {
     </button>
   );
 }
-

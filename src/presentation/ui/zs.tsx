@@ -7,7 +7,7 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
-import ZensyaLogo from "@/presentation/portal/ZensyaLogo";
+import BrandSymbol from "./BrandSymbol";
 import { CountText, SegPill, SplitText } from "./motion";
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(" ");
@@ -272,7 +272,7 @@ export function Segmented<T extends string>({
 export function EmptyState({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2.5 px-4 py-9 text-center">
-      <ZensyaLogo size={44} className="h-auto" />
+      <BrandSymbol size={44} />
       <b className="font-display text-[17px] font-bold text-slate-900">{title}</b>
       {children ? <p className={zs.small}>{children}</p> : null}
       {action}
