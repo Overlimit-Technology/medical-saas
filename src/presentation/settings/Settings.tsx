@@ -24,6 +24,7 @@ import {
   Zap,
   IdCard,
   Palette,
+  Megaphone,
 } from "lucide-react";
 import { ProfileRepositoryHttp } from "@/data/profile/ProfileRepository";
 import { GetMyProfileUseCase } from "@/domain/profile/usecases/ProfileUseCases";
@@ -33,11 +34,12 @@ import EmailTab from "./tabs/EmailTab";
 import SharedSessionsTab from "./tabs/SharedSessionsTab";
 import OverbookingTab from "./tabs/OverbookingTab";
 import ClinicalAiTab from "./tabs/ClinicalAiTab";
+import MassMessagingTab from "./tabs/MassMessagingTab";
 import SettingsHub, { type SettingItem } from "./SettingsHub";
 import { Loading, PageHead, Segmented, View } from "@/presentation/ui/zs";
 
 type AdminView = "landing" | "comunicaciones" | "seguridad" | "agenda" | "ia";
-type ComunicacionesTab = "contactabilidad" | "crm" | "reserva";
+type ComunicacionesTab = "contactabilidad" | "crm" | "reserva" | "masivos";
 
 export default function Settings() {
   const getMyProfileUseCase = useMemo(() => new GetMyProfileUseCase(new ProfileRepositoryHttp()), []);
@@ -76,6 +78,7 @@ type Summary = {
   portalEnabled: boolean;
   sharedSessionsEnabled: boolean;
   clinicalAiEnabled: boolean;
+  massMessagingEnabled: boolean;
   brandColor: string | null;
   hasLogo: boolean;
 };
@@ -114,7 +117,7 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
   const view: AdminView =
     requested === "comunicaciones" || requested === "seguridad" || requested === "agenda" || requested === "ia" ? requested : "landing";
   const [comTab, setComTab] = useState<ComunicacionesTab>(
-    (["contactabilidad", "crm", "reserva"] as const).find((t) => t === params.get("tab")) ?? "contactabilidad"
+    (["contactabilidad", "crm", "reserva", "masivos"] as const).find((t) => t === params.get("tab")) ?? "contactabilidad"
   );
   const s = useSettingsSummary(view === "landing");
 
@@ -159,11 +162,13 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
             { id: "contactabilidad", label: "Avisos automáticos", icon: Mail },
             { id: "crm", label: "CRM", icon: KanbanSquare },
             { id: "reserva", label: "Reserva online", icon: CalendarDays },
+            { id: "masivos", label: "Envíos masivos", icon: Megaphone },
           ]}
         />
         {comTab === "contactabilidad" && <EmailTab />}
         {comTab === "crm" && <CrmTab />}
         {comTab === "reserva" && <BookingTab />}
+        {comTab === "masivos" && <MassMessagingTab />}
       </View>
     );
   }
@@ -214,6 +219,7 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
     { id: "booking", group: "Comunicación", title: "Reserva online", description: "Enlace público para reservar horas.", href: "/configuracion?vista=comunicaciones&tab=reserva", icon: CalendarDays, keywords: "link reserva agendamiento online web", status: onOff(s?.bookingEnabled, "Activa", "Apagada") },
     { id: "portal", group: "Comunicación", title: "Portal del paciente", description: "Donde tus pacientes ven sus citas.", href: "/configuracion/portal", icon: HeartPulse, keywords: "portal pacientes enlace cuenta", status: onOff(s?.portalEnabled, "Activo", "Apagado") },
     { id: "crm", group: "Comunicación", title: "CRM", description: "Canales, etapas y asistente.", href: "/configuracion?vista=comunicaciones&tab=crm", icon: KanbanSquare, keywords: "leads interesados whatsapp instagram messenger agente ia etapas" },
+    { id: "mass", group: "Comunicación", title: "Envíos masivos", description: "Eventos y promociones por correo a pacientes.", href: "/configuracion?vista=comunicaciones&tab=masivos", icon: Megaphone, keywords: "masivo correo promociones eventos difusion newsletter marketing campaña", status: onOff(s?.massMessagingEnabled, "Activos", "Apagados") },
     {
       id: "security",
       group: "Seguridad",

@@ -69,3 +69,28 @@ export function buildShareMessage(input: ShareMessageInput): string {
   if (input.capacity) lines.push("Cupos limitados.");
   return lines.join("\n");
 }
+
+/** Mensaje de una promoción, listo para copiar y pegar. */
+export function buildPromotionMessage(input: {
+  title: string;
+  description: string;
+  highlight: string | null;
+  validUntil: Date | null;
+  url: string;
+  clinicName: string;
+  now?: Date;
+}): string {
+  const now = input.now ?? new Date();
+  const lines: string[] = [];
+  lines.push(`🎉 ${input.title.trim()}${input.clinicName ? ` en ${input.clinicName}` : ""}`);
+  if (input.highlight?.trim()) lines.push(`💥 ${input.highlight.trim()}`);
+  const about = input.description.trim().replace(/\s*\n+\s*/g, " ");
+  if (about) {
+    lines.push("");
+    lines.push(about.length > 280 ? `${about.slice(0, 277).trimEnd()}…` : about);
+  }
+  lines.push("");
+  if (input.validUntil) lines.push(`⏳ Válida hasta el ${longDateLabel(input.validUntil, now)}.`);
+  lines.push(`👉 Más información y reserva: ${input.url}`);
+  return lines.join("\n");
+}

@@ -199,6 +199,8 @@ model User {
   vacationLimits          VacationLimit[]
   eventsHosted            ClinicEvent[]            @relation("ClinicEventHost")
   eventsCreated           ClinicEvent[]            @relation("ClinicEventCreatedBy")
+  promotionsCreated       ClinicPromotion[]        @relation("ClinicPromotionCreatedBy")
+  massSendsCreated        MassSend[]               @relation("MassSendCreatedBy")
 }
 
 model UserProfile {
@@ -354,6 +356,8 @@ model Clinic {
   patientPortalCodes   PatientPortalCode[]
   metaConnections      MetaConnection[]
   events               ClinicEvent[]
+  promotions           ClinicPromotion[]
+  massSends            MassSend[]
 }
 
 model ClinicSettings {
@@ -403,6 +407,8 @@ model ClinicSettings {
   sharedMaxHoursWithoutPassword      Int       @default(8)
   // IA en la ficha clinica (transcribir, resumir, sugerir nota). Apagada hasta que Zensya la habilite.
   clinicalAiEnabled                  Boolean   @default(false)
+  // Envíos masivos de eventos y promociones a pacientes que aceptaron comunicaciones (los activa administración).
+  massMessagingEnabled               Boolean   @default(false)
   instagramUrl                       String?
   facebookUrl                        String?
   tiktokUrl                          String?
@@ -496,6 +502,7 @@ model Patient {
   portalAccesses          PatientPortalAccess[]
   portalAccount           PatientAccount?
   eventRegistrations      ClinicEventRegistration[]
+  massSendRecipients      MassSendRecipient[]
 
   @@unique([clinicId, runNormalized])
   @@index([clinicId, isActive])
@@ -2033,6 +2040,7 @@ model ClinicEvent {
   host          User?                     @relation("ClinicEventHost", fields: [hostId], references: [id], onDelete: SetNull)
   createdBy     User                      @relation("ClinicEventCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   registrations ClinicEventRegistration[]
+  sends         MassSend[]
 
   @@index([clinicId, status, startAt])
   @@index([boxId])
@@ -2068,4 +2076,97 @@ model ClinicEventRegistration {
   @@unique([eventId, occurrenceAt, runNormalized])
   @@index([eventId, occurrenceAt, status])
   @@index([clinicId, patientId])
+}
+
+// ---------------------------------------------------------------------------
+// Promociones de la clínica: una página pública /p/<slug> con imagen, lo que se destaca, la
+// vigencia y un botón a la reserva online. Se comparten igual que los eventos.
+// ---------------------------------------------------------------------------
+
+model ClinicPromotion {
+  id          String    @id @default(cuid())
+  clinicId    String
+  slug        String    @unique
+  title       String
+  description String    @default("")
+  coverUrl    String?
+  // Lo que se destaca en grande: "20% de descuento", "$15.000", "2x1".
+  highlight   String?
+  validUntil  DateTime?
+  // A dónde lleva el botón. Vacío = la reserva online de la clínica.
+  ctaUrl      String?
+  archived    Boolean   @default(false)
+  createdById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  clinic    Clinic     @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdBy User       @relation("ClinicPromotionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  sends     MassSend[]
+
+  @@index([clinicId, archived, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Envíos masivos de un evento o una promoción (por ahora por correo). Solo a pacientes que
+// aceptaron recibir comunicaciones (Ley 19.628 / 21.719); cada correo lleva su enlace de baja.
+// ---------------------------------------------------------------------------
+
+enum MassSendStatus {
+  SENDING
+  SENT
+  CANCELLED
+}
+
+enum MassSendRecipientStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model MassSend {
+  id          String         @id @default(cuid())
+  clinicId    String
+  channel     String         @default("EMAIL")
+  eventId     String?
+  promotionId String?
+  subject     String
+  message     String
+  // resend | gmail
+  provider    String
+  status      MassSendStatus @default(SENDING)
+  total       Int            @default(0)
+  sentCount   Int            @default(0)
+  failedCount Int            @default(0)
+  createdById String
+  createdAt   DateTime       @default(now())
+  finishedAt  DateTime?
+
+  clinic     Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  event      ClinicEvent?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  promotion  ClinicPromotion?    @relation(fields: [promotionId], references: [id], onDelete: SetNull)
+  createdBy  User                @relation("MassSendCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  recipients MassSendRecipient[]
+
+  @@index([clinicId, createdAt])
+  @@index([eventId])
+  @@index([promotionId])
+}
+
+model MassSendRecipient {
+  id        String                  @id @default(cuid())
+  sendId    String
+  patientId String
+  email     String
+  status    MassSendRecipientStatus @default(PENDING)
+  error     String?
+  // Quién lo está enviando ahora: evita que dos pestañas manden el mismo correo dos veces.
+  claimedAt DateTime?
+  sentAt    DateTime?
+
+  send    MassSend @relation(fields: [sendId], references: [id], onDelete: Cascade)
+  patient Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@unique([sendId, patientId])
+  @@index([sendId, status])
 }

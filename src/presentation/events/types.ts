@@ -52,3 +52,35 @@ export type Registration = {
 };
 
 export const eventUrl = (slug: string) => (typeof window === "undefined" ? `/e/${slug}` : `${window.location.origin}/e/${slug}`);
+export const promotionUrl = (slug: string) => (typeof window === "undefined" ? `/p/${slug}` : `${window.location.origin}/p/${slug}`);
+
+/** Una promoción tal como la devuelve /api/promotions (ver PromotionsService). */
+export type PromotionItem = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  coverUrl: string | null;
+  highlight: string | null;
+  validUntil: string | null;
+  validUntilDate: string | null;
+  ctaUrl: string | null;
+  archived: boolean;
+  expired: boolean;
+  createdByName: string;
+  createdAt: string;
+  can: { manage: boolean };
+};
+
+/** Lo que se comparte o se envía: un evento o una promoción. */
+export type Shareable = { kind: "event"; item: EventItem } | { kind: "promotion"; item: PromotionItem };
+
+/** Estado de los envíos masivos de la sede (/api/clinic-settings/mass-messaging). */
+export type MassStatus = {
+  enabled: boolean;
+  provider: "resend" | "gmail";
+  maxRecipients: number;
+  patients: { total: number; consented: number; emailable: number };
+  isAdmin: boolean;
+  canSend: boolean;
+};
