@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { Menu, Search } from "lucide-react";
 import Sidebar from "@/presentation/common/Sidebar";
 import PresenceTracker from "@/presentation/common/PresenceTracker";
 import { SceneBackground, useAppearance } from "@/presentation/common/appearance";
 import { Toaster } from "@/presentation/ui/toast";
 import { MagneticButtons } from "@/presentation/ui/motion";
-import NotificationsSidebar from "@/presentation/common/NotificationsSidebar";
 import GlobalSearch from "@/presentation/shell/GlobalSearch";
 import HeaderShortcuts from "@/presentation/shell/HeaderShortcuts";
 import ClinicBrandTheme, { ClinicMark } from "@/presentation/common/ClinicBrandTheme";
@@ -24,17 +22,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [search, setSearch] = useState(false);
   const [{ theme }] = useAppearance();
   const shell = useShell();
-  const pathname = usePathname() ?? "";
-  // El panel de avisos de la derecha solo se monta en pantallas muy anchas (antes se montaba siempre,
-  // oculto con CSS, y seguía consultando el servidor).
-  const [wide, setWide] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1536px)");
-    const sync = () => setWide(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
 
   return (
     <div className={`${theme === "liquido" ? "bg-white" : "zs-mesh"} relative isolate flex h-[100dvh] overflow-hidden text-slate-900`}>
@@ -68,7 +55,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </button>
           <HeaderShortcuts shell={shell} compact />
         </header>
-        {/* Desde 1024px: accesos directos a Notificaciones y Cuenta en la esquina superior derecha. */}
+        {/* Desde 1024px: la campana (con su vista rápida de notificaciones) y Cuenta, arriba a la derecha. */}
         <header className="hidden shrink-0 items-center justify-end gap-3 px-10 pt-4 lg:flex">
           <HeaderShortcuts shell={shell} />
         </header>
@@ -82,12 +69,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-      {/* El panel de notificaciones solo cabe en pantallas anchas (abajo se usa la página Notificaciones). Durante una atención se oculta para dejar el ancho a la ficha. */}
-      {wide && !pathname.startsWith("/atenciones/") && (
-        <div className="hidden 2xl:flex">
-          <NotificationsSidebar />
-        </div>
-      )}
       <GlobalSearch shell={shell} open={search} onOpenChange={setSearch} />
     </div>
   );

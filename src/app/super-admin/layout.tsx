@@ -1,5 +1,4 @@
 import PresenceTracker from "@/presentation/common/PresenceTracker";
-//import NotificationsSidebar from "@/presentation/common/NotificationsSidebar";
 import SuperAdminSidebar from "@/presentation/superadmin/SuperAdminSidebar";
 
 export default function SuperAdminLayout({ children }: { children: React.ReactNode }) {
@@ -10,7 +9,6 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
       <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden px-4 py-4 md:overflow-y-auto md:px-6 md:py-6">
         {children}
       </main>
-      {/* <NotificationsSidebar /> */}
     </div>
   );
 }
