@@ -1,4 +1,5 @@
 import { VacationsService } from "@/server/vacations/VacationsService";
+import { EventsService } from "@/server/events/EventsService";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { normalizeId } from "@/lib/normalize";
@@ -52,7 +53,7 @@ export type BookingPatientInput = {
 
 export class BookingError extends Error {}
 
-type Db = Pick<typeof prisma, "appointment" | "box" | "user" | "patient">;
+type Db = Pick<typeof prisma, "appointment" | "box" | "user" | "patient" | "clinicEvent">;
 
 function timeToMinutes(value: string | null | undefined, fallback: number) {
   const match = /^(\d{1,2}):(\d{2})$/.exec(value ?? "");
@@ -181,6 +182,11 @@ export class BookingService {
       },
       select: { doctorId: true, boxId: true, startAt: true, endAt: true },
     });
+    // Los eventos de la clínica ocupan su sala y a quien los dirige.
+    const events = await EventsService.busyIntervals(db, clinic.clinicId, rangeStart, rangeEnd);
+    busy.push(
+      ...events.map((e) => ({ doctorId: e.hostId ?? "", boxId: e.boxId ?? "", startAt: e.startAt, endAt: e.endAt }))
+    );
 
     // Sesión 9 (B-11): los días de vacaciones aprobadas del profesional no se ofrecen.
     const vacations = await VacationsService.approvedInRange(clinic.clinicId, dates[0], dates[dates.length - 1]);
@@ -319,6 +325,8 @@ export class BookingService {
         select: { boxId: true },
       });
       const busyBoxes = new Set(overlapping.map((item) => item.boxId));
+      const eventsNow = await EventsService.busyIntervals(tx, clinic.clinicId, startAt, endAt);
+      eventsNow.forEach((e) => e.boxId && busyBoxes.add(e.boxId));
       const boxes = await tx.box.findMany({
         where: { clinicId: clinic.clinicId, isActive: true },
         select: { id: true },

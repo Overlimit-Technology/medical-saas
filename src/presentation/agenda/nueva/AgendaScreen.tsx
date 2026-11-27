@@ -10,7 +10,7 @@ import AppointmentPanel from "./AppointmentPanel";
 import MonthGrid from "./MonthGrid";
 import TimeGrid, { type Column } from "./TimeGrid";
 import { addDays, chileMinutes, dateOf, labelDay, labelMonth, labelWeekday, dayNumber, mondayOf, parseHHMM, rangeFor, todayStr, toInstant } from "./time";
-import { STATUS_FILTERS, patientName, visibleState, type AgendaAppointment, type AgendaContext, type AgendaView, type LaneMode } from "./types";
+import { STATUS_FILTERS, patientName, visibleState, type AgendaAppointment, type AgendaContext, type AgendaEventBlock, type AgendaView, type LaneMode } from "./types";
 
 const VIEW_LABEL: Record<AgendaView, string> = { dia: "Día", semana: "Semana", mes: "Mes" };
 const PREF_KEY = "zs-agenda-prefs";
@@ -31,6 +31,8 @@ export default function AgendaScreen() {
   const [boxFilter, setBoxFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("todas");
   const [items, setItems] = useState<AgendaAppointment[]>([]);
+  // Eventos de la clínica (terapias grupales, charlas...): ocupan su sala y a quien los dirige.
+  const [events, setEvents] = useState<AgendaEventBlock[]>([]);
   const [status, setStatus] = useState<"loading" | "error" | "ready">("loading");
   const [now, setNow] = useState(() => new Date());
   const [openId, setOpenId] = useState<string | null>(null);
@@ -99,10 +101,16 @@ export default function AgendaScreen() {
       try {
         const from = toInstant(range.from, 0).toISOString();
         const to = toInstant(range.to, 0).toISOString();
-        const res = await fetch(`/api/appointments?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, { cache: "no-store" });
+        const query = `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+        const [res, eventsRes] = await Promise.all([
+          fetch(`/api/appointments?${query}`, { cache: "no-store" }),
+          fetch(`/api/events/agenda?${query}`, { cache: "no-store" }).catch(() => null),
+        ]);
         const json = await res.json();
         if (!res.ok || !json.ok) throw new Error();
         setItems(json.items ?? []);
+        const eventsJson = eventsRes && eventsRes.ok ? await eventsRes.json().catch(() => null) : null;
+        setEvents(eventsJson?.ok ? eventsJson.items ?? [] : []);
         setStatus("ready");
       } catch {
         if (!silent) setStatus("error");
@@ -139,12 +147,13 @@ export default function AgendaScreen() {
   const bounds = useMemo(() => {
     let o = openMin;
     let c = closeMin;
-    items.forEach((a) => {
+    [...items, ...events].forEach((a) => {
       o = Math.min(o, Math.floor(chileMinutes(a.startAt) / 60) * 60);
       c = Math.max(c, Math.ceil(chileMinutes(a.endAt) / 60) * 60);
     });
     return { open: o, close: Math.min(c, 24 * 60) };
-  }, [items, openMin, closeMin]);
+  }, [items, events, openMin, closeMin]);
+  const dayEvents = (d: string) => events.filter((e) => dateOf(e.startAt) === d);
 
   const statusMatch = STATUS_FILTERS.find((f) => f.key === statusFilter) ?? STATUS_FILTERS[0];
   const filtered = items.filter((a) => (!doctorFilter || a.doctorId === doctorFilter) && (!boxFilter || a.boxId === boxFilter));
@@ -163,14 +172,23 @@ export default function AgendaScreen() {
       const mon = mondayOf(date);
       return Array.from({ length: 7 }, (_, i) => {
         const d = addDays(mon, i);
-        return { id: `dia:${d}`, title: `${labelWeekday(d)} ${dayNumber(d)}`, date: d, items: dayItems(d) };
+        const evs = dayEvents(d).filter((e) => (!doctorFilter || e.hostId === doctorFilter) && (!boxFilter || e.boxId === boxFilter));
+        return { id: `dia:${d}`, title: `${labelWeekday(d)} ${dayNumber(d)}`, date: d, items: dayItems(d), events: evs };
       });
     }
     const list = dayItems(date);
+    const evsToday = dayEvents(date);
     if (laneMode === "box") {
       return ctx.boxes
         .filter((b) => !boxFilter || b.id === boxFilter)
-        .map((b) => ({ id: `box:${b.id}`, title: b.name, subtitle: `${list.filter((a) => a.boxId === b.id && a.status !== "CANCELLED").length} citas`, date, items: list.filter((a) => a.boxId === b.id) }));
+        .map((b) => ({
+          id: `box:${b.id}`,
+          title: b.name,
+          subtitle: `${list.filter((a) => a.boxId === b.id && a.status !== "CANCELLED").length} citas`,
+          date,
+          items: list.filter((a) => a.boxId === b.id),
+          events: evsToday.filter((e) => e.boxId === b.id),
+        }));
     }
     const onVacation = (userId: string) => (ctx.vacations ?? []).some((v) => v.userId === userId && v.startDate <= date && v.endDate >= date);
     return ctx.doctors
@@ -181,10 +199,11 @@ export default function AgendaScreen() {
         subtitle: onVacation(d.id) ? "De vacaciones" : d.profession ?? `${list.filter((a) => a.doctorId === d.id && a.status !== "CANCELLED").length} citas`,
         date,
         items: list.filter((a) => a.doctorId === d.id),
+        events: evsToday.filter((e) => e.hostId === d.id),
         blockedLabel: onVacation(d.id) ? "De vacaciones" : undefined,
       }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctx, view, date, laneMode, doctorFilter, boxFilter, items, statusFilter]);
+  }, [ctx, view, date, laneMode, doctorFilter, boxFilter, items, events, statusFilter]);
 
   const move = (dir: -1 | 1) => {
     if (view === "dia") setDate(addDays(date, dir));

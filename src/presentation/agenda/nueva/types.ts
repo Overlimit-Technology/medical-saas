@@ -34,6 +34,16 @@ export type AgendaContext = {
   can: { edit: boolean; caja: boolean; patients: boolean; clinical: boolean; attend: boolean };
 };
 
+/** Una fecha de un evento de la clínica: ocupa su sala y a quien lo dirige (ver /eventos). */
+export type AgendaEventBlock = {
+  eventId: string;
+  title: string;
+  boxId: string | null;
+  hostId: string | null;
+  startAt: string;
+  endAt: string;
+};
+
 export type AgendaView = "dia" | "semana" | "mes";
 export type LaneMode = "profesional" | "box";
 

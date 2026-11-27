@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { AppointmentStatus, PaymentStatus, Prisma, type PaymentMethod } from "@prisma/client";
 import { AuditService } from "@/server/audit/AuditService";
 import { VacationsService } from "@/server/vacations/VacationsService";
+import { EventsService } from "@/server/events/EventsService";
 
 const CONFLICT_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
 // Estados que cuentan para el tope diario de sobrecupos (las anuladas liberan el cupo).
@@ -250,6 +251,7 @@ export class AppointmentsService {
     const { isOverbook } = await this.assertNoConflicts(input);
     // Sesión 9 (B-11): no se agenda a un profesional en vacaciones aprobadas.
     await VacationsService.assertNotOnVacation(input.clinicId, input.doctorId, input.startAt);
+    await this.assertNoEventConflict(input);
 
     const item = await prisma.appointment.create({
       data: {
@@ -317,6 +319,11 @@ export class AppointmentsService {
     } as AppointmentInput & { excludeId: string; enforceOverbookRules: boolean });
     if (input.startAt !== undefined || input.doctorId !== undefined) {
       await VacationsService.assertNotOnVacation(next.clinicId, next.doctorId, next.startAt);
+    }
+    // Igual que las vacaciones: solo al mover la cita, así una cita que ya existía antes del
+    // evento se puede seguir confirmando o cobrando.
+    if (input.startAt !== undefined || input.endAt !== undefined || input.doctorId !== undefined || input.boxId !== undefined) {
+      await this.assertNoEventConflict(next);
     }
 
     const item = await prisma.appointment.update({
@@ -558,6 +565,19 @@ export class AppointmentsService {
     }
     await this.assertOverbookLimit(input, config);
     return { isOverbook: true };
+  }
+
+  /** Un evento de la clínica ocupa su sala y a quien lo dirige: ahí no se agenda (ni como sobrecupo). */
+  private static async assertNoEventConflict(input: { clinicId: string; doctorId: string; boxId: string; startAt: Date; endAt: Date }) {
+    const events = await EventsService.busyIntervals(prisma, input.clinicId, input.startAt, input.endAt);
+    const clash = events.find((e) => e.boxId === input.boxId || e.hostId === input.doctorId);
+    if (!clash) return;
+    const hm = new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" });
+    const who = clash.boxId === input.boxId ? "El box" : "El profesional";
+    throw new AppointmentConflictError(
+      `Conflicto de agenda: ${who} está en el evento «${clash.title}» de ${hm.format(clash.startAt)} a ${hm.format(clash.endAt)}.`,
+      false
+    );
   }
 
   /** Tope diario de sobrecupos por profesional (0 = sin limite). */

@@ -27,6 +27,7 @@ export type ModuleKey =
   | "pacientes"
   | "atenciones"
   | "dictado"
+  | "eventos"
   | "tareas"
   | "mensajes"
   | "interesados"
@@ -38,7 +39,7 @@ export type ModuleKey =
   | "configuracion";
 
 /** Contadores que la barra lateral pide a /api/shell/summary. */
-export type CounterKey = "agendaUnconfirmed" | "cajaPending" | "openRecords" | "vacationRequests" | "tasksDue";
+export type CounterKey = "agendaUnconfirmed" | "cajaPending" | "openRecords" | "vacationRequests" | "tasksDue" | "eventsUpcoming";
 
 export type NavModule = {
   key: ModuleKey;
@@ -142,6 +143,19 @@ export const NAV_MODULES: NavModule[] = [
     group: "diario",
     description: "Dictar la ficha y revisar el borrador antes de guardar",
     canAccess: (ctx) => ctx.role === "DOCTOR" && perm(ctx, "CLINICAL_VISITS"),
+  },
+  {
+    key: "eventos",
+    label: "Eventos",
+    href: "/eventos",
+    matchPrefixes: ["/eventos"],
+    icon: "CalendarHeart",
+    group: "diario",
+    description: "Terapias grupales, charlas y talleres con link de inscripción",
+    // Como el "1 Evento" de Discord: cuántos eventos vienen.
+    counter: "eventsUpcoming",
+    counterTone: "accent",
+    canAccess: () => true,
   },
   {
     key: "tareas",
@@ -293,6 +307,7 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/mensajes", check: (ctx) => perm(ctx, "CHAT_META") },
   { prefix: "/tareas", check: (ctx) => perm(ctx, "TAREAS") },
   { prefix: "/interesados", check: (ctx) => perm(ctx, "LEADS") },
+  { prefix: "/eventos", check: () => true },
   { prefix: "/mis-boletas", check: (ctx) => ctx.role === "DOCTOR" },
   { prefix: "/liquidaciones", check: (ctx) => perm(ctx, "LIQUIDACIONES") },
   { prefix: "/reportes", check: (ctx) => perm(ctx, "REPORTES") },

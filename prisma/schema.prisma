@@ -197,6 +197,8 @@ model User {
   tasksCreated            Task[]                   @relation("TaskCreatedBy")
   vacationRequests        VacationRequest[]        @relation("VacationRequestUser")
   vacationLimits          VacationLimit[]
+  eventsHosted            ClinicEvent[]            @relation("ClinicEventHost")
+  eventsCreated           ClinicEvent[]            @relation("ClinicEventCreatedBy")
 }
 
 model UserProfile {
@@ -350,12 +352,13 @@ model Clinic {
   portalAccesses       PatientPortalAccess[]
   patientAccounts      PatientAccount[]
   patientPortalCodes   PatientPortalCode[]
-  metaConnections MetaConnection[]
+  metaConnections      MetaConnection[]
+  events               ClinicEvent[]
 }
 
 model ClinicSettings {
-  id                                 String   @id @default(cuid())
-  clinicId                           String   @unique
+  id                                 String    @id @default(cuid())
+  clinicId                           String    @unique
   statusColors                       Json?
   // Mapa de la sede: figuras (boxes y areas) con posicion en una grilla. Ver /api/clinic-settings/clinic-map.
   clinicMap                          Json?
@@ -363,8 +366,8 @@ model ClinicSettings {
   receptionDefaultLayout             Json?
   // Caja: { discountLimit: { SECRETARY: 10 }, methods: [...] }. Ver src/lib/cash/settings.ts.
   cashSettings                       Json?
-  professionalPayoutClinicPercentage Decimal? @db.Decimal(5, 2)
-  professionalPayoutSiiPercentage    Decimal? @db.Decimal(5, 2)
+  professionalPayoutClinicPercentage Decimal?  @db.Decimal(5, 2)
+  professionalPayoutSiiPercentage    Decimal?  @db.Decimal(5, 2)
   logoBase64                         String?
   // Color de marca de la clinica (#RRGGBB). Vacio = turquesa de Zensya.
   brandColor                         String?
@@ -379,33 +382,33 @@ model ClinicSettings {
   instagramAccessToken               String?
   instagramAppSecret                 String?
   metaAppSecret                      String?
-  metaWebhookKey                     String?  @unique
+  metaWebhookKey                     String?   @unique
   metaWebhookVerifyToken             String?
   metaWebhookLastEventAt             DateTime?
   metaWebhookLastError               String?
   // Reserva online publica: /reservar/{bookingKey}
-  bookingKey                         String?  @unique
-  bookingEnabled                     Boolean  @default(false)
-  bookingSlotMinutes                 Int      @default(30)
+  bookingKey                         String?   @unique
+  bookingEnabled                     Boolean   @default(false)
+  bookingSlotMinutes                 Int       @default(30)
   // Sobrecupos en la agenda: citas extra encima de horas ya tomadas
-  overbookingEnabled                 Boolean  @default(true)
+  overbookingEnabled                 Boolean   @default(true)
   // Maximo de sobrecupos por profesional por dia (0 = sin limite)
-  overbookingMaxPerDay               Int      @default(2)
+  overbookingMaxPerDay               Int       @default(2)
   // Portal del paciente: /portal/{portalSlug}
-  portalSlug                         String?  @unique
-  portalEnabled                      Boolean  @default(false)
+  portalSlug                         String?   @unique
+  portalEnabled                      Boolean   @default(false)
   // Sesiones multiples en equipos compartidos (opt-in)
-  sharedSessionsEnabled              Boolean  @default(false)
-  sharedIdleLockMinutes              Int      @default(10)
-  sharedMaxHoursWithoutPassword      Int      @default(8)
+  sharedSessionsEnabled              Boolean   @default(false)
+  sharedIdleLockMinutes              Int       @default(10)
+  sharedMaxHoursWithoutPassword      Int       @default(8)
   // IA en la ficha clinica (transcribir, resumir, sugerir nota). Apagada hasta que Zensya la habilite.
-  clinicalAiEnabled                  Boolean  @default(false)
+  clinicalAiEnabled                  Boolean   @default(false)
   instagramUrl                       String?
   facebookUrl                        String?
   tiktokUrl                          String?
   websiteUrl                         String?
-  createdAt                          DateTime @default(now())
-  updatedAt                          DateTime @updatedAt
+  createdAt                          DateTime  @default(now())
+  updatedAt                          DateTime  @updatedAt
 
   clinic         Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   emailTemplates EmailTemplate[]
@@ -480,7 +483,7 @@ model Patient {
   // Los envíos masivos solo van a quien tiene true (Ley 19.628 / 21.719).
   communicationsConsent   Boolean?
   communicationsConsentAt DateTime?
-  clinic                  Clinic                @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  clinic                  Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   appointments            Appointment[]
   clinicalVisits          ClinicalVisit[]
   observations            Observation[]
@@ -492,6 +495,7 @@ model Patient {
   taskItems               TaskItem[]
   portalAccesses          PatientPortalAccess[]
   portalAccount           PatientAccount?
+  eventRegistrations      ClinicEventRegistration[]
 
   @@unique([clinicId, runNormalized])
   @@index([clinicId, isActive])
@@ -547,6 +551,7 @@ model Box {
 
   clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   appointments Appointment[]
+  events       ClinicEvent[]
 
   @@unique([clinicId, name])
   @@index([clinicId, isActive])
@@ -944,14 +949,15 @@ model CrmLead {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  clinic         Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  column         LeadColumn        @relation(fields: [columnId], references: [id], onDelete: Restrict)
-  assignedDoctor User?             @relation("LeadAssignedDoctor", fields: [assignedDoctorId], references: [id], onDelete: SetNull)
-  notes          CrmLeadNote[]
-  messages       CrmLeadMessage[]
-  activities     CrmLeadActivity[]
-  tasks          Task[]
-  taskItems      TaskItem[]
+  clinic             Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  column             LeadColumn                @relation(fields: [columnId], references: [id], onDelete: Restrict)
+  assignedDoctor     User?                     @relation("LeadAssignedDoctor", fields: [assignedDoctorId], references: [id], onDelete: SetNull)
+  notes              CrmLeadNote[]
+  messages           CrmLeadMessage[]
+  activities         CrmLeadActivity[]
+  tasks              Task[]
+  taskItems          TaskItem[]
+  eventRegistrations ClinicEventRegistration[]
 
   @@index([clinicId, columnId])
   @@index([clinicId, channel])
@@ -1964,4 +1970,102 @@ model MetaConnection {
   @@index([clinicId, status])
   @@index([wabaId])
   @@index([linkedPageId])
+}
+
+// ---------------------------------------------------------------------------
+// Eventos de la clínica (al estilo de los eventos de Discord): terapias grupales, charlas,
+// talleres, jornadas. Cada evento tiene un link público de inscripción: /e/<slug>.
+// ---------------------------------------------------------------------------
+
+enum ClinicEventLocation {
+  CLINIC // en la clínica: una sala o box, que queda bloqueado en la agenda
+  OTHER // otro lugar: una dirección o un enlace de videollamada
+}
+
+enum ClinicEventFrequency {
+  NONE
+  WEEKLY
+  BIWEEKLY
+  MONTHLY // el mismo "n-ésimo" día de la semana de cada mes (p. ej. el cuarto viernes)
+  YEARLY
+  WEEKDAYS // de lunes a viernes
+}
+
+enum ClinicEventStatus {
+  SCHEDULED
+  CANCELLED
+}
+
+enum ClinicEventRegistrationStatus {
+  REGISTERED
+  WAITLIST
+  CANCELLED
+  ATTENDED
+  NO_SHOW
+}
+
+model ClinicEvent {
+  id           String               @id @default(cuid())
+  clinicId     String
+  slug         String               @unique
+  title        String
+  description  String               @default("")
+  coverUrl     String?
+  location     ClinicEventLocation
+  boxId        String?
+  locationText String?
+  // Primera fecha. Las siguientes salen de la frecuencia, a la misma hora de Chile.
+  startAt      DateTime
+  endAt        DateTime
+  frequency    ClinicEventFrequency @default(NONE)
+  // Profesional a cargo: su agenda queda bloqueada durante el evento.
+  hostId       String?
+  // Cupos por fecha (null = sin límite).
+  capacity     Int?
+  status       ClinicEventStatus    @default(SCHEDULED)
+  cancelledAt  DateTime?
+  createdById  String
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  clinic        Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  box           Box?                      @relation(fields: [boxId], references: [id], onDelete: SetNull)
+  host          User?                     @relation("ClinicEventHost", fields: [hostId], references: [id], onDelete: SetNull)
+  createdBy     User                      @relation("ClinicEventCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  registrations ClinicEventRegistration[]
+
+  @@index([clinicId, status, startAt])
+  @@index([boxId])
+  @@index([hostId])
+}
+
+model ClinicEventRegistration {
+  id                    String                        @id @default(cuid())
+  eventId               String
+  clinicId              String
+  // Inicio de la fecha a la que se inscribió (en un evento que se repite, hay una por fecha).
+  occurrenceAt          DateTime
+  status                ClinicEventRegistrationStatus @default(REGISTERED)
+  firstName             String
+  lastName              String
+  run                   String
+  runNormalized         String
+  email                 String?
+  phone                 String?
+  // Si ya era paciente de la sede queda vinculado; si no, entra como Interesado.
+  patientId             String?
+  leadId                String?
+  communicationsConsent Boolean                       @default(false)
+  // Por dónde llegó (whatsapp, instagram, correo...): sirve para medir campañas.
+  source                String?
+  createdAt             DateTime                      @default(now())
+  updatedAt             DateTime                      @updatedAt
+
+  event   ClinicEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  patient Patient?    @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  lead    CrmLead?    @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, occurrenceAt, runNormalized])
+  @@index([eventId, occurrenceAt, status])
+  @@index([clinicId, patientId])
 }

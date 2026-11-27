@@ -676,11 +676,35 @@ body::-webkit-scrollbar-thumb:hover,
 @keyframes zs-drawer-in {
   from { opacity: 0.4; transform: translateX(32px); }
 }
+/* Avisos de la vista rápida de notificaciones: entran uno tras otro (el retraso va en cada uno). */
+.notifications-sidebar-item {
+  animation: notifications-item-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes notifications-item-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+}
+/* Eventos: confeti al crear uno (como en Discord) y pasos del asistente que entran deslizándose. */
+.zs-confetti {
+  position: absolute;
+  top: -20px;
+  animation-name: zs-confetti-fall;
+  animation-timing-function: cubic-bezier(0.25, 0.6, 0.4, 1);
+  animation-fill-mode: forwards;
+}
+@keyframes zs-confetti-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(var(--drift), 105vh, 0) rotate(var(--spin)); opacity: 0; }
+}
+.zs-step-next { animation: zs-step-next 320ms var(--zs-ease) backwards; }
+.zs-step-back { animation: zs-step-back 320ms var(--zs-ease) backwards; }
+@keyframes zs-step-next { from { opacity: 0; transform: translateX(28px); } }
+@keyframes zs-step-back { from { opacity: 0; transform: translateX(-28px); } }
 
 @media (prefers-reduced-motion: reduce) {
   .zs-lift, .zs-press { transition: none; }
   .zs-lift:hover, .zs-press:active { transform: none; }
-  .zs-overlay-in, .zs-modal-in, .zs-menu-in, .zs-drawer-in, .zs-viewer-in { animation: none !important; }
+  .zs-overlay-in, .zs-modal-in, .zs-menu-in, .zs-drawer-in, .zs-viewer-in, .notifications-sidebar-item, .zs-step-next, .zs-step-back { animation: none !important; }
 }
 
 /*

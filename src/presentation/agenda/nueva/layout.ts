@@ -28,12 +28,23 @@ export function placeOverlaps(items: AgendaAppointment[]): Placed[] {
   return out;
 }
 
-/** Huecos libres de al menos `min` minutos entre las citas de un carril, dentro del horario. */
-export function freeGaps(items: AgendaAppointment[], open: number, close: number, notBefore: number, min = 30) {
-  const busy = items
+/**
+ * Huecos libres de al menos `min` minutos entre las citas de un carril, dentro del horario.
+ * `blocked` suma otros tramos ocupados (por ejemplo, un evento de la clínica en esa sala).
+ */
+export function freeGaps(
+  items: AgendaAppointment[],
+  open: number,
+  close: number,
+  notBefore: number,
+  min = 30,
+  blocked: ReadonlyArray<readonly [number, number]> = []
+) {
+  const busy: Array<readonly [number, number]> = items
     .filter((a) => a.status !== "CANCELLED" && a.status !== "NO_SHOW")
-    .map((a) => [chileMinutes(a.startAt), chileMinutes(a.endAt)] as const)
-    .sort((x, y) => x[0] - y[0]);
+    .map((a) => [chileMinutes(a.startAt), chileMinutes(a.endAt)] as const);
+  busy.push(...blocked);
+  busy.sort((x, y) => x[0] - y[0]);
   const gaps: { start: number; end: number }[] = [];
   let cursor = Math.max(open, Math.ceil(notBefore / 15) * 15);
   for (const [s, e] of busy) {

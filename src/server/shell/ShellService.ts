@@ -6,6 +6,7 @@ import { hasPermission } from "@/lib/permissions";
 import { PagosService } from "@/server/caja/PagosService";
 import { VacationsService } from "@/server/vacations/VacationsService";
 import { TareasService } from "@/server/tareas/TareasService";
+import { EventsService } from "@/server/events/EventsService";
 
 /**
  * Datos de la estructura base (barra lateral y widget): contadores de lo que espera acción.
@@ -110,6 +111,7 @@ export async function getShellSummary(session: ShellSession, now = new Date()) {
       isAdmin ? VacationsService.listByClinic(session.clinicId) : Promise.resolve([]),
       TareasService.dueCount({ ...session, permissions: session.permissions ?? [] }, now).catch(() => 0),
     ]);
+  const eventsUpcoming = await EventsService.upcomingCount(session.clinicId, now).catch(() => 0);
 
   return {
     today,
@@ -119,6 +121,7 @@ export async function getShellSummary(session: ShellSession, now = new Date()) {
       openRecords,
       vacationRequests: vacations.filter((v) => v.status === "pending").length,
       tasksDue,
+      eventsUpcoming,
     },
     progress: canAgenda || isDoctor ? { seen: todaySeen, total: todayTotal, inBoxNow } : null,
     cash: cash ? { net: cash.net, pendingCount: pending.length } : null,

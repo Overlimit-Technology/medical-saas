@@ -61,6 +61,22 @@ export async function uploadProfileImage(fileBuffer: Buffer, userId: string) {
   return result.secure_url;
 }
 
+/** Portada de un evento (Discord recomienda 800 × 320): se limita a 1600 px de ancho. */
+export async function uploadEventCover(fileBuffer: Buffer, clinicId: string, mimeType: string) {
+  ensureCloudinaryConfig();
+
+  const safeMimeType = mimeType?.trim() || "image/jpeg";
+  const dataUri = `data:${safeMimeType};base64,${fileBuffer.toString("base64")}`;
+
+  const result = await cloudinary.uploader.upload(dataUri, {
+    folder: `medigest/event-covers/${clinicId}`,
+    resource_type: "image",
+    transformation: [{ width: 1600, crop: "limit" }],
+  });
+
+  return result.secure_url;
+}
+
 export async function uploadClinicLogo(fileBuffer: Buffer, clinicId: string, mimeType: string) {
   ensureCloudinaryConfig();
 

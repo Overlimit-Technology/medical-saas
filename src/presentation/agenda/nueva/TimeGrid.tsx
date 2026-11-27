@@ -1,13 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
-import { Plus } from "lucide-react";
+import { CalendarHeart, Plus } from "lucide-react";
 import { cn } from "@/presentation/ui";
 import { freeGaps, placeOverlaps } from "./layout";
 import { chileMinutes, hhmm } from "./time";
-import { patientName, visibleState, type AgendaAppointment } from "./types";
+import { patientName, visibleState, type AgendaAppointment, type AgendaEventBlock } from "./types";
 
-export type Column = { id: string; title: string; subtitle?: string; items: AgendaAppointment[]; date: string; blockedLabel?: string };
+export type Column = {
+  id: string;
+  title: string;
+  subtitle?: string;
+  items: AgendaAppointment[];
+  date: string;
+  blockedLabel?: string;
+  /** Eventos de la clínica que ocupan este carril (su sala o quien lo dirige). */
+  events?: AgendaEventBlock[];
+};
 
 const PPM = 1.3; // pixeles por minuto (78 px por hora)
 const SNAP = 15;
@@ -87,7 +97,11 @@ export default function TimeGrid({
         {columns.map((col, ci) => {
           const isToday = col.date === todayStr;
           const placed = placeOverlaps(col.items);
-          const gaps = showGaps && canEdit && !col.blockedLabel ? freeGaps(col.items, open, close, isToday ? nowMin : col.date < todayStr ? close : open) : [];
+          const eventBlocks = (col.events ?? []).map((e) => ({ e, start: chileMinutes(e.startAt), end: Math.max(chileMinutes(e.endAt), chileMinutes(e.startAt) + 15) }));
+          const gaps =
+            showGaps && canEdit && !col.blockedLabel
+              ? freeGaps(col.items, open, close, isToday ? nowMin : col.date < todayStr ? close : open, 30, eventBlocks.map((b) => [b.start, b.end] as const))
+              : [];
           return (
             <div key={col.id} className="shrink-0 border-r border-line last:border-r-0" style={{ width: columnWidth }}>
               <div className={cn("sticky top-0 z-[2] flex h-14 flex-col justify-center border-b border-line bg-surface px-3", isToday && columns.length === 7 && "bg-accent-soft")}>
@@ -108,6 +122,32 @@ export default function TimeGrid({
                     <span className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink-2 shadow-card">{col.blockedLabel}</span>
                   </div>
                 ) : null}
+                {eventBlocks.map(({ e, start, end }) => (
+                  <Link
+                    key={`ev-${e.eventId}-${e.startAt}`}
+                    href={`/eventos?evento=${e.eventId}`}
+                    className="absolute inset-x-1 overflow-hidden rounded-lg border border-accent/50 px-2 py-1 text-left text-xs shadow-sm transition hover:shadow-pop"
+                    style={{
+                      top: (start - open) * PPM + 1,
+                      height: Math.max(22, (end - start) * PPM - 2),
+                      backgroundImage:
+                        "repeating-linear-gradient(135deg, rgb(var(--rd-accent) / 0.16) 0, rgb(var(--rd-accent) / 0.16) 8px, rgb(var(--rd-accent) / 0.07) 8px, rgb(var(--rd-accent) / 0.07) 16px)",
+                    }}
+                    title={`Evento: ${e.title} · ${hhmm(start)}–${hhmm(end)}`}
+                    aria-label={`Evento ${e.title}, de ${hhmm(start)} a ${hhmm(end)}`}
+                  >
+                    <span className="flex items-center gap-1 truncate font-semibold text-accent-strong">
+                      <CalendarHeart className="h-3 w-3 shrink-0" aria-hidden />
+                      <span className="truncate">{e.title}</span>
+                    </span>
+                    {(end - start) * PPM > 34 ? (
+                      <span className="block truncate text-ink-2">
+                        Evento · {hhmm(start)}–{hhmm(end)}
+                      </span>
+                    ) : null}
+                  </Link>
+                ))}
+
                 {gaps.map((g) => (
                   <button
                     key={`gap-${g.start}`}
