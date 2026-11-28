@@ -29,7 +29,7 @@ export default function EventsScreen() {
   const [items, setItems] = useState<EventItem[] | null>(null);
   const [promos, setPromos] = useState<PromotionItem[] | null>(null);
   const [upcomingCount, setUpcomingCount] = useState(0);
-  const [options, setOptions] = useState<EventOptions>({ boxes: [], hosts: [] });
+  const [options, setOptions] = useState<EventOptions>({ boxes: [], hosts: [], campaigns: [] });
   const [clinic, setClinic] = useState({ name: "", address: null as string | null });
   const [me, setMe] = useState({ id: "", role: "" });
   const [canCreate, setCanCreate] = useState(false);
