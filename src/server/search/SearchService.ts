@@ -113,6 +113,6 @@ export async function globalSearch(session: ShellSession, rawQuery: string) {
       doctorName: a.doctor.profile ? `${a.doctor.profile.firstName} ${a.doctor.profile.lastName}`.trim() : "",
       href: `/appointments/${a.id}`,
     })),
-    leads: leads.map((l) => ({ id: l.id, name: l.name, channel: l.channel, href: "/interesados" })),
+    leads: leads.map((l) => ({ id: l.id, name: l.name, channel: l.channel, href: `/crm/interesados?lead=${encodeURIComponent(l.id)}` })),
   };
 }

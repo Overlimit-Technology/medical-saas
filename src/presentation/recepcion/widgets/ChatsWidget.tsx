@@ -35,7 +35,7 @@ export default function ChatsWidget({ options }: { options: WidgetOptions["chats
       <ul className="flex flex-col">
         {list.map((c) => (
           <li key={c.id}>
-            <a href={`/mensajes?c=${encodeURIComponent(c.id)}`} className="flex items-center gap-3 border-b border-[rgba(13,27,42,.07)] py-2.5 hover:bg-white/60">
+            <a href={`/crm/conversaciones?c=${encodeURIComponent(c.id)}`} className="flex items-center gap-3 border-b border-[rgba(13,27,42,.07)] py-2.5 hover:bg-white/60">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent-mist font-display text-[12px] font-bold text-accent-deep">{(c.contact?.displayName ?? "?").slice(0, 2).toUpperCase()}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13.5px] font-semibold text-slate-900">{c.contact?.displayName ?? "Sin nombre"}</span>

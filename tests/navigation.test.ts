@@ -2,7 +2,7 @@
 // pantallas como /dictado, /mis-boletas o el panel de la sede se abrían escribiendo la URL.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canAccessRoute, modulesFor } from "../src/lib/navigation";
+import { canAccessRoute, crmSectionsFor, modulesFor, workspaceForPath } from "../src/lib/navigation";
 
 const secretaria = { role: "SECRETARY", permissions: ["AGENDA", "PATIENTS", "CHAT", "CHAT_META", "LEADS", "USERS"] };
 const profesional = { role: "DOCTOR", permissions: ["AGENDA", "CLINICAL_VISITS", "CHAT", "TREATMENTS"] };
@@ -17,7 +17,7 @@ test("la Secretaria no entra al dictado, a las boletas del profesional ni a liqu
 });
 
 test("el Profesional no entra a la caja, a la lista de pacientes, al equipo ni al panel de la sede", () => {
-  for (const path of ["/caja", "/pacientes", "/equipo", "/vacaciones", "/configuracion/sede", "/seguimiento", "/interesados"]) {
+  for (const path of ["/caja", "/pacientes", "/equipo", "/vacaciones", "/configuracion/sede", "/seguimiento", "/interesados", "/crm", "/crm/interesados", "/crm/contactos", "/crm/conversaciones"]) {
     assert.equal(canAccessRoute(path, profesional), false, path);
   }
 });
@@ -41,8 +41,9 @@ test("el Administrador entra a todo lo de su sede", () => {
 
 test("alguien sin permisos solo ve el Inicio, el chat y su configuración", () => {
   // Sesión 8: Tareas exige el permiso TAREAS (el traspaso se lo dio a todos los usuarios existentes).
-  assert.deepEqual(modulesFor(contador).map((m) => m.key), ["inicio", "chat"]);
-  assert.deepEqual(modulesFor({ ...contador, permissions: ["TAREAS"] }).map((m) => m.key), ["inicio", "tareas", "chat"]);
+  // Eventos se muestra a todos (como el "1 Evento" de Discord: cuántos vienen).
+  assert.deepEqual(modulesFor(contador).map((m) => m.key), ["inicio", "eventos", "chat"]);
+  assert.deepEqual(modulesFor({ ...contador, permissions: ["TAREAS"] }).map((m) => m.key), ["inicio", "eventos", "tareas", "chat"]);
   assert.equal(canAccessRoute("/agenda", contador), false);
   assert.equal(canAccessRoute("/configuracion", contador), true);
 });
@@ -53,4 +54,35 @@ test("el menú y las rutas dicen lo mismo: todo ítem visible se puede abrir", (
       assert.notEqual(canAccessRoute(m.href, ctx), false, `${ctx.role} ve ${m.href} en el menú pero no puede abrirlo`);
     }
   }
+});
+
+test("el CRM es otro menú: Interesados y Conversaciones salen de la Clínica y viven en el CRM", () => {
+  const ws = (ctx: Parameters<typeof modulesFor>[0], w: string) => modulesFor(ctx).filter((m) => m.workspace === w).map((m) => m.key);
+  assert.deepEqual(ws(secretaria, "crm"), ["crmInicio", "mensajes", "interesados", "contactos"]);
+  assert.ok(!ws(secretaria, "clinica").includes("interesados") && !ws(secretaria, "clinica").includes("mensajes"));
+  // Seguimiento no es una sección aparte: es una pestaña de Interesados (D-153).
+  assert.deepEqual(ws({ ...secretaria, permissions: [...secretaria.permissions, "TAREAS"] }, "crm"), ["crmInicio", "mensajes", "interesados", "contactos"]);
+  // Si el perfil oculta todas sus secciones del CRM, tampoco queda el inicio del CRM.
+  assert.deepEqual(crmSectionsFor({ ...secretaria, hiddenModules: ["mensajes", "interesados", "contactos"] }), []);
+  // Quien no atiende interesados ni mensajes no tiene CRM (aunque tenga Tareas o Pacientes).
+  assert.deepEqual(crmSectionsFor({ role: "SECRETARY", permissions: ["TAREAS", "PATIENTS"] }), []);
+  assert.deepEqual(crmSectionsFor(profesional), []);
+});
+
+test("/crm abre con Interesados o Mensajes, y cada sección pide su propio permiso", () => {
+  assert.equal(canAccessRoute("/crm", secretaria), true);
+  assert.equal(canAccessRoute("/crm", admin), true);
+  assert.equal(canAccessRoute("/crm", { ...contador, permissions: ["TAREAS", "PATIENTS"] }), false);
+  const soloLeads = { role: "SECRETARY", permissions: ["LEADS"] };
+  assert.equal(canAccessRoute("/crm/interesados", soloLeads), true);
+  assert.equal(canAccessRoute("/crm/contactos", soloLeads), true);
+  assert.equal(canAccessRoute("/crm/conversaciones", soloLeads), false);
+  // /crm/seguimiento solo redirige a Interesados > Seguimiento: pide lo mismo que Interesados.
+  assert.equal(canAccessRoute("/crm/seguimiento", soloLeads), true);
+  assert.equal(canAccessRoute("/crm/seguimiento", { role: "SECRETARY", permissions: ["TAREAS"] }), false);
+});
+
+test("el espacio de trabajo sale de la ruta", () => {
+  for (const path of ["/crm", "/crm/interesados", "/crm/contactos", "/crm/seguimiento"]) assert.equal(workspaceForPath(path), "crm", path);
+  for (const path of ["/inicio", "/agenda", "/tareas", "/crmx", "/pacientes/abc"]) assert.equal(workspaceForPath(path), "clinica", path);
 });

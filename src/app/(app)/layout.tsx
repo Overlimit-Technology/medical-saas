@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { Menu, Search } from "lucide-react";
 import Sidebar from "@/presentation/common/Sidebar";
 import PresenceTracker from "@/presentation/common/PresenceTracker";
@@ -10,20 +11,25 @@ import { MagneticButtons } from "@/presentation/ui/motion";
 import GlobalSearch from "@/presentation/shell/GlobalSearch";
 import HeaderShortcuts from "@/presentation/shell/HeaderShortcuts";
 import ClinicBrandTheme, { ClinicMark } from "@/presentation/common/ClinicBrandTheme";
-import { useShell } from "@/presentation/shell/useShell";
+import { ShellContext, useShell } from "@/presentation/shell/useShell";
 import { btnClass } from "@/presentation/ui/zs";
+import { workspaceForPath } from "@/lib/navigation";
 
 /**
  * Estructura de la app del equipo: fondo y menu de vidrio (diseño de jorge-rama) con el menu por
  * permisos, los contadores y el buscador de pacientes y citas del rediseño (src/lib/navigation.ts).
+ * El CRM (contactabilidad) es otro menú: se cambia con el interruptor Clínica · CRM del encabezado
+ * del menú lateral, junto al cambio de sede.
  */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [navOpen, setNavOpen] = useState(false);
   const [search, setSearch] = useState(false);
   const [{ theme }] = useAppearance();
   const shell = useShell();
+  const inCrm = workspaceForPath(usePathname() ?? "") === "crm";
 
   return (
+    <ShellContext.Provider value={shell}>
     <div className={`${theme === "liquido" ? "bg-white" : "zs-mesh"} relative isolate flex h-[100dvh] overflow-hidden text-slate-900`}>
       <SceneBackground />
       <Toaster />
@@ -33,18 +39,24 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <Sidebar shell={shell} mobileOpen={navOpen} onMobileClose={() => setNavOpen(false)} onGlobalSearch={() => setSearch(true)} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Bajo 1024px el menu es un cajon: esta barra lo abre. */}
-        <header className="zs-glass mx-3 mt-3 flex h-14 shrink-0 items-center gap-3 rounded-full px-3 lg:hidden">
+        <header className="zs-glass mx-3 mt-3 flex h-14 shrink-0 items-center gap-2 rounded-full px-3 sm:gap-3 lg:hidden">
           <button
             type="button"
             onClick={() => setNavOpen(true)}
-            className="zs-press grid h-10 w-10 place-items-center rounded-full border border-white/80 bg-white/80 text-slate-700 shadow-sm"
+            className="zs-press grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/80 bg-white/80 text-slate-700 shadow-sm"
             aria-label="Abrir menú"
             aria-expanded={navOpen}
           >
             <Menu className="h-5 w-5" strokeWidth={1.8} />
           </button>
-          <ClinicMark size={30} />
-          <span className="min-w-0 flex-1 truncate font-display text-[16px] font-bold tracking-[-0.3px] text-slate-900">{shell.activeClinic?.name ?? "Zensya"}</span>
+          <span className="shrink-0 max-[400px]:hidden">
+            <ClinicMark size={30} />
+          </span>
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="min-w-0 truncate font-display text-[16px] font-bold tracking-[-0.3px] text-slate-900">{shell.activeClinic?.name ?? "Zensya"}</span>
+            {/* En el CRM, una marca discreta: el menú (cajón) es el del CRM. */}
+            {inCrm ? <span className="shrink-0 rounded-full bg-accent-mist px-2 py-0.5 text-[11px] font-bold tracking-[0.04em] text-accent-strong">CRM</span> : null}
+          </span>
           <button
             type="button"
             onClick={() => setSearch(true)}
@@ -55,7 +67,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </button>
           <HeaderShortcuts shell={shell} compact />
         </header>
-        {/* Desde 1024px: la campana (con su vista rápida de notificaciones) y Cuenta, arriba a la derecha. */}
+        {/* Desde 1024px: a la derecha, la campana y Cuenta. */}
         <header className="hidden shrink-0 items-center justify-end gap-3 px-10 pt-4 lg:flex">
           <HeaderShortcuts shell={shell} />
         </header>
@@ -71,5 +83,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
       <GlobalSearch shell={shell} open={search} onOpenChange={setSearch} />
     </div>
+    </ShellContext.Provider>
   );
 }

@@ -3,6 +3,7 @@ import { CalendarCheck, Clock, Phone, Sparkles } from "lucide-react";
 import { brandCss } from "@/lib/brandColor";
 import { longDateLabel } from "@/lib/events/format";
 import { PromotionsService } from "@/server/promotions/PromotionsService";
+import { PromotionCta, PromotionView } from "./PromotionTracking";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +67,7 @@ export default async function PublicPromotionPage({ params, searchParams }: { pa
   return (
     <div className="min-h-screen bg-surface-2">
       {css ? <style dangerouslySetInnerHTML={{ __html: css }} /> : null}
+      <PromotionView slug={params.slug} source={ref} />
       <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 px-4 py-8">
         <div className="flex items-center gap-2.5">
           {clinic.logoUrl ? (
@@ -108,12 +110,14 @@ export default async function PublicPromotionPage({ params, searchParams }: { pa
 
             {!promotion.over ? (
               cta ? (
-                <a
+                <PromotionCta
+                  slug={params.slug}
+                  source={ref}
                   href={cta}
                   className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent px-6 text-[15px] font-semibold text-on-accent transition hover:brightness-95"
                 >
                   <CalendarCheck className="h-5 w-5" /> {promotion.ctaIsBooking ? "Reservar hora" : "Quiero esta promoción"}
-                </a>
+                </PromotionCta>
               ) : clinic.phone ? (
                 <a
                   href={`tel:${clinic.phone.replace(/\s/g, "")}`}

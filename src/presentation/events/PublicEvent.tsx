@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { trackPublic } from "./track";
 import { Building2, CalendarCheck, CalendarDays, CalendarPlus, Clock, Loader2, MapPin, Repeat, UserRound, Users } from "lucide-react";
 import { capitalize, longDateLabel, timeRangeLabel } from "@/lib/events/format";
 import { cn } from "@/presentation/ui/cn";
@@ -52,6 +53,11 @@ export default function PublicEvent({ slug, data, source }: { slug: string; data
   const [done, setDone] = useState<{ status: "REGISTERED" | "WAITLIST"; startAt: string; endAt: string } | null>(null);
 
   const chosen = useMemo(() => occurrences.find((o) => o.startAt === selected) ?? null, [occurrences, selected]);
+
+  // Visita para la medición de campañas (por qué canal llegó).
+  useEffect(() => {
+    trackPublic("event", slug, "view", source);
+  }, [slug, source]);
   const closed = event.cancelled || occurrences.length === 0;
   const LocIcon = event.location === "CLINIC" ? Building2 : MapPin;
 

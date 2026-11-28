@@ -16,6 +16,7 @@ import {
 } from "@/lib/events/recurrence";
 import { capitalize, longDateLabel, timeRangeLabel } from "@/lib/events/format";
 import { sendEmail } from "@/server/notifications/email";
+import { activeCampaigns, campaignIdFor } from "@/server/campaigns/campaignRef";
 import type { SessionContext } from "@/server/auth/requireSession";
 
 /**
@@ -48,6 +49,7 @@ export type EventInput = {
   frequency: EventFrequency;
   hostId?: string | null;
   capacity?: number | null;
+  campaignId?: string | null;
 };
 
 export type RegistrationInput = {
@@ -83,6 +85,7 @@ const EVENT_INCLUDE = {
   box: { select: { id: true, name: true } },
   host: { select: { id: true, email: true, profile: { select: { firstName: true, lastName: true } } } },
   createdBy: { select: { id: true, email: true, profile: { select: { firstName: true, lastName: true } } } },
+  campaign: { select: { id: true, name: true } },
 } satisfies Prisma.ClinicEventInclude;
 
 type EventRow = Prisma.ClinicEventGetPayload<{ include: typeof EVENT_INCLUDE }>;
@@ -133,6 +136,8 @@ function serialize(e: EventRow, session: SessionContext, now: Date, counts?: { t
     createdById: e.createdById,
     createdByName: personName(e.createdBy),
     capacity: e.capacity,
+    campaignId: e.campaignId,
+    campaignName: e.campaign?.name ?? null,
     status: e.status,
     next: next ? { startAt: next.startAt.toISOString(), endAt: next.endAt.toISOString() } : null,
     live: Boolean(next && next.startAt <= now && next.endAt > now),
@@ -147,16 +152,18 @@ export type EventDto = ReturnType<typeof serialize>;
 export class EventsService {
   /** Salas, boxes y personas para el formulario de evento. */
   static async options(clinicId: string) {
-    const [boxes, members] = await Promise.all([
+    const [boxes, members, campaigns] = await Promise.all([
       prisma.box.findMany({ where: { clinicId, isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
       prisma.user.findMany({
         where: { status: "ACTIVE", clinicMemberships: { some: { clinicId, status: "ACTIVE" } } },
         select: { id: true, email: true, role: true, profile: { select: { firstName: true, lastName: true } } },
       }),
+      activeCampaigns(clinicId),
     ]);
     const roleLabel: Record<string, string> = { DOCTOR: "Profesional", ADMIN: "Administración", SECRETARY: "Recepción" };
     return {
       boxes,
+      campaigns,
       hosts: members
         .map((m) => ({ id: m.id, name: personName(m), role: roleLabel[m.role] ?? "" }))
         .sort((a, b) => a.name.localeCompare(b.name, "es")),
@@ -199,6 +206,13 @@ export class EventsService {
     const coverUrl = input.coverUrl?.trim() || null;
     if (coverUrl && !coverUrl.startsWith("https://res.cloudinary.com/")) throw new EventError("La imagen de portada no es válida.");
 
+    let campaignId: string | null;
+    try {
+      campaignId = await campaignIdFor(session.clinicId, input.campaignId);
+    } catch (error) {
+      throw new EventError(error instanceof Error ? error.message : "La campaña no es válida.");
+    }
+
     return {
       title: input.title.trim(),
       description: (input.description ?? "").trim(),
@@ -211,6 +225,7 @@ export class EventsService {
       frequency: input.frequency,
       hostId,
       capacity: input.capacity ?? null,
+      campaignId,
     };
   }
 
@@ -556,7 +571,8 @@ export class EventsService {
           leadId = known.id;
           await tx.crmLeadNote.create({ data: { leadId: known.id, text: `Se inscribió en «${e.title}» (${when}).` } });
         } else {
-          const column = await tx.leadColumn.findFirst({ where: { clinicId: e.clinicId }, orderBy: { position: "asc" }, select: { id: true } });
+          // Primera etapa del embudo principal (CRM fase 1: una sede puede tener varios embudos).
+          const column = await tx.leadColumn.findFirst({ where: { clinicId: e.clinicId }, orderBy: [{ pipeline: { isDefault: "desc" } }, { position: "asc" }], select: { id: true } });
           if (column) {
             const lead = await tx.crmLead.create({
               data: {

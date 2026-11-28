@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { apiError } from "@/server/http/apiError";
 import { LeadsService } from "@/server/leads/LeadsService";
 
 async function getUserName(userId: string) {
@@ -11,23 +12,23 @@ async function getUserName(userId: string) {
 export async function POST(_req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "LEADS");
     const userName = await getUserName(session.userId);
     await LeadsService.archiveLead(session.clinicId, params.id, userName);
     return NextResponse.json({ ok: true });
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Error al archivar lead.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(e, "Error al archivar lead.");
   }
 }
 
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "LEADS");
     const userName = await getUserName(session.userId);
     await LeadsService.unarchiveLead(session.clinicId, params.id, userName);
     return NextResponse.json({ ok: true });
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Error al desarchivar lead.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(e, "Error al desarchivar lead.");
   }
 }

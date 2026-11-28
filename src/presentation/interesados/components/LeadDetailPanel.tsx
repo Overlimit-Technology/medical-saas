@@ -3,11 +3,12 @@
 import { useState } from "react";
 import type { Lead, DoctorOption } from "@/domain/leads/entities/Lead";
 import { CHANNEL_LABELS, PRIORITY_LABELS, PRIORITY_COLORS } from "@/domain/leads/entities/Lead";
-import type { PipelineColumn } from "@/domain/leads/entities/Pipeline";
+import type { LeadPipeline, PipelineColumn } from "@/domain/leads/entities/Pipeline";
 import LeadChat from "./LeadChat";
 import LeadAiInsight from "./LeadAiInsight";
 import { useConfirm } from "@/presentation/common/dialogs";
-import { Select } from "@/presentation/ui";
+import { ENGAGEMENT_TIER_LABEL, ENGAGEMENT_TIER_TONE, leadEngagement } from "@/lib/crm/engagement";
+import { ago, calendarDay, daysInStage, lastTouchAt, nextStepOf, STALLED_DAYS, stageKindOf } from "../leadInsights";
 
 type Props = {
   lead: Lead;
@@ -19,6 +20,10 @@ type Props = {
   onArchive: () => void;
   onConvert: () => void;
   onMoveLead: (leadId: string, toColumnId: string) => void;
+  /** Embudos de la sede: con más de uno, el interesado se puede pasar a otro. */
+  pipelines?: LeadPipeline[];
+  pipelineId?: string | null;
+  onMoveToPipeline?: (leadId: string, pipelineId: string) => void;
   onAddNote: (leadId: string, text: string) => void;
   onAddMessage: (leadId: string, text: string, direction: "inbound" | "outbound") => void;
 };
@@ -31,13 +36,20 @@ function formatDate(iso: string) {
     ", " + d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
 }
 
-export default function LeadDetailPanel({ lead, columns, doctors, onClose, onEdit, onDelete, onArchive, onConvert, onMoveLead, onAddNote, onAddMessage }: Props) {
+export default function LeadDetailPanel({ lead, columns, doctors, onClose, onEdit, onDelete, onArchive, onConvert, onMoveLead, pipelines = [], pipelineId = null, onMoveToPipeline, onAddNote, onAddMessage }: Props) {
   const confirmDialog = useConfirm();
   const [tab, setTab] = useState<Tab>("info");
   const [noteText, setNoteText] = useState("");
 
   const currentCol = columns.find((c) => c.id === lead.columnId);
   const assignedDoctor = doctors.find((d) => d.id === lead.assignedDoctorId);
+  const now = new Date();
+  const touch = lastTouchAt(lead);
+  const step = nextStepOf(lead, now);
+  // Puntuación de interacción (mensajes, notas y avances, con decaimiento) y días en la etapa.
+  const engagement = leadEngagement(lead, now);
+  const inStage = daysInStage(lead, now);
+  const stalled = stageKindOf(currentCol) === "open" && inStage > STALLED_DAYS;
 
   const handleAddNote = () => {
     if (!noteText.trim()) return;
@@ -52,8 +64,10 @@ export default function LeadDetailPanel({ lead, columns, doctors, onClose, onEdi
       tab === t ? "bg-accent text-on-accent" : "text-ink-3 hover:text-ink-2 hover:bg-surface-2"
     }`;
 
+  const stageIndex = columns.findIndex((c) => c.id === lead.columnId);
+
   return (
-    <div className="absolute inset-y-0 right-0 z-30 flex w-full max-w-md flex-col border-l border-line bg-surface shadow-xl">
+    <div className="zs-drawer-in absolute inset-y-0 right-0 z-30 flex w-full max-w-md flex-col overflow-hidden rounded-l-[22px] border-l border-line bg-surface shadow-[0_24px_60px_-20px_rgba(13,27,42,.45)]">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-line px-5 py-4">
         <div className="min-w-0 flex-1">
@@ -61,6 +75,12 @@ export default function LeadDetailPanel({ lead, columns, doctors, onClose, onEdi
             <h2 className="truncate text-base font-semibold text-ink">{lead.name || "Sin nombre"}</h2>
             {lead.converted && <span className="rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-bold text-success">Convertido</span>}
             {lead.archived && <span className="rounded-full bg-line px-2 py-0.5 text-[10px] font-bold text-ink-2">Archivado</span>}
+            <span
+              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${ENGAGEMENT_TIER_TONE[engagement.tier]}`}
+              title="Puntuación de interacción: mensajes, notas y avances de etapa; pierde la mitad cada 14 días sin novedades"
+            >
+              {engagement.score} · {ENGAGEMENT_TIER_LABEL[engagement.tier]}
+            </span>
           </div>
           {lead.company && <p className="truncate text-xs text-ink-3">{lead.company}</p>}
         </div>
@@ -72,8 +92,66 @@ export default function LeadDetailPanel({ lead, columns, doctors, onClose, onEdi
         </div>
       </div>
 
+      {/* Etapa: un tramo por etapa; al cambiarla, los tramos se llenan en ola hasta la nueva. */}
+      <div className="shrink-0 border-b border-line px-5 py-3">
+        <div className="mb-1.5 flex items-center justify-between gap-3">
+          <p className="flex min-w-0 items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-ink-3">
+            Etapa
+            {pipelines.length > 1 && onMoveToPipeline ? (
+              <select
+                value={pipelineId ?? ""}
+                onChange={(e) => e.target.value && e.target.value !== pipelineId && onMoveToPipeline(lead.id, e.target.value)}
+                aria-label="Embudo del interesado"
+                title="Pasar a otro embudo (a su primera etapa)"
+                className="min-w-0 max-w-[150px] truncate rounded-md border border-transparent bg-transparent py-0.5 text-[11px] font-semibold normal-case tracking-normal text-ink-2 outline-none hover:border-line focus:border-accent"
+              >
+                {pipelines.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+          </p>
+          {currentCol ? (
+            <span key={currentCol.id} className="zs-pop-item inline-flex shrink-0 items-center gap-1.5 text-[12px] font-semibold text-ink">
+              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: currentCol.color }} />
+              {currentCol.name}
+              <span className={`font-normal ${stalled ? "text-[#a14806]" : "text-ink-3"}`} title={stalled ? `Estancado: más de ${STALLED_DAYS} días en esta etapa` : undefined}>
+                · {inStage === 0 ? "desde hoy" : `${inStage} d`}
+                {stalled ? " · estancado" : ""}
+              </span>
+            </span>
+          ) : null}
+        </div>
+        <div className="flex gap-1" role="radiogroup" aria-label="Cambiar etapa">
+          {columns.map((c, i) => {
+            const reached = stageIndex >= 0 && i <= stageIndex;
+            const current = c.id === lead.columnId;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                role="radio"
+                aria-checked={current}
+                aria-label={c.name}
+                title={`Mover a ${c.name}`}
+                onClick={() => !current && onMoveLead(lead.id, c.id)}
+                className="group flex min-w-0 flex-1 flex-col gap-1 rounded-md py-1 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+              >
+                <span
+                  className={`block h-2 w-full rounded-full transition-[background-color,transform] duration-500 [transition-timing-function:cubic-bezier(.22,1,.36,1)] group-hover:scale-y-150 ${current ? "scale-y-150" : ""}`}
+                  style={{ backgroundColor: reached ? c.color : "rgb(var(--rd-line))", transitionDelay: `${i * 45}ms` }}
+                />
+                <span className={`truncate text-left text-[10px] ${current ? "font-semibold text-ink" : "text-ink-3 group-hover:text-ink-2"}`}>{c.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Quick actions */}
-      <div className="flex shrink-0 gap-2 border-b border-line px-5 py-2.5">
+      <div className="flex shrink-0 flex-wrap gap-2 border-b border-line px-5 py-2.5">
         {phoneClean && (
           <>
             <a href={`tel:${phoneClean}`} className="rounded-lg border border-line px-2.5 py-1 text-[11px] font-medium text-ink-2 hover:bg-surface-2">Llamar</a>
@@ -113,21 +191,16 @@ export default function LeadDetailPanel({ lead, columns, doctors, onClose, onEdi
                 <InfoRow label="Sector" value={lead.sector} />
                 <InfoRow label="Presupuesto" value={lead.estimatedBudget ? `$${lead.estimatedBudget.toLocaleString("es-CL")}` : "—"} mono />
                 <InfoRow label="Medico" value={assignedDoctor ? `${assignedDoctor.name}${assignedDoctor.specialty ? ` (${assignedDoctor.specialty})` : ""}` : "—"} />
-                <InfoRow label="Seguimiento" value={lead.followUpDate ? new Date(lead.followUpDate).toLocaleDateString("es-CL") : "—"} />
+                <InfoRow label="Seguimiento" value={lead.followUpDate ? calendarDay(lead.followUpDate).toLocaleDateString("es-CL") : "—"} />
               </div>
             </div>
 
-            {/* Estado + Prioridad */}
+            {/* Contacto y próximo paso + Prioridad */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-ink-3">Estado</p>
-                <Select size="sm" ariaLabel="Etapa" value={lead.columnId} onChange={(v) => onMoveLead(lead.id, v)} options={columns.map((c) => ({ value: c.id, label: c.name }))} />
-                {currentCol && (
-                  <div className="mt-1 flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: currentCol.color }} />
-                    <span className="text-[10px] text-ink-3">{currentCol.name}</span>
-                  </div>
-                )}
+                <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-ink-3">Último contacto</p>
+                <p className="text-xs font-medium text-ink">{touch ? ago(touch, now) : "Sin mensajes ni notas"}</p>
+                <p className={`mt-1 text-[11px] font-medium ${step.tone === "overdue" ? "text-danger" : step.tone === "today" ? "text-warning" : "text-ink-3"}`}>{step.label}</p>
               </div>
               <div>
                 <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-ink-3">Prioridad</p>
@@ -227,7 +300,7 @@ export default function LeadDetailPanel({ lead, columns, doctors, onClose, onEdi
               />
               <div className="mt-1.5 flex justify-end">
                 <button type="button" onClick={handleAddNote} disabled={!noteText.trim()}
-                  className="rounded-lg bg-accent px-3 py-1.5 text-[11px] font-medium text-on-accent disabled:bg-line disabled:text-ink-3 hover:bg-indigo-700">
+                  className="rounded-lg bg-accent px-3 py-1.5 text-[11px] font-medium text-on-accent transition hover:brightness-95 disabled:bg-line disabled:text-ink-3">
                   Agregar nota
                 </button>
               </div>

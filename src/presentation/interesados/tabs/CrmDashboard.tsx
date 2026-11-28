@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { Lead, LeadChannel } from "@/domain/leads/entities/Lead";
 import { CHANNEL_LABELS } from "@/domain/leads/entities/Lead";
 import type { PipelineColumn } from "@/domain/leads/entities/Pipeline";
@@ -23,18 +23,9 @@ const CHANNEL_COLORS: Record<LeadChannel, string> = {
   other: "#94a3b8",
 };
 
-export default function CrmDashboard() {
-  const [data, setData] = useState<PipelineData | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetch("/api/leads/pipeline", { credentials: "include", cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.ok) setData({ columns: d.columns, leads: d.leads });
-      })
-      .finally(() => setLoading(false));
-  }, []);
+/** Resumen del embudo activo: recibe sus etapas e interesados de Interesados (ya no los pide aparte). */
+export default function CrmDashboard({ columns, leads, loading = false }: PipelineData & { loading?: boolean }) {
+  const data: PipelineData | null = useMemo(() => (loading ? null : { columns, leads }), [columns, leads, loading]);
 
   const stats = useMemo(() => {
     if (!data) return null;

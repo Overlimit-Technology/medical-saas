@@ -37,7 +37,7 @@ function clean(input: ProfileInput) {
   if (name.length > 60) throw new Error("El nombre del cargo es muy largo (máximo 60 caracteres).");
   if (input.baseRole !== "SECRETARY" && input.baseRole !== "DOCTOR") throw new Error("Rol base inválido.");
   const homeVariant = (Object.keys(HOME_VARIANTS) as HomeVariant[]).includes(input.homeVariant as HomeVariant) ? input.homeVariant : "recepcion";
-  const hidden = Array.from(new Set((input.hiddenModules ?? []).filter((k) => k !== "inicio" && NAV_MODULES.some((m) => m.key === k))));
+  const hidden = Array.from(new Set((input.hiddenModules ?? []).filter((k) => k !== "inicio" && k !== "crmInicio" && NAV_MODULES.some((m) => m.key === k))));
   return {
     name,
     description: input.description?.trim() || null,

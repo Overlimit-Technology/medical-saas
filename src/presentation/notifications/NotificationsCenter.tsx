@@ -201,7 +201,7 @@ export default function NotificationsCenter() {
             </Link>
             <Link href="/crm" className={btnClass("quiet", "sm")}>
               <KanbanSquare className="h-4 w-4" strokeWidth={1.8} />
-              CRM y cobros
+              CRM
             </Link>
             <button type="button" onClick={() => void actions.refresh({ silent: false })} className={btnClass("primary", "sm")}>
               <RefreshCw className={`h-4 w-4 ${state.refreshing ? "animate-spin" : ""}`} strokeWidth={1.8} />

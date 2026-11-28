@@ -8,4 +8,5 @@ export const promotionInputSchema = z.object({
   highlight: z.string().trim().max(40).nullable().optional(),
   validUntil: z.string().max(10).nullable().optional(),
   ctaUrl: z.string().trim().max(500).nullable().optional(),
+  campaignId: z.string().max(60).nullable().optional(),
 });

@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { apiError } from "@/server/http/apiError";
 import { LeadsService } from "@/server/leads/LeadsService";
 
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "LEADS");
     if (session.role !== "ADMIN") {
       return NextResponse.json({ ok: false, error: "Solo administradores pueden ejecutar seed." }, { status: 403 });
     }
@@ -12,7 +14,6 @@ export async function POST(req: Request) {
     const result = await LeadsService.seed(session.clinicId, body);
     return NextResponse.json({ ok: true, ...result });
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Error al ejecutar seed.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(e, "Error al ejecutar seed.");
   }
 }

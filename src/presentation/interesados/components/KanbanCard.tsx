@@ -1,51 +1,66 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+/**
+ * Tarjeta del tablero, en tres líneas: quién es; de dónde llegó y cuándo fue el último contacto; qué
+ * sigue y cuánto vale. Nada más: notas, etiquetas y profesional están en el detalle.
+ * Al pasar el cursor aparecen WhatsApp, Llamar y Avanzar (Moxen «Casilla»). El arrastre lo maneja
+ * KanbanBoard (puntero + GSAP).
+ */
+import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Archive, ArrowRight, Ellipsis, Flame, Phone, Trash2 } from "lucide-react";
 import type { Lead } from "@/domain/leads/entities/Lead";
-import { CHANNEL_LABELS, PRIORITY_COLORS } from "@/domain/leads/entities/Lead";
+import { CHANNEL_LABELS } from "@/domain/leads/entities/Lead";
 import { useConfirm } from "@/presentation/common/dialogs";
+import { cn } from "@/presentation/ui/cn";
+import { ago, lastTouchAt, moneyShort, nextStepOf, type NextStep, type NextStepTone } from "../leadInsights";
+import { ChannelIcon } from "./channels";
 
 type Props = {
   lead: Lead;
   columnColor: string;
-  onClick: () => void;
-  onArchive: () => void;
-  onDelete: () => void;
+  now: Date;
+  /** Nombre de la etapa siguiente; sin ella no hay "Avanzar". */
+  nextStageName?: string | null;
+  onOpen: (id: string) => void;
+  onAdvance: (id: string) => void;
+  onArchive: (id: string) => void;
+  onDelete: (id: string) => void;
 };
 
-const TAG_COLORS = [
-  { bg: "#ede9fe", text: "#7c3aed" },
-  { bg: "#dbeafe", text: "#2563eb" },
-  { bg: "#dcfce7", text: "#16a34a" },
-  { bg: "#fef3c7", text: "#d97706" },
-  { bg: "#fce7f3", text: "#db2777" },
-  { bg: "#e0e7ff", text: "#4f46e5" },
-  { bg: "#ccfbf1", text: "#0d9488" },
-  { bg: "#fee2e2", text: "#dc2626" },
-];
-
-function getTagColor(tag: string) {
-  let hash = 0;
-  for (let i = 0; i < tag.length; i++) hash = tag.charCodeAt(i) + ((hash << 5) - hash);
-  return TAG_COLORS[Math.abs(hash) % TAG_COLORS.length];
-}
-
-function getInitials(name: string) {
-  return name.split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
-}
-
-const CHANNEL_ICONS: Record<string, string> = {
-  instagram: "IG", whatsapp: "WA", facebook: "FB", telegram: "TG", tiktok: "TK",
-  email: "@", phone: "TEL", website: "WEB", referral: "REF", other: "...",
+/** El próximo paso se marca con un punto de color y el texto en gris; solo lo vencido o de hoy toma color. */
+export const STEP_DOT: Record<NextStepTone, string> = {
+  overdue: "bg-[#e5484d]",
+  today: "bg-[#e8a020]",
+  soon: "bg-accent",
+  later: "bg-slate-300",
+  ai: "bg-[#8b5cf6]",
+  none: "ring-1 ring-inset ring-slate-300",
 };
 
-/** Tarjeta del tablero. El arrastre lo maneja KanbanBoard (puntero + GSAP), no el arrastre nativo. */
-export default function KanbanCard({ lead, columnColor, onClick, onArchive, onDelete }: Props) {
+export const STEP_TEXT: Record<NextStepTone, string> = {
+  overdue: "text-[#be123c]",
+  today: "text-[#a14806]",
+  soon: "text-slate-600",
+  later: "text-slate-500",
+  ai: "text-slate-600",
+  none: "text-slate-400",
+};
+
+/** "Vencido hace 4 d" en vez de "Seguimiento vencido hace 4 d": cabe en la tarjeta. */
+export function stepText(step: NextStep) {
+  if (step.tone === "overdue") return step.label.replace(/^Seguimiento /, "").replace(/^./, (c) => c.toUpperCase());
+  return step.label;
+}
+
+function KanbanCard({ lead, columnColor, now, nextStageName, onOpen, onAdvance, onArchive, onDelete }: Props) {
   const confirmDialog = useConfirm();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const budget = lead.estimatedBudget;
-  const initials = getInitials(lead.name || "SN");
+  const budget = lead.estimatedBudget ?? 0;
+  const touch = lastTouchAt(lead);
+  const step = nextStepOf(lead, now);
+  const phone = lead.phone.replace(/[^0-9]/g, "");
+  const hot = lead.priority === "urgent" || lead.aiTemperature === "HOT";
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -56,78 +71,109 @@ export default function KanbanCard({ lead, columnColor, onClick, onArchive, onDe
     return () => document.removeEventListener("mousedown", handler);
   }, [menuOpen]);
 
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+  const iconBtn =
+    "grid h-6 w-6 place-items-center rounded-md text-slate-400 transition-[background-color,color,transform] duration-300 [transition-timing-function:cubic-bezier(.34,1.56,.64,1)] hover:scale-110 hover:bg-slate-100 hover:text-slate-900";
+
   return (
     <div
-      onClick={onClick}
-      className="group relative cursor-grab select-none overflow-hidden rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing"
+      onClick={() => onOpen(lead.id)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen(lead.id);
+        }
+      }}
+      role="button"
+      tabIndex={0}
+      aria-label={`${lead.name || "Sin nombre"}. ${step.label}`}
+      className="zs-quick-host group relative cursor-grab select-none rounded-[14px] border border-slate-200/70 bg-white py-3 pl-4 pr-3.5 shadow-[0_1px_2px_rgba(13,27,42,.04)] outline-none transition-[box-shadow,border-color,transform] duration-200 [transition-timing-function:cubic-bezier(.22,1,.36,1)] hover:-translate-y-px hover:border-slate-300/80 hover:shadow-[0_10px_22px_-16px_rgba(13,27,42,.4)] focus-visible:ring-2 focus-visible:ring-accent/60 active:cursor-grabbing"
     >
-      {/* Franja de color de la etapa (al arrastrar toma el color de la columna destino). */}
-      <div data-accent className="absolute left-0 top-0 h-full w-1 rounded-l-xl transition-colors duration-300" style={{ backgroundColor: columnColor }} />
+      {/* Marca fina con el color de la etapa (al arrastrar toma el de la columna destino). */}
+      <span data-accent aria-hidden="true" className="absolute inset-y-3 left-0 w-[3px] rounded-r-full transition-colors duration-300" style={{ backgroundColor: columnColor }} />
 
-      <div className="pl-2">
-        {/* Top: name + priority + menu */}
-        <div className="flex items-start justify-between gap-2">
-          <p className="text-[13px] font-semibold text-ink leading-snug">{lead.name || "Sin nombre"}</p>
-          <div className="flex items-center gap-1">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white" style={{ backgroundColor: PRIORITY_COLORS[lead.priority] }} title={lead.priority} />
-            {/* Context menu button */}
-            <div className="relative" ref={menuRef}>
+      {/* Al pasar el cursor el nombre se acorta para dejarle lugar a las acciones (no quedan encima). */}
+      <p className="flex items-center gap-1.5 pr-1 text-[13.5px] font-semibold leading-snug text-slate-900 [@media(hover:hover)]:group-focus-within:pr-[100px] [@media(hover:hover)]:group-hover:pr-[100px]">
+        <span className="truncate">{lead.name || "Sin nombre"}</span>
+        {hot ? <Flame className="h-3.5 w-3.5 shrink-0 text-[#e5484d]" strokeWidth={2.2} aria-label="Prioritario" /> : null}
+        {lead.converted ? <span className="shrink-0 rounded-full bg-success-soft px-1.5 py-px text-[9.5px] font-bold text-success">Paciente</span> : null}
+      </p>
+
+      <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-slate-500" title={touch ? `Último contacto: ${new Date(touch).toLocaleString("es-CL")}` : "Todavía no hay mensajes ni notas"}>
+        <ChannelIcon channel={lead.channel} className="h-3 w-3 shrink-0" />
+        <span className="truncate">
+          {CHANNEL_LABELS[lead.channel]} · {touch ? ago(touch, now) : "sin contacto"}
+        </span>
+      </p>
+
+      <div className="mt-2 flex items-center justify-between gap-2 text-[12px]">
+        <span className={cn("flex min-w-0 items-center gap-1.5", STEP_TEXT[step.tone])} title={step.detail ? `Sugerencia de la IA: ${step.detail}` : undefined}>
+          <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", STEP_DOT[step.tone])} aria-hidden="true" />
+          <span className="truncate">{stepText(step)}</span>
+        </span>
+        {budget > 0 ? <span className="shrink-0 font-medium tabular-nums text-slate-600">{moneyShort(budget)}</span> : null}
+      </div>
+
+      {/* Acciones rápidas: aparecen al pasar el cursor (o con el foco del teclado). */}
+      <div className="zs-quick absolute right-2.5 top-2.5 z-[2] flex items-center gap-0.5 bg-white" onClick={stop} onPointerDown={stop}>
+        {phone ? (
+          <>
+            <a href={`https://wa.me/${phone}`} target="_blank" rel="noopener noreferrer" title="WhatsApp" aria-label={`Escribir por WhatsApp a ${lead.name}`} className={iconBtn}>
+              <ChannelIcon channel="whatsapp" className="h-3.5 w-3.5" />
+            </a>
+            <a href={`tel:${lead.phone.replace(/[^+0-9]/g, "")}`} title="Llamar" aria-label={`Llamar a ${lead.name}`} className={iconBtn}>
+              <Phone className="h-3.5 w-3.5" strokeWidth={2} />
+            </a>
+          </>
+        ) : null}
+        {nextStageName ? (
+          <button
+            type="button"
+            onClick={() => onAdvance(lead.id)}
+            title={`Avanzar a ${nextStageName}`}
+            aria-label={`Avanzar a ${nextStageName}`}
+            className="grid h-6 w-6 place-items-center rounded-md bg-slate-900 text-white transition-transform duration-300 [transition-timing-function:cubic-bezier(.34,1.56,.64,1)] hover:scale-110"
+          >
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.4} />
+          </button>
+        ) : null}
+        <div className="relative" ref={menuRef}>
+          <button type="button" onClick={() => setMenuOpen((v) => !v)} aria-label="Más acciones" aria-haspopup="menu" aria-expanded={menuOpen} className={iconBtn}>
+            <Ellipsis className="h-4 w-4" strokeWidth={2} />
+          </button>
+          {menuOpen ? (
+            <div role="menu" className="zs-glass-strong zs-pop-menu absolute right-0 top-8 z-20 w-40 rounded-2xl p-1" style={{ "--ox": "100%" } as CSSProperties}>
               <button
                 type="button"
-                onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }}
-                className="rounded p-0.5 text-ink-3 opacity-0 transition group-hover:opacity-100 hover:bg-surface-2 hover:text-ink-2"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onArchive(lead.id);
+                }}
+                className="zs-pop-item flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[12.5px] text-slate-700 hover:bg-white"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+                <Archive className="h-3.5 w-3.5" strokeWidth={2} />
+                Archivar
               </button>
-              {menuOpen && (
-                <div className="absolute right-0 top-6 z-20 w-36 rounded-lg border border-line bg-surface py-1 shadow-lg" onClick={(e) => e.stopPropagation()}>
-                  <button type="button" onClick={() => { setMenuOpen(false); onArchive(); }} className="flex w-full items-center px-3 py-1.5 text-left text-[11px] text-ink-2 hover:bg-surface-2">
-                    Archivar
-                  </button>
-                  <button type="button" onClick={async () => { setMenuOpen(false); if (await confirmDialog({ title: "Eliminar este lead", message: "Esta acción no se puede deshacer.", confirmLabel: "Eliminar", tone: "danger" })) onDelete(); }} className="flex w-full items-center px-3 py-1.5 text-left text-[11px] text-danger hover:bg-danger-soft">
-                    Eliminar
-                  </button>
-                </div>
-              )}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={async () => {
+                  setMenuOpen(false);
+                  if (await confirmDialog({ title: "Eliminar este interesado", message: "Esta acción no se puede deshacer.", confirmLabel: "Eliminar", tone: "danger" })) onDelete(lead.id);
+                }}
+                className="zs-pop-item flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[12.5px] text-danger hover:bg-danger-soft"
+                style={{ "--k": 1 } as CSSProperties}
+              >
+                <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
+                Eliminar
+              </button>
             </div>
-          </div>
-        </div>
-
-        {lead.company && <p className="mt-1 text-xs text-ink-3 leading-tight">{lead.company}</p>}
-        {lead.mainNote && <p className="mt-1.5 line-clamp-2 text-xs text-ink-2 leading-relaxed">{lead.mainNote}</p>}
-        {lead.aiScore != null && lead.aiTemperature ? (
-          <span
-            title={lead.aiSummary ?? "Analisis IA"}
-            className={`mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-              lead.aiTemperature === "HOT" ? "bg-danger-soft text-danger" : lead.aiTemperature === "WARM" ? "bg-warning-soft text-warning" : "bg-accent-soft text-accent-strong"
-            }`}
-          >
-            IA {lead.aiScore} · {lead.aiTemperature === "HOT" ? "Caliente" : lead.aiTemperature === "WARM" ? "Tibio" : "Frio"}
-          </span>
-        ) : null}
-
-        {/* Tags */}
-        {lead.tags.length > 0 && (
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {lead.tags.slice(0, 3).map((tag) => {
-              const color = getTagColor(tag);
-              return <span key={tag} className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ backgroundColor: color.bg, color: color.text }}>{tag}</span>;
-            })}
-            {lead.tags.length > 3 && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-medium text-ink-3">+{lead.tags.length - 3}</span>}
-          </div>
-        )}
-
-        {/* Bottom: channel + budget + avatar */}
-        <div className="mt-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-1.5 py-0.5 text-[10px] font-semibold text-ink-2">
-              {CHANNEL_ICONS[lead.channel] || "?"} <span className="font-normal">{CHANNEL_LABELS[lead.channel]}</span>
-            </span>
-            {budget !== null && budget > 0 && <span className="text-[11px] font-medium tabular-nums text-ink-2">${budget.toLocaleString("es-CL")}</span>}
-          </div>
-          <div className="flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold text-white" style={{ backgroundColor: columnColor }} title={lead.name}>{initials}</div>
+          ) : null}
         </div>
       </div>
     </div>
   );
 }
+
+export default memo(KanbanCard);

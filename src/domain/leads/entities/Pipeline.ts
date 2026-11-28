@@ -5,6 +5,19 @@ export type PipelineColumn = {
   name: string;
   color: string;
   position: number;
+  /** Embudo al que pertenece la etapa (CRM fase 1). */
+  pipelineId?: string | null;
+  /** Probabilidad de cierre 0-100 para el pronóstico; null = estimada por la posición. */
+  probability?: number | null;
+};
+
+/** Embudo: una sede puede tener varios (p. ej. "Implantes" y "Estética"), cada uno con sus etapas. */
+export type LeadPipeline = {
+  id: string;
+  name: string;
+  position: number;
+  /** El principal: ahí entran los interesados de eventos e integraciones. */
+  isDefault: boolean;
 };
 
 export type PipelineConfig = {

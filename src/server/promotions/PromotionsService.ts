@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { chileDateString, chileLocalToDate } from "@/lib/chileTime";
 import type { SessionContext } from "@/server/auth/requireSession";
 import { EventError, canCreateEvents } from "@/server/events/EventsService";
+import { campaignIdFor } from "@/server/campaigns/campaignRef";
 
 /**
  * Promociones de la clínica: página pública /p/<slug> con imagen, lo que se destaca, vigencia y un
@@ -17,6 +18,7 @@ export type PromotionInput = {
   highlight?: string | null;
   validUntil?: string | null; // AAAA-MM-DD, inclusive
   ctaUrl?: string | null;
+  campaignId?: string | null;
 };
 
 const isAdmin = (s: SessionContext) => s.role === "ADMIN" || s.isSuperAdmin === true;
@@ -24,6 +26,7 @@ const canManage = (s: SessionContext, p: { createdById: string }) => isAdmin(s) 
 
 const INCLUDE = {
   createdBy: { select: { email: true, profile: { select: { firstName: true, lastName: true } } } },
+  campaign: { select: { id: true, name: true } },
 } satisfies Prisma.ClinicPromotionInclude;
 type Row = Prisma.ClinicPromotionGetPayload<{ include: typeof INCLUDE }>;
 
@@ -51,6 +54,8 @@ function serialize(p: Row, session: SessionContext, now: Date) {
     validUntil: p.validUntil ? p.validUntil.toISOString() : null,
     validUntilDate: p.validUntil ? chileDateString(p.validUntil) : null,
     ctaUrl: p.ctaUrl,
+    campaignId: p.campaignId,
+    campaignName: p.campaign?.name ?? null,
     archived: p.archived,
     expired: Boolean(p.validUntil && p.validUntil < now),
     createdByName: name,
@@ -61,7 +66,13 @@ function serialize(p: Row, session: SessionContext, now: Date) {
 
 export type PromotionDto = ReturnType<typeof serialize>;
 
-function clean(input: PromotionInput) {
+async function clean(clinicId: string, input: PromotionInput) {
+  let campaignId: string | null;
+  try {
+    campaignId = await campaignIdFor(clinicId, input.campaignId);
+  } catch (error) {
+    throw new EventError(error instanceof Error ? error.message : "La campaña no es válida.");
+  }
   const coverUrl = input.coverUrl?.trim() || null;
   if (coverUrl && !coverUrl.startsWith("https://res.cloudinary.com/")) throw new EventError("La imagen no es válida.");
   const ctaUrl = input.ctaUrl?.trim() || null;
@@ -78,6 +89,7 @@ function clean(input: PromotionInput) {
     highlight: input.highlight?.trim() || null,
     validUntil,
     ctaUrl,
+    campaignId,
   };
 }
 
@@ -93,7 +105,7 @@ export class PromotionsService {
 
   static async create(session: SessionContext, input: PromotionInput, now = new Date()) {
     if (!canCreateEvents(session)) throw new Error("Acceso denegado: solo administración y profesionales crean promociones.");
-    const data = clean(input);
+    const data = await clean(session.clinicId, input);
     if (data.validUntil && data.validUntil < now) throw new EventError("La vigencia ya pasó.");
     for (let attempt = 0; ; attempt++) {
       try {
@@ -113,7 +125,7 @@ export class PromotionsService {
     const current = await prisma.clinicPromotion.findFirst({ where: { id, clinicId: session.clinicId }, select: { createdById: true } });
     if (!current) throw new EventError("No encontramos la promoción.", "NOT_FOUND");
     if (!canManage(session, current)) throw new Error("Acceso denegado: solo quien creó la promoción la edita.");
-    const row = await prisma.clinicPromotion.update({ where: { id }, data: clean(input), include: INCLUDE });
+    const row = await prisma.clinicPromotion.update({ where: { id }, data: await clean(session.clinicId, input), include: INCLUDE });
     return serialize(row, session, now);
   }
 

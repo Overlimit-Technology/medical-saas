@@ -1,46 +1,54 @@
 import { NextResponse } from "next/server";
-import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { apiError } from "@/server/http/apiError";
 import { LeadsService } from "@/server/leads/LeadsService";
+
+/** Probabilidad de cierre: número 0-100, null para estimarla por la posición; ausente = no cambia. */
+const probabilityOf = (v: unknown) => (v === null ? null : typeof v === "number" && Number.isFinite(v) ? v : undefined);
 
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "LEADS");
     const body = await req.json();
     if (!body.name?.trim()) {
       return NextResponse.json({ ok: false, error: "El nombre es obligatorio." }, { status: 400 });
     }
     const col = await LeadsService.createColumn(session.clinicId, {
-      name: body.name.trim(),
+      name: String(body.name).trim().slice(0, 60),
       color: body.color || "#818cf8",
+      probability: probabilityOf(body.probability),
+      pipelineId: typeof body.pipelineId === "string" ? body.pipelineId : null,
     });
-    return NextResponse.json({ ok: true, item: { id: col.id, name: col.name, color: col.color, position: col.position } });
+    return NextResponse.json({ ok: true, item: LeadsService.mapColumn(col) });
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Error al crear columna.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(e, "Error al crear columna.");
   }
 }
 
 export async function PUT(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "LEADS");
     const body = await req.json();
     if (!body.id || !body.name?.trim()) {
       return NextResponse.json({ ok: false, error: "ID y nombre son obligatorios." }, { status: 400 });
     }
     await LeadsService.updateColumn(session.clinicId, body.id, {
-      name: body.name.trim(),
+      name: String(body.name).trim().slice(0, 60),
       color: body.color || "#818cf8",
+      probability: probabilityOf(body.probability),
     });
     return NextResponse.json({ ok: true });
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Error al actualizar columna.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(e, "Error al actualizar columna.");
   }
 }
 
 export async function DELETE(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "LEADS");
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
     if (!id) {
@@ -49,7 +57,6 @@ export async function DELETE(req: Request) {
     await LeadsService.deleteColumn(session.clinicId, id);
     return NextResponse.json({ ok: true });
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Error al eliminar columna.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(e, "Error al eliminar columna.");
   }
 }

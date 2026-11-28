@@ -25,6 +25,7 @@ type Draft = {
   frequency: EventFrequency;
   hostId: string;
   capacity: string;
+  campaignId: string;
 };
 
 const STEPS = ["Ubicación", "Información del evento", "Revisión"];
@@ -66,6 +67,7 @@ function defaultDraft(me: { id: string; role: string }): Draft {
     frequency: "NONE",
     hostId: me.role === "DOCTOR" ? me.id : "",
     capacity: "",
+    campaignId: "",
   };
 }
 
@@ -86,6 +88,7 @@ function draftFrom(e: EventItem): Draft {
     frequency: e.frequency,
     hostId: e.hostId ?? "",
     capacity: e.capacity ? String(e.capacity) : "",
+    campaignId: e.campaignId ?? "",
   };
 }
 
@@ -103,6 +106,7 @@ const payloadOf = (d: Draft) => ({
   frequency: d.frequency,
   hostId: d.hostId || null,
   capacity: d.capacity ? Number(d.capacity) : null,
+  campaignId: d.campaignId || null,
 });
 
 function Label({ htmlFor, children, required }: { htmlFor?: string; children: React.ReactNode; required?: boolean }) {
@@ -409,6 +413,17 @@ export default function EventWizard({
                   />
                 </div>
               </div>
+              {options.campaigns.length ? (
+                <div>
+                  <Label>Campaña</Label>
+                  <Select
+                    value={draft.campaignId}
+                    onChange={(v) => set({ campaignId: v })}
+                    options={[{ value: "", label: "Sin campaña" }, ...options.campaigns.map((c) => ({ value: c.id, label: c.name }))]}
+                    ariaLabel="Campaña del evento"
+                  />
+                </div>
+              ) : null}
               <div>
                 <div className="flex items-baseline justify-between">
                   <Label htmlFor="event-description">Descripción</Label>

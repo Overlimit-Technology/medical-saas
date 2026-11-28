@@ -21,6 +21,8 @@ export type EventItem = {
   createdById: string;
   createdByName: string;
   capacity: number | null;
+  campaignId: string | null;
+  campaignName: string | null;
   status: "SCHEDULED" | "CANCELLED";
   next: { startAt: string; endAt: string } | null;
   live: boolean;
@@ -32,6 +34,7 @@ export type EventItem = {
 export type EventOptions = {
   boxes: { id: string; name: string }[];
   hosts: { id: string; name: string; role: string }[];
+  campaigns: { id: string; name: string }[];
 };
 
 export type RegistrationStatus = "REGISTERED" | "WAITLIST" | "CANCELLED" | "ATTENDED" | "NO_SHOW";
@@ -65,6 +68,8 @@ export type PromotionItem = {
   validUntil: string | null;
   validUntilDate: string | null;
   ctaUrl: string | null;
+  campaignId: string | null;
+  campaignName: string | null;
   archived: boolean;
   expired: boolean;
   createdByName: string;
@@ -74,6 +79,35 @@ export type PromotionItem = {
 
 /** Lo que se comparte o se envía: un evento o una promoción. */
 export type Shareable = { kind: "event"; item: EventItem } | { kind: "promotion"; item: PromotionItem };
+
+/** Canales para los links con medición (?ref=...). */
+export const CHANNELS = [
+  { key: "whatsapp", label: "WhatsApp" },
+  { key: "instagram", label: "Instagram" },
+  { key: "facebook", label: "Facebook" },
+  { key: "tiktok", label: "TikTok" },
+  { key: "email", label: "Correo" },
+] as const;
+
+type CampaignStats = { views: number; visitors: number; ctaClicks: number; registrations: number; attended: number; newPatients: number; emailsSent: number };
+
+/** Una campaña tal como la devuelve /api/campaigns (ver CampaignsService). */
+export type CampaignItem = {
+  id: string;
+  name: string;
+  goal: string;
+  startsOn: string | null;
+  endsOn: string | null;
+  budget: number | null;
+  archived: boolean;
+  createdAt: string;
+  events: { id: string; title: string; slug: string; status: string }[];
+  promotions: { id: string; title: string; slug: string; archived: boolean }[];
+  stats: CampaignStats & { costPerNewPatient: number | null };
+  items: (CampaignStats & { id: string; kind: "event" | "promotion"; title: string; slug: string })[];
+  bySource: { key: string; label: string; views: number; registrations: number }[];
+  can: { manage: boolean };
+};
 
 /** Estado de los envíos masivos de la sede (/api/clinic-settings/mass-messaging). */
 export type MassStatus = {

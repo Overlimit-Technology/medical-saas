@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { Building2, Check, ChevronRight, ChevronsUpDown, LogOut, Search, type LucideIcon } from "lucide-react";
 
-import { isModuleActive, type ModuleKey } from "@/lib/navigation";
+import { isModuleActive, workspaceForPath, WORKSPACE_HOME, type ModuleKey, type Workspace } from "@/lib/navigation";
 import { ClinicMark } from "@/presentation/common/ClinicBrandTheme";
 import { iconFor } from "@/presentation/shell/icons";
 import type { useShell } from "@/presentation/shell/useShell";
 import SharedSessionSwitcher from "./SharedSessionSwitcher";
+import WorkspaceSwitch from "./WorkspaceSwitch";
 import { useLiquidBox } from "@/presentation/ui/motion";
 import { Skel } from "@/presentation/ui/zs";
 
@@ -19,13 +20,15 @@ const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(
 type Shell = ReturnType<typeof useShell>;
 
 // Secciones agrupadas por lo que la persona viene a hacer, igual que el menu del portal del paciente.
-type Group = "dia" | "pacientes" | "gestion";
+// Clínica: dia, pacientes, gestion. CRM: crmDia, crmPersonas (las fases siguientes suman Marketing).
+type Group = "dia" | "pacientes" | "gestion" | "crmDia" | "crmPersonas";
 
 type NavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
   group: Group;
+  workspace: Workspace;
   active: boolean;
   badge: number;
   badgeTone: "accent" | "danger";
@@ -35,6 +38,8 @@ const GROUP_LABEL: Record<Group, string> = {
   dia: "Mi día",
   pacientes: "Pacientes",
   gestion: "Gestión",
+  crmDia: "Hoy",
+  crmPersonas: "Personas",
 };
 
 // El menu (nombres, rutas, permisos y contadores) sale de src/lib/navigation.ts: aqui solo se decide
@@ -45,19 +50,24 @@ const GROUP_OF: Record<ModuleKey, Group> = {
   salaKine: "dia",
   caja: "dia",
   tareas: "dia",
-  mensajes: "dia",
   chat: "dia",
   pacientes: "pacientes",
   atenciones: "pacientes",
   dictado: "pacientes",
   eventos: "pacientes",
-  interesados: "gestion",
   misBoletas: "gestion",
   reportes: "gestion",
   liquidaciones: "gestion",
   equipo: "gestion",
   configuracion: "gestion",
+  crmInicio: "crmDia",
+  mensajes: "crmDia",
+  interesados: "crmPersonas",
+  contactos: "crmPersonas",
 };
+
+/** Última pantalla visitada de cada espacio: al volver, se retoma donde se dejó (solo esta pestaña). */
+const LAST_KEY = (ws: Workspace) => `zs-ws-last-${ws}`;
 
 /** Curvas del sistema de movimiento (ver globals.css): suave para todo, con rebote solo en iconos. */
 const EASE = "[transition-timing-function:cubic-bezier(.22,1,.36,1)]";
@@ -65,6 +75,19 @@ const SPRING = "[transition-timing-function:cubic-bezier(.34,1.56,.64,1)]";
 const STORAGE_KEY = "zs-sidebar-collapsed";
 
 type Box = { top: number; left: number; width: number; height: number };
+
+/**
+ * Texto con su animación de entrada fijada al montar. Si la clase cambiara después (al terminar el
+ * cambio de espacio), el navegador repetiría la entrada y la etiqueta parpadearía.
+ */
+function EnterSpan({ enter, className, style, children, ...rest }: { enter: string; className?: string; style?: CSSProperties; children: ReactNode; "aria-label"?: string }) {
+  const [cls] = useState(enter);
+  return (
+    <span className={cx(cls, className)} style={style} {...rest}>
+      {children}
+    </span>
+  );
+}
 
 /**
  * Menu de vidrio flotante. En pantallas de 1024px o mas va fijo a la izquierda y se puede plegar a
@@ -112,10 +135,40 @@ export default function Sidebar({
   const isCollapsed = focusMode ? !focusOpen : collapsed;
   const rail = isCollapsed && !mobileOpen;
 
+  // Espacio de trabajo (Clínica · CRM): sale de la ruta; al elegir el otro, el menú cambia al tiro
+  // (pendingWs) aunque la pantalla nueva tarde en cargar.
+  const routeWs = workspaceForPath(pathname);
+  const [pendingWs, setPendingWs] = useState<Workspace | null>(null);
+  const workspace = pendingWs ?? routeWs;
+  // Si la navegación no llega (error, sin acceso), el menú vuelve a ser el de la pantalla actual.
+  useEffect(() => {
+    if (!pendingWs) return;
+    const t = window.setTimeout(() => setPendingWs(null), 10_000);
+    return () => window.clearTimeout(t);
+  }, [pendingWs]);
+  // Dirección del último cambio de menú (para que el nuevo entre desde ese lado); null = sin cambio.
+  // Se calcula en el mismo render del cambio (no en un efecto): así los ítems nuevos montan ya con
+  // su animación y no se ven un cuadro antes de entrar.
+  const [swap, setSwap] = useState<{ dir: 1 | -1; seq: number } | null>(null);
+  const [shownWs, setShownWs] = useState(workspace);
+  if (shownWs !== workspace) {
+    setShownWs(workspace);
+    setSwap({ dir: workspace === "crm" ? 1 : -1, seq: (swap?.seq ?? 0) + 1 });
+  }
+  useEffect(() => {
+    if (!swap) return;
+    const t = window.setTimeout(() => setSwap(null), 900);
+    return () => window.clearTimeout(t);
+  }, [swap]);
+
   useEffect(() => {
     onMobileClose?.();
     setTip(null);
     setPending(null);
+    setPendingWs(null);
+    try {
+      sessionStorage.setItem(LAST_KEY(workspaceForPath(pathname)), pathname);
+    } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
@@ -156,21 +209,44 @@ export default function Sidebar({
 
   const doctor = shell.profile?.role === "DOCTOR";
   const counters = shell.summary?.counters;
-  const visibleItems: NavItem[] = shell.modules.map((m) => ({
+  const needle = query.trim().toLowerCase();
+  const allItems: NavItem[] = shell.modules.map((m) => ({
     href: m.href,
-    label: doctor && m.doctorLabel ? m.doctorLabel : m.label,
+    // Dentro de su propio menú, la etiqueta corta ("Inicio"); al buscar en todo, la completa.
+    label: doctor && m.doctorLabel ? m.doctorLabel : !needle && m.shortLabel ? m.shortLabel : m.label,
     icon: iconFor(m.icon),
     group: GROUP_OF[m.key] ?? "gestion",
+    workspace: m.workspace,
     active: isModuleActive(m, pathname),
     badge: m.counter ? counters?.[m.counter] ?? 0 : 0,
     badgeTone: m.counterTone ?? "accent",
   }));
   // Notificaciones ya no va en el menú: está en el header, arriba a la derecha (HeaderShortcuts).
+  const crmAvailable = allItems.some((i) => i.workspace === "crm");
+  const visibleItems = allItems.filter((i) => i.workspace === workspace);
 
-  const activeHref = visibleItems.find((i) => i.active)?.href ?? null;
+  const activeHref = allItems.find((i) => i.active)?.href ?? null;
 
-  const needle = query.trim().toLowerCase();
-  const shownItems = rail || !needle ? visibleItems : visibleItems.filter((item) => item.label.toLowerCase().includes(needle));
+  // El buscador encuentra secciones de los dos espacios (escribir "caja" desde el CRM también sirve).
+  const shownItems = rail || !needle ? visibleItems : allItems.filter((item) => item.label.toLowerCase().includes(needle));
+
+  const switchWorkspace = (next: Workspace) => {
+    if (next === workspace) return;
+    let dest = WORKSPACE_HOME[next];
+    try {
+      // Se retoma la última pantalla solo si es de una sección de ese espacio (una ruta antigua como
+      // /interesados redirige al CRM y dejaría el menú de la Clínica sobre una pantalla del CRM).
+      const last = sessionStorage.getItem(LAST_KEY(next));
+      const known = last && allItems.some((i) => i.workspace === next && (last === i.href || last.startsWith(`${i.href}/`)));
+      if (last && known && workspaceForPath(last) === next) dest = last;
+    } catch {}
+    setTip(null);
+    setQuery("");
+    setPendingWs(next);
+    // Si la pantalla de destino está en el menú nuevo, la pastilla ya va hacia ella.
+    setPending(allItems.some((i) => i.href === dest) ? dest : null);
+    router.push(dest);
+  };
 
   // La pastilla va a la seccion bajo el puntero o, si no hay, a la activa.
   const target = pending ?? hovered ?? activeHref;
@@ -195,10 +271,10 @@ export default function Sidebar({
       setPill(null);
       return;
     }
-    const n = nav.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
-    setPill({ top: r.top - n.top + nav.scrollTop, left: r.left - n.left, width: r.width, height: r.height });
-  }, [target, rail, needle, visibleItems.length, mobileOpen]);
+    // offset* y no getBoundingClientRect: no los mueve el deslizamiento de entrada de los ítems
+    // (al cambiar de espacio entran con transform y la pastilla quedaría corrida).
+    setPill({ top: el.offsetTop, left: el.offsetLeft, width: el.offsetWidth, height: el.offsetHeight });
+  }, [target, rail, needle, visibleItems.length, mobileOpen, workspace]);
 
   // Al cambiar de seccion la pastilla se estira y se recoge; al pasar el puntero solo se desliza.
   const pill = useLiquidBox(measuredPill, hovered === null);
@@ -209,6 +285,11 @@ export default function Sidebar({
     setTip({ label, top: r.top + r.height / 2, left: r.right + 14 });
   };
   const hideTip = () => setTip(null);
+
+  // Al cambiar de espacio, cada ítem entra entero (ícono y etiqueta) desde ese lado, en cascada.
+  const swapStyle = (index: number) => (swap ? ({ "--n": index, "--dx": swap.dir } as CSSProperties) : undefined);
+  // Las etiquetas no repiten su propia entrada mientras el ítem ya entra deslizándose.
+  const labelIn = swap ? "" : "zs-label-in";
 
   const renderItem = (item: NavItem, index: number) => {
     const active = item.href === selectedHref;
@@ -236,11 +317,14 @@ export default function Sidebar({
           setPending(item.href);
           setHovered(item.href);
           setTip(null);
+          setQuery("");
         }}
+        style={swapStyle(index)}
         className={cx(
           "group relative z-[1] flex items-center rounded-full text-[14px] font-medium leading-5 outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-accent/60",
           rail ? "mx-auto h-11 w-11 shrink-0 justify-center" : "h-11 gap-3 pl-1.5 pr-3",
-          active || hovered === item.href ? "text-slate-900" : "text-slate-600"
+          active || hovered === item.href ? "text-slate-900" : "text-slate-600",
+          swap && "zs-ws-swap"
         )}
       >
         <span
@@ -259,17 +343,18 @@ export default function Sidebar({
         </span>
         {!rail ? (
           <>
-            <span className="zs-label-in min-w-0 flex-1 truncate" style={{ "--n": index } as CSSProperties}>
+            <EnterSpan enter={labelIn} className="min-w-0 flex-1 truncate" style={{ "--n": index } as CSSProperties}>
               {item.label}
-            </span>
+            </EnterSpan>
             {badge > 0 ? (
-              <span
-                className={cx("zs-label-in grid h-[22px] min-w-[22px] place-items-center rounded-full px-1.5 text-[11px] font-semibold", badgeColor)}
+              <EnterSpan
+                enter={labelIn}
+                className={cx("grid h-[22px] min-w-[22px] place-items-center rounded-full px-1.5 text-[11px] font-semibold", badgeColor)}
                 style={{ "--n": index } as CSSProperties}
                 aria-label={`${badge} pendientes`}
               >
                 {badge}
-              </span>
+              </EnterSpan>
             ) : null}
           </>
         ) : null}
@@ -377,8 +462,19 @@ export default function Sidebar({
             </button>
           </div>
 
+          {/* Clínica · CRM: junto al cambio de sede. El CRM es otro menú (casi otro software) con su inicio. */}
+          {crmAvailable ? (
+            <div className={cx("relative mt-3", rail ? "px-2" : "px-3")}>
+              <WorkspaceSwitch value={workspace} rail={rail} onChange={switchWorkspace} onTip={showTip} onTipEnd={hideTip} />
+            </div>
+          ) : !shell.profile ? (
+            <div className={cx("relative mt-3", rail ? "px-2" : "px-3")} aria-hidden="true">
+              <Skel className={cx("rounded-full", rail ? "mx-auto h-[86px] w-11" : "h-[46px] w-full")} />
+            </div>
+          ) : null}
+
           {/* Buscador de secciones (Ctrl + K) */}
-          <div className={cx("relative mt-4", rail ? "px-2" : "px-3")}>
+          <div className={cx("relative", crmAvailable || !shell.profile ? "mt-3" : "mt-4", rail ? "px-2" : "px-3")}>
             {rail ? (
               <button
                 type="button"
@@ -440,11 +536,11 @@ export default function Sidebar({
             {groups.map(({ group, items }, g) => (
               <div key={group} className={cx("flex flex-col", rail ? "gap-1.5" : "gap-0.5")}>
                 {rail ? (
-                  g > 0 ? <span className="mx-auto mb-1.5 h-px w-6 bg-slate-300/80" aria-hidden="true" /> : null
+                  g > 0 ? <span className={cx("mx-auto mb-1.5 h-px w-6 bg-slate-300/80", swap && "zs-ws-swap")} style={swapStyle(counter)} aria-hidden="true" /> : null
                 ) : (
-                  <span className="zs-label-in px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                  <EnterSpan enter={swap ? "zs-ws-swap" : "zs-label-in"} className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500" style={swapStyle(counter)}>
                     {GROUP_LABEL[group]}
-                  </span>
+                  </EnterSpan>
                 )}
                 {items.map((item) => renderItem(item, counter++))}
               </div>

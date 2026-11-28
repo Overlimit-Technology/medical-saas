@@ -14,12 +14,14 @@ type Props = {
   doctors: DoctorOption[];
   onSave: (data: LeadFormData) => void;
   onClose: () => void;
+  /** Etapa con la que parte un interesado nuevo (el "+" de una columna del tablero). */
+  defaultColumnId?: string | null;
 };
 
 const channelOptions = Object.entries(CHANNEL_LABELS) as [LeadChannel, string][];
 const priorityOptions = Object.entries(PRIORITY_LABELS) as [LeadPriority, string][];
 
-export default function LeadForm({ lead, columns, tags, doctors, onSave, onClose }: Props) {
+export default function LeadForm({ lead, columns, tags, doctors, onSave, onClose, defaultColumnId }: Props) {
   const [form, setForm] = useState<LeadFormData>({
     name: lead?.name ?? "",
     company: lead?.company ?? "",
@@ -27,7 +29,7 @@ export default function LeadForm({ lead, columns, tags, doctors, onSave, onClose
     phone: lead?.phone ?? "",
     email: lead?.email ?? "",
     sector: lead?.sector ?? "",
-    columnId: lead?.columnId ?? columns[0]?.id ?? "",
+    columnId: lead?.columnId ?? defaultColumnId ?? columns[0]?.id ?? "",
     priority: lead?.priority ?? "medium",
     estimatedBudget: lead?.estimatedBudget ? String(lead.estimatedBudget) : "",
     mainNote: lead?.mainNote ?? "",

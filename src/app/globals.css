@@ -1050,3 +1050,175 @@ header.zs-glass,
   content-visibility: auto;
   contain-intrinsic-size: auto 400px;
 }
+
+/* ------------------------------------------------------------------ */
+/* CRM e Interesados: microinteracciones. Referencias de movimiento:   */
+/* Casilla, Tesorería, Embudo y Sincronía (docs/rediseno/animaciones). */
+/* Solo transform, opacity y filtros; con "reducir movimiento" se      */
+/* apaga todo (bloque al final).                                       */
+/* ------------------------------------------------------------------ */
+
+/* Menú flotante que nace desde su botón (Casilla). --ox/--oy: punto desde donde crece. */
+.zs-pop-menu {
+  transform-origin: var(--ox, 24px) var(--oy, 0);
+  animation: zs-pop-menu 420ms var(--zs-ease) backwards;
+}
+@keyframes zs-pop-menu {
+  from { opacity: 0; transform: scale(0.86) translateY(-8px); }
+}
+/* Opciones de ese menú: entran una tras otra (--k). */
+.zs-pop-item {
+  animation: zs-pop-item 420ms var(--zs-ease) backwards;
+  animation-delay: calc(50ms + var(--k, 0) * 35ms);
+}
+@keyframes zs-pop-item {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+/* Acciones rápidas al pasar el cursor por una tarjeta o fila: salen con resorte desde su esquina. */
+.zs-quick {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-4px) scale(0.88);
+  transform-origin: 100% 0;
+  transition: opacity 180ms ease, transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.zs-quick-host:hover .zs-quick,
+.zs-quick-host:focus-within .zs-quick {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+html.zs-dragging .zs-quick { opacity: 0 !important; pointer-events: none !important; }
+/* En pantallas táctiles no hay "pasar el cursor": esas acciones están en el detalle. */
+@media (hover: none) {
+  .zs-quick { display: none; }
+}
+
+/* Cambio de etapa: la tarjeta o la fila late con un anillo del color de su nueva etapa (--t). */
+.zs-moved {
+  animation: zs-moved 1400ms var(--zs-ease);
+}
+@keyframes zs-moved {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--t, #50c9d5) 65%, transparent); }
+  35% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--t, #50c9d5) 24%, transparent); }
+  100% { box-shadow: 0 0 0 14px transparent; }
+}
+
+/* Onda sobre un contador o un punto que acaba de cambiar (Casilla: is-ping). */
+.zs-ping { position: relative; }
+.zs-ping::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  pointer-events: none;
+  border: 2px solid var(--t, rgb(var(--rd-accent)));
+  animation: zs-ping 800ms var(--zs-ease) forwards;
+}
+@keyframes zs-ping {
+  from { opacity: 0.9; transform: scale(0.7); }
+  to { opacity: 0; transform: scale(2.2); }
+}
+
+/* Cifras que ruedan como un odómetro (Tesorería): cada dígito es una tira del 0 al 9 que se corre. */
+.zs-odo {
+  --lh: 1.08em;
+  display: inline-flex;
+  align-items: flex-end;
+  height: var(--lh);
+  line-height: var(--lh);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.zs-odo-col {
+  display: inline-block;
+  height: var(--lh);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent 0, #000 14%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(transparent 0, #000 14%, #000 86%, transparent 100%);
+}
+.zs-odo-strip {
+  display: block;
+  line-height: var(--lh);
+  transform: translateY(calc(var(--d, 0) * var(--lh) * -1));
+  transition: transform 1100ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 45ms);
+}
+.zs-odo-sep { display: inline-block; height: var(--lh); }
+
+/* Columnas del tablero: se pliegan y despliegan con suavidad. */
+.zs-col { transition: flex-basis 420ms var(--zs-ease), max-width 420ms var(--zs-ease), min-width 420ms var(--zs-ease); }
+
+/* Filas que entran (lista de interesados, próximos pasos): suben en cascada con --k. */
+.zs-row-in {
+  animation: zs-row-in 560ms var(--zs-ease) backwards;
+  animation-delay: calc(min(var(--k, 0), 14) * 26ms);
+}
+@keyframes zs-row-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+/* Punto de "hay algo vencido": respira sin moverse de su sitio. */
+.zs-breath { animation: zs-breath 2.4s ease-in-out infinite; }
+@keyframes zs-breath {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(229 72 77 / 0.45); }
+  50% { box-shadow: 0 0 0 5px rgb(229 72 77 / 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zs-pop-menu, .zs-pop-item, .zs-moved, .zs-ping::after, .zs-row-in, .zs-breath { animation: none !important; }
+  .zs-quick, .zs-odo-strip, .zs-col { transition: none !important; }
+}
+
+/* ---- CRM fase 1: interruptor Clínica · CRM y cambio de menú (referencias Moxen Repliegue y Horma) ---- */
+
+/* La pastilla del interruptor se desliza con un resorte y, en el viaje, se estira en esa dirección. */
+.zs-ws-pill { transition: transform 460ms cubic-bezier(0.34, 1.32, 0.64, 1); }
+.zs-ws-pill[data-moving="x"] { animation: zs-ws-stretch-x 460ms var(--zs-ease); }
+.zs-ws-pill[data-moving="y"] { animation: zs-ws-stretch-y 460ms var(--zs-ease); }
+@keyframes zs-ws-stretch-x { 35% { scale: 1.14 0.9; } }
+@keyframes zs-ws-stretch-y { 35% { scale: 0.9 1.14; } }
+.zs-ws-pop { animation: zs-ws-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 180ms backwards; }
+@keyframes zs-ws-pop { from { scale: 0.6; opacity: 0.4; } }
+
+/* El menú nuevo entra desde el lado hacia el que se cambió (CRM a la derecha, Clínica a la izquierda),
+   ítem por ítem: --dx es la dirección (1 o -1) y --n el orden. */
+.zs-ws-swap {
+  animation: zs-ws-swap 420ms var(--zs-ease) backwards;
+  animation-delay: calc(min(var(--n, 0), 12) * 26ms);
+}
+@keyframes zs-ws-swap {
+  from { opacity: 0; transform: translateX(calc(var(--dx, 1) * 22px)); filter: blur(2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zs-ws-pill { transition: none !important; }
+  .zs-ws-pill[data-moving], .zs-ws-pop, .zs-ws-swap { animation: none !important; }
+}
+
+/* ---- CRM fase 1: Contactos ---- */
+
+/* Barra de acciones en lote: sube y aparece al seleccionar. */
+.zs-bulk-in { animation: zs-bulk-in 320ms cubic-bezier(0.34, 1.32, 0.64, 1) backwards; }
+@keyframes zs-bulk-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+
+/* Barras de puntaje y del ciclo de vida: se llenan desde la izquierda al aparecer. */
+.zs-bar-grow { transform-origin: left center; animation: zs-bar-grow 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes zs-bar-grow { from { transform: scaleX(0); } }
+
+/* Llamadas en cola: la tarjeta nueva entra desde la derecha (la anterior ya se fue). */
+.zs-call-in { animation: zs-call-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@keyframes zs-call-in { from { opacity: 0; transform: translateX(28px); } }
+
+/* Importar: cada unión columna → campo se dibuja como un cable (Moxen "Encaje"). */
+.zs-wire { stroke-dasharray: 600; stroke-dashoffset: 600; animation: zs-wire 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+@keyframes zs-wire { to { stroke-dashoffset: 0; } }
+
+/* ✓ que se dibuja al terminar (cola de llamadas, importación). */
+.zs-check-draw { stroke-dasharray: 40; stroke-dashoffset: 40; animation: zs-check-draw 520ms cubic-bezier(0.65, 0, 0.35, 1) 180ms forwards; }
+@keyframes zs-check-draw { to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .zs-bulk-in, .zs-bar-grow, .zs-call-in { animation: none !important; }
+  .zs-wire, .zs-check-draw { animation: none !important; stroke-dashoffset: 0; }
+}

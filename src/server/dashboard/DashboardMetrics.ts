@@ -577,11 +577,15 @@ export class DashboardMetrics {
       case "pipeline_by_stage": {
         const columns = await prisma.leadColumn.findMany({
           where: { clinicId: this.clinicId },
-          orderBy: { position: "asc" },
-          select: { name: true, _count: { select: { leads: { where: { archived: false, converted: false } } } } },
+          orderBy: [{ pipeline: { position: "asc" } }, { position: "asc" }],
+          select: { name: true, pipeline: { select: { name: true } }, _count: { select: { leads: { where: { archived: false, converted: false } } } } },
         });
-        // Las etapas van en el orden del CRM, no por tamaño.
-        return breakdown(columns.map((c) => ({ label: c.name, value: c._count.leads })), { keepOrder: true, keepZeros: true });
+        // Las etapas van en el orden del CRM, no por tamaño. Con varios embudos, cada etapa dice de cuál es.
+        const several = new Set(columns.map((c) => c.pipeline?.name ?? "")).size > 1;
+        return breakdown(
+          columns.map((c) => ({ label: several && c.pipeline ? `${c.pipeline.name} · ${c.name}` : c.name, value: c._count.leads })),
+          { keepOrder: true, keepZeros: true }
+        );
       }
       case "leads_by_temperature": {
         const rows = await prisma.crmLead.groupBy({

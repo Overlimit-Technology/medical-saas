@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CornerDownLeft, GripVertical, Layers, ListChecks, Plus, Settings2, SlidersHorizontal, Zap } from "lucide-react";
+import { CornerDownLeft, Eye, GripVertical, Layers, ListChecks, MessageSquare, Plus, Settings2, SlidersHorizontal, Timer, Zap } from "lucide-react";
 import { Badge, Button, Card, Chip, CompleteToggle, EmptyState, ErrorState, Input, SkeletonRows, cn, useToast } from "@/presentation/ui";
 import { refreshShell } from "@/presentation/shell/useShell";
 import { TASK_TYPES, type TaskTypeKey } from "@/lib/tasks/catalog";
@@ -86,6 +86,26 @@ export default function Tareas() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // ?tarea=<id> (desde una mención en la campana): abre esa tarea al cargar.
+  const wanted = useRef<string | null>(null);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("tarea");
+    if (!id) return;
+    wanted.current = id;
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
+  useEffect(() => {
+    if (!data || !wanted.current) return;
+    const t = data.tasks.find((x) => x.id === wanted.current);
+    wanted.current = null;
+    if (t) {
+      setView(t.status === "DONE" ? "hechas" : "todas");
+      setScope("equipo");
+      if (t.isBatch) setBatchId(t.id);
+      else setPanel({ open: true, task: t });
+    }
+  }, [data]);
 
   const reload = () => {
     void load(true);
@@ -388,6 +408,8 @@ export default function Tareas() {
         task={panel.task}
         team={data?.team ?? []}
         canLinkPatients={Boolean(data?.can.batch)}
+        tasks={tasks}
+        onChanged={() => void load(true)}
         onClose={() => setPanel({ open: false, task: null })}
         onSaved={(message, undo) => {
           setPanel({ open: false, task: null });
@@ -474,8 +496,28 @@ function TaskRow({
                 <span className="tabular-nums">{t.progress.done}/{t.progress.total}</span>
               </span>
             ) : null}
+            {t.reviewRequestedAt && t.status === "OPEN" ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#fdf3e1] px-2 py-0.5 font-medium text-[#a14806]"><Eye className="h-3 w-3" aria-hidden />En revisión</span>
+            ) : null}
+            {t.subtasks ? (
+              <span className="inline-flex items-center gap-1.5" title="Pasos hechos">
+                <span className="h-1.5 w-12 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+                  <span className="block h-full rounded-full bg-accent" style={{ width: `${(t.subtasks.done / Math.max(1, t.subtasks.total)) * 100}%` }} />
+                </span>
+                <span className="tabular-nums">{t.subtasks.done}/{t.subtasks.total}</span>
+              </span>
+            ) : null}
+            {t.timerStartedAt ? (
+              <span className="inline-flex items-center gap-1 text-danger"><Timer className="h-3 w-3" aria-hidden />en curso</span>
+            ) : null}
+            {t.commentCount ? (
+              <span className="inline-flex items-center gap-1 text-ink-3" title="Comentarios"><MessageSquare className="h-3 w-3" aria-hidden />{t.commentCount}</span>
+            ) : null}
             {t.patient ? <span className="rounded-full bg-surface-2 px-2 py-0.5">{t.patient.name}</span> : null}
             {t.lead ? <span className="rounded-full bg-surface-2 px-2 py-0.5">{t.lead.name}</span> : null}
+            {t.tags.slice(0, 2).map((tag) => (
+              <span key={tag} className="rounded-full border border-line px-2 py-0.5 text-ink-3">{tag}</span>
+            ))}
             {showAssignee ? <span className="text-ink-3">· {assigneeLabel(t)}</span> : null}
           </span>
         </span>

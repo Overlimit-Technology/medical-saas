@@ -36,7 +36,17 @@ export type ModuleKey =
   | "reportes"
   | "liquidaciones"
   | "equipo"
-  | "configuracion";
+  | "configuracion"
+  // CRM (contactabilidad). El seguimiento de tareas es una pestaña de Interesados (D-153).
+  | "crmInicio"
+  | "contactos";
+
+/**
+ * Espacios de trabajo: "clinica" es la operación diaria; "crm" es la contactabilidad (interesados,
+ * conversaciones, contactos y su seguimiento), casi otro software con su propio menú e inicio.
+ * Se cambia con el interruptor del encabezado del menú lateral y se deduce de la ruta (/crm...).
+ */
+export type Workspace = "clinica" | "crm";
 
 /** Contadores que la barra lateral pide a /api/shell/summary. */
 export type CounterKey = "agendaUnconfirmed" | "cajaPending" | "openRecords" | "vacationRequests" | "tasksDue" | "eventsUpcoming";
@@ -46,9 +56,15 @@ export type NavModule = {
   label: string;
   /** Etiqueta para el Profesional cuando cambia ("Mi agenda"). */
   doctorLabel?: string;
+  /** Etiqueta corta dentro de su propio menú ("Inicio" en vez de "Inicio del CRM"). */
+  shortLabel?: string;
+  /** Espacio de trabajo al que pertenece (por omisión, la clínica). */
+  workspace?: Workspace;
   href: string;
   /** Otras rutas que marcan este ítem como activo. */
   matchPrefixes?: string[];
+  /** Activo solo en su ruta exacta (el inicio del CRM no se marca en sus secciones). */
+  exact?: boolean;
   /** Nombre del ícono de lucide-react (se resuelve en la barra lateral). */
   icon: string;
   group: "diario" | "administracion";
@@ -78,6 +94,14 @@ export function canUseCaja(ctx: AccessContext) {
  */
 export function canSeeClinical(ctx: AccessContext) {
   return isAdmin(ctx) || (ctx.role === "DOCTOR" && perm(ctx, "CLINICAL_VISITS"));
+}
+
+/**
+ * El CRM es de quien atiende la contactabilidad: interesados (LEADS) o mensajes de pacientes
+ * (CHAT_META). Tener solo Tareas o Pacientes no lo abre: eso se hace desde la Clínica.
+ */
+export function canOpenCrm(ctx: AccessContext) {
+  return perm(ctx, "LEADS") || perm(ctx, "CHAT_META");
 }
 
 export const NAV_MODULES: NavModule[] = [
@@ -171,25 +195,6 @@ export const NAV_MODULES: NavModule[] = [
     canAccess: (ctx) => perm(ctx, "TAREAS"),
   },
   {
-    key: "mensajes",
-    label: "Mensajes",
-    href: "/mensajes",
-    icon: "MessageSquareText",
-    group: "diario",
-    description: "Responder WhatsApp, Instagram y Messenger de pacientes",
-    canAccess: (ctx) => perm(ctx, "CHAT_META"),
-  },
-  {
-    key: "interesados",
-    label: "Interesados",
-    href: "/interesados",
-    matchPrefixes: ["/interesados"],
-    icon: "UserPlus",
-    group: "diario",
-    description: "Personas que preguntaron y todavía no son pacientes",
-    canAccess: (ctx) => perm(ctx, "LEADS"),
-  },
-  {
     key: "chat",
     label: "Chat del equipo",
     href: "/chat",
@@ -248,7 +253,59 @@ export const NAV_MODULES: NavModule[] = [
     // Sesión 9: también quien administra boxes o tratamientos (p. ej. perfil Coordinador clínico).
     canAccess: (ctx) => isAdmin(ctx) || (ctx.role !== "DOCTOR" && (perm(ctx, "BOXES") || perm(ctx, "TREATMENTS"))),
   },
+
+  // ─── CRM (contactabilidad): su propio menú, al pasar a "CRM" en el encabezado del menú lateral ───
+  {
+    key: "crmInicio",
+    label: "Inicio del CRM",
+    shortLabel: "Inicio",
+    workspace: "crm",
+    href: "/crm",
+    exact: true,
+    icon: "Gauge",
+    group: "diario",
+    description: "Contactabilidad de hoy: interesados, seguimientos, conversaciones y contactos",
+    canAccess: canOpenCrm,
+  },
+  {
+    key: "mensajes",
+    label: "Conversaciones",
+    workspace: "crm",
+    href: "/crm/conversaciones",
+    matchPrefixes: ["/crm/conversaciones"],
+    icon: "MessageSquareText",
+    group: "diario",
+    description: "Responder WhatsApp, Instagram y Messenger de pacientes e interesados",
+    canAccess: (ctx) => perm(ctx, "CHAT_META"),
+  },
+  {
+    key: "interesados",
+    label: "Interesados",
+    workspace: "crm",
+    href: "/crm/interesados",
+    // /crm/seguimiento redirige a la pestaña Seguimiento de Interesados.
+    matchPrefixes: ["/crm/interesados", "/crm/seguimiento"],
+    icon: "UserPlus",
+    group: "diario",
+    description: "Embudos de personas que preguntaron y todavía no son pacientes, y su seguimiento en tablero",
+    canAccess: (ctx) => perm(ctx, "LEADS"),
+  },
+  {
+    key: "contactos",
+    label: "Contactos",
+    workspace: "crm",
+    href: "/crm/contactos",
+    matchPrefixes: ["/crm/contactos"],
+    icon: "Contact",
+    group: "diario",
+    description: "Interesados y pacientes en un solo directorio: listas, etiquetas, consentimiento y duplicados",
+    // Los pacientes aparecen solo con el permiso PATIENTS (y nunca con datos clínicos).
+    canAccess: (ctx) => perm(ctx, "LEADS"),
+  },
 ];
+
+/** Módulos que el perfil no puede ocultar: sin ellos su espacio queda sin inicio. */
+const ALWAYS_VISIBLE: ReadonlySet<ModuleKey> = new Set<ModuleKey>(["inicio", "crmInicio"]);
 
 /** Accesos de la barra inferior del celular por rol (arquitectura.md, sección 3). */
 const MOBILE_TABS: Record<Role, ModuleKey[]> = {
@@ -258,16 +315,23 @@ const MOBILE_TABS: Record<Role, ModuleKey[]> = {
 };
 
 export function modulesFor(ctx: AccessContext) {
-  // El perfil puede ocultar módulos del menú (nunca el Inicio); ocultar no quita el permiso.
-  return NAV_MODULES.filter((m) => m.canAccess(ctx) && (m.key === "inicio" || !(ctx.hiddenModules ?? []).includes(m.key))).map((m) => ({
-    ...m,
-    label: ctx.role === "DOCTOR" && m.doctorLabel ? m.doctorLabel : m.label,
-  }));
+  // El perfil puede ocultar módulos del menú (nunca un Inicio); ocultar no quita el permiso.
+  const hidden = ctx.hiddenModules ?? [];
+  const visible = NAV_MODULES.filter((m) => m.canAccess(ctx) && (ALWAYS_VISIBLE.has(m.key) || !hidden.includes(m.key)));
+  // El inicio del CRM aparece solo si queda alguna sección del CRM que mostrar.
+  const crmSections = visible.some((m) => m.workspace === "crm" && m.key !== "crmInicio");
+  return visible
+    .filter((m) => m.key !== "crmInicio" || crmSections)
+    .map((m) => ({
+      ...m,
+      workspace: m.workspace ?? ("clinica" as Workspace),
+      label: ctx.role === "DOCTOR" && m.doctorLabel ? m.doctorLabel : m.label,
+    }));
 }
 
 /** Hasta 4 accesos para el celular: los del rol que la persona puede ver; si faltan, los primeros de su menú. */
 export function mobileTabsFor(ctx: AccessContext) {
-  const visible = modulesFor(ctx);
+  const visible = modulesFor(ctx).filter((m) => m.workspace === "clinica");
   const preferred = (MOBILE_TABS[(ctx.role as Role) ?? "SECRETARY"] ?? [])
     .map((k) => visible.find((m) => m.key === k))
     .filter((m): m is (typeof visible)[number] => Boolean(m));
@@ -275,8 +339,23 @@ export function mobileTabsFor(ctx: AccessContext) {
   return [...preferred, ...rest].slice(0, 4);
 }
 
-export function isModuleActive(m: Pick<NavModule, "href" | "matchPrefixes">, pathname: string) {
+export function isModuleActive(m: Pick<NavModule, "href" | "matchPrefixes" | "exact">, pathname: string) {
+  if (m.exact) return pathname === m.href;
   return (m.matchPrefixes ?? [m.href]).some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
+/** Inicio de cada espacio de trabajo. */
+export const CRM_HREF = "/crm";
+export const WORKSPACE_HOME: Record<Workspace, string> = { clinica: "/inicio", crm: CRM_HREF };
+
+/** El espacio sale de la ruta: todo lo que vive bajo /crm es del CRM. */
+export function workspaceForPath(pathname: string): Workspace {
+  return pathname === CRM_HREF || pathname.startsWith(`${CRM_HREF}/`) ? "crm" : "clinica";
+}
+
+/** Secciones del CRM que la persona ve, en el orden de su menú. */
+export function crmSectionsFor(ctx: AccessContext) {
+  return modulesFor(ctx).filter((m) => m.workspace === "crm");
 }
 
 type RouteRule = { prefix: string; exact?: boolean; check: (ctx: AccessContext) => boolean };
@@ -291,6 +370,13 @@ const anyOf = (...ps: Parameters<typeof hasPermission>[2][]) => (ctx: AccessCont
 export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/sin-acceso", check: () => true },
   { prefix: "/inicio", check: () => true },
+  // CRM: cada sección con su permiso; su inicio, para quien atiende interesados o mensajes.
+  { prefix: "/crm/conversaciones", check: (ctx) => perm(ctx, "CHAT_META") },
+  { prefix: "/crm/interesados", check: (ctx) => perm(ctx, "LEADS") },
+  { prefix: "/crm/contactos", check: (ctx) => perm(ctx, "LEADS") },
+  // Redirige a la pestaña Seguimiento de Interesados (D-153).
+  { prefix: "/crm/seguimiento", check: (ctx) => perm(ctx, "LEADS") },
+  { prefix: "/crm", check: canOpenCrm },
   { prefix: "/agenda", check: (ctx) => perm(ctx, "AGENDA") },
   { prefix: "/appointments", check: anyOf("AGENDA", "CLINICAL_VISITS") },
   { prefix: "/caja", check: canUseCaja },
@@ -304,6 +390,7 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/atenciones/", check: (ctx) => canSeeClinical(ctx) },
   { prefix: "/atenciones", exact: true, check: (ctx) => ctx.role === "DOCTOR" && perm(ctx, "CLINICAL_VISITS") },
   { prefix: "/dictado", check: (ctx) => ctx.role === "DOCTOR" && perm(ctx, "CLINICAL_VISITS") },
+  // /mensajes e /interesados redirigen al CRM (next.config.mjs); la regla queda por si se llega directo.
   { prefix: "/mensajes", check: (ctx) => perm(ctx, "CHAT_META") },
   { prefix: "/tareas", check: (ctx) => perm(ctx, "TAREAS") },
   { prefix: "/interesados", check: (ctx) => perm(ctx, "LEADS") },

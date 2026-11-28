@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Lead, LeadActivity } from "@/domain/leads/entities/Lead";
 import { CHANNEL_LABELS } from "@/domain/leads/entities/Lead";
 
@@ -11,19 +11,9 @@ type ActivityRow = {
   activity: LeadActivity;
 };
 
-export default function CrmActivities() {
-  const [leads, setLeads] = useState<Lead[]>([]);
-  const [loading, setLoading] = useState(true);
+/** Actividad del embudo activo: recibe sus interesados de Interesados (ya no los pide aparte). */
+export default function CrmActivities({ leads, loading = false }: { leads: Lead[]; loading?: boolean }) {
   const [filter, setFilter] = useState<"all" | "moved" | "created" | "note">("all");
-
-  useEffect(() => {
-    fetch("/api/leads/pipeline", { credentials: "include", cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.ok) setLeads(d.leads ?? []);
-      })
-      .finally(() => setLoading(false));
-  }, []);
 
   const activities: ActivityRow[] = useMemo(() => {
     const rows: ActivityRow[] = [];

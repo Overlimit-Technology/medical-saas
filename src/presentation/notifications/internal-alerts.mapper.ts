@@ -97,10 +97,19 @@ function resolvePrimaryAction(alert: InternalAlert) {
     };
   }
 
+  // Los cobros están en Caja (Clínica): el CRM quedó solo para contactabilidad (CRM fase 1).
   if (alert.referenceType === "PAYMENT_HISTORY") {
     return {
-      label: "Ver CRM",
-      href: "/interesados",
+      label: "Ver caja",
+      href: "/caja",
+    };
+  }
+
+  // Mención en una tarea: abre la tarea (Tareas la ve cualquiera con el permiso, tenga o no CRM).
+  if (alert.referenceType === "TASK" && alert.referenceId) {
+    return {
+      label: "Ver tarea",
+      href: `/tareas?tarea=${encodeURIComponent(alert.referenceId)}`,
     };
   }
 

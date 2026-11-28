@@ -22,6 +22,7 @@ export const eventInputSchema = z.object({
   frequency: z.enum(EVENT_FREQUENCIES as [string, ...string[]]).transform((v) => v as (typeof EVENT_FREQUENCIES)[number]),
   hostId: z.string().max(60).nullable().optional(),
   capacity: z.number().int().min(1).max(10000).nullable().optional(),
+  campaignId: z.string().max(60).nullable().optional(),
 });
 
 /** EventError -> 404/409 con su código; el resto, como cualquier error de la API. */

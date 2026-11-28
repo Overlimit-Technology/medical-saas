@@ -201,6 +201,12 @@ model User {
   eventsCreated           ClinicEvent[]            @relation("ClinicEventCreatedBy")
   promotionsCreated       ClinicPromotion[]        @relation("ClinicPromotionCreatedBy")
   massSendsCreated        MassSend[]               @relation("MassSendCreatedBy")
+  campaignsCreated        ClinicCampaign[]         @relation("ClinicCampaignCreatedBy")
+  // CRM fase 1: comentarios y tiempo en tareas, plantillas y listas guardadas.
+  taskComments            TaskComment[]            @relation("TaskCommentAuthor")
+  taskTimeEntries         TaskTimeEntry[]          @relation("TaskTimeEntryUser")
+  taskTemplateSetsCreated TaskTemplateSet[]        @relation("TaskTemplateSetCreatedBy")
+  crmSmartListsCreated    CrmSmartList[]           @relation("CrmSmartListCreatedBy")
 }
 
 model UserProfile {
@@ -358,6 +364,11 @@ model Clinic {
   events               ClinicEvent[]
   promotions           ClinicPromotion[]
   massSends            MassSend[]
+  campaigns            ClinicCampaign[]
+  pageViews            ClinicPageView[]
+  leadPipelines        LeadPipeline[]
+  crmSmartLists        CrmSmartList[]
+  taskTemplateSets     TaskTemplateSet[]
 }
 
 model ClinicSettings {
@@ -489,6 +500,8 @@ model Patient {
   // Los envíos masivos solo van a quien tiene true (Ley 19.628 / 21.719).
   communicationsConsent   Boolean?
   communicationsConsentAt DateTime?
+  // CRM fase 1: etiquetas de contacto (no clínicas) para segmentar en Contactos.
+  crmTags                 Json                      @default("[]")
   clinic                  Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   appointments            Appointment[]
   clinicalVisits          ClinicalVisit[]
@@ -912,49 +925,74 @@ model ClinicalRecordValue {
   @@unique([clinicalRecordId, fieldId])
 }
 
-model LeadColumn {
+// CRM fase 1: una sede puede tener varios embudos (p. ej. "Implantes", "Estética"); cada etapa pertenece a uno.
+model LeadPipeline {
   id        String   @id @default(cuid())
   clinicId  String
   name      String
-  color     String   @default("#818cf8")
   position  Int      @default(0)
+  isDefault Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  clinic Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  leads  CrmLead[]
+  clinic  Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  columns LeadColumn[]
 
   @@index([clinicId, position])
 }
 
+model LeadColumn {
+  id          String   @id @default(cuid())
+  clinicId    String
+  // null solo en datos previos a la fase 1; la migración los asigna al embudo principal.
+  pipelineId  String?
+  name        String
+  color       String   @default("#818cf8")
+  position    Int      @default(0)
+  // Probabilidad de cierre (0-100) para el pronóstico; null = se estima por la posición de la etapa.
+  probability Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  clinic   Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  pipeline LeadPipeline? @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  leads    CrmLead[]
+
+  @@index([clinicId, position])
+  @@index([pipelineId, position])
+}
+
 model CrmLead {
-  id                 String    @id @default(cuid())
-  clinicId           String
-  columnId           String
-  name               String
-  company            String    @default("")
-  channel            String
-  phone              String    @default("")
-  email              String    @default("")
-  sector             String    @default("")
-  priority           String    @default("medium")
-  estimatedBudget    Decimal?  @db.Decimal(12, 2)
-  mainNote           String    @default("")
-  tags               Json      @default("[]")
-  scrapedData        Json      @default("{}")
-  archived           Boolean   @default(false)
-  converted          Boolean   @default(false)
-  convertedPatientId String?
-  followUpDate       DateTime?
-  assignedDoctorId   String?
+  id                      String    @id @default(cuid())
+  clinicId                String
+  columnId                String
+  name                    String
+  company                 String    @default("")
+  channel                 String
+  phone                   String    @default("")
+  email                   String    @default("")
+  sector                  String    @default("")
+  priority                String    @default("medium")
+  estimatedBudget         Decimal?  @db.Decimal(12, 2)
+  mainNote                String    @default("")
+  tags                    Json      @default("[]")
+  scrapedData             Json      @default("{}")
+  archived                Boolean   @default(false)
+  converted               Boolean   @default(false)
+  convertedPatientId      String?
+  followUpDate            DateTime?
+  assignedDoctorId        String?
   // Analisis de IA (prototipo): puntaje 0-100, temperatura y siguiente paso sugerido.
-  aiScore            Int?
-  aiTemperature      String?
-  aiSummary          String?
-  aiNextAction       String?
-  aiScoredAt         DateTime?
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
+  aiScore                 Int?
+  aiTemperature           String?
+  aiSummary               String?
+  aiNextAction            String?
+  aiScoredAt              DateTime?
+  // CRM fase 1: consentimiento para comunicaciones, igual que en Patient (null = no se ha preguntado).
+  communicationsConsent   Boolean?
+  communicationsConsentAt DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
 
   clinic             Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   column             LeadColumn                @relation(fields: [columnId], references: [id], onDelete: Restrict)
@@ -1221,10 +1259,25 @@ model Task {
   batchAction        String?
   batchSubject       String?
   batchMessage       String?
+  // CRM fase 1 (Seguimiento): etiquetas, estimación, dependencia, repetición, colaboradores y revisión.
+  tags               Json       @default("[]")
+  estimatedMinutes   Int?
+  // No se puede cerrar mientras la tarea de la que depende siga abierta.
+  dependsOnId        String?
+  // null | DAILY | WEEKDAYS | WEEKLY | MONTHLY: al cerrarla se crea la siguiente.
+  recurrence         String?
+  // Ids de usuarios que ven la tarea como propia además del responsable.
+  collaboratorIds    Json       @default("[]")
+  // Marcada "para revisar": sigue abierta hasta que alguien la apruebe (columna En revisión).
+  reviewRequestedAt  DateTime?
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
 
   clinic         Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  dependsOn      Task?           @relation("TaskDependency", fields: [dependsOnId], references: [id], onDelete: SetNull)
+  dependents     Task[]          @relation("TaskDependency")
+  comments       TaskComment[]
+  timeEntries    TaskTimeEntry[]
   assignedTo     User?           @relation("TaskAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
   createdBy      User?           @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   patient        Patient?        @relation(fields: [patientId], references: [id], onDelete: SetNull)
@@ -1263,6 +1316,74 @@ model TaskItem {
   lead        CrmLead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
 
   @@index([taskId, status])
+}
+
+// CRM fase 1: comentarios en una tarea; las menciones (@nombre) avisan por la campana.
+model TaskComment {
+  id        String   @id @default(cuid())
+  taskId    String
+  authorId  String?
+  body      String
+  // Ids de usuarios mencionados.
+  mentions  Json     @default("[]")
+  createdAt DateTime @default(now())
+
+  task   Task  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User? @relation("TaskCommentAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([taskId, createdAt])
+}
+
+// CRM fase 1: tiempo dedicado a una tarea (cronómetro). Sin endedAt = cronómetro corriendo.
+model TaskTimeEntry {
+  id        String    @id @default(cuid())
+  taskId    String
+  userId    String?
+  startedAt DateTime
+  endedAt   DateTime?
+  minutes   Int?
+  createdAt DateTime  @default(now())
+
+  task Task  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User? @relation("TaskTimeEntryUser", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([taskId])
+  @@index([userId, endedAt])
+}
+
+// CRM fase 1: conjunto de tareas que se crean de una vez (p. ej. "Bienvenida a paciente nuevo").
+model TaskTemplateSet {
+  id          String   @id @default(cuid())
+  clinicId    String
+  name        String
+  description String   @default("")
+  // [{ title, type, offsetDays, priority }]
+  items       Json     @default("[]")
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  clinic    Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdBy User?  @relation("TaskTemplateSetCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([clinicId])
+}
+
+// CRM fase 1: lista guardada de Contactos (filtros con nombre que se recalculan al abrirla).
+model CrmSmartList {
+  id          String   @id @default(cuid())
+  clinicId    String
+  name        String
+  scope       String   @default("contacts")
+  filters     Json     @default("{}")
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  clinic    Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdBy User?  @relation("CrmSmartListCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([clinicId, scope])
 }
 
 // Reglas automáticas encendidas o apagadas por sede. Sin fila = valor por defecto de la regla.
@@ -2031,6 +2152,8 @@ model ClinicEvent {
   capacity     Int?
   status       ClinicEventStatus    @default(SCHEDULED)
   cancelledAt  DateTime?
+  // Campaña de marketing a la que pertenece (para medir qué funcionó).
+  campaignId   String?
   createdById  String
   createdAt    DateTime             @default(now())
   updatedAt    DateTime             @updatedAt
@@ -2039,12 +2162,15 @@ model ClinicEvent {
   box           Box?                      @relation(fields: [boxId], references: [id], onDelete: SetNull)
   host          User?                     @relation("ClinicEventHost", fields: [hostId], references: [id], onDelete: SetNull)
   createdBy     User                      @relation("ClinicEventCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  campaign      ClinicCampaign?           @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   registrations ClinicEventRegistration[]
   sends         MassSend[]
+  pageViews     ClinicPageView[]
 
   @@index([clinicId, status, startAt])
   @@index([boxId])
   @@index([hostId])
+  @@index([campaignId])
 }
 
 model ClinicEventRegistration {
@@ -2096,15 +2222,20 @@ model ClinicPromotion {
   // A dónde lleva el botón. Vacío = la reserva online de la clínica.
   ctaUrl      String?
   archived    Boolean   @default(false)
+  // Campaña de marketing a la que pertenece (para medir qué funcionó).
+  campaignId  String?
   createdById String
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  clinic    Clinic     @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  createdBy User       @relation("ClinicPromotionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  clinic    Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdBy User             @relation("ClinicPromotionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  campaign  ClinicCampaign?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   sends     MassSend[]
+  pageViews ClinicPageView[]
 
   @@index([clinicId, archived, createdAt])
+  @@index([campaignId])
 }
 
 // ---------------------------------------------------------------------------
@@ -2169,4 +2300,55 @@ model MassSendRecipient {
 
   @@unique([sendId, patientId])
   @@index([sendId, status])
+}
+
+// ---------------------------------------------------------------------------
+// Campañas de marketing de la clínica: agrupan eventos y promociones para medir qué funcionó
+// (visitas, inscritos, asistentes y pacientes nuevos), con presupuesto opcional.
+// ---------------------------------------------------------------------------
+
+model ClinicCampaign {
+  id          String    @id @default(cuid())
+  clinicId    String
+  name        String
+  // Qué se busca: pacientes nuevos, llenar un evento, reactivar pacientes, dar a conocer un servicio.
+  goal        String    @default("")
+  startsAt    DateTime?
+  endsAt      DateTime?
+  // Lo invertido (por ejemplo en publicidad), en pesos, para el costo por paciente nuevo.
+  budget      Int?
+  archived    Boolean   @default(false)
+  createdById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  clinic     Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdBy  User              @relation("ClinicCampaignCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  events     ClinicEvent[]
+  promotions ClinicPromotion[]
+
+  @@index([clinicId, archived, createdAt])
+}
+
+// Visitas a las páginas públicas de eventos y promociones (y clics en su botón) para medir campañas.
+// Sin datos personales: un identificador al azar del navegador y el canal por el que llegó.
+model ClinicPageView {
+  id          String   @id @default(cuid())
+  clinicId    String
+  eventId     String?
+  promotionId String?
+  // view | cta
+  kind        String   @default("view")
+  // whatsapp, instagram, email... (vacío = directo)
+  source      String?
+  visitorKey  String
+  createdAt   DateTime @default(now())
+
+  clinic    Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  event     ClinicEvent?     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  promotion ClinicPromotion? @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, kind])
+  @@index([promotionId, kind])
+  @@index([clinicId, createdAt])
 }

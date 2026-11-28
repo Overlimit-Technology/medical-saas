@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { modulesFor, mobileTabsFor, type AccessContext } from "@/lib/navigation";
 import { normalizePermissions } from "@/lib/permissions";
 import type { ShellSummary } from "@/server/shell/ShellService";
@@ -109,5 +109,14 @@ export function useShell() {
     window.location.assign(json?.redirectTo ?? "/inicio");
   }, []);
 
-  return { profile, profileError, retryProfile: loadProfile, clinics, activeClinic, modules, tabs, summary, changeClinic };
+  return { profile, profileError, retryProfile: loadProfile, clinics, activeClinic, modules, tabs, summary, ctx, changeClinic };
 }
+
+export type Shell = ReturnType<typeof useShell>;
+
+/**
+ * El armazón (perfil, sedes, menú y contadores) compartido con las pantallas: así el CRM y su barra
+ * leen lo mismo que el menú, sin pedirlo otra vez a la API.
+ */
+export const ShellContext = createContext<Shell | null>(null);
+export const useShellContext = () => useContext(ShellContext);

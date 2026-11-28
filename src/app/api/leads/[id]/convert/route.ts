@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
-import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { apiError } from "@/server/http/apiError";
 import { LeadsService } from "@/server/leads/LeadsService";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "LEADS");
 
     // Get lead data
     const lead = await prisma.crmLead.findFirst({
@@ -46,7 +48,6 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
     return NextResponse.json({ ok: true, patientId: patient.id });
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Error al convertir lead.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(e, "Error al convertir lead.");
   }
 }

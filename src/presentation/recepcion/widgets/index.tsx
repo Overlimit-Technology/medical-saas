@@ -21,5 +21,5 @@ export const WIDGET_VIEW: Record<WidgetKey, { icon: LucideIcon; Component: Compo
   waiting: { icon: Hourglass, Component: WaitingWidget },
   tasks: { icon: ListChecks, Component: TasksWidget, href: "/tareas" },
   cash: { icon: Wallet, Component: CashWidget, href: "/caja" },
-  chats: { icon: MessagesSquare, Component: ChatsWidget, href: "/mensajes" },
+  chats: { icon: MessagesSquare, Component: ChatsWidget, href: "/crm/conversaciones" },
 };

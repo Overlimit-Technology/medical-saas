@@ -345,7 +345,7 @@ function Preview({ draft, onChange }: { draft: ProfileDraft; onChange: (d: Profi
           <div>
             <p className="mb-1 text-xs text-ink-2">Ocultar del menú (sigue teniendo el permiso):</p>
             <ul className="flex flex-wrap gap-1.5">
-              {accessible.filter((m) => m.key !== "inicio").map((m) => {
+              {accessible.filter((m) => m.key !== "inicio" && m.key !== "crmInicio").map((m) => {
                 const hidden = draft.hiddenModules.includes(m.key);
                 return (
                   <li key={m.key}>

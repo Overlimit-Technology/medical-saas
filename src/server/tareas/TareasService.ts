@@ -32,13 +32,26 @@ const include = {
   assignedTo: { select: { email: true, profile: { select: { firstName: true, lastName: true } } } },
   createdBy: { select: { email: true, profile: { select: { firstName: true, lastName: true } } } },
   items: { select: { status: true } },
+  // CRM fase 1 (Seguimiento): dependencia, tiempo registrado y cuántos comentarios tiene.
+  dependsOn: { select: { id: true, title: true, status: true } },
+  timeEntries: { select: { userId: true, startedAt: true, endedAt: true, minutes: true } },
+  _count: { select: { comments: true } },
 } satisfies Prisma.TaskInclude;
 
 type TaskRow = Prisma.TaskGetPayload<{ include: typeof include }>;
 
+const asStrings = (v: Prisma.JsonValue | null | undefined): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+/** Minutos registrados con el cronómetro (el que sigue corriendo cuenta hasta ahora). */
+function trackedMinutes(entries: TaskRow["timeEntries"], now = new Date()) {
+  return entries.reduce((sum, e) => sum + (e.minutes ?? Math.max(0, Math.round(((e.endedAt ?? now).getTime() - e.startedAt.getTime()) / 60000))), 0);
+}
+
 function serialize(t: TaskRow, s: TaskSession) {
   const total = t.items.length;
   const done = t.items.filter((i) => i.status !== "PENDING").length;
+  const collaboratorIds = asStrings(t.collaboratorIds);
+  const running = t.timeEntries.find((e) => e.userId === s.userId && !e.endedAt);
   return {
     id: t.id,
     title: t.title,
@@ -60,16 +73,88 @@ function serialize(t: TaskRow, s: TaskSession) {
     isBatch: t.isBatch,
     batchAction: t.batchAction,
     progress: t.isBatch ? { done, total } : null,
+    // Subtareas: los ítems de una tarea que no es por lote.
+    subtasks: !t.isBatch && total > 0 ? { done, total } : null,
+    tags: asStrings(t.tags),
+    estimatedMinutes: t.estimatedMinutes,
+    trackedMinutes: trackedMinutes(t.timeEntries),
+    timerStartedAt: running?.startedAt.toISOString() ?? null,
+    recurrence: (t.recurrence ?? null) as Recurrence | null,
+    collaboratorIds,
+    reviewRequestedAt: t.reviewRequestedAt?.toISOString() ?? null,
+    dependsOn: t.dependsOn ? { id: t.dependsOn.id, title: t.dependsOn.title, done: t.dependsOn.status !== "OPEN" } : null,
+    commentCount: t._count.comments,
     // Solo nombre corto y id: lo mínimo para identificar (D-98).
     patient: t.patient ? { id: t.patient.id, name: shortName(t.patient) } : null,
     lead: t.lead ? { id: t.lead.id, name: t.lead.name?.trim() || "Interesado" } : null,
     appointment: t.appointment ? { id: t.appointment.id, startAt: t.appointment.startAt.toISOString() } : null,
-    mine: isMine(s, t),
+    mine: isMine(s, t) || collaboratorIds.includes(s.userId),
     canDelete: t.origin === "MANUAL" && (t.createdById === s.userId || isAdmin(s)),
   };
 }
 
 export type TaskDTO = ReturnType<typeof serialize>;
+
+export type Recurrence = "DAILY" | "WEEKDAYS" | "WEEKLY" | "MONTHLY";
+export const RECURRENCES: Recurrence[] = ["DAILY", "WEEKDAYS", "WEEKLY", "MONTHLY"];
+
+const chileClock = new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" });
+
+function shiftDay(day: string, days: number) {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Próximo día de una tarea que se repite, a partir de su día (o de hoy si no tenía). */
+export function nextOccurrence(day: string, recurrence: Recurrence) {
+  if (recurrence === "DAILY") return shiftDay(day, 1);
+  if (recurrence === "WEEKLY") return shiftDay(day, 7);
+  if (recurrence === "WEEKDAYS") {
+    let next = shiftDay(day, 1);
+    while ([0, 6].includes(new Date(`${next}T12:00:00Z`).getUTCDay())) next = shiftDay(next, 1);
+    return next;
+  }
+  const [y, m, d] = day.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-${String(Math.min(d, m === 12 ? 31 : last)).padStart(2, "0")}`;
+}
+
+/** Plantillas que trae Zensya (se aplican igual que las de la sede). */
+export const BUILTIN_TEMPLATES: Array<{ key: string; name: string; description: string; items: TemplateItem[] }> = [
+  {
+    key: "interesado-nuevo",
+    name: "Interesado nuevo",
+    description: "Responder hoy, llamar a los 2 días, propuesta a los 5 y seguimiento a los 10.",
+    items: [
+      { title: "Responder el primer mensaje", type: "MESSAGE", offsetDays: 0, priority: "HIGH" },
+      { title: "Llamar para conocer qué busca", type: "CALL", offsetDays: 2, priority: "NORMAL" },
+      { title: "Enviar propuesta o presupuesto", type: "MESSAGE", offsetDays: 5, priority: "NORMAL" },
+      { title: "Seguimiento de la propuesta", type: "FOLLOW_UP", offsetDays: 10, priority: "NORMAL" },
+    ],
+  },
+  {
+    key: "post-evaluacion",
+    name: "Después de la evaluación",
+    description: "Llamar al día siguiente, escribir a la semana y ofrecer control al mes.",
+    items: [
+      { title: "Llamar para saber cómo sigue", type: "CALL", offsetDays: 1, priority: "NORMAL" },
+      { title: "Escribir para resolver dudas", type: "MESSAGE", offsetDays: 7, priority: "NORMAL" },
+      { title: "Ofrecer hora de control", type: "FOLLOW_UP", offsetDays: 30, priority: "NORMAL" },
+    ],
+  },
+  {
+    key: "reactivar",
+    name: "Reactivar a un paciente inactivo",
+    description: "Mensaje hoy y llamada a los 3 días si no respondió.",
+    items: [
+      { title: "Escribir para invitarlo a volver", type: "MESSAGE", offsetDays: 0, priority: "NORMAL" },
+      { title: "Llamar si no respondió", type: "CALL", offsetDays: 3, priority: "NORMAL" },
+    ],
+  },
+];
+
+export type TemplateItem = { title: string; type: TaskType; offsetDays: number; priority: "LOW" | "NORMAL" | "HIGH" };
 
 /** Momento de vencimiento: con hora, esa hora de Chile; sin hora, mediodía (cae en el día correcto). */
 export function dueFrom(date: string | null | undefined, time: string | null | undefined) {
@@ -152,6 +237,13 @@ export class TareasService {
       patientId?: string | null;
       appointmentId?: string | null;
       leadId?: string | null;
+      priority?: "LOW" | "NORMAL" | "HIGH" | null;
+      tags?: string[] | null;
+      estimatedMinutes?: number | null;
+      recurrence?: Recurrence | null;
+      collaboratorIds?: string[] | null;
+      dependsOnId?: string | null;
+      subtasks?: string[] | null;
     },
   ) {
     let title = input.title?.trim() ?? "";
@@ -181,6 +273,9 @@ export class TareasService {
     if (input.leadId && !lead) throw new Error("Ese interesado no es de esta sede.");
     if (input.assignedToUserId && !assignee) throw new Error("Esa persona no es del equipo de esta sede.");
     if (input.leadId && !hasPermission(s.role, s.permissions, "LEADS", s.isSuperAdmin === true)) throw new Error("Acceso denegado.");
+    const collaboratorIds = await teamIds(s, input.collaboratorIds);
+    const dependsOnId = input.dependsOnId ? (await findVisible(s, input.dependsOnId)).id : null;
+    const subtasks = (input.subtasks ?? []).map((x) => x.trim().slice(0, 200)).filter(Boolean).slice(0, 30);
 
     const t = await prisma.task.create({
       data: {
@@ -198,6 +293,13 @@ export class TareasService {
         leadId: lead?.id ?? null,
         // Si va vinculada a un interesado, solo la ve quien tiene Interesados.
         requiredPermission: lead ? "LEADS" : null,
+        priority: input.priority ?? "NORMAL",
+        tags: cleanTags(input.tags),
+        estimatedMinutes: input.estimatedMinutes ?? null,
+        recurrence: input.recurrence ?? null,
+        collaboratorIds,
+        dependsOnId,
+        ...(subtasks.length ? { items: { create: subtasks.map((label, position) => ({ label, position })) } } : {}),
       },
       include,
     });
@@ -218,10 +320,22 @@ export class TareasService {
       assignedRole?: UserRole | null;
       status?: "OPEN" | "DONE";
       priority?: "LOW" | "NORMAL" | "HIGH";
+      tags?: string[];
+      estimatedMinutes?: number | null;
+      recurrence?: Recurrence | null;
+      collaboratorIds?: string[];
+      dependsOnId?: string | null;
+      reviewRequested?: boolean;
     },
   ) {
     const t = await findVisible(s, id);
     const data: Prisma.TaskUncheckedUpdateInput = {};
+    if (patch.tags !== undefined) data.tags = cleanTags(patch.tags);
+    if (patch.estimatedMinutes !== undefined) data.estimatedMinutes = patch.estimatedMinutes;
+    if (patch.recurrence !== undefined) data.recurrence = patch.recurrence;
+    if (patch.collaboratorIds !== undefined) data.collaboratorIds = await teamIds(s, patch.collaboratorIds);
+    if (patch.dependsOnId !== undefined) data.dependsOnId = patch.dependsOnId ? await validDependency(s, t.id, patch.dependsOnId) : null;
+    if (patch.reviewRequested !== undefined && t.status === "OPEN") data.reviewRequestedAt = patch.reviewRequested ? new Date() : null;
     if (patch.title !== undefined) {
       if (!patch.title.trim()) throw new Error("El título no puede quedar vacío.");
       if (t.origin === "AUTOMATIC") throw new Error("El título de una tarea automática no se cambia.");
@@ -240,10 +354,14 @@ export class TareasService {
       data.assignedRole = patch.assignedToUserId ? null : patch.assignedRole ?? null;
     }
     if (patch.status === "DONE" && t.status !== "DONE") {
+      // Dependencia: no se cierra mientras la tarea de la que depende siga abierta.
+      const dep = patch.dependsOnId !== undefined ? (patch.dependsOnId ? await prisma.task.findFirst({ where: { id: patch.dependsOnId, clinicId: s.clinicId }, select: { title: true, status: true } }) : null) : t.dependsOn;
+      if (dep && dep.status === "OPEN") throw new Error(`Primero hay que cerrar «${dep.title}».`);
       data.status = "DONE";
       data.completedAt = new Date();
       data.completedById = s.userId;
       data.closedReason = null;
+      data.reviewRequestedAt = null;
     }
     if (patch.status === "OPEN" && t.status !== "OPEN") {
       data.status = "OPEN";
@@ -252,9 +370,170 @@ export class TareasService {
       data.closedReason = null;
     }
     const updated = await prisma.task.update({ where: { id: t.id }, data, include });
+    if (data.status === "DONE") {
+      // Al cerrar: se detiene el cronómetro que siguiera corriendo y, si se repite, nace la siguiente.
+      await stopRunningTimers(t.id);
+      if (updated.recurrence && RECURRENCES.includes(updated.recurrence as Recurrence)) await createNextOccurrence(s, updated);
+    }
     const what = patch.status === "DONE" ? "task.complete" : patch.status === "OPEN" ? "task.reopen" : "task.update";
     await audit(what, s, `task=${t.id}`);
     return serialize(updated, s);
+  }
+
+  // ── Seguimiento (CRM fase 1): detalle, subtareas, comentarios, cronómetro y plantillas ──
+
+  /** Lo que muestra el panel de una tarea además de su resumen. */
+  static async detail(s: TaskSession, id: string) {
+    const t = await findVisible(s, id);
+    const [items, comments] = await Promise.all([
+      prisma.taskItem.findMany({ where: { taskId: t.id }, orderBy: { position: "asc" }, select: { id: true, label: true, status: true, doneAt: true } }),
+      prisma.taskComment.findMany({
+        where: { taskId: t.id },
+        orderBy: { createdAt: "asc" },
+        take: 200,
+        select: { id: true, body: true, mentions: true, createdAt: true, authorId: true, author: { select: { email: true, profile: { select: { firstName: true, lastName: true } } } } },
+      }),
+    ]);
+    return {
+      task: serialize(t, s),
+      subtasks: t.isBatch ? [] : items.map((i) => ({ id: i.id, label: i.label, done: i.status !== "PENDING", doneAt: i.doneAt?.toISOString() ?? null })),
+      comments: comments.map((c) => ({ id: c.id, body: c.body, mentions: asStrings(c.mentions), createdAt: c.createdAt.toISOString(), authorName: personName(c.author) ?? "Alguien", mine: c.authorId === s.userId })),
+    };
+  }
+
+  static async addSubtask(s: TaskSession, id: string, label: string) {
+    const t = await findVisible(s, id);
+    if (t.isBatch) throw new Error("Las tareas por lote no tienen subtareas.");
+    const text = label.trim().slice(0, 200);
+    if (!text) throw new Error("Escribe la subtarea.");
+    const count = await prisma.taskItem.count({ where: { taskId: t.id } });
+    if (count >= 50) throw new Error("Máximo 50 subtareas por tarea.");
+    const max = await prisma.taskItem.aggregate({ where: { taskId: t.id }, _max: { position: true } });
+    const item = await prisma.taskItem.create({ data: { taskId: t.id, label: text, position: (max._max.position ?? -1) + 1 }, select: { id: true, label: true, status: true, doneAt: true } });
+    return { id: item.id, label: item.label, done: false, doneAt: null };
+  }
+
+  static async updateSubtask(s: TaskSession, id: string, itemId: string, patch: { done?: boolean; label?: string }) {
+    const t = await findVisible(s, id);
+    const data: Prisma.TaskItemUpdateManyMutationInput = {};
+    if (patch.label !== undefined) {
+      if (!patch.label.trim()) throw new Error("La subtarea no puede quedar vacía.");
+      data.label = patch.label.trim().slice(0, 200);
+    }
+    if (patch.done !== undefined) Object.assign(data, patch.done ? { status: "DONE", doneAt: new Date(), doneById: s.userId } : { status: "PENDING", doneAt: null, doneById: null });
+    const r = await prisma.taskItem.updateMany({ where: { id: itemId, taskId: t.id }, data });
+    if (!r.count) throw new Error("Subtarea no encontrada.");
+  }
+
+  static async removeSubtask(s: TaskSession, id: string, itemId: string) {
+    const t = await findVisible(s, id);
+    const r = await prisma.taskItem.deleteMany({ where: { id: itemId, taskId: t.id } });
+    if (!r.count) throw new Error("Subtarea no encontrada.");
+  }
+
+  /** Comentario; cada @mención avisa por la campana (solo el título de la tarea, nada del comentario). */
+  static async addComment(s: TaskSession, id: string, body: string, mentions: string[]) {
+    const t = await findVisible(s, id);
+    const text = body.trim().slice(0, 2000);
+    if (!text) throw new Error("Escribe el comentario.");
+    const mentioned = (await teamIds(s, mentions)).filter((u) => u !== s.userId);
+    const [comment, author] = await Promise.all([
+      prisma.taskComment.create({ data: { taskId: t.id, authorId: s.userId, body: text, mentions: mentioned }, select: { id: true, createdAt: true } }),
+      prisma.user.findUnique({ where: { id: s.userId }, select: { email: true, profile: { select: { firstName: true, lastName: true } } } }),
+    ]);
+    if (mentioned.length) {
+      const authorName = personName(author) ?? "Alguien del equipo";
+      await prisma.internalAlert.create({
+        data: {
+          clinicId: s.clinicId,
+          createdById: s.userId,
+          eventType: "CUSTOM",
+          title: "Te mencionaron en una tarea",
+          message: `${authorName} te mencionó en «${t.title.slice(0, 120)}».`,
+          referenceType: "TASK",
+          referenceId: t.id,
+          recipients: { create: mentioned.map((userId) => ({ userId, deliveryStatus: "SKIPPED" as const, deliveryError: "Mención en una tarea: solo aviso en la campana." })) },
+        },
+      });
+    }
+    await audit("task.comment", s, `task=${t.id} menciones=${mentioned.length}`);
+    return { id: comment.id, body: text, mentions: mentioned, createdAt: comment.createdAt.toISOString(), authorName: personName(author) ?? "Yo", mine: true };
+  }
+
+  /** Cronómetro: uno corriendo por persona (al iniciar otro, el anterior se detiene). */
+  static async timer(s: TaskSession, id: string, action: "start" | "stop") {
+    const t = await findVisible(s, id);
+    const now = new Date();
+    const running = await prisma.taskTimeEntry.findMany({ where: { userId: s.userId, endedAt: null, task: { clinicId: s.clinicId } }, select: { id: true, taskId: true, startedAt: true } });
+    for (const r of running) {
+      if (action === "start" && r.taskId === t.id) continue;
+      await prisma.taskTimeEntry.update({ where: { id: r.id }, data: { endedAt: now, minutes: Math.max(1, Math.round((now.getTime() - r.startedAt.getTime()) / 60000)) } });
+    }
+    if (action === "start" && !running.some((r) => r.taskId === t.id)) {
+      if (t.status !== "OPEN") throw new Error("La tarea ya está hecha.");
+      await prisma.taskTimeEntry.create({ data: { taskId: t.id, userId: s.userId, startedAt: now } });
+    }
+    const updated = await prisma.task.findFirstOrThrow({ where: { id: t.id }, include });
+    return serialize(updated, s);
+  }
+
+  static async templates(s: TaskSession) {
+    const rows = await prisma.taskTemplateSet.findMany({ where: { clinicId: s.clinicId }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, description: true, items: true, createdById: true } });
+    return [
+      ...BUILTIN_TEMPLATES.map((b) => ({ id: b.key, name: b.name, description: b.description, items: b.items, builtin: true, canDelete: false })),
+      ...rows.map((r) => ({ id: r.id, name: r.name, description: r.description, items: (Array.isArray(r.items) ? r.items : []) as TemplateItem[], builtin: false, canDelete: r.createdById === s.userId || isAdmin(s) })),
+    ];
+  }
+
+  static async createTemplate(s: TaskSession, input: { name: string; description?: string; items: TemplateItem[] }) {
+    const name = input.name.trim().slice(0, 80);
+    if (!name) throw new Error("Ponle un nombre a la plantilla.");
+    if (!input.items.length) throw new Error("Agrega al menos una tarea a la plantilla.");
+    const count = await prisma.taskTemplateSet.count({ where: { clinicId: s.clinicId } });
+    if (count >= 40) throw new Error("La sede ya tiene 40 plantillas.");
+    const t = await prisma.taskTemplateSet.create({
+      data: { clinicId: s.clinicId, name, description: input.description?.trim().slice(0, 300) ?? "", items: input.items.slice(0, 20) as unknown as Prisma.InputJsonValue, createdById: s.userId },
+      select: { id: true },
+    });
+    await audit("task.template.create", s, `plantilla=${t.id}`);
+    return t.id;
+  }
+
+  static async deleteTemplate(s: TaskSession, id: string) {
+    const t = await prisma.taskTemplateSet.findFirst({ where: { id, clinicId: s.clinicId }, select: { id: true, createdById: true } });
+    if (!t) throw new Error("Plantilla no encontrada.");
+    if (t.createdById !== s.userId && !isAdmin(s)) throw new Error("Acceso denegado.");
+    await prisma.taskTemplateSet.delete({ where: { id: t.id } });
+    await audit("task.template.delete", s, `plantilla=${t.id}`);
+  }
+
+  /** Crea de una vez las tareas de una plantilla, contando los días desde `startDate`. */
+  static async applyTemplate(s: TaskSession, key: string, input: { startDate: string; assignedToUserId?: string | null; patientId?: string | null; leadId?: string | null }) {
+    const all = await TareasService.templates(s);
+    const tpl = all.find((x) => x.id === key);
+    if (!tpl) throw new Error("Plantilla no encontrada.");
+    const [patient, lead] = await Promise.all([
+      input.patientId ? prisma.patient.findFirst({ where: { id: input.patientId, clinicId: s.clinicId }, select: { firstName: true, lastName: true } }) : null,
+      input.leadId ? prisma.crmLead.findFirst({ where: { id: input.leadId, clinicId: s.clinicId }, select: { name: true } }) : null,
+    ]);
+    const who = patient ? shortName(patient) : lead ? lead.name.trim() : null;
+    const created: TaskDTO[] = [];
+    for (const item of tpl.items) {
+      created.push(
+        await TareasService.create(s, {
+          title: who ? `${item.title} · ${who}`.slice(0, 200) : item.title,
+          type: item.type,
+          priority: item.priority,
+          dueDate: shiftDay(input.startDate, Math.max(0, item.offsetDays)),
+          assignedToUserId: input.assignedToUserId ?? null,
+          patientId: input.patientId ?? null,
+          leadId: input.leadId ?? null,
+          tags: [tpl.name],
+        }),
+      );
+    }
+    await audit("task.template.apply", s, `plantilla=${tpl.id} tareas=${created.length}`);
+    return created;
   }
 
   static async remove(s: TaskSession, id: string) {
@@ -390,6 +669,79 @@ export class TareasService {
     await audit("task.rule.set", s, `regla=${ruleKey} encendida=${enabled}`);
     await syncTaskRules(s.clinicId, { force: true, only: [meta.key as RuleKey] });
     return TareasService.rules(s);
+  }
+}
+
+/** Etiquetas limpias: sin espacios de más, sin repetir, máximo 10 de 40 caracteres. */
+function cleanTags(tags: string[] | null | undefined) {
+  return Array.from(new Set((tags ?? []).map((t) => t.trim().replace(/\s+/g, " ").slice(0, 40)).filter(Boolean))).slice(0, 10);
+}
+
+/** Solo personas activas del equipo de la sede (colaboradores, menciones). */
+async function teamIds(s: TaskSession, ids: string[] | null | undefined) {
+  const wanted = Array.from(new Set((ids ?? []).filter(Boolean))).slice(0, 20);
+  if (!wanted.length) return [];
+  const members = await prisma.clinicMembership.findMany({ where: { clinicId: s.clinicId, status: "ACTIVE", userId: { in: wanted } }, select: { userId: true } });
+  return members.map((m) => m.userId);
+}
+
+/** La dependencia debe ser de la sede, visible y sin ciclos (A depende de B que depende de A). */
+async function validDependency(s: TaskSession, taskId: string, dependsOnId: string) {
+  if (dependsOnId === taskId) throw new Error("Una tarea no puede depender de sí misma.");
+  const dep = await findVisible(s, dependsOnId);
+  let cursor: string | null = dep.dependsOnId;
+  for (let i = 0; cursor && i < 20; i++) {
+    if (cursor === taskId) throw new Error("Eso formaría un círculo: esa tarea ya depende de esta.");
+    const next: { dependsOnId: string | null } | null = await prisma.task.findFirst({ where: { id: cursor, clinicId: s.clinicId }, select: { dependsOnId: true } });
+    cursor = next?.dependsOnId ?? null;
+  }
+  return dep.id;
+}
+
+async function stopRunningTimers(taskId: string) {
+  const now = new Date();
+  const running = await prisma.taskTimeEntry.findMany({ where: { taskId, endedAt: null }, select: { id: true, startedAt: true } });
+  for (const r of running) await prisma.taskTimeEntry.update({ where: { id: r.id }, data: { endedAt: now, minutes: Math.max(1, Math.round((now.getTime() - r.startedAt.getTime()) / 60000)) } });
+}
+
+/** Tarea que se repite: al cerrarla nace la siguiente (una sola vez por tarea, gracias a dedupeKey). */
+async function createNextOccurrence(s: TaskSession, t: TaskRow) {
+  const recurrence = t.recurrence as Recurrence;
+  const fromDay = chileDateString(t.dueAt ?? new Date());
+  let day = nextOccurrence(fromDay, recurrence);
+  const today = chileDateString(new Date());
+  while (day < today) day = nextOccurrence(day, recurrence);
+  const time = t.dueHasTime && t.dueAt ? chileClock.format(t.dueAt) : null;
+  const items = t.isBatch ? [] : await prisma.taskItem.findMany({ where: { taskId: t.id }, orderBy: { position: "asc" }, select: { label: true } });
+  try {
+    const next = await prisma.task.create({
+      data: {
+        clinicId: t.clinicId,
+        title: t.title,
+        notes: t.notes,
+        type: t.type,
+        origin: "MANUAL",
+        priority: t.priority,
+        ...dueFrom(day, time),
+        assignedToUserId: t.assignedToUserId,
+        assignedRole: t.assignedRole,
+        requiredPermission: t.requiredPermission,
+        createdById: t.createdById ?? s.userId,
+        patientId: t.patientId,
+        leadId: t.leadId,
+        tags: t.tags ?? [],
+        estimatedMinutes: t.estimatedMinutes,
+        recurrence: t.recurrence,
+        collaboratorIds: t.collaboratorIds ?? [],
+        dedupeKey: `rec:${t.id}`,
+        ...(items.length ? { items: { create: items.map((i, position) => ({ label: i.label, position })) } } : {}),
+      },
+      select: { id: true },
+    });
+    await audit("task.recurrence.next", s, `task=${t.id} siguiente=${next.id}`);
+  } catch (e) {
+    // P2002: ya se creó la siguiente (se cerró, se abrió y se volvió a cerrar).
+    if (!(e instanceof Error && "code" in e && (e as { code?: string }).code === "P2002")) throw e;
   }
 }
 

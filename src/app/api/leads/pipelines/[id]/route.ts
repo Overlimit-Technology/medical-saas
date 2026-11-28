@@ -1,0 +1,41 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { apiError } from "@/server/http/apiError";
+import { LeadsService } from "@/server/leads/LeadsService";
+
+export const dynamic = "force-dynamic";
+
+const updateSchema = z
+  .object({
+    name: z.string().trim().min(1, "Ponle un nombre al embudo.").max(60, "El nombre es muy largo (máximo 60 caracteres).").optional(),
+    // Solo se puede marcar como principal (quitarlo es marcar otro).
+    isDefault: z.literal(true).optional(),
+  })
+  .refine((d) => d.name !== undefined || d.isDefault !== undefined, "No hay nada que cambiar.");
+
+/** PATCH /api/leads/pipelines/:id -> renombrar o marcar como principal. */
+export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+  try {
+    const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "LEADS");
+    const parsed = updateSchema.safeParse(await req.json().catch(() => ({})));
+    if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." }, { status: 400 });
+    await LeadsService.updatePipeline(session.clinicId, params.id, parsed.data);
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return apiError(error, "No se pudo actualizar el embudo.");
+  }
+}
+
+/** DELETE /api/leads/pipelines/:id -> solo si está vacío y no es el principal. */
+export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+  try {
+    const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "LEADS");
+    await LeadsService.deletePipeline(session.clinicId, params.id);
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return apiError(error, "No se pudo eliminar el embudo.");
+  }
+}

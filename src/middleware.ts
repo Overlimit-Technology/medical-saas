@@ -109,6 +109,7 @@ const PROTECTED_PREFIXES = [
   "/dictado",
   "/mensajes",
   "/tareas",
+  "/crm",
   "/interesados",
   "/eventos",
   "/chat",

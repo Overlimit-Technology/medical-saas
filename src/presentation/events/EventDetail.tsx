@@ -149,7 +149,7 @@ export default function EventDetail({
           {r.patientId ? (
             <Link href={`/pacientes/${r.patientId}`} className="rounded-full bg-slate-900/[0.06] px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-900/10">Paciente</Link>
           ) : r.leadId ? (
-            <Link href="/interesados" className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-700 hover:bg-violet-200">Nuevo · Interesado</Link>
+            <Link href="/crm/interesados" className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-700 hover:bg-violet-200">Nuevo · Interesado</Link>
           ) : null}
         </p>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[12.5px] text-slate-500">

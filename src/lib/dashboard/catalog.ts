@@ -184,15 +184,15 @@ export const METRICS: MetricDef[] = [
   m({ id: "imaging_by_status", label: "Exámenes por estado", group: "clinico", unit: "count", shape: "breakdown", defaultChart: "donut", description: "Exámenes del periodo según su estado." }),
 
   // CRM y comunicacion
-  m({ id: "new_leads", label: "Leads nuevos", group: "crm", unit: "count", shape: "trend", defaultChart: "spark", href: "/crm", description: "Contactos que entraron al CRM." }),
-  m({ id: "lead_conversion", label: "Conversión de leads", group: "crm", unit: "percent", shape: "trend", defaultChart: "ring", href: "/crm", description: "Leads del periodo que ya pasaron a paciente." }),
-  m({ id: "leads_by_channel", label: "Leads por canal", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm", description: "Por dónde llegaron los leads del periodo." }),
-  m({ id: "pipeline_by_stage", label: "Pipeline por etapa", group: "crm", unit: "count", shape: "breakdown", defaultChart: "hbar", href: "/crm", description: "Leads abiertos hoy en cada columna del CRM." }),
-  m({ id: "leads_by_temperature", label: "Leads por temperatura IA", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm", description: "Leads abiertos según la temperatura que asignó la IA." }),
-  m({ id: "pipeline_value", label: "Valor del pipeline", group: "crm", unit: "money", shape: "snapshot", defaultChart: "kpi", href: "/crm", description: "Suma del presupuesto estimado de los leads abiertos." }),
-  m({ id: "overdue_followups", label: "Seguimientos vencidos", group: "crm", unit: "count", shape: "list", defaultChart: "list", href: "/crm", description: "Leads abiertos con la fecha de seguimiento ya pasada." }),
-  m({ id: "crm_messages", label: "Mensajes del CRM", group: "crm", unit: "count", shape: "trend", defaultChart: "bar", href: "/crm", description: "Mensajes enviados y recibidos con los leads." }),
-  m({ id: "messages_by_direction", label: "Mensajes recibidos y enviados", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm", description: "Cuántos mensajes llegaron y cuántos respondió el equipo." }),
+  m({ id: "new_leads", label: "Leads nuevos", group: "crm", unit: "count", shape: "trend", defaultChart: "spark", href: "/crm/interesados", description: "Contactos que entraron al CRM." }),
+  m({ id: "lead_conversion", label: "Conversión de leads", group: "crm", unit: "percent", shape: "trend", defaultChart: "ring", href: "/crm/interesados", description: "Leads del periodo que ya pasaron a paciente." }),
+  m({ id: "leads_by_channel", label: "Leads por canal", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm/interesados", description: "Por dónde llegaron los leads del periodo." }),
+  m({ id: "pipeline_by_stage", label: "Pipeline por etapa", group: "crm", unit: "count", shape: "breakdown", defaultChart: "hbar", href: "/crm/interesados", description: "Leads abiertos hoy en cada columna del CRM." }),
+  m({ id: "leads_by_temperature", label: "Leads por temperatura IA", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm/interesados", description: "Leads abiertos según la temperatura que asignó la IA." }),
+  m({ id: "pipeline_value", label: "Valor del pipeline", group: "crm", unit: "money", shape: "snapshot", defaultChart: "kpi", href: "/crm/interesados", description: "Suma del presupuesto estimado de los leads abiertos." }),
+  m({ id: "overdue_followups", label: "Seguimientos vencidos", group: "crm", unit: "count", shape: "list", defaultChart: "list", href: "/crm/interesados", description: "Leads abiertos con la fecha de seguimiento ya pasada." }),
+  m({ id: "crm_messages", label: "Mensajes del CRM", group: "crm", unit: "count", shape: "trend", defaultChart: "bar", href: "/crm/interesados", description: "Mensajes enviados y recibidos con los leads." }),
+  m({ id: "messages_by_direction", label: "Mensajes recibidos y enviados", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm/interesados", description: "Cuántos mensajes llegaron y cuántos respondió el equipo." }),
 
   // Equipo y operacion
   m({ id: "professionals", label: "Profesionales activos", group: "equipo", unit: "count", shape: "snapshot", defaultChart: "kpi", href: "/usuarios", description: "Profesionales con acceso activo a la sede." }),

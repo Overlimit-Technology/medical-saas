@@ -1,0 +1,170 @@
+/**
+ * Contactos del CRM: interesados y pacientes en un solo directorio de contactabilidad.
+ * Tipos, ciclo de vida, filtros y listas predefinidas, compartidos por la API y la pantalla.
+ * Nunca lleva datos clínicos (Ley 20.584): solo nombre, medios de contacto, consentimiento,
+ * etiquetas, origen, etapa y fechas de citas (no su motivo ni su contenido).
+ */
+import type { EngagementTier } from "./engagement";
+
+export type ContactKind = "lead" | "patient";
+
+/** Ciclo de vida (Seedly "Lifecycle"), con reglas fijas para que nadie tenga que moverlo a mano. */
+export type Lifecycle = "interesado" | "calificado" | "paciente" | "recurrente" | "inactivo";
+
+export const LIFECYCLE_ORDER: Lifecycle[] = ["interesado", "calificado", "paciente", "recurrente", "inactivo"];
+
+export const LIFECYCLE_LABEL: Record<Lifecycle, string> = {
+  interesado: "Interesado",
+  calificado: "Calificado",
+  paciente: "Paciente",
+  recurrente: "Recurrente",
+  inactivo: "Inactivo",
+};
+
+export const LIFECYCLE_HINT: Record<Lifecycle, string> = {
+  interesado: "Preguntó y está en la primera etapa de su embudo",
+  calificado: "Avanzó en el embudo (contactado, en negociación, con propuesta o ganado)",
+  paciente: "Tiene ficha de paciente en la sede",
+  recurrente: "Paciente con 2 o más atenciones en los últimos 12 meses",
+  inactivo: "Interesado perdido, o paciente sin atenciones hace más de un año",
+};
+
+/** Punto de color de cada etapa del ciclo (la paleta del tablero, sin gritar). */
+export const LIFECYCLE_DOT: Record<Lifecycle, string> = {
+  interesado: "#818cf8",
+  calificado: "#3b82f6",
+  paciente: "#14b8a6",
+  recurrente: "#10b981",
+  inactivo: "#94a3b8",
+};
+
+export type ContactDTO = {
+  /** "lead:<id>" o "patient:<id>". Un interesado que ya es paciente se muestra una sola vez, como paciente. */
+  key: string;
+  kind: ContactKind;
+  leadId: string | null;
+  patientId: string | null;
+  name: string;
+  phone: string;
+  email: string;
+  tags: string[];
+  consent: boolean | null;
+  consentAt: string | null;
+  lifecycle: Lifecycle;
+  score: number;
+  tier: EngagementTier;
+  lastTouchAt: string | null;
+  createdAt: string;
+  /** Origen del interesado (whatsapp, instagram, ...). */
+  channel: string | null;
+  stage: { name: string; color: string; pipeline: string | null } | null;
+  /** Atenciones (citas completadas) en 24 meses, última y próxima cita: solo fechas. */
+  visits: number;
+  lastVisitAt: string | null;
+  nextVisitAt: string | null;
+  followUpDate: string | null;
+  /** Posibles duplicados: claves de otros contactos con el mismo teléfono o correo. */
+  dup: string[];
+};
+
+export type ConsentFilter = "" | "yes" | "no" | "unknown";
+
+export type ContactFilters = {
+  q?: string;
+  kind?: ContactKind | "";
+  lifecycle?: Lifecycle[];
+  tiers?: EngagementTier[];
+  tags?: string[];
+  consent?: ConsentFilter;
+  channel?: string;
+  /** Sin contacto (mensaje, nota o cita) hace al menos N días. */
+  idleDays?: number | null;
+  /** Creados en los últimos N días. */
+  createdWithinDays?: number | null;
+  duplicates?: boolean;
+  /** Solo los que tienen teléfono (para llamar en cola). */
+  hasPhone?: boolean;
+};
+
+export const contactKey = (kind: ContactKind, id: string) => `${kind}:${id}`;
+
+export function parseContactKey(key: string): { kind: ContactKind; id: string } | null {
+  const i = key.indexOf(":");
+  if (i < 1) return null;
+  const kind = key.slice(0, i);
+  const id = key.slice(i + 1);
+  if ((kind !== "lead" && kind !== "patient") || !id) return null;
+  return { kind, id };
+}
+
+/** Teléfono comparable: solo dígitos, los últimos 9 (móviles de Chile); null si es muy corto. */
+export function normalizePhone(phone: string | null | undefined): string | null {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  if (digits.length < 8) return null;
+  return digits.slice(-9);
+}
+
+export const normalizeEmail = (email: string | null | undefined) => {
+  const e = (email ?? "").trim().toLowerCase();
+  return e.includes("@") ? e : null;
+};
+
+const DAY = 86_400_000;
+
+/** Sin tildes ni mayúsculas, para buscar "jose" y encontrar "José". */
+export const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+export function matchesContact(c: ContactDTO, f: ContactFilters, now: Date): boolean {
+  if (f.q) {
+    const q = fold(f.q.trim());
+    const digits = f.q.replace(/\D/g, "");
+    const hit = fold(c.name).includes(q) || c.email.toLowerCase().includes(q) || (digits.length >= 3 && c.phone.replace(/\D/g, "").includes(digits)) || c.tags.some((t) => fold(t).includes(q));
+    if (!hit) return false;
+  }
+  if (f.kind && c.kind !== f.kind) return false;
+  if (f.lifecycle?.length && !f.lifecycle.includes(c.lifecycle)) return false;
+  if (f.tiers?.length && !f.tiers.includes(c.tier)) return false;
+  if (f.tags?.length && !f.tags.every((t) => c.tags.includes(t))) return false;
+  if (f.consent === "yes" && c.consent !== true) return false;
+  if (f.consent === "no" && c.consent !== false) return false;
+  if (f.consent === "unknown" && c.consent !== null) return false;
+  if (f.channel && c.channel !== f.channel) return false;
+  if (f.idleDays) {
+    const since = c.lastTouchAt ?? c.createdAt;
+    if (now.getTime() - new Date(since).getTime() < f.idleDays * DAY) return false;
+  }
+  if (f.createdWithinDays && now.getTime() - new Date(c.createdAt).getTime() > f.createdWithinDays * DAY) return false;
+  if (f.duplicates && c.dup.length === 0) return false;
+  if (f.hasPhone && !normalizePhone(c.phone)) return false;
+  return true;
+}
+
+/** Cuántos filtros hay puestos (sin contar la búsqueda). */
+export function activeFilterCount(f: ContactFilters) {
+  return [f.kind, f.lifecycle?.length, f.tiers?.length, f.tags?.length, f.consent, f.channel, f.idleDays, f.createdWithinDays, f.duplicates, f.hasPhone].filter(Boolean).length;
+}
+
+/** Listas que trae el CRM (Seedly "Smart lists"); las de la sede se guardan en CrmSmartList. */
+export const BUILTIN_LISTS: Array<{ id: string; name: string; hint: string; filters: ContactFilters }> = [
+  { id: "todos", name: "Todos", hint: "Todos los contactos", filters: {} },
+  { id: "nuevos", name: "Nuevos de la semana", hint: "Llegaron en los últimos 7 días", filters: { createdWithinDays: 7 } },
+  { id: "calientes", name: "Con interés alto", hint: "Interacción tibia o caliente", filters: { tiers: ["caliente", "tibia"] } },
+  { id: "sin-contacto", name: "Sin contacto hace 30 días", hint: "Ni mensajes, ni notas, ni citas en 30 días", filters: { idleDays: 30, lifecycle: ["interesado", "calificado", "paciente", "recurrente"] } },
+  { id: "inactivos", name: "Pacientes inactivos", hint: "Sin atenciones hace más de un año", filters: { kind: "patient", lifecycle: ["inactivo"] } },
+  { id: "consentimiento", name: "Aceptan comunicaciones", hint: "Con consentimiento registrado", filters: { consent: "yes" } },
+  { id: "duplicados", name: "Posibles duplicados", hint: "Mismo teléfono o correo que otro contacto", filters: { duplicates: true } },
+];
+
+/** Resultado de una llamada en cola. */
+export type CallOutcome = "no_contesta" | "volver_a_llamar" | "interesado" | "agendo" | "no_interesa" | "numero_equivocado";
+
+export const CALL_OUTCOMES: Array<{ key: CallOutcome; label: string; hint: string }> = [
+  { key: "no_contesta", label: "No contesta", hint: "Queda anotado; vuelve a la cola mañana" },
+  { key: "volver_a_llamar", label: "Volver a llamar", hint: "Crea una tarea de llamada en Seguimiento" },
+  { key: "interesado", label: "Le interesa", hint: "Avanza a la etapa siguiente de su embudo" },
+  { key: "agendo", label: "Agendó", hint: "Queda anotado que tomó hora" },
+  { key: "no_interesa", label: "No le interesa", hint: "Pasa a Perdido en su embudo" },
+  { key: "numero_equivocado", label: "Número equivocado", hint: "Queda anotado para corregir el contacto" },
+];
+
+export const CALL_OUTCOME_LABEL = Object.fromEntries(CALL_OUTCOMES.map((o) => [o.key, o.label])) as Record<CallOutcome, string>;

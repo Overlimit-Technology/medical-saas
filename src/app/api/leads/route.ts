@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { apiError } from "@/server/http/apiError";
 import { LeadsService } from "@/server/leads/LeadsService";
 
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "LEADS");
     const body = await req.json();
     if (!body.name?.trim()) {
       return NextResponse.json({ ok: false, error: "El nombre es obligatorio." }, { status: 400 });
@@ -20,7 +22,6 @@ export async function POST(req: Request) {
     const lead = await LeadsService.createLead(session.clinicId, body, user?.name ?? undefined);
     return NextResponse.json({ ok: true, item: lead });
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Error al crear lead.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(e, "Error al crear lead.");
   }
 }

@@ -81,9 +81,12 @@ export default function GlobalSearch({ shell, open, onOpenChange }: { shell: Ret
         list.push({ id: "x-cobrar", group: "Acciones", label: "Cobrar", keywords: "pago caja boleta", icon: CreditCard, onSelect: go("/caja") });
       if (hasPermission(ctx.role, ctx.permissions, "PATIENTS", ctx.isSuperAdmin))
         list.push({ id: "x-paciente", group: "Acciones", label: "Agregar un paciente", keywords: "nuevo paciente crear", icon: UserPlus, onSelect: go("/pacientes") });
+      if (modules.some((m) => m.key === "interesados"))
+        list.push({ id: "x-interesado", group: "Acciones", label: "Nuevo interesado", keywords: "lead crm prospecto agregar", icon: UserPlus, onSelect: go("/crm/interesados?nuevo=1") });
     }
     modules.forEach((m) =>
-      list.push({ id: `s-${m.key}`, group: "Pantallas", label: m.label, hint: m.description, icon: iconFor(m.icon), onSelect: go(m.href) }),
+      // Las secciones del CRM van en su propio grupo: así se sabe que abrirlas cambia el menú al del CRM.
+      list.push({ id: `s-${m.key}`, group: m.workspace === "crm" ? "CRM" : "Pantallas", label: m.label, hint: m.description, icon: iconFor(m.icon), onSelect: go(m.href) }),
     );
     return list;
   }, [results, modules, profile]);
