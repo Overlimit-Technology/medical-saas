@@ -1,3 +1,4 @@
+import { canSyncGoogleReviews, countGoogleReviews } from "@/server/crm/googleReviews";
 import { z } from "zod";
 import { chileDateString } from "@/lib/chileTime";
 import ReviewGoal from "@/presentation/crm/ReviewGoal";
@@ -60,6 +61,14 @@ async function saveGoal(month: string, goal: number, received: number) {
   }, { isolationLevel: "Serializable" });
 }
 
+async function syncReviews(month: string) {
+  "use server";
+  const session = await requireClinicSession();
+  requireRole(session, ["ADMIN"]);
+  if (month !== currentMonth()) throw new Error("El mes cambió. Recarga la página.");
+  return countGoogleReviews(session.clinicId, month);
+}
+
 export default async function ReputacionPage() {
   const session = await requireClinicSession();
   if (!hasPermission(session.role, session.permissions, "LEADS", session.isSuperAdmin)) redirect("/sin-acceso");
@@ -74,7 +83,7 @@ export default async function ReputacionPage() {
   return (
     <>
       <ReputationPanel initialUrl={settings?.googleReviewUrl ?? null} canEdit={canEdit} save={saveReviewUrl} />
-      <ReviewGoal month={month} history={history.success ? history.data : {}} canEdit={canEdit} saveAction={saveGoal} />
+      <ReviewGoal month={month} history={history.success ? history.data : {}} canEdit={canEdit} saveAction={saveGoal} syncAction={canEdit && canSyncGoogleReviews(session.clinicId) ? syncReviews : undefined} />
     </>
   );
 }

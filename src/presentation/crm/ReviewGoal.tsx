@@ -9,16 +9,18 @@ function monthLabel(month: string) {
   return new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T12:00:00Z`));
 }
 
-export default function ReviewGoal({ month, history, canEdit, saveAction }: {
+export default function ReviewGoal({ month, history, canEdit, saveAction, syncAction }: {
   month: string;
   history: Record<string, Entry>;
   canEdit: boolean;
+  syncAction?: (month: string) => Promise<number>;
   saveAction: (month: string, goal: number, received: number) => Promise<void>;
 }) {
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const router = useRouter();
   const value = history[month];
+  const [received, setReceived] = useState(String(value?.received ?? 0));
 
   return (
     <section className="mx-auto max-w-3xl space-y-3 px-4 pb-6 sm:px-6">
@@ -49,9 +51,22 @@ export default function ReviewGoal({ month, history, canEdit, saveAction }: {
             <input className="block w-24 rounded-lg border bg-transparent p-2" name="goal" type="number" min={1} max={10000} required defaultValue={value?.goal ?? ""} />
           </label>
           <label>Reseñas nuevas
-            <input className="block w-32 rounded-lg border bg-transparent p-2" name="received" type="number" min={0} max={10000} required defaultValue={value?.received ?? 0} />
+            <input className="block w-32 rounded-lg border bg-transparent p-2" name="received" type="number" min={0} max={10000} required value={received} onChange={(event) => setReceived(event.target.value)} />
           </label>
           <button className="rounded-full border px-4 py-2" disabled={saving}>Guardar</button>
+          {syncAction && (
+            <button type="button" className="rounded-full border px-4 py-2" disabled={saving} onClick={async () => {
+              setSaving(true);
+              try {
+                setReceived(String(await syncAction(month)));
+                setNotice("Conteo leído de Google. Guarda para actualizar el historial.");
+              } catch {
+                setNotice("No pudimos consultar Google Business Profile.");
+              } finally {
+                setSaving(false);
+              }
+            }}>Consultar Google</button>
+          )}
         </form>
       )}
       <p role="status" className="text-sm">{notice}</p>

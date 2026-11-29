@@ -1,3 +1,4 @@
+import { MassSendService } from "@/server/mass/MassSendService";
 import { NextResponse } from "next/server";
 import { decryptField } from "@/server/security/fieldCrypto";
 import { prisma } from "@/lib/prisma";
@@ -67,6 +68,31 @@ export async function GET(req: Request) {
     });
     if (delivered) sent += 1;
     else failed += 1;
+  }
+  const appUrl = process.env.APP_PUBLIC_URL;
+  if (appUrl) {
+    const origin = new URL(appUrl).origin;
+    const batches = await prisma.massSend.findMany({
+      where: { status: "SENDING", scheduledAt: { lte: now } },
+      select: {
+        id: true, clinicId: true, createdById: true,
+        clinic: { select: { isActive: true, settings: { select: { massMessagingEnabled: true } } } },
+      },
+      orderBy: { scheduledAt: "asc" },
+      take: 3,
+    });
+    for (const batch of batches) {
+      const member = await prisma.clinicMembership.findFirst({
+        where: { clinicId: batch.clinicId, userId: batch.createdById, status: "ACTIVE", user: { status: "ACTIVE" } },
+        select: { user: { select: { role: true, isSuperAdmin: true, permissions: true } } },
+      });
+      if (!batch.clinic.isActive || !batch.clinic.settings?.massMessagingEnabled || member?.user.role !== "ADMIN") {
+        await prisma.massSend.updateMany({ where: { id: batch.id, status: "SENDING" }, data: { status: "CANCELLED", finishedAt: now } });
+        continue;
+      }
+      await MassSendService.processBatch({ ...member.user, clinicId: batch.clinicId, userId: batch.createdById }, batch.id, origin)
+        .catch(() => console.error("[crm] No se pudo procesar un lote de correo programado."));
+    }
   }
   return NextResponse.json({ ok: true, sent, failed });
 }

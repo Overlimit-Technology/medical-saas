@@ -2275,6 +2275,8 @@ model MassSend {
   createdById String
   createdAt   DateTime       @default(now())
   finishedAt  DateTime?
+  scheduledAt DateTime?
+  sequenceId  String?
 
   clinic     Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   event      ClinicEvent?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
@@ -2285,6 +2287,7 @@ model MassSend {
   @@index([clinicId, createdAt])
   @@index([eventId])
   @@index([promotionId])
+  @@index([status, scheduledAt])
 }
 
 model MassSendRecipient {

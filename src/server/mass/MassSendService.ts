@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { SessionContext } from "@/server/auth/requireSession";
@@ -131,7 +132,7 @@ export class MassSendService {
     };
   }
 
-  static async create(session: SessionContext, input: Target & { subject: string; message: string; patientIds: string[] }) {
+  static async create(session: SessionContext, input: Target & { subject: string; message: string; patientIds: string[]; steps?: { subject: string; message: string; sendAt: string }[] }) {
     const status = await this.status(session);
     if (!status.isAdmin) throw new Error("Acceso denegado: solo administración hace envíos masivos.");
     if (!status.enabled) throw new EventError("Los envíos masivos están apagados. Actívalos en Configuración → Comunicaciones.");
@@ -148,24 +149,38 @@ export class MassSendService {
       );
     }
 
-    const send = await prisma.massSend.create({
+    const schedule = input.steps?.map((step) => ({ ...step, scheduledAt: new Date(step.sendAt) }));
+    if (schedule) {
+      const now = Date.now();
+      if (!process.env.CRON_SECRET || !process.env.APP_PUBLIC_URL) throw new EventError("La programación de campañas aún no está habilitada.");
+      if (schedule.some((step, i) => {
+        const time = step.scheduledAt.getTime();
+        return !Number.isFinite(time) || time <= now || time > now + 90 * 86_400_000 ||
+          (i > 0 && time <= schedule[i - 1].scheduledAt.getTime());
+      })) throw new EventError("Ordena los envíos por fecha y elige fechas dentro de los próximos 90 días.");
+    }
+    const sequenceId = schedule ? randomUUID() : null;
+    const plan = schedule ?? [{ subject: input.subject, message: input.message, scheduledAt: null }];
+    const sends = await prisma.$transaction(plan.map((step) => prisma.massSend.create({
       data: {
         clinicId: session.clinicId,
         channel: "EMAIL",
         eventId: target.kind === "event" ? target.id : null,
         promotionId: target.kind === "promotion" ? target.id : null,
-        subject: input.subject.trim(),
-        message: input.message.trim(),
+        subject: step.subject.trim(),
+        message: step.message.trim(),
+        scheduledAt: step.scheduledAt,
+        sequenceId,
         provider: status.provider,
         total: patients.length,
         createdById: session.userId,
         recipients: { createMany: { data: patients.map((p) => ({ patientId: p.id, email: (p.email as string).trim().toLowerCase() })) } },
       },
       select: { id: true, total: true },
-    });
+    })));
     const admin = await prisma.user.findUnique({ where: { id: session.userId }, select: { email: true } });
     await AuditService.log("ENVIO_MASIVO", admin?.email ?? session.userId, `Sede ${session.clinicId}: «${target.title}» a ${patients.length} pacientes por correo (${status.provider}).`);
-    return send;
+    return { ...sends[0], sequenceId };
   }
 
   /** Envía el siguiente lote. La pantalla lo llama hasta que `done` sea true. */
@@ -181,13 +196,27 @@ export class MassSendService {
     });
     if (!send) throw new EventError("No encontramos el envío.", "NOT_FOUND");
 
+    if (send.scheduledAt && send.scheduledAt > new Date()) throw new EventError("Aún no llega la fecha del envío.");
     if (send.status === "SENDING") {
+      if (send.sequenceId && send.scheduledAt) {
+        const previous = await prisma.massSend.findFirst({
+          where: { clinicId: session.clinicId, sequenceId: send.sequenceId, status: "SENDING", scheduledAt: { lt: send.scheduledAt } },
+          select: { id: true },
+        });
+        if (previous) throw new EventError("Aún se está procesando el correo anterior.");
+      }
+      if (send.sequenceId) {
+        await prisma.massSendRecipient.updateMany({
+          where: { sendId: send.id, status: "PENDING", claimedAt: { lt: new Date(Date.now() - 10 * 60_000) } },
+          data: { status: "FAILED", error: "El envío se interrumpió y no se pudo confirmar." },
+        });
+      }
       // Se toman los pendientes con un candado de fila: dos pestañas no mandan el mismo correo.
       const claimed = await prisma.$queryRaw<{ id: string; patientId: string; email: string }[]>`
         UPDATE "MassSendRecipient" SET "claimedAt" = now()
         WHERE id IN (
           SELECT id FROM "MassSendRecipient"
-          WHERE "sendId" = ${send.id} AND status = 'PENDING' AND ("claimedAt" IS NULL OR "claimedAt" < now() - interval '3 minutes')
+          WHERE "sendId" = ${send.id} AND status = 'PENDING' AND ("claimedAt" IS NULL OR (${send.sequenceId === null} AND "claimedAt" < now() - interval '3 minutes'))
           ORDER BY id
           LIMIT ${BATCH}
           FOR UPDATE SKIP LOCKED
@@ -201,6 +230,14 @@ export class MassSendService {
         const coverUrl = send.event?.coverUrl ?? send.promotion?.coverUrl ?? null;
         for (let index = 0; index < claimed.length; index++) {
           const r = claimed[index];
+          const patient = await prisma.patient.findFirst({
+            where: { ...eligible(session.clinicId), id: r.patientId },
+            select: { email: true },
+          });
+          if (patient?.email?.trim().toLowerCase() !== r.email) {
+            await prisma.massSendRecipient.update({ where: { id: r.id }, data: { status: "FAILED", error: "Consentimiento o correo no vigente." } });
+            continue;
+          }
           const token = unsubscribeToken(r.patientId);
           const { html, text } = buildMassEmail({
             clinicName: send.clinic.name,
@@ -267,6 +304,8 @@ export class MassSendService {
         status: true,
         total: true,
         sentCount: true,
+        scheduledAt: true,
+        sequenceId: true,
         failedCount: true,
         provider: true,
         createdAt: true,
@@ -281,6 +320,8 @@ export class MassSendService {
       status: r.status,
       total: r.total,
       sent: r.sentCount,
+      scheduledAt: r.scheduledAt?.toISOString() ?? null,
+      sequenceId: r.sequenceId,
       failed: r.failedCount,
       provider: r.provider,
       createdAt: r.createdAt.toISOString(),

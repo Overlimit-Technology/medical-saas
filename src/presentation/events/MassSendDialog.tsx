@@ -44,6 +44,12 @@ export default function MassSendDialog({
   onClose: () => void;
   onSent: () => void;
 }) {
+  const [firstDate, setFirstDate] = useState("");
+  const [secondDate, setSecondDate] = useState("");
+  const [followSubject, setFollowSubject] = useState("");
+  const [followMessage, setFollowMessage] = useState("");
+  const [scheduleConfirmed, setScheduleConfirmed] = useState(false);
+  const [sequence, setSequence] = useState(false);
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [people, setPeople] = useState<Person[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -60,6 +66,12 @@ export default function MassSendDialog({
 
   useEffect(() => {
     if (!target) return;
+    setSequence(false);
+    setScheduleConfirmed(false);
+    setFirstDate("");
+    setSecondDate("");
+    setFollowSubject("");
+    setFollowMessage("");
     setStep(0);
     setPeople(null);
     setSelected(new Set());
@@ -132,6 +144,10 @@ export default function MassSendDialog({
   const send = async () => {
     if (!target) return;
     setError(null);
+    if (sequence && (!firstDate || !secondDate || followSubject.trim().length < 3 || followMessage.trim().length < 10)) {
+      setError("Completa las fechas y el contenido del segundo correo.");
+      return;
+    }
     setStep(2);
     setProgress({ total: selected.size, sent: 0, failed: 0, pending: selected.size, done: false });
     try {
@@ -143,10 +159,20 @@ export default function MassSendDialog({
           subject,
           message,
           patientIds: Array.from(selected),
+          ...(sequence ? { steps: [
+            { subject, message, sendAt: new Date(firstDate).toISOString() },
+            { subject: followSubject, message: followMessage, sendAt: new Date(secondDate).toISOString() },
+          ] } : {}),
         }),
       });
       const json = await res.json();
       if (!res.ok || !json.ok) throw new Error(json.error ?? "No se pudo preparar el envío.");
+      if (json.sequenceId) {
+        setScheduleConfirmed(true);
+        setProgress((current) => current ? { ...current, done: true } : current);
+        onSent();
+        return;
+      }
       // Lote a lote hasta terminar: la pantalla avanza el envío mientras está abierta.
       for (let guard = 0; guard < 1000; guard++) {
         const r = await fetch(`/api/mass-sends/${json.id}/process`, { method: "POST" });
@@ -169,7 +195,7 @@ export default function MassSendDialog({
       <div className="border-b border-slate-900/[0.06] px-6 pb-4 pt-6 max-sm:px-5">
         <p className={zs.label}>Envío masivo por correo</p>
         <h2 className="mt-1 font-display text-[20px] font-bold tracking-[-0.4px] text-slate-900">
-          {step === 0 ? "¿A quién se lo envías?" : step === 1 ? "Revisa el correo" : progress?.done ? "Envío terminado" : "Enviando…"}
+          {step === 0 ? "¿A quién se lo envías?" : step === 1 ? "Revisa el correo" : scheduleConfirmed ? "Secuencia programada" : progress?.done ? "Envío terminado" : "Enviando…"}
         </h2>
         <p className="mt-1 truncate text-[13px] text-slate-500">«{target?.item.title}»</p>
       </div>
@@ -247,6 +273,26 @@ export default function MassSendDialog({
               <label htmlFor="mass-message" className="mb-1.5 block text-[12px] font-semibold uppercase tracking-[0.06em] text-slate-600">Mensaje</label>
               <textarea id="mass-message" value={message} onChange={(e) => setMessage(e.target.value)} rows={8} maxLength={4000} className={`${zs.input} resize-y text-[14px] leading-relaxed`} />
             </div>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={sequence} onChange={(event) => setSequence(event.target.checked)} />
+              Programar una secuencia de dos correos
+            </label>
+            {sequence && (
+              <fieldset className="grid gap-3 rounded-2xl border p-4 text-sm">
+                <label>Fecha del primer correo
+                  <input className={zs.input} type="datetime-local" value={firstDate} onChange={(event) => setFirstDate(event.target.value)} />
+                </label>
+                <label>Fecha del segundo correo
+                  <input className={zs.input} type="datetime-local" value={secondDate} onChange={(event) => setSecondDate(event.target.value)} />
+                </label>
+                <label>Asunto del segundo correo
+                  <input className={zs.input} maxLength={150} value={followSubject} onChange={(event) => setFollowSubject(event.target.value)} />
+                </label>
+                <label>Segundo correo
+                  <textarea className={zs.input} maxLength={4000} value={followMessage} onChange={(event) => setFollowMessage(event.target.value)} />
+                </label>
+              </fieldset>
+            )}
             <div className="rounded-2xl border border-white/80 bg-white/70 p-4">
               <p className={zs.label}>Así lo verán</p>
               <p className="mt-2 text-[13.5px] text-slate-700">Hola {visible.find((p) => selected.has(p.id))?.name.split(" ")[0] ?? "Camila"},</p>
@@ -259,7 +305,8 @@ export default function MassSendDialog({
           </div>
         ) : null}
 
-        {step === 2 && progress ? (
+        {scheduleConfirmed && <p className="py-4 text-center" role="status">Los dos correos quedaron programados.</p>}
+        {step === 2 && progress && !scheduleConfirmed ? (
           <div className="py-4">
             {progress.done && !error ? <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" /> : null}
             <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-900/[0.08]">
@@ -298,7 +345,7 @@ export default function MassSendDialog({
           ) : null}
           {step === 1 ? (
             <button type="button" onClick={() => void send()} disabled={subject.trim().length < 3 || message.trim().length < 10} className={btnClass("primary", "sm")}>
-              <Mail className="h-4 w-4" /> Enviar a {selected.size} {selected.size === 1 ? "paciente" : "pacientes"}
+              <Mail className="h-4 w-4" /> {sequence ? "Programar para" : "Enviar a"} {selected.size} {selected.size === 1 ? "paciente" : "pacientes"}
             </button>
           ) : null}
           {step === 2 && progress?.done ? (
