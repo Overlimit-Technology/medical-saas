@@ -1,3 +1,4 @@
+import { refreshReplyAlerts } from "@/server/chat-meta/replyAlerts";
 import { NextResponse } from "next/server";
 import { crmModeInfo } from "@/server/chat-meta/crmMode";
 import { getInboxDirectory } from "@/server/chat-meta/inboxDirectory";
@@ -12,6 +13,9 @@ export async function GET(req: Request) {
   try {
     const session = await requireMetaChat(req, { mutating: false });
     const data = await MetaChatService.listConversations(session.clinicId, session.userId);
+    if (data.store === "real") {
+      await refreshReplyAlerts(session, data.items).catch(() => console.error("[crm] No se pudo actualizar la campana."));
+    }
     const team = await getInboxDirectory().listTeam(session.clinicId);
     return NextResponse.json({
       ok: true,
