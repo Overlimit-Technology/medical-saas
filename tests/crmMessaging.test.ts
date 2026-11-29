@@ -440,3 +440,22 @@ test("plazo de respuesta: límite exacto, respuesta resuelta y conversación sin
   assert.equal(isReplyOverdue({ ...waiting, status: "RESOLVED" }, 15, cutoff), false);
   assert.equal(isReplyOverdue({ ...waiting, waitingReply: false }, 15, cutoff), false);
 });
+
+test("las prioridades del inicio coinciden con la bandeja y devuelven solo cifras", async () => {
+  freshStores();
+  env.CRM_DEMO_MODE = "1";
+  try {
+    const { isReplyOverdue } = await import("../src/domain/messaging/inboxRules");
+    const inbox = await MetaChatService.listConversations("clinic-demo", "u-camila");
+    const now = Date.now();
+    const target = 15;
+    const summary = await MetaChatService.priorityCounts("clinic-demo", "u-camila", target, now);
+    assert.deepEqual(summary, {
+      waiting: inbox.items.filter((item) => item.waitingReply).length,
+      late: inbox.items.filter((item) => isReplyOverdue(item, target, now)).length,
+      target,
+    });
+  } finally {
+    delete env.CRM_DEMO_MODE;
+  }
+});

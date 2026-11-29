@@ -55,6 +55,7 @@ export default function MessagingInbox({ replyTargetMinutes }: { replyTargetMinu
   const [templatesError, setTemplatesError] = useState<string | null>(null);
   const [clinicLabel, setClinicLabel] = useState("la clínica");
   const [now, setNow] = useState(() => Date.now());
+  const openedFromLink = useRef(false);
   const selectedRef = useRef<string | null>(null);
   const shellRef = useRef<HTMLDivElement | null>(null);
   selectedRef.current = selectedId;
@@ -113,6 +114,23 @@ export default function MessagingInbox({ replyTargetMinutes }: { replyTargetMinu
   // Selecciona la primera conversacion en escritorio (en celular se parte en la lista).
   useEffect(() => {
     if (!snapshot || selectedId || snapshot.items.length === 0) return;
+    if (!openedFromLink.current) {
+      openedFromLink.current = true;
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("conversacion");
+      if (params.get("filtro") === "fuera-de-plazo") {
+        setFilters((current) => ({ ...current, overdueOnly: true }));
+        setMobileView("list");
+        return;
+      }
+      if (id && snapshot.items.some((item) => item.id === id)) {
+        setSelectedId(id);
+        setMobileView("chat");
+        setFichaOpen(false);
+        return;
+      }
+    }
+    if (new URLSearchParams(window.location.search).get("filtro") === "fuera-de-plazo") return;
     // Mismo corte que el CSS (@container 699px): con espacio para lista y chat se abre la primera.
     const width = shellRef.current?.clientWidth ?? 0;
     if (width >= 700) setSelectedId(snapshot.items[0].id);

@@ -55,6 +55,10 @@ export default function CrmHub() {
   const { ready, sections, has, clinicName, shell } = useCrmModules();
   const [now] = useState(() => new Date());
   const canLeads = has("interesados");
+  const canMessage = has("mensajes");
+  const inbox = useJson(ready && canMessage ? "/api/chat-meta/priorities" : null, (json) => ({
+    waiting: Number(json.waiting), late: Number(json.late), target: Number(json.target),
+  }));
   // Seguimiento es una pestaña de Interesados: hace falta ver Interesados y tener Tareas.
   const canTasks = has("interesados") && has("tareas");
 
@@ -103,6 +107,8 @@ export default function CrmHub() {
         return stats
           ? `${stats.open} activos · ${moneyShort(stats.openBudget)} en el embudo${stats.stalled ? ` · ${stats.stalled} estancados` : ""}${tasks.data && todayTasks.length ? ` · ${todayTasks.length} tareas para hoy` : ""}`
           : null;
+      case "mensajes":
+        return inbox.data ? `${inbox.data.waiting} esperan respuesta · ${inbox.data.late} fuera de plazo` : null;
       case "contactos":
         return contacts.data ? `${contacts.data.total} contactos · ${contacts.data.consent} aceptan comunicaciones` : null;
       default:
@@ -129,6 +135,33 @@ export default function CrmHub() {
           </Link>
         ) : null}
       </header>
+
+      {ready && (canMessage || canLeads) && (
+        <section aria-labelledby="crm-prioridades" className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5">
+          <h2 id="crm-prioridades" className="font-display text-lg font-semibold">Qué atender primero</h2>
+          <ul className="mt-3 divide-y divide-slate-100">
+            {canMessage && (
+              <li><Link href={inbox.data?.late ? "/crm/conversaciones?filtro=fuera-de-plazo" : "/crm/conversaciones"}
+                className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm focus-visible:outline-accent">
+                <span className="font-semibold">{inbox.data?.late ? "Responder conversaciones fuera de plazo" : "Revisar conversaciones"}</span>
+                <span className="text-slate-600">{inbox.data ? (inbox.data.late
+                  ? `${inbox.data.late} superan el plazo de ${inbox.data.target} min`
+                  : `${inbox.data.waiting} esperan respuesta`) : inbox.error ? "Abrir bandeja" : "Consultando…"}</span>
+              </Link></li>
+            )}
+            {canLeads && stats && (stats.overdue > 0 || stats.dueToday > 0) && (
+              <li><Link className="flex flex-wrap justify-between gap-2 py-3 text-sm focus-visible:outline-accent"
+                href={stats.overdue ? "/crm/interesados?filtro=overdue" : "/crm/interesados?filtro=today"}>
+                <span className="font-semibold">Retomar seguimientos</span>
+                <span className="text-slate-600">{stats.overdue} vencidos · {stats.dueToday} para hoy</span>
+              </Link></li>
+            )}
+            {canLeads && !canMessage && (!stats || (!stats.overdue && !stats.dueToday)) && (
+              <li className="py-3 text-sm text-slate-600">{stats ? "Los seguimientos están al día." : leads.error ? "No se pudieron consultar los seguimientos." : "Consultando seguimientos…"}</li>
+            )}
+          </ul>
+        </section>
+      )}
 
       {tilesLoading ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-hidden="true">

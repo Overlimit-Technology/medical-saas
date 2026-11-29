@@ -91,7 +91,7 @@ function resolveCategoryLabel(eventType: InternalAlert["eventType"]) {
 
 function resolvePrimaryAction(alert: InternalAlert) {
   if (alert.referenceType === "CRM_REPLY") {
-    return { label: "Abrir conversaciones", href: "/crm/conversaciones" };
+    return { label: "Abrir conversación", href: alert.referenceId ? `/crm/conversaciones?conversacion=${encodeURIComponent(alert.referenceId)}` : "/crm/conversaciones" };
   }
   if (alert.referenceType === "APPOINTMENT" && alert.referenceId) {
     return {

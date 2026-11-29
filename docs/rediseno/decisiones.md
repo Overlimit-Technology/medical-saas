@@ -254,3 +254,5 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-159 | **Secuencias de correo por evento o promoción**: los pasos se guardan juntos y reutilizan el servicio de correo. El cron verifica permisos y cada correo exige consentimiento y dirección vigentes. La administración puede cancelar los pasos futuros. | Programar el seguimiento sin duplicar el servicio de envío. | Mantener la pantalla abierta hasta la fecha del siguiente correo. |
 
 | D-160 | **Importación de conteos de Google** para la sede configurada. Se consultan solo identificadores y fechas para contar las reseñas nuevas del mes chileno. Administración confirma el conteo antes de guardarlo. | Mantener los datos personales fuera de Reputación y permitir corrección manual. | Copiar reseñas completas o sus autores a la base de Zensya. |
+
+| D-161 | **Inicio del CRM orientado a la atención pendiente**. La primera sección lleva directamente a conversaciones fuera de plazo o seguimientos vencidos. La campana abre la conversación asignada, incluso en móvil. | Evitar buscar otra vez el caso después de detectar una espera. | Usar la portada solo como directorio de módulos. |

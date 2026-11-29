@@ -151,3 +151,5 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 - **Secuencias de correo del CRM**: el diálogo de Campañas permite programar dos correos a la misma audiencia y cancelar los pasos futuros. El cron del CRM procesa lotes, revalida consentimiento y correo antes de enviar. Requiere la migración 20261128130000_campaign_email_sequences, APP_PUBLIC_URL y el cron del CRM. Pendiente: sincronización directa de reseñas con Google.
 
 - **Consulta de reseñas desde Google**: administración puede importar el conteo del mes y guardarlo en Reputación. Configurar GOOGLE_BUSINESS_CLIENT_ID, GOOGLE_BUSINESS_CLIENT_SECRET y GOOGLE_BUSINESS_LOCATIONS (objeto por id de sede con accountId, locationId y refreshToken), con acceso aprobado a Google Business Profile y alcance business.manage. La consulta no guarda autores ni comentarios. Falta verificar la conexión con una sede autorizada.
+
+- **Inicio y bandeja del CRM (D-161)**: prioridades de conversación y seguimiento según permisos, filtro directo de espera vencida y acceso desde la campana al caso concreto.

@@ -452,6 +452,23 @@ export const MAX_INBOX_CONVERSATIONS = 500;
 export class MetaChatService {
   // ---------- Bandeja ----------
 
+  static async priorityCounts(clinicId: string, userId: string, targetMinutes: number, now = Date.now()) {
+    const ctx = await prepareInbox(clinicId, userId);
+    // El inicio solo necesita cifras de las conversaciones que aparecen en la bandeja.
+    const rows = await ctx.conversations.find({ clinicId }, {
+      projection: { status: 1, lastDirection: 1, lastInboundAt: 1, lastMessageAt: 1 },
+    }).sort({ updatedAt: -1 }).limit(MAX_INBOX_CONVERSATIONS).toArray();
+    let waiting = 0;
+    let late = 0;
+    for (const row of rows) {
+      if (!isWaitingReply({ status: row.status, lastDirection: row.lastDirection })) continue;
+      waiting += 1;
+      const lastInboundAt = row.lastInboundAt ?? row.lastMessageAt;
+      if (lastInboundAt && now - lastInboundAt.getTime() >= targetMinutes * 60_000) late += 1;
+    }
+    return { waiting, late, target: targetMinutes };
+  }
+
   static async listConversations(clinicId: string, userId: string) {
     const ctx = await prepareInbox(clinicId, userId);
     const rows = await ctx.conversations.find({ clinicId }).sort({ updatedAt: -1 }).limit(MAX_INBOX_CONVERSATIONS).toArray();
