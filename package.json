@@ -29,6 +29,7 @@
     "test:perfiles": "node --test tests/perfiles.test.mjs",
     "test:perfiles:unit": "tsx --test tests/perfilesUnit.test.ts",
     "test:vacaciones": "tsx --test tests/vacaciones.test.ts",
+    "test:encuestas": "tsx --test tests/encuestas.test.ts",
     "test:portal": "node --test tests/portal.test.mjs",
     "test:recepcion:unit": "tsx --test tests/recepcionUnit.test.ts",
     "test:caja": "tsx --test tests/caja.test.ts",

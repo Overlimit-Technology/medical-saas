@@ -7,6 +7,7 @@ export const EMAIL_TEMPLATE_TYPES = [
   "PAYMENT_UPDATE",
   "PROFESSIONAL_PAYOUT",
   "INTERNAL_ALERT",
+  "SATISFACTION_SURVEY",
 ] as const;
 
 export type EmailTemplateType = (typeof EMAIL_TEMPLATE_TYPES)[number];
@@ -120,6 +121,16 @@ export const EMAIL_TEMPLATE_META: Record<
       { key: "clinicName", label: "Nombre clinica", example: "Clinica Dental Central" },
     ],
   },
+  SATISFACTION_SURVEY: {
+    label: "Encuesta de satisfaccion",
+    description: "Se envia al paciente el dia de su atencion, solo si acepto recibir comunicaciones. El boton del correo abre la encuesta.",
+    variables: [
+      { key: "patientName", label: "Nombre paciente", example: "Juan Perez" },
+      { key: "doctorName", label: "Nombre profesional", example: "Dr. Maria Lopez" },
+      { key: "dateTime", label: "Fecha de la atencion", example: "15 de enero 2026" },
+      { key: "clinicName", label: "Nombre clinica", example: "Clinica Dental Central" },
+    ],
+  },
 };
 
 /** Default templates used when a clinic hasn't customized a template yet. */
@@ -229,5 +240,16 @@ Detalle: {{message}}
 Generada por: {{actorLabel}}
 
 Este mensaje es solo para usuarios internos del sistema.`,
+  },
+  SATISFACTION_SURVEY: {
+    subject: "¿Como fue tu atencion en {{clinicName}}?",
+    body: `Hola {{patientName}},
+
+Gracias por atenderte con {{doctorName}} el {{dateTime}}.
+
+Nos ayudaria mucho saber como te fue. Son dos preguntas y toma menos de un minuto.
+
+Saludos,
+Equipo {{clinicName}}`,
   },
 };

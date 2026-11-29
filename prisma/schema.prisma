@@ -369,6 +369,7 @@ model Clinic {
   leadPipelines        LeadPipeline[]
   crmSmartLists        CrmSmartList[]
   taskTemplateSets     TaskTemplateSet[]
+  satisfactionSurveys  SatisfactionSurvey[]
 }
 
 model ClinicSettings {
@@ -387,6 +388,8 @@ model ClinicSettings {
   // Color de marca de la clinica (#RRGGBB). Vacio = turquesa de Zensya.
   brandColor                         String?
   googleReviewUrl                    String?
+  // Encuesta de satisfacción después de cada atención (correo solo a quien aceptó comunicaciones).
+  satisfactionSurveyEnabled          Boolean   @default(true)
   crmReplyTargetMinutes              Int @default(60)
   crmReviewMonths                    Json?
   whatsappPhoneNumberId              String?
@@ -443,6 +446,7 @@ enum EmailTemplateType {
   PAYMENT_UPDATE
   PROFESSIONAL_PAYOUT
   INTERNAL_ALERT
+  SATISFACTION_SURVEY
 }
 
 model EmailTemplate {
@@ -519,6 +523,7 @@ model Patient {
   portalAccount           PatientAccount?
   eventRegistrations      ClinicEventRegistration[]
   massSendRecipients      MassSendRecipient[]
+  satisfactionSurveys     SatisfactionSurvey[]
 
   @@unique([clinicId, runNormalized])
   @@index([clinicId, isActive])
@@ -621,6 +626,7 @@ model Appointment {
   paymentHistory  PaymentHistory?
   tasks           Task[]
   taskItems       TaskItem[]
+  satisfactionSurvey SatisfactionSurvey?
 
   @@index([clinicId, startAt])
   @@index([doctorId, startAt])
@@ -2372,4 +2378,35 @@ model CrmScheduledMessage {
 
   @@index([status, sendAt])
   @@index([clinicId, conversationId, status])
+}
+
+// Encuesta de satisfacción: una por cita atendida. El paciente responde por un enlace personal
+// (solo se guarda el hash del token). Nota de 1 a 5 y comentario opcional; nada clínico.
+enum SurveyChannel {
+  EMAIL
+  LINK
+}
+
+model SatisfactionSurvey {
+  id            String        @id @default(cuid())
+  clinicId      String
+  appointmentId String        @unique
+  patientId     String
+  tokenHash     String        @unique
+  channel       SurveyChannel
+  sentAt        DateTime      @default(now())
+  expiresAt     DateTime
+  respondedAt   DateTime?
+  score         Int?
+  comment       String?
+  createdById   String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  clinic      Clinic      @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patient     Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, respondedAt])
+  @@index([clinicId, sentAt])
 }
