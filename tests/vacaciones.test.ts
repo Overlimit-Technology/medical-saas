@@ -11,6 +11,8 @@ import { BookingService } from "../src/server/booking/BookingService";
 const CENTRO = "seed_cm_clinic_centro";
 const DOCTOR = "seed_cm_usr_doc_general";
 const PACIENTE = "seed_cm_pat_ctro_18";
+// Otro paciente: el mismo no puede tener dos citas a la vez y ese choque se informa antes que el del profesional.
+const PACIENTE_2 = "seed_cm_pat_ctro_19";
 const BOX = "seed_cm_box_ctro_1";
 
 const created = { requests: [] as string[], alerts: [] as string[], appts: [] as string[] };
@@ -116,7 +118,7 @@ test("QA sesión 10: un choque de horario dice con quién choca y a qué hora", 
   const first = await AppointmentsService.create(input as never);
   created.appts.push(first.id);
   await assert.rejects(
-    () => AppointmentsService.create({ ...input, startAt: chileLocalToDate(day, "21:15"), endAt: chileLocalToDate(day, "21:45") } as never),
+    () => AppointmentsService.create({ ...input, patientId: PACIENTE_2, startAt: chileLocalToDate(day, "21:15"), endAt: chileLocalToDate(day, "21:45") } as never),
     /Conflicto de agenda: .+ ya tiene una cita de 21:00 a 21:30\./,
   );
 });
