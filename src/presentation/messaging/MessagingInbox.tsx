@@ -14,6 +14,7 @@ import type {
   InboxStatus,
   WhatsAppTemplate,
 } from "@/domain/messaging/entities";
+import { isReplyOverdue } from "@/domain/messaging/inboxRules";
 import ConversationList, { EMPTY_FILTERS, filterConversations, type ListFilters } from "./ConversationList";
 import ChatPane from "./ChatPane";
 import ContactPanel from "./ContactPanel";
@@ -32,7 +33,7 @@ function errorText(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
-export default function MessagingInbox() {
+export default function MessagingInbox({ replyTargetMinutes }: { replyTargetMinutes: number }) {
   const repo = useMemo(() => new MessagingRepositoryHttp(), []);
   const toast = useToast();
   const confirm = useConfirm();
@@ -149,7 +150,14 @@ export default function MessagingInbox() {
   const demo = snapshot?.mode.demo ?? false;
   const displayClinic = demo ? "Clínica Demo" : clinicLabel;
   const items = useMemo(() => snapshot?.items ?? [], [snapshot]);
-  const visible = useMemo(() => filterConversations(items, filters, snapshot?.currentUserId ?? ""), [items, filters, snapshot?.currentUserId]);
+  const overdue = useMemo(
+    () => new Set(items.filter((item) => isReplyOverdue(item, replyTargetMinutes, now)).map((item) => item.id)),
+    [items, replyTargetMinutes, now]
+  );
+  const visible = useMemo(() => {
+    const filtered = filterConversations(items, filters, snapshot?.currentUserId ?? "");
+    return filters.overdueOnly ? filtered.filter((item) => overdue.has(item.id)) : filtered;
+  }, [items, filters, snapshot?.currentUserId, overdue]);
   const selected: InboxConversation | null = items.find((item) => item.id === selectedId) ?? null;
 
   const select = (id: string) => {
@@ -394,6 +402,7 @@ export default function MessagingInbox() {
             onTheme={cycle}
             loading={!snapshot}
             now={now}
+            overdueCount={overdue.size}
           />
           {selected ? (
             <ChatPane
@@ -404,6 +413,7 @@ export default function MessagingInbox() {
               currentUserId={snapshot?.currentUserId ?? ""}
               clinicLabel={displayClinic}
               now={now}
+              replyTargetMinutes={replyTargetMinutes}
               demo={demo}
               fichaOpen={fichaOpen}
               templates={templates}

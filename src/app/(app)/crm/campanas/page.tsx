@@ -1,4 +1,5 @@
 import Link from "next/link";
+import WhatsAppCampaign from "@/presentation/crm/WhatsAppCampaign";
 import CampaignShare from "@/presentation/crm/CampaignShare";
 import { MassSendService } from "@/server/mass/MassSendService";
 import { prisma } from "@/lib/prisma";
@@ -57,6 +58,7 @@ export default async function CampanasPage() {
               </ul>
             )}
             {campaign.can.manage && <CampaignEditor campaign={campaign} />}
+            {!campaign.archived && massStatus?.canSend && <WhatsAppCampaign campaignId={campaign.id} />}
             {campaign.items.length > 0 && (
               <ul className="space-y-1 text-sm" aria-label="Eventos y promociones de la campaña">
                 {campaign.items.map((item) => (

@@ -430,3 +430,13 @@ test("webhook de Messenger: echo propio ignorado y adjunto con URL guardado", ()
   assert.equal(parsed.inbound[0].media?.kind, "document");
   assert.equal(parsed.inbound[0].media?.url, "https://cdn.fbsbx.com/x.pdf");
 });
+
+test("plazo de respuesta: límite exacto, respuesta resuelta y conversación sin espera", async () => {
+  const { isReplyOverdue } = await import("../src/domain/messaging/inboxRules");
+  const waiting = { status: "OPEN" as const, waitingReply: true, lastInboundAt: "2026-11-28T12:00:00.000Z" };
+  assert.equal(isReplyOverdue(waiting, 15, Date.parse("2026-11-28T12:14:59.999Z")), false);
+  const cutoff = Date.parse("2026-11-28T12:15:00.000Z");
+  assert.equal(isReplyOverdue(waiting, 15, cutoff), true);
+  assert.equal(isReplyOverdue({ ...waiting, status: "RESOLVED" }, 15, cutoff), false);
+  assert.equal(isReplyOverdue({ ...waiting, waitingReply: false }, 15, cutoff), false);
+});

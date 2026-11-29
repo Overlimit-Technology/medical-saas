@@ -632,6 +632,7 @@ export class MetaChatService {
     templateName: string;
     language: string;
     params: string[];
+    marketingOnly?: boolean;
     clientMessageId?: string | null;
   }) {
     const ctx = await prepareInbox(input.clinicId, input.userId);
@@ -644,6 +645,9 @@ export class MetaChatService {
     const transport = await getTransport();
     const sender = await resolveSender(transport, conversation);
     const template = await transport.resolveApprovedTemplate(input.clinicId, sender, input.templateName, input.language);
+    if (input.marketingOnly && template.category !== "MARKETING") {
+      throw new InboxError("Las campañas usan plantillas aprobadas de marketing.", 400, "TEMPLATE_NOT_ALLOWED");
+    }
     if (template.category === "AUTHENTICATION") {
       throw new InboxError("Las plantillas de autenticación no se envían desde la bandeja.", 400, "TEMPLATE_NOT_ALLOWED");
     }

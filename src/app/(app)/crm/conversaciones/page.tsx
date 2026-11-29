@@ -1,14 +1,39 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { hasPermission } from "@/lib/permissions";
+import { prisma } from "@/lib/prisma";
+import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import MessagingInbox from "@/presentation/messaging/MessagingInbox";
+import ConversationSettings from "@/presentation/messaging/ConversationSettings";
 
 export const metadata: Metadata = { title: "Conversaciones · CRM · Zensya" };
 
-// Bandeja unificada de WhatsApp, Instagram y Messenger (permiso "Chat Meta" o administrador).
-// Antes vivía en /mensajes (que ahora redirige aquí, next.config.mjs).
-export default function ConversacionesPage() {
+async function saveTarget(value: number) {
+  "use server";
+  const session = await requireClinicSession();
+  requireRole(session, ["ADMIN"]);
+  if (!Number.isInteger(value) || value < 5 || value > 1440) throw new Error("Plazo inválido.");
+  await prisma.clinicSettings.upsert({
+    where: { clinicId: session.clinicId },
+    create: { clinicId: session.clinicId, crmReplyTargetMinutes: value },
+    update: { crmReplyTargetMinutes: value },
+  });
+}
+
+export default async function ConversacionesPage() {
+  const session = await requireClinicSession();
+  if (!hasPermission(session.role, session.permissions, "CHAT_META", session.isSuperAdmin)) redirect("/sin-acceso");
+  const settings = await prisma.clinicSettings.findUnique({
+    where: { clinicId: session.clinicId },
+    select: { crmReplyTargetMinutes: true },
+  });
+  const minutes = settings?.crmReplyTargetMinutes ?? 60;
   return (
-    <div className="h-[calc(100dvh-7rem)] min-h-[560px]">
-      <MessagingInbox />
+    <div className="flex h-[calc(100dvh-7rem)] min-h-[560px] flex-col">
+      {session.role === "ADMIN" && <ConversationSettings minutes={minutes} saveAction={saveTarget} />}
+      <div className="min-h-0 flex-1">
+        <MessagingInbox replyTargetMinutes={minutes} />
+      </div>
     </div>
   );
 }

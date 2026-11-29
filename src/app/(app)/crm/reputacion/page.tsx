@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { chileDateString } from "@/lib/chileTime";
+import ReviewGoal from "@/presentation/crm/ReviewGoal";
 import { redirect } from "next/navigation";
 import { hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -35,13 +38,43 @@ async function saveReviewUrl(input: string) {
   }
 }
 
+const entry = z.object({ goal: z.number().int().min(1).max(10000), received: z.number().int().min(0).max(10000) });
+const record = z.record(z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), entry);
+const currentMonth = () => chileDateString(new Date()).slice(0, 7);
+
+async function saveGoal(month: string, goal: number, received: number) {
+  "use server";
+  const session = await requireClinicSession();
+  requireRole(session, ["ADMIN"]);
+  if (month !== currentMonth()) throw new Error("El mes cambió. Recarga la página.");
+  const value = entry.parse({ goal, received });
+  await prisma.$transaction(async (tx) => {
+    const current = await tx.clinicSettings.findUnique({ where: { clinicId: session.clinicId }, select: { crmReviewMonths: true } });
+    const history = record.safeParse(current?.crmReviewMonths);
+    const crmReviewMonths = { ...(history.success ? history.data : {}), [month]: value };
+    await tx.clinicSettings.upsert({
+      where: { clinicId: session.clinicId },
+      create: { clinicId: session.clinicId, crmReviewMonths },
+      update: { crmReviewMonths },
+    });
+  }, { isolationLevel: "Serializable" });
+}
+
 export default async function ReputacionPage() {
   const session = await requireClinicSession();
   if (!hasPermission(session.role, session.permissions, "LEADS", session.isSuperAdmin)) redirect("/sin-acceso");
   const settings = await prisma.clinicSettings.findUnique({
     where: { clinicId: session.clinicId },
-    select: { googleReviewUrl: true },
+    select: { googleReviewUrl: true, crmReviewMonths: true },
   });
 
-  return <ReputationPanel initialUrl={settings?.googleReviewUrl ?? null} canEdit={session.role === "ADMIN"} save={saveReviewUrl} />;
+  const history = record.safeParse(settings?.crmReviewMonths);
+  const month = currentMonth();
+  const canEdit = session.role === "ADMIN";
+  return (
+    <>
+      <ReputationPanel initialUrl={settings?.googleReviewUrl ?? null} canEdit={canEdit} save={saveReviewUrl} />
+      <ReviewGoal month={month} history={history.success ? history.data : {}} canEdit={canEdit} saveAction={saveGoal} />
+    </>
+  );
 }

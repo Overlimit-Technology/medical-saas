@@ -11,10 +11,11 @@ export type ListFilters = {
   channel: InboxChannel | "all";
   status: InboxStatus | "all";
   unreadOnly: boolean;
+  overdueOnly: boolean;
   q: string;
 };
 
-export const EMPTY_FILTERS: ListFilters = { tab: "all", channel: "all", status: "all", unreadOnly: false, q: "" };
+export const EMPTY_FILTERS: ListFilters = { tab: "all", channel: "all", status: "all", unreadOnly: false, overdueOnly: false, q: "" };
 
 const fold = (text: string) => text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -50,6 +51,7 @@ type Props = {
   onTheme: () => void;
   loading: boolean;
   now: number;
+  overdueCount: number;
 };
 
 const TAB_LABELS: Array<[InboxTab, string]> = [
@@ -136,6 +138,10 @@ export default function ConversationList(props: Props) {
               <circle cx="12" cy="12" r="5" />
             </svg>
             No leídos
+          </button>
+          <button type="button" className="chip" aria-pressed={filters.overdueOnly}
+            onClick={() => set({ overdueOnly: !filters.overdueOnly })}>
+            Fuera de plazo ({props.overdueCount})
           </button>
         </div>
       </div>

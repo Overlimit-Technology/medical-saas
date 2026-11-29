@@ -3,7 +3,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Select from "@/presentation/common/Select";
 import { CHANNEL_META, type InboxConversation, type InboxMessage, type InboxStatus, type TeamMember, type WhatsAppTemplate } from "@/domain/messaging/entities";
-import { OUTBOUND_ATTACHMENT_RULES, formatRemaining, validateOutboundAttachment } from "@/domain/messaging/inboxRules";
+import { OUTBOUND_ATTACHMENT_RULES, formatRemaining, isReplyOverdue, validateOutboundAttachment } from "@/domain/messaging/inboxRules";
+import ScheduledMessages from "./ScheduledMessages";
 import MessageBubble from "./MessageBubble";
 import { BackIcon, ChevronIcon, ClipIcon, ClockIcon, CloseIcon, LockIcon, PanelIcon, SendIcon, UserIcon } from "./icons";
 import { dayLabel, dayOf, firstName, formatBytes, handleOf, initials, sinceLabel } from "./format";
@@ -16,6 +17,7 @@ type Props = {
   currentUserId: string;
   clinicLabel: string;
   now: number;
+  replyTargetMinutes: number;
   demo: boolean;
   fichaOpen: boolean;
   templates: WhatsAppTemplate[] | null;
@@ -311,11 +313,11 @@ export default function ChatPane(props: Props) {
       </div>
 
       <div className="composer">
-        {conversation.waitingReply && conversation.lastInboundAt &&
-          props.now - Date.parse(conversation.lastInboundAt) >= 60 * 60 * 1000 && (
-            <p className="expired" role="note">Esta conversación lleva al menos una hora esperando respuesta.</p>
+        {isReplyOverdue(conversation, props.replyTargetMinutes, props.now) && (
+            <p className="expired" role="note">Esta conversación superó el plazo de respuesta de {props.replyTargetMinutes} minutos.</p>
           )}
         <InternalNoteForm key={conversation.id} onSave={props.onAddNote} />
+        {!props.demo && <ScheduledMessages key={`scheduled-${conversation.id}`} conversationId={conversation.id} />}
         {expiredWa && (
           <>
             <div className="expired" role="note">

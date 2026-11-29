@@ -212,3 +212,12 @@ export function sniffMatchesMime(bytes: Uint8Array, mimeType: string) {
   const text = String.fromCharCode(...head(64)).toLowerCase();
   return !startsWith([0x4d, 0x5a]) && !text.includes("<html") && !text.includes("<script");
 }
+
+export function isReplyOverdue(
+  conversation: { status: InboxStatus; waitingReply: boolean; lastInboundAt: string | null },
+  targetMinutes: number,
+  now: number
+) {
+  if (conversation.status === "RESOLVED" || !conversation.waitingReply || !conversation.lastInboundAt) return false;
+  return now - Date.parse(conversation.lastInboundAt) >= targetMinutes * 60_000;
+}
