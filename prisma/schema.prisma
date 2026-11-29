@@ -386,6 +386,7 @@ model ClinicSettings {
   logoBase64                         String?
   // Color de marca de la clinica (#RRGGBB). Vacio = turquesa de Zensya.
   brandColor                         String?
+  googleReviewUrl                    String?
   whatsappPhoneNumberId              String?
   whatsappBusinessAccountId          String?
   whatsappAccessToken                String?

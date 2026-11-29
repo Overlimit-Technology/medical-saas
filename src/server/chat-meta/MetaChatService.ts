@@ -470,6 +470,13 @@ export class MetaChatService {
     return { items, summary, tabs: tabCounts(items, userId), store: ctx.store };
   }
 
+  static async addInternalNote(clinicId: string, userId: string, conversationId: string, text: string) {
+    const ctx = await prepareInbox(clinicId, userId);
+    const conversation = await findConversationIn(ctx, clinicId, conversationId);
+    const author = await getInboxDirectory().userLabel(userId);
+    await insertSystemMessage(ctx, conversation, `Nota interna · ${author}: ${text}`);
+  }
+
   static async listMessages(clinicId: string, userId: string, conversationId: string) {
     const ctx = await prepareInbox(clinicId, userId);
     const conversation = await findConversationIn(ctx, clinicId, conversationId);
@@ -477,8 +484,9 @@ export class MetaChatService {
       const { advanceDemoStatuses } = await import("./demo/demoData");
       await advanceDemoStatuses(clinicId, conversation._id as ObjectId);
     }
-    const rows = await ctx.messages.find({ clinicId, conversationId: conversation._id }).sort({ createdAt: 1 }).limit(500).toArray();
+    const rows = await ctx.messages.find({ clinicId, conversationId: conversation._id }).sort({ createdAt: -1, _id: -1 }).limit(500).toArray();
 
+    rows.reverse();
     if (conversation.lastInboundAt === undefined) {
       const lastInbound = [...rows].reverse().find((row) => row.direction === "INBOUND");
       conversation.lastInboundAt = lastInbound?.createdAt ?? null;

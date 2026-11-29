@@ -39,7 +39,7 @@ export type ModuleKey =
   | "configuracion"
   // CRM (contactabilidad). El seguimiento de tareas es una pestaña de Interesados (D-153).
   | "crmInicio"
-  | "contactos";
+  | "contactos" | "campanas" | "reputacion";
 
 /**
  * Espacios de trabajo: "clinica" es la operación diaria; "crm" es la contactabilidad (interesados,
@@ -302,6 +302,28 @@ export const NAV_MODULES: NavModule[] = [
     // Los pacientes aparecen solo con el permiso PATIENTS (y nunca con datos clínicos).
     canAccess: (ctx) => perm(ctx, "LEADS"),
   },
+  {
+    key: "campanas",
+    label: "Campañas",
+    workspace: "crm",
+    href: "/crm/campanas",
+    matchPrefixes: ["/crm/campanas"],
+    icon: "CalendarHeart",
+    group: "diario",
+    description: "Resultados de campañas, eventos y promociones",
+    canAccess: (ctx) => perm(ctx, "LEADS"),
+  },
+  {
+    key: "reputacion",
+    label: "Reputación",
+    workspace: "crm",
+    href: "/crm/reputacion",
+    matchPrefixes: ["/crm/reputacion"],
+    icon: "Contact",
+    group: "diario",
+    description: "Invitaciones para dejar una reseña pública",
+    canAccess: (ctx) => perm(ctx, "LEADS"),
+  },
 ];
 
 /** Módulos que el perfil no puede ocultar: sin ellos su espacio queda sin inicio. */
@@ -373,6 +395,8 @@ export const ROUTE_RULES: RouteRule[] = [
   // CRM: cada sección con su permiso; su inicio, para quien atiende interesados o mensajes.
   { prefix: "/crm/conversaciones", check: (ctx) => perm(ctx, "CHAT_META") },
   { prefix: "/crm/interesados", check: (ctx) => perm(ctx, "LEADS") },
+  { prefix: "/crm/reputacion", check: (ctx) => perm(ctx, "LEADS") },
+  { prefix: "/crm/campanas", check: (ctx) => perm(ctx, "LEADS") },
   { prefix: "/crm/contactos", check: (ctx) => perm(ctx, "LEADS") },
   // Redirige a la pestaña Seguimiento de Interesados (D-153).
   { prefix: "/crm/seguimiento", check: (ctx) => perm(ctx, "LEADS") },

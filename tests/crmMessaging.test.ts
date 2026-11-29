@@ -188,6 +188,25 @@ test("estado y asignacion: mensajes de sistema; no se asigna a alguien fuera del
   delete env.CRM_DEMO_MODE;
 });
 
+test("notas internas: se guardan como sistema, sin cambiar estado ni aparecer para otra sede", async () => {
+  freshStores();
+  env.CRM_DEMO_MODE = "1";
+  try {
+    const conversation = await demoConversation("Josefa Muñoz");
+    const note = "Volver a llamar el lunes.";
+    await MetaChatService.addInternalNote("clinic-demo", "u-camila", conversation.id, note);
+    const history = await MetaChatService.listMessages("clinic-demo", "u-camila", conversation.id);
+    const saved = history.items.find((item) => item.text.includes(note));
+    assert.equal(saved?.direction, "SYSTEM");
+    assert.match(saved?.text ?? "", /Nota interna · Camila Rojas/);
+    assert.equal(history.conversation.status, conversation.status);
+    assert.equal(history.conversation.waitingReply, conversation.waitingReply);
+    await assert.rejects(MetaChatService.addInternalNote("clinic-otra", "u-camila", conversation.id, note), /acceso/);
+  } finally {
+    delete env.CRM_DEMO_MODE;
+  }
+});
+
 test("envio simulado: queda enviado y los estados avanzan a entregado y leido; responder toma la conversacion", async () => {
   freshStores();
   env.CRM_DEMO_MODE = "1";

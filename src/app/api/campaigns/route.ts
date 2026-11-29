@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { CampaignsService } from "@/server/campaigns/CampaignsService";
 import { eventErrorResponse } from "@/server/events/http";
 
@@ -20,6 +20,7 @@ const createSchema = z.object({
 export async function GET() {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "LEADS");
     return NextResponse.json({ ok: true, items: await CampaignsService.list(session) });
   } catch (error) {
     return eventErrorResponse(error, "No se pudieron cargar las campañas.");
@@ -31,6 +32,7 @@ export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
     const item = await CampaignsService.create(session, createSchema.parse(await req.json()));
+    requireRole(session, ["ADMIN"], "LEADS");
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
     return eventErrorResponse(error, "No se pudo crear la campaña.");

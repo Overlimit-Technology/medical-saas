@@ -26,6 +26,7 @@ type Props = {
   onOpenFichaMobile: () => void;
   onStatus: (status: InboxStatus) => Promise<void>;
   onAssign: (userId: string | null) => Promise<void>;
+  onAddNote: (text: string) => Promise<boolean>;
   onSendText: (text: string) => Promise<boolean>;
   onSendMedia: (file: File, caption: string) => Promise<boolean>;
   onSendTemplate: (template: WhatsAppTemplate, params: string[]) => Promise<boolean>;
@@ -51,6 +52,31 @@ function quickReplies(name: string, clinic: string) {
 
 function fillTemplate(body: string, params: string[]) {
   return body.replace(/\{\{(\d+)\}\}/g, (_all, index: string) => params[Number(index) - 1] || `[variable ${index}]`);
+}
+
+function InternalNoteForm({ onSave }: { onSave: Props["onAddNote"] }) {
+  const [text, setText] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  return (
+    <details className="mb-2">
+      <summary className="cursor-pointer text-sm">Nota interna</summary>
+      <form className="mt-2 flex flex-wrap gap-2" onSubmit={async (event) => {
+        event.preventDefault();
+        if (saving || !text.trim()) return;
+        setSaving(true);
+        try {
+          if (await onSave(text.trim())) setText("");
+        } finally {
+          setSaving(false);
+        }
+      }}>
+        <textarea aria-label="Nota visible para el equipo" className="min-w-48 flex-1 rounded-lg border bg-transparent p-2" value={text}
+          onChange={(event) => setText(event.target.value)} maxLength={2000} disabled={saving} />
+        <button className="rounded-full border px-3 py-1 text-sm" disabled={saving || !text.trim()}>Guardar nota</button>
+      </form>
+    </details>
+  );
 }
 
 export default function ChatPane(props: Props) {
@@ -285,6 +311,11 @@ export default function ChatPane(props: Props) {
       </div>
 
       <div className="composer">
+        {conversation.waitingReply && conversation.lastInboundAt &&
+          props.now - Date.parse(conversation.lastInboundAt) >= 60 * 60 * 1000 && (
+            <p className="expired" role="note">Esta conversación lleva al menos una hora esperando respuesta.</p>
+          )}
+        <InternalNoteForm key={conversation.id} onSave={props.onAddNote} />
         {expiredWa && (
           <>
             <div className="expired" role="note">

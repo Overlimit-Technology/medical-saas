@@ -19,6 +19,22 @@ export async function GET(req: Request, { params }: Params) {
   }
 }
 
+const noteSchema = z.object({ text: z.string().trim().min(1).max(2000) });
+
+export async function POST(req: Request, { params }: Params) {
+  try {
+    const session = await requireMetaChat(req, { mutating: true });
+    const parsed = noteSchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      return NextResponse.json({ ok: false, error: "Escribe una nota de hasta 2.000 caracteres." }, { status: 400 });
+    }
+    await MetaChatService.addInternalNote(session.clinicId, session.userId, params.id, parsed.data.text);
+    return NextResponse.json({ ok: true }, { status: 201 });
+  } catch (error) {
+    return errorResponse(error, "No se pudo guardar la nota.");
+  }
+}
+
 const patchSchema = z
   .object({
     status: z.enum(["OPEN", "PENDING", "RESOLVED"]).optional(),

@@ -58,12 +58,12 @@ test("el menú y las rutas dicen lo mismo: todo ítem visible se puede abrir", (
 
 test("el CRM es otro menú: Interesados y Conversaciones salen de la Clínica y viven en el CRM", () => {
   const ws = (ctx: Parameters<typeof modulesFor>[0], w: string) => modulesFor(ctx).filter((m) => m.workspace === w).map((m) => m.key);
-  assert.deepEqual(ws(secretaria, "crm"), ["crmInicio", "mensajes", "interesados", "contactos"]);
+  assert.deepEqual(ws(secretaria, "crm"), ["crmInicio", "mensajes", "interesados", "contactos", "campanas", "reputacion"]);
   assert.ok(!ws(secretaria, "clinica").includes("interesados") && !ws(secretaria, "clinica").includes("mensajes"));
   // Seguimiento no es una sección aparte: es una pestaña de Interesados (D-153).
-  assert.deepEqual(ws({ ...secretaria, permissions: [...secretaria.permissions, "TAREAS"] }, "crm"), ["crmInicio", "mensajes", "interesados", "contactos"]);
+  assert.deepEqual(ws({ ...secretaria, permissions: [...secretaria.permissions, "TAREAS"] }, "crm"), ["crmInicio", "mensajes", "interesados", "contactos", "campanas", "reputacion"]);
   // Si el perfil oculta todas sus secciones del CRM, tampoco queda el inicio del CRM.
-  assert.deepEqual(crmSectionsFor({ ...secretaria, hiddenModules: ["mensajes", "interesados", "contactos"] }), []);
+  assert.deepEqual(crmSectionsFor({ ...secretaria, hiddenModules: ["mensajes", "interesados", "contactos", "campanas", "reputacion"] }), []);
   // Quien no atiende interesados ni mensajes no tiene CRM (aunque tenga Tareas o Pacientes).
   assert.deepEqual(crmSectionsFor({ role: "SECRETARY", permissions: ["TAREAS", "PATIENTS"] }), []);
   assert.deepEqual(crmSectionsFor(profesional), []);

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { CampaignsService } from "@/server/campaigns/CampaignsService";
 import { eventErrorResponse } from "@/server/events/http";
 
@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"], "LEADS");
     return NextResponse.json({ ok: true, item: await CampaignsService.get(session, params.id) });
   } catch (error) {
     return eventErrorResponse(error, "No se pudo cargar la campaña.");

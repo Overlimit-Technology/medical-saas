@@ -64,6 +64,8 @@ const GROUP_OF: Record<ModuleKey, Group> = {
   mensajes: "crmDia",
   interesados: "crmPersonas",
   contactos: "crmPersonas",
+  campanas: "crmPersonas",
+  reputacion: "crmPersonas",
 };
 
 /** Última pantalla visitada de cada espacio: al volver, se retoma donde se dejó (solo esta pestaña). */

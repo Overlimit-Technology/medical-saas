@@ -9,6 +9,10 @@ import { btnClass, zs } from "@/presentation/ui/zs";
 import Modal from "./Modal";
 import type { MassStatus, Shareable } from "./types";
 
+type MassTarget =
+  | { kind: "event"; item: Pick<Extract<Shareable, { kind: "event" }>["item"], "id" | "title"> }
+  | { kind: "promotion"; item: Pick<Extract<Shareable, { kind: "promotion" }>["item"], "id" | "title"> & { highlight?: string | null } };
+
 type Person = { id: string; name: string; email: string; lastVisit: string | null; alreadySent: boolean };
 type Progress = { total: number; sent: number; failed: number; pending: number; done: boolean };
 
@@ -32,7 +36,7 @@ export default function MassSendDialog({
   onClose,
   onSent,
 }: {
-  target: Shareable | null;
+  target: MassTarget | null;
   initialMessage: string;
   clinicName: string;
   status: MassStatus;

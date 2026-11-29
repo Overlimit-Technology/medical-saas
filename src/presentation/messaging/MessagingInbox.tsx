@@ -203,6 +203,23 @@ export default function MessagingInbox() {
     await refreshAll(id);
   };
 
+  const onAddNote = async (text: string) => {
+    if (!selected) return false;
+    try {
+      const res = await fetch(`/api/chat-meta/conversations/${encodeURIComponent(selected.id)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      if (!res.ok) throw new Error("No se pudo guardar la nota.");
+      await loadMessages(selected.id);
+      return true;
+    } catch (error) {
+      toast({ message: errorText(error, "No se pudo guardar la nota."), tone: "error" });
+      return false;
+    }
+  };
+
   const onSendText = async (text: string) => {
     if (!selected) return false;
     try {
@@ -400,6 +417,7 @@ export default function MessagingInbox() {
               }}
               onStatus={onStatus}
               onAssign={onAssign}
+              onAddNote={onAddNote}
               onSendText={onSendText}
               onSendMedia={onSendMedia}
               onSendTemplate={onSendTemplate}

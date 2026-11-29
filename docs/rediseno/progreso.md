@@ -141,3 +141,5 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 - **Sesión 2**: la auditoría no revisó la landing ni las plantillas de referencia; eso es tuyo. Parte de `auditoria-ux.md` sección 5 (C-03, A-N13, M-01, M-02, M-12) y de `arquitectura.md` sección 11.
 - **Sesión 3**: `arquitectura.md` secciones 3, 4, 5 y 10. Ojo: el Inicio del Administrador no tiene hoy de dónde sacar ingresos ni ocupación (hay que calcularlo), y el cierre de caja actual no guarda nada.
 - **Sesión 4**: `arquitectura.md` secciones 7 (reglas de acceso), 8 y 9.
+
+- **CRM fase 2 en curso** (D-154 y D-155): Campañas con gestión, medición por canal, correo de eventos y promociones y difusión manual por WhatsApp. Conversaciones con notas internas y aviso de espera. Reputación con enlace por sede e invitación para copiar (migración aditiva `20261128120000_crm_reputation`). Pendiente: programación, SLA configurable y avisos al equipo, secuencias y difusión automatizada con plantillas de WhatsApp, métricas de reseñas e integración externa.

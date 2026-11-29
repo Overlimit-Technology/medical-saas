@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { chileDateString, chileLocalToDate } from "@/lib/chileTime";
 import type { SessionContext } from "@/server/auth/requireSession";
@@ -209,15 +210,15 @@ function clean(input: CampaignInput) {
   };
 }
 
-async function link(session: SessionContext, campaignId: string, input: CampaignInput) {
-  const eventIds = Array.from(new Set(input.eventIds ?? []));
-  const promotionIds = Array.from(new Set(input.promotionIds ?? []));
-  await prisma.$transaction([
-    prisma.clinicEvent.updateMany({ where: { clinicId: session.clinicId, campaignId, id: { notIn: eventIds } }, data: { campaignId: null } }),
-    prisma.clinicPromotion.updateMany({ where: { clinicId: session.clinicId, campaignId, id: { notIn: promotionIds } }, data: { campaignId: null } }),
-    prisma.clinicEvent.updateMany({ where: { clinicId: session.clinicId, id: { in: eventIds } }, data: { campaignId } }),
-    prisma.clinicPromotion.updateMany({ where: { clinicId: session.clinicId, id: { in: promotionIds } }, data: { campaignId } }),
-  ]);
+async function link(tx: Prisma.TransactionClient, clinicId: string, campaignId: string, input: CampaignInput) {
+  if (input.eventIds !== undefined) {
+    await tx.clinicEvent.updateMany({ where: { clinicId, campaignId, id: { notIn: input.eventIds } }, data: { campaignId: null } });
+    await tx.clinicEvent.updateMany({ where: { clinicId, id: { in: input.eventIds } }, data: { campaignId } });
+  }
+  if (input.promotionIds !== undefined) {
+    await tx.clinicPromotion.updateMany({ where: { clinicId, campaignId, id: { notIn: input.promotionIds } }, data: { campaignId: null } });
+    await tx.clinicPromotion.updateMany({ where: { clinicId, id: { in: input.promotionIds } }, data: { campaignId } });
+  }
 }
 
 export class CampaignsService {
@@ -241,8 +242,11 @@ export class CampaignsService {
   static async create(session: SessionContext, input: CampaignInput) {
     if (!isAdmin(session)) throw new Error("Acceso denegado: solo administración crea campañas.");
     const data = clean(input);
-    const created = await prisma.clinicCampaign.create({ data: { ...data, clinicId: session.clinicId, createdById: session.userId }, select: { id: true } });
-    await link(session, created.id, input);
+    const created = await prisma.$transaction(async (tx) => {
+      const campaign = await tx.clinicCampaign.create({ data: { ...data, clinicId: session.clinicId, createdById: session.userId }, select: { id: true } });
+      await link(tx, session.clinicId, campaign.id, input);
+      return campaign;
+    });
     return this.get(session, created.id);
   }
 
@@ -250,8 +254,11 @@ export class CampaignsService {
     if (!isAdmin(session)) throw new Error("Acceso denegado: solo administración edita campañas.");
     const current = await prisma.clinicCampaign.findFirst({ where: { id, clinicId: session.clinicId }, select: { id: true } });
     if (!current) throw new EventError("No encontramos la campaña.", "NOT_FOUND");
-    await prisma.clinicCampaign.update({ where: { id }, data: clean(input) });
-    await link(session, id, input);
+    const data = clean(input);
+    await prisma.$transaction(async (tx) => {
+      await tx.clinicCampaign.update({ where: { id, clinicId: session.clinicId }, data });
+      await link(tx, session.clinicId, id, input);
+    });
     return this.get(session, id);
   }
 
