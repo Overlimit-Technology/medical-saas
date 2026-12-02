@@ -470,6 +470,14 @@ export function useLeadsViewModel() {
     return res;
   }, [selectPipeline]);
 
+  // D-182: cambio local de un interesado (por ejemplo, tras etiquetar desde la tarjeta) y carpeta de un embudo.
+  const patchLeadLocal = useCallback((id: string, patch: Partial<Lead>) => setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l))), []);
+  const setPipelineFolder = useCallback(async (pipelineId: string, folder: string | null): Promise<ApiResult> => {
+    const res = await api<ApiResult>(`/api/leads/pipelines/${encodeURIComponent(pipelineId)}`, json("PATCH", { folder }));
+    if (res.ok) setPipelines((prev) => prev.map((p) => (p.id === pipelineId ? { ...p, folder: folder?.trim() || null } : p)));
+    return res;
+  }, []);
+
   const renamePipeline = useCallback(async (pipelineId: string, name: string): Promise<ApiResult> => {
     const res = await api<ApiResult>(`/api/leads/pipelines/${encodeURIComponent(pipelineId)}`, json("PATCH", { name }));
     if (res.ok) setPipelines((prev) => prev.map((p) => (p.id === pipelineId ? { ...p, name } : p)));
@@ -588,6 +596,7 @@ export function useLeadsViewModel() {
       selectPipeline, createPipeline, renamePipeline, setDefaultPipeline, deletePipeline,
       startDrag, endDrag, dropOnColumn, exportData, importData,
       openEditForm, openCreateForm, closeLeadForm, toggleSort, loadPipeline,
+      patchLeadLocal, setPipelineFolder,
     },
   };
 }

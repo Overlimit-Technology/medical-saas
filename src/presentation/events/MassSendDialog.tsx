@@ -33,6 +33,7 @@ export default function MassSendDialog({
   clinicName,
   status,
   doctors,
+  preselect = null,
   onClose,
   onSent,
 }: {
@@ -41,6 +42,8 @@ export default function MassSendDialog({
   clinicName: string;
   status: MassStatus;
   doctors: { id: string; name: string }[];
+  /** CRM fase 2: destinatarios de una lista de Contactos (se marcan solo esos al abrir). */
+  preselect?: { ids: string[]; label: string } | null;
   onClose: () => void;
   onSent: () => void;
 }) {
@@ -108,7 +111,8 @@ export default function MassSendDialog({
           setPeople(j.items);
           if (firstLoad.current) {
             firstLoad.current = false;
-            setSelected(new Set((j.items as Person[]).filter((p) => !p.alreadySent).slice(0, status.maxRecipients).map((p) => p.id)));
+            const wanted = preselect ? new Set(preselect.ids) : null;
+            setSelected(new Set((j.items as Person[]).filter((p) => !p.alreadySent && (!wanted || wanted.has(p.id))).slice(0, status.maxRecipients).map((p) => p.id)));
           }
         })
         .catch((e) => alive && setError(e instanceof Error ? e.message : "No se pudo cargar la lista."));
@@ -207,6 +211,11 @@ export default function MassSendDialog({
               Solo aparecen pacientes que <b>aceptaron recibir comunicaciones</b> y tienen correo ({status.patients.emailable} de {status.patients.total}).
               {status.provider === "gmail" ? ` Con el correo actual puedes enviar a ${status.maxRecipients} por vez.` : ""}
             </p>
+            {preselect ? (
+              <p className="mt-2 rounded-2xl bg-accent-mist/60 px-4 py-2.5 text-[13px] text-slate-700">
+                Lista <b>«{preselect.label}»</b>: {preselect.ids.length} {preselect.ids.length === 1 ? "paciente" : "pacientes"}. Quedan marcados los que pueden recibirlo; puedes sumar o quitar a mano.
+              </p>
+            ) : null}
             <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr]">
               <label className="relative sm:col-span-2">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />

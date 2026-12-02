@@ -14,6 +14,7 @@ import { ago, initialsOf } from "@/presentation/interesados/leadInsights";
 import type { LeadChannel } from "@/domain/leads/entities/Lead";
 import { channelLabel } from "./useContacts";
 import { ConsentToggle, LifecycleChip, ScoreBar, TagChips } from "./parts";
+import { DEFAULT_COLUMNS, type ColumnPrefs } from "./extras";
 
 type Props = {
   rows: ContactDTO[];
@@ -31,7 +32,7 @@ const PAGE = 120;
 const SHORT_DATE = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short" });
 const shortDate = (iso: string) => SHORT_DATE.format(new Date(iso)).replace(".", "");
 
-export default function ContactsTable({ rows, selected, now, canPatients, onToggle, onToggleAll, onOpen, onConsent, empty }: Props) {
+export default function ContactsTable({ rows, selected, now, canPatients, onToggle, onToggleAll, onOpen, onConsent, empty, columns = DEFAULT_COLUMNS }: Props & { columns?: ColumnPrefs }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(1200);
@@ -58,9 +59,12 @@ export default function ContactsTable({ rows, selected, now, canPatients, onTogg
     return () => io.disconnect();
   }, [limit, rows.length]);
 
-  const showScore = width >= 760;
-  const showOrigin = width >= 1000;
-  const showTags = width >= 1180;
+  // Columnas elegidas por la persona (D-181); en pantallas angostas algunas se ocultan solas.
+  const showScore = columns.score && width >= 760;
+  const showOrigin = columns.origin && width >= 1000;
+  const showTags = columns.tags && width >= 1180;
+  const showEmail = columns.email && width >= 900;
+  const showCreated = columns.created && width >= 820;
   const cols = [
     "36px",
     "minmax(190px,1.6fr)",
@@ -69,6 +73,8 @@ export default function ContactsTable({ rows, selected, now, canPatients, onTogg
     "108px",
     showOrigin ? "minmax(150px,1fr)" : null,
     showTags ? "minmax(140px,0.9fr)" : null,
+    showEmail ? "minmax(160px,1fr)" : null,
+    showCreated ? "96px" : null,
     "52px",
   ]
     .filter(Boolean)
@@ -99,6 +105,8 @@ export default function ContactsTable({ rows, selected, now, canPatients, onTogg
         <span role="columnheader">Último contacto</span>
         {showOrigin ? <span role="columnheader">Origen y etapa</span> : null}
         {showTags ? <span role="columnheader">Etiquetas</span> : null}
+        {showEmail ? <span role="columnheader">Correo</span> : null}
+        {showCreated ? <span role="columnheader">Llegó</span> : null}
         <span role="columnheader" className="text-center" title="Acepta comunicaciones">
           Acepta
         </span>
@@ -136,14 +144,14 @@ export default function ContactsTable({ rows, selected, now, canPatients, onTogg
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600">{initialsOf(c.name)}</span>
                 <span className="min-w-0 [@media(hover:hover)]:group-hover:pr-16">
                   <span className="flex items-center gap-1.5">
-                    <span className="truncate text-[13.5px] font-medium text-slate-900">{c.name}</span>
+                    <span data-pii className="truncate text-[13.5px] font-medium text-slate-900">{c.name}</span>
                     {c.dup.length ? (
                       <span className="shrink-0 rounded-full bg-[#fdf3e1] px-1.5 py-px text-[10px] font-semibold text-[#a14806]" title="Mismo teléfono o correo que otro contacto">
                         ¿Duplicado?
                       </span>
                     ) : null}
                   </span>
-                  <span className="block truncate text-[12px] text-slate-500">
+                  <span data-pii className="block truncate text-[12px] text-slate-500">
                     {c.kind === "patient" ? (c.visits ? `Paciente · ${c.visits} ${c.visits === 1 ? "atención" : "atenciones"}` : "Paciente") : "Interesado"}
                     {c.phone ? ` · ${c.phone}` : c.email ? ` · ${c.email}` : ""}
                   </span>
@@ -198,6 +206,18 @@ export default function ContactsTable({ rows, selected, now, canPatients, onTogg
               {showTags ? (
                 <span role="cell" className="min-w-0">
                   <TagChips tags={c.tags} />
+                </span>
+              ) : null}
+
+              {showEmail ? (
+                <span role="cell" className="truncate text-[12.5px] text-slate-600" title={c.email || undefined}>
+                  {c.email || <span className="text-slate-300">—</span>}
+                </span>
+              ) : null}
+
+              {showCreated ? (
+                <span role="cell" className="truncate text-[12.5px] text-slate-600">
+                  {new Date(c.createdAt).toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "2-digit" })}
                 </span>
               ) : null}
 

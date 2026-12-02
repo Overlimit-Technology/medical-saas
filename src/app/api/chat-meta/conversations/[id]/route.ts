@@ -40,6 +40,8 @@ const patchSchema = z
     status: z.enum(["OPEN", "PENDING", "RESOLVED"]).optional(),
     assignedToUserId: z.string().min(1).max(64).nullable().optional(),
     tags: z.array(z.string().max(MAX_TAG_LENGTH * 2)).max(MAX_TAGS * 2).optional(),
+    starred: z.boolean().optional(),
+    folder: z.enum(["inbox", "archive", "spam"]).optional(),
   })
   .refine((value) => Object.keys(value).length > 0, "Nada que cambiar.");
 
@@ -58,6 +60,8 @@ export async function PATCH(req: Request, { params }: Params) {
       status: parsed.data.status,
       assignedToUserId: parsed.data.assignedToUserId,
       tags: parsed.data.tags,
+      starred: parsed.data.starred,
+      folder: parsed.data.folder,
     });
     return NextResponse.json({ ok: true, conversation });
   } catch (error) {

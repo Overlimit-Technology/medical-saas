@@ -58,12 +58,12 @@ test("el menú y las rutas dicen lo mismo: todo ítem visible se puede abrir", (
 
 test("el CRM es otro menú: Interesados y Conversaciones salen de la Clínica y viven en el CRM", () => {
   const ws = (ctx: Parameters<typeof modulesFor>[0], w: string) => modulesFor(ctx).filter((m) => m.workspace === w).map((m) => m.key);
-  assert.deepEqual(ws(secretaria, "crm"), ["crmInicio", "mensajes", "interesados", "contactos", "campanas", "reputacion"]);
+  assert.deepEqual(ws(secretaria, "crm"), ["crmInicio", "mensajes", "interesados", "contactos", "campanas", "reputacion", "crmReportes", "captacion"]);
   assert.ok(!ws(secretaria, "clinica").includes("interesados") && !ws(secretaria, "clinica").includes("mensajes"));
   // Seguimiento no es una sección aparte: es una pestaña de Interesados (D-153).
-  assert.deepEqual(ws({ ...secretaria, permissions: [...secretaria.permissions, "TAREAS"] }, "crm"), ["crmInicio", "mensajes", "interesados", "contactos", "campanas", "reputacion"]);
+  assert.deepEqual(ws({ ...secretaria, permissions: [...secretaria.permissions, "TAREAS"] }, "crm"), ["crmInicio", "mensajes", "interesados", "contactos", "campanas", "reputacion", "crmReportes", "captacion"]);
   // Si el perfil oculta todas sus secciones del CRM, tampoco queda el inicio del CRM.
-  assert.deepEqual(crmSectionsFor({ ...secretaria, hiddenModules: ["mensajes", "interesados", "contactos", "campanas", "reputacion"] }), []);
+  assert.deepEqual(crmSectionsFor({ ...secretaria, hiddenModules: ["mensajes", "interesados", "contactos", "campanas", "reputacion", "captacion", "crmReportes"] }), []);
   // Quien no atiende interesados ni mensajes no tiene CRM (aunque tenga Tareas o Pacientes).
   assert.deepEqual(crmSectionsFor({ role: "SECRETARY", permissions: ["TAREAS", "PATIENTS"] }), []);
   assert.deepEqual(crmSectionsFor(profesional), []);
@@ -77,6 +77,12 @@ test("/crm abre con Interesados o Mensajes, y cada sección pide su propio permi
   assert.equal(canAccessRoute("/crm/interesados", soloLeads), true);
   assert.equal(canAccessRoute("/crm/contactos", soloLeads), true);
   assert.equal(canAccessRoute("/crm/conversaciones", soloLeads), false);
+  // Fase 3: Captación con Interesados; Automatizaciones solo administración (los pasos van a su nombre).
+  assert.equal(canAccessRoute("/crm/captacion", soloLeads), true);
+  assert.equal(canAccessRoute("/crm/automatizaciones", soloLeads), false);
+  assert.equal(canAccessRoute("/crm/automatizaciones", admin), true);
+  assert.equal(canAccessRoute("/crm/reportes", soloLeads), true);
+  assert.equal(canAccessRoute("/crm/ajustes", soloLeads), false);
   // /crm/seguimiento solo redirige a Interesados > Seguimiento: pide lo mismo que Interesados.
   assert.equal(canAccessRoute("/crm/seguimiento", soloLeads), true);
   assert.equal(canAccessRoute("/crm/seguimiento", { role: "SECRETARY", permissions: ["TAREAS"] }), false);

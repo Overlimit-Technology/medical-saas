@@ -19,6 +19,9 @@ export type InboxConversation = {
   assignedToLabel: string | null;
   tags: string[];
   patientId: string | null;
+  /** Carpetas de la bandeja (D-183). */
+  starred?: boolean;
+  folder?: "inbox" | "archive" | "spam";
   contact: {
     externalUserId: string;
     displayName: string;

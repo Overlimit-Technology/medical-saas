@@ -32,6 +32,7 @@ import CallQueue from "./CallQueue";
 import ContactDrawer from "./ContactDrawer";
 import ContactsTable from "./ContactsTable";
 import ImportContacts from "./ImportContacts";
+import { ColumnsMenu, FieldsManager, TrashPanel, useColumnPrefs, type FieldDef } from "./extras";
 import { TagPicker } from "./parts";
 import { channelLabel, useContacts, type ContactSort } from "./useContacts";
 
@@ -48,6 +49,17 @@ export default function Contactos() {
   const { state, actions } = useContacts();
   const [queue, setQueue] = useState<ContactDTO[] | null>(null);
   const [importing, setImporting] = useState(false);
+  // D-181: campos personalizados, papelera y columnas.
+  const [fieldDefs, setFieldDefs] = useState<FieldDef[]>([]);
+  const [managing, setManaging] = useState(false);
+  const [trash, setTrash] = useState(false);
+  const [columns, setColumns] = useColumnPrefs();
+  useEffect(() => {
+    fetch("/api/crm/contacts/fields", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j: { ok?: boolean; items?: FieldDef[] }) => j.ok && j.items && setFieldDefs(j.items))
+      .catch(() => null);
+  }, []);
   const searchRef = useRef<HTMLInputElement>(null);
   const { filtered, selected, data } = state;
   const canPatients = data?.canPatients ?? false;
@@ -101,6 +113,13 @@ export default function Contactos() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <ColumnsMenu prefs={columns} onChange={setColumns} />
+          <button type="button" onClick={() => setManaging(true)} className={btnClass("quiet", "sm", "!h-9")}>
+            <SlidersHorizontal className="h-4 w-4" strokeWidth={1.9} /> Campos
+          </button>
+          <button type="button" onClick={() => setTrash(true)} className={btnClass("quiet", "sm", "!h-9")}>
+            <Trash2 className="h-4 w-4" strokeWidth={1.9} /> Papelera
+          </button>
           <button type="button" onClick={() => setImporting(true)} className={btnClass("quiet", "sm", "!h-9")}>
             <Upload className="h-4 w-4" strokeWidth={1.9} /> Importar
           </button>
@@ -152,6 +171,7 @@ export default function Contactos() {
           <div className="relative min-h-0 flex-1 overflow-hidden rounded-[18px] border border-slate-200/70 bg-white">
             <ContactsTable
               rows={filtered}
+              columns={columns}
               selected={selected}
               now={state.now}
               canPatients={canPatients}
@@ -215,6 +235,9 @@ export default function Contactos() {
                 now={state.now}
                 onClose={() => actions.setOpenKey(null)}
                 onConsent={actions.setConsent}
+                fieldDefs={fieldDefs}
+                onReload={() => void actions.load()}
+                onManageFields={() => setManaging(true)}
                 onTags={actions.changeTags}
                 onOpen={actions.setOpenKey}
                 onCall={(key) => {
@@ -240,6 +263,8 @@ export default function Contactos() {
       ) : null}
 
       {importing ? <ImportContacts onImport={actions.importRows} onClose={() => setImporting(false)} /> : null}
+      <FieldsManager open={managing} defs={fieldDefs} onClose={() => setManaging(false)} onSaved={setFieldDefs} />
+      <TrashPanel open={trash} onClose={() => setTrash(false)} onChanged={() => void actions.load()} />
     </div>
   );
 }

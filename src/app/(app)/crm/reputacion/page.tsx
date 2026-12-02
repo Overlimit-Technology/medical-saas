@@ -1,12 +1,11 @@
 import { canSyncGoogleReviews, countGoogleReviews } from "@/server/crm/googleReviews";
 import { z } from "zod";
 import { chileDateString } from "@/lib/chileTime";
-import ReviewGoal from "@/presentation/crm/ReviewGoal";
 import { redirect } from "next/navigation";
 import { hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
-import ReputationPanel from "@/presentation/crm/ReputationPanel";
+import Reputacion from "@/presentation/crm/reputacion/Reputacion";
 
 export const metadata = { title: "Reputación · CRM · Zensya" };
 
@@ -81,9 +80,14 @@ export default async function ReputacionPage() {
   const month = currentMonth();
   const canEdit = session.role === "ADMIN";
   return (
-    <>
-      <ReputationPanel initialUrl={settings?.googleReviewUrl ?? null} canEdit={canEdit} save={saveReviewUrl} />
-      <ReviewGoal month={month} history={history.success ? history.data : {}} canEdit={canEdit} saveAction={saveGoal} syncAction={canEdit && canSyncGoogleReviews(session.clinicId) ? syncReviews : undefined} />
-    </>
+    <Reputacion
+      month={month}
+      history={history.success ? history.data : {}}
+      initialUrl={settings?.googleReviewUrl ?? null}
+      canEdit={canEdit}
+      saveUrl={saveReviewUrl}
+      saveGoal={saveGoal}
+      syncReviews={canEdit && canSyncGoogleReviews(session.clinicId) ? syncReviews : undefined}
+    />
   );
 }

@@ -4,7 +4,7 @@ import { hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import MessagingInbox from "@/presentation/messaging/MessagingInbox";
-import ConversationSettings from "@/presentation/messaging/ConversationSettings";
+import ReplyTargetMenu from "@/presentation/messaging/ConversationSettings";
 
 export const metadata: Metadata = { title: "Conversaciones · CRM · Zensya" };
 
@@ -30,9 +30,8 @@ export default async function ConversacionesPage() {
   const minutes = settings?.crmReplyTargetMinutes ?? 60;
   return (
     <div className="flex h-[calc(100dvh-7rem)] min-h-[560px] flex-col">
-      {session.role === "ADMIN" && <ConversationSettings minutes={minutes} saveAction={saveTarget} />}
       <div className="min-h-0 flex-1">
-        <MessagingInbox replyTargetMinutes={minutes} />
+        <MessagingInbox replyTargetMinutes={minutes} headerTools={session.role === "ADMIN" ? <ReplyTargetMenu minutes={minutes} saveAction={saveTarget} /> : undefined} />
       </div>
     </div>
   );

@@ -15,12 +15,16 @@ import LeadDetailPanel from "./components/LeadDetailPanel";
 import LeadForm from "./components/LeadForm";
 import LeadsToolbar from "./components/LeadsToolbar";
 import LeadTable from "./components/LeadTable";
+import { useState } from "react";
+import { CardPanel, LeadsExtrasProvider, ScorePanel, useLeadsExtrasState } from "./extras";
 
 export default function Leads({ vm }: { vm: LeadsVM }) {
   const confirmDialog = useConfirm();
   const toast = useToast();
   const { state, actions } = vm;
   const { setFilters, setViewMode } = actions;
+  const extras = useLeadsExtrasState(state.doctors, (id, tags) => actions.patchLeadLocal(id, { tags }));
+  const [panel, setPanel] = useState<"score" | "card" | null>(null);
 
   if (!state.loaded) return <LeadsSkeleton />;
 
@@ -38,6 +42,7 @@ export default function Leads({ vm }: { vm: LeadsVM }) {
   }
 
   return (
+    <LeadsExtrasProvider value={extras.value}>
     <div className="leads-module flex h-full min-h-0 flex-col gap-3">
       <LeadsToolbar
         filters={state.filters}
@@ -56,6 +61,8 @@ export default function Leads({ vm }: { vm: LeadsVM }) {
         onViewMode={setViewMode}
         onAdd={() => actions.openCreateForm()}
         onEditStages={() => actions.setShowColumnEditor(true)}
+        onScoring={() => setPanel("score")}
+        onCardPrefs={() => setPanel("card")}
         onExport={actions.exportData}
         onImport={actions.importData}
       />
@@ -156,6 +163,9 @@ export default function Leads({ vm }: { vm: LeadsVM }) {
         />
       )}
     </div>
+    <ScorePanel open={panel === "score"} rules={extras.rules} leads={state.pipelineLeads} scoreOf={extras.scoreOf} onSaved={extras.setRules} onClose={() => setPanel(null)} />
+    <CardPanel open={panel === "card"} prefs={extras.prefs} onChange={extras.setPrefs} onClose={() => setPanel(null)} />
+    </LeadsExtrasProvider>
   );
 }
 

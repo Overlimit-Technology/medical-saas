@@ -65,6 +65,8 @@ export type ContactDTO = {
   followUpDate: string | null;
   /** Posibles duplicados: claves de otros contactos con el mismo teléfono o correo. */
   dup: string[];
+  /** Campos personalizados (D-181): { clave: valor }. */
+  fields: Record<string, string>;
 };
 
 export type ConsentFilter = "" | "yes" | "no" | "unknown";

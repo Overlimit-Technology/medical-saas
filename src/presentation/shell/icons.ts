@@ -12,13 +12,16 @@ import {
   MessageSquareText,
   MessagesSquare,
   Mic,
+  QrCode,
   Receipt,
   Settings,
+  Star,
   Stethoscope,
   UserPlus,
   Users,
   UsersRound,
   Wallet,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 
@@ -37,13 +40,16 @@ export const MODULE_ICONS: Record<string, LucideIcon> = {
   MessageSquareText,
   MessagesSquare,
   Mic,
+  QrCode,
   Receipt,
   Settings,
+  Star,
   Stethoscope,
   UserPlus,
   Users,
   UsersRound,
   Wallet,
+  Workflow,
 };
 
 export const iconFor = (name: string): LucideIcon => MODULE_ICONS[name] ?? Home;

@@ -18,6 +18,8 @@ export type LeadPipeline = {
   position: number;
   /** El principal: ahí entran los interesados de eventos e integraciones. */
   isDefault: boolean;
+  /** Carpeta del selector de embudos (D-182). */
+  folder?: string | null;
 };
 
 export type PipelineConfig = {

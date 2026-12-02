@@ -7,7 +7,8 @@
  * KanbanBoard (puntero + GSAP).
  */
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
-import { Archive, ArrowRight, Ellipsis, Flame, Phone, Trash2 } from "lucide-react";
+import { Archive, ArrowRight, Ellipsis, Flame, ListTodo, Phone, Tag, Trash2 } from "lucide-react";
+import { CardExtras, useLeadsExtras } from "../extras";
 import type { Lead } from "@/domain/leads/entities/Lead";
 import { CHANNEL_LABELS } from "@/domain/leads/entities/Lead";
 import { useConfirm } from "@/presentation/common/dialogs";
@@ -54,6 +55,8 @@ export function stepText(step: NextStep) {
 
 function KanbanCard({ lead, columnColor, now, nextStageName, onOpen, onAdvance, onArchive, onDelete }: Props) {
   const confirmDialog = useConfirm();
+  const extras = useLeadsExtras();
+  const [tagging, setTagging] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const budget = lead.estimatedBudget ?? 0;
@@ -94,7 +97,7 @@ function KanbanCard({ lead, columnColor, now, nextStageName, onOpen, onAdvance, 
 
       {/* Al pasar el cursor el nombre se acorta para dejarle lugar a las acciones (no quedan encima). */}
       <p className="flex items-center gap-1.5 pr-1 text-[13.5px] font-semibold leading-snug text-slate-900 [@media(hover:hover)]:group-focus-within:pr-[100px] [@media(hover:hover)]:group-hover:pr-[100px]">
-        <span className="truncate">{lead.name || "Sin nombre"}</span>
+        <span data-pii className="truncate">{lead.name || "Sin nombre"}</span>
         {hot ? <Flame className="h-3.5 w-3.5 shrink-0 text-[#e5484d]" strokeWidth={2.2} aria-label="Prioritario" /> : null}
         {lead.converted ? <span className="shrink-0 rounded-full bg-success-soft px-1.5 py-px text-[9.5px] font-bold text-success">Paciente</span> : null}
       </p>
@@ -113,6 +116,7 @@ function KanbanCard({ lead, columnColor, now, nextStageName, onOpen, onAdvance, 
         </span>
         {budget > 0 ? <span className="shrink-0 font-medium tabular-nums text-slate-600">{moneyShort(budget)}</span> : null}
       </div>
+      <CardExtras lead={lead} now={now} />
 
       {/* Acciones rápidas: aparecen al pasar el cursor (o con el foco del teclado). */}
       <div className="zs-quick absolute right-2.5 top-2.5 z-[2] flex items-center gap-0.5 bg-white" onClick={stop} onPointerDown={stop}>
@@ -142,7 +146,36 @@ function KanbanCard({ lead, columnColor, now, nextStageName, onOpen, onAdvance, 
             <Ellipsis className="h-4 w-4" strokeWidth={2} />
           </button>
           {menuOpen ? (
-            <div role="menu" className="zs-glass-strong zs-pop-menu absolute right-0 top-8 z-20 w-40 rounded-2xl p-1" style={{ "--ox": "100%" } as CSSProperties}>
+            <div role="menu" className="zs-glass-strong zs-pop-menu absolute right-0 top-8 z-20 w-48 rounded-2xl p-1" style={{ "--ox": "100%" } as CSSProperties}>
+              {extras ? (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void extras.quickTask(lead);
+                    }}
+                    className="zs-pop-item flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[12.5px] text-slate-700 hover:bg-white"
+                  >
+                    <ListTodo className="h-3.5 w-3.5" strokeWidth={2} />
+                    Tarea para hoy
+                  </button>
+                  <form
+                    className="zs-pop-item flex items-center gap-1.5 rounded-xl px-2.5 py-1.5"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void extras.quickTag(lead, tagging);
+                      setTagging("");
+                      setMenuOpen(false);
+                    }}
+                  >
+                    <Tag className="h-3.5 w-3.5 shrink-0 text-slate-500" strokeWidth={2} />
+                    <input value={tagging} onChange={(e) => setTagging(e.target.value)} maxLength={40} placeholder="Etiquetar…" aria-label="Agregar etiqueta" className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-1.5 py-1 text-[12px] outline-none focus:border-accent" />
+                  </form>
+                  <div className="mx-2 my-0.5 h-px bg-slate-200/70" />
+                </>
+              ) : null}
               <button
                 type="button"
                 role="menuitem"

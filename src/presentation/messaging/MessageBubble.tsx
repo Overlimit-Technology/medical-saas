@@ -53,7 +53,7 @@ function AudioAttachment({ src, duration, label }: { src: string | null; duratio
   );
 }
 
-export default function MessageBubble({ message, conversation, onOpenFile }: { message: InboxMessage; conversation: InboxConversation; onOpenFile: (url: string) => void }) {
+export default function MessageBubble({ message, conversation, onOpenFile, onRetry }: { message: InboxMessage; conversation: InboxConversation; onOpenFile: (url: string) => void; onRetry?: (m: InboxMessage) => void }) {
   if (message.direction === "SYSTEM") {
     return (
       <div className="mrow center">
@@ -115,7 +115,7 @@ export default function MessageBubble({ message, conversation, onOpenFile }: { m
             </div>
           );
         })}
-        {text && <p className="btext">{text}</p>}
+        {text && <p className="btext" data-pii>{text}</p>}
         <div className="bmeta">
           {out && message.senderLabel && (
             <>
@@ -143,6 +143,11 @@ export default function MessageBubble({ message, conversation, onOpenFile }: { m
           {status && <span className="sr">{STATUS_TEXT[status] ?? ""}</span>}
         </div>
         {status === "FAILED" && message.errorMessage && <span className="hint" style={{ color: "var(--danger-fg)" }}>{message.errorMessage}</span>}
+        {status === "FAILED" && onRetry && message.text && !message.attachments.length && !message.templateName ? (
+          <button type="button" className="chip" style={{ alignSelf: "flex-end", minHeight: 26, marginTop: 4 }} onClick={() => onRetry(message)}>
+            Reintentar
+          </button>
+        ) : null}
       </div>
     </div>
   );

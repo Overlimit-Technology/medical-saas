@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CheckCircle2, Loader2, MailX } from "lucide-react";
 
-export default function UnsubscribeButton({ token, clinicName, alreadyOut }: { token: string; clinicName: string; alreadyOut: boolean }) {
+export default function UnsubscribeButton({ token, campaignToken, clinicName, alreadyOut }: { token: string; campaignToken?: string; clinicName: string; alreadyOut: boolean }) {
   const [state, setState] = useState<"idle" | "saving" | "done" | "error">(alreadyOut ? "done" : "idle");
 
   const confirm = async () => {
@@ -12,7 +12,7 @@ export default function UnsubscribeButton({ token, clinicName, alreadyOut }: { t
       const res = await fetch("/api/public/unsubscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({ token, r: campaignToken }),
       });
       const json = await res.json().catch(() => null);
       setState(res.ok && json?.ok ? "done" : "error");

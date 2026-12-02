@@ -17,7 +17,9 @@ export type EngagementKind =
   | "appointmentBooked"
   | "appointmentAttended"
   | "eventSignup"
-  | "won";
+  | "won"
+  | "emailOpened"
+  | "emailClicked";
 
 /** Lo que vale cada interacción recién ocurrida. Que la persona escriba vale más que escribirle. */
 export const ENGAGEMENT_POINTS: Record<EngagementKind, number> = {
@@ -30,6 +32,9 @@ export const ENGAGEMENT_POINTS: Record<EngagementKind, number> = {
   appointmentAttended: 8,
   eventSignup: 6,
   won: 10,
+  // Campañas de correo (D-181): abrir suma poco, hacer clic suma más.
+  emailOpened: 2,
+  emailClicked: 4,
 };
 
 export const ENGAGEMENT_HALF_LIFE_DAYS = 14;

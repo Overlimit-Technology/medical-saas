@@ -31,8 +31,9 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
-    const item = await CampaignsService.create(session, createSchema.parse(await req.json()));
+    // El permiso se revisa antes de crear (el servicio además exige administración).
     requireRole(session, ["ADMIN"], "LEADS");
+    const item = await CampaignsService.create(session, createSchema.parse(await req.json()));
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
     return eventErrorResponse(error, "No se pudo crear la campaña.");

@@ -30,6 +30,8 @@ type Props = {
   onAssign: (userId: string | null) => Promise<void>;
   onAddNote: (text: string) => Promise<boolean>;
   onSendText: (text: string) => Promise<boolean>;
+  /** D-183: destacar, archivar o marcar como spam. */
+  onFlag?: (patch: { starred?: boolean; folder?: "inbox" | "archive" | "spam" }) => void;
   onSendMedia: (file: File, caption: string) => Promise<boolean>;
   onSendTemplate: (template: WhatsAppTemplate, params: string[]) => Promise<boolean>;
   onSimulateInbound: () => void;
@@ -56,28 +58,82 @@ function fillTemplate(body: string, params: string[]) {
   return body.replace(/\{\{(\d+)\}\}/g, (_all, index: string) => params[Number(index) - 1] || `[variable ${index}]`);
 }
 
-function InternalNoteForm({ onSave }: { onSave: Props["onAddNote"] }) {
+/** Nota interna: solo la ve el equipo, nunca se envía al contacto. */
+function NotePanel({ onSave, onDone }: { onSave: Props["onAddNote"]; onDone: () => void }) {
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
+  const input = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => input.current?.focus({ preventScroll: true }), []);
 
   return (
-    <details className="mb-2">
-      <summary className="cursor-pointer text-sm">Nota interna</summary>
-      <form className="mt-2 flex flex-wrap gap-2" onSubmit={async (event) => {
-        event.preventDefault();
-        if (saving || !text.trim()) return;
-        setSaving(true);
-        try {
-          if (await onSave(text.trim())) setText("");
-        } finally {
-          setSaving(false);
+    <form className="comp-panel note zs-in" onSubmit={async (event) => {
+      event.preventDefault();
+      if (saving || !text.trim()) return;
+      setSaving(true);
+      try {
+        if (await onSave(text.trim())) {
+          setText("");
+          onDone();
         }
-      }}>
-        <textarea aria-label="Nota visible para el equipo" className="min-w-48 flex-1 rounded-lg border bg-transparent p-2" value={text}
-          onChange={(event) => setText(event.target.value)} maxLength={2000} disabled={saving} />
-        <button className="rounded-full border px-3 py-1 text-sm" disabled={saving || !text.trim()}>Guardar nota</button>
-      </form>
-    </details>
+      } finally {
+        setSaving(false);
+      }
+    }}>
+      <span className="comp-panel-t"><LockIcon size={13} /> Nota interna · solo la ve el equipo</span>
+      <label className="sr" htmlFor="note-draft">Nota visible para el equipo</label>
+      <textarea id="note-draft" ref={input} value={text} onChange={(event) => setText(event.target.value)} maxLength={2000} disabled={saving}
+        placeholder="Ej.: prefiere que la llamen después de las 18:00" />
+      <div className="row">
+        <button type="button" className="btn" onClick={onDone} disabled={saving}>Cancelar</button>
+        <button className="btn btn-p" disabled={saving || !text.trim()}>{saving ? "Guardando…" : "Guardar nota"}</button>
+      </div>
+    </form>
+  );
+}
+
+/** Editor de las respuestas rápidas de la sede (D-183). */
+function RepliesEditor({ initial, onClose, onSaved }: { initial: Array<{ title: string; text: string }>; onClose: () => void; onSaved: (items: Array<{ title: string; text: string }>) => void }) {
+  const [items, setItems] = useState(initial.length ? initial : [{ title: "", text: "" }]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <div className="comp-panel zs-in">
+      <span className="comp-panel-t">Respuestas rápidas de la sede · escribe «/» y el nombre para usarlas</span>
+      {items.map((r, i) => (
+        <div key={i} style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
+          <input value={r.title} maxLength={40} placeholder="Nombre (ej. horario)" aria-label="Nombre de la respuesta" onChange={(e) => setItems((cur) => cur.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} style={{ width: 130, minHeight: 36, border: "1px solid var(--line)", borderRadius: 10, padding: "0 10px", background: "var(--surface)" }} />
+          <textarea value={r.text} maxLength={1000} placeholder="Texto de la respuesta" aria-label="Texto de la respuesta" onChange={(e) => setItems((cur) => cur.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} style={{ minHeight: 36, flex: 1 }} />
+          <button type="button" className="btn icon-b" aria-label="Quitar" onClick={() => setItems((cur) => cur.filter((_, j) => j !== i))}>
+            <CloseIcon />
+          </button>
+        </div>
+      ))}
+      {error ? <span className="hint" style={{ color: "var(--danger-fg)" }}>{error}</span> : null}
+      <div className="row">
+        <button type="button" className="btn" style={{ marginRight: "auto" }} onClick={() => setItems((cur) => [...cur, { title: "", text: "" }])} disabled={items.length >= 40}>
+          Agregar
+        </button>
+        <button type="button" className="btn" onClick={onClose} disabled={busy}>Cancelar</button>
+        <button
+          type="button"
+          className="btn btn-p"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            setError("");
+            const clean = items.map((x) => ({ title: x.title.trim(), text: x.text.trim() })).filter((x) => x.title && x.text);
+            const res = await fetch("/api/chat-meta/quick-replies", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: clean }) }).catch(() => null);
+            const j = res ? ((await res.json().catch(() => null)) as { ok?: boolean; error?: string; items?: Array<{ title: string; text: string }> } | null) : null;
+            setBusy(false);
+            if (!res?.ok || !j?.ok) return setError(j?.error || "No se pudieron guardar.");
+            onSaved(j.items ?? clean);
+            onClose();
+          }}
+        >
+          {busy ? "Guardando…" : "Guardar"}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -91,6 +147,41 @@ export default function ChatPane(props: Props) {
 
   const [draft, setDraft] = useState("");
   const [quickOpen, setQuickOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  // Respuestas rápidas guardadas de la sede (D-183); se suman a las de siempre.
+  const [saved, setSaved] = useState<Array<{ title: string; text: string }>>([]);
+  const [editingReplies, setEditingReplies] = useState(false);
+  const [slashIndex, setSlashIndex] = useState(0);
+  useEffect(() => {
+    if (props.demo) return;
+    fetch("/api/chat-meta/quick-replies", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j: { ok?: boolean; items?: Array<{ title: string; text: string }> }) => j.ok && j.items && setSaved(j.items))
+      .catch(() => null);
+  }, [props.demo]);
+
+  const allReplies = useMemo(
+    () => [...saved, ...quickReplies(first, props.clinicLabel).map(([title, text]) => ({ title, text }))],
+    [saved, first, props.clinicLabel],
+  );
+  const slashOpen = draft.startsWith("/") && !draft.includes("\n");
+  const slashQuery = slashOpen ? draft.slice(1).trim().toLowerCase() : "";
+  const slashMatches = slashOpen ? allReplies.filter((r) => !slashQuery || r.title.toLowerCase().includes(slashQuery) || r.text.toLowerCase().includes(slashQuery)).slice(0, 8) : [];
+
+  /** Descarga la conversación como texto (los mensajes cargados, con fecha y quién escribió). */
+  const exportTranscript = () => {
+    const lines = props.messages
+      .filter((m) => m.direction !== "SYSTEM")
+      .map((m) => `[${new Date(m.createdAt).toLocaleString("es-CL")}] ${m.direction === "INBOUND" ? conversation.contact.displayName : m.senderLabel || "Equipo"}: ${m.text || (m.attachments.length ? "(archivo adjunto)" : "")}`);
+    const header = `Conversación con ${conversation.contact.displayName} · ${CHANNEL_META[conversation.channel].label}`;
+    const blob = new Blob([[header, "", ...lines, ""].join("\n")], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `conversacion-${conversation.contact.displayName.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.txt`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  const [extra, setExtra] = useState<"note" | "schedule" | null>(null);
   const [assignOpen, setAssignOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -105,6 +196,7 @@ export default function ChatPane(props: Props) {
   useEffect(() => {
     setDraft("");
     setQuickOpen(false);
+    setExtra(null);
     setAssignOpen(false);
     setPendingFile(null);
     setCaption("");
@@ -130,6 +222,19 @@ export default function ChatPane(props: Props) {
   }, [assignOpen]);
 
   const expiredWa = isWa && !windowOpen;
+  const toggleExtra = (value: "note" | "schedule") => setExtra((current) => (current === value ? null : value));
+  const extraChips = (
+    <>
+      <button type="button" className="chip" aria-pressed={extra === "note"} onClick={() => toggleExtra("note")}>
+        <LockIcon size={12} /> Nota interna
+      </button>
+      {!props.demo && (
+        <button type="button" className="chip" aria-pressed={extra === "schedule"} onClick={() => toggleExtra("schedule")}>
+          <ClockIcon size={12} /> Programar
+        </button>
+      )}
+    </>
+  );
   const { onLoadTemplates, templates } = props;
   useEffect(() => {
     if (expiredWa && templates === null) onLoadTemplates();
@@ -211,7 +316,7 @@ export default function ChatPane(props: Props) {
             <span className="chb" style={{ background: channel.color }}>{channel.short}</span>
           </span>
           <div style={{ minWidth: 0 }}>
-            <div className="ch-name">{conversation.contact.displayName}</div>
+            <div className="ch-name" data-pii>{conversation.contact.displayName}</div>
             <div className="ch-sub">
               <span>{channel.label}</span>
               <span aria-hidden="true">·</span>
@@ -269,6 +374,32 @@ export default function ChatPane(props: Props) {
               </div>
             )}
           </div>
+          {props.onFlag ? (
+            <>
+              <button type="button" className="btn icon-b" aria-pressed={Boolean(conversation.starred)} aria-label={conversation.starred ? "Quitar de destacadas" : "Destacar"} title={conversation.starred ? "Quitar de destacadas" : "Destacar"} onClick={() => props.onFlag?.({ starred: !conversation.starred })}>
+                <span aria-hidden="true" style={{ fontSize: 16, color: conversation.starred ? "#e8a020" : undefined }}>{conversation.starred ? "★" : "☆"}</span>
+              </button>
+              <div className="menu-w">
+                <button type="button" className="btn icon-b" aria-label="Más acciones" title="Más acciones" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
+                  <span aria-hidden="true">⋯</span>
+                </button>
+                {moreOpen && (
+                  <div className="menu" role="menu" onMouseLeave={() => setMoreOpen(false)}>
+                    {(conversation.folder ?? "inbox") !== "inbox" ? (
+                      <button type="button" role="menuitem" onClick={() => (setMoreOpen(false), props.onFlag?.({ folder: "inbox" }))}>Devolver a la bandeja</button>
+                    ) : null}
+                    {conversation.folder !== "archive" ? (
+                      <button type="button" role="menuitem" onClick={() => (setMoreOpen(false), props.onFlag?.({ folder: "archive" }))}>Archivar</button>
+                    ) : null}
+                    {conversation.folder !== "spam" ? (
+                      <button type="button" role="menuitem" onClick={() => (setMoreOpen(false), props.onFlag?.({ folder: "spam" }))}>Marcar como spam</button>
+                    ) : null}
+                    <button type="button" role="menuitem" onClick={() => (setMoreOpen(false), exportTranscript())}>Exportar conversación (.txt)</button>
+                  </div>
+                )}
+              </div>
+            </>
+          ) : null}
           <button type="button" className="btn hide-mobile" aria-pressed={props.fichaOpen} onClick={props.onToggleFicha}>
             <PanelIcon />
             Ficha
@@ -305,7 +436,7 @@ export default function ChatPane(props: Props) {
                   <span className="mday">{dayLabel(message.createdAt, new Date(props.now))}</span>
                 </div>
               )}
-              <MessageBubble message={message} conversation={conversation} onOpenFile={props.onOpenFile} />
+              <MessageBubble message={message} conversation={conversation} onOpenFile={props.onOpenFile} onRetry={windowOpen ? (m) => void props.onSendText(m.text) : undefined} />
             </Fragment>
           );
         })}
@@ -316,8 +447,8 @@ export default function ChatPane(props: Props) {
         {isReplyOverdue(conversation, props.replyTargetMinutes, props.now) && (
             <p className="expired" role="note">Esta conversación superó el plazo de respuesta de {props.replyTargetMinutes} minutos.</p>
           )}
-        <InternalNoteForm key={conversation.id} onSave={props.onAddNote} />
-        {!props.demo && <ScheduledMessages key={`scheduled-${conversation.id}`} conversationId={conversation.id} />}
+        {extra === "note" && <NotePanel key={conversation.id} onSave={props.onAddNote} onDone={() => setExtra(null)} />}
+        {extra === "schedule" && !props.demo && <ScheduledMessages key={`scheduled-${conversation.id}`} conversationId={conversation.id} onClose={() => setExtra(null)} />}
         {expiredWa && (
           <>
             <div className="expired" role="note">
@@ -438,6 +569,36 @@ export default function ChatPane(props: Props) {
                 </button>
               </div>
             )}
+            {slashOpen ? (
+              <div className="quick-slash" role="listbox" aria-label="Respuestas rápidas">
+                {slashMatches.length ? (
+                  slashMatches.map((r, i) => (
+                    <button
+                      key={`${r.title}-${i}`}
+                      type="button"
+                      role="option"
+                      aria-selected={i === slashIndex}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setDraft(r.text);
+                        setSlashIndex(0);
+                      }}
+                    >
+                      <b>/{r.title}</b>
+                      <span>{r.text}</span>
+                    </button>
+                  ))
+                ) : (
+                  <span className="hint" style={{ padding: "6px 10px" }}>Ninguna respuesta con ese nombre.</span>
+                )}
+                {!props.demo ? (
+                  <button type="button" className="edit" onMouseDown={(e) => e.preventDefault()} onClick={() => setEditingReplies(true)}>
+                    Editar respuestas rápidas
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            {editingReplies ? <RepliesEditor initial={saved} onClose={() => setEditingReplies(false)} onSaved={setSaved} /> : null}
             <div className="comp-row">
               <input
                 ref={fileInput}
@@ -460,6 +621,25 @@ export default function ChatPane(props: Props) {
                 maxLength={4096}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => {
+                  // «/» abre las respuestas rápidas: flechas para elegir, Enter para usar, Esc para cerrar.
+                  if (slashOpen && slashMatches.length) {
+                    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                      event.preventDefault();
+                      setSlashIndex((i) => (i + (event.key === "ArrowDown" ? 1 : -1) + slashMatches.length) % slashMatches.length);
+                      return;
+                    }
+                    if (event.key === "Enter" || event.key === "Tab") {
+                      event.preventDefault();
+                      setDraft(slashMatches[Math.min(slashIndex, slashMatches.length - 1)].text);
+                      setSlashIndex(0);
+                      return;
+                    }
+                  }
+                  if (slashOpen && event.key === "Escape") {
+                    event.preventDefault();
+                    setDraft("");
+                    return;
+                  }
                   if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();
                     void send();
@@ -477,6 +657,7 @@ export default function ChatPane(props: Props) {
                 <button type="button" className="chip" aria-pressed={quickOpen} onClick={() => setQuickOpen((open) => !open)}>
                   Respuestas rápidas
                 </button>
+                {extraChips}
                 {props.demo && (
                   <button type="button" className="chip" onClick={props.onSimulateInbound} title="Solo prototipo">
                     Simular respuesta del contacto
@@ -487,11 +668,16 @@ export default function ChatPane(props: Props) {
             </div>
           </>
         )}
-        {!windowOpen && props.demo && (
+        {!windowOpen && (
           <div className="comp-tools">
-            <button type="button" className="chip" onClick={props.onSimulateInbound} title="Solo prototipo">
-              Simular respuesta del contacto
-            </button>
+            <span className="grp">
+              {extraChips}
+              {props.demo && (
+                <button type="button" className="chip" onClick={props.onSimulateInbound} title="Solo prototipo">
+                  Simular respuesta del contacto
+                </button>
+              )}
+            </span>
           </div>
         )}
       </div>

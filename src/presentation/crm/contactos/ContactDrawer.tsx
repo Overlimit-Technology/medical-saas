@@ -5,8 +5,11 @@
  * recorrido (origen, etapa, citas: solo fechas) y posibles duplicados. Nada clínico (Ley 20.584).
  */
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
-import { ArrowUpRight, Mail, Phone, PhoneCall, X } from "lucide-react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowUpRight, GitMerge, Mail, Phone, PhoneCall, X } from "lucide-react";
+import { useConfirm, useToast } from "@/presentation/common/dialogs";
+import { PanelTabs } from "../ui";
+import { FieldsTab, LinkedTab, type FieldDef } from "./extras";
 import { LIFECYCLE_LABEL, type ContactDTO } from "@/lib/crm/contacts";
 import { ENGAGEMENT_TIER_LABEL, ENGAGEMENT_TIER_TONE } from "@/lib/crm/engagement";
 import { cn } from "@/presentation/ui/cn";
@@ -31,9 +34,38 @@ type Props = {
   onTags: (keys: string[], add: string[], remove: string[]) => Promise<boolean>;
   onOpen: (key: string) => void;
   onCall: (key: string) => void;
+  /** D-181: campos personalizados, recarga y edición de campos. */
+  fieldDefs: FieldDef[];
+  onReload: () => void;
+  onManageFields: () => void;
 };
 
-export default function ContactDrawer({ contact: c, byKey, allTags, canPatients, now, onClose, onConsent, onTags, onOpen, onCall }: Props) {
+export default function ContactDrawer({ contact: c, byKey, allTags, canPatients, now, onClose, onConsent, onTags, onOpen, onCall, fieldDefs, onReload, onManageFields }: Props) {
+  const [tab, setTab] = useState<"data" | "linked" | "fields">("data");
+  const toast = useToast();
+  const confirm = useConfirm();
+  async function merge(otherKey: string) {
+    const other = byKey.get(otherKey);
+    if (!other) return;
+    // Se mantiene el paciente si hay uno; si no, este contacto.
+    const keep = other.kind === "patient" && c.kind === "lead" ? other : c;
+    const drop = keep.key === c.key ? other : c;
+    const ok = await confirm({
+      title: "¿Fusionar estos contactos?",
+      message:
+        keep.kind === "patient"
+          ? `«${drop.name}» quedará vinculado al paciente «${keep.name}» y se verá una sola vez.`
+          : `Todo lo de «${drop.name}» (notas, mensajes, tareas, etiquetas) pasa a «${keep.name}» y «${drop.name}» se borra.`,
+      confirmLabel: "Fusionar",
+    });
+    if (!ok) return;
+    const res = await fetch("/api/crm/contacts/merge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ keep: keep.key, remove: drop.key }) });
+    const j = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; key?: string } | null;
+    if (!res.ok || !j?.ok) return toast({ tone: "error", message: j?.error || "No se pudieron fusionar." });
+    toast({ tone: "success", message: "Contactos fusionados." });
+    onReload();
+    if (j.key) onOpen(j.key);
+  }
   const phone = c.phone.replace(/[^0-9]/g, "");
   const editable = c.kind === "lead" || canPatients;
   const consentOptions: Array<{ v: boolean | null; label: string }> = [
@@ -51,7 +83,7 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
       <header className="flex items-start gap-3 border-b border-slate-100 px-5 py-4">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-slate-100 text-[13px] font-semibold text-slate-600">{initialsOf(c.name)}</span>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate font-display text-[17px] font-bold tracking-[-0.3px] text-slate-900">{c.name}</h2>
+          <h2 data-pii className="truncate font-display text-[17px] font-bold tracking-[-0.3px] text-slate-900">{c.name}</h2>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span className="text-[12px] text-slate-500">{c.kind === "patient" ? "Paciente" : "Interesado"}</span>
             <LifecycleChip value={c.lifecycle} />
@@ -89,7 +121,29 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
         ) : null}
       </div>
 
-      <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+      <div className="px-5 pt-3">
+        <PanelTabs
+          label="Secciones del contacto"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { id: "data", label: "Datos" },
+            { id: "linked", label: "Vinculados" },
+            { id: "fields", label: "Campos" },
+          ]}
+        />
+      </div>
+
+      {tab === "linked" ? (
+        <div key="linked" className="zs-in flex-1 overflow-y-auto px-5 pb-4">
+          <LinkedTab contactKey={c.key} />
+        </div>
+      ) : tab === "fields" ? (
+        <div key="fields" className="zs-in flex-1 overflow-y-auto px-5 pb-4">
+          <FieldsTab contactKey={c.key} defs={fieldDefs} values={c.fields ?? {}} editable={editable} onSaved={onReload} onManage={onManageFields} />
+        </div>
+      ) : (
+      <div key="data" className="zs-in flex-1 space-y-5 overflow-y-auto px-5 pb-4">
         <Section title="Interacción">
           <ScoreBar score={c.score} tier={c.tier} />
           <p className="mt-1.5 text-[12px] leading-relaxed text-slate-500">
@@ -175,9 +229,10 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
               {c.dup.map((k, i) => {
                 const d = byKey.get(k);
                 if (!d) return null;
+                const canMerge = editable && !(d.kind === "patient" && c.kind === "patient") && (d.kind === "lead" || canPatients);
                 return (
-                  <li key={k} className="zs-pop-item" style={{ "--k": i } as CSSProperties}>
-                    <button type="button" onClick={() => onOpen(k)} className="flex w-full items-center gap-2 rounded-xl border border-slate-200/80 px-3 py-2 text-left transition-colors hover:bg-slate-50">
+                  <li key={k} className="zs-pop-item flex items-center gap-1.5" style={{ "--k": i } as CSSProperties}>
+                    <button type="button" onClick={() => onOpen(k)} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200/80 px-3 py-2 text-left transition-colors hover:bg-slate-50">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-medium text-slate-900">{d.name}</span>
                         <span className="block truncate text-[11.5px] text-slate-500">
@@ -186,14 +241,20 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
                       </span>
                       <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-400" strokeWidth={2} />
                     </button>
+                    {canMerge ? (
+                      <button type="button" title="Fusionar" aria-label={`Fusionar con ${d.name}`} onClick={() => void merge(k)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200/80 text-slate-500 transition-colors hover:border-accent hover:bg-accent-mist/40 hover:text-accent-strong">
+                        <GitMerge className="h-4 w-4" />
+                      </button>
+                    ) : null}
                   </li>
                 );
               })}
             </ul>
-            <p className="mt-1.5 text-[12px] text-slate-500">Tienen el mismo teléfono o correo. Revisa si son la misma persona antes de escribirles dos veces.</p>
+            <p className="mt-1.5 text-[12px] text-slate-500">Tienen el mismo teléfono o correo. Si son la misma persona, fusiónalos para no escribirles dos veces.</p>
           </Section>
         ) : null}
       </div>
+      )}
 
       <footer className="flex flex-wrap gap-2 border-t border-slate-100 px-5 py-3">
         {c.leadId ? (

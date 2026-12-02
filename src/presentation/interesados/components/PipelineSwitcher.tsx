@@ -8,7 +8,7 @@
  * barra siga siendo una sola fila.
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { Check, ChevronDown, KanbanSquare, Loader2, Plus, Settings2 } from "lucide-react";
+import { Check, ChevronDown, Folder, FolderInput, KanbanSquare, Loader2, Plus, Settings2 } from "lucide-react";
 import type { LeadPipeline } from "@/domain/leads/entities/Pipeline";
 import { cn } from "@/presentation/ui/cn";
 import { useDismiss } from "@/presentation/ui/useDismiss";
@@ -21,9 +21,16 @@ type Props = {
   onSelect: (id: string) => void;
   onCreate: (name: string, copyFromId: string | null) => Promise<{ ok: boolean; error?: string }>;
   onManage: () => void;
+  /** D-182: mover un embudo a una carpeta (vacío la quita). */
+  onFolder?: (id: string, folder: string | null) => Promise<{ ok: boolean; error?: string }>;
 };
 
-export default function PipelineSwitcher({ pipelines, active, openByPipeline, onSelect, onCreate, onManage }: Props) {
+export default function PipelineSwitcher({ pipelines, active, openByPipeline, onSelect, onCreate, onManage, onFolder }: Props) {
+  const [folderFor, setFolderFor] = useState<string | null>(null);
+  const [folderText, setFolderText] = useState("");
+  // Embudos agrupados por carpeta (los sin carpeta, al final).
+  const folders = Array.from(new Set(pipelines.map((p) => p.folder?.trim()).filter((f): f is string => Boolean(f)))).sort((a, b) => a.localeCompare(b, "es"));
+  const groups: Array<{ folder: string | null; items: LeadPipeline[] }> = [...folders.map((f) => ({ folder: f, items: pipelines.filter((p) => p.folder?.trim() === f) })), { folder: null, items: pipelines.filter((p) => !p.folder?.trim()) }].filter((g) => g.items.length);
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -72,9 +79,40 @@ export default function PipelineSwitcher({ pipelines, active, openByPipeline, on
           ) : (
             <>
               <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Embudos</p>
-              {pipelines.map((p, i) => {
+              {groups.map((g) => (
+                <div key={g.folder ?? "__sin"}>
+                  {g.folder ? (
+                    <p className="flex items-center gap-1.5 px-2.5 pb-0.5 pt-2 text-[11.5px] font-semibold text-slate-600">
+                      <Folder className="h-3.5 w-3.5 text-accent-strong" /> {g.folder}
+                    </p>
+                  ) : folders.length ? (
+                    <p className="px-2.5 pb-0.5 pt-2 text-[11.5px] font-semibold text-slate-400">Sin carpeta</p>
+                  ) : null}
+              {g.items.map((p, i) => {
                 const current = p.id === active?.id;
+                if (folderFor === p.id)
+                  return (
+                    <form
+                      key={p.id}
+                      className="zs-pop-item flex items-center gap-1.5 rounded-xl px-2.5 py-1.5"
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        await onFolder?.(p.id, folderText.trim() || null);
+                        setFolderFor(null);
+                      }}
+                    >
+                      <FolderInput className="h-4 w-4 shrink-0 text-slate-500" />
+                      <input autoFocus value={folderText} onChange={(e) => setFolderText(e.target.value)} maxLength={40} list="zs-pipeline-folders" placeholder={`Carpeta de «${p.name}» (vacío: sin carpeta)`} className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[12.5px] outline-none focus:border-accent" />
+                      <datalist id="zs-pipeline-folders">
+                        {folders.map((f) => (
+                          <option key={f} value={f} />
+                        ))}
+                      </datalist>
+                      <button className="rounded-lg bg-slate-900 px-2 py-1 text-[11.5px] font-semibold text-white">OK</button>
+                    </form>
+                  );
                 return (
+                  <div key={p.id} className="group/pipe relative">
                   <button
                     key={p.id}
                     type="button"
@@ -98,8 +136,25 @@ export default function PipelineSwitcher({ pipelines, active, openByPipeline, on
                     </span>
                     {current ? <Check className="h-4 w-4 shrink-0 text-accent-strong" strokeWidth={2.2} /> : null}
                   </button>
+                  {onFolder ? (
+                    <button
+                      type="button"
+                      aria-label={`Mover «${p.name}» a una carpeta`}
+                      title="Carpeta"
+                      onClick={() => {
+                        setFolderFor(p.id);
+                        setFolderText(p.folder ?? "");
+                      }}
+                      className="absolute right-8 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-slate-400 opacity-0 transition hover:bg-slate-100 hover:text-slate-800 group-hover/pipe:opacity-100"
+                    >
+                      <FolderInput className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
+                  </div>
                 );
               })}
+                </div>
+              ))}
               <div className="my-1 h-px bg-slate-200/70" />
               <button
                 type="button"

@@ -1,7 +1,7 @@
 "use client";
 
 import "./messaging.css";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useConfirm, usePrompt, useToast } from "@/presentation/common/dialogs";
 import { MessagingRepositoryHttp, newClientMessageId } from "@/data/messaging/MessagingRepository";
 import { ProfileRepositoryHttp } from "@/data/profile/ProfileRepository";
@@ -33,7 +33,7 @@ function errorText(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
-export default function MessagingInbox({ replyTargetMinutes }: { replyTargetMinutes: number }) {
+export default function MessagingInbox({ replyTargetMinutes, headerTools }: { replyTargetMinutes: number; headerTools?: ReactNode }) {
   const repo = useMemo(() => new MessagingRepositoryHttp(), []);
   const toast = useToast();
   const confirm = useConfirm();
@@ -172,10 +172,35 @@ export default function MessagingInbox({ replyTargetMinutes }: { replyTargetMinu
     () => new Set(items.filter((item) => isReplyOverdue(item, replyTargetMinutes, now)).map((item) => item.id)),
     [items, replyTargetMinutes, now]
   );
+  // Búsqueda dentro de los mensajes (D-183), con una pausa para no consultar en cada tecla.
+  const [hits, setHits] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    const q = filters.q.trim();
+    if (q.length < 3) {
+      setHits(new Map());
+      return;
+    }
+    const t = window.setTimeout(() => {
+      fetch(`/api/chat-meta/messages/search?q=${encodeURIComponent(q)}`, { cache: "no-store" })
+        .then((r) => r.json())
+        .then((j: { ok?: boolean; items?: Array<{ conversationId: string; snippet: string }> }) => setHits(new Map((j.items ?? []).map((h) => [h.conversationId, h.snippet]))))
+        .catch(() => setHits(new Map()));
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [filters.q]);
+  const folderCounts = useMemo(
+    () => ({
+      inbox: items.filter((i) => (i.folder ?? "inbox") === "inbox").length,
+      starred: items.filter((i) => i.starred && i.folder !== "spam").length,
+      archive: items.filter((i) => i.folder === "archive").length,
+      spam: items.filter((i) => i.folder === "spam").length,
+    }),
+    [items],
+  );
   const visible = useMemo(() => {
-    const filtered = filterConversations(items, filters, snapshot?.currentUserId ?? "");
+    const filtered = filterConversations(items, filters, snapshot?.currentUserId ?? "", hits);
     return filters.overdueOnly ? filtered.filter((item) => overdue.has(item.id)) : filtered;
-  }, [items, filters, snapshot?.currentUserId, overdue]);
+  }, [items, filters, snapshot?.currentUserId, overdue, hits]);
   const selected: InboxConversation | null = items.find((item) => item.id === selectedId) ?? null;
 
   const select = (id: string) => {
@@ -212,6 +237,18 @@ export default function MessagingInbox({ replyTargetMinutes }: { replyTargetMinu
       await refreshAll(selected.id);
     } catch (error) {
       toast({ message: errorText(error, "No se pudo asignar."), tone: "error" });
+    }
+  };
+
+  // Destacar, archivar o marcar como spam (D-183).
+  const onFlag = async (patch: { starred?: boolean; folder?: "inbox" | "archive" | "spam" }) => {
+    if (!selected) return;
+    try {
+      replaceConversation(await repo.update(selected.id, patch));
+      toast({ tone: "success", message: patch.starred !== undefined ? (patch.starred ? "Conversación destacada." : "Ya no está destacada.") : patch.folder === "archive" ? "Conversación archivada." : patch.folder === "spam" ? "Marcada como spam." : "Volvió a la bandeja." });
+      if (patch.folder) await refreshAll(selected.id);
+    } catch (error) {
+      toast({ message: errorText(error, "No se pudo actualizar la conversación."), tone: "error" });
     }
   };
 
@@ -421,6 +458,9 @@ export default function MessagingInbox({ replyTargetMinutes }: { replyTargetMinu
             loading={!snapshot}
             now={now}
             overdueCount={overdue.size}
+            hits={hits}
+            folderCounts={folderCounts}
+            extraTools={headerTools}
           />
           {selected ? (
             <ChatPane
@@ -447,6 +487,7 @@ export default function MessagingInbox({ replyTargetMinutes }: { replyTargetMinu
               onAssign={onAssign}
               onAddNote={onAddNote}
               onSendText={onSendText}
+              onFlag={(patch) => void onFlag(patch)}
               onSendMedia={onSendMedia}
               onSendTemplate={onSendTemplate}
               onSimulateInbound={() => void onSimulateInbound()}

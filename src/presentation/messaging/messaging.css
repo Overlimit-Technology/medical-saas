@@ -160,6 +160,25 @@
 .zcrm .comp-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
 .zcrm .comp-tools .grp { display: flex; flex-wrap: wrap; gap: 6px; }
 .zcrm .hint { font-size: 12px; color: var(--muted); }
+/* Respuestas rápidas con «/» (D-183). */
+.zcrm .quick-slash { display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); max-height: 260px; overflow-y: auto; }
+.zcrm .quick-slash button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; border: 0; background: transparent; text-align: left; padding: 7px 10px; border-radius: 10px; }
+.zcrm .quick-slash button[aria-selected="true"], .zcrm .quick-slash button:hover { background: var(--accent-soft); }
+.zcrm .quick-slash button b { font-size: 12.5px; color: var(--accent-ink); }
+.zcrm .quick-slash button span { font-size: 12.5px; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+.zcrm .quick-slash .edit { flex-direction: row; font-size: 12px; font-weight: 600; color: var(--accent-strong); border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; margin-top: 2px; }
+/* Paneles del compositor: nota interna y mensaje programado (se abren con sus fichas, sin <details>). */
+.zcrm .comp-panel { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); }
+.zcrm .comp-panel.note { background: var(--pend-bg); border-color: transparent; }
+.zcrm .comp-panel-t { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.zcrm .comp-panel.note .comp-panel-t { color: var(--pend-fg); }
+.zcrm .comp-panel textarea { min-height: 64px; max-height: 160px; resize: vertical; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface); color: var(--fg); line-height: 1.4; outline: none; }
+.zcrm .comp-panel textarea:focus, .zcrm .comp-panel input:focus { border-color: var(--accent-strong); }
+.zcrm .comp-panel .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.zcrm .comp-panel input[type="datetime-local"] { min-height: 36px; border: 1px solid var(--line); border-radius: 11px; padding: 0 10px; background: var(--surface); color: var(--fg); font-size: 13px; outline: none; }
+.zcrm .sched-list { list-style: none; margin: 0; padding: 6px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; max-height: 128px; overflow-y: auto; font-size: 13px; }
+.zcrm .sched-list li { display: flex; gap: 10px; align-items: center; }
+.zcrm .sched-list .lnk { border: 0; background: none; padding: 0; margin-left: auto; color: var(--accent-strong); font-size: 12.5px; font-weight: 600; }
 .zcrm .expired { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--pend-bg); color: var(--pend-fg); font-size: 13px; }
 .zcrm .expired b { display: block; }
 .zcrm .tplpick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }

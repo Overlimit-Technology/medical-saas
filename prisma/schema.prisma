@@ -369,6 +369,12 @@ model Clinic {
   leadPipelines        LeadPipeline[]
   crmSmartLists        CrmSmartList[]
   taskTemplateSets     TaskTemplateSet[]
+  crmForms             CrmForm[]
+  crmShortLinks        CrmShortLink[]
+  crmFlows             CrmFlow[]
+  crmEmailCampaigns    CrmEmailCampaign[]
+  crmEmailTemplates    CrmEmailTemplate[]
+  crmCustomFields      CrmCustomField[]
 }
 
 model ClinicSettings {
@@ -388,6 +394,16 @@ model ClinicSettings {
   brandColor                         String?
   googleReviewUrl                    String?
   crmReplyTargetMinutes              Int @default(60)
+  // Reglas de puntuación de oportunidades (D-182). null = reglas por defecto.
+  crmLeadScoreRules                  Json?
+  // Respuestas rápidas de la bandeja (D-183): [{ title, text }].
+  crmQuickReplies                    Json?
+  // Horas de silencio del CRM (D-185), "HH:MM" en hora de Chile: los correos de flujos esperan a que terminen.
+  crmQuietStart                      String?
+  crmQuietEnd                        String?
+  // Resumen diario de tareas por correo (D-185) y el último día enviado (YYYY-MM-DD).
+  crmDailyDigest                     Boolean   @default(false)
+  crmDigestSentOn                    String?
   crmReviewMonths                    Json?
   whatsappPhoneNumberId              String?
   whatsappBusinessAccountId          String?
@@ -505,6 +521,8 @@ model Patient {
   communicationsConsentAt DateTime?
   // CRM fase 1: etiquetas de contacto (no clínicas) para segmentar en Contactos.
   crmTags                 Json                      @default("[]")
+  // Campos personalizados del CRM (D-181): { clave: valor }. Solo datos de contacto, nunca clínicos.
+  crmFields               Json                      @default("{}")
   clinic                  Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   appointments            Appointment[]
   clinicalVisits          ClinicalVisit[]
@@ -935,6 +953,8 @@ model LeadPipeline {
   name      String
   position  Int      @default(0)
   isDefault Boolean  @default(false)
+  // Carpeta para ordenar muchos embudos (D-182).
+  folder    String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -994,6 +1014,8 @@ model CrmLead {
   // CRM fase 1: consentimiento para comunicaciones, igual que en Patient (null = no se ha preguntado).
   communicationsConsent   Boolean?
   communicationsConsentAt DateTime?
+  // Campos personalizados del CRM (D-181).
+  customFields            Json      @default("{}")
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
 
@@ -1006,6 +1028,7 @@ model CrmLead {
   tasks              Task[]
   taskItems          TaskItem[]
   eventRegistrations ClinicEventRegistration[]
+  flowRuns           CrmFlowRun[]
 
   @@index([clinicId, columnId])
   @@index([clinicId, channel])
@@ -2372,4 +2395,234 @@ model CrmScheduledMessage {
 
   @@index([status, sendAt])
   @@index([clinicId, conversationId, status])
+}
+
+// ─── CRM fase 3: captación y automatizaciones ────────────────────────────────
+// Formulario de captación público (/f/{slug}). Cada envío crea o actualiza un Interesado.
+model CrmForm {
+  id          String   @id @default(cuid())
+  clinicId    String
+  slug        String   @unique
+  name        String
+  title       String
+  intro       String   @default("")
+  // [{ key, label, type: text|phone|email|textarea|select, required, options? }]
+  fields      Json     @default("[]")
+  submitLabel String   @default("Enviar")
+  thanks      String   @default("")
+  // Etapa donde entra el interesado (null = primera etapa del embudo principal).
+  columnId    String?
+  tags        Json     @default("[]")
+  active      Boolean  @default(true)
+  views       Int      @default(0)
+  submissions Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId])
+}
+
+// Enlace corto con QR (/q/{code}): destino editable, escaneos por día y límite de usos opcional.
+model CrmShortLink {
+  id        String    @id @default(cuid())
+  clinicId  String
+  code      String    @unique
+  name      String
+  // form | booking | event | promotion | url
+  target    String
+  targetRef String?
+  url       String    @default("")
+  maxUses   Int?
+  expiresAt DateTime?
+  active    Boolean   @default(true)
+  scans     Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  clinic Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  days   CrmShortLinkDay[]
+
+  @@index([clinicId])
+}
+
+model CrmShortLinkDay {
+  linkId String
+  day    String
+  count  Int    @default(0)
+
+  link CrmShortLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@id([linkId, day])
+}
+
+// Flujo: un disparador y pasos en orden (sin ramas). Ver src/server/crm/flows/.
+model CrmFlow {
+  id           String   @id @default(cuid())
+  clinicId     String
+  name         String
+  // draft | active | paused
+  status       String   @default("draft")
+  trigger      Json     @default("{}")
+  steps        Json     @default("[]")
+  // Lienzo (D-177): { nodes: [...], edges: [...] }. null = flujo lineal antiguo, se arma desde steps.
+  graph        Json?
+  allowReentry Boolean  @default(false)
+  enrolled     Int      @default(0)
+  completed    Int      @default(0)
+  failed       Int      @default(0)
+  updatedBy    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  clinic   Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  runs     CrmFlowRun[]
+  versions CrmFlowVersion[]
+
+  @@index([clinicId, status])
+}
+
+model CrmFlowRun {
+  id        String    @id @default(cuid())
+  flowId    String
+  clinicId  String
+  leadId    String
+  // waiting | running | done | failed | cancelled
+  status    String    @default("waiting")
+  step      Int       @default(0)
+  // Nodo del lienzo donde va la inscripción (D-177).
+  nodeId    String?
+  // «Esperar hasta» (D-179): hasta cuándo espera la condición antes de salir por No.
+  waitUntil DateTime?
+  nextAt    DateTime?
+  log       Json      @default("[]")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  flow CrmFlow @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  lead CrmLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAt])
+  @@index([flowId, leadId])
+  @@index([leadId])
+}
+
+// ─── Campañas de correo con editor por bloques (D-178) ───────────────────────
+model CrmEmailCampaign {
+  id           String    @id @default(cuid())
+  clinicId     String
+  name         String
+  // draft | scheduled | sending | sent | cancelled
+  status       String    @default("draft")
+  subject      String    @default("")
+  preheader    String    @default("")
+  // { blocks: [...], styles: {...} } (src/lib/crm/emailDesign.ts)
+  design       Json      @default("{}")
+  // { list: "builtin:<id>" | "saved:<id>", tags: string[] }
+  audience     Json      @default("{}")
+  scheduledAt  DateTime?
+  sentAt       DateTime?
+  // Dirección pública de la app al enviar (para los enlaces de seguimiento y de baja).
+  origin       String?
+  recipients   Int       @default(0)
+  delivered    Int       @default(0)
+  failed       Int       @default(0)
+  opened       Int       @default(0)
+  clicked      Int       @default(0)
+  unsubscribed Int       @default(0)
+  bounced      Int       @default(0)
+  complained   Int       @default(0)
+  createdById  String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  clinic      Clinic                   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  recipientsL CrmEmailRecipient[]
+
+  @@index([clinicId, status])
+  @@index([status, scheduledAt])
+}
+
+model CrmEmailRecipient {
+  id         String    @id @default(cuid())
+  campaignId String
+  // lead | patient
+  kind       String
+  refId      String
+  email      String
+  name       String    @default("")
+  // queued | sent | failed
+  status     String    @default("queued")
+  token      String    @unique
+  error      String?
+  sentAt     DateTime?
+  openedAt   DateTime?
+  clickedAt  DateTime?
+
+  campaign CrmEmailCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, email])
+  @@index([campaignId, status])
+}
+
+model CrmEmailTemplate {
+  id          String   @id @default(cuid())
+  clinicId    String
+  name        String
+  subject     String   @default("")
+  design      Json     @default("{}")
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId])
+}
+
+// Versión guardada de un flujo al activarlo o guardarlo activo (D-179).
+model CrmFlowVersion {
+  id        String   @id @default(cuid())
+  flowId    String
+  name      String
+  trigger   Json
+  graph     Json
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  flow CrmFlow @relation(fields: [flowId], references: [id], onDelete: Cascade)
+
+  @@index([flowId, createdAt])
+}
+
+// Correos que no deben recibir más (rebote o reclamo de spam informados por el proveedor) (D-180).
+model CrmEmailSuppression {
+  id        String   @id @default(cuid())
+  clinicId  String
+  email     String
+  // bounce | complaint
+  reason    String
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@unique([clinicId, email])
+  @@index([email])
+}
+
+// Campo personalizado de los contactos (D-181): texto, número, fecha u opciones.
+model CrmCustomField {
+  id        String   @id @default(cuid())
+  clinicId  String
+  key       String
+  label     String
+  // text | number | date | select
+  type      String   @default("text")
+  options   Json     @default("[]")
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, key])
 }

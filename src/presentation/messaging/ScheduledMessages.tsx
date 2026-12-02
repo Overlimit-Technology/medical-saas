@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ClockIcon } from "./icons";
 
 type Scheduled = { id: string; sendAt: string; status: string };
 
@@ -13,7 +14,8 @@ const statusName: Record<string, string> = {
   UNKNOWN: "Sin confirmación",
 };
 
-export default function ScheduledMessages({ conversationId }: { conversationId: string }) {
+/** Programar un mensaje para esta conversación, con la lista de envíos ya programados. */
+export default function ScheduledMessages({ conversationId, onClose }: { conversationId: string; onClose: () => void }) {
   const [items, setItems] = useState<Scheduled[]>([]);
   const [text, setText] = useState("");
   const [time, setTime] = useState("");
@@ -58,38 +60,45 @@ export default function ScheduledMessages({ conversationId }: { conversationId: 
     }
   }
 
+  const input = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => input.current?.focus({ preventScroll: true }), []);
+
+  useEffect(() => {
+    void load().catch(() => setNotice("No se pudieron cargar los mensajes programados."));
+    // Se carga al abrir el panel; la ruta depende solo de la conversación.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route]);
+
   return (
-    <details className="mb-2" onToggle={(event) => {
-      if (event.currentTarget.open) void load().catch(() => setNotice("No se pudieron cargar los mensajes programados."));
+    <form className="comp-panel zs-in" onSubmit={(event) => {
+      event.preventDefault();
+      void mutate("POST");
     }}>
-      <summary className="cursor-pointer text-sm">Programar mensaje</summary>
-      <form className="mt-2 flex flex-wrap gap-2" onSubmit={(event) => {
-        event.preventDefault();
-        void mutate("POST");
-      }}>
-        <textarea aria-label="Mensaje programado" className="min-w-48 flex-1 rounded-lg border bg-transparent p-2"
-          maxLength={4096} required value={text} onChange={(event) => setText(event.target.value)} />
-        <label className="text-sm">Fecha y hora local
-          <input type="datetime-local" className="block rounded-lg border bg-transparent p-2" required
-            value={time} onChange={(event) => setTime(event.target.value)} />
-        </label>
-        <button className="rounded-full border px-3 text-sm" disabled={busy || !text.trim()}>Programar</button>
-      </form>
-      <p role="status" className="text-sm">{notice}</p>
+      <span className="comp-panel-t"><ClockIcon size={13} /> Programar mensaje</span>
+      <label className="sr" htmlFor="sched-text">Mensaje programado</label>
+      <textarea id="sched-text" ref={input} maxLength={4096} required value={text} onChange={(event) => setText(event.target.value)}
+        placeholder="Escribe el mensaje que se enviará más tarde" />
+      <div className="row">
+        <label className="sr" htmlFor="sched-time">Fecha y hora</label>
+        <input id="sched-time" type="datetime-local" required value={time} onChange={(event) => setTime(event.target.value)} />
+        <span style={{ flex: 1 }} />
+        <button type="button" className="btn" onClick={onClose} disabled={busy}>Cerrar</button>
+        <button className="btn btn-p" disabled={busy || !text.trim() || !time}>Programar</button>
+      </div>
+      {notice && <p role="status" className="hint">{notice}</p>}
       {items.length > 0 && (
-        <ul className="mt-2 max-h-32 space-y-1 overflow-auto text-sm">
+        <ul className="sched-list">
           {items.map((item) => (
-            <li key={item.id} className="flex flex-wrap items-center gap-2">
-              <time dateTime={item.sendAt}>{new Date(item.sendAt).toLocaleString("es-CL")}</time>
-              <span>{statusName[item.status]}</span>
+            <li key={item.id}>
+              <time dateTime={item.sendAt}>{new Date(item.sendAt).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" })}</time>
+              <span className="hint">{statusName[item.status]}</span>
               {item.status === "PENDING" && (
-                <button type="button" className="underline" disabled={busy}
-                  onClick={() => void mutate("DELETE", item.id)}>Cancelar</button>
+                <button type="button" className="lnk" disabled={busy} onClick={() => void mutate("DELETE", item.id)}>Cancelar</button>
               )}
             </li>
           ))}
         </ul>
       )}
-    </details>
+    </form>
   );
 }

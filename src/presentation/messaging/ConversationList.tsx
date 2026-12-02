@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Select from "@/presentation/common/Select";
 import { CHANNEL_META, STATUS_META, type InboxChannel, type InboxConversation, type InboxStatus, type InboxTab } from "@/domain/messaging/entities";
 import { SearchIcon, SparkIcon, SunMoonIcon } from "./icons";
@@ -13,15 +14,19 @@ export type ListFilters = {
   unreadOnly: boolean;
   overdueOnly: boolean;
   q: string;
+  /** Carpeta (D-183): bandeja, destacadas, archivo o spam. */
+  folder: "inbox" | "starred" | "archive" | "spam";
 };
 
-export const EMPTY_FILTERS: ListFilters = { tab: "all", channel: "all", status: "all", unreadOnly: false, overdueOnly: false, q: "" };
+export const EMPTY_FILTERS: ListFilters = { tab: "all", channel: "all", status: "all", unreadOnly: false, overdueOnly: false, q: "", folder: "inbox" };
 
 const fold = (text: string) => text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-export function filterConversations(items: InboxConversation[], filters: ListFilters, userId: string) {
+export function filterConversations(items: InboxConversation[], filters: ListFilters, userId: string, hits?: Map<string, string>) {
   const q = fold(filters.q.trim());
   return items.filter((item) => {
+    const folder = item.folder ?? "inbox";
+    if (filters.folder === "starred" ? !item.starred || folder === "spam" : folder !== filters.folder) return false;
     if (filters.tab === "mine" && item.assignedToUserId !== userId) return false;
     if (filters.tab === "unassigned" && item.assignedToUserId) return false;
     if (filters.channel !== "all" && item.channel !== filters.channel) return false;
@@ -29,13 +34,15 @@ export function filterConversations(items: InboxConversation[], filters: ListFil
     if (filters.unreadOnly && item.unreadCount === 0) return false;
     if (q) {
       const hay = fold([item.contact.displayName, item.contact.phone ?? "", item.contact.username ?? "", item.contact.externalUserId, item.lastMessageText ?? "", item.tags.join(" ")].join(" "));
-      if (!hay.includes(q)) return false;
+      if (!hay.includes(q) && !hits?.has(item.id)) return false;
     }
     return true;
   });
 }
 
 type Props = {
+  /** Botones extra de la cabecera (p. ej. el plazo de respuesta, solo administración). */
+  extraTools?: ReactNode;
   items: InboxConversation[];
   visible: InboxConversation[];
   tabs: Record<InboxTab, number>;
@@ -52,6 +59,9 @@ type Props = {
   loading: boolean;
   now: number;
   overdueCount: number;
+  /** Coincidencias dentro de los mensajes (D-183): id de conversación → fragmento. */
+  hits?: Map<string, string>;
+  folderCounts?: Record<ListFilters["folder"], number>;
 };
 
 const TAB_LABELS: Array<[InboxTab, string]> = [
@@ -89,6 +99,7 @@ export default function ConversationList(props: Props) {
             </span>
           </div>
           <div className="lhead-tools">
+            {props.extraTools}
             <button type="button" className="btn icon-b" onClick={props.onTheme} aria-label={`Tema: ${THEME_LABELS[props.theme]}. Cambiar tema`} title={`Tema: ${THEME_LABELS[props.theme]}`}>
               <SunMoonIcon />
             </button>
@@ -102,6 +113,21 @@ export default function ConversationList(props: Props) {
             <button key={id} type="button" aria-pressed={filters.tab === id} onClick={() => set({ tab: id })}>
               {label}
               <span className="n">{props.tabs[id]}</span>
+            </button>
+          ))}
+        </div>
+        <div className="seg" role="group" aria-label="Carpeta">
+          {(
+            [
+              ["inbox", "Bandeja"],
+              ["starred", "Destacadas"],
+              ["archive", "Archivo"],
+              ["spam", "Spam"],
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={filters.folder === id} onClick={() => set({ folder: id })}>
+              {label}
+              {props.folderCounts && id !== "inbox" && props.folderCounts[id] ? <span className="n">{props.folderCounts[id]}</span> : null}
             </button>
           ))}
         </div>
@@ -159,10 +185,10 @@ export default function ConversationList(props: Props) {
                 </span>
                 <span style={{ minWidth: 0, display: "block" }}>
                   <span className="it-top">
-                    <span className="it-name">{item.contact.displayName}</span>
+                    <span className="it-name" data-pii>{item.contact.displayName}</span>
                     <span className="it-time mono">{listTime(item.lastMessageAt, new Date(props.now))}</span>
                   </span>
-                  <span className={item.unreadCount ? "it-prev unread" : "it-prev"}>{previewOf(item)}</span>
+                  <span data-pii className={item.unreadCount ? "it-prev unread" : "it-prev"}>{props.hits?.get(item.id) ? `«${props.hits.get(item.id)}»` : previewOf(item)}</span>
                   <span className="it-meta">
                     <span className="sr">{channel.label}.</span>
                     <span className={`pill ${status.cls}`}>{status.label}</span>

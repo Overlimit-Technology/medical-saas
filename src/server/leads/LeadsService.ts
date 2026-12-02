@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { FlowEngine } from "@/server/crm/flows/FlowEngine";
 import type { Prisma } from "@prisma/client";
 
 function toNumber(v: { toString(): string } | number | null | undefined): number | null {
@@ -134,7 +135,7 @@ export class LeadsService {
     return prisma.leadPipeline.findMany({
       where: { clinicId },
       orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-      select: { id: true, name: true, position: true, isDefault: true },
+      select: { id: true, name: true, position: true, isDefault: true, folder: true },
     });
   }
 
@@ -164,8 +165,9 @@ export class LeadsService {
     };
   }
 
-  static async updatePipeline(clinicId: string, id: string, data: { name?: string; isDefault?: boolean }) {
+  static async updatePipeline(clinicId: string, id: string, data: { name?: string; isDefault?: boolean; folder?: string | null }) {
     await LeadsService.ownPipelineId(clinicId, id);
+    if (data.folder !== undefined) await prisma.leadPipeline.update({ where: { id }, data: { folder: data.folder?.trim().slice(0, 40) || null } });
     if (data.isDefault) {
       // Uno solo es el principal: ahí entran los interesados de eventos e integraciones.
       await prisma.$transaction([
@@ -310,6 +312,9 @@ export class LeadsService {
       },
     });
 
+    // Fase 3: los flujos con «Llega un interesado nuevo» o «Entra a una etapa» lo toman enseguida.
+    await FlowEngine.emit(clinicId, { type: "lead_created", channel: data.channel }, lead.id);
+    await FlowEngine.emit(clinicId, { type: "stage_changed", columnId: data.columnId }, lead.id);
     return LeadsService.mapLead(lead);
   }
 
@@ -329,6 +334,7 @@ export class LeadsService {
     followUpDate?: string | null;
   }, userName?: string) {
     // If columnId changed, record activity
+    let movedTo: string | null = null;
     if (data.columnId) {
       const current = await prisma.crmLead.findFirst({
         where: { id, clinicId },
@@ -340,6 +346,7 @@ export class LeadsService {
           select: { name: true },
         });
         if (!targetCol) throw new Error("Etapa no encontrada.");
+        movedTo = data.columnId;
         await prisma.crmLeadActivity.create({
           data: {
             leadId: id,
@@ -373,7 +380,17 @@ export class LeadsService {
       update.followUpDate = data.followUpDate ? new Date(data.followUpDate) : null;
     }
 
-    return prisma.crmLead.update({ where: { id, clinicId }, data: update });
+    // Etiquetas nuevas, para el disparador «Se agrega una etiqueta» (D-179).
+    let addedTags: string[] = [];
+    if (data.tags !== undefined) {
+      const before = await prisma.crmLead.findFirst({ where: { id, clinicId }, select: { tags: true } });
+      const old = new Set((Array.isArray(before?.tags) ? before.tags : []).filter((t): t is string => typeof t === "string").map((t) => t.toLowerCase()));
+      addedTags = data.tags.filter((t) => !old.has(t.toLowerCase()));
+    }
+    const updated = await prisma.crmLead.update({ where: { id, clinicId }, data: update });
+    if (movedTo) await FlowEngine.emit(clinicId, { type: "stage_changed", columnId: movedTo }, id);
+    for (const tag of addedTags) await FlowEngine.emit(clinicId, { type: "tag_added", tag }, id);
+    return updated;
   }
 
   static async archiveLead(clinicId: string, id: string, userName?: string) {
@@ -438,9 +455,11 @@ export class LeadsService {
   static async addMessage(clinicId: string, leadId: string, data: { text: string; direction: string; channel: string }) {
     const lead = await prisma.crmLead.findFirst({ where: { id: leadId, clinicId }, select: { id: true } });
     if (!lead) throw new Error("Lead no encontrado.");
-    return prisma.crmLeadMessage.create({
+    const message = await prisma.crmLeadMessage.create({
       data: { leadId, text: data.text, direction: data.direction, channel: data.channel },
     });
+    if (data.direction === "inbound") await FlowEngine.emit(clinicId, { type: "message_received", channel: data.channel }, leadId);
+    return message;
   }
 
   // ─── Doctors for assignment ─────────────────────────────────────

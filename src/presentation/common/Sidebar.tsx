@@ -9,6 +9,7 @@ import { Building2, Check, ChevronRight, ChevronsUpDown, LogOut, Search, type Lu
 import { isModuleActive, workspaceForPath, WORKSPACE_HOME, type ModuleKey, type Workspace } from "@/lib/navigation";
 import { ClinicMark } from "@/presentation/common/ClinicBrandTheme";
 import { iconFor } from "@/presentation/shell/icons";
+import PrivateModeBoot from "@/presentation/crm/PrivateMode";
 import type { useShell } from "@/presentation/shell/useShell";
 import SharedSessionSwitcher from "./SharedSessionSwitcher";
 import WorkspaceSwitch from "./WorkspaceSwitch";
@@ -20,8 +21,8 @@ const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(
 type Shell = ReturnType<typeof useShell>;
 
 // Secciones agrupadas por lo que la persona viene a hacer, igual que el menu del portal del paciente.
-// Clínica: dia, pacientes, gestion. CRM: crmDia, crmPersonas (las fases siguientes suman Marketing).
-type Group = "dia" | "pacientes" | "gestion" | "crmDia" | "crmPersonas";
+// Clínica: dia, pacientes, gestion. CRM: crmDia, crmPersonas y crmMarketing (campañas y reputación).
+type Group = "dia" | "pacientes" | "gestion" | "crmDia" | "crmPersonas" | "crmMarketing";
 
 type NavItem = {
   href: string;
@@ -40,6 +41,7 @@ const GROUP_LABEL: Record<Group, string> = {
   gestion: "Gestión",
   crmDia: "Hoy",
   crmPersonas: "Personas",
+  crmMarketing: "Marketing",
 };
 
 // El menu (nombres, rutas, permisos y contadores) sale de src/lib/navigation.ts: aqui solo se decide
@@ -64,8 +66,12 @@ const GROUP_OF: Record<ModuleKey, Group> = {
   mensajes: "crmDia",
   interesados: "crmPersonas",
   contactos: "crmPersonas",
-  campanas: "crmPersonas",
-  reputacion: "crmPersonas",
+  campanas: "crmMarketing",
+  reputacion: "crmMarketing",
+  captacion: "crmMarketing",
+  automatizaciones: "crmMarketing",
+  crmReportes: "crmDia",
+  crmAjustes: "crmMarketing",
 };
 
 /** Última pantalla visitada de cada espacio: al volver, se retoma donde se dejó (solo esta pestaña). */
@@ -406,6 +412,7 @@ export default function Sidebar({
 
   return (
     <>
+      <PrivateModeBoot />
       {mobileOpen ? <div className="fixed inset-0 z-40 bg-[#0d1b2a]/45 backdrop-blur-[2px] lg:hidden" onClick={onMobileClose} aria-hidden="true" /> : null}
       <aside
         className={cx(

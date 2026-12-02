@@ -11,8 +11,10 @@ const updateSchema = z
     name: z.string().trim().min(1, "Ponle un nombre al embudo.").max(60, "El nombre es muy largo (máximo 60 caracteres).").optional(),
     // Solo se puede marcar como principal (quitarlo es marcar otro).
     isDefault: z.literal(true).optional(),
+    // Carpeta del selector (D-182); null la quita.
+    folder: z.string().trim().max(40).nullable().optional(),
   })
-  .refine((d) => d.name !== undefined || d.isDefault !== undefined, "No hay nada que cambiar.");
+  .refine((d) => d.name !== undefined || d.isDefault !== undefined || d.folder !== undefined, "No hay nada que cambiar.");
 
 /** PATCH /api/leads/pipelines/:id -> renombrar o marcar como principal. */
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {

@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { FlowEngine } from "@/server/crm/flows/FlowEngine";
 import { normalizeId } from "@/lib/normalize";
 import { formatRun, isValidRun } from "@/lib/run";
 import { chileDateString, chileLocalToDate } from "@/lib/chileTime";
@@ -561,6 +562,7 @@ export class EventsService {
 
       // Si no, entra como Interesado (o se reusa el que ya existe con ese teléfono o correo).
       let leadId: string | null = null;
+      let newLeadId: string | null = null;
       if (!patient) {
         const when = `${longDateLabel(at, now)} a las ${chileClock(at)}`;
         const known = await tx.crmLead.findFirst({
@@ -589,6 +591,7 @@ export class EventsService {
               select: { id: true },
             });
             leadId = lead.id;
+            newLeadId = lead.id;
           }
         }
       }
@@ -612,9 +615,12 @@ export class EventsService {
           data: { ...data, eventId: e.id, clinicId: e.clinicId, occurrenceAt: at, runNormalized },
         });
       }
-      return { status };
+      return { status, newLeadId, newLeadChannel: source && LEAD_CHANNELS.has(source) ? source : "website" };
     });
 
+    if (result.newLeadId) {
+      await FlowEngine.emit(e.clinicId, { type: "lead_created", channel: result.newLeadChannel }, result.newLeadId);
+    }
     if (email && result.status === "REGISTERED") {
       void this.sendConfirmation(origin, e, at, email, input.firstName.trim(), "registered");
     }

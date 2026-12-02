@@ -51,6 +51,9 @@ export type MetaConversationDoc = {
   patientId?: string | null;
   statusChangedAt?: Date | null;
   demoProfile?: DemoPatientProfile | null;
+  // Carpetas de la bandeja (D-183): destacada, archivo o spam.
+  starred?: boolean;
+  folder?: "inbox" | "archive" | "spam";
 };
 
 export type MetaAttachmentDoc = {

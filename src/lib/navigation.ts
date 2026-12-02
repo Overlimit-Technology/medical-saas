@@ -39,7 +39,7 @@ export type ModuleKey =
   | "configuracion"
   // CRM (contactabilidad). El seguimiento de tareas es una pestaña de Interesados (D-153).
   | "crmInicio"
-  | "contactos" | "campanas" | "reputacion";
+  | "contactos" | "campanas" | "reputacion" | "captacion" | "automatizaciones" | "crmReportes" | "crmAjustes";
 
 /**
  * Espacios de trabajo: "clinica" es la operación diaria; "crm" es la contactabilidad (interesados,
@@ -319,10 +319,56 @@ export const NAV_MODULES: NavModule[] = [
     workspace: "crm",
     href: "/crm/reputacion",
     matchPrefixes: ["/crm/reputacion"],
-    icon: "Contact",
+    icon: "Star",
     group: "diario",
     description: "Invitaciones para dejar una reseña pública",
     canAccess: (ctx) => perm(ctx, "LEADS"),
+  },
+  {
+    key: "crmReportes",
+    label: "Reportes",
+    workspace: "crm",
+    href: "/crm/reportes",
+    matchPrefixes: ["/crm/reportes"],
+    icon: "BarChart3",
+    group: "diario",
+    description: "Embudo, audiencia y llamadas",
+    canAccess: (ctx) => perm(ctx, "LEADS"),
+  },
+  {
+    key: "captacion",
+    label: "Captación",
+    workspace: "crm",
+    href: "/crm/captacion",
+    matchPrefixes: ["/crm/captacion"],
+    icon: "QrCode",
+    group: "diario",
+    description: "Formularios, enlaces con QR y botón de contacto para el sitio",
+    canAccess: (ctx) => perm(ctx, "LEADS"),
+  },
+  {
+    key: "automatizaciones",
+    label: "Automatizaciones",
+    workspace: "crm",
+    href: "/crm/automatizaciones",
+    matchPrefixes: ["/crm/automatizaciones"],
+    icon: "Workflow",
+    group: "diario",
+    description: "Flujos que responden solos: tareas, avisos, etapas y correos",
+    // Solo administración: los pasos se hacen en nombre de quien activa el flujo.
+    canAccess: (ctx) => perm(ctx, "LEADS") && (ctx.role === "ADMIN" || ctx.isSuperAdmin === true),
+  },
+  {
+    key: "crmAjustes",
+    label: "Ajustes del CRM",
+    shortLabel: "Ajustes",
+    workspace: "crm",
+    href: "/crm/ajustes",
+    matchPrefixes: ["/crm/ajustes"],
+    icon: "Settings",
+    group: "diario",
+    description: "Horas de silencio, resumen diario, modo privado y accesos a la configuración del CRM",
+    canAccess: (ctx) => perm(ctx, "LEADS") && (ctx.role === "ADMIN" || ctx.isSuperAdmin === true),
   },
 ];
 
@@ -398,6 +444,11 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/crm/reputacion", check: (ctx) => perm(ctx, "LEADS") },
   { prefix: "/crm/campanas", check: (ctx) => perm(ctx, "LEADS") },
   { prefix: "/crm/contactos", check: (ctx) => perm(ctx, "LEADS") },
+  // Fase 3: Captación con Interesados; Automatizaciones solo administración (los pasos van a su nombre).
+  { prefix: "/crm/captacion", check: (ctx) => perm(ctx, "LEADS") },
+  { prefix: "/crm/reportes", check: (ctx) => perm(ctx, "LEADS") },
+  { prefix: "/crm/ajustes", check: (ctx) => perm(ctx, "LEADS") && (ctx.role === "ADMIN" || ctx.isSuperAdmin === true) },
+  { prefix: "/crm/automatizaciones", check: (ctx) => perm(ctx, "LEADS") && (ctx.role === "ADMIN" || ctx.isSuperAdmin === true) },
   // Redirige a la pestaña Seguimiento de Interesados (D-153).
   { prefix: "/crm/seguimiento", check: (ctx) => perm(ctx, "LEADS") },
   { prefix: "/crm", check: canOpenCrm },

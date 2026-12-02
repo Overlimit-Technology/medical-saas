@@ -82,6 +82,7 @@ export default function Interesados() {
                 openByPipeline={state.openByPipeline}
                 onSelect={actions.selectPipeline}
                 onCreate={actions.createPipeline}
+                onFolder={actions.setPipelineFolder}
                 onManage={() => {
                   setActiveTab("pipeline");
                   actions.setShowColumnEditor(true);

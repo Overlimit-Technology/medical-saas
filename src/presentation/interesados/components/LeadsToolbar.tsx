@@ -5,7 +5,7 @@
  * pastilla blanca se desliza al elegido), y a la derecha Filtros, tablero o lista, "Más" y "Nuevo".
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { Download, Ellipsis, KanbanSquare, List, Plus, Search, Settings2, SlidersHorizontal, Upload, X } from "lucide-react";
+import { Download, Ellipsis, Gauge, KanbanSquare, LayoutTemplate, List, Plus, Search, Settings2, SlidersHorizontal, Upload, X } from "lucide-react";
 import type { DoctorOption, LeadChannel } from "@/domain/leads/entities/Lead";
 import { CHANNEL_LABELS, PRIORITY_LABELS } from "@/domain/leads/entities/Lead";
 import type { PipelineColumn } from "@/domain/leads/entities/Pipeline";
@@ -37,6 +37,9 @@ type Props = {
   onViewMode: (v: ViewMode) => void;
   onAdd: () => void;
   onEditStages: () => void;
+  /** D-182: reglas de puntuación y contenido de la tarjeta. */
+  onScoring?: () => void;
+  onCardPrefs?: () => void;
   onExport: () => string;
   onImport: (json: string) => void;
 };
@@ -289,6 +292,18 @@ export default function LeadsToolbar(p: Props) {
                 <Settings2 className="h-4 w-4" strokeWidth={1.9} />
                 Editar etapas
               </button>
+              {p.onScoring ? (
+                <button type="button" role="menuitem" className={menuItem} style={{ "--k": 1 } as CSSProperties} onClick={() => { setMoreOpen(false); p.onScoring?.(); }}>
+                  <Gauge className="h-4 w-4" strokeWidth={1.9} />
+                  Puntuación
+                </button>
+              ) : null}
+              {p.onCardPrefs ? (
+                <button type="button" role="menuitem" className={menuItem} style={{ "--k": 1 } as CSSProperties} onClick={() => { setMoreOpen(false); p.onCardPrefs?.(); }}>
+                  <LayoutTemplate className="h-4 w-4" strokeWidth={1.9} />
+                  Contenido de la tarjeta
+                </button>
+              ) : null}
               <button type="button" role="menuitem" className={menuItem} style={{ "--k": 1 } as CSSProperties} onClick={() => { setMoreOpen(false); handleExport(); }}>
                 <Download className="h-4 w-4" strokeWidth={1.9} />
                 Exportar (JSON)

@@ -60,6 +60,8 @@ export type MetaConversationListItem = {
   assignedToLabel: string | null;
   tags: string[];
   patientId: string | null;
+  starred?: boolean;
+  folder?: "inbox" | "archive" | "spam";
   contact: {
     externalUserId: string;
     displayName: string;
@@ -204,6 +206,8 @@ function mapConversation(doc: MetaConversationDoc, now = new Date()): MetaConver
     assignedToLabel: doc.assignedToLabel,
     tags: doc.tags ?? [],
     patientId: doc.patientId ?? null,
+    starred: doc.starred === true,
+    folder: doc.folder ?? "inbox",
     contact: {
       externalUserId: doc.contact.externalUserId,
       displayName: doc.contact.displayName,
@@ -494,6 +498,28 @@ export class MetaChatService {
     await insertSystemMessage(ctx, conversation, `Nota interna · ${author}: ${text}`);
   }
 
+  /** Búsqueda dentro de los mensajes (D-183): las conversaciones con un mensaje reciente que contiene el texto. */
+  static async searchMessages(clinicId: string, userId: string, q: string) {
+    const ctx = await prepareInbox(clinicId, userId);
+    const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const needle = fold(q.trim());
+    if (needle.length < 3) return [];
+    const rows = await ctx.messages.find({ clinicId }).sort({ createdAt: -1, _id: -1 }).limit(4000).toArray();
+    const hits = new Map<string, string>();
+    for (const r of rows) {
+      if (r.direction === "SYSTEM" || !r.text) continue;
+      const text = fold(r.text);
+      const at = text.indexOf(needle);
+      if (at < 0) continue;
+      const id = (r.conversationId as ObjectId).toHexString();
+      if (hits.has(id)) continue;
+      const start = Math.max(0, at - 30);
+      hits.set(id, `${start > 0 ? "…" : ""}${r.text.slice(start, at + needle.length + 50)}${at + needle.length + 50 < r.text.length ? "…" : ""}`);
+      if (hits.size >= 50) break;
+    }
+    return Array.from(hits, ([conversationId, snippet]) => ({ conversationId, snippet }));
+  }
+
   static async listMessages(clinicId: string, userId: string, conversationId: string) {
     const ctx = await prepareInbox(clinicId, userId);
     const conversation = await findConversationIn(ctx, clinicId, conversationId);
@@ -525,6 +551,8 @@ export class MetaChatService {
     assignedToUserId?: string | null;
     tags?: string[];
     patient?: { id: string | null; demoProfile?: DemoPatientProfile | null };
+    starred?: boolean;
+    folder?: "inbox" | "archive" | "spam";
   }) {
     const ctx = await prepareInbox(input.clinicId, input.userId);
     const directory = getInboxDirectory();
@@ -556,6 +584,11 @@ export class MetaChatService {
     }
 
     if (input.tags !== undefined) set.tags = normalizeTags(input.tags);
+    if (input.starred !== undefined) set.starred = input.starred;
+    if (input.folder !== undefined && input.folder !== (conversation.folder ?? "inbox")) {
+      set.folder = input.folder;
+      notes.push(input.folder === "archive" ? `${actor} archivó la conversación` : input.folder === "spam" ? `${actor} la marcó como spam` : `${actor} la devolvió a la bandeja`);
+    }
 
     if (input.patient !== undefined) {
       if (ctx.store === "demo" && input.patient.demoProfile !== undefined) set.demoProfile = input.patient.demoProfile ?? null;
