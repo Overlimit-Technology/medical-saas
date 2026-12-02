@@ -4,6 +4,7 @@
  * Plantillas de seguimiento (Seedly "Task templates"): un conjunto de tareas que se crea de una vez,
  * con sus días contados desde una fecha. Trae tres de Zensya; la sede puede guardar las suyas.
  */
+import { DateField } from "@/presentation/ui/DateField";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Layers, Plus, Trash2, X } from "lucide-react";
 import { Button, Field, Input, Select, SidePanel, useConfirm, useToast } from "@/presentation/ui";
@@ -111,7 +112,7 @@ export default function TemplatesPanel({ open, team, onClose, onApplied }: { ope
               {applying === tpl.id ? (
                 <div className="zs-in mt-3 grid gap-3 rounded-xl bg-surface-2 p-3 sm:grid-cols-2">
                   <Field label="Desde">
-                    <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                    <DateField value={startDate} onChange={setStartDate} allowClear={false} />
                   </Field>
                   <Field label="Para quién">
                     <Select value={assignee} onChange={setAssignee} options={[{ value: "", label: "Todo el equipo" }, ...team.map((m) => ({ value: m.id, label: m.name }))]} ariaLabel="Para quién" />

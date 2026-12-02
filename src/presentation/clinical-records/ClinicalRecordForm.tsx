@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/presentation/ui/DateField";
 import { useState } from "react";
 import RecordPreview from "./RecordPreview";
 import { Select } from "@/presentation/ui";
@@ -154,12 +155,7 @@ function renderField(
       );
     case "DATE":
       return (
-        <input
-          type="date"
-          value={value}
-          onChange={(e) => onChange(fieldId, e.target.value)}
-          className={inputClass}
-        />
+        <DateField value={value} onChange={(v) => onChange(fieldId, v)} />
       );
     case "BOOLEAN":
       return (

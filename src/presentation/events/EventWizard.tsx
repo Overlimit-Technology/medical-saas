@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Building2, ImagePlus, Loader2, MapPin, Trash2 } from "lucide-react";
 import { chileDateString, chileLocalToDate } from "@/lib/chileTime";
@@ -368,7 +369,7 @@ export default function EventWizard({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label htmlFor="event-start-date" required>Fecha de inicio</Label>
-                  <input id="event-start-date" type="date" value={draft.startDate} onChange={(e) => e.target.value && setStart({ startDate: e.target.value })} className={zs.input} />
+                  <DateField id="event-start-date" value={draft.startDate} onChange={(v) => v && setStart({ startDate: v })} allowClear={false} />
                 </div>
                 <div>
                   <Label required>Hora de inicio</Label>
@@ -376,7 +377,7 @@ export default function EventWizard({
                 </div>
                 <div>
                   <Label htmlFor="event-end-date" required>Fecha de término</Label>
-                  <input id="event-end-date" type="date" value={draft.endDate} min={draft.startDate} onChange={(e) => e.target.value && set({ endDate: e.target.value })} className={zs.input} />
+                  <DateField id="event-end-date" value={draft.endDate} min={draft.startDate} onChange={(v) => v && set({ endDate: v })} allowClear={false} />
                 </div>
                 <div>
                   <Label required>Hora de término</Label>

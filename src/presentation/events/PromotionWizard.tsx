@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useRef, useState } from "react";
 import { CalendarCheck, ImagePlus, Link2, Loader2, Trash2 } from "lucide-react";
 import { chileDateString, chileLocalToDate } from "@/lib/chileTime";
@@ -216,7 +217,7 @@ export default function PromotionWizard({
             {draft.hasEnd ? (
               <div className="mt-3 max-w-[260px]">
                 <Label htmlFor="promo-until" required>Válida hasta el</Label>
-                <input id="promo-until" type="date" min={today} value={draft.validUntil} onChange={(e) => set({ validUntil: e.target.value })} className={zs.input} />
+                <DateField id="promo-until" min={today} value={draft.validUntil} onChange={(v) => set({ validUntil: v })} />
               </div>
             ) : null}
             <div className="mt-5 flex flex-col gap-2.5" role="radiogroup" aria-label="Botón de la promoción">

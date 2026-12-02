@@ -1,8 +1,9 @@
 "use client";
 
+import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useState } from "react";
 import { CalendarDays, Hourglass, Palmtree, Send } from "lucide-react";
-import { Badge, Button, Card, CardHeader, EmptyState, Field, Input, SkeletonRows, Textarea, useToast } from "@/presentation/ui";
+import { Badge, Button, Card, CardHeader, EmptyState, Field, SkeletonRows, Textarea, useToast } from "@/presentation/ui";
 import { countBusinessDaysInclusive } from "@/lib/dates/businessDays";
 
 type VacationItem = {
@@ -136,10 +137,10 @@ export default function VacationSettings() {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Desde" required>
-            <Input type="date" value={form.startDate} onChange={(e) => setForm((prev) => ({ ...prev, startDate: e.target.value }))} />
+            <DateField value={form.startDate} onChange={(v) => setForm((prev) => ({ ...prev, startDate: v }))} allowClear={false} />
           </Field>
           <Field label="Hasta" required>
-            <Input type="date" min={form.startDate || undefined} value={form.endDate} onChange={(e) => setForm((prev) => ({ ...prev, endDate: e.target.value }))} />
+            <DateField min={form.startDate || undefined} value={form.endDate} onChange={(v) => setForm((prev) => ({ ...prev, endDate: v }))} allowClear={false} />
           </Field>
         </div>
         <Field label="Comentario" optional>

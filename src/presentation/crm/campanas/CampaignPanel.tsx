@@ -8,6 +8,7 @@
  * - Ajustes: nombre, objetivo, fechas, presupuesto, archivar.
  * Todo usa lo que ya existe (CampaignsService, envíos masivos, D-154 a D-159).
  */
+import { DateField } from "@/presentation/ui/DateField";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
@@ -31,6 +32,17 @@ type Item = { id: string; title: string; kind: "event" | "promotion"; slug: stri
 type ListOption = { id: string; label: string; ids: string[] };
 
 const input = "h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-900 outline-none transition focus:border-accent focus:ring-[3px] focus:ring-accent/20";
+
+/** Fecha dentro de un formulario de FormData: el valor vive aquí y se envía en un campo oculto. */
+function DateFormField({ name, defaultValue }: { name: string; defaultValue: string }) {
+  const [value, setValue] = useState(defaultValue);
+  return (
+    <>
+      <DateField value={value} onChange={setValue} />
+      <input type="hidden" name={name} value={value} />
+    </>
+  );
+}
 
 export default function CampaignPanel({
   open,
@@ -417,11 +429,11 @@ function Settings({ campaign, onDone }: { campaign: CampaignDto | null; onDone: 
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1 text-[12.5px] font-medium text-slate-600">
           Inicio
-          <input name="startsOn" type="date" defaultValue={campaign?.startsOn ?? ""} className={input} />
+          <DateFormField name="startsOn" defaultValue={campaign?.startsOn ?? ""} />
         </label>
         <label className="flex flex-col gap-1 text-[12.5px] font-medium text-slate-600">
           Término
-          <input name="endsOn" type="date" defaultValue={campaign?.endsOn ?? ""} className={input} />
+          <DateFormField name="endsOn" defaultValue={campaign?.endsOn ?? ""} />
         </label>
       </div>
       <label className="flex flex-col gap-1 text-[12.5px] font-medium text-slate-600">

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CalendarClock, ExternalLink, Repeat, RotateCcw, Search, Trash2, X, Zap } from "lucide-react";
+import { DateField } from "@/presentation/ui/DateField";
+import { useEffect, useMemo, useState } from "react";
+import { ExternalLink, Repeat, RotateCcw, Search, Trash2, X, Zap } from "lucide-react";
 import { Avatar, Badge, Button, Field, Input, List, ListRow, Select, SidePanel, Textarea, useConfirm, useToast } from "@/presentation/ui";
 import { TASK_TYPES, ruleMeta, type TaskTypeKey } from "@/lib/tasks/catalog";
 import { chileDay } from "@/lib/tasks/dates";
@@ -75,6 +76,11 @@ export default function TaskPanel({
   const auto = task?.origin === "AUTOMATIC";
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
+  // Escribir @ en las notas ofrece a las personas del equipo; al elegir una, también queda como colaboradora.
+  const mentionQuery = useMemo(() => {
+    const m = /@([^\s@]*)$/.exec(notes);
+    return m ? m[1].toLowerCase() : null;
+  }, [notes]);
   const [type, setType] = useState<TaskTypeKey>("OTHER");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -206,7 +212,6 @@ export default function TaskPanel({
     ...Object.entries(ROLE_LABEL).map(([k, v]) => ({ value: `role:${k}`, label: `Rol: ${v}` })),
     ...team.map((m) => ({ value: `user:${m.id}`, label: m.name })),
   ];
-  const collaboratorOptions = [{ value: "", label: "Agregar a alguien…" }, ...team.filter((m) => !collaborators.includes(m.id) && `user:${m.id}` !== assignee).map((m) => ({ value: m.id, label: m.name }))];
   const dependencyOptions = [
     { value: "", label: "No depende de otra" },
     ...tasks.filter((t) => t.status === "OPEN" && t.id !== task?.id && !t.isBatch).slice(0, 80).map((t) => ({ value: t.id, label: t.title.slice(0, 70) })),
@@ -261,7 +266,7 @@ export default function TaskPanel({
         </div>
         <div className="grid grid-cols-2 gap-4">
           <Field label="Día" optional>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} icon={CalendarClock} />
+            <DateField value={date} onChange={setDate} />
           </Field>
           <Field label="Hora" optional>
             <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} step={900} />
@@ -314,7 +319,30 @@ export default function TaskPanel({
         ) : null}
 
         <Field label="Notas" optional>
-          <Textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Detalles para quien la haga. Sin datos clínicos." />
+          <div className="flex flex-col">
+          <Textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Detalles para quien la haga. Escribe @ para avisar a alguien. Sin datos clínicos." />
+          {mentionQuery !== null ? (
+            <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Personas para mencionar">
+              {team
+                .filter((m) => m.name.toLowerCase().includes(mentionQuery) && `user:${m.id}` !== assignee)
+                .slice(0, 8)
+                .map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setNotes(notes.replace(/@([^\s@]*)$/, `@${m.name} `));
+                      if (!collaborators.includes(m.id)) setCollaborators([...collaborators, m.id]);
+                    }}
+                    className="h-8 rounded-full border border-accent/40 bg-accent-mist px-3 text-[13px] font-semibold text-accent-strong transition hover:bg-accent hover:text-white"
+                  >
+                    @{m.name}
+                  </button>
+                ))}
+            </div>
+          ) : null}
+          </div>
         </Field>
 
         {creating ? (
@@ -358,20 +386,23 @@ export default function TaskPanel({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Colaboradores" optional hint="También la ven como suya.">
-            <div className="flex flex-col gap-1.5">
-              {collaborators.length ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {collaborators.map((id) => (
-                    <span key={id} className="zs-pop-item inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-2">
-                      {team.find((m) => m.id === id)?.name ?? "Alguien"}
-                      <button type="button" onClick={() => setCollaborators(collaborators.filter((x) => x !== id))} aria-label="Quitar colaborador" className="text-ink-3 hover:text-ink">
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-              <Select value="" onChange={(v) => v && setCollaborators([...collaborators, v])} options={collaboratorOptions} ariaLabel="Agregar colaborador" />
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Elegir colaboradores">
+              {team
+                .filter((m) => `user:${m.id}` !== assignee)
+                .map((m) => {
+                  const on = collaborators.includes(m.id);
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setCollaborators(on ? collaborators.filter((x) => x !== m.id) : [...collaborators, m.id])}
+                      className={`h-8 rounded-full border px-3 text-[13px] font-semibold transition ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-2 hover:border-accent hover:text-accent-strong"}`}
+                    >
+                      {on ? "✓ " : ""}{m.name}
+                    </button>
+                  );
+                })}
             </div>
           </Field>
           <Field label="Depende de" optional hint="No se podrá cerrar antes.">

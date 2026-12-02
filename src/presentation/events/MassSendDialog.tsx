@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Loader2, Mail, Search, Users } from "lucide-react";
 import { dayLabel } from "@/lib/events/format";
@@ -289,10 +290,10 @@ export default function MassSendDialog({
             {sequence && (
               <fieldset className="grid gap-3 rounded-2xl border p-4 text-sm">
                 <label>Fecha del primer correo
-                  <input className={zs.input} type="datetime-local" value={firstDate} onChange={(event) => setFirstDate(event.target.value)} />
+                  <DateField withTime value={firstDate} onChange={setFirstDate} allowClear={false} />
                 </label>
                 <label>Fecha del segundo correo
-                  <input className={zs.input} type="datetime-local" value={secondDate} onChange={(event) => setSecondDate(event.target.value)} />
+                  <DateField withTime value={secondDate} onChange={setSecondDate} allowClear={false} />
                 </label>
                 <label>Asunto del segundo correo
                   <input className={zs.input} maxLength={150} value={followSubject} onChange={(event) => setFollowSubject(event.target.value)} />

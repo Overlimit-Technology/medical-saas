@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRightLeft, CalendarPlus, Check, ChevronDown, DoorOpen, FileText, Loader2, Lock, PenLine, Repeat, ShieldCheck, UserX } from "lucide-react";
 import type { ConsultationBootstrap, ConsultationDraft, ConsultationSectionKey } from "@/domain/consultations/entities/Consultation";
@@ -202,7 +203,7 @@ export default function StageClosure({
             {closure.followUpMode !== "none" && (
               <div className="animate-slide-down mt-5 grid gap-4 sm:grid-cols-3">
                 <Field label={closure.followUpMode === "plan" ? "Primera sesión" : "Fecha"}>
-                  <input type="date" value={closure.followUpDate} disabled={locked} onChange={(e) => onUpdate("followUpDate", e.target.value)} className={ui.input} />
+                  <DateField value={closure.followUpDate} disabled={locked} onChange={(v) => onUpdate("followUpDate", v)} />
                 </Field>
                 <Field label="Hora">
                   <input type="time" value={closure.followUpTime} disabled={locked} onChange={(e) => onUpdate("followUpTime", e.target.value)} className={ui.input} />

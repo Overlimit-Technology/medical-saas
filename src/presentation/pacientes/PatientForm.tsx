@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useState } from "react";
 import { Button, Field, Input, Select } from "@/presentation/ui";
 import { SidePanel } from "@/presentation/ui";
@@ -215,7 +216,7 @@ export default function PatientForm({
           <>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Fecha de nacimiento" optional>
-                <Input type="date" value={form.birthDate} onChange={set("birthDate")} />
+                <DateField value={form.birthDate} onChange={(v) => setForm((prev) => ({ ...prev, birthDate: v }))} />
               </Field>
               <Field label="Sexo asignado al nacer" optional>
                 <Select value={form.gender} onChange={(v) => setForm((f) => ({ ...f, gender: v }))} options={GENDERS} ariaLabel="Sexo asignado al nacer" />

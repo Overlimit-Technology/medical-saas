@@ -303,6 +303,7 @@ export class TareasService {
       },
       include,
     });
+    await notifyNewPeople(s, t.id, t.title, [t.assignedToUserId, ...collaboratorIds]);
     await audit("task.create", s, `task=${t.id}`);
     return serialize(t, s);
   }
@@ -370,6 +371,10 @@ export class TareasService {
       data.closedReason = null;
     }
     const updated = await prisma.task.update({ where: { id: t.id }, data, include });
+    // Quien se suma ahora (responsable o colaborador) recibe el mismo aviso que al crear.
+    const before = new Set([t.assignedToUserId, ...asStrings(t.collaboratorIds)]);
+    const added = [updated.assignedToUserId, ...asStrings(updated.collaboratorIds)].filter((u) => u && !before.has(u));
+    if (added.length) await notifyNewPeople(s, t.id, updated.title, added);
     if (data.status === "DONE") {
       // Al cerrar: se detiene el cronómetro que siguiera corriendo y, si se repite, nace la siguiente.
       await stopRunningTimers(t.id);
@@ -678,6 +683,25 @@ function cleanTags(tags: string[] | null | undefined) {
 }
 
 /** Solo personas activas del equipo de la sede (colaboradores, menciones). */
+/** Avisa en la campana a quien recibe la tarea (responsable o colaborador), salvo quien la crea. */
+async function notifyNewPeople(s: TaskSession, taskId: string, title: string, userIds: Array<string | null | undefined>) {
+  const people = Array.from(new Set(userIds.filter((u): u is string => Boolean(u) && u !== s.userId)));
+  if (!people.length) return;
+  const author = await prisma.user.findUnique({ where: { id: s.userId }, select: { email: true, profile: { select: { firstName: true, lastName: true } } } });
+  await prisma.internalAlert.create({
+    data: {
+      clinicId: s.clinicId,
+      createdById: s.userId,
+      eventType: "CUSTOM",
+      title: "Te asignaron una tarea",
+      message: `${personName(author) ?? "Alguien del equipo"} te asignó «${title.slice(0, 120)}».`,
+      referenceType: "TASK",
+      referenceId: taskId,
+      recipients: { create: people.map((userId) => ({ userId, deliveryStatus: "SKIPPED" as const, deliveryError: "Asignación de tarea: solo aviso en la campana." })) },
+    },
+  });
+}
+
 async function teamIds(s: TaskSession, ids: string[] | null | undefined) {
   const wanted = Array.from(new Set((ids ?? []).filter(Boolean))).slice(0, 20);
   if (!wanted.length) return [];

@@ -7,6 +7,7 @@
  * deshacer/rehacer, zoom, vista de escritorio o celular, vista previa con prueba, programar y enviar.
  * Los borradores se guardan solos. Una campaña ya programada o enviada se ve sin editar.
  */
+import { DateField } from "@/presentation/ui/DateField";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
@@ -637,7 +638,7 @@ function SchedulePopover({ busy, onPick, onClose }: { busy: boolean; onPick: (at
   return (
     <div className="zs-in absolute right-0 top-11 z-10 w-72 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl">
       <p className="mb-2 text-[13px] font-semibold text-slate-900">Programar envío</p>
-      <input type="datetime-local" className={crmInput} value={at} onChange={(e) => setAt(e.target.value)} aria-label="Fecha y hora del envío" />
+      <DateField withTime value={at} onChange={setAt} allowClear={false} aria-label="Fecha y hora del envío" />
       <p className="mt-2 text-[11.5px] text-slate-500">La lista de destinatarios se calcula al momento de enviar.</p>
       <div className="mt-3 flex justify-end gap-1.5">
         <button type="button" className={btnClass("ghost", "sm", "!h-8")} onClick={onClose}>

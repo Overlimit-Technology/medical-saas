@@ -25,6 +25,11 @@ import {
   IdCard,
   Palette,
   Megaphone,
+  Target,
+  Workflow,
+  BarChart3,
+  SlidersHorizontal,
+  Send,
 } from "lucide-react";
 import { ProfileRepositoryHttp } from "@/data/profile/ProfileRepository";
 import { GetMyProfileUseCase } from "@/domain/profile/usecases/ProfileUseCases";
@@ -39,6 +44,20 @@ import SettingsHub, { type SettingItem } from "./SettingsHub";
 import { Loading, PageHead, Segmented, View } from "@/presentation/ui/zs";
 
 type AdminView = "landing" | "comunicaciones" | "seguridad" | "agenda" | "ia";
+
+const AMBITOS = [
+  { id: "clinica" as const, title: "Clínica", text: "Agenda, pacientes, tratamientos, fichas, portal y boxes.", icon: CalendarDays },
+  { id: "crm" as const, title: "CRM", text: "Interesados, conversaciones, campañas, automatizaciones y reportes.", icon: KanbanSquare },
+];
+
+/** Opciones que solo son del CRM, las que se comparten y el resto (de la clínica). */
+const CRM_ONLY = new Set(["crm", "mass", "crm-campaigns", "crm-flows", "crm-forms", "crm-reports", "crm-settings"]);
+const SHARED = new Set(["users", "profiles", "team-vacations", "task-rules", "reception-panel", "payouts", "security"]);
+function enAmbito(id: string, ambito: "clinica" | "crm" | null) {
+  if (ambito === "crm") return CRM_ONLY.has(id) || SHARED.has(id);
+  if (ambito === "clinica") return !CRM_ONLY.has(id);
+  return true;
+}
 type ComunicacionesTab = "contactabilidad" | "crm" | "reserva" | "masivos";
 
 export default function Settings() {
@@ -122,6 +141,8 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
   const s = useSettingsSummary(view === "landing");
 
   const back = () => router.push("/configuracion");
+  // Ámbito: Clínica o CRM. Lo que se comparte (equipo, tareas, seguridad) sale en los dos.
+  const ambito = params.get("ambito") === "crm" ? "crm" : params.get("ambito") === "clinica" ? "clinica" : null;
 
   if (view === "ia") {
     return (
@@ -173,6 +194,31 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
     );
   }
 
+  if (view === "landing" && !ambito) {
+    return (
+      <View label="Configuración">
+        <PageHead tag="Configuración" title="¿Qué quieres" accent="configurar?" lead="Elige el área. Lo que se comparte, como el equipo y las tareas, aparece en las dos." />
+        <div className="grid gap-4 md:grid-cols-2">
+          {AMBITOS.map((a, i) => (
+            <button
+              key={a.id}
+              type="button"
+              onClick={() => router.push(`/configuracion?ambito=${a.id}`)}
+              className="zs-row-in group flex flex-col items-start gap-3 rounded-[20px] border border-slate-200/70 bg-white p-6 text-left transition hover:-translate-y-px hover:border-accent hover:shadow-[0_18px_34px_-22px_rgba(13,27,42,.45)]"
+              style={{ "--k": i } as React.CSSProperties}
+            >
+              <span className="grid h-11 w-11 place-items-center rounded-[14px] bg-accent-mist text-accent-strong">
+                <a.icon className="h-5 w-5" strokeWidth={1.9} />
+              </span>
+              <span className="font-display text-[18px] font-bold text-slate-900">{a.title}</span>
+              <span className="text-[13px] leading-relaxed text-slate-500">{a.text}</span>
+            </button>
+          ))}
+        </div>
+      </View>
+    );
+  }
+
   // Orden pensado para quien administra: lo que más se toca arriba y lo personal al final.
   const items: SettingItem[] = [
     {
@@ -220,6 +266,11 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
     { id: "portal", group: "Comunicación", title: "Portal del paciente", description: "Donde tus pacientes ven sus citas.", href: "/configuracion/portal", icon: HeartPulse, keywords: "portal pacientes enlace cuenta", status: onOff(s?.portalEnabled, "Activo", "Apagado") },
     { id: "crm", group: "Comunicación", title: "CRM", description: "Canales, etapas y asistente.", href: "/configuracion?vista=comunicaciones&tab=crm", icon: KanbanSquare, keywords: "leads interesados whatsapp instagram messenger agente ia etapas" },
     { id: "mass", group: "Comunicación", title: "Envíos masivos", description: "Eventos y promociones por correo a pacientes.", href: "/configuracion?vista=comunicaciones&tab=masivos", icon: Megaphone, keywords: "masivo correo promociones eventos difusion newsletter marketing campaña", status: onOff(s?.massMessagingEnabled, "Activos", "Apagados") },
+    { id: "crm-campaigns", group: "CRM", title: "Campañas", description: "Correos a grupos de contactos, con medición.", href: "/crm/campanas", icon: Send, keywords: "correo email difusion publicacion plantilla baja" },
+    { id: "crm-flows", group: "CRM", title: "Automatizaciones", description: "Flujos que se disparan solos según lo que pasa.", href: "/crm/automatizaciones", icon: Workflow, keywords: "flujos seguimiento reglas automatico n8n" },
+    { id: "crm-forms", group: "CRM", title: "Captación", description: "Formularios, QR y botón para el sitio.", href: "/crm/captacion", icon: Target, keywords: "formulario qr captacion sitio boton enlace" },
+    { id: "crm-reports", group: "CRM", title: "Reportes", description: "Embudo, audiencia y llamadas.", href: "/crm/reportes", icon: BarChart3, keywords: "reporte embudo audiencia llamadas metricas" },
+    { id: "crm-settings", group: "CRM", title: "Ajustes del CRM", description: "Horas de silencio, resumen diario y modo privado.", href: "/crm/ajustes", icon: SlidersHorizontal, keywords: "silencio resumen diario privado" },
     {
       id: "security",
       group: "Seguridad",
@@ -236,8 +287,16 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
   return (
     <View label="Configuración">
       <PageHead tag="Configuración" title="¿Qué quieres" accent="ajustar hoy?" lead="Busca, fija lo que más usas y entra directo." />
+      <div className="mb-4">
+        <Segmented
+          label="Área"
+          value={ambito ?? "clinica"}
+          onChange={(v) => router.push(`/configuracion?ambito=${v}`)}
+          items={AMBITOS.map((a) => ({ id: a.id, label: a.title, icon: a.icon }))}
+        />
+      </div>
       <SettingsHub
-        items={items}
+        items={items.filter((item) => enAmbito(item.id, ambito))}
         defaults={["clinic", "users", "emails", "treatments", "booking", "boxes"]}
         storageKey={storageKey}
         placeholder="Buscar: logo, correo, boxes, permisos, vacaciones…"

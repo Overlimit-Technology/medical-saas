@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/presentation/ui/DateField";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Ban, Banknote, Download, Lock, MonitorSmartphone, Plus, Printer, Receipt, RotateCcw, Unlock, Wallet } from "lucide-react";
 import { Button, Field, Input, Select, SidePanel, Textarea, formatCLP } from "@/presentation/ui";
@@ -475,8 +476,8 @@ function Reports() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Desde"><Input type="date" value={desde} max={hasta} onChange={(e) => e.target.value && setDesde(e.target.value)} /></Field>
-        <Field label="Hasta"><Input type="date" value={hasta} min={desde} max={today} onChange={(e) => e.target.value && setHasta(e.target.value)} /></Field>
+        <Field label="Desde"><DateField value={desde} max={hasta} onChange={(v) => v && setDesde(v)} allowClear={false} /></Field>
+        <Field label="Hasta"><DateField value={hasta} min={desde} max={today} onChange={(v) => v && setHasta(v)} allowClear={false} /></Field>
         <a className={btnClass("quiet")} href={`/api/caja/reporte?desde=${desde}&hasta=${hasta}&formato=csv`}><Download className="h-4 w-4" />Exportar a Excel (CSV)</a>
         <button type="button" className={`${btnClass("quiet")} print:hidden`} onClick={() => window.print()}><Printer className="h-4 w-4" />PDF</button>
       </div>

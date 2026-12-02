@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useRef, useState } from "react";
 import { Check, History, Plus, X } from "lucide-react";
 import type { AttentionField } from "@/lib/clinical/attentionTypes";
@@ -247,7 +248,7 @@ export default function AttentionFieldInput({ field, value, previous, readOnly, 
       );
       break;
     case "date":
-      control = <input id={id} type="date" value={value} disabled={readOnly} onChange={(e) => set(e.target.value)} className={ui.input} />;
+      control = <DateField id={id} value={value} disabled={readOnly} onChange={(v) => set(v)} />;
       break;
     case "checkbox":
       control = (

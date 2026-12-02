@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useRef, useState } from "react";
 import { ClockIcon } from "./icons";
 
@@ -80,7 +81,7 @@ export default function ScheduledMessages({ conversationId, onClose }: { convers
         placeholder="Escribe el mensaje que se enviará más tarde" />
       <div className="row">
         <label className="sr" htmlFor="sched-time">Fecha y hora</label>
-        <input id="sched-time" type="datetime-local" required value={time} onChange={(event) => setTime(event.target.value)} />
+        <DateField id="sched-time" withTime value={time} onChange={setTime} allowClear={false} />
         <span style={{ flex: 1 }} />
         <button type="button" className="btn" onClick={onClose} disabled={busy}>Cerrar</button>
         <button className="btn btn-p" disabled={busy || !text.trim() || !time}>Programar</button>

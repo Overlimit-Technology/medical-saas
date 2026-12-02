@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useState } from "react";
 import Select from "@/presentation/common/Select";
 import { usePrompt } from "@/presentation/common/dialogs";
@@ -301,7 +302,7 @@ export default function ContactPanel(props: Props) {
             <div className="row2">
               <label className="field">
                 <span>Fecha</span>
-                <input type="date" value={booking.date} onChange={(event) => setBooking({ ...booking, date: event.target.value })} required />
+                <DateField value={booking.date} onChange={(v) => setBooking({ ...booking, date: v })} allowClear={false} />
               </label>
               <div className="field zsel">
                 <span>Hora</span>

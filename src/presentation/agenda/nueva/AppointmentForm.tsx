@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarPlus, Repeat, Search, UserPlus, UserRound, X } from "lucide-react";
 import { Button, Chip, Field, Input, Select, SidePanel, Textarea, formatCLP } from "@/presentation/ui";
@@ -332,7 +333,7 @@ export default function AppointmentForm({
           <Field label="Box"><Select value={boxId} onChange={setBoxId} options={boxOptions} placeholder="Elige" /></Field>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Día"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label="Día"><DateField value={date} onChange={setDate} allowClear={false} /></Field>
           <Field label="Hora" hint={busyLabel.size ? "Las horas marcadas chocan con otra cita." : undefined}><Select value={time} onChange={setTime} options={slots.map((s) => ({ value: s, label: s, hint: busyLabel.get(s) }))} placeholder="Elige" /></Field>
         </div>
         <fieldset>

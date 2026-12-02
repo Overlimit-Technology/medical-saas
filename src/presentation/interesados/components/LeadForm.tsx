@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/presentation/ui/DateField";
 import { useState } from "react";
 import type { Lead, LeadChannel, LeadPriority, DoctorOption } from "@/domain/leads/entities/Lead";
 import { CHANNEL_LABELS, PRIORITY_LABELS } from "@/domain/leads/entities/Lead";
@@ -139,7 +140,7 @@ export default function LeadForm({ lead, columns, tags, doctors, onSave, onClose
             </div>
             <div>
               <label className={labelClass}>Fecha de seguimiento</label>
-              <input type="date" value={form.followUpDate} onChange={(e) => set("followUpDate", e.target.value)} className={inputClass} />
+              <DateField value={form.followUpDate} onChange={(v) => set("followUpDate", v)} />
             </div>
           </div>
 

@@ -5,6 +5,7 @@
  * evento, promoción o una dirección), límite de usos y vencimiento opcionales, y escaneos por día.
  * Con límite de usos sirve como enlace de reserva personal.
  */
+import { DateField } from "@/presentation/ui/DateField";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { Copy, Trash2 } from "lucide-react";
@@ -216,7 +217,7 @@ function Settings({ link, preset, targets, onSaved, onDeleted }: { link: LinkDto
           <input className={crmInput} type="number" min={1} max={100000} value={d.maxUses} onChange={(e) => set("maxUses", e.target.value)} placeholder="Sin límite" />
         </Field>
         <Field label="Vence (opcional)">
-          <input className={crmInput} type="date" value={d.expiresAt} onChange={(e) => set("expiresAt", e.target.value)} />
+          <DateField value={d.expiresAt} onChange={(v) => set("expiresAt", v)} />
         </Field>
       </div>
       <label className="flex items-center gap-2.5 text-[13px] text-slate-700">

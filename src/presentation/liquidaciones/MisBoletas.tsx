@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/presentation/ui/DateField";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Check, Copy, ExternalLink, FileText, RefreshCw, ShieldCheck } from "lucide-react";
@@ -222,14 +223,7 @@ function InvoiceCard({
             </p>
           </div>
           <div className="flex shrink-0 gap-2">
-            <input
-              id={`delegation-${invoice.id}`}
-              type="date"
-              min={today}
-              value={delegationDate}
-              onChange={(event) => setDelegationDate(event.target.value)}
-              className="h-9 rounded-xl border border-line bg-surface px-3 text-[13px] text-ink outline-none focus:border-accent"
-            />
+            <DateField id={`delegation-${invoice.id}`} min={today} value={delegationDate} onChange={setDelegationDate} allowClear={false} className="w-44" />
             <button
               type="button"
               disabled={busy || !delegationDate}
