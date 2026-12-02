@@ -31,7 +31,8 @@ export type RuleKey =
   | "FICHA_SIN_CERRAR"
   | "CONSENTIMIENTO_SIN_FIRMAR"
   | "VACACIONES"
-  | "LIQUIDACION_LISTA";
+  | "LIQUIDACION_LISTA"
+  | "ENCUESTA_BAJA";
 
 export type RuleMeta = {
   key: RuleKey;
@@ -117,6 +118,15 @@ export const RULES: RuleMeta[] = [
     defaultEnabled: true,
     type: "APPROVAL",
     requiredPermission: "LIQUIDACIONES",
+  },
+  {
+    key: "ENCUESTA_BAJA",
+    label: "Paciente insatisfecho",
+    description: "Cuando un paciente pone nota 1 o 2 en la encuesta de satisfacción, \"Llamar a paciente insatisfecho\". Se cierra sola a los 14 días.",
+    audience: "El administrador",
+    defaultEnabled: true,
+    type: "CALL",
+    requiredPermission: "ADMIN",
   },
 ];
 

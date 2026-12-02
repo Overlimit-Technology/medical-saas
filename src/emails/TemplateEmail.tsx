@@ -26,6 +26,7 @@ export const TEMPLATE_EMAIL_CONFIG: Record<EmailTemplateType, TypeConfig> = {
     preview: "Se genero una alerta interna en el sistema.",
     footerNote: "Mensaje solo para usuarios internos del sistema.",
   },
+  SATISFACTION_SURVEY: { title: "Como fue tu atencion?", preview: "Cuentanos como te fue. Son dos preguntas." },
 };
 
 export type TemplateEmailProps = {

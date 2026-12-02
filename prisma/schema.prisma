@@ -375,6 +375,7 @@ model Clinic {
   crmEmailCampaigns    CrmEmailCampaign[]
   crmEmailTemplates    CrmEmailTemplate[]
   crmCustomFields      CrmCustomField[]
+  satisfactionSurveys  SatisfactionSurvey[]
 }
 
 model ClinicSettings {
@@ -393,7 +394,9 @@ model ClinicSettings {
   // Color de marca de la clinica (#RRGGBB). Vacio = turquesa de Zensya.
   brandColor                         String?
   googleReviewUrl                    String?
-  crmReplyTargetMinutes              Int @default(60)
+  // Encuesta de satisfacción después de cada atención (correo solo a quien aceptó comunicaciones).
+  satisfactionSurveyEnabled          Boolean   @default(true)
+  crmReplyTargetMinutes              Int       @default(60)
   // Reglas de puntuación de oportunidades (D-182). null = reglas por defecto.
   crmLeadScoreRules                  Json?
   // Respuestas rápidas de la bandeja (D-183): [{ title, text }].
@@ -459,6 +462,7 @@ enum EmailTemplateType {
   PAYMENT_UPDATE
   PROFESSIONAL_PAYOUT
   INTERNAL_ALERT
+  SATISFACTION_SURVEY
 }
 
 model EmailTemplate {
@@ -537,6 +541,7 @@ model Patient {
   portalAccount           PatientAccount?
   eventRegistrations      ClinicEventRegistration[]
   massSendRecipients      MassSendRecipient[]
+  satisfactionSurveys     SatisfactionSurvey[]
 
   @@unique([clinicId, runNormalized])
   @@index([clinicId, isActive])
@@ -628,17 +633,18 @@ model Appointment {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  clinic          Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patient         Patient          @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  doctor          User             @relation("AppointmentDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
-  box             Box              @relation(fields: [boxId], references: [id], onDelete: Restrict)
-  treatmentPlan   TreatmentPlan?   @relation(fields: [treatmentPlanId], references: [id], onDelete: SetNull)
-  createdByUser   User?            @relation("AppointmentCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
-  clinicalVisits  ClinicalVisit[]
-  clinicalRecords ClinicalRecord[]
-  paymentHistory  PaymentHistory?
-  tasks           Task[]
-  taskItems       TaskItem[]
+  clinic             Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient            Patient             @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor             User                @relation("AppointmentDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
+  box                Box                 @relation(fields: [boxId], references: [id], onDelete: Restrict)
+  treatmentPlan      TreatmentPlan?      @relation(fields: [treatmentPlanId], references: [id], onDelete: SetNull)
+  createdByUser      User?               @relation("AppointmentCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  clinicalVisits     ClinicalVisit[]
+  clinicalRecords    ClinicalRecord[]
+  paymentHistory     PaymentHistory?
+  tasks              Task[]
+  taskItems          TaskItem[]
+  satisfactionSurvey SatisfactionSurvey?
 
   @@index([clinicId, startAt])
   @@index([doctorId, startAt])
@@ -2537,7 +2543,7 @@ model CrmEmailCampaign {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  clinic      Clinic                   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  clinic      Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   recipientsL CrmEmailRecipient[]
 
   @@index([clinicId, status])
@@ -2625,4 +2631,35 @@ model CrmCustomField {
   clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
 
   @@unique([clinicId, key])
+}
+
+// Encuesta de satisfacción: una por cita atendida. El paciente responde por un enlace personal
+// (solo se guarda el hash del token). Nota de 1 a 5 y comentario opcional; nada clínico.
+enum SurveyChannel {
+  EMAIL
+  LINK
+}
+
+model SatisfactionSurvey {
+  id            String        @id @default(cuid())
+  clinicId      String
+  appointmentId String        @unique
+  patientId     String
+  tokenHash     String        @unique
+  channel       SurveyChannel
+  sentAt        DateTime      @default(now())
+  expiresAt     DateTime
+  respondedAt   DateTime?
+  score         Int?
+  comment       String?
+  createdById   String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  clinic      Clinic      @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patient     Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, respondedAt])
+  @@index([clinicId, sentAt])
 }

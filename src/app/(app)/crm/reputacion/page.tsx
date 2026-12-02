@@ -6,6 +6,8 @@ import { hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import Reputacion from "@/presentation/crm/reputacion/Reputacion";
+import SurveyResults from "@/presentation/crm/SurveyResults";
+import { SurveyService } from "@/server/surveys/SurveyService";
 
 export const metadata = { title: "Reputación · CRM · Zensya" };
 
@@ -68,7 +70,16 @@ async function syncReviews(month: string) {
   return countGoogleReviews(session.clinicId, month);
 }
 
-export default async function ReputacionPage() {
+async function toggleSurvey(enabled: boolean) {
+  "use server";
+  const session = await requireClinicSession();
+  requireRole(session, ["ADMIN"]);
+  await SurveyService.setEnabled(session.clinicId, enabled === true, session.userId);
+}
+
+const SURVEY_PERIODS = [30, 90, 365];
+
+export default async function ReputacionPage({ searchParams }: { searchParams: { dias?: string } }) {
   const session = await requireClinicSession();
   if (!hasPermission(session.role, session.permissions, "LEADS", session.isSuperAdmin)) redirect("/sin-acceso");
   const settings = await prisma.clinicSettings.findUnique({
@@ -79,15 +90,21 @@ export default async function ReputacionPage() {
   const history = record.safeParse(settings?.crmReviewMonths);
   const month = currentMonth();
   const canEdit = session.role === "ADMIN";
+  const days = SURVEY_PERIODS.includes(Number(searchParams.dias)) ? Number(searchParams.dias) : 30;
+  // Comentarios y notas por profesional: solo el Administrador (mínimo acceso; el resto ve cifras).
+  const survey = await SurveyService.summary(session.clinicId, { days, withComments: canEdit });
   return (
-    <Reputacion
-      month={month}
-      history={history.success ? history.data : {}}
-      initialUrl={settings?.googleReviewUrl ?? null}
-      canEdit={canEdit}
-      saveUrl={saveReviewUrl}
-      saveGoal={saveGoal}
-      syncReviews={canEdit && canSyncGoogleReviews(session.clinicId) ? syncReviews : undefined}
-    />
+    <>
+      <Reputacion
+        month={month}
+        history={history.success ? history.data : {}}
+        initialUrl={settings?.googleReviewUrl ?? null}
+        canEdit={canEdit}
+        saveUrl={saveReviewUrl}
+        saveGoal={saveGoal}
+        syncReviews={canEdit && canSyncGoogleReviews(session.clinicId) ? syncReviews : undefined}
+      />
+      <SurveyResults data={{ ...survey, professionals: canEdit ? survey.professionals : null }} canEdit={canEdit} toggleAction={toggleSurvey} />
+    </>
   );
 }

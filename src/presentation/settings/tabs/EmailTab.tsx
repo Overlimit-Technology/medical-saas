@@ -16,6 +16,7 @@ import {
   Smartphone,
   RotateCcw,
   Wand2,
+  MessageCircleHeart,
 } from "lucide-react";
 import { ClinicSettingsRepositoryHttp } from "@/data/clinic-settings/ClinicSettingsRepository";
 import {
@@ -44,6 +45,7 @@ const TEMPLATE_ICONS: Record<EmailTemplateType, React.ReactNode> = {
   PAYMENT_UPDATE: <CreditCard className="h-4 w-4" />,
   PROFESSIONAL_PAYOUT: <CreditCard className="h-4 w-4" />,
   INTERNAL_ALERT: <AlertCircle className="h-4 w-4" />,
+  SATISFACTION_SURVEY: <MessageCircleHeart className="h-4 w-4" />,
 };
 
 
@@ -57,6 +59,7 @@ const FLOW: Record<EmailTemplateType, { when: string; to: string }> = {
   PAYMENT_UPDATE: { when: "Cambia el estado de un pago", to: "al paciente" },
   PROFESSIONAL_PAYOUT: { when: "Se cierra la liquidación del mes", to: "a cada profesional" },
   INTERNAL_ALERT: { when: "Ocurre un evento importante", to: "al equipo" },
+  SATISFACTION_SURVEY: { when: "El paciente fue atendido (si aceptó comunicaciones)", to: "al paciente" },
 };
 
 
@@ -67,7 +70,7 @@ const TEMPLATE_GROUPS: { label: string; types: EmailTemplateType[] }[] = [
   },
   {
     label: "Pacientes",
-    types: ["PATIENT_WELCOME"],
+    types: ["PATIENT_WELCOME", "SATISFACTION_SURVEY"],
   },
   {
     label: "Equipo",

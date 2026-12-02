@@ -2,6 +2,7 @@ import { Prisma, type UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { addDaysToDateString, chileDateString, chileLocalToDate } from "@/lib/chileTime";
 import { RULES, ruleMeta, shortName, type RuleKey, type TaskTypeKey } from "@/lib/tasks/catalog";
+import { SURVEY_LOW_SCORE } from "@/lib/surveys";
 import { AuditService } from "@/server/audit/AuditService";
 import { VacationsService } from "@/server/vacations/VacationsService";
 
@@ -231,6 +232,25 @@ const COMPUTE: Record<RuleKey, (c: Ctx) => Promise<DesiredTask[]>> = {
         dueHasTime: false,
       },
     ];
+  },
+
+  // Encuesta de satisfacción con nota baja: el Administrador llama al paciente. El título lleva solo
+  // el nombre corto; el comentario se lee en CRM > Reputación.
+  async ENCUESTA_BAJA({ clinicId, now, today }) {
+    const surveys = await prisma.satisfactionSurvey.findMany({
+      where: { clinicId, score: { lte: SURVEY_LOW_SCORE }, respondedAt: { gte: new Date(now.getTime() - 14 * 86400000) } },
+      select: { id: true, appointmentId: true, patient: { select: { id: true, firstName: true, lastName: true } } },
+    });
+    return surveys.map((s) => ({
+      dedupeKey: `ENCUESTA:${s.id}`,
+      title: `Llamar a paciente insatisfecho · ${shortName(s.patient)}`,
+      type: "CALL" as const,
+      dueAt: todayDue(today),
+      dueHasTime: false,
+      assignedRole: "ADMIN" as const,
+      patientId: s.patient.id,
+      appointmentId: s.appointmentId,
+    }));
   },
 };
 

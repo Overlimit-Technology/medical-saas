@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BellRing, CalendarCheck2, CalendarX2, Clock3, CreditCard, DoorOpen, FileText, MoveRight, Stethoscope, UserX } from "lucide-react";
+import { BellRing, CalendarCheck2, CalendarX2, Clock3, Copy, CreditCard, DoorOpen, FileText, MessageCircleHeart, MoveRight, Stethoscope, UserX } from "lucide-react";
 import { Avatar, Badge, Button, Chip, Field, SidePanel, SuccessCheck, Textarea, useToast } from "@/presentation/ui";
 import { refreshShell } from "@/presentation/shell/useShell";
 import { chileMinutes, hhmm, labelDay, dateOf } from "./time";
@@ -40,6 +40,7 @@ export default function AppointmentPanel({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [celebrate, setCelebrate] = useState(false);
+  const [surveyUrl, setSurveyUrl] = useState<string | null>(null);
 
   useEffect(() => {
     setMode("acciones");
@@ -47,6 +48,7 @@ export default function AppointmentPanel({
     setDetail("");
     setError(null);
     setCelebrate(false);
+    setSurveyUrl(null);
   }, [appointment?.id]);
 
   if (!appointment) return <SidePanel open={false} onClose={onClose} title="">{null}</SidePanel>;
@@ -108,6 +110,37 @@ export default function AppointmentPanel({
       () => fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: previous }) }),
     );
     if (ok) onClose();
+  };
+
+  // Encuesta de satisfacción: enlace personal para mandarlo por WhatsApp (el correo sale solo, si aceptó comunicaciones).
+  const surveyMessage = (link: string) => `Hola ${a.patient.firstName}, gracias por atenderte con nosotros. ¿Nos cuentas cómo te fue? Son dos preguntas: ${link}`;
+  const waPhone = (() => {
+    const digits = (a.patient.phone ?? "").replace(/[^0-9]/g, "");
+    if (!digits) return "";
+    return digits.length === 9 ? `56${digits}` : digits;
+  })();
+  const createSurvey = async () => {
+    setBusy("survey");
+    setError(null);
+    try {
+      const res = await fetch(`${url}/survey-link`, { method: "POST" });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo crear el enlace de la encuesta.");
+      setSurveyUrl(json.url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo crear el enlace de la encuesta.");
+    } finally {
+      setBusy(null);
+    }
+  };
+  const copySurvey = async () => {
+    if (!surveyUrl) return;
+    try {
+      await navigator.clipboard.writeText(surveyMessage(surveyUrl));
+      toast({ tone: "success", message: "Mensaje con la encuesta copiado." });
+    } catch {
+      toast({ tone: "error", message: "No se pudo copiar. Selecciona el enlace y cópialo a mano." });
+    }
   };
 
   const start = chileMinutes(a.startAt);
@@ -215,6 +248,24 @@ export default function AppointmentPanel({
             ) : null}
             {canEdit && active ? (
               <Button variant="secondary" icon={MoveRight} fullWidth onClick={() => onEdit(a)}>Reprogramar</Button>
+            ) : null}
+            {canEdit && a.status === "COMPLETED" ? (
+              surveyUrl ? (
+                <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
+                  <p className="text-sm text-ink-2">Enlace de la encuesta (sirve 14 días, se responde una vez):</p>
+                  <p className="break-all rounded-lg bg-surface-2 px-2 py-1.5 font-mono text-xs text-ink">{surveyUrl}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {waPhone ? (
+                      <Button size="sm" icon={MessageCircleHeart} onClick={() => window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(surveyMessage(surveyUrl))}`, "_blank", "noopener,noreferrer")}>
+                        Enviar por WhatsApp
+                      </Button>
+                    ) : null}
+                    <Button size="sm" variant="secondary" icon={Copy} onClick={copySurvey}>Copiar mensaje</Button>
+                  </div>
+                </div>
+              ) : (
+                <Button variant="soft" icon={MessageCircleHeart} loading={busy === "survey"} fullWidth onClick={createSurvey}>Pedir su opinión</Button>
+              )
             ) : null}
             {ctx.can.clinical ? (
               <Button variant="ghost" icon={FileText} fullWidth onClick={() => window.location.assign(`/appointments/${a.id}`)}>Fichas de esta cita</Button>
