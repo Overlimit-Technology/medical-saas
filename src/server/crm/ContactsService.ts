@@ -2,6 +2,7 @@ import type { Prisma, TaskType } from "@prisma/client";
 import { FlowEngine } from "@/server/crm/flows/FlowEngine";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/permissions";
+import { parseChannelConsent, type ConsentChannel } from "@/lib/crm/contacts";
 import { chileDateString } from "@/lib/chileTime";
 import { engagementScore, engagementTier, leadEngagementEvents, type EngagementEvent } from "@/lib/crm/engagement";
 import {
@@ -70,7 +71,7 @@ export class ContactsService {
         where: { clinicId: s.clinicId, archived: false },
         select: {
           id: true, name: true, phone: true, email: true, channel: true, tags: true, createdAt: true, columnId: true,
-          converted: true, convertedPatientId: true, followUpDate: true, communicationsConsent: true, communicationsConsentAt: true, customFields: true,
+          converted: true, convertedPatientId: true, followUpDate: true, communicationsConsent: true, communicationsConsentAt: true, channelConsent: true, customFields: true,
           messages: { select: { direction: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 60 },
           notes: { select: { createdAt: true }, orderBy: { createdAt: "desc" }, take: 60 },
           activities: { select: { type: true, toValue: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 60 },
@@ -208,6 +209,7 @@ export class ContactsService {
         tags: Array.from(new Set([...asTags(p.crmTags), ...(lead ? asTags(lead.tags) : [])])),
         consent: p.communicationsConsent,
         consentAt: iso(p.communicationsConsentAt),
+        channels: {},
         lifecycle,
         score,
         tier: engagementTier(score),
@@ -249,6 +251,7 @@ export class ContactsService {
         tags: asTags(l.tags),
         consent: l.communicationsConsent,
         consentAt: iso(l.communicationsConsentAt),
+        channels: parseChannelConsent(l.channelConsent),
         lifecycle,
         score,
         tier: engagementTier(score),
@@ -344,6 +347,18 @@ export class ContactsService {
     }
     await audit("crm.consent", s, `${k.kind}=${k.id} consentimiento=${consent === null ? "sin_respuesta" : consent}`);
     return { consent, consentAt: data.communicationsConsentAt?.toISOString() ?? null };
+  }
+
+  /** Consentimiento por canal de un interesado (correo, WhatsApp, SMS, llamadas). Los pacientes lo dan en su ficha. */
+  static async setChannelConsent(s: ContactsSession, key: string, channel: ConsentChannel, granted: boolean) {
+    const k = parseContactKey(key);
+    if (!k || k.kind !== "lead") throw new Error("El consentimiento por canal se registra en interesados.");
+    const lead = await prisma.crmLead.findFirst({ where: { id: k.id, clinicId: s.clinicId }, select: { id: true, channelConsent: true } });
+    if (!lead) throw new Error("Contacto no encontrado.");
+    const channels = { ...parseChannelConsent(lead.channelConsent), [channel]: granted };
+    await prisma.crmLead.update({ where: { id: lead.id }, data: { channelConsent: channels as Prisma.InputJsonObject } });
+    await audit("crm.consent.canal", s, `lead=${k.id} canal=${channel} consentimiento=${granted}`);
+    return { channels };
   }
 
   /** La pantalla arma el CSV con lo que ya ve; aquí solo queda el registro de quién exportó cuánto. */

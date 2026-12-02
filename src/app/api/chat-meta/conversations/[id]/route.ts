@@ -42,6 +42,7 @@ const patchSchema = z
     tags: z.array(z.string().max(MAX_TAG_LENGTH * 2)).max(MAX_TAGS * 2).optional(),
     starred: z.boolean().optional(),
     folder: z.enum(["inbox", "archive", "spam"]).optional(),
+    snoozedUntil: z.string().datetime().nullable().optional(),
   })
   .refine((value) => Object.keys(value).length > 0, "Nada que cambiar.");
 
@@ -62,6 +63,7 @@ export async function PATCH(req: Request, { params }: Params) {
       tags: parsed.data.tags,
       starred: parsed.data.starred,
       folder: parsed.data.folder,
+      snoozedUntil: parsed.data.snoozedUntil,
     });
     return NextResponse.json({ ok: true, conversation });
   } catch (error) {

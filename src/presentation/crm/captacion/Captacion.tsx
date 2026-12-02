@@ -12,13 +12,17 @@ import { Odometer } from "@/presentation/ui/Odometer";
 import { btnClass } from "@/presentation/ui/zs";
 import { cardClass, CrmHeader, EmptyState, Segmented } from "../ui";
 import FormPanel from "./FormPanel";
-import LinkPanel, { linkStatus, TARGET_LABEL } from "./LinkPanel";
+import LinkPanel, { linkStatus, TARGET_LABEL, type LinkPreset } from "./LinkPanel";
 
 type Option = { id: string; label: string };
 type View = "forms" | "links";
 type Panel = { kind: "form" | "link"; id: string | null } | null;
 
-export default function Captacion({ forms, links, columns, events, promotions, bookingReady, canManage }: {
+/** Enlace de reserva de un solo uso, abierto desde Calendario (?nuevo=reserva-uso). */
+const ONCE_BOOKING: LinkPreset = { name: "Reserva de un uso", target: "booking", maxUses: "1" };
+
+export default function Captacion({ forms, links, columns, events, promotions, bookingReady, canManage, startOnceBooking = false }: {
+  startOnceBooking?: boolean;
   forms: FormDto[];
   links: LinkDto[];
   columns: Option[];
@@ -27,8 +31,8 @@ export default function Captacion({ forms, links, columns, events, promotions, b
   bookingReady: boolean;
   canManage: boolean;
 }) {
-  const [view, setView] = useState<View>("forms");
-  const [panel, setPanel] = useState<Panel>(null);
+  const [view, setView] = useState<View>(startOnceBooking ? "links" : "forms");
+  const [panel, setPanel] = useState<Panel>(startOnceBooking ? { kind: "link", id: null } : null);
   const totals = useMemo(
     () => ({
       activeForms: forms.filter((f) => f.active).length,
@@ -125,7 +129,7 @@ export default function Captacion({ forms, links, columns, events, promotions, b
       )}
 
       <FormPanel open={panel?.kind === "form"} form={openForm} pending={Boolean(panel?.kind === "form" && panel.id && !openForm)} columns={columns} canManage={canManage} onClose={() => setPanel(null)} onCreated={(id) => setPanel({ kind: "form", id })} />
-      <LinkPanel open={panel?.kind === "link"} link={openLink} pending={Boolean(panel?.kind === "link" && panel.id && !openLink)} targets={targets} canManage={canManage} onClose={() => setPanel(null)} onCreated={(id) => setPanel({ kind: "link", id })} />
+      <LinkPanel open={panel?.kind === "link"} link={openLink} pending={Boolean(panel?.kind === "link" && panel.id && !openLink)} targets={targets} canManage={canManage} preset={startOnceBooking ? ONCE_BOOKING : undefined} onClose={() => setPanel(null)} onCreated={(id) => setPanel({ kind: "link", id })} />
     </div>
   );
 }

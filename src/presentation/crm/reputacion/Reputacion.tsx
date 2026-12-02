@@ -4,7 +4,7 @@
  * Reputación del CRM con el diseño de Interesados: título con la meta del mes en una línea, una
  * tarjeta con el avance (barra que se llena al aparecer) y el historial de meses, y al lado el
  * enlace de reseñas de Google con la invitación lista para copiar o mandar por WhatsApp.
- * La invitación va a todos los pacientes por igual: no se filtra por opinión (D-155).
+ * La invitación pasa por la puerta de reseñas (D-186): el paciente califica primero; de 4 a 5 va a Google y de 1 a 3 queda en privado.
  * Las acciones de servidor son las mismas de la página (saveReviewUrl, saveGoal, syncReviews).
  */
 import { useState, type CSSProperties, type FormEvent } from "react";
@@ -24,10 +24,14 @@ const CARD = "rounded-[18px] border border-slate-200/80 bg-white/80 p-5";
 const monthName = (month: string, withYear = true) =>
   new Intl.DateTimeFormat("es-CL", { month: "long", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC" }).format(new Date(`${month}-01T12:00:00Z`));
 
-export default function Reputacion({ month, history, initialUrl, canEdit, saveUrl, saveGoal, syncReviews }: {
+export type PrivateFeedback = { id: string; score: number; comment: string; createdAt: string };
+
+export default function Reputacion({ month, history, initialUrl, gateKey, feedback, canEdit, saveUrl, saveGoal, syncReviews }: {
   month: string;
   history: Record<string, Entry>;
   initialUrl: string | null;
+  gateKey: string;
+  feedback: PrivateFeedback[];
   canEdit: boolean;
   saveUrl: (value: string) => Promise<{ url?: string | null; error?: string }>;
   saveGoal: (month: string, goal: number, received: number) => Promise<void>;
@@ -58,8 +62,10 @@ export default function Reputacion({ month, history, initialUrl, canEdit, saveUr
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <GoalCard month={month} history={history} canEdit={canEdit} saveGoal={saveGoal} syncReviews={syncReviews} />
-        <InviteCard initialUrl={initialUrl} canEdit={canEdit} saveUrl={saveUrl} />
+        <InviteCard initialUrl={initialUrl} gateKey={gateKey} canEdit={canEdit} saveUrl={saveUrl} />
       </div>
+
+      {canEdit ? <PrivateFeedbackCard items={feedback} /> : null}
     </div>
   );
 }
@@ -201,13 +207,36 @@ function GoalCard({ month, history, canEdit, saveGoal, syncReviews }: {
   );
 }
 
-function InviteCard({ initialUrl, canEdit, saveUrl }: { initialUrl: string | null; canEdit: boolean; saveUrl: (value: string) => Promise<{ url?: string | null; error?: string }> }) {
+function PrivateFeedbackCard({ items }: { items: PrivateFeedback[] }) {
+  return (
+    <section className="zs-in rounded-[18px] border border-slate-200/70 bg-white p-5">
+      <p className="font-display text-[15px] font-bold text-slate-900">Opiniones privadas</p>
+      <p className="mb-3 text-[12.5px] text-slate-500">Calificaciones de 1 a 3 que no se publican en Google. Solo las ve la administración.</p>
+      {items.length === 0 ? (
+        <p className="text-[13px] text-slate-400">Aún no hay opiniones privadas.</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {items.map((f) => (
+            <li key={f.id} className="rounded-[14px] bg-slate-50 px-4 py-3">
+              <p className="text-[12.5px] font-semibold text-slate-700">{"★".repeat(f.score)}<span className="text-slate-300">{"★".repeat(5 - f.score)}</span> · {new Date(f.createdAt).toLocaleDateString("es-CL")}</p>
+              {f.comment ? <p className="mt-1 text-[13.5px] text-slate-700 [overflow-wrap:anywhere]">{f.comment}</p> : <p className="mt-1 text-[13px] text-slate-400">Sin comentario</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function InviteCard({ initialUrl, gateKey, canEdit, saveUrl }: { initialUrl: string | null; gateKey: string; canEdit: boolean; saveUrl: (value: string) => Promise<{ url?: string | null; error?: string }> }) {
   const toast = useToast();
   const [url, setUrl] = useState(initialUrl);
   const [draft, setDraft] = useState(initialUrl ?? "");
   const [editing, setEditing] = useState(!initialUrl && canEdit);
   const [saving, setSaving] = useState(false);
-  const invitation = url ? `Hola, gracias por visitarnos. Si quieres contar cómo fue tu experiencia, puedes dejar una reseña aquí: ${url}` : "";
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const gateLink = `${origin}/opinion/${gateKey}`;
+  const invitation = url ? `Hola, gracias por visitarnos. Cuéntanos cómo fue tu experiencia aquí: ${gateLink}` : "";
 
   async function submit(e: FormEvent) {
     e.preventDefault();

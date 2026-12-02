@@ -55,7 +55,7 @@ export class MessagingRepositoryHttp {
     return { conversation: data.conversation, items: data.items };
   }
 
-  async update(conversationId: string, patch: { status?: InboxStatus; assignedToUserId?: string | null; tags?: string[]; starred?: boolean; folder?: "inbox" | "archive" | "spam" }) {
+  async update(conversationId: string, patch: { status?: InboxStatus; assignedToUserId?: string | null; tags?: string[]; starred?: boolean; folder?: "inbox" | "archive" | "spam"; snoozedUntil?: string | null }) {
     const data = await request<Json & { conversation: InboxConversation }>(`/api/chat-meta/conversations/${encodeURIComponent(conversationId)}`, {
       method: "PATCH",
       body: json(patch),

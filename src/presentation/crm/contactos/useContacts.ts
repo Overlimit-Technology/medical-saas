@@ -11,6 +11,7 @@ import {
   type Lifecycle,
 } from "@/lib/crm/contacts";
 import { ENGAGEMENT_TIER_LABEL } from "@/lib/crm/engagement";
+import type { ChannelConsent, ConsentChannel } from "@/lib/crm/contacts";
 import { CHANNEL_LABELS, type LeadChannel } from "@/domain/leads/entities/Lead";
 import { useToast } from "@/presentation/common/dialogs";
 import { buildCsv, downloadText } from "./csv";
@@ -161,6 +162,19 @@ export function useContacts() {
       return next;
     });
   }, []);
+
+  const setChannel = useCallback(
+    async (key: string, channel: ConsentChannel, granted: boolean) => {
+      const prev = byKey.get(key);
+      patch([key], (c) => ({ ...c, channels: { ...c.channels, [channel]: granted } }));
+      const res = await post<{ channels: ChannelConsent }>("/api/crm/contacts/channel-consent", { key, channel, granted });
+      if (!res.ok) {
+        if (prev) patch([key], () => prev);
+        toast({ message: res.error ?? "No se pudo guardar el canal.", tone: "error" });
+      }
+    },
+    [byKey, patch, toast],
+  );
 
   const setConsent = useCallback(
     async (key: string, consent: boolean | null) => {
@@ -321,6 +335,7 @@ export function useContacts() {
       clearSelection: () => setSelected(new Set()),
       setOpenKey,
       setConsent,
+      setChannel,
       changeTags,
       saveList,
       updateList,

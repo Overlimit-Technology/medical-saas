@@ -54,6 +54,8 @@ export type MetaConversationDoc = {
   // Carpetas de la bandeja (D-183): destacada, archivo o spam.
   starred?: boolean;
   folder?: "inbox" | "archive" | "spam";
+  /** Pospuesta hasta esta hora: sale de la bandeja y vuelve sola (null = no pospuesta). */
+  snoozedUntil?: Date | null;
 };
 
 export type MetaAttachmentDoc = {

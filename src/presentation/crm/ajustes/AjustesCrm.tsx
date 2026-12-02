@@ -30,6 +30,7 @@ function Card({ icon, title, text, children, i }: { icon: ReactNode; title: stri
 }
 
 const LINKS: Array<[string, string, string]> = [
+  ["Respuestas automáticas", "Palabras clave y horario fuera de atención en la bandeja", "/crm/ajustes/respuestas"],
   ["Embudos y etapas", "Etapas, probabilidad de cada una y carpetas de embudos", "/crm/interesados"],
   ["Puntuación de oportunidades", "Reglas de puntos (Interesados › ⋯ › Puntuación)", "/crm/interesados"],
   ["Campos personalizados", "Datos propios para cada contacto (Contactos › Campos)", "/crm/contactos"],

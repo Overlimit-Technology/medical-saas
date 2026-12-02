@@ -8,7 +8,7 @@ import Captacion from "@/presentation/crm/captacion/Captacion";
 export const metadata = { title: "Captación · CRM · Zensya" };
 
 /** Captación (fase 3, D-173 a D-175): formularios, enlaces con QR y botón para el sitio. */
-export default async function CaptacionPage() {
+export default async function CaptacionPage({ searchParams }: { searchParams?: { nuevo?: string } }) {
   const session = await requireClinicSession();
   if (!hasPermission(session.role, session.permissions, "LEADS", session.isSuperAdmin)) redirect("/sin-acceso");
   const canManage = session.role === "ADMIN" || session.isSuperAdmin;
@@ -33,6 +33,7 @@ export default async function CaptacionPage() {
       promotions={promotions.map((p) => ({ id: p.id, label: p.title }))}
       bookingReady={Boolean(settings?.bookingEnabled && settings.bookingKey)}
       canManage={canManage}
+      startOnceBooking={searchParams?.nuevo === "reserva-uso" && Boolean(settings?.bookingEnabled && settings.bookingKey)}
     />
   );
 }

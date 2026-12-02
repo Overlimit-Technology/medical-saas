@@ -15,7 +15,7 @@ import type {
   WhatsAppTemplate,
 } from "@/domain/messaging/entities";
 import { isReplyOverdue } from "@/domain/messaging/inboxRules";
-import ConversationList, { EMPTY_FILTERS, filterConversations, type ListFilters } from "./ConversationList";
+import ConversationList, { EMPTY_FILTERS, filterConversations, isSnoozed, type ListFilters } from "./ConversationList";
 import ChatPane from "./ChatPane";
 import ContactPanel from "./ContactPanel";
 import AssistantPanel from "./AssistantPanel";
@@ -194,6 +194,7 @@ export default function MessagingInbox({ replyTargetMinutes, headerTools }: { re
       starred: items.filter((i) => i.starred && i.folder !== "spam").length,
       archive: items.filter((i) => i.folder === "archive").length,
       spam: items.filter((i) => i.folder === "spam").length,
+      snoozed: items.filter((i) => isSnoozed(i)).length,
     }),
     [items],
   );
@@ -241,10 +242,15 @@ export default function MessagingInbox({ replyTargetMinutes, headerTools }: { re
   };
 
   // Destacar, archivar o marcar como spam (D-183).
-  const onFlag = async (patch: { starred?: boolean; folder?: "inbox" | "archive" | "spam" }) => {
+  const onFlag = async (patch: { starred?: boolean; folder?: "inbox" | "archive" | "spam"; snoozedUntil?: string | null }) => {
     if (!selected) return;
     try {
       replaceConversation(await repo.update(selected.id, patch));
+      if (patch.snoozedUntil !== undefined) {
+        toast({ tone: "success", message: patch.snoozedUntil ? "Conversación pospuesta." : "Posposición quitada." });
+        await refreshAll(selected.id);
+        return;
+      }
       toast({ tone: "success", message: patch.starred !== undefined ? (patch.starred ? "Conversación destacada." : "Ya no está destacada.") : patch.folder === "archive" ? "Conversación archivada." : patch.folder === "spam" ? "Marcada como spam." : "Volvió a la bandeja." });
       if (patch.folder) await refreshAll(selected.id);
     } catch (error) {

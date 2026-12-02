@@ -50,6 +50,7 @@ export type ContactDTO = {
   tags: string[];
   consent: boolean | null;
   consentAt: string | null;
+  channels: ChannelConsent;
   lifecycle: Lifecycle;
   score: number;
   tier: EngagementTier;
@@ -170,3 +171,25 @@ export const CALL_OUTCOMES: Array<{ key: CallOutcome; label: string; hint: strin
 ];
 
 export const CALL_OUTCOME_LABEL = Object.fromEntries(CALL_OUTCOMES.map((o) => [o.key, o.label])) as Record<CallOutcome, string>;
+
+
+/** Canales en los que un interesado puede aceptar o no comunicaciones (consentimiento por canal). */
+export const CONSENT_CHANNELS = [
+  { key: "email", label: "Correo" },
+  { key: "whatsapp", label: "WhatsApp" },
+  { key: "sms", label: "SMS" },
+  { key: "llamada", label: "Llamadas" },
+] as const;
+export type ConsentChannel = (typeof CONSENT_CHANNELS)[number]["key"];
+export type ChannelConsent = Partial<Record<ConsentChannel, boolean>>;
+
+/** Lee el JSON guardado y deja solo canales conocidos con valor booleano. */
+export function parseChannelConsent(value: unknown): ChannelConsent {
+  const out: ChannelConsent = {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) return out;
+  for (const ch of CONSENT_CHANNELS) {
+    const v = (value as Record<string, unknown>)[ch.key];
+    if (typeof v === "boolean") out[ch.key] = v;
+  }
+  return out;
+}

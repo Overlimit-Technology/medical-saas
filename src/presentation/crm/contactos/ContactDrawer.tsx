@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import { useState, type CSSProperties, type ReactNode } from "react";
+import { CONSENT_CHANNELS, type ConsentChannel } from "@/lib/crm/contacts";
 import { ArrowUpRight, GitMerge, Mail, Phone, PhoneCall, X } from "lucide-react";
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
 import { PanelTabs } from "../ui";
@@ -31,6 +32,7 @@ type Props = {
   now: Date;
   onClose: () => void;
   onConsent: (key: string, value: boolean | null) => void;
+  onChannel: (key: string, channel: ConsentChannel, granted: boolean) => void;
   onTags: (keys: string[], add: string[], remove: string[]) => Promise<boolean>;
   onOpen: (key: string) => void;
   onCall: (key: string) => void;
@@ -40,7 +42,7 @@ type Props = {
   onManageFields: () => void;
 };
 
-export default function ContactDrawer({ contact: c, byKey, allTags, canPatients, now, onClose, onConsent, onTags, onOpen, onCall, fieldDefs, onReload, onManageFields }: Props) {
+export default function ContactDrawer({ contact: c, byKey, allTags, canPatients, now, onClose, onConsent, onChannel, onTags, onOpen, onCall, fieldDefs, onReload, onManageFields }: Props) {
   const [tab, setTab] = useState<"data" | "linked" | "fields">("data");
   const toast = useToast();
   const confirm = useConfirm();
@@ -150,6 +152,32 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
             Suma mensajes, notas, avances de etapa, citas y eventos. Cada punto pierde la mitad de su valor a los 14 días: sin novedades, el puntaje baja solo.
           </p>
         </Section>
+
+        {c.kind === "lead" ? (
+          <Section title="Por canal">
+            <div className="flex flex-wrap gap-1.5">
+              {CONSENT_CHANNELS.map((ch) => {
+                const granted = c.channels[ch.key] === true;
+                return (
+                  <button
+                    key={ch.key}
+                    type="button"
+                    aria-pressed={granted}
+                    disabled={!editable}
+                    onClick={() => onChannel(c.key, ch.key, !granted)}
+                    className={cn(
+                      "rounded-full border px-3 py-1 text-[12.5px] font-medium transition-colors",
+                      granted ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-slate-200 text-slate-500 hover:text-slate-900",
+                    )}
+                  >
+                    {granted ? "✓ " : ""}{ch.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-[12px] text-slate-500">Marca solo los canales que el interesado aceptó. Cada cambio queda en auditoría.</p>
+          </Section>
+        ) : null}
 
         <Section title="Acepta comunicaciones">
           <div role="radiogroup" aria-label="Acepta comunicaciones" className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-0.5">

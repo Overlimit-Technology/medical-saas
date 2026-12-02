@@ -8,6 +8,7 @@ import { requireClinicSession, requireRole } from "@/server/auth/requireSession"
 import Reputacion from "@/presentation/crm/reputacion/Reputacion";
 import SurveyResults from "@/presentation/crm/SurveyResults";
 import { SurveyService } from "@/server/surveys/SurveyService";
+import { ReviewGateService } from "@/server/crm/ReviewGateService";
 
 export const metadata = { title: "Reputación · CRM · Zensya" };
 
@@ -93,12 +94,16 @@ export default async function ReputacionPage({ searchParams }: { searchParams: {
   const days = SURVEY_PERIODS.includes(Number(searchParams.dias)) ? Number(searchParams.dias) : 30;
   // Comentarios y notas por profesional: solo el Administrador (mínimo acceso; el resto ve cifras).
   const survey = await SurveyService.summary(session.clinicId, { days, withComments: canEdit });
+  const gateKey = await ReviewGateService.ensureKey(session.clinicId);
+  const feedback = canEdit ? await ReviewGateService.privateFeedback(session.clinicId) : [];
   return (
     <>
       <Reputacion
         month={month}
         history={history.success ? history.data : {}}
         initialUrl={settings?.googleReviewUrl ?? null}
+        gateKey={gateKey}
+        feedback={feedback.map((f) => ({ id: f.id, score: f.score, comment: f.comment, createdAt: f.createdAt.toISOString() }))}
         canEdit={canEdit}
         saveUrl={saveReviewUrl}
         saveGoal={saveGoal}

@@ -235,6 +235,7 @@ export default function Contactos() {
                 now={state.now}
                 onClose={() => actions.setOpenKey(null)}
                 onConsent={actions.setConsent}
+                onChannel={actions.setChannel}
                 fieldDefs={fieldDefs}
                 onReload={() => void actions.load()}
                 onManageFields={() => setManaging(true)}

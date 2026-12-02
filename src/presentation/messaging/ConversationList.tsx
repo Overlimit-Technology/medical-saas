@@ -15,10 +15,24 @@ export type ListFilters = {
   overdueOnly: boolean;
   q: string;
   /** Carpeta (D-183): bandeja, destacadas, archivo o spam. */
-  folder: "inbox" | "starred" | "archive" | "spam";
+  folder: "inbox" | "starred" | "archive" | "spam" | "snoozed";
 };
 
 export const EMPTY_FILTERS: ListFilters = { tab: "all", channel: "all", status: "all", unreadOnly: false, overdueOnly: false, q: "", folder: "inbox" };
+
+/** Pospuesta: tiene hora de vuelta y todavía no llega. */
+export function isSnoozed(item: { snoozedUntil?: string | null }, now = Date.now()) {
+  return !!item.snoozedUntil && Date.parse(item.snoozedUntil) > now;
+}
+
+/** Hora ISO para posponer: `hours` desde ahora, o «tomorrow» = mañana 9:00 (Chile). */
+export function snoozeUntil(hours: number | "tomorrow"): string {
+  if (hours !== "tomorrow") return new Date(Date.now() + hours * 3_600_000).toISOString();
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  d.setHours(9, 0, 0, 0);
+  return d.toISOString();
+}
 
 const fold = (text: string) => text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -26,7 +40,14 @@ export function filterConversations(items: InboxConversation[], filters: ListFil
   const q = fold(filters.q.trim());
   return items.filter((item) => {
     const folder = item.folder ?? "inbox";
-    if (filters.folder === "starred" ? !item.starred || folder === "spam" : folder !== filters.folder) return false;
+    const snoozed = isSnoozed(item);
+    if (filters.folder === "snoozed") {
+      if (!snoozed) return false;
+    } else if (filters.folder === "starred") {
+      if (!item.starred || folder === "spam" || snoozed) return false;
+    } else if (folder !== filters.folder || (filters.folder === "inbox" && snoozed)) {
+      return false;
+    }
     if (filters.tab === "mine" && item.assignedToUserId !== userId) return false;
     if (filters.tab === "unassigned" && item.assignedToUserId) return false;
     if (filters.channel !== "all" && item.channel !== filters.channel) return false;
@@ -122,6 +143,7 @@ export default function ConversationList(props: Props) {
               ["inbox", "Bandeja"],
               ["starred", "Destacadas"],
               ["archive", "Archivo"],
+              ["snoozed", "Pospuestas"],
               ["spam", "Spam"],
             ] as const
           ).map(([id, label]) => (

@@ -9,6 +9,7 @@ import {
 import { fetchInstagramProfile, fetchMessengerProfile, type MetaContactProfile } from "./metaGraph";
 import { parseMetaWebhook, type InboundMetaEvent, type MetaRouteTarget } from "./metaWebhook";
 import { prisma } from "@/lib/prisma";
+import { dispatchAutoReply } from "./autoReplyDispatch";
 
 const DEFAULT_NAMES = {
   WHATSAPP: "Contacto WhatsApp",
@@ -58,7 +59,8 @@ async function lookupProfile(route: MetaRouteMatch, event: InboundMetaEvent) {
 export async function processMetaWebhook(
   payload: Record<string, unknown>,
   resolveRoute: MetaRouteResolver = resolveRouteFromDb,
-  touch: (connectionId: string) => Promise<void> = touchConnectionEvent
+  touch: (connectionId: string) => Promise<void> = touchConnectionEvent,
+  autoReply: (clinicId: string, conversationId: string, text: string) => Promise<void> = dispatchAutoReply
 ): Promise<ProcessResult> {
   const { inbound, statuses, receipts, accountEvents } = parseMetaWebhook(payload);
   const result: ProcessResult = { ingested: 0, duplicates: 0, statuses: 0, ignored: 0, failed: 0 };
@@ -109,7 +111,14 @@ export async function processMetaWebhook(
         rawPayload: event.raw,
       });
       if (saved.duplicate) result.duplicates += 1;
-      else result.ingested += 1;
+      else {
+        result.ingested += 1;
+        if (event.text) {
+          await autoReply(route.clinicId, saved.item.conversationId, event.text).catch((error) =>
+            console.error("[meta-webhook] respuesta automática", error instanceof Error ? error.message : error)
+          );
+        }
+      }
     } catch (error) {
       result.failed += 1;
       console.error("[meta-webhook] error guardando un mensaje", error instanceof Error ? error.message : error);

@@ -29,8 +29,11 @@ export function linkStatus(l: LinkDto): { label: string; tone: string } {
   return { label: "Activo", tone: "bg-success-soft text-success" };
 }
 
-export default function LinkPanel({ open, link, pending, targets, canManage, onClose, onCreated }: {
+export type LinkPreset = { name: string; target: "booking"; maxUses: string };
+
+export default function LinkPanel({ open, link, pending, targets, canManage, preset, onClose, onCreated }: {
   open: boolean;
+  preset?: LinkPreset;
   pending?: boolean;
   link: LinkDto | null;
   targets: LinkTargets;
@@ -54,7 +57,7 @@ export default function LinkPanel({ open, link, pending, targets, canManage, onC
       <div key={`${link?.id ?? "nuevo"}-${tab}`} className="zs-in">
         {pending ? <p className="flex items-center gap-2 py-10 text-[13px] text-slate-500"><span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-accent" /> Abriendo…</p> : null}
         {link && tab === "qr" ? <QrTab link={link} /> : null}
-        {!pending && (!link || tab === "settings") && canManage ? <Settings link={link} targets={targets} onSaved={(id) => (link ? setTab("qr") : onCreated(id))} onDeleted={onClose} /> : null}
+        {!pending && (!link || tab === "settings") && canManage ? <Settings link={link} preset={link ? undefined : preset} targets={targets} onSaved={(id) => (link ? setTab("qr") : onCreated(id))} onDeleted={onClose} /> : null}
       </div>
     </SidePanel>
   );
@@ -120,16 +123,16 @@ function QrTab({ link }: { link: LinkDto }) {
   );
 }
 
-function Settings({ link, targets, onSaved, onDeleted }: { link: LinkDto | null; targets: LinkTargets; onSaved: (id: string) => void; onDeleted: () => void }) {
+function Settings({ link, preset, targets, onSaved, onDeleted }: { link: LinkDto | null; preset?: LinkPreset; targets: LinkTargets; onSaved: (id: string) => void; onDeleted: () => void }) {
   const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const [d, setD] = useState({
-    name: link?.name ?? "",
-    target: (link?.target ?? (targets.forms.length ? "form" : targets.bookingReady ? "booking" : "url")) as Target,
+    name: link?.name ?? preset?.name ?? "",
+    target: (link?.target ?? preset?.target ?? (targets.forms.length ? "form" : targets.bookingReady ? "booking" : "url")) as Target,
     targetRef: link?.targetRef ?? "",
     url: link?.url ?? "",
-    maxUses: link?.maxUses != null ? String(link.maxUses) : "",
+    maxUses: link?.maxUses != null ? String(link.maxUses) : preset?.maxUses ?? "",
     expiresAt: link?.expiresAt ?? "",
     active: link?.active ?? true,
   });

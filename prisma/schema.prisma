@@ -376,6 +376,8 @@ model Clinic {
   crmEmailTemplates    CrmEmailTemplate[]
   crmCustomFields      CrmCustomField[]
   satisfactionSurveys  SatisfactionSurvey[]
+  reviewFeedbacks      ReviewFeedback[]
+  taskRequests         TaskRequest[]
 }
 
 model ClinicSettings {
@@ -425,6 +427,12 @@ model ClinicSettings {
   metaWebhookLastError               String?
   // Reserva online publica: /reservar/{bookingKey}
   bookingKey                         String?   @unique
+  // Puerta de reseñas (D-186): clave pública de /opinion/{clave}.
+  reviewGateKey                      String?   @unique
+  // Clave pública del formulario de solicitudes de tareas (/solicitud/{clave}).
+  requestKey                         String?   @unique
+  // Respuestas automáticas de la bandeja: { keywords: [{keyword, reply}], afterHours: {enabled, from, to, reply} }.
+  autoReplies                        Json?
   bookingEnabled                     Boolean   @default(false)
   bookingSlotMinutes                 Int       @default(30)
   // Sobrecupos en la agenda: citas extra encima de horas ya tomadas
@@ -1020,6 +1028,8 @@ model CrmLead {
   // CRM fase 1: consentimiento para comunicaciones, igual que en Patient (null = no se ha preguntado).
   communicationsConsent   Boolean?
   communicationsConsentAt DateTime?
+  // Consentimiento por canal ({ email, whatsapp, sms, llamada }: true/false). Sin dato = no se ha preguntado.
+  channelConsent          Json?
   // Campos personalizados del CRM (D-181).
   customFields            Json      @default("{}")
   createdAt               DateTime  @default(now())
@@ -2662,4 +2672,38 @@ model SatisfactionSurvey {
 
   @@index([clinicId, respondedAt])
   @@index([clinicId, sentAt])
+}
+
+// Opiniones privadas (D-186): calificaciones de 1 a 3 que no van a Google. Solo las ve la administración.
+model ReviewFeedback {
+  id        String    @id @default(cuid())
+  clinicId  String
+  score     Int
+  comment   String    @default("")
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, createdAt])
+}
+
+
+/// Solicitud de tarea enviada desde el enlace público de la sede; la administración la aprueba o rechaza.
+model TaskRequest {
+  id              String    @id @default(cuid())
+  clinicId        String
+  title           String
+  details         String    @default("")
+  requesterName   String
+  requesterContact String   @default("")
+  status          String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  taskId          String?
+  createdAt       DateTime  @default(now())
+  decidedAt       DateTime?
+  decidedById     String?
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, status, createdAt])
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, DoorOpen } from "lucide-react";
+import Link from "next/link";
+import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, DoorOpen, Link2 } from "lucide-react";
 import { Button, Card, Chip, EmptyState, ErrorState, IconButton, Select, Skeleton, cn, useToast } from "@/presentation/ui";
 import ChargePanel from "@/presentation/caja/ChargePanel";
 import { refreshShell } from "@/presentation/shell/useShell";
@@ -275,9 +276,14 @@ export default function AgendaScreen() {
           <p className="mt-3 max-w-[640px] font-display text-[17px] font-medium leading-relaxed text-slate-600 max-sm:text-[15.5px]">{ctx?.can.edit ? "Toca una cita para confirmarla, cobrarla o moverla. Arrástrala para cambiarla de hora." : "Toca una cita para ver el detalle o atender."}</p>
         </div>
         {ctx?.can.edit ? (
-          <Button icon={CalendarPlus} onClick={() => setForm({ open: true, prefill: { date: view === "dia" ? date : today, minutes: Math.max(openMin, Math.ceil(chileMinutes(now) / 15) * 15) }, editing: null })}>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/crm/captacion?nuevo=reserva-uso" className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:bg-surface-2" title="Crea un enlace de reserva que sirve una sola vez">
+              <Link2 className="h-4 w-4" aria-hidden /> Reserva de un uso
+            </Link>
+            <Button icon={CalendarPlus} onClick={() => setForm({ open: true, prefill: { date: view === "dia" ? date : today, minutes: Math.max(openMin, Math.ceil(chileMinutes(now) / 15) * 15) }, editing: null })}>
             Agendar cita
-          </Button>
+            </Button>
+          </div>
         ) : null}
       </header>
 

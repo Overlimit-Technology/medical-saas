@@ -27,6 +27,7 @@ export const tagsSchema = z.object({
 });
 
 export const consentSchema = z.object({ key, consent: z.boolean().nullable() });
+export const channelConsentSchema = z.object({ key, channel: z.enum(["email", "whatsapp", "sms", "llamada"]), granted: z.boolean() });
 
 export const exportSchema = z.object({ count: z.number().int().min(0).max(100000), list: z.string().max(80).default("") });
 

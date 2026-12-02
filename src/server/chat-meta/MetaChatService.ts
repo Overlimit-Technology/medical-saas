@@ -62,6 +62,8 @@ export type MetaConversationListItem = {
   patientId: string | null;
   starred?: boolean;
   folder?: "inbox" | "archive" | "spam";
+  /** Pospuesta hasta (ISO) o null. */
+  snoozedUntil?: string | null;
   contact: {
     externalUserId: string;
     displayName: string;
@@ -208,6 +210,7 @@ function mapConversation(doc: MetaConversationDoc, now = new Date()): MetaConver
     patientId: doc.patientId ?? null,
     starred: doc.starred === true,
     folder: doc.folder ?? "inbox",
+    snoozedUntil: doc.snoozedUntil ? doc.snoozedUntil.toISOString() : null,
     contact: {
       externalUserId: doc.contact.externalUserId,
       displayName: doc.contact.displayName,
@@ -553,6 +556,7 @@ export class MetaChatService {
     patient?: { id: string | null; demoProfile?: DemoPatientProfile | null };
     starred?: boolean;
     folder?: "inbox" | "archive" | "spam";
+    snoozedUntil?: string | null;
   }) {
     const ctx = await prepareInbox(input.clinicId, input.userId);
     const directory = getInboxDirectory();
@@ -588,6 +592,12 @@ export class MetaChatService {
     if (input.folder !== undefined && input.folder !== (conversation.folder ?? "inbox")) {
       set.folder = input.folder;
       notes.push(input.folder === "archive" ? `${actor} archivó la conversación` : input.folder === "spam" ? `${actor} la marcó como spam` : `${actor} la devolvió a la bandeja`);
+    }
+
+    if (input.snoozedUntil !== undefined) {
+      const until = input.snoozedUntil ? new Date(input.snoozedUntil) : null;
+      set.snoozedUntil = until;
+      notes.push(until ? `${actor} pospuso la conversación hasta ${until.toLocaleString("es-CL", { timeZone: "America/Santiago", dateStyle: "short", timeStyle: "short" })}` : `${actor} quitó la posposición`);
     }
 
     if (input.patient !== undefined) {
@@ -672,6 +682,56 @@ export class MetaChatService {
       send: () => transport.sendText(sender, conversation.contact.externalUserId, text),
       failureLabel: `No se pudo enviar por ${CHANNEL_LABELS[conversation.channel]}`,
     });
+  }
+
+  /**
+   * Respuesta automática (bloque 1): sale como mensaje de sistema, sin usuario que la envíe y sin tomar la
+   * conversación. Máximo una cada 10 minutos por conversación para no entrar en bucles.
+   */
+  static async sendAutoReply(input: { clinicId: string; conversationId: string; text: string }) {
+    const text = input.text.trim().slice(0, 4096);
+    if (!text) return null;
+    const ctx = await inbox();
+    const conversation = await findConversationIn(ctx, input.clinicId, input.conversationId);
+    const recent = await ctx.messages.findOne(
+      { clinicId: input.clinicId, conversationId: conversation._id, senderLabel: "Respuesta automática", createdAt: { $gt: new Date(Date.now() - 10 * 60_000) } },
+      { projection: { _id: 1 } }
+    );
+    if (recent) return null;
+    const transport = await getTransport();
+    const sender = await resolveSender(transport, conversation);
+    const now = new Date();
+    const { insertedId } = await ctx.messages.insertOne({
+      conversationId: conversation._id as ObjectId,
+      clinicId: input.clinicId,
+      channel: conversation.channel,
+      direction: "OUTBOUND",
+      senderType: "SYSTEM",
+      senderUserId: null,
+      senderLabel: "Respuesta automática",
+      text,
+      status: "QUEUED",
+      errorMessage: null,
+      clientMessageId: null,
+      template: null,
+      externalMessageId: null,
+      attachments: [],
+      createdAt: now,
+      rawPayload: null,
+    });
+    try {
+      const externalMessageId = await transport.sendText(sender, conversation.contact.externalUserId, text);
+      await ctx.messages.updateOne({ _id: insertedId }, { $set: { externalMessageId, status: "SENT" satisfies MetaMessageStatus } });
+      await ctx.conversations.updateOne(
+        { _id: conversation._id, clinicId: input.clinicId },
+        { $set: { updatedAt: now, lastMessageText: text, lastMessageAt: now, lastDirection: "OUTBOUND" } }
+      );
+      return { id: insertedId.toHexString(), externalMessageId };
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "Meta rechazó el mensaje.";
+      await ctx.messages.updateOne({ _id: insertedId }, { $set: { status: "FAILED" satisfies MetaMessageStatus, errorMessage: reason } });
+      return null;
+    }
   }
 
   // Envia una plantilla aprobada: permite escribir fuera de la ventana de 24 h (y dentro de ella tambien).

@@ -22,6 +22,7 @@ export type InboxConversation = {
   /** Carpetas de la bandeja (D-183). */
   starred?: boolean;
   folder?: "inbox" | "archive" | "spam";
+  snoozedUntil?: string | null;
   contact: {
     externalUserId: string;
     displayName: string;

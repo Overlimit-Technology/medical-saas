@@ -1,5 +1,6 @@
 "use client";
 
+import { snoozeUntil } from "./ConversationList";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Select from "@/presentation/common/Select";
 import { CHANNEL_META, type InboxConversation, type InboxMessage, type InboxStatus, type TeamMember, type WhatsAppTemplate } from "@/domain/messaging/entities";
@@ -31,7 +32,7 @@ type Props = {
   onAddNote: (text: string) => Promise<boolean>;
   onSendText: (text: string) => Promise<boolean>;
   /** D-183: destacar, archivar o marcar como spam. */
-  onFlag?: (patch: { starred?: boolean; folder?: "inbox" | "archive" | "spam" }) => void;
+  onFlag?: (patch: { starred?: boolean; folder?: "inbox" | "archive" | "spam"; snoozedUntil?: string | null }) => void;
   onSendMedia: (file: File, caption: string) => Promise<boolean>;
   onSendTemplate: (template: WhatsAppTemplate, params: string[]) => Promise<boolean>;
   onSimulateInbound: () => void;
@@ -387,6 +388,12 @@ export default function ChatPane(props: Props) {
                   <div className="menu" role="menu" onMouseLeave={() => setMoreOpen(false)}>
                     {(conversation.folder ?? "inbox") !== "inbox" ? (
                       <button type="button" role="menuitem" onClick={() => (setMoreOpen(false), props.onFlag?.({ folder: "inbox" }))}>Devolver a la bandeja</button>
+                    ) : null}
+                    <button type="button" role="menuitem" onClick={() => (setMoreOpen(false), props.onFlag?.({ snoozedUntil: snoozeUntil(1) }))}>Posponer 1 hora</button>
+                    <button type="button" role="menuitem" onClick={() => (setMoreOpen(false), props.onFlag?.({ snoozedUntil: snoozeUntil("tomorrow") }))}>Posponer hasta mañana 9:00</button>
+                    <button type="button" role="menuitem" onClick={() => (setMoreOpen(false), props.onFlag?.({ snoozedUntil: snoozeUntil(7 * 24) }))}>Posponer 1 semana</button>
+                    {conversation.snoozedUntil ? (
+                      <button type="button" role="menuitem" onClick={() => (setMoreOpen(false), props.onFlag?.({ snoozedUntil: null }))}>Quitar posposición</button>
                     ) : null}
                     {conversation.folder !== "archive" ? (
                       <button type="button" role="menuitem" onClick={() => (setMoreOpen(false), props.onFlag?.({ folder: "archive" }))}>Archivar</button>
