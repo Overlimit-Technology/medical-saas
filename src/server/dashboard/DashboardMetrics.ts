@@ -8,6 +8,10 @@ import { addDaysToDateString, chileDateString, chileLocalToDate, formatChileTime
 import { METRIC_BY_ID, isTool, type BreakdownItem, type ListRow, type MetricResult, type SeriesPoint } from "@/lib/dashboard/catalog";
 import { bucketIndex, type PeriodRange } from "@/lib/dashboard/period";
 import { VacationsService } from "@/server/vacations/VacationsService";
+import { stageProbabilities, stageKindOf } from "@/presentation/interesados/leadInsights";
+
+/** Filtros de un widget personalizado (la sede se resuelve antes: llega como clinicId). */
+export type MetricFilters = { doctorId?: string | null; stageId?: string | null };
 
 type Window = { from: Date; to: Date };
 type Which = "cur" | "prev";
@@ -165,13 +169,37 @@ export class DashboardMetrics {
   constructor(
     private readonly clinicId: string,
     private readonly range: PeriodRange,
-    private readonly now: Date = new Date()
+    private readonly now: Date = new Date(),
+    private readonly filters: MetricFilters = {}
   ) {
     this.win = {
       cur: { from: chileLocalToDate(range.start, "00:00"), to: chileLocalToDate(range.end, "00:00") },
       prev: { from: chileLocalToDate(range.prevStart, "00:00"), to: chileLocalToDate(range.prevEnd, "00:00") },
     };
     this.today = chileDateString(now);
+  }
+
+  private doctorWhere() {
+    return this.filters.doctorId ? { doctorId: this.filters.doctorId } : {};
+  }
+
+  private stageWhere() {
+    return this.filters.stageId ? { columnId: this.filters.stageId } : {};
+  }
+
+  /** Etapas abiertas (ni Ganado ni Perdido): lo que de verdad sigue en el embudo. */
+  private openColumnIds() {
+    return this.load("openColumns", async () => {
+      const columns = await prisma.leadColumn.findMany({ where: { clinicId: this.clinicId }, select: { id: true, name: true } });
+      return columns.filter((c) => stageKindOf(c) === "open").map((c) => c.id);
+    });
+  }
+
+  /** Filtro de interesados en etapas abiertas (y en la etapa elegida, si hay filtro). */
+  private async openLeadsWhere() {
+    const open = await this.openColumnIds();
+    const ids = this.filters.stageId ? open.filter((id) => id === this.filters.stageId) : open;
+    return { columnId: { in: ids } };
   }
 
   private load<T>(key: string, fn: () => Promise<T>): Promise<T> {
@@ -186,7 +214,7 @@ export class DashboardMetrics {
   private appointments(w: Which) {
     return this.load(`appointments:${w}`, () =>
       prisma.appointment.findMany({
-        where: { clinicId: this.clinicId, startAt: { gte: this.win[w].from, lt: this.win[w].to } },
+        where: { clinicId: this.clinicId, startAt: { gte: this.win[w].from, lt: this.win[w].to }, ...this.doctorWhere() },
         select: {
           startAt: true,
           endAt: true,
@@ -208,6 +236,7 @@ export class DashboardMetrics {
         where: {
           recordedAt: { gte: this.win[w].from, lt: this.win[w].to },
           patientTreatment: { patient: { clinicId: this.clinicId } },
+          ...(this.filters.doctorId ? { appointment: { doctorId: this.filters.doctorId } } : {}),
         },
         select: {
           recordedAt: true,
@@ -232,7 +261,7 @@ export class DashboardMetrics {
   private leads(w: Which) {
     return this.load(`leads:${w}`, () =>
       prisma.crmLead.findMany({
-        where: { clinicId: this.clinicId, createdAt: { gte: this.win[w].from, lt: this.win[w].to } },
+        where: { clinicId: this.clinicId, createdAt: { gte: this.win[w].from, lt: this.win[w].to }, ...this.stageWhere() },
         select: { createdAt: true, channel: true, converted: true },
       })
     );
@@ -374,6 +403,37 @@ export class DashboardMetrics {
     const isPast = (a: { startAt: Date }) => a.startAt < this.now;
 
     switch (id) {
+      // Inicio del CRM
+      case "appointments_today":
+        return { shape: "snapshot", value: await this.countAppointments(this.today, addDaysToDateString(this.today, 1)) };
+      case "appointments_week": {
+        const monday = addDaysToDateString(this.today, -((weekdayOf(this.today) + 6) % 7));
+        return { shape: "snapshot", value: await this.countAppointments(monday, addDaysToDateString(monday, 7)) };
+      }
+      case "projected_revenue":
+        return this.projectedRevenue();
+      case "leads_by_priority": {
+        const rows = await prisma.crmLead.groupBy({
+          by: ["priority"],
+          where: { clinicId: this.clinicId, archived: false, converted: false, ...this.stageWhere() },
+          _count: { id: true },
+        });
+        const counts = new Map(rows.map((r) => [r.priority, r._count.id]));
+        return breakdown(
+          [
+            { label: "Urgente", value: counts.get("urgent") ?? 0, color: "#e34948" },
+            { label: "Alta", value: counts.get("high") ?? 0, color: "#eda100" },
+            { label: "Media", value: counts.get("medium") ?? 0, color: "#50c9d5" },
+            { label: "Baja", value: counts.get("low") ?? 0, color: "#c3ced6" },
+          ],
+          { keepOrder: true }
+        );
+      }
+      case "campaign_results":
+        return this.campaignResults();
+      case "pending_tasks":
+        return this.pendingTasks();
+
       // Agenda
       case "appointments":
         return this.countTrend(this.appointments, startAt, notCancelled);
@@ -606,7 +666,7 @@ export class DashboardMetrics {
       }
       case "pipeline_value": {
         const sum = await prisma.crmLead.aggregate({
-          where: { clinicId: this.clinicId, archived: false, converted: false },
+          where: { clinicId: this.clinicId, archived: false, converted: false, ...(await this.openLeadsWhere()) },
           _sum: { estimatedBudget: true },
         });
         return { shape: "snapshot", value: num(sum._sum.estimatedBudget) };
@@ -676,7 +736,7 @@ export class DashboardMetrics {
     const from = chileLocalToDate(this.today, "00:00");
     const to = new Date(from.getTime() + 24 * HOUR);
     const rows = await prisma.appointment.findMany({
-      where: { clinicId: this.clinicId, startAt: { gte: from, lt: to } },
+      where: { clinicId: this.clinicId, startAt: { gte: from, lt: to }, ...this.doctorWhere() },
       orderBy: { startAt: "asc" },
       take: 40,
       select: {
@@ -699,8 +759,134 @@ export class DashboardMetrics {
     return { shape: "list", total: rows.filter((a) => a.status !== "CANCELLED").length, rows: list };
   }
 
+  /** Citas no canceladas entre dos dias (YYYY-MM-DD, el segundo sin incluir). */
+  private countAppointments(fromDay: string, toDay: string) {
+    return prisma.appointment.count({
+      where: {
+        clinicId: this.clinicId,
+        status: { not: "CANCELLED" },
+        startAt: { gte: chileLocalToDate(fromDay, "00:00"), lt: chileLocalToDate(toDay, "00:00") },
+        ...this.doctorWhere(),
+      },
+    });
+  }
+
+  /**
+   * Cuánto vas a ganar: presupuesto de las oportunidades abiertas por la probabilidad de su etapa (la
+   * misma regla del pronóstico de Interesados). El mes sale de la fecha de seguimiento; sin fecha o con
+   * la fecha ya pasada, cuenta en el mes en curso. Más allá del mes siguiente no se proyecta.
+   */
+  private async projectedRevenue(): Promise<MetricResult> {
+    const columns = await prisma.leadColumn.findMany({
+      where: { clinicId: this.clinicId },
+      orderBy: [{ pipelineId: "asc" }, { position: "asc" }],
+      select: { id: true, name: true, color: true, position: true, pipelineId: true, probability: true },
+    });
+    // Cada embudo estima sus probabilidades con sus propias etapas.
+    const byPipeline = new Map<string, typeof columns>();
+    for (const c of columns) {
+      const k = c.pipelineId ?? "";
+      if (!byPipeline.has(k)) byPipeline.set(k, []);
+      byPipeline.get(k)!.push(c);
+    }
+    const probability = new Map<string, number>();
+    for (const list of Array.from(byPipeline.values())) {
+      for (const [id, p] of Array.from(stageProbabilities(list))) probability.set(id, p);
+    }
+    const openIds = columns.filter((c) => stageKindOf(c) === "open").map((c) => c.id);
+    const leads = await prisma.crmLead.findMany({
+      where: { clinicId: this.clinicId, archived: false, converted: false, columnId: { in: openIds }, estimatedBudget: { gt: 0 }, ...this.stageWhere() },
+      select: { columnId: true, estimatedBudget: true, followUpDate: true },
+    });
+    const thisMonth = this.today.slice(0, 7);
+    const [y, mo] = thisMonth.split("-").map(Number);
+    const nextMonth = mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, "0")}`;
+    let cur = 0;
+    let next = 0;
+    for (const l of leads) {
+      const value = (num(l.estimatedBudget) * (probability.get(l.columnId) ?? 0)) / 100;
+      const month = l.followUpDate && l.followUpDate > this.now ? chileDateString(l.followUpDate).slice(0, 7) : thisMonth;
+      if (month === thisMonth) cur += value;
+      else if (month === nextMonth) next += value;
+    }
+    const monthName = (ym: string) => {
+      const d = new Date(`${ym}-15T12:00:00Z`);
+      const s = new Intl.DateTimeFormat("es-CL", { month: "long", timeZone: "UTC" }).format(d);
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    };
+    return breakdown(
+      [
+        { label: `${monthName(thisMonth)} (este mes)`, value: Math.round(cur), color: "#1d9aa6" },
+        { label: `${monthName(nextMonth)} (próximo)`, value: Math.round(next), color: "#50c9d5" },
+      ],
+      { keepOrder: true, keepZeros: true }
+    );
+  }
+
+  private async campaignResults(): Promise<MetricResult> {
+    const since = new Date(this.now.getTime() - 60 * 24 * HOUR);
+    const rows = await prisma.crmEmailCampaign.findMany({
+      where: {
+        clinicId: this.clinicId,
+        OR: [{ status: { in: ["scheduled", "sending"] } }, { status: "sent", sentAt: { gte: since } }],
+      },
+      orderBy: [{ sentAt: { sort: "desc", nulls: "first" } }, { updatedAt: "desc" }],
+      take: 20,
+      select: { id: true, name: true, status: true, recipients: true, delivered: true, opened: true, clicked: true, scheduledAt: true, sentAt: true },
+    });
+    const STATUS: Record<string, { label: string; tone: "ok" | "warn" | "info" | "off" }> = {
+      scheduled: { label: "Programada", tone: "info" },
+      sending: { label: "Enviando", tone: "warn" },
+      sent: { label: "Enviada", tone: "ok" },
+    };
+    return {
+      shape: "list",
+      total: rows.length,
+      rows: rows.map((c) => {
+        const base = c.delivered || c.recipients;
+        const rate = (n: number) => (base ? `${Math.round((n / base) * 100)}%` : "0%");
+        const when = c.sentAt ?? c.scheduledAt;
+        return {
+          id: c.id,
+          primary: c.name,
+          secondary: `${c.recipients} enviados · ${rate(c.opened)} abrieron · ${rate(c.clicked)} clics`,
+          meta: when ? chileDateString(when).split("-").reverse().join("-") : undefined,
+          status: STATUS[c.status] ?? { label: c.status, tone: "off" as const },
+        };
+      }),
+    };
+  }
+
+  private async pendingTasks(): Promise<MetricResult> {
+    const where = { clinicId: this.clinicId, status: "OPEN" as const, isBatch: false };
+    const [total, rows] = await Promise.all([
+      prisma.task.count({ where }),
+      prisma.task.findMany({
+        where,
+        orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
+        take: 20,
+        select: { id: true, title: true, dueAt: true, assignedTo: { select: { profile: { select: { firstName: true, lastName: true } } } }, lead: { select: { name: true } } },
+      }),
+    ]);
+    return {
+      shape: "list",
+      total,
+      rows: rows.map((t) => {
+        const overdue = t.dueAt ? t.dueAt < this.now : false;
+        const today = t.dueAt ? chileDateString(t.dueAt) === this.today : false;
+        return {
+          id: t.id,
+          primary: t.title,
+          secondary: [t.lead?.name, fullName(t.assignedTo?.profile) || "Del equipo"].filter(Boolean).join(" · "),
+          meta: t.dueAt ? chileDateString(t.dueAt).split("-").reverse().join("-") : undefined,
+          status: overdue && !today ? { label: "Vencida", tone: "err" as const } : today ? { label: "Hoy", tone: "warn" as const } : { label: "Pendiente", tone: "info" as const },
+        };
+      }),
+    };
+  }
+
   private async overdueFollowups(): Promise<MetricResult> {
-    const where = { clinicId: this.clinicId, archived: false, converted: false, followUpDate: { lt: this.now } };
+    const where = { clinicId: this.clinicId, archived: false, converted: false, followUpDate: { lt: this.now }, ...(await this.openLeadsWhere()) };
     const [total, rows] = await Promise.all([
       prisma.crmLead.count({ where }),
       prisma.crmLead.findMany({
@@ -771,8 +957,8 @@ export class DashboardMetrics {
 }
 
 /** Calcula varias metricas del mismo periodo. Una metrica que falla no tumba a las demas. */
-export async function computeMetrics(clinicId: string, range: PeriodRange, ids: string[], now = new Date()) {
-  const service = new DashboardMetrics(clinicId, range, now);
+export async function computeMetrics(clinicId: string, range: PeriodRange, ids: string[], now = new Date(), filters: MetricFilters = {}) {
+  const service = new DashboardMetrics(clinicId, range, now, filters);
   const out: Record<string, MetricResult | { error: string }> = {};
   await Promise.all(
     ids.map(async (id) => {

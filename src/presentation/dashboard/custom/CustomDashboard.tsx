@@ -35,7 +35,9 @@ import { createPortal } from "react-dom";
 import { Building2, ChevronLeft, ChevronRight, Plus, RefreshCw, RotateCcw } from "lucide-react";
 import { chileDateString } from "@/lib/chileTime";
 import {
-  DEFAULT_LAYOUT,
+  CRM_EXTRA_RULE,
+  CRM_GROUP_PERMISSION,
+  DEFAULT_LAYOUTS,
   GRID,
   METRIC_BY_ID,
   clampSpan,
@@ -43,11 +45,17 @@ import {
   minSpan,
   newWidget,
   normalizeWidget,
+  filterKey,
   placeLayout,
   type DashboardLayout,
+  type DashboardScope,
+  type MetricDef,
   type MetricResult,
   type WidgetConfig,
+  type WidgetFilters,
 } from "@/lib/dashboard/catalog";
+import type { UserPermission } from "@/lib/permissions";
+import { useCan } from "@/presentation/common/useAccess";
 import { OFFSET_MAX, OFFSET_MIN, PERIODS, PERIOD_LABEL, resolvePeriod, type PeriodKey } from "@/lib/dashboard/period";
 import { compacta, filasUsadas, narrowLayout, previa, type GridItem } from "@/lib/dashboard/pack";
 import { Loading, Notice, PageHead, Segmented, View, btnClass } from "@/presentation/ui/zs";
@@ -109,7 +117,20 @@ function scrollParent(el: HTMLElement | null): HTMLElement {
   return (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
 }
 
-export default function CustomDashboard() {
+export default function CustomDashboard({ scope = "clinica" }: { scope?: DashboardScope } = {}) {
+  const can = useCan();
+  /** En el CRM se ofrecen sus grupos de métricas, y de cada uno solo si la persona tiene el módulo. */
+  const allowed = useCallback(
+    (def: MetricDef) => {
+      if (scope === "clinica") return true;
+      if (!(def.group in CRM_GROUP_PERMISSION) || !CRM_EXTRA_RULE(def)) return false;
+      const needed = CRM_GROUP_PERMISSION[def.group];
+      return needed == null || can(needed as UserPermission, "view");
+    },
+    [scope, can]
+  );
+  const defaults = DEFAULT_LAYOUTS[scope];
+  const api = `/api/dashboard/layout?scope=${scope}`;
   const confirm = useConfirm();
   const [layout, setLayout] = useState<DashboardLayout | null>(null);
   const [clinicName, setClinicName] = useState("");
@@ -162,7 +183,7 @@ export default function CustomDashboard() {
   // -------------------------------------------------------------------------
 
   useEffect(() => {
-    fetch("/api/dashboard/layout", { cache: "no-store" })
+    fetch(api, { cache: "no-store" })
       .then((res) => res.json())
       .then((json) => {
         if (!json.ok) throw new Error(json.error);
@@ -171,16 +192,16 @@ export default function CustomDashboard() {
       })
       .catch((err) => {
         setLoadError(err instanceof Error ? err.message : "No pudimos cargar tu panel.");
-        setLayout(placeLayout(DEFAULT_LAYOUT));
+        setLayout(placeLayout(defaults));
       });
-  }, []);
+  }, [api, defaults]);
 
   const persist = useCallback((next: DashboardLayout) => {
     clearTimeout(saveTimer.current);
     setSaveState("saving");
     saveTimer.current = setTimeout(async () => {
       try {
-        const res = await fetch("/api/dashboard/layout", {
+        const res = await fetch(api, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(next),
@@ -192,7 +213,7 @@ export default function CustomDashboard() {
         setSaveState("error");
       }
     }, 700);
-  }, []);
+  }, [api]);
 
   useEffect(() => () => clearTimeout(saveTimer.current), []);
 
@@ -766,7 +787,7 @@ export default function CustomDashboard() {
     const restablece = async () => {
       if (!(await confirm({ title: "¿Volver al panel por defecto?", message: "Se perderán tus widgets y ajustes.", confirmLabel: "Sí, volver", tone: "danger" }))) return;
       clearTimeout(saveTimer.current);
-      const meta = placeLayout(DEFAULT_LAYOUT);
+      const meta = placeLayout(defaults);
       const antes = layoutRef.current?.widgets ?? [];
       const ids = new Set(meta.widgets.map((w) => w.id));
       apaga(antes.filter((w) => !ids.has(w.id)));
@@ -775,7 +796,7 @@ export default function CustomDashboard() {
       setOffset(0);
       setConfigId(null);
       avisa("Panel restablecido.");
-      const res = await fetch("/api/dashboard/layout", { method: "DELETE" }).catch(() => null);
+      const res = await fetch(api, { method: "DELETE" }).catch(() => null);
       setSaveState(res?.ok ? "saved" : "error");
     };
 
@@ -789,7 +810,7 @@ export default function CustomDashboard() {
     };
 
     return { px, aplica, actuales, empiezaMover, empiezaTam, tileDown, teclaMover, teclaTam, agrega, duplica, actualiza, quita, restablece, limpia };
-  }, [change]);
+  }, [change, api, defaults]);
 
   useEffect(() => () => motor.limpia(), [motor]);
 
@@ -866,26 +887,30 @@ export default function CustomDashboard() {
   // -------------------------------------------------------------------------
 
   const today = chileDateString(new Date());
-  const period = layout?.period ?? DEFAULT_LAYOUT.period;
+  const period = layout?.period ?? defaults.period;
   const range = useMemo(() => resolvePeriod(period, offset, today), [period, offset, today]);
   const effective = useCallback((w: WidgetConfig) => (w.period ? { period: w.period, offset: 0 } : { period, offset }), [period, offset]);
 
   useEffect(() => {
     if (!layout) return;
-    const groups = new Map<string, { period: PeriodKey; offset: number; metrics: Set<string> }>();
+    const groups = new Map<string, { period: PeriodKey; offset: number; filters: WidgetFilters | null; metrics: Set<string> }>();
     for (const w of layout.widgets) {
       // Las herramientas (archivos, acceso directo) no piden datos al servidor.
       if (!METRIC_BY_ID.has(w.metric) || isTool(w.metric)) continue;
       const e = effective(w);
-      const key = cacheKey(e.period, e.offset);
-      if (!groups.has(key)) groups.set(key, { ...e, metrics: new Set() });
+      // Cada combinación de filtros es su propio pedido (y su propia entrada en la cache).
+      const key = cacheKey(e.period, e.offset) + filterKey(w.filters);
+      if (!groups.has(key)) groups.set(key, { ...e, filters: w.filters ?? null, metrics: new Set() });
       groups.get(key)!.metrics.add(w.metric);
     }
     for (const [key, g] of Array.from(groups)) {
       const missing = Array.from(g.metrics).filter((id) => !cache[key]?.[id] && !inFlight.current.has(`${key}|${id}`));
       if (!missing.length) continue;
       missing.forEach((id) => inFlight.current.add(`${key}|${id}`));
-      const qs = new URLSearchParams({ period: g.period, offset: String(g.offset), metrics: missing.join(",") });
+      const qs = new URLSearchParams({ scope, period: g.period, offset: String(g.offset), metrics: missing.join(",") });
+      if (g.filters?.clinicId) qs.set("sede", g.filters.clinicId);
+      if (g.filters?.doctorId) qs.set("profesional", g.filters.doctorId);
+      if (g.filters?.stageId) qs.set("etapa", g.filters.stageId);
       fetch(`/api/dashboard/widgets?${qs}`, { cache: "no-store" })
         .then((res) => res.json())
         .then((json) => {
@@ -903,7 +928,7 @@ export default function CustomDashboard() {
           setRefreshing(false);
         });
     }
-  }, [layout, cache, effective]);
+  }, [layout, cache, effective, scope]);
 
   const refresh = () => {
     setRefreshing(true);
@@ -917,7 +942,7 @@ export default function CustomDashboard() {
   const shown = useRef(new Map<string, WidgetData>());
   const dataFor = (w: WidgetConfig): WidgetData => {
     const e = effective(w);
-    const fresh = cache[cacheKey(e.period, e.offset)]?.[w.metric];
+    const fresh = cache[cacheKey(e.period, e.offset) + filterKey(w.filters)]?.[w.metric];
     const key = `${w.id}|${w.metric}`;
     if (fresh !== undefined && !("error" in fresh)) shown.current.set(key, fresh);
     return fresh ?? shown.current.get(key);
@@ -970,25 +995,31 @@ export default function CustomDashboard() {
   };
 
   return (
-    <View label="Vista general" wide>
+    <View label={scope === "crm" ? "Inicio del CRM" : "Vista general"} wide>
       <PageHead
         tag={clinicName ? `${todayLabel} · ${clinicName}` : todayLabel}
-        title="Vista"
-        accent="general"
-        lead="Tu panel, a tu manera: arrastra cada widget por su cabecera y cambia su tamaño desde la esquina."
+        title={scope === "crm" ? "Inicio del" : "Vista"}
+        accent={scope === "crm" ? "CRM" : "general"}
+        lead={
+          scope === "crm"
+            ? "Lo comercial de un vistazo. Añade, quita, mueve y cambia el tamaño de cada widget; se guarda solo para ti."
+            : "Tu panel, a tu manera: arrastra cada widget por su cabecera y cambia su tamaño desde la esquina."
+        }
         actions={
           <>
-            <a href="/clinic-dashboard/clinica" className={btnClass("quiet", "sm")}>
-              <Building2 className="h-4 w-4" strokeWidth={1.8} />
-              Mi clínica
-            </a>
+            {scope === "clinica" ? (
+              <a href="/clinic-dashboard/clinica" className={btnClass("quiet", "sm")}>
+                <Building2 className="h-4 w-4" strokeWidth={1.8} />
+                Mi clínica
+              </a>
+            ) : null}
             <button type="button" onClick={refresh} disabled={refreshing} className={btnClass("quiet", "sm")}>
               <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.8} />
               Actualizar
             </button>
             <button type="button" onClick={() => void motor.restablece()} className={btnClass("quiet", "sm")}>
               <RotateCcw className="h-4 w-4" strokeWidth={1.8} />
-              Restablecer
+              Restablecer por defecto
             </button>
             <button type="button" onClick={() => setGallery(true)} className={btnClass("primary", "sm")}>
               <Plus className="h-4 w-4" strokeWidth={2.2} />
@@ -1077,6 +1108,8 @@ export default function CustomDashboard() {
 
       {configWidget ? (
         <WidgetEditor
+          scope={scope}
+          allowed={allowed}
           widget={configWidget}
           data={dataFor(configWidget)}
           periodLabel={range.label}
@@ -1089,6 +1122,7 @@ export default function CustomDashboard() {
 
       {gallery ? (
         <WidgetGallery
+          allowed={allowed}
           inUse={inUse}
           hidden={galleryDragging}
           canDrag={modo.wide}

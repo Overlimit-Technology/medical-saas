@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { loginSchema } from "@/domain/auth/schemas/login.schema";
 import { loginWithEmailPassword } from "@/server/auth/AuthServiceDb";
 import { createSessionCookieValue } from "@/lib/session";
+import { recordLogin, recordLoginFailed } from "@/server/audit/authEvents";
 
 function getSessionSecret() {
   const secret = process.env.SESSION_SECRET;
@@ -21,9 +22,11 @@ function getSessionSecret() {
  * 4. Si todo es correcto, genera una cookie de sesión httpOnly.
  */
 export async function POST(req: Request) {
+  let email = "";
   try {
     // Parseamos el body de la solicitud
     const body = await req.json();
+    email = typeof body?.email === "string" ? body.email : "";
     console.log("[POST /api/auth/login] Body recibido", {
       email: body?.email,
       hasPassword: typeof body?.password === "string",
@@ -74,6 +77,8 @@ export async function POST(req: Request) {
       expires: new Date(exp * 1000), // Expiración de la cookie
     });
 
+    await recordLogin(user.id, req);
+
     // Respondemos con el usuario (sin la contraseña) y ok
     return NextResponse.json({ ok: true, user });
   } catch (e) {
@@ -82,6 +87,7 @@ export async function POST(req: Request) {
 
     // Si las credenciales son inv?lidas, devolvemos un error 401
     const status = msg.includes("Credenciales") ? 401 : 400;
+    if (status === 401 && email) await recordLoginFailed(email, req);
 
     return NextResponse.json(
       { message: "No se pudo iniciar sesión. Revisa tus credenciales." },

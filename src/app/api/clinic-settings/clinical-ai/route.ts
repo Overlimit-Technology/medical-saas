@@ -31,7 +31,7 @@ export async function PATCH(req: Request) {
       create: { clinicId: session.clinicId, clinicalAiEnabled: parsed.data.enabled },
       select: { clinicalAiEnabled: true },
     });
-    await AuditService.log("IA_FICHA_CONFIG", session.userId, `Sede ${session.clinicId}: ${parsed.data.enabled ? "activada" : "desactivada"}`);
+    await AuditService.record({ clinicId: session.clinicId, actorId: session.userId, module: "configuracion", action: "settings_changed", summary: `${parsed.data.enabled ? "Activó" : "Desactivó"} la IA en la ficha clínica`, detail: "IA_FICHA_CONFIG" }, req);
     return NextResponse.json({ ok: true, enabled: row.clinicalAiEnabled });
   } catch (error) {
     return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : "No se pudo guardar." }, { status: 400 });

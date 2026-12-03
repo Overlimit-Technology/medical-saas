@@ -45,7 +45,7 @@ import {
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
 import { cn } from "@/presentation/ui/cn";
 import { btnClass } from "@/presentation/ui/zs";
-import { BLOCK_LABEL, newBlock, renderBlock, renderEmail, type BlockType, type EmailBlock, type EmailDesign, type RenderContext } from "@/lib/crm/emailDesign";
+import { BLOCK_LABEL, EMAIL_VARIABLES, newBlock, renderBlock, renderEmail, renderText, safeUrl, type BlockType, type EmailBlock, type EmailDesign, type RenderContext } from "@/lib/crm/emailDesign";
 import type { EmailCampaignDto } from "@/server/crm/EmailCampaignsService";
 import { crmInput, Field, PanelTabs, Section } from "../../ui";
 import { BlockFields, StyleFields } from "./fields";
@@ -511,10 +511,7 @@ function VariablesMenu() {
       </button>
       {open ? (
         <div className="zs-in absolute left-1/2 top-10 z-10 w-60 -translate-x-1/2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
-          {[
-            ["{{nombre}}", "Primer nombre de quien recibe"],
-            ["{{clinica}}", "Nombre de la sede"],
-          ].map(([v, hint]) => (
+          {EMAIL_VARIABLES.map(({ token: v, hint }) => (
             <button
               key={v}
               type="button"
@@ -682,8 +679,13 @@ function ReadOnlyBar({ campaign: c }: { campaign: EmailCampaignDto }) {
 
 function Preview({ design, ctx, preheader, subject, campaignId, onClose }: { design: EmailDesign; ctx: RenderContext; preheader: string; subject: string; campaignId: string; onClose: () => void }) {
   const toast = useToast();
-  const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const [device, setDevice] = useState<"desktop" | "mobile" | "whatsapp">("desktop");
   const [sending, setSending] = useState(false);
+  // Vista por canal: el mismo contenido como mensaje de WhatsApp (imagen principal + texto, sin diseño).
+  const whatsapp = useMemo(() => {
+    const img = design.blocks.find((b) => b.type === "image" && safeUrl(b.url));
+    return { image: img && img.type === "image" ? safeUrl(img.url) : null, text: renderText(design, { ...ctx, unsubscribeUrl: undefined }) };
+  }, [design, ctx]);
   const html = useMemo(() => renderEmail(design, { ...ctx, preheader, unsubscribeUrl: "#" }), [design, ctx, preheader]);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -712,9 +714,9 @@ function Preview({ design, ctx, preheader, subject, campaignId, onClose }: { des
             <p className="truncate text-[12px] text-slate-500">{preheader || "Sin texto de vista previa"} · así lo verá «María José»</p>
           </div>
           <div className="flex rounded-lg bg-slate-100 p-0.5">
-            {(["desktop", "mobile"] as const).map((v) => (
+            {(["desktop", "mobile", "whatsapp"] as const).map((v) => (
               <button key={v} type="button" aria-pressed={device === v} onClick={() => setDevice(v)} className={cn("rounded-md px-2.5 py-1 text-[12px] font-medium", device === v ? "bg-white text-slate-900 shadow-sm" : "text-slate-500")}>
-                {v === "desktop" ? "Escritorio" : "Celular"}
+                {v === "desktop" ? "Correo · escritorio" : v === "mobile" ? "Correo · celular" : "WhatsApp"}
               </button>
             ))}
           </div>
@@ -726,7 +728,20 @@ function Preview({ design, ctx, preheader, subject, campaignId, onClose }: { des
           </button>
         </div>
         <div className="flex min-h-0 flex-1 justify-center overflow-auto bg-slate-100 p-5">
-          <iframe title="Vista previa" sandbox="" srcDoc={html} className="h-full rounded-xl border border-slate-200 bg-white shadow-sm transition-[width] duration-300" style={{ width: device === "mobile" ? 390 : "100%" }} />
+          {device === "whatsapp" ? (
+            <div className="flex h-fit w-[390px] max-w-full flex-col gap-2 rounded-xl bg-[#e5ddd5] p-4 shadow-sm">
+              <p className="self-center rounded-md bg-white/80 px-2 py-0.5 text-[11px] text-slate-500">Así se vería por WhatsApp: sin colores ni botones del diseño</p>
+              <div className="max-w-[85%] self-start overflow-hidden rounded-lg rounded-tl-none bg-white text-[13.5px] leading-relaxed text-slate-800 shadow-sm">
+                {whatsapp.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={whatsapp.image} alt="" className="block max-h-72 w-full object-cover" />
+                ) : null}
+                <p className="whitespace-pre-wrap px-2.5 py-2">{whatsapp.text || "Sin texto"}</p>
+              </div>
+            </div>
+          ) : (
+            <iframe title="Vista previa" sandbox="" srcDoc={html} className="h-full rounded-xl border border-slate-200 bg-white shadow-sm transition-[width] duration-300" style={{ width: device === "mobile" ? 390 : "100%" }} />
+          )}
         </div>
       </div>
     </div>

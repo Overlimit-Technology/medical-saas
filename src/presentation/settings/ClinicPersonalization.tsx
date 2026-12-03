@@ -6,6 +6,7 @@ import { Building2, Check, ChevronLeft, ImagePlus, Palette, Trash2, Upload } fro
 import { Button, Field, Input } from "@/presentation/ui";
 import { Loading, Notice, PageHead } from "@/presentation/ui/zs";
 import { useToast } from "@/presentation/common/dialogs";
+import { useUnsavedChanges } from "@/presentation/common/useUnsavedChanges";
 import { announceBrandColor, announceBrandLogo } from "@/presentation/common/ClinicBrandTheme";
 import { refreshShell } from "@/presentation/shell/useShell";
 import { BRAND_PRESETS, DEFAULT_BRAND_COLOR, brandSwatches, isHexColor } from "@/lib/brandColor";
@@ -68,6 +69,7 @@ export default function ClinicPersonalization() {
     () => (Object.keys(form) as (keyof Profile)[]).some((k) => k !== "logoUrl" && form[k] !== saved[k]),
     [form, saved],
   );
+  useUnsavedChanges(dirty);
   const colorValid = isHexColor(form.brandColor);
   const sw = brandSwatches(colorValid ? form.brandColor : DEFAULT_BRAND_COLOR);
   // El color se prueba en vivo en toda la app; si sales sin guardar, vuelve el guardado.

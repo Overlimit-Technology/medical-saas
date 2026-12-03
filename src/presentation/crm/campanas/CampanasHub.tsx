@@ -24,8 +24,9 @@ import type { MassStatus } from "@/presentation/events/types";
 import { CrmHeader, EmptyState, Section, Segmented, Switch } from "../ui";
 import Campanas from "./Campanas";
 import Funnel from "./Funnel";
+import Plan from "./Plan";
 
-type Tab = "resumen" | "correos" | "publicaciones" | "plantillas" | "bajas";
+type Tab = "resumen" | "todas" | "correos" | "publicaciones" | "plantillas" | "bajas";
 type Template = { id: string; name: string; subject: string; design: EmailDesign; updatedAt: string };
 type Ctx = { clinicName: string; logoUrl: string | null; reviewUrl: string | null };
 
@@ -53,7 +54,7 @@ export default function CampanasHub(props: {
   const router = useRouter();
   const params = useSearchParams();
   const initial = (params.get("tab") as Tab) || "resumen";
-  const [tab, setTab] = useState<Tab>(["resumen", "correos", "publicaciones", "plantillas", "bajas"].includes(initial) ? initial : "resumen");
+  const [tab, setTab] = useState<Tab>(["resumen", "todas", "correos", "publicaciones", "plantillas", "bajas"].includes(initial) ? initial : "resumen");
   const [picker, setPicker] = useState(false);
   const toast = useToast();
   const [creating, setCreating] = useState<string | null>(null);
@@ -93,7 +94,7 @@ export default function CampanasHub(props: {
           </>
         }
         actions={
-          props.canManage && tab !== "publicaciones" ? (
+          props.canManage && tab !== "publicaciones" && tab !== "todas" ? (
             <button type="button" className={btnClass("primary", "sm", "!h-9")} onClick={() => setPicker(true)}>
               <Plus className="h-4 w-4" strokeWidth={2.2} /> Nueva difusión
             </button>
@@ -107,6 +108,7 @@ export default function CampanasHub(props: {
         onChange={change}
         items={[
           { id: "resumen", label: "Resumen" },
+          { id: "todas", label: "Todas" },
           { id: "correos", label: "Correos", count: props.emails.length },
           { id: "publicaciones", label: "Publicaciones", count: props.campaigns.length },
           { id: "plantillas", label: "Plantillas", count: props.templates.length },
@@ -116,6 +118,7 @@ export default function CampanasHub(props: {
 
       <div key={tab} className="zs-in">
         {tab === "resumen" ? <Resumen emails={props.emails} /> : null}
+        {tab === "todas" ? <Plan canManage={props.canManage} clinicName={props.ctx.clinicName} /> : null}
         {tab === "correos" ? <Correos emails={props.emails} sequences={props.sequences} canManage={props.canManage} onNew={() => setPicker(true)} /> : null}
         {tab === "publicaciones" ? <Campanas campaigns={props.campaigns} massStatus={props.massStatus} clinicName={props.ctx.clinicName} canManage={props.canManage} headless /> : null}
         {tab === "plantillas" ? <Plantillas templates={props.templates} ctx={props.ctx} canManage={props.canManage} creating={creating} onUse={(id) => void create(id)} onUseLibrary={(k) => void create(null, k)} /> : null}

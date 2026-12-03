@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useUnsavedChanges } from "@/presentation/common/useUnsavedChanges";
 
 type OverbookingConfig = { enabled: boolean; maxPerDay: number };
 
@@ -53,6 +54,8 @@ export default function OverbookingTab() {
       setSaving(false);
     }
   };
+
+  useUnsavedChanges(Boolean(config) && draftMax !== config?.maxPerDay);
 
   if (!config) return <p className="text-sm text-slate-500">{error ?? "Cargando..."}</p>;
 

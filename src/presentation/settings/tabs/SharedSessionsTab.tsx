@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ShieldAlert } from "lucide-react";
 import { SHARED_ADMIN_WARNING } from "@/presentation/common/sharedSessionCopy";
 import { useConfirm } from "@/presentation/common/dialogs";
+import { useUnsavedChanges } from "@/presentation/common/useUnsavedChanges";
 
 type SharedConfig = { enabled: boolean; idleMinutes: number; maxHours: number };
 
@@ -74,6 +75,8 @@ export default function SharedSessionsTab() {
     if (!ok) return;
     void save({ enabled });
   };
+
+  useUnsavedChanges(Boolean(config) && (draft.idleMinutes !== config?.idleMinutes || draft.maxHours !== config?.maxHours));
 
   if (!config) return <p className="text-sm text-ink-2">{error ?? "Cargando..."}</p>;
 

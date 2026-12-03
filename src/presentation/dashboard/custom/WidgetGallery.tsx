@@ -92,7 +92,10 @@ export default function WidgetGallery({
   onTileDown,
   canDrag,
   hidden,
+  allowed = () => true,
 }: {
+  /** Métricas que este panel ofrece (el Inicio del CRM muestra solo las suyas). */
+  allowed?: (def: MetricDef) => boolean;
   inUse: Set<string>;
   onAdd: (drop: NewWidgetDrop) => void;
   onClose: () => void;
@@ -121,11 +124,12 @@ export default function WidgetGallery({
   const metrics = useMemo(
     () =>
       METRICS.filter(
-        (m) => (group === "all" || m.group === group) && (!q || normalize(`${m.label} ${m.description} ${GROUP_LABEL[m.group]}`).includes(q))
+        (m) => allowed(m) && (group === "all" || m.group === group) && (!q || normalize(`${m.label} ${m.description} ${GROUP_LABEL[m.group]}`).includes(q))
       ),
-    [group, q]
+    [group, q, allowed]
   );
-  const upcoming = UPCOMING.filter((u) => (group === "all" || u.group === group) && (!q || normalize(`${u.label} ${u.needs}`).includes(q)));
+  const offered = useMemo(() => GROUPS.filter((g) => METRICS.some((m) => m.group === g && allowed(m))), [allowed]);
+  const upcoming = UPCOMING.filter((u) => offered.includes(u.group) && (group === "all" || u.group === group) && (!q || normalize(`${u.label} ${u.needs}`).includes(q)));
   const groups = (group === "all" ? GROUPS : [group]).filter((g) => metrics.some((m) => m.group === g));
 
   const pick = (def: MetricDef) => {
@@ -255,7 +259,7 @@ export default function WidgetGallery({
                 />
               </label>
               <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-                {(["all", ...GROUPS] as const).map((g) => (
+                {(["all", ...offered] as const).map((g) => (
                   <button
                     key={g}
                     type="button"

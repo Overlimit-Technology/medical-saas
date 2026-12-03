@@ -144,6 +144,8 @@ export const METRICS: MetricDef[] = [
   m({ id: "appointments_by_hour", label: "Horas punta", group: "agenda", unit: "count", shape: "breakdown", defaultChart: "bar", description: "Citas no canceladas por hora de inicio." }),
   m({ id: "arrivals", label: "Llegadas a sala", group: "agenda", unit: "count", shape: "trend", defaultChart: "spark", description: "Pacientes que recepción marcó como llegados." }),
   m({ id: "arrival_delay", label: "Atraso promedio de llegada", group: "agenda", unit: "minutes", shape: "trend", defaultChart: "spark", higherIsBetter: false, description: "Minutos entre la hora de la cita y la llegada (0 si llegó antes)." }),
+  m({ id: "appointments_today", label: "Citas de hoy", group: "agenda", unit: "count", shape: "snapshot", defaultChart: "kpi", href: "/agenda", description: "Citas de hoy que no se cancelaron." }),
+  m({ id: "appointments_week", label: "Citas de la semana", group: "agenda", unit: "count", shape: "snapshot", defaultChart: "kpi", href: "/agenda", description: "Citas de esta semana (lunes a domingo) que no se cancelaron." }),
   m({ id: "agenda_today", label: "Agenda de hoy", group: "agenda", unit: "count", shape: "list", defaultChart: "list", href: "/agenda", description: "Citas de hoy en orden de hora, con su estado." }),
 
   // Pacientes
@@ -190,6 +192,9 @@ export const METRICS: MetricDef[] = [
   m({ id: "pipeline_by_stage", label: "Pipeline por etapa", group: "crm", unit: "count", shape: "breakdown", defaultChart: "hbar", href: "/crm/interesados", description: "Leads abiertos hoy en cada columna del CRM." }),
   m({ id: "leads_by_temperature", label: "Leads por temperatura IA", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm/interesados", description: "Leads abiertos según la temperatura que asignó la IA." }),
   m({ id: "pipeline_value", label: "Valor del pipeline", group: "crm", unit: "money", shape: "snapshot", defaultChart: "kpi", href: "/crm/interesados", description: "Suma del presupuesto estimado de los leads abiertos." }),
+  m({ id: "projected_revenue", label: "Ingresos proyectados", group: "crm", unit: "money", shape: "breakdown", defaultChart: "bar", href: "/crm/interesados", description: "Cuánto vas a ganar: valor de las oportunidades abiertas ponderado por la probabilidad de su etapa, este mes y el siguiente (según su fecha de seguimiento)." }),
+  m({ id: "leads_by_priority", label: "Leads por prioridad", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm/interesados", description: "Leads abiertos según su prioridad: urgente, alta, media y baja." }),
+  m({ id: "campaign_results", label: "Resultados de campañas", group: "crm", unit: "count", shape: "list", defaultChart: "list", href: "/crm/campanas", description: "Campañas de correo activas o recientes con enviados, aperturas y clics." }),
   m({ id: "overdue_followups", label: "Seguimientos vencidos", group: "crm", unit: "count", shape: "list", defaultChart: "list", href: "/crm/interesados", description: "Leads abiertos con la fecha de seguimiento ya pasada." }),
   m({ id: "crm_messages", label: "Mensajes del CRM", group: "crm", unit: "count", shape: "trend", defaultChart: "bar", href: "/crm/interesados", description: "Mensajes enviados y recibidos con los leads." }),
   m({ id: "messages_by_direction", label: "Mensajes recibidos y enviados", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm/interesados", description: "Cuántos mensajes llegaron y cuántos respondió el equipo." }),
@@ -198,6 +203,7 @@ export const METRICS: MetricDef[] = [
   m({ id: "professionals", label: "Profesionales activos", group: "equipo", unit: "count", shape: "snapshot", defaultChart: "kpi", href: "/usuarios", description: "Profesionales con acceso activo a la sede." }),
   m({ id: "hours_by_doctor", label: "Horas atendidas por profesional", group: "equipo", unit: "hours", shape: "breakdown", defaultChart: "hbar", description: "Horas de citas completadas de cada profesional." }),
   m({ id: "alerts_by_type", label: "Alertas internas por tipo", group: "equipo", unit: "count", shape: "breakdown", defaultChart: "hbar", href: "/notifications", description: "Choques, llegadas, cobros, cancelaciones y otras alertas del periodo." }),
+  m({ id: "pending_tasks", label: "Tareas pendientes", group: "equipo", unit: "count", shape: "list", defaultChart: "list", href: "/tareas", description: "Tareas abiertas de la sede, las vencidas primero." }),
   m({ id: "pending_vacations", label: "Vacaciones por aprobar", group: "equipo", unit: "count", shape: "list", defaultChart: "list", href: "/vacaciones", description: "Solicitudes de vacaciones que esperan respuesta." }),
 ];
 
@@ -277,7 +283,26 @@ export type WidgetConfig = {
   filesView?: "viewer" | "list";
   /** Widget "Acceso directo": a donde lleva. */
   link?: { href: string; label: string } | null;
+  /** Widget personalizado: filtra la metrica por profesional, sede o etapa del pipeline. */
+  filters?: WidgetFilters | null;
 };
+
+export type WidgetFilters = { doctorId?: string | null; clinicId?: string | null; stageId?: string | null };
+
+/** Metricas que se pueden filtrar por profesional (las de citas y cobros de citas). */
+export const DOCTOR_FILTERABLE: ReadonlySet<string> = new Set([
+  "appointments", "appointments_completed", "attendance_rate", "no_show_rate", "cancellation_rate", "confirmation_rate",
+  "appointments_by_status", "appointments_by_weekday", "appointments_by_hour", "appointments_today", "appointments_week",
+  "agenda_today", "attended_patients", "revenue", "avg_ticket", "revenue_by_treatment", "pending_payments",
+]);
+/** Metricas que se pueden filtrar por etapa del pipeline. */
+export const STAGE_FILTERABLE: ReadonlySet<string> = new Set([
+  "new_leads", "lead_conversion", "leads_by_channel", "leads_by_priority", "pipeline_value", "projected_revenue", "overdue_followups",
+]);
+
+export const hasFilters = (f: WidgetFilters | null | undefined) => Boolean(f && (f.doctorId || f.clinicId || f.stageId));
+/** Llave estable de un filtro, para pedir y guardar en cache los datos de cada combinacion. */
+export const filterKey = (f: WidgetFilters | null | undefined) => (hasFilters(f) ? `${f!.clinicId ?? ""}|${f!.doctorId ?? ""}|${f!.stageId ?? ""}` : "");
 
 export const ICON_COLORS = ["turquesa", "oscuro", "marino", "aqua", "ambar", "rojo", "gris"] as const;
 export type IconColor = (typeof ICON_COLORS)[number];
@@ -335,6 +360,8 @@ const fileSchema = z.object({
   pinned: z.boolean().optional(),
 });
 const linkSchema = z.object({ href: z.string().regex(/^\/[\w\-/]*$/).max(120), label: z.string().trim().min(1).max(60) });
+const idRef = z.string().regex(/^[\w-]{1,60}$/).nullable().optional();
+const filtersSchema = z.object({ doctorId: idRef, clinicId: idRef, stageId: idRef });
 
 const widgetSchema = z.object({
   ...widgetBase,
@@ -342,6 +369,7 @@ const widgetSchema = z.object({
   files: z.array(fileSchema).max(MAX_FILES_PER_WIDGET).optional(),
   filesView: z.enum(["viewer", "list"]).optional(),
   link: linkSchema.nullable().optional(),
+  filters: filtersSchema.nullable().optional(),
   w: z.number().int().min(1).max(GRID.cols),
   h: z.number().int().min(1).max(GRID.maxRows),
   x: z.number().int().min(0).max(GRID.cols - 1).nullable().optional(),
@@ -379,7 +407,11 @@ export function normalizeWidget(widget: WidgetConfig): WidgetConfig {
   const placed = widget.x != null && widget.y != null;
   const x = placed ? Math.min(Math.max(0, widget.x!), GRID.cols - span.w) : null;
   const y = placed ? Math.max(0, widget.y!) : null;
-  return { ...widget, chart, ...span, x, y, goal: supportsGoal(def) ? widget.goal : null };
+  const f = widget.filters;
+  const filters = f && !isTool(widget.metric)
+    ? { clinicId: f.clinicId ?? null, doctorId: DOCTOR_FILTERABLE.has(widget.metric) ? f.doctorId ?? null : null, stageId: STAGE_FILTERABLE.has(widget.metric) ? f.stageId ?? null : null }
+    : null;
+  return { ...widget, chart, ...span, x, y, goal: supportsGoal(def) ? widget.goal : null, filters: hasFilters(filters) ? filters : null };
 }
 
 /** Ordena por fila y columna (el orden de lectura) y da casilla a los que no la tienen. */
@@ -501,6 +533,50 @@ export const DEFAULT_LAYOUT: DashboardLayout = {
   ],
 };
 
+/**
+ * Inicio del CRM (mismo motor que la Vista general de Clinica): lo comercial primero. Reemplaza al
+ * antiguo inicio fijo y a la pestaña Resumen de Interesados (embudo, canales, prioridad y conversión).
+ */
+export const DEFAULT_CRM_LAYOUT: DashboardLayout = {
+  version: 4,
+  period: "month",
+  widgets: [
+    w("c1", "projected_revenue", "bar", 0, 0, 6, 6),
+    w("c2", "revenue", "spark", 6, 0, 6, 3),
+    w("c3", "appointments_today", "kpi", 6, 3, 3, 3),
+    w("c4", "appointments_week", "kpi", 9, 3, 3, 3),
+    w("c5", "new_leads", "spark", 0, 6, 6, 3),
+    w("c6", "lead_conversion", "ring", 6, 6, 3, 3),
+    w("c7", "pipeline_value", "kpi", 9, 6, 3, 3),
+    w("c8", "pipeline_by_stage", "hbar", 0, 9, 6, 6),
+    w("c9", "overdue_followups", "list", 6, 9, 6, 6),
+    w("c10", "campaign_results", "list", 0, 15, 6, 6),
+    w("c11", "pending_tasks", "list", 6, 15, 6, 6),
+    w("c12", "leads_by_channel", "donut", 0, 21, 6, 6),
+    w("c13", "leads_by_priority", "donut", 6, 21, 6, 6),
+  ],
+};
+
+export const SCOPES = ["clinica", "crm"] as const;
+export type DashboardScope = (typeof SCOPES)[number];
+export const isScope = (v: unknown): v is DashboardScope => v === "clinica" || v === "crm";
+export const DEFAULT_LAYOUTS: Record<DashboardScope, DashboardLayout> = { clinica: DEFAULT_LAYOUT, crm: DEFAULT_CRM_LAYOUT };
+
+/**
+ * Permiso que hace falta para ver cada grupo de metricas en el Inicio del CRM (quien no es admin).
+ * null = cualquiera con acceso al CRM. Los grupos que no estan aqui no aparecen en el CRM.
+ */
+export const CRM_GROUP_PERMISSION: Partial<Record<MetricGroup, string | null>> = {
+  crm: "LEADS",
+  agenda: "AGENDA",
+  finanzas: "CAJA",
+  pacientes: "PATIENTS",
+  equipo: "TAREAS",
+  herramientas: null,
+};
+/** En el CRM, del grupo Equipo solo van las tareas. */
+export const CRM_EXTRA_RULE = (metric: MetricDef) => metric.group !== "equipo" || metric.id === "pending_tasks";
+
 // ---------------------------------------------------------------------------
 // Funciones del mapa de Miro que todavia no tienen datos en el sistema
 // ---------------------------------------------------------------------------
@@ -532,7 +608,6 @@ export const UPCOMING: UpcomingMetric[] = [
   { label: "Notas IA y resúmenes clínicos usados", group: "clinico", needs: "Registro de uso de la IA", plan: "Add-on" },
   { label: "Tiempo de respuesta (SLA) por canal", group: "crm", needs: "SLA de respuesta", plan: "Pro" },
   { label: "Mensajes por WhatsApp e Instagram", group: "crm", needs: "Bandeja omnicanal", plan: "Pro" },
-  { label: "Campañas que traen pacientes", group: "crm", needs: "Campañas con seguimiento", plan: "Pro" },
   { label: "Aperturas de email marketing", group: "crm", needs: "Email marketing", plan: "Enterprise" },
   { label: "Conversaciones del Contact Center IA", group: "crm", needs: "Contact Center IA", plan: "Add-on" },
   { label: "Mantenciones de equipos médicos", group: "equipo", needs: "Equipos y mantenciones", plan: "Pro" },

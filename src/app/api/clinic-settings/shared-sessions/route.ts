@@ -46,12 +46,7 @@ export async function PATCH(req: Request) {
       update: data,
     });
 
-    const admin = await prisma.user.findUnique({ where: { id: session.userId }, select: { email: true } });
-    await AuditService.log(
-      "SESION_COMPARTIDA_CONFIG",
-      admin?.email ?? session.userId,
-      `Sede ${session.clinicId}: ${JSON.stringify(parsed.data)}`
-    );
+    await AuditService.record({ clinicId: session.clinicId, actorId: session.userId, module: "configuracion", action: "settings_changed", security: true, summary: "Cambió la seguridad de equipos compartidos", detail: `SESION_COMPARTIDA_CONFIG ${JSON.stringify(parsed.data)}` }, req);
 
     return NextResponse.json({ ok: true, ...(await getSharedConfig(session.clinicId)) });
   } catch (error) {

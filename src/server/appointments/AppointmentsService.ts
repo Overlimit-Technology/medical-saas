@@ -472,6 +472,18 @@ export class AppointmentsService {
     }
 
     await AuditService.log("appointment.cancel", author, detail);
+    const byPatient = author.startsWith("paciente:");
+    await AuditService.record({
+      clinicId,
+      actorId: byPatient ? null : author,
+      actorName: byPatient ? "Paciente (portal)" : undefined,
+      module: "agenda",
+      action: "appointment_cancelled",
+      entityType: "appointment",
+      entityId: id,
+      summary: `Canceló la cita de ${item.patient ? `${item.patient.firstName} ${item.patient.lastName}`.trim() : "un paciente"}`,
+      detail: detail ?? null,
+    });
     return serializeAppointment(item);
   }
 
@@ -497,6 +509,7 @@ export class AppointmentsService {
 
     await prisma.appointment.delete({ where: { id } });
     await AuditService.log("appointment.delete", author, `Cita ${id} eliminada.`);
+    await AuditService.record({ clinicId, actorId: author, module: "agenda", action: "appointment_deleted", entityType: "appointment", entityId: id, summary: "Eliminó una cita cancelada" });
   }
 
   /**

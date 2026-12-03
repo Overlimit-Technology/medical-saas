@@ -15,6 +15,8 @@ export function fhirErrorResponse(status: number, diagnostics: string, code = "p
 // Traduce mensajes de error libres a codigos HTTP consistentes.
 export function mapErrorToHttpStatus(message: string) {
   const normalized = message.toLowerCase();
+  // Falta configurar el cifrado de la ficha: es del servidor, no de lo que mandó la persona.
+  if (normalized.includes("clinical_data_key")) return 503;
   if (normalized.includes("no autorizado") || normalized.includes("unauthorized")) return 401;
   if (normalized.includes("acceso denegado") || normalized.includes("forbidden")) return 403;
   if (

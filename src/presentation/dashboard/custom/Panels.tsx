@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import WidgetFiltersField from "./WidgetFilters";
 import { Copy, Download, Trash2, X } from "lucide-react";
 import {
   CHART_LABEL,
@@ -11,6 +12,8 @@ import {
   chartsFor,
   normalizeWidget,
   supportsGoal,
+  type DashboardScope,
+  type MetricDef,
   type WidgetConfig,
 } from "@/lib/dashboard/catalog";
 import { PERIODS, PERIOD_LABEL, type PeriodKey } from "@/lib/dashboard/period";
@@ -71,7 +74,11 @@ export function WidgetEditor({
   onDuplicate,
   onRemove,
   onClose,
+  scope = "clinica",
+  allowed = () => true,
 }: {
+  scope?: DashboardScope;
+  allowed?: (def: MetricDef) => boolean;
   widget: WidgetConfig;
   data: WidgetData;
   periodLabel: string;
@@ -125,9 +132,9 @@ export function WidgetEditor({
     >
       <Field label="Métrica" hint={def?.description}>
         <select className={zs.input} value={widget.metric} onChange={(e) => update({ metric: e.target.value, chart: METRIC_BY_ID.get(e.target.value)?.defaultChart ?? "kpi" })}>
-          {GROUPS.map((g) => (
+          {GROUPS.filter((g) => METRICS.some((mm) => mm.group === g && allowed(mm))).map((g) => (
             <optgroup key={g} label={GROUP_LABEL[g]}>
-              {METRICS.filter((mm) => mm.group === g).map((mm) => (
+              {METRICS.filter((mm) => mm.group === g && allowed(mm)).map((mm) => (
                 <option key={mm.id} value={mm.id}>
                   {mm.label}
                 </option>
@@ -136,6 +143,8 @@ export function WidgetEditor({
           ))}
         </select>
       </Field>
+
+      {!isTool ? <WidgetFiltersField scope={scope} widget={widget} onChange={(filters) => update({ filters })} /> : null}
 
       <Field label="Título">
         <input className={zs.input} value={widget.title ?? ""} placeholder={def?.label} maxLength={80} onChange={(e) => onChange({ ...widget, title: e.target.value || null })} />

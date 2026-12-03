@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { createSessionCookieValue } from "@/lib/session";
 import { requireAuthSession } from "@/server/auth/requireSession";
+import { recordPasswordChanged } from "@/server/audit/authEvents";
 
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, "La contrasena actual es obligatoria"),
@@ -58,6 +59,7 @@ export async function POST(req: Request) {
       where: { id: session.userId },
       data: { passwordHash, mustChangePassword: false },
     });
+    await recordPasswordChanged(session.userId, req);
 
     const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 8;
     const secret = getSessionSecret();

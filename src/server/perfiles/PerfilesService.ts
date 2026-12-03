@@ -18,8 +18,24 @@ const isAdmin = (s: AdminSession) => s.role === "ADMIN" || s.isSuperAdmin === tr
 const requireAdmin = (s: AdminSession) => {
   if (!isAdmin(s)) throw new Error("Acceso denegado.");
 };
-const audit = (event: string, s: AdminSession, detail: string) =>
-  AuditService.log(event, s.userId, `clinic=${s.clinicId} ${detail}`).catch((e) => console.error("[audit]", e));
+/** Cada cambio de cargos o permisos queda en el Historial de actividades (Usuarios y permisos). */
+const audit = (event: string, s: AdminSession, detail: string, summary: string, target?: { type: string; id: string }) =>
+  AuditService.record({
+    clinicId: s.clinicId,
+    actorId: s.userId,
+    module: "usuarios",
+    action: event === "profile.person" || event.endsWith("assign") ? "permissions_changed" : "profile_changed",
+    security: event === "profile.person",
+    summary,
+    entityType: target?.type ?? null,
+    entityId: target?.id ?? null,
+    detail: `${event} ${detail}`,
+  });
+
+async function userName(id: string) {
+  const u = await prisma.user.findUnique({ where: { id }, select: { email: true, profile: { select: { firstName: true, lastName: true } } } });
+  return u ? personName(u) : "una persona";
+}
 
 export type ProfileInput = {
   name: string;
@@ -110,7 +126,7 @@ export class PerfilesService {
     const p = await prisma.accessProfile.create({
       data: { ...data, actions: toJson(data.actions), clinicId: s.clinicId, template: input.template ?? null, answers: input.answers ?? undefined, createdById: s.userId },
     });
-    await audit("profile.create", s, `perfil=${p.id} permisos=${p.permissions.join(",")}`);
+    await audit("profile.create", s, `perfil=${p.id} permisos=${p.permissions.join(",")}`, `Creó el cargo «${p.name}»`, { type: "profile", id: p.id });
     return p;
   }
 
@@ -132,7 +148,7 @@ export class PerfilesService {
       });
       return updated;
     });
-    await audit("profile.update", s, `perfil=${id} permisos=${p.permissions.join(",")}`);
+    await audit("profile.update", s, `perfil=${id} permisos=${p.permissions.join(",")}`, `Cambió los permisos del cargo «${p.name}»`, { type: "profile", id });
     return p;
   }
 
@@ -142,7 +158,7 @@ export class PerfilesService {
     if (!current) throw new Error("Perfil no encontrado.");
     // Las personas conservan sus permisos actuales; solo dejan de estar ligadas al perfil.
     await prisma.accessProfile.delete({ where: { id } });
-    await audit("profile.delete", s, `perfil=${id}`);
+    await audit("profile.delete", s, `perfil=${id}`, `Eliminó el cargo «${current.name}»`, { type: "profile", id });
   }
 
   /** Asigna (o quita, con profileId null) el perfil a una persona del equipo de esta sede. */
@@ -159,13 +175,13 @@ export class PerfilesService {
     }
     if (!profileId) {
       await prisma.user.update({ where: { id: userId }, data: { accessProfileId: null } });
-      await audit("profile.unassign", s, `usuario=${userId}`);
+      await audit("profile.unassign", s, `usuario=${userId}`, `Quitó el cargo a ${await userName(userId)}`, { type: "user", id: userId });
       return;
     }
     const p = await prisma.accessProfile.findFirst({ where: { id: profileId, clinicId: s.clinicId } });
     if (!p) throw new Error("Perfil no encontrado.");
     await prisma.user.update({ where: { id: userId }, data: { accessProfileId: p.id, role: p.baseRole, permissions: p.permissions, actions: toJson(normalizeActions(p.actions)), customAccess: false } });
-    await audit("profile.assign", s, `usuario=${userId} perfil=${p.id}`);
+    await audit("profile.assign", s, `usuario=${userId} perfil=${p.id}`, `Asignó el cargo «${p.name}» a ${await userName(userId)}`, { type: "user", id: userId });
   }
 
   /** Copia un cargo con otro nombre (\"Recepción (copia)\", \"… 2\"…) para ajustarlo sin tocar el original. */
@@ -192,7 +208,7 @@ export class PerfilesService {
         createdById: s.userId,
       },
     });
-    await audit("profile.duplicate", s, `perfil=${p.id} origen=${id}`);
+    await audit("profile.duplicate", s, `perfil=${p.id} origen=${id}`, `Duplicó el cargo «${src.name}» como «${p.name}»`, { type: "profile", id: p.id });
     return p;
   }
 
@@ -209,6 +225,6 @@ export class PerfilesService {
     const permissions = enforceLegalMinimum(member.user.role, input.permissions);
     const actions = normalizeActions(input.actions);
     await prisma.user.update({ where: { id: userId }, data: { permissions, actions: toJson(actions), customAccess: true } });
-    await audit("profile.person", s, `usuario=${userId} permisos=${permissions.join(",")}`);
+    await audit("profile.person", s, `usuario=${userId} permisos=${permissions.join(",")}`, `Ajustó a mano los permisos de ${await userName(userId)}`, { type: "user", id: userId });
   }
 }

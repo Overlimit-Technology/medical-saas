@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { AuditService } from "@/server/audit/AuditService";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { EmailCampaignsService } from "@/server/crm/EmailCampaignsService";
 import { eventErrorResponse } from "@/server/events/http";
@@ -22,7 +23,12 @@ export async function POST(req: Request) {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "LEADS");
     const body = (await req.json().catch(() => ({}))) as { name?: string; templateId?: string | null; libraryKey?: string | null };
-    return NextResponse.json({ ok: true, item: await EmailCampaignsService.create(session, body) }, { status: 201 });
+    const item = await EmailCampaignsService.create(session, body);
+    await AuditService.record(
+      { clinicId: session.clinicId, actorId: session.userId, module: "campanas", action: "campaign_created", entityType: "email_campaign", entityId: (item as { id?: string }).id ?? null, summary: `Creó la campaña «${(item as { name?: string }).name ?? body.name ?? "sin nombre"}»` },
+      req
+    );
+    return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
     return eventErrorResponse(error, "No se pudo crear la campaña.");
   }

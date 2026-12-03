@@ -93,6 +93,26 @@ export async function uploadCampaignImage(fileBuffer: Buffer, clinicId: string, 
   return result.secure_url;
 }
 
+export type CampaignImage = { id: string; url: string; width: number; height: number; bytes: number; format: string; createdAt: string };
+
+/** Biblioteca de imágenes de campañas de una sede (su carpeta en Cloudinary), las más nuevas primero. */
+export async function listCampaignImages(clinicId: string): Promise<CampaignImage[]> {
+  ensureCloudinaryConfig();
+  const res = (await cloudinary.api.resources({ type: "upload", resource_type: "image", prefix: `medigest/campaign-images/${clinicId}/`, max_results: 100 })) as {
+    resources: Array<{ public_id: string; secure_url: string; width: number; height: number; bytes: number; format: string; created_at: string }>;
+  };
+  return res.resources
+    .map((r) => ({ id: r.public_id, url: r.secure_url, width: r.width, height: r.height, bytes: r.bytes, format: r.format, createdAt: r.created_at }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+/** Quita una imagen de la biblioteca; solo dentro de la carpeta de esa sede. */
+export async function deleteCampaignImage(clinicId: string, publicId: string) {
+  ensureCloudinaryConfig();
+  if (!publicId.startsWith(`medigest/campaign-images/${clinicId}/`)) throw new Error("Imagen no válida.");
+  await cloudinary.uploader.destroy(publicId, { resource_type: "image", invalidate: true });
+}
+
 export async function uploadClinicLogo(fileBuffer: Buffer, clinicId: string, mimeType: string) {
   ensureCloudinaryConfig();
 

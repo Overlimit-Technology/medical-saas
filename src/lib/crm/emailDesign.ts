@@ -16,7 +16,7 @@ export const blockSchema = z.discriminatedUnion("type", [
   z.object({ id: bid, type: z.literal("heading"), text: t(200), level: z.union([z.literal(1), z.literal(2)]).default(1), align }),
   z.object({ id: bid, type: z.literal("text"), text: t(5000), align }),
   z.object({ id: bid, type: z.literal("button"), label: t(60), url: t(1000), align: align.default("center") }),
-  z.object({ id: bid, type: z.literal("image"), url: t(1000), alt: t(200), link: t(1000), width: z.number().int().min(20).max(100).default(100), align: align.default("center") }),
+  z.object({ id: bid, type: z.literal("image"), url: t(1000), alt: t(200), link: t(1000), cta: t(60), width: z.number().int().min(20).max(100).default(100), align: align.default("center") }),
   z.object({ id: bid, type: z.literal("divider") }),
   z.object({ id: bid, type: z.literal("spacer"), height: z.number().int().min(4).max(120).default(24) }),
   z.object({ id: bid, type: z.literal("columns"), left: t(2000), right: t(2000) }),
@@ -40,7 +40,8 @@ export const stylesSchema = z.object({
   linkColor: color.default("#0f8f9c"),
   buttonBg: color.default("#50c9d5"),
   buttonText: color.default("#0d1b2a"),
-  buttonRadius: z.number().int().min(0).max(40).default(999),
+  // 999 = píldora (el valor por defecto); el control de Estilos va de 0 a 40 y muestra «píldora» desde 40.
+  buttonRadius: z.number().int().min(0).max(999).default(999),
 });
 export type EmailStyles = z.infer<typeof stylesSchema>;
 
@@ -72,7 +73,7 @@ export function newBlock(type: BlockType): EmailBlock {
     case "button":
       return { id, type, label: "Agendar hora", url: "https://", align: "center" };
     case "image":
-      return { id, type, url: "", alt: "", link: "", width: 100, align: "center" };
+      return { id, type, url: "", alt: "", link: "", cta: "", width: 100, align: "center" };
     case "divider":
       return { id, type };
     case "spacer":
@@ -122,8 +123,22 @@ export function safeUrl(u: string): string | null {
   return null;
 }
 
-const vars = (s: string, ctx: RenderContext) =>
-  s.replace(/\{\{\s*nombre\s*\}\}/gi, (ctx.name ?? "").trim().split(/\s+/)[0] || "").replace(/\{\{\s*clinica\s*\}\}/gi, ctx.clinicName);
+/** Variables que se pueden usar en asunto y textos, con un ejemplo para la vista previa. */
+export const EMAIL_VARIABLES = [
+  { token: "{{nombre}}", hint: "Primer nombre de quien recibe", sample: "María" },
+  { token: "{{nombre_completo}}", hint: "Nombre y apellido de quien recibe", sample: "María José Pérez" },
+  { token: "{{clinica}}", hint: "Nombre de la sede", sample: "tu clínica" },
+] as const;
+
+/** Reemplaza las variables con los datos de quien recibe (o los de ejemplo en la vista previa). */
+export function fillVars(s: string, ctx: { name?: string; clinicName: string }) {
+  const full = (ctx.name ?? "").trim().replace(/\s+/g, " ");
+  return s
+    .replace(/\{\{\s*nombre_completo\s*\}\}/gi, full)
+    .replace(/\{\{\s*nombre\s*\}\}/gi, full.split(" ")[0] || "")
+    .replace(/\{\{\s*clinica\s*\}\}/gi, ctx.clinicName);
+}
+const vars = fillVars;
 
 function inline(raw: string, ctx: RenderContext, st: EmailStyles) {
   let h = esc(vars(raw, ctx));
@@ -155,7 +170,9 @@ export function renderBlock(b: EmailBlock, ctx: RenderContext, st: EmailStyles):
       if (!src) return `<div style="border:1px dashed #cbd5e1;border-radius:12px;padding:28px;text-align:center;color:#94a3b8;font-family:Arial,sans-serif;font-size:13px">Imagen: pega la dirección de la imagen</div>`;
       const img = `<img src="${esc(src)}" alt="${esc(b.alt)}" style="max-width:100%;width:${b.width}%;height:auto;border:0;border-radius:12px;display:inline-block"/>`;
       const link = safeUrl(b.link);
-      return `<div style="text-align:${b.align}">${link ? `<a href="${esc(ctx.track ? ctx.track(link) : link)}">${img}</a>` : img}</div>`;
+      const pic = `<div style="text-align:${b.align}">${link ? `<a href="${esc(ctx.track ? ctx.track(link) : link)}">${img}</a>` : img}</div>`;
+      // Botón de llamada a la acción bajo la imagen (p. ej. «Agendar hora»), al mismo enlace.
+      return link && b.cta.trim() ? pic + button(b.cta, link, b.align, ctx, st) : pic;
     }
     case "divider":
       return `<hr style="border:0;border-top:1px solid #e2e8f0;margin:12px 0"/>`;
@@ -209,6 +226,7 @@ export function renderText(design: EmailDesign, ctx: RenderContext): string {
     if (b.type === "heading" || b.type === "text") out.push(strip(b.text));
     else if (b.type === "button" && safeUrl(b.url)) out.push(`${b.label}: ${safeUrl(b.url)}`);
     else if (b.type === "columns") out.push(strip(b.left), strip(b.right));
+    else if (b.type === "image" && b.cta.trim() && safeUrl(b.link)) out.push(`${vars(b.cta, ctx)}: ${safeUrl(b.link)}`);
     else if (b.type === "review" && ctx.reviewUrl) out.push(`${b.label}: ${ctx.reviewUrl}`);
     else if (b.type === "video" && safeUrl(b.url)) out.push(`${b.label}: ${safeUrl(b.url)}`);
   }

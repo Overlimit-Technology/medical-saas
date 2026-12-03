@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
+import { useUnsavedChanges } from "@/presentation/common/useUnsavedChanges";
 import {
   Calendar,
   Bell,
@@ -251,6 +252,8 @@ export default function EmailTab() {
     setBody(plainTextToHtml(defaults.body));
     editorKeyRef.current += 1;
   };
+
+  useUnsavedChanges(Boolean(editing) && (subject !== savedSnapshot.subject || body !== savedSnapshot.body), "La plantilla tiene cambios sin guardar. Si sales ahora, se pierden.");
 
   if (loading) {
     return (

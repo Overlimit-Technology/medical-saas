@@ -1,11 +1,11 @@
 "use client";
 
 /** Campos de cada bloque del editor de correo y de los estilos generales (D-178). */
-import { useState } from "react";
 import { AlignCenter, AlignLeft, AlignRight } from "lucide-react";
 import { cn } from "@/presentation/ui/cn";
 import { FONTS, type EmailBlock, type EmailStyles } from "@/lib/crm/emailDesign";
 import { crmArea, crmInput, Field, Section } from "../../ui";
+import { ImageLibrary } from "./ImageLibrary";
 import { RichTextField } from "./RichTextField";
 
 type Align = "left" | "center" | "right";
@@ -30,49 +30,6 @@ function AlignPicker({ value, onChange }: { value: Align; onChange: (v: Align) =
 }
 
 const textHint = <p className="text-[11.5px] leading-relaxed text-slate-400">Las variables se cambian por cada persona al enviar el correo.</p>;
-
-/** Sube una imagen desde el equipo; devuelve la URL pública que usa el bloque. */
-function ImageUpload({ onUploaded }: { onUploaded: (url: string) => void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function upload(file: File) {
-    setBusy(true);
-    setError(null);
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      const res = await fetch("/api/crm/email/imagen", { method: "POST", body: form });
-      const j = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
-      if (!res.ok || !j?.ok || !j.url) throw new Error(j?.error || "No se pudo subir la imagen.");
-      onUploaded(j.url);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo subir la imagen.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label className="inline-flex h-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 transition hover:border-accent hover:text-accent-strong">
-        {busy ? "Subiendo…" : "Subir imagen desde mi equipo"}
-        <input
-          type="file"
-          accept="image/*"
-          className="sr-only"
-          disabled={busy}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (file) void upload(file);
-          }}
-        />
-      </label>
-      {error ? <p className="text-[12px] text-danger">{error}</p> : null}
-    </div>
-  );
-}
 
 export function BlockFields({ block: b, onChange }: { block: EmailBlock; onChange: (b: EmailBlock) => void }) {
   switch (b.type) {
@@ -116,15 +73,18 @@ export function BlockFields({ block: b, onChange }: { block: EmailBlock; onChang
     case "image":
       return (
         <div className="flex flex-col gap-3">
-          <ImageUpload onUploaded={(url) => onChange({ ...b, url })} />
+          <ImageLibrary value={b.url} onPick={(url) => onChange({ ...b, url })} />
           <Field label="Dirección de la imagen" hint="O pega el enlace público de la imagen (https://…)">
             <input className={crmInput} maxLength={1000} value={b.url} onChange={(e) => onChange({ ...b, url: e.target.value })} />
           </Field>
           <Field label="Texto alternativo">
             <input className={crmInput} maxLength={200} value={b.alt} onChange={(e) => onChange({ ...b, alt: e.target.value })} />
           </Field>
-          <Field label="Al hacer clic, lleva a (opcional)">
-            <input className={crmInput} maxLength={1000} value={b.link} onChange={(e) => onChange({ ...b, link: e.target.value })} />
+          <Field label="Al hacer clic, lleva a (opcional)" hint="Por ejemplo tu reserva online (https://…)">
+            <input className={crmInput} maxLength={1000} value={b.link} placeholder="https://" onChange={(e) => onChange({ ...b, link: e.target.value })} />
+          </Field>
+          <Field label="Botón bajo la imagen (opcional)" hint={b.link.trim() ? "Lleva al mismo enlace de la imagen" : "Escribe primero a dónde lleva la imagen"}>
+            <input className={crmInput} maxLength={60} value={b.cta} placeholder="Ej.: Agendar hora" onChange={(e) => onChange({ ...b, cta: e.target.value })} />
           </Field>
           <Field label={`Ancho: ${b.width}%`}>
             <input type="range" min={20} max={100} value={b.width} onChange={(e) => onChange({ ...b, width: Number(e.target.value) })} className="accent-[rgb(var(--rd-accent-strong))]" />

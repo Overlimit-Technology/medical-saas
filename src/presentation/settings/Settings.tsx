@@ -25,6 +25,9 @@ import {
   Palette,
   Megaphone,
   SlidersHorizontal,
+  Plug,
+  CreditCard,
+  History,
 } from "lucide-react";
 import { ProfileRepositoryHttp } from "@/data/profile/ProfileRepository";
 import { GetMyProfileUseCase } from "@/domain/profile/usecases/ProfileUseCases";
@@ -47,7 +50,7 @@ const AMBITOS = [
 
 /** Opciones que solo son del CRM, las que se comparten y el resto (de la clínica). */
 const CRM_ONLY = new Set(["crm", "mass", "crm-settings"]);
-const SHARED = new Set(["users", "profiles", "team-vacations", "reception-panel", "payouts", "security"]);
+const SHARED = new Set(["users", "profiles", "team-vacations", "reception-panel", "payouts", "security", "history", "plan", "team-notifications", "crm-integrations"]);
 function enAmbito(id: string, ambito: "clinica" | "crm" | null) {
   if (ambito === "crm") return CRM_ONLY.has(id) || SHARED.has(id);
   if (ambito === "clinica") return !CRM_ONLY.has(id);
@@ -214,7 +217,8 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
     );
   }
 
-  // Orden pensado para quien administra: lo que más se toca arriba y lo personal al final.
+  // Secciones en el orden en que se administra: la clínica, quién entra y qué ve, cómo se avisa,
+  // con qué se conecta, el plan, la seguridad y el historial. El buscador recorre todo.
   const items: SettingItem[] = [
     {
       id: "clinic",
@@ -241,11 +245,13 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
       status: s ? (s.overbookingEnabled ? { label: `Hasta ${s.overbookingMaxPerDay} al día`, tone: "on" } : { label: "Apagados", tone: "off" }) : null,
     },
     { id: "clinical-ai", group: "Clínica", title: "IA en la ficha clínica", description: "Dictado y nota sugerida.", href: "/configuracion?vista=ia", icon: Sparkles, keywords: "inteligencia artificial ia dictado transcripcion nota asistente", status: onOff(s?.clinicalAiEnabled, "Encendida", "Apagada") },
-    { id: "users", group: "Equipo", title: "Equipo y permisos", description: "Profesionales, recepción y qué ve cada uno.", href: "/equipo", icon: UserCog, keywords: "usuarios doctores equipo roles permisos personas invitar", status: s ? { label: plural(s.team, "persona", "personas"), tone: "info" } : null },
-    { id: "profiles", group: "Equipo", title: "Perfiles y cargos", description: "Permisos por cargo, para asignar al tiro.", href: "/equipo/perfiles", icon: IdCard, keywords: "perfil cargo rol permisos plantilla acceso" },
+    { id: "portal", group: "Clínica", title: "Portal del paciente", description: "Donde tus pacientes ven sus citas.", href: "/configuracion/portal", icon: HeartPulse, keywords: "portal pacientes enlace cuenta", status: onOff(s?.portalEnabled, "Activo", "Apagado") },
+    { id: "booking", group: "Clínica", title: "Reserva online", description: "Enlace público para reservar horas.", href: "/configuracion?vista=comunicaciones&tab=reserva", icon: CalendarDays, keywords: "link reserva agendamiento online web", status: onOff(s?.bookingEnabled, "Activa", "Apagada") },
+    { id: "users", group: "Usuarios y permisos", title: "Equipo y permisos", description: "Profesionales, recepción y qué ve cada uno.", href: "/equipo", icon: UserCog, keywords: "usuarios doctores equipo roles permisos personas invitar", status: s ? { label: plural(s.team, "persona", "personas"), tone: "info" } : null },
+    { id: "profiles", group: "Usuarios y permisos", title: "Perfiles y cargos", description: "Permisos por cargo, para asignar al tiro.", href: "/equipo/perfiles", icon: IdCard, keywords: "perfil cargo rol permisos plantilla acceso" },
     {
       id: "team-vacations",
-      group: "Equipo",
+      group: "Usuarios y permisos",
       title: "Vacaciones del equipo",
       description: "Límites y solicitudes por aprobar.",
       href: "/vacaciones",
@@ -253,14 +259,15 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
       keywords: "ausencias aprobar dias vacaciones",
       status: s && s.vacationsPending > 0 ? { label: `${plural(s.vacationsPending, "solicitud", "solicitudes")} por aprobar`, tone: "warn" } : null,
     },
-    { id: "payouts", group: "Equipo", title: "Liquidaciones", description: "Pago mensual a cada profesional.", href: "/liquidaciones", icon: Wallet, keywords: "honorarios boletas sii pagos sueldo" },
-    { id: "reception-panel", group: "Equipo", title: "Panel de recepción", description: "El inicio que ve el equipo la primera vez.", href: "/configuracion/panel-recepcion", icon: LayoutGrid, keywords: "panel inicio widgets recepcion secretaria predeterminado" },
-    { id: "emails", group: "Comunicación", title: "Avisos automáticos", description: "Confirmaciones, recordatorios y bienvenidas.", href: "/configuracion?vista=comunicaciones", icon: Mail, keywords: "correo email recordatorio confirmacion whatsapp plantilla aviso" },
-    { id: "booking", group: "Comunicación", title: "Reserva online", description: "Enlace público para reservar horas.", href: "/configuracion?vista=comunicaciones&tab=reserva", icon: CalendarDays, keywords: "link reserva agendamiento online web", status: onOff(s?.bookingEnabled, "Activa", "Apagada") },
-    { id: "portal", group: "Comunicación", title: "Portal del paciente", description: "Donde tus pacientes ven sus citas.", href: "/configuracion/portal", icon: HeartPulse, keywords: "portal pacientes enlace cuenta", status: onOff(s?.portalEnabled, "Activo", "Apagado") },
-    { id: "crm", group: "Comunicación", title: "CRM", description: "Canales, etapas y asistente.", href: "/configuracion?vista=comunicaciones&tab=crm", icon: KanbanSquare, keywords: "leads interesados whatsapp instagram messenger agente ia etapas" },
-    { id: "mass", group: "Comunicación", title: "Envíos masivos", description: "Eventos y promociones por correo a pacientes.", href: "/configuracion?vista=comunicaciones&tab=masivos", icon: Megaphone, keywords: "masivo correo promociones eventos difusion newsletter marketing campaña", status: onOff(s?.massMessagingEnabled, "Activos", "Apagados") },
-    { id: "crm-settings", group: "CRM", title: "Ajustes del CRM", description: "Horas de silencio, resumen diario y modo privado.", href: "/crm/ajustes", icon: SlidersHorizontal, keywords: "silencio resumen diario privado" },
+    { id: "reception-panel", group: "Usuarios y permisos", title: "Panel de recepción", description: "El inicio que ve el equipo la primera vez.", href: "/configuracion/panel-recepcion", icon: LayoutGrid, keywords: "panel inicio widgets recepcion secretaria predeterminado" },
+    { id: "payouts", group: "Usuarios y permisos", title: "Liquidaciones", description: "Pago mensual a cada profesional.", href: "/liquidaciones", icon: Wallet, keywords: "honorarios boletas sii pagos sueldo" },
+    { id: "emails", group: "Notificaciones", title: "Avisos automáticos", description: "Confirmaciones, recordatorios y bienvenidas.", href: "/configuracion?vista=comunicaciones", icon: Mail, keywords: "correo email recordatorio confirmacion whatsapp plantilla aviso" },
+    { id: "mass", group: "Notificaciones", title: "Envíos masivos", description: "Eventos y promociones por correo a pacientes.", href: "/configuracion?vista=comunicaciones&tab=masivos", icon: Megaphone, keywords: "masivo correo promociones eventos difusion newsletter marketing campaña", status: onOff(s?.massMessagingEnabled, "Activos", "Apagados") },
+    { id: "team-notifications", group: "Notificaciones", title: "Mis avisos", description: "Citas, llegadas y mensajes que te llegan.", href: "/notificaciones", icon: Bell, keywords: "avisos alertas campana notificaciones" },
+    { id: "crm", group: "Integraciones", title: "CRM", description: "Canales, etapas y asistente.", href: "/configuracion?vista=comunicaciones&tab=crm", icon: KanbanSquare, keywords: "leads interesados whatsapp instagram messenger agente ia etapas" },
+    { id: "crm-integrations", group: "Integraciones", title: "Meta, WhatsApp, Google y correo", description: "Conecta las cuentas que traen y envían mensajes.", href: "/crm/ajustes/integraciones", icon: Plug, keywords: "meta facebook instagram whatsapp google gmail correo conectar integracion api ads anuncios" },
+    { id: "crm-settings", group: "Integraciones", title: "Ajustes del CRM", description: "Horas de silencio, resumen diario y modo privado.", href: "/crm/ajustes", icon: SlidersHorizontal, keywords: "silencio resumen diario privado" },
+    { id: "plan", group: "Facturación y plan", title: "Plan y facturación", description: "Tu plan, su estado y el valor mensual.", href: "/configuracion/plan", icon: CreditCard, keywords: "plan suscripcion pago factura cobro precio prueba" },
     {
       id: "security",
       group: "Seguridad",
@@ -271,6 +278,7 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
       keywords: "sesiones pin bloqueo compartido contraseña",
       status: onOff(s?.sharedSessionsEnabled, "Equipo compartido", "Apagada"),
     },
+    { id: "history", group: "Historial de actividades", title: "Historial de actividades", description: "Quién hizo qué y cuándo. Filtra y exporta.", href: "/configuracion/historial", icon: History, keywords: "auditoria registro actividad log seguridad accesos inicios sesion exportar csv quien" },
     ...PERSONAL,
   ];
 

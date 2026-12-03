@@ -12,26 +12,22 @@ import type { SeguimientoSummary } from "./seguimiento/SeguimientoBoard";
 
 import Leads from "./Leads";
 
-const CrmDashboard = dynamic(() => import("./tabs/CrmDashboard"), { ssr: false });
-const CrmActivities = dynamic(() => import("./tabs/CrmActivities"), { ssr: false });
 const SeguimientoBoard = dynamic(() => import("./seguimiento/SeguimientoBoard"), { ssr: false });
 
 // Conversaciones y Contactos son secciones propias del CRM (menú lateral): aquí ya no se repiten.
 // Seguimiento (las tareas de contacto en tablero) vive aquí como pestaña: es el trabajo diario con los interesados.
-type CrmTab = "pipeline" | "followup" | "dashboard" | "activities";
+// Resumen pasó a widgets del Inicio del CRM y Actividades al Historial de Configuración.
+type CrmTab = "pipeline" | "followup";
 
 const TABS: Array<{ id: CrmTab; label: string; param: string }> = [
   { id: "pipeline", label: "Embudo", param: "embudo" },
   { id: "followup", label: "Seguimiento", param: "seguimiento" },
-  { id: "dashboard", label: "Resumen", param: "resumen" },
-  { id: "activities", label: "Actividades", param: "actividades" },
 ];
 
 /**
  * Interesados, sin ruido: el título con el embudo que se está viendo, las cifras que importan en una
  * sola línea de texto (con el pronóstico), las pestañas como texto con un subrayado que se desliza, y
- * debajo todo el alto para el trabajo. Embudo, Resumen y Actividades leen el mismo embudo (un solo
- * pedido); Seguimiento muestra las tareas de contacto en tablero (CRM fase 1, D-153).
+ * debajo todo el alto para el trabajo. Embudo lee el embudo activo; Seguimiento muestra las tareas de contacto en tablero (CRM fase 1, D-153).
  */
 export default function Interesados() {
   const vm = useLeadsViewModel();
@@ -48,9 +44,12 @@ export default function Interesados() {
   const tabs = useMemo(() => TABS.filter((t) => t.id !== "followup" || canTasks), [canTasks]);
   const onFollowup = activeTab === "followup";
 
-  // ?vista=seguimiento|resumen|actividades (desde el inicio del CRM o enlaces antiguos a Seguimiento).
+  // ?vista=seguimiento (desde el inicio del CRM o enlaces antiguos). Los enlaces viejos a Resumen y
+  // Actividades llevan a su nuevo lugar: el Inicio del CRM y el Historial de actividades.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    if (params.get("vista") === "resumen") return void window.location.replace("/crm");
+    if (params.get("vista") === "actividades") return void window.location.replace("/configuracion/historial?modulo=pipeline");
     const wanted = TABS.find((t) => t.param === params.get("vista"));
     if (!wanted) return;
     setActiveTab(wanted.id);
@@ -170,16 +169,8 @@ export default function Interesados() {
       <div key={activeTab} className="zs-in min-h-0 flex-1">
         {activeTab === "pipeline" ? (
           <Leads vm={vm} />
-        ) : activeTab === "followup" ? (
-          <SeguimientoBoard onSummary={setFollowup} />
         ) : (
-          <section className="h-full overflow-hidden rounded-[18px] border border-slate-200/70 bg-white">
-            {activeTab === "dashboard" ? (
-              <CrmDashboard columns={state.columns} leads={state.pipelineLeads} loading={!state.loaded} />
-            ) : (
-              <CrmActivities leads={state.pipelineLeads} loading={!state.loaded} />
-            )}
-          </section>
+          <SeguimientoBoard onSummary={setFollowup} />
         )}
       </div>
     </div>

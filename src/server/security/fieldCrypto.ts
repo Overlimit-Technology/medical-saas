@@ -10,12 +10,24 @@ import { createCipheriv, createDecipheriv, randomBytes } from "crypto";
 
 const PREFIX = "enc:v1:";
 
-function key(): Buffer {
+/** Mensajes que ve el equipo. Nombran la variable para que el administrador sepa qué configurar. */
+export const CLINICAL_KEY_MISSING =
+  "No se guardó: falta la clave de cifrado de la ficha (CLINICAL_DATA_KEY). Avísale al administrador de Zensya; sin ella la ficha no guarda datos clínicos.";
+export const CLINICAL_KEY_INVALID =
+  "No se guardó: la clave de cifrado de la ficha (CLINICAL_DATA_KEY) no es válida. Debe ser de 32 bytes en base64. Avísale al administrador de Zensya.";
+
+/** Estado de la clave, sin revelarla. Lo usa Configuración → Seguridad. */
+export function clinicalKeyStatus(): "ok" | "missing" | "invalid" {
   const raw = process.env.CLINICAL_DATA_KEY?.trim();
-  if (!raw) throw new Error("Falta CLINICAL_DATA_KEY: la ficha no puede guardar datos sensibles sin cifrar.");
-  const buf = Buffer.from(raw, "base64");
-  if (buf.length !== 32) throw new Error("CLINICAL_DATA_KEY debe ser de 32 bytes en base64.");
-  return buf;
+  if (!raw) return "missing";
+  return Buffer.from(raw, "base64").length === 32 ? "ok" : "invalid";
+}
+
+function key(): Buffer {
+  const status = clinicalKeyStatus();
+  if (status === "missing") throw new Error(CLINICAL_KEY_MISSING);
+  if (status === "invalid") throw new Error(CLINICAL_KEY_INVALID);
+  return Buffer.from(process.env.CLINICAL_DATA_KEY!.trim(), "base64");
 }
 
 export function encryptField(plain: string): string {

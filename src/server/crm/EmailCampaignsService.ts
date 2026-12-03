@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/permissions";
 import { BUILTIN_LISTS, matchesContact, type ContactDTO, type ContactFilters } from "@/lib/crm/contacts";
-import { defaultDesign, designLinks, designSchema, renderEmail, renderText, safeUrl, type EmailDesign } from "@/lib/crm/emailDesign";
+import { defaultDesign, designLinks, designSchema, fillVars, renderEmail, renderText, safeUrl, type EmailDesign } from "@/lib/crm/emailDesign";
 import { libraryItem } from "@/lib/crm/emailLibrary";
 import type { SessionContext } from "@/server/auth/requireSession";
 import { AuditService } from "@/server/audit/AuditService";
@@ -292,7 +292,7 @@ export class EmailCampaignsService {
         await sendBulkEmail({
           provider,
           to: r.email,
-          subject: c.subject.replace(/\{\{\s*nombre\s*\}\}/gi, r.name.trim().split(/\s+/)[0] || "").replace(/\{\{\s*clinica\s*\}\}/gi, ctx.clinicName),
+          subject: fillVars(c.subject, { name: r.name, clinicName: ctx.clinicName }),
           html: renderEmail(design.data, rctx),
           text: renderText(design.data, rctx),
           fromName: ctx.clinicName,

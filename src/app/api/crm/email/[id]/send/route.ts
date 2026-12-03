@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { AuditService } from "@/server/audit/AuditService";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { EmailCampaignsService } from "@/server/crm/EmailCampaignsService";
 import { eventErrorResponse, originOf } from "@/server/events/http";
@@ -10,7 +11,13 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "LEADS");
-    return NextResponse.json({ ok: true, item: await EmailCampaignsService.send(session, params.id, (await req.json().catch(() => ({}))) as { at?: string | null }, originOf(req)) });
+    const body = (await req.json().catch(() => ({}))) as { at?: string | null };
+    const item = await EmailCampaignsService.send(session, params.id, body, originOf(req));
+    await AuditService.record(
+      { clinicId: session.clinicId, actorId: session.userId, module: "campanas", action: "campaign_sent", entityType: "email_campaign", entityId: params.id, summary: body.at ? "Programó el envío de una campaña de correo" : "Envió una campaña de correo" },
+      req
+    );
+    return NextResponse.json({ ok: true, item });
   } catch (error) {
     return eventErrorResponse(error, "No se pudo enviar la campaña.");
   }

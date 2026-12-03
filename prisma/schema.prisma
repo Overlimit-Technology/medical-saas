@@ -151,11 +151,11 @@ model User {
   isSuperAdmin Boolean @default(false)
 
   // Permisos de navegación/acciones adicionales asignados por el administrador
-  permissions String[] @default([])
+  permissions  String[] @default([])
   // Acciones por módulo de esta persona (copia del cargo, editable). null = todas las de los módulos concedidos.
-  actions     Json?
+  actions      Json?
   // true = la persona tiene permisos ajustados a mano: un cambio en su cargo no los pisa.
-  customAccess Boolean @default(false)
+  customAccess Boolean  @default(false)
 
   // Sesión 8: perfil (cargo) que le dio sus permisos. null = permisos puestos a mano o rol base.
   accessProfileId String?
@@ -377,6 +377,7 @@ model Clinic {
   crmShortLinks        CrmShortLink[]
   crmFlows             CrmFlow[]
   crmEmailCampaigns    CrmEmailCampaign[]
+  crmCampaigns         CrmCampaign[]
   crmEmailTemplates    CrmEmailTemplate[]
   crmCustomFields      CrmCustomField[]
   satisfactionSurveys  SatisfactionSurvey[]
@@ -493,16 +494,18 @@ model EmailTemplate {
 }
 
 model ClinicMembership {
-  id              String                 @id @default(cuid())
-  userId          String
-  clinicId        String
-  status          ClinicMembershipStatus @default(ACTIVE)
+  id                 String                 @id @default(cuid())
+  userId             String
+  clinicId           String
+  status             ClinicMembershipStatus @default(ACTIVE)
   // Panel personalizable del admin en esta sede (widgets, graficos, tamaños y periodo). Ver src/lib/dashboard/catalog.ts.
-  dashboardLayout Json?
+  dashboardLayout    Json?
   // Panel de inicio (recepcion y otros cargos): widgets, tamaños y opciones. Ver src/lib/reception/widgets.ts.
-  receptionLayout Json?
-  createdAt       DateTime               @default(now())
-  updatedAt       DateTime               @updatedAt
+  receptionLayout    Json?
+  // Inicio del CRM de esta persona en esta sede (mismo formato que dashboardLayout).
+  crmDashboardLayout Json?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
@@ -732,6 +735,27 @@ model AuditLog {
   author     String
   // Detalle opcional del evento
   detail     String?
+  // Historial de actividades (Configuración → Historial). Solo se agrega: la app no edita ni borra filas.
+  clinicId   String?
+  actorId    String?
+  actorName  String?
+  // auth, ficha, pipeline, campanas, configuracion, usuarios, datos, agenda, caja
+  module     String?
+  // Acción corta y estable (login, login_failed, password_changed, export, ...). event queda por compatibilidad.
+  action     String?
+  entityType String?
+  entityId   String?
+  // Frase para personas: "Cambió los permisos de Ana Pérez".
+  summary    String?
+  ip         String?
+  userAgent  String?
+  // Evento de seguridad (inicio fallido, contraseña, equipo o IP nuevos, exportación, acceso a ficha).
+  security   Boolean  @default(false)
+
+  @@index([clinicId, occurredAt])
+  @@index([clinicId, module, occurredAt])
+  @@index([clinicId, actorId, occurredAt])
+  @@index([actorId, ip])
 }
 
 model InternalAlert {
@@ -2566,6 +2590,46 @@ model CrmEmailCampaign {
   @@index([status, scheduledAt])
 }
 
+/// Campañas del CRM (WhatsApp, correo, Meta Ads, Google Ads): plan, segmento, fechas, estado y resultados.
+/// En anuncios los resultados se anotan a mano (presupuesto, gasto, impresiones, clics, leads, citas).
+model CrmCampaign {
+  id           String    @id @default(cuid())
+  clinicId     String
+  name         String
+  // agendar | reactivar | captar | fidelizar | promocion | otro
+  objective    String    @default("agendar")
+  // whatsapp | email | meta_ads | google_ads
+  channel      String
+  // Segmento de pacientes o público, en palabras (p. ej. "Pacientes sin cita hace 6 meses").
+  segment      String    @default("")
+  // draft | scheduled | active | finished
+  status       String    @default("draft")
+  startsAt     DateTime?
+  endsAt       DateTime?
+  message      String    @default("")
+  imageUrl     String?
+  ctaLabel     String?
+  ctaUrl       String?
+  budget       Int?
+  spent        Int?
+  sent         Int       @default(0)
+  opened       Int       @default(0)
+  replies      Int       @default(0)
+  appointments Int       @default(0)
+  impressions  Int       @default(0)
+  clicks       Int       @default(0)
+  leads        Int       @default(0)
+  notes        String    @default("")
+  createdById  String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, status])
+  @@index([clinicId, channel])
+}
+
 model CrmEmailRecipient {
   id         String    @id @default(cuid())
   campaignId String
@@ -2694,20 +2758,19 @@ model ReviewFeedback {
   @@index([clinicId, createdAt])
 }
 
-
 /// Solicitud de tarea enviada desde el enlace público de la sede; la administración la aprueba o rechaza.
 model TaskRequest {
-  id              String    @id @default(cuid())
-  clinicId        String
-  title           String
-  details         String    @default("")
-  requesterName   String
-  requesterContact String   @default("")
-  status          String    @default("PENDING") // PENDING | APPROVED | REJECTED
-  taskId          String?
-  createdAt       DateTime  @default(now())
-  decidedAt       DateTime?
-  decidedById     String?
+  id               String    @id @default(cuid())
+  clinicId         String
+  title            String
+  details          String    @default("")
+  requesterName    String
+  requesterContact String    @default("")
+  status           String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  taskId           String?
+  createdAt        DateTime  @default(now())
+  decidedAt        DateTime?
+  decidedById      String?
 
   clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
 

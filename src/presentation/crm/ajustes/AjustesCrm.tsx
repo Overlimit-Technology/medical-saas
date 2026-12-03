@@ -206,6 +206,15 @@ function AnunciosSection() {
   return (
     <div className="flex flex-col gap-5">
       <SectionHead title="Campañas de anuncios" text="Medir y revisar los anuncios de Meta y Google: cuánto se gasta y qué leads trae cada campaña." />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-slate-200/70 bg-white p-5">
+        <p className="max-w-xl text-[13.5px] leading-relaxed text-slate-600">
+          Ya puedes registrar tus campañas de Meta Ads y Google Ads a mano: presupuesto, gasto, impresiones, clics, leads y citas generadas, junto a tus campañas de WhatsApp y correo.
+        </p>
+        <Link href="/crm/campanas?tab=todas" className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13px] font-bold text-ink transition hover:brightness-95">
+          Ir a Campañas
+        </Link>
+      </div>
+      <p className="text-[12.5px] text-slate-500">Conexión automática (para no copiar las cifras a mano):</p>
       <div className="grid gap-4 md:grid-cols-2">
         <ComingSoon title="Meta Ads (Facebook e Instagram)" text="Ver campañas, gasto y leads que genera cada anuncio, junto al embudo de Interesados." need={["Permiso de lectura de anuncios en la app de Meta", "Cuenta publicitaria vinculada a la sede", "Sincronizar campañas y gasto en el servidor"]} />
         <ComingSoon title="Google Ads" text="Ver campañas, gasto y clics, y cruzarlos con los interesados que llegan desde Google." need={["Token de desarrollador de Google Ads", "Cuenta de Google Ads vinculada a la sede", "Sincronizar campañas y gasto en el servidor"]} />
