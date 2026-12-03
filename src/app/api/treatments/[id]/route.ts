@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { TreatmentsService } from "@/server/treatments/TreatmentsService";
 
 const updateTreatmentSchema = z.object({
@@ -13,6 +14,7 @@ const updateTreatmentSchema = z.object({
 export async function PUT(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "TREATMENTS", "edit");
     requireRole(session, ["ADMIN"], "TREATMENTS");
 
     const body = await req.json();
@@ -33,6 +35,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "TREATMENTS", "delete");
     requireRole(session, ["ADMIN"], "TREATMENTS");
 
     await TreatmentsService.remove(params.id, session.clinicId);

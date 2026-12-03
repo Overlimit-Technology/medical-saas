@@ -153,7 +153,11 @@ export default function Automatizaciones({ flows, refs, rules }: { flows: FlowDt
       </Section>
       ) : null}
 
-      {view === "flows" ? <Rules rules={rules} /> : null}
+      {view === "flows" ? (
+        <div id="tareas-automaticas" className="scroll-mt-6">
+          <Rules rules={rules} />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -323,7 +327,7 @@ function Rules({ rules: initial }: { rules: Rule[] }) {
     }
   }
   return (
-    <Section title="Reglas automáticas de Tareas" aside={<span className="text-[12px] text-slate-400">Las mismas de Tareas · crean y cierran tareas solas</span>}>
+    <Section title="Tareas automáticas" aside={<span className="text-[12px] text-slate-400">Crean y cierran pendientes solas · se ven en Tareas</span>}>
       <ul className="divide-y divide-slate-100 overflow-hidden rounded-[18px] border border-slate-200/70 bg-white">
         {rules.map((r) => (
           <li key={r.key} className="flex items-center gap-3 px-4 py-3">

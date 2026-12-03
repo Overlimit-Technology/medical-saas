@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { AppointmentsService } from "@/server/appointments/AppointmentsService";
 import { publish } from "@/server/realtime/bus";
 
@@ -52,6 +53,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "CAJA", "edit");
     requireRole(session, ["ADMIN"], "CAJA");
     const parsed = chargeSchema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) return NextResponse.json({ ok: false, error: "Revisa el tratamiento y el monto." }, { status: 400 });

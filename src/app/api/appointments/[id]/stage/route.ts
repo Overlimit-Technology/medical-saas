@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { apiError } from "@/server/http/apiError";
 import { AuditService } from "@/server/audit/AuditService";
 import { publish } from "@/server/realtime/bus";
@@ -16,6 +17,7 @@ const schema = z.object({ action: z.enum(["call", "start", "back"]) });
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "AGENDA", "edit");
     const admin = session.role === "ADMIN" || session.isSuperAdmin === true;
     if (!admin && session.role !== "DOCTOR") throw new Error("Acceso denegado.");
     const parsed = schema.safeParse(await req.json().catch(() => null));

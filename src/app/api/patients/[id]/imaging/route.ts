@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { prisma } from "@/lib/prisma";
 import { canSeeClinical } from "@/lib/navigation";
 import { logClinicalAccess } from "@/server/audit/clinicalAccess";
@@ -43,6 +44,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "PATIENTS", "edit");
     requireRole(session, ["ADMIN"], ["PATIENTS", "CLINICAL_VISITS"]);
 
     const body = await req.json();

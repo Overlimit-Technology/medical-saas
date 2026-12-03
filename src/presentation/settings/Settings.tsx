@@ -21,15 +21,10 @@ import {
   Bell,
   LayoutGrid,
   Sparkles,
-  Zap,
   IdCard,
   Palette,
   Megaphone,
-  Target,
-  Workflow,
-  BarChart3,
   SlidersHorizontal,
-  Send,
 } from "lucide-react";
 import { ProfileRepositoryHttp } from "@/data/profile/ProfileRepository";
 import { GetMyProfileUseCase } from "@/domain/profile/usecases/ProfileUseCases";
@@ -51,8 +46,8 @@ const AMBITOS = [
 ];
 
 /** Opciones que solo son del CRM, las que se comparten y el resto (de la clínica). */
-const CRM_ONLY = new Set(["crm", "mass", "crm-campaigns", "crm-flows", "crm-forms", "crm-reports", "crm-settings"]);
-const SHARED = new Set(["users", "profiles", "team-vacations", "task-rules", "reception-panel", "payouts", "security"]);
+const CRM_ONLY = new Set(["crm", "mass", "crm-settings"]);
+const SHARED = new Set(["users", "profiles", "team-vacations", "reception-panel", "payouts", "security"]);
 function enAmbito(id: string, ambito: "clinica" | "crm" | null) {
   if (ambito === "crm") return CRM_ONLY.has(id) || SHARED.has(id);
   if (ambito === "clinica") return !CRM_ONLY.has(id);
@@ -260,16 +255,11 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
     },
     { id: "payouts", group: "Equipo", title: "Liquidaciones", description: "Pago mensual a cada profesional.", href: "/liquidaciones", icon: Wallet, keywords: "honorarios boletas sii pagos sueldo" },
     { id: "reception-panel", group: "Equipo", title: "Panel de recepción", description: "El inicio que ve el equipo la primera vez.", href: "/configuracion/panel-recepcion", icon: LayoutGrid, keywords: "panel inicio widgets recepcion secretaria predeterminado" },
-    { id: "task-rules", group: "Equipo", title: "Tareas automáticas", description: "Pendientes que Zensya crea y cierra sola.", href: "/configuracion/tareas", icon: Zap, keywords: "tareas reglas automaticas pendientes recordatorio seguimiento" },
     { id: "emails", group: "Comunicación", title: "Avisos automáticos", description: "Confirmaciones, recordatorios y bienvenidas.", href: "/configuracion?vista=comunicaciones", icon: Mail, keywords: "correo email recordatorio confirmacion whatsapp plantilla aviso" },
     { id: "booking", group: "Comunicación", title: "Reserva online", description: "Enlace público para reservar horas.", href: "/configuracion?vista=comunicaciones&tab=reserva", icon: CalendarDays, keywords: "link reserva agendamiento online web", status: onOff(s?.bookingEnabled, "Activa", "Apagada") },
     { id: "portal", group: "Comunicación", title: "Portal del paciente", description: "Donde tus pacientes ven sus citas.", href: "/configuracion/portal", icon: HeartPulse, keywords: "portal pacientes enlace cuenta", status: onOff(s?.portalEnabled, "Activo", "Apagado") },
     { id: "crm", group: "Comunicación", title: "CRM", description: "Canales, etapas y asistente.", href: "/configuracion?vista=comunicaciones&tab=crm", icon: KanbanSquare, keywords: "leads interesados whatsapp instagram messenger agente ia etapas" },
     { id: "mass", group: "Comunicación", title: "Envíos masivos", description: "Eventos y promociones por correo a pacientes.", href: "/configuracion?vista=comunicaciones&tab=masivos", icon: Megaphone, keywords: "masivo correo promociones eventos difusion newsletter marketing campaña", status: onOff(s?.massMessagingEnabled, "Activos", "Apagados") },
-    { id: "crm-campaigns", group: "CRM", title: "Campañas", description: "Correos a grupos de contactos, con medición.", href: "/crm/campanas", icon: Send, keywords: "correo email difusion publicacion plantilla baja" },
-    { id: "crm-flows", group: "CRM", title: "Automatizaciones", description: "Flujos que se disparan solos según lo que pasa.", href: "/crm/automatizaciones", icon: Workflow, keywords: "flujos seguimiento reglas automatico n8n" },
-    { id: "crm-forms", group: "CRM", title: "Captación", description: "Formularios, QR y botón para el sitio.", href: "/crm/captacion", icon: Target, keywords: "formulario qr captacion sitio boton enlace" },
-    { id: "crm-reports", group: "CRM", title: "Reportes", description: "Embudo, audiencia y llamadas.", href: "/crm/reportes", icon: BarChart3, keywords: "reporte embudo audiencia llamadas metricas" },
     { id: "crm-settings", group: "CRM", title: "Ajustes del CRM", description: "Horas de silencio, resumen diario y modo privado.", href: "/crm/ajustes", icon: SlidersHorizontal, keywords: "silencio resumen diario privado" },
     {
       id: "security",

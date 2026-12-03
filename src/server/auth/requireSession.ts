@@ -8,6 +8,8 @@ export type SessionContext = {
   role: string;
   isSuperAdmin: boolean;
   permissions: string[];
+  /** Acciones por módulo (ver, crear, editar, eliminar, exportar). null = todas las de los módulos concedidos. */
+  actions: unknown;
   clinicId: string;
 };
 
@@ -25,7 +27,7 @@ export async function requireAuthSession() {
  * cambio de perfil o de permisos rija al tiro y una cuenta suspendida deje de operar.
  */
 async function freshUser(userId: string) {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, permissions: true, isSuperAdmin: true, status: true } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, permissions: true, actions: true, isSuperAdmin: true, status: true } });
   if (!user || user.status !== "ACTIVE") throw new Error("No autorizado.");
   return user;
 }
@@ -56,6 +58,7 @@ export async function requireClinicSession(): Promise<SessionContext> {
       role: fresh.role,
       isSuperAdmin: fresh.isSuperAdmin === true,
       permissions: fresh.permissions ?? [],
+      actions: fresh.actions ?? null,
       clinicId: clinic.clinicId,
     };
   }
@@ -78,6 +81,7 @@ export async function requireClinicSession(): Promise<SessionContext> {
         role: fresh.role,
         isSuperAdmin: fresh.isSuperAdmin === true,
         permissions: fresh.permissions ?? [],
+        actions: fresh.actions ?? null,
         clinicId: fallbackMembership.clinicId,
       };
     }

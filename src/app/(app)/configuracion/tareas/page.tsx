@@ -1,5 +1,6 @@
-import ReglasTareas from "@/presentation/tareas/ReglasTareas";
+import { redirect } from "next/navigation";
 
+/** Las tareas automáticas viven en Automatizaciones (una sola copia). Esta ruta solo redirige. */
 export default function ReglasTareasPage() {
-  return <ReglasTareas />;
+  redirect("/crm/automatizaciones#tareas-automaticas");
 }

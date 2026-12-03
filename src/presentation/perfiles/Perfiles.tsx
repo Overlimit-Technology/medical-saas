@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Briefcase, Pencil, Plus, ShieldCheck, Trash2, Users } from "lucide-react";
-import { Avatar, Badge, Button, Card, CardHeader, EmptyState, ErrorState, Select, SkeletonRows, useConfirm, useToast } from "@/presentation/ui";
-import { USER_PERMISSIONS, type UserPermission } from "@/lib/permissions";
+import { ArrowLeft, Briefcase, Copy, Pencil, Plus, ShieldCheck, SlidersHorizontal, Trash2, Users } from "lucide-react";
+import { Avatar, Badge, Button, Card, CardHeader, EmptyState, ErrorState, Select, SidePanel, SkeletonRows, useConfirm, useToast } from "@/presentation/ui";
+import { USER_PERMISSIONS, type ActionMap, type UserPermission } from "@/lib/permissions";
+import { PermissionMatrix, type AccessValue } from "./PermissionMatrix";
 import { BASE_ROLE_LABEL, HOME_VARIANTS, TEMPLATES, proposeFromTemplate, type BaseRole, type HomeVariant, type TemplateKey, type WizardAnswers } from "@/lib/profiles";
 import ProfileWizard, { type ProfileDraft } from "./ProfileWizard";
 
@@ -13,12 +14,14 @@ type Profile = {
   description: string | null;
   baseRole: BaseRole;
   permissions: UserPermission[];
+  actions: ActionMap | null;
   homeVariant: HomeVariant;
   hiddenModules: string[];
   template: string | null;
   people: { id: string; name: string }[];
 };
-type Member = { id: string; name: string; role: string; isSuperAdmin: boolean; accessProfileId: string | null };
+type Member = { id: string; name: string; role: string; isSuperAdmin: boolean; accessProfileId: string | null; permissions: string[]; actions: ActionMap | null; customAccess: boolean };
+type MatrixState = { kind: "profile"; profile: Profile; draft: AccessValue } | { kind: "person"; member: Member; draft: AccessValue } | null;
 
 const permLabel = (k: string) => USER_PERMISSIONS.find((p) => p.key === k)?.label ?? k;
 
@@ -42,6 +45,8 @@ export default function Perfiles() {
   const [wizard, setWizard] = useState<{ open: boolean; initial: ProfileDraft | null }>({ open: false, initial: null });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [matrix, setMatrix] = useState<MatrixState>(null);
+  const [matrixBusy, setMatrixBusy] = useState(false);
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setStatus("loading");
@@ -79,7 +84,9 @@ export default function Perfiles() {
     setSaving(true);
     setSaveError(null);
     try {
-      const body = { name: d.name, description: d.description || null, baseRole: d.baseRole, permissions: d.permissions, homeVariant: d.homeVariant, hiddenModules: d.hiddenModules, template: d.template, answers: d.answers };
+      // Al editar con el asistente se conserva la matriz de acciones actual del cargo (no se pierde al guardar).
+      const actions = d.id ? profiles.find((x) => x.id === d.id)?.actions ?? null : null;
+      const body = { name: d.name, description: d.description || null, baseRole: d.baseRole, permissions: d.permissions, actions, homeVariant: d.homeVariant, hiddenModules: d.hiddenModules, template: d.template, answers: d.answers };
       if (d.id) await api(`/api/perfiles/${d.id}`, { method: "PATCH", json: body });
       else await api("/api/perfiles", { method: "POST", json: body });
       setWizard({ open: false, initial: null });
@@ -89,6 +96,40 @@ export default function Perfiles() {
       setSaveError(e instanceof Error ? e.message : "No se pudo guardar.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const duplicate = async (p: Profile) => {
+    try {
+      await api(`/api/perfiles/duplicar/${p.id}`, { method: "POST" });
+      toast({ tone: "success", message: `Copia de "${p.name}" creada. Ahora ajústala a lo que necesites.` });
+      void load(true);
+    } catch (e) {
+      toast({ tone: "error", message: e instanceof Error ? e.message : "No se pudo duplicar." });
+    }
+  };
+
+  const saveMatrix = async () => {
+    if (!matrix) return;
+    setMatrixBusy(true);
+    try {
+      if (matrix.kind === "profile") {
+        const p = matrix.profile;
+        await api(`/api/perfiles/${p.id}`, {
+          method: "PATCH",
+          json: { name: p.name, description: p.description, baseRole: p.baseRole, permissions: matrix.draft.permissions, actions: matrix.draft.actions, homeVariant: p.homeVariant, hiddenModules: p.hiddenModules, template: p.template },
+        });
+        toast({ tone: "success", message: `Permisos de "${p.name}" guardados. Quienes lo tienen ya los ven.` });
+      } else {
+        await api("/api/perfiles/persona", { method: "POST", json: { userId: matrix.member.id, permissions: matrix.draft.permissions, actions: matrix.draft.actions } });
+        toast({ tone: "success", message: `Permisos de ${matrix.member.name} guardados. Quedan ajustados a mano.` });
+      }
+      setMatrix(null);
+      void load(true);
+    } catch (e) {
+      toast({ tone: "error", message: e instanceof Error ? e.message : "No se pudieron guardar los permisos." });
+    } finally {
+      setMatrixBusy(false);
     }
   };
 
@@ -178,6 +219,8 @@ export default function Perfiles() {
                   </div>
                   <div className="flex shrink-0 gap-1">
                     <Button size="sm" variant="ghost" icon={Pencil} onClick={() => openEdit(p)}>Editar</Button>
+                    <Button size="sm" variant="ghost" icon={SlidersHorizontal} onClick={() => setMatrix({ kind: "profile", profile: p, draft: { permissions: p.permissions, actions: p.actions } })}>Permisos</Button>
+                    <Button size="sm" variant="ghost" icon={Copy} onClick={() => void duplicate(p)} aria-label={`Duplicar ${p.name}`} />
                     <Button size="sm" variant="ghost" icon={Trash2} onClick={() => void remove(p)} aria-label={`Borrar ${p.name}`} />
                   </div>
                 </div>
@@ -210,6 +253,8 @@ export default function Perfiles() {
                   <span className="block truncate font-medium text-ink">{m.name}</span>
                   <span className="block text-xs text-ink-3">{m.role === "DOCTOR" ? "Profesional de salud" : "Equipo administrativo"}</span>
                 </span>
+                {m.customAccess ? <Badge tone="warning">Ajustado a mano</Badge> : null}
+                <Button size="sm" variant="ghost" icon={SlidersHorizontal} onClick={() => setMatrix({ kind: "person", member: m, draft: { permissions: m.permissions, actions: m.actions } })}>Ajustar</Button>
                 <Select
                   size="sm"
                   wrapperClassName="w-full sm:w-60"
@@ -223,6 +268,28 @@ export default function Perfiles() {
           </ul>
         )}
       </Card>
+
+      <SidePanel
+        open={matrix !== null}
+        onClose={() => setMatrix(null)}
+        title={matrix?.kind === "person" ? `Permisos de ${matrix.member.name}` : `Permisos de "${matrix?.kind === "profile" ? matrix.profile.name : ""}"`}
+        description={matrix?.kind === "person" ? "Cambian solo a esta persona; su cargo no se toca." : "Quienes tienen este cargo reciben los cambios al tiro."}
+        width={760}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setMatrix(null)}>Cancelar</Button>
+            <Button onClick={() => void saveMatrix()} disabled={matrixBusy}>{matrixBusy ? "Guardando…" : "Guardar permisos"}</Button>
+          </>
+        }
+      >
+        {matrix ? (
+          <PermissionMatrix
+            value={matrix.draft}
+            baseRole={matrix.kind === "profile" ? matrix.profile.baseRole : matrix.member.role === "DOCTOR" ? "DOCTOR" : "SECRETARY"}
+            onChange={(draft) => setMatrix((m) => (m ? { ...m, draft } : m))}
+          />
+        ) : null}
+      </SidePanel>
 
       <ProfileWizard open={wizard.open} initial={wizard.initial} saving={saving} error={saveError} onClose={() => setWizard({ open: false, initial: null })} onSave={(d) => void save(d)} />
     </div>

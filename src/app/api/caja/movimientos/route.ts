@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import type { PaymentMethod } from "@prisma/client";
 import { PagosService } from "@/server/caja/PagosService";
 
@@ -9,6 +10,7 @@ const PAYMENT_METHODS: PaymentMethod[] = ["CASH", "DEBIT", "CREDIT", "TRANSFER",
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "CAJA", "create");
     requireRole(session, ["ADMIN"], "CAJA");
 
     const body = await req.json();

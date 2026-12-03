@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { logClinicalAccess } from "@/server/audit/clinicalAccess";
 import { ClinicalRecordsService } from "@/server/clinical-records/ClinicalRecordsService";
 
@@ -31,6 +32,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "CLINICAL_VISITS", "edit");
     requireRole(session.role, ["DOCTOR"]);
 
     const body = await req.json();

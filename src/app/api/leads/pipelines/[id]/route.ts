@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { apiError } from "@/server/http/apiError";
 import { LeadsService } from "@/server/leads/LeadsService";
 
@@ -20,6 +21,7 @@ const updateSchema = z
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "LEADS", "edit");
     requireRole(session, ["ADMIN"], "LEADS");
     const parsed = updateSchema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." }, { status: 400 });
@@ -34,6 +36,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "LEADS", "delete");
     requireRole(session, ["ADMIN"], "LEADS");
     await LeadsService.deletePipeline(session.clinicId, params.id);
     return NextResponse.json({ ok: true });

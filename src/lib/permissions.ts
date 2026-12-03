@@ -40,3 +40,50 @@ export function hasPermission(
 export function normalizePermissions(values: readonly string[] | null | undefined) {
   return Array.from(new Set((values ?? []).filter(isUserPermission)));
 }
+
+/**
+ * Acciones dentro de un módulo. "view" = ver el módulo (lo que da el permiso del módulo); las demás
+ * se conceden por módulo en el mapa `actions` de la persona o del cargo.
+ */
+export const PERMISSION_ACTIONS = ["view", "create", "edit", "delete", "export"] as const;
+export type PermissionAction = (typeof PERMISSION_ACTIONS)[number];
+export const ACTION_LABEL: Record<PermissionAction, string> = {
+  view: "Ver",
+  create: "Crear",
+  edit: "Editar",
+  delete: "Eliminar",
+  export: "Exportar",
+};
+export type ActionMap = Partial<Record<UserPermission, PermissionAction[]>>;
+
+export function isPermissionAction(value: string): value is PermissionAction {
+  return (PERMISSION_ACTIONS as readonly string[]).includes(value);
+}
+
+/** Limpia un mapa de acciones que llega de la base o del cliente. null = sin mapa (todas las acciones). */
+export function normalizeActions(value: unknown): ActionMap | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const out: ActionMap = {};
+  for (const [key, list] of Object.entries(value as Record<string, unknown>)) {
+    if (!isUserPermission(key) || !Array.isArray(list)) continue;
+    out[key] = Array.from(new Set(list.filter((a): a is PermissionAction => typeof a === "string" && isPermissionAction(a) && a !== "view")));
+  }
+  return out;
+}
+
+/**
+ * ¿Puede hacer esta acción en el módulo? Un ADMIN puede todo. Sin el permiso del módulo no se puede
+ * nada. Si el módulo no tiene mapa de acciones, puede todo lo del módulo (así no se rompe lo de antes).
+ */
+export function canPerform(
+  subject: { role?: string | null; permissions?: readonly string[] | null; actions?: unknown; isSuperAdmin?: boolean },
+  permission: UserPermission,
+  action: PermissionAction
+) {
+  if (subject.isSuperAdmin === true || subject.role === "ADMIN") return true;
+  if (!subject.permissions?.includes(permission)) return false;
+  if (action === "view") return true;
+  const map = normalizeActions(subject.actions);
+  if (!map || !(permission in map)) return true;
+  return (map[permission] ?? []).includes(action);
+}

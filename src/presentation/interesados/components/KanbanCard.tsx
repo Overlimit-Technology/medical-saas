@@ -12,6 +12,7 @@ import { CardExtras, useLeadsExtras } from "../extras";
 import type { Lead } from "@/domain/leads/entities/Lead";
 import { CHANNEL_LABELS } from "@/domain/leads/entities/Lead";
 import { useConfirm } from "@/presentation/common/dialogs";
+import { useCan } from "@/presentation/common/useAccess";
 import { cn } from "@/presentation/ui/cn";
 import { ago, lastTouchAt, moneyShort, nextStepOf, type NextStep, type NextStepTone } from "../leadInsights";
 import { ChannelIcon } from "./channels";
@@ -58,6 +59,7 @@ function KanbanCard({ lead, columnColor, now, nextStageName, onOpen, onAdvance, 
   const extras = useLeadsExtras();
   const [tagging, setTagging] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const can = useCan();
   const menuRef = useRef<HTMLDivElement>(null);
   const budget = lead.estimatedBudget ?? 0;
   const touch = lastTouchAt(lead);
@@ -188,6 +190,7 @@ function KanbanCard({ lead, columnColor, now, nextStageName, onOpen, onAdvance, 
                 <Archive className="h-3.5 w-3.5" strokeWidth={2} />
                 Archivar
               </button>
+              {can("LEADS", "delete") ? (
               <button
                 type="button"
                 role="menuitem"
@@ -201,6 +204,7 @@ function KanbanCard({ lead, columnColor, now, nextStageName, onOpen, onAdvance, 
                 <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
                 Eliminar
               </button>
+              ) : null}
             </div>
           ) : null}
         </div>

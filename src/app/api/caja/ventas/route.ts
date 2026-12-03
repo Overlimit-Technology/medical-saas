@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { addPayments, createSale, myOpenShift, CashError } from "@/server/cash/CashService";
 import { cashError } from "@/server/cash/http";
 import { saleSchema } from "./schemas";
@@ -8,6 +9,7 @@ import { saleSchema } from "./schemas";
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "CAJA", "create");
     const parsed = saleSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message ?? "Revisa los datos del cobro." }, { status: 400 });
     // Sin caja abierta no se crea nada: así no quedan cobros huérfanos.

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { logClinicalAccess } from "@/server/audit/clinicalAccess";
 import { ClinicalRecordsService } from "@/server/clinical-records/ClinicalRecordsService";
 
@@ -47,6 +48,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "CLINICAL_VISITS", "create");
     requireRole(session.role, ["DOCTOR"]);
 
     const body = await req.json();

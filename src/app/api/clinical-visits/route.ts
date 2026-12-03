@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { ClinicalVisitsService } from "@/server/clinical-visits/ClinicalVisitsService";
 import { hasPermission } from "@/lib/permissions";
 import { logClinicalAccess } from "@/server/audit/clinicalAccess";
@@ -51,6 +52,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "CLINICAL_VISITS", "create");
     if (
       session.role !== "DOCTOR" ||
       !hasPermission(session.role, session.permissions, "CLINICAL_VISITS", session.isSuperAdmin)

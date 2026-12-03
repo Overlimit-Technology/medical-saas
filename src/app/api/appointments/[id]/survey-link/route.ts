@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { apiError } from "@/server/http/apiError";
 import { publicBaseUrl } from "@/server/chat-meta/dataDeletion";
 import { SurveyError, SurveyService } from "@/server/surveys/SurveyService";
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "AGENDA", "edit");
     requireRole(session, ["ADMIN"], "AGENDA");
     if (!(await SurveyService.isEnabled(session.clinicId))) {
       return NextResponse.json({ ok: false, error: "La encuesta de satisfacción está apagada en esta sede (CRM > Reputación)." }, { status: 409 });

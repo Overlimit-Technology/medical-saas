@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { PortalLinkService } from "@/server/portal/PortalLinkService";
 import { apiError } from "@/server/http/apiError";
 
@@ -19,6 +20,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "PATIENTS", "edit");
     requireRole(session, ["ADMIN"], "PATIENTS");
     const { token, expiresAt } = await PortalLinkService.createAccess({ clinicId: session.clinicId, patientId: params.id, userId: session.userId });
     const origin = new URL(req.url).origin;
@@ -32,6 +34,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "PATIENTS", "delete");
     requireRole(session, ["ADMIN"], "PATIENTS");
     await PortalLinkService.revoke({ clinicId: session.clinicId, patientId: params.id, userId: session.userId });
     return NextResponse.json({ ok: true });

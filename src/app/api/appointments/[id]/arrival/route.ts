@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
 import { prisma } from "@/lib/prisma";
 import { publish } from "@/server/realtime/bus";
@@ -31,6 +32,7 @@ function formatTime(value: Date) {
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "AGENDA", "edit");
     requireRole(session.role, ["ADMIN", "SECRETARY"]);
 
     const parsed = arrivalSchema.safeParse(await req.json().catch(() => null));

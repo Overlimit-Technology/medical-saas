@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { apiError } from "@/server/http/apiError";
 import { LeadsService } from "@/server/leads/LeadsService";
 
@@ -12,6 +13,7 @@ async function getUserName(userId: string) {
 export async function POST(_req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "LEADS", "edit");
     requireRole(session, ["ADMIN"], "LEADS");
     const userName = await getUserName(session.userId);
     await LeadsService.archiveLead(session.clinicId, params.id, userName);
@@ -24,6 +26,7 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "LEADS", "delete");
     requireRole(session, ["ADMIN"], "LEADS");
     const userName = await getUserName(session.userId);
     await LeadsService.unarchiveLead(session.clinicId, params.id, userName);

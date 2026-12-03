@@ -84,7 +84,7 @@ export async function GET(req: Request) {
     for (const batch of batches) {
       const member = await prisma.clinicMembership.findFirst({
         where: { clinicId: batch.clinicId, userId: batch.createdById, status: "ACTIVE", user: { status: "ACTIVE" } },
-        select: { user: { select: { role: true, isSuperAdmin: true, permissions: true } } },
+        select: { user: { select: { role: true, isSuperAdmin: true, permissions: true, actions: true } } },
       });
       if (!batch.clinic.isActive || !batch.clinic.settings?.massMessagingEnabled || member?.user.role !== "ADMIN") {
         await prisma.massSend.updateMany({ where: { id: batch.id, status: "SENDING" }, data: { status: "CANCELLED", finishedAt: now } });

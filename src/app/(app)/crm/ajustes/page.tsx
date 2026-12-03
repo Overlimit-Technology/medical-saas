@@ -10,5 +10,5 @@ export default async function AjustesCrmPage() {
   const session = await requireClinicSession();
   const admin = session.role === "ADMIN" || session.isSuperAdmin;
   if (!admin || !hasPermission(session.role, session.permissions, "LEADS", session.isSuperAdmin)) redirect("/sin-acceso");
-  return <AjustesCrm />;
+  return <AjustesCrm storageKey={"zs-crm-ajustes:" + session.userId} />;
 }

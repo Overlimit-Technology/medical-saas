@@ -77,6 +77,22 @@ export async function uploadEventCover(fileBuffer: Buffer, clinicId: string, mim
   return result.secure_url;
 }
 
+/** Imagen de un correo de campaña: se limita a 1200 px de ancho. */
+export async function uploadCampaignImage(fileBuffer: Buffer, clinicId: string, mimeType: string) {
+  ensureCloudinaryConfig();
+
+  const safeMimeType = mimeType?.trim() || "image/jpeg";
+  const dataUri = `data:${safeMimeType};base64,${fileBuffer.toString("base64")}`;
+
+  const result = await cloudinary.uploader.upload(dataUri, {
+    folder: `medigest/campaign-images/${clinicId}`,
+    resource_type: "image",
+    transformation: [{ width: 1200, crop: "limit" }],
+  });
+
+  return result.secure_url;
+}
+
 export async function uploadClinicLogo(fileBuffer: Buffer, clinicId: string, mimeType: string) {
   ensureCloudinaryConfig();
 

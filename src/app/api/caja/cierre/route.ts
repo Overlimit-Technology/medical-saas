@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { canUseCaja } from "@/lib/navigation";
 import { CajaService } from "@/server/caja/CajaService";
 import { apiError } from "@/server/http/apiError";
@@ -11,6 +12,7 @@ const schema = z.object({ notes: z.string().trim().max(250).optional().nullable(
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "CAJA", "create");
     if (!canUseCaja(session)) throw new Error("Acceso denegado.");
     const parsed = schema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });

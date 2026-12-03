@@ -152,6 +152,10 @@ model User {
 
   // Permisos de navegación/acciones adicionales asignados por el administrador
   permissions String[] @default([])
+  // Acciones por módulo de esta persona (copia del cargo, editable). null = todas las de los módulos concedidos.
+  actions     Json?
+  // true = la persona tiene permisos ajustados a mano: un cambio en su cargo no los pisa.
+  customAccess Boolean @default(false)
 
   // Sesión 8: perfil (cargo) que le dio sus permisos. null = permisos puestos a mano o rol base.
   accessProfileId String?
@@ -1452,6 +1456,8 @@ model AccessProfile {
   description   String?
   baseRole      UserRole
   permissions   String[] @default([])
+  // Acciones por módulo (ver, crear, editar, eliminar, exportar). null = todas las de los módulos concedidos.
+  actions       Json?
   // Inicio que ve: recepcion | profesional | administracion | finanzas | comercial
   homeVariant   String   @default("recepcion")
   // Módulos del menú ocultos aunque tenga el permiso (claves de src/lib/navigation.ts).

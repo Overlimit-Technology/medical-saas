@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import {
   AppointmentConflictError,
   AppointmentsService,
@@ -74,6 +75,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "AGENDA", "edit");
     requireRole(session, ["ADMIN"], "AGENDA");
 
     const body = await req.json();
@@ -334,6 +336,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 export async function DELETE(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "AGENDA", "delete");
     requireRole(session, ["ADMIN"], "AGENDA");
 
     const body = await req.json().catch(() => ({}));

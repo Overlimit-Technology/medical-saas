@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireClinicSession } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { closeShift, createRegister, handoverShift, openShift, shiftOverview } from "@/server/cash/CashService";
 import { cashError } from "@/server/cash/http";
 
@@ -28,6 +29,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "CAJA", "create");
     const parsed = schema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ ok: false, error: "Revisa los datos." }, { status: 400 });
     const d = parsed.data;

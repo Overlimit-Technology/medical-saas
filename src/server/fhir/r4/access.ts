@@ -166,6 +166,7 @@ export async function requireFhirClinicSession(req: Request): Promise<FhirSessio
       role: technical.role,
       isSuperAdmin: false,
       permissions: [],
+      actions: null,
       authType: "service",
       clientId: technical.clientId,
       rateLimitPerMinute: technical.rateLimitPerMinute ?? getServiceRateLimitPerMinute(),

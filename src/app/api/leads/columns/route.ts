@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { apiError } from "@/server/http/apiError";
 import { LeadsService } from "@/server/leads/LeadsService";
 
@@ -9,6 +10,7 @@ const probabilityOf = (v: unknown) => (v === null ? null : typeof v === "number"
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "LEADS", "create");
     requireRole(session, ["ADMIN"], "LEADS");
     const body = await req.json();
     if (!body.name?.trim()) {
@@ -29,6 +31,7 @@ export async function POST(req: Request) {
 export async function PUT(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "LEADS", "edit");
     requireRole(session, ["ADMIN"], "LEADS");
     const body = await req.json();
     if (!body.id || !body.name?.trim()) {
@@ -48,6 +51,7 @@ export async function PUT(req: Request) {
 export async function DELETE(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "LEADS", "delete");
     requireRole(session, ["ADMIN"], "LEADS");
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");

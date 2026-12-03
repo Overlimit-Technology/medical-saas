@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { BoxesService } from "@/server/boxes/BoxesService";
 import { prisma } from "@/lib/prisma";
 
@@ -27,6 +28,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "BOXES", "edit");
     requireRole(session, ["ADMIN"], "BOXES");
 
     const body = await req.json();
@@ -45,6 +47,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "BOXES", "delete");
     requireRole(session, ["ADMIN"], "BOXES");
 
     const result = await BoxesService.remove(params.id, session.clinicId);

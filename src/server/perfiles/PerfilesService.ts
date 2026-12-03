@@ -1,6 +1,7 @@
-import type { Prisma, UserRole } from "@prisma/client";
+import { Prisma, type UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { enforceLegalMinimum, HOME_VARIANTS, type HomeVariant } from "@/lib/profiles";
+import { normalizeActions } from "@/lib/permissions";
 import { NAV_MODULES } from "@/lib/navigation";
 import { AuditService } from "@/server/audit/AuditService";
 
@@ -25,6 +26,8 @@ export type ProfileInput = {
   description?: string | null;
   baseRole: "SECRETARY" | "DOCTOR";
   permissions: string[];
+  /** Acciones por módulo. null o ausente = todas las de los módulos concedidos. */
+  actions?: Record<string, string[]> | null;
   homeVariant: string;
   hiddenModules?: string[];
   template?: string | null;
@@ -43,10 +46,14 @@ function clean(input: ProfileInput) {
     description: input.description?.trim() || null,
     baseRole: input.baseRole as UserRole,
     permissions: enforceLegalMinimum(input.baseRole, input.permissions),
+    actions: normalizeActions(input.actions),
     homeVariant,
     hiddenModules: hidden,
   };
 }
+
+/** Prisma: null de verdad es DbNull (no el valor JSON null). */
+const toJson = (v: unknown) => (v ? (v as Prisma.InputJsonValue) : (Prisma.DbNull as unknown as Prisma.InputJsonValue));
 
 const personName = (u: { email: string; profile: { firstName: string; lastName: string } | null }) =>
   u.profile ? `${u.profile.firstName} ${u.profile.lastName}`.trim() : u.email;
@@ -62,7 +69,7 @@ export class PerfilesService {
       }),
       prisma.clinicMembership.findMany({
         where: { clinicId: s.clinicId, status: "ACTIVE" },
-        select: { user: { select: { id: true, email: true, role: true, isSuperAdmin: true, accessProfileId: true, profile: { select: { firstName: true, lastName: true } } } } },
+        select: { user: { select: { id: true, email: true, role: true, isSuperAdmin: true, accessProfileId: true, permissions: true, actions: true, customAccess: true, profile: { select: { firstName: true, lastName: true } } } } },
       }),
     ]);
     const memberIds = new Set(members.map((m) => m.user.id));
@@ -73,6 +80,7 @@ export class PerfilesService {
         description: p.description,
         baseRole: p.baseRole,
         permissions: p.permissions,
+        actions: normalizeActions(p.actions) ?? null,
         homeVariant: p.homeVariant,
         hiddenModules: p.hiddenModules,
         template: p.template,
@@ -80,7 +88,16 @@ export class PerfilesService {
         people: p.users.filter((u) => memberIds.has(u.id)).map((u) => ({ id: u.id, name: personName(u) })),
       })),
       team: members
-        .map((m) => ({ id: m.user.id, name: personName(m.user), role: m.user.role, isSuperAdmin: m.user.isSuperAdmin, accessProfileId: m.user.accessProfileId }))
+        .map((m) => ({
+          id: m.user.id,
+          name: personName(m.user),
+          role: m.user.role,
+          isSuperAdmin: m.user.isSuperAdmin,
+          accessProfileId: m.user.accessProfileId,
+          permissions: m.user.permissions,
+          actions: normalizeActions(m.user.actions) ?? null,
+          customAccess: m.user.customAccess,
+        }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     };
   }
@@ -91,7 +108,7 @@ export class PerfilesService {
     const exists = await prisma.accessProfile.findFirst({ where: { clinicId: s.clinicId, name: data.name } });
     if (exists) throw new Error(`Ya existe un perfil "${data.name}" en esta sede.`);
     const p = await prisma.accessProfile.create({
-      data: { ...data, clinicId: s.clinicId, template: input.template ?? null, answers: input.answers ?? undefined, createdById: s.userId },
+      data: { ...data, actions: toJson(data.actions), clinicId: s.clinicId, template: input.template ?? null, answers: input.answers ?? undefined, createdById: s.userId },
     });
     await audit("profile.create", s, `perfil=${p.id} permisos=${p.permissions.join(",")}`);
     return p;
@@ -106,9 +123,13 @@ export class PerfilesService {
       throw new Error(`Ya existe un perfil "${data.name}" en esta sede.`);
     }
     const p = await prisma.$transaction(async (tx) => {
-      const updated = await tx.accessProfile.update({ where: { id }, data: { ...data, answers: input.answers ?? undefined } });
+      const updated = await tx.accessProfile.update({ where: { id }, data: { ...data, actions: toJson(data.actions), answers: input.answers ?? undefined } });
       // Quienes tienen el perfil reciben los cambios al tiro (la sesión lee los permisos de la base).
-      await tx.user.updateMany({ where: { accessProfileId: id, isSuperAdmin: false, role: { not: "ADMIN" } }, data: { role: data.baseRole, permissions: data.permissions } });
+      // Quien tiene permisos ajustados a mano (customAccess) conserva sus ajustes.
+      await tx.user.updateMany({
+        where: { accessProfileId: id, customAccess: false, isSuperAdmin: false, role: { not: "ADMIN" } },
+        data: { role: data.baseRole, permissions: data.permissions, actions: toJson(data.actions) },
+      });
       return updated;
     });
     await audit("profile.update", s, `perfil=${id} permisos=${p.permissions.join(",")}`);
@@ -143,7 +164,51 @@ export class PerfilesService {
     }
     const p = await prisma.accessProfile.findFirst({ where: { id: profileId, clinicId: s.clinicId } });
     if (!p) throw new Error("Perfil no encontrado.");
-    await prisma.user.update({ where: { id: userId }, data: { accessProfileId: p.id, role: p.baseRole, permissions: p.permissions } });
+    await prisma.user.update({ where: { id: userId }, data: { accessProfileId: p.id, role: p.baseRole, permissions: p.permissions, actions: toJson(normalizeActions(p.actions)), customAccess: false } });
     await audit("profile.assign", s, `usuario=${userId} perfil=${p.id}`);
+  }
+
+  /** Copia un cargo con otro nombre (\"Recepción (copia)\", \"… 2\"…) para ajustarlo sin tocar el original. */
+  static async duplicate(s: AdminSession, id: string) {
+    requireAdmin(s);
+    const src = await prisma.accessProfile.findFirst({ where: { id, clinicId: s.clinicId } });
+    if (!src) throw new Error("Perfil no encontrado.");
+    let name = `${src.name} (copia)`.slice(0, 60);
+    for (let n = 2; await prisma.accessProfile.findFirst({ where: { clinicId: s.clinicId, name } }); n++) {
+      name = `${src.name} (copia ${n})`.slice(0, 60);
+    }
+    const p = await prisma.accessProfile.create({
+      data: {
+        clinicId: s.clinicId,
+        name,
+        description: src.description,
+        baseRole: src.baseRole,
+        permissions: src.permissions,
+        actions: toJson(normalizeActions(src.actions)),
+        homeVariant: src.homeVariant,
+        hiddenModules: src.hiddenModules,
+        template: null,
+        answers: src.answers ?? undefined,
+        createdById: s.userId,
+      },
+    });
+    await audit("profile.duplicate", s, `perfil=${p.id} origen=${id}`);
+    return p;
+  }
+
+  /** Ajusta los permisos y acciones de UNA persona sin cambiar su cargo. Queda marcada como ajustada a mano. */
+  static async setPersonAccess(s: AdminSession, userId: string, input: { permissions: string[]; actions?: Record<string, string[]> | null }) {
+    requireAdmin(s);
+    if (userId === s.userId) throw new Error("No puedes cambiar tus propios permisos.");
+    const member = await prisma.clinicMembership.findFirst({
+      where: { userId, clinicId: s.clinicId, status: "ACTIVE" },
+      select: { user: { select: { role: true, isSuperAdmin: true } } },
+    });
+    if (!member) throw new Error("Esa persona no es del equipo de esta sede.");
+    if (member.user.role === "ADMIN" || member.user.isSuperAdmin) throw new Error("Un Administrador ya tiene todos los permisos.");
+    const permissions = enforceLegalMinimum(member.user.role, input.permissions);
+    const actions = normalizeActions(input.actions);
+    await prisma.user.update({ where: { id: userId }, data: { permissions, actions: toJson(actions), customAccess: true } });
+    await audit("profile.person", s, `usuario=${userId} permisos=${permissions.join(",")}`);
   }
 }

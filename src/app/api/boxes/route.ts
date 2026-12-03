@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { requireAction } from "@/server/auth/requireAction";
 import { BoxesService } from "@/server/boxes/BoxesService";
 
 const boxSchema = z.object({
@@ -21,6 +22,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
+    requireAction(session, "BOXES", "create");
     requireRole(session, ["ADMIN"], "BOXES");
 
     const body = await req.json();
