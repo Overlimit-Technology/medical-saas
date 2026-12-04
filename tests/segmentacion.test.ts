@@ -17,7 +17,7 @@ import { contactFiltersSchema } from "../src/app/api/crm/schemas";
 
 const NOW = new Date("2026-12-04T15:00:00Z");
 
-function contact(over: Partial<ContactDTO> & { segment?: Partial<PatientSegment> | null } = {}): ContactDTO {
+function contact(over: Omit<Partial<ContactDTO>, "segment"> & { segment?: Partial<PatientSegment> | null } = {}): ContactDTO {
   const { segment, ...rest } = over;
   return {
     key: "patient:p1",

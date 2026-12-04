@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Building2,
   Calculator,
   CalendarDays,
   CalendarHeart,
@@ -28,6 +29,7 @@ import {
 /** Íconos de los módulos de src/lib/navigation.ts (allí van por nombre para poder usarse en el middleware). */
 export const MODULE_ICONS: Record<string, LucideIcon> = {
   BarChart3,
+  Building2,
   Calculator,
   CalendarDays,
   CalendarHeart,

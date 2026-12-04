@@ -117,6 +117,7 @@ const PROTECTED_PREFIXES = [
   "/mis-boletas",
   "/liquidaciones",
   "/reportes",
+  "/sucursales",
   "/equipo",
   "/vacaciones",
   "/configuracion",

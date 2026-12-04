@@ -59,6 +59,7 @@ const GROUP_OF: Record<ModuleKey, Group> = {
   eventos: "pacientes",
   misBoletas: "gestion",
   reportes: "gestion",
+  sucursales: "gestion",
   liquidaciones: "gestion",
   equipo: "gestion",
   configuracion: "gestion",

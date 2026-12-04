@@ -34,6 +34,7 @@ export type ModuleKey =
   | "chat"
   | "misBoletas"
   | "reportes"
+  | "sucursales"
   | "liquidaciones"
   | "equipo"
   | "configuracion"
@@ -221,6 +222,15 @@ export const NAV_MODULES: NavModule[] = [
     group: "administracion",
     description: "Ingresos, atenciones, inasistencias y ocupación comparados con el período anterior",
     canAccess: (ctx) => perm(ctx, "REPORTES"),
+  },
+  {
+    key: "sucursales",
+    label: "Sucursales",
+    href: "/sucursales",
+    icon: "Building2",
+    group: "administracion",
+    description: "Todas tus sedes juntas: cómo va cada una, quién trabaja dónde y cambiar de sede",
+    canAccess: isAdmin,
   },
   {
     key: "liquidaciones",
@@ -473,6 +483,7 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/mis-boletas", check: (ctx) => ctx.role === "DOCTOR" },
   { prefix: "/liquidaciones", check: (ctx) => perm(ctx, "LIQUIDACIONES") },
   { prefix: "/reportes", check: (ctx) => perm(ctx, "REPORTES") },
+  { prefix: "/sucursales", check: isAdmin },
   { prefix: "/equipo/perfiles", check: isAdmin },
   { prefix: "/equipo", check: (ctx) => perm(ctx, "USERS") },
   { prefix: "/vacaciones", check: (ctx) => perm(ctx, "USERS") },

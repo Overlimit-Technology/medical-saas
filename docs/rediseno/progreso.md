@@ -121,7 +121,10 @@ Las 8 que faltaban de la lista de 14 (ver memoria del proyecto). Se hacen las qu
 | Inventario | EN ESPERA · coordinar con Pablo |
 | Visor DICOM | Es PA18 del plan de Pablo |
 | Segmentación de pacientes | HECHA · segmentacion · Opus 5.5 · 2026-12-04 · sin migración; pruebas (9, una contra la base de desarrollo), build, lint y FHIR en verde · falta mirar el panel en el navegador |
-| Landings, sucursales, redes sociales, remuneraciones | Pendientes |
+| Gestión de sucursales | HECHA · sucursales · Opus 5.5 · 2026-12-04 · sin migración; pruebas (7, una contra la base), prueba HTTP con usuarios de desarrollo, build, lint y FHIR en verde · falta mirarla en el navegador |
+| Landings, redes sociales, remuneraciones | Pendientes |
+
+**Revisión de ramas (2026-12-04):** `main` (producción) está entera dentro de `rediseno` (0 commits y 0 cambios por contenido que falten), así que no hubo nada que traer. La única rama con trabajo fuera de `rediseno` es `feat-superadmin` de Pablo (30 commits del 24-11: clientes, cobranza, planes y consumo de IA del super-admin), que no está en producción. Una unión de prueba (sin aplicar) choca en 4 archivos: `package.json`, `prisma/schema.prisma`, `src/app/api/super-admin/clinics/[clinicId]/route.ts` y `src/server/http/apiError.ts`. No se unió: es trabajo de Pablo y hay que coordinarlo con él.
 
 ### Resumen de chat-web · Chat en el sitio web
 
@@ -144,6 +147,17 @@ Las 8 que faltaban de la lista de 14 (ver memoria del proyecto). Se hacen las qu
 - Datos: el servicio agrega a cada paciente `segment` (edad, sexo F/M/O, comuna, mes de cumpleaños, inasistencias y pagado). No se entrega la fecha de nacimiento completa ni nada clínico (D-211).
 - Código: `src/lib/crm/contacts.ts` (filtros, `sexOf`, `ageFrom`, `birthdayMonthFor`), `src/server/crm/ContactsService.ts` (dos `groupBy`: citas `NO_SHOW` y `Sale.paidTotal` sin anuladas ni devueltas), `src/app/api/crm/schemas.ts`, `src/presentation/crm/contactos/Contactos.tsx` (`PatientSegmentFilters`).
 - Pruebas: `npm run test:segmentacion` (9). `test:crm`, `test:crm:flows` y `test:chat-web` siguen en verde.
+
+### Resumen de sucursales · Gestión de sucursales
+
+- Pantalla nueva **Sucursales** (`/sucursales`, menú Gestión, solo Administrador): todas las sedes donde la persona tiene acceso activo, con período de 7, 30 o 90 días.
+- **Para mirar**: avisos cuando los ingresos bajan 20 % o más, la inasistencia está 10 puntos sobre el total (con 10 citas o más), la ocupación de boxes está bajo 40 % o una sede no registró atenciones.
+- **Totales de la red** y **comparación** sede por sede con los mismos indicadores de Reportes (`getReportes`, así las cifras coinciden), cambio contra el período anterior (en tasas, en puntos) y un trofeo en la mejor sede de cada indicador (sin trofeo si hay empate).
+- **Tarjeta por sede**: dirección, teléfono, horario, equipo, boxes, pacientes activos y citas de los próximos 7 días, con «Ir a esta sede» y «Editar datos» (cambia de sede y abre `/configuracion/sede`).
+- **Quién trabaja en cada sede**: personas con acceso activo, solo nombre y cargo; dar o quitar acceso sigue en Equipo de cada sede.
+- Con una sola sede la pantalla muestra esa sede y explica que la comparación aparece al tener más. Crear una sede nueva sigue siendo del super-admin (afecta el cobro).
+- Código: `src/lib/sucursales/compare.ts`, `src/server/sucursales/SucursalesService.ts`, `src/app/api/sucursales`, `src/app/(app)/sucursales`, `src/presentation/sucursales/Sucursales.tsx`; menú y permisos en `navigation.ts`, `Sidebar.tsx`, `icons.ts` y `middleware.ts`.
+- Pruebas: `npm run test:sucursales` (7: totales, mejores, cambio, avisos, pocas citas, permisos de la ruta y lectura contra la base). Prueba HTTP: el administrador de Centro y Norte ve ambas sedes; la secretaria recibe 403 en la API y la página la redirige.
 
 ### Migraciones por aplicar en producción (con autorización)
 
