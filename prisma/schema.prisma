@@ -400,6 +400,9 @@ model ClinicSettings {
   clinicId                           String    @unique
   // PA02: horas antes de la cita para el recordatorio. 24 = el día anterior (todas las citas de mañana).
   reminderHoursBefore                Int       @default(24)
+  selfServiceCancelHours             Int       @default(2)
+  selfServiceRescheduleHours         Int       @default(2)
+  allowRescheduleToOtherProfessional Boolean   @default(false)
   statusColors                       Json?
   // Mapa de la sede: figuras (boxes y areas) con posicion en una grilla. Ver /api/clinic-settings/clinic-map.
   clinicMap                          Json?
@@ -667,6 +670,8 @@ model Appointment {
   confirmedVia      String?
   cancelledAt       DateTime?
   cancelledVia      String?
+  rescheduledAt     DateTime?
+  rescheduledVia    String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

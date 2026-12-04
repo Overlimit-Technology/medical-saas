@@ -2,8 +2,10 @@ import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { PortalError, resolvePortalClinic, type PortalClinic } from "./PortalAuthService";
 import { readPortalSession } from "./portalSession";
+import { SelfService, SelfServiceError, allowedActions, selfServiceRules } from "@/server/appointments/SelfService";
 
 // Horas antes de la cita en que el paciente todavia puede cancelar o confirmar desde el portal.
+/** @deprecated PA15: el plazo es de cada sede (`selfServiceRules`). Se mantiene para enlaces antiguos. */
 export const CANCEL_MIN_HOURS = 24;
 
 export type PortalPatient = {
@@ -105,6 +107,8 @@ export type PortalAppointment = {
   planName: string | null;
   sessionIndex: number | null;
   canChange: boolean;
+  /** PA15: cancelar todavía dentro del plazo de la sede. */
+  canCancel: boolean;
 };
 
 export class PortalService {
@@ -135,7 +139,8 @@ export class PortalService {
         doctor: { select: doctorSelect },
       },
     });
-    const limit = Date.now() + CANCEL_MIN_HOURS * 3600_000;
+    const rules = await selfServiceRules(ctx.clinic.clinicId);
+    const now = new Date();
     return rows.map((row) => ({
       id: row.id,
       startAt: row.startAt,
@@ -147,29 +152,23 @@ export class PortalService {
       boxName: row.box.name,
       planName: row.treatmentPlan?.name ?? null,
       sessionIndex: row.planSessionIndex,
-      canChange: (row.status === "SCHEDULED" || row.status === "CONFIRMED") && row.startAt.getTime() > limit,
+      // PA15: confirmar hasta que empieza; cancelar dentro del plazo de la sede.
+      canChange: allowedActions(row, rules, now).confirm,
+      canCancel: allowedActions(row, rules, now).cancel,
     }));
   }
 
-  /** Confirma o cancela una cita propia. Solo citas futuras y con al menos CANCEL_MIN_HOURS de anticipacion. */
+  /** Confirma o cancela una cita propia con las reglas comunes de autogestión (PA15: plazos de la sede). */
   static async changeAppointment(ctx: PortalContext, appointmentId: string, action: "confirm" | "cancel") {
-    const appointment = await prisma.appointment.findFirst({
-      where: { id: appointmentId, clinicId: ctx.clinic.clinicId, patientId: ctx.patient.id },
-      select: { id: true, status: true, startAt: true },
-    });
-    if (!appointment) throw new PortalError("No encontramos esa cita.");
-    if (appointment.status !== "SCHEDULED" && appointment.status !== "CONFIRMED") {
-      throw new PortalError("Esta cita ya no se puede modificar.");
+    const scope = { clinicId: ctx.clinic.clinicId, patientId: ctx.patient.id };
+    try {
+      if (action === "confirm") await SelfService.confirm(scope, appointmentId, "portal");
+      else await SelfService.cancel(scope, appointmentId, "portal");
+    } catch (error) {
+      // El portal muestra sus errores con su propio formato.
+      if (error instanceof SelfServiceError) throw new PortalError(error.message);
+      throw error;
     }
-    if (appointment.startAt.getTime() <= Date.now() + CANCEL_MIN_HOURS * 3600_000) {
-      throw new PortalError(`Faltan menos de ${CANCEL_MIN_HOURS} horas. Llama a la clinica para cambiarla.`);
-    }
-    if (action === "confirm" && appointment.status === "CONFIRMED") return;
-
-    await prisma.appointment.update({
-      where: { id: appointment.id },
-      data: { status: action === "confirm" ? "CONFIRMED" : "CANCELLED" },
-    });
   }
 
   static async plans(ctx: PortalContext) {

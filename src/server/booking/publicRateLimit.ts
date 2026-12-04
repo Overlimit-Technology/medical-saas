@@ -10,6 +10,8 @@ const LIMITS = {
   portalAuth: { windowMs: 10 * 60_000, max: 12 },
   // PS08: confirmar el restablecimiento de contraseña del equipo.
   staffReset: { windowMs: 10 * 60_000, max: 20 },
+  // PA02/PA15: confirmar, cancelar o cambiar la hora desde un enlace firmado.
+  selfService: { windowMs: 10 * 60_000, max: 20 },
 } as const;
 
 export type PublicAction = keyof typeof LIMITS;

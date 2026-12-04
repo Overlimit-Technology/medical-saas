@@ -23,9 +23,11 @@ export type AgendaAppointment = {
   /** PA02: por dónde confirmó o canceló ("whatsapp", "email", "link", "reception"). */
   confirmedVia?: string | null;
   cancelledVia?: string | null;
+  /** PA15: el paciente cambió la hora desde el enlace o el portal. */
+  rescheduledVia?: string | null;
 };
 
-const VIA: Record<string, string> = { whatsapp: "por WhatsApp", email: "por correo", link: "por el enlace" };
+const VIA: Record<string, string> = { whatsapp: "por WhatsApp", email: "por correo", link: "por el enlace", portal: "por el portal" };
 /** «Confirmó por WhatsApp» cuando lo hizo el paciente; null si fue recepción o no se sabe. */
 export const patientVia = (via: string | null | undefined) => (via && VIA[via] ? VIA[via] : null);
 
@@ -76,7 +78,11 @@ export function visibleState(a: AgendaAppointment, now: Date): VisibleState {
     return inSlot ? { key: "enbox", label: "En box", tone: "accent" } : { key: "sala", label: "En sala de espera", tone: "accent" };
   }
   if (a.delayMinutes) return { key: "demora", label: `Llega ${a.delayMinutes} min tarde`, tone: "warning" };
-  if (a.status === "CONFIRMED") return { key: "confirmada", label: patientVia(a.confirmedVia) ? `Confirmó ${patientVia(a.confirmedVia)}` : "Confirmada", tone: "success" };
+  if (a.status === "CONFIRMED") {
+    // PA15: si el paciente cambió la hora, eso es lo que recepción necesita ver.
+    if (patientVia(a.rescheduledVia)) return { key: "confirmada", label: `Reagendó ${patientVia(a.rescheduledVia)}`, tone: "success" };
+    return { key: "confirmada", label: patientVia(a.confirmedVia) ? `Confirmó ${patientVia(a.confirmedVia)}` : "Confirmada", tone: "success" };
+  }
   return { key: "porconfirmar", label: "Por confirmar", tone: "warning" };
 }
 

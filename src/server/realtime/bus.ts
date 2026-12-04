@@ -116,3 +116,11 @@ export async function publish(clinicId: string, type: ClinicEventType, id?: stri
     deliver(event); // sin NOTIFY, al menos a los de este proceso
   }
 }
+
+/** Solo pruebas: cierra la conexión de escucha para que el proceso pueda terminar. */
+export async function closeBusForTests() {
+  const client = bus.client;
+  bus.client = null;
+  bus.listeners.clear();
+  await client?.end().catch(() => undefined);
+}

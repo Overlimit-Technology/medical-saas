@@ -4,7 +4,7 @@ import { type SendEmailResult } from "@/server/notifications/email";
 import { resolveEmailTemplate } from "@/server/notifications/emailTemplates";
 import { safeErrorMessage, type JobOutcome } from "@/server/cron/JobRunner";
 import { MessagingService } from "@/server/messaging/MessagingService";
-import { actionLinkUrl, createActionToken } from "@/server/appointments/actionLink";
+import { actionLinkHtml, actionLinkUrl, createActionToken } from "@/server/appointments/actionLink";
 
 /**
  * Recordatorio de cita (Fase 0.2; PA02 lo pasa al servicio de mensajería: WhatsApp o correo, con enlace para
@@ -34,12 +34,7 @@ const doctorName = (d: { email: string; profile: { firstName: string; lastName: 
   [d.profile?.firstName ?? "", d.profile?.lastName ?? ""].join(" ").trim() || "tu profesional";
 const joinEs = (items: string[]) => (items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`);
 const longDate = (d: Date) => new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", weekday: "long", day: "numeric", month: "long" }).format(d);
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-function actionBlock(url: string) {
-  const u = escapeHtml(url);
-  return `<div style="margin:24px 0 8px;text-align:center"><a href="${u}" style="display:inline-block;background:#0f766e;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:999px">Confirmar, cancelar o pedir otra hora</a></div><p style="font-size:12px;color:#64748b;text-align:center">Si el botón no funciona, copia este enlace: ${u}</p>`;
-}
 
 export async function sendAppointmentReminders(options: {
   now?: Date;
@@ -135,7 +130,7 @@ export async function sendAppointmentReminders(options: {
         template: "recordatorio_cita",
         variables: [first.patient.firstName, first.clinic.name || "tu clínica", longDate(first.startAt), times, doctors, link],
         purpose: "recordatorio",
-        emailOverride: { subject: tpl.subject, html: `${tpl.body}${actionBlock(link)}` },
+        emailOverride: { subject: tpl.subject, html: `${tpl.body}${actionLinkHtml(link)}` },
         emailSender: options.send ? (m) => options.send!({ origin: options.origin, to: m.to, subject: m.subject, html: m.html }) : undefined,
       });
       // Se cuentan citas (no mensajes): `detail.messages` dice cuántos mensajes salieron.

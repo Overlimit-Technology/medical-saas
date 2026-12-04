@@ -1,16 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CalendarCheck, CalendarPlus, CalendarX2, Clock, MapPin, Phone, ShieldCheck, Wallet } from "lucide-react";
+import { CalendarCheck, CalendarClock, CalendarPlus, CalendarX2, Clock, MapPin, Phone, ShieldCheck, Wallet } from "lucide-react";
+import RescheduleSlotPicker from "@/presentation/common/RescheduleSlotPicker";
 import { Badge, Button, Card, CardHeader, EmptyState, ErrorState, Skeleton, ThemeToggle, cn, formatCLP, useConfirm, useToast } from "@/presentation/ui";
 
-type Appt = { id: string; startAt: string; endAt?: string; status: string; statusLabel: string; doctorName: string; canChange?: boolean };
+type Appt = { id: string; startAt: string; endAt?: string; status: string; statusLabel: string; doctorName: string; canChange?: boolean; canCancel?: boolean; canReschedule?: boolean };
 type Data = {
   patient: { firstName: string; email: string | null; phone: string | null; communicationsConsent: boolean | null };
   clinic: { name: string; phone: string | null; address: string | null; bookingUrl: string | null };
   upcoming: Appt[];
   past: Appt[];
   payments: { pendingCount: number; pendingAmount: number };
+  rules?: { cancelHours: number; rescheduleHours: number };
 };
 
 const dayFmt = new Intl.DateTimeFormat("es-CL", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Santiago" });
@@ -19,7 +21,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * Portal del paciente (sesión 9): se abre con el enlace personal que entrega la clínica.
- * Próximas citas (confirmar o cancelar hasta 2 horas antes), anteriores, pagos pendientes y
+ * Próximas citas (confirmar, cancelar o cambiar de hora dentro de los plazos de la sede, PA15), anteriores, pagos pendientes y
  * preferencias de comunicaciones. Sin datos clínicos (eso exige una identificación más fuerte).
  */
 export default function Portal({ token }: { token: string }) {
@@ -29,6 +31,7 @@ export default function Portal({ token }: { token: string }) {
   const [status, setStatus] = useState<"loading" | "error" | "invalid" | "ready">("loading");
   const [errorText, setErrorText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [moving, setMoving] = useState<string | null>(null);
   const api = `/api/enlace/${encodeURIComponent(token)}`;
 
   const load = useCallback(async () => {
@@ -75,6 +78,15 @@ export default function Portal({ token }: { token: string }) {
     } finally {
       setBusy(null);
     }
+  };
+
+  const reschedule = async (a: Appt, startAt: string, doctorId: string) => {
+    const res = await fetch(`${api}/citas/${a.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "reagendar", newStartAt: startAt, doctorId }) });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo cambiar la hora.");
+    setMoving(null);
+    toast({ tone: "success", message: `¡Listo! Tu hora quedó para el ${dayFmt.format(new Date(json.startAt))} a las ${timeFmt.format(new Date(json.startAt))}.` });
+    await load();
   };
 
   const setConsent = async (value: boolean) => {
@@ -142,15 +154,27 @@ export default function Portal({ token }: { token: string }) {
                     </div>
                     <Badge tone={a.status === "CONFIRMED" ? "success" : "warning"}>{a.statusLabel}</Badge>
                   </div>
-                  {a.canChange ? (
+                  {moving === a.id ? (
+                    <RescheduleSlotPicker
+                      slotsUrl={(from, doctorId) => `${api}/citas/${a.id}/horas${from || doctorId ? "?" : ""}${from ? `from=${from}` : ""}${from && doctorId ? "&" : ""}${doctorId ? `doctorId=${encodeURIComponent(doctorId)}` : ""}`}
+                      onSubmit={(startAt, doctorId) => reschedule(a, startAt, doctorId)}
+                      onClose={() => setMoving(null)}
+                    />
+                  ) : a.canChange ? (
                     <div className="flex flex-wrap gap-2">
                       {a.status === "SCHEDULED" ? (
                         <Button icon={CalendarCheck} loading={busy === a.id} onClick={() => void change(a, "confirmar")}>Confirmar que voy</Button>
                       ) : null}
-                      <Button variant="secondary" icon={CalendarX2} disabled={busy === a.id} onClick={() => void change(a, "cancelar")}>Cancelar</Button>
+                      {a.canReschedule ?? a.canChange ? (
+                        <Button variant="secondary" icon={CalendarClock} disabled={busy === a.id} onClick={() => setMoving(a.id)}>Cambiar hora</Button>
+                      ) : null}
+                      {a.canCancel ?? a.canChange ? (
+                        <Button variant="secondary" icon={CalendarX2} disabled={busy === a.id} onClick={() => void change(a, "cancelar")}>Cancelar</Button>
+                      ) : null}
+                      {a.canCancel === false ? <p className="w-full text-sm text-ink-3">Para cancelarla ahora, llama a la clínica.</p> : null}
                     </div>
                   ) : (
-                    <p className="text-sm text-ink-3">Faltan menos de 2 horas: si necesitas cambiarla, llama a la clínica.</p>
+                    <p className="text-sm text-ink-3">Si necesitas cambiarla, llama a la clínica.</p>
                   )}
                 </Card>
               ))

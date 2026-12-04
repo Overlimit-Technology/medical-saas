@@ -2,14 +2,15 @@ import Link from "next/link";
 import { Info, Plus } from "lucide-react";
 import AppointmentCard from "@/presentation/portal/AppointmentCard";
 import ZensyaLogo from "@/presentation/portal/ZensyaLogo";
-import { CANCEL_MIN_HOURS, PortalService, requirePortalPage } from "@/server/portal/PortalService";
+import { PortalService, requirePortalPage } from "@/server/portal/PortalService";
+import { selfServiceRules } from "@/server/appointments/SelfService";
 
 export const dynamic = "force-dynamic";
 
 export default async function PortalCitas({ params, searchParams }: { params: { slug: string }; searchParams: { ver?: string } }) {
   const ctx = await requirePortalPage(params.slug);
   const base = `/portal/${params.slug}/citas`;
-  const all = await PortalService.appointments(ctx);
+  const [all, rules] = await Promise.all([PortalService.appointments(ctx), selfServiceRules(ctx.clinic.clinicId)]);
   const now = new Date();
   const upcoming = all.filter((a) => (a.status === "SCHEDULED" || a.status === "CONFIRMED") && a.startAt > now);
   const past = all.filter((a) => !upcoming.includes(a)).reverse();
@@ -64,7 +65,7 @@ export default async function PortalCitas({ params, searchParams }: { params: { 
       <div className="notice">
         <Info size={18} />
         <span>
-          Puedes confirmar o cancelar desde aquí hasta {CANCEL_MIN_HOURS} horas antes. Después de eso, llama a la clínica. Recuerda llegar 10 minutos antes de tu hora.
+          Puedes confirmar hasta la hora de tu cita y cancelar desde aquí hasta {rules.cancelHours} {rules.cancelHours === 1 ? "hora" : "horas"} antes. Después de eso, llama a la clínica. Recuerda llegar 10 minutos antes de tu hora.
         </span>
       </div>
     </section>

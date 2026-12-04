@@ -38,7 +38,7 @@ export default function AppointmentCard({ slug, appointment, compact }: { slug: 
           </span>
         </div>
         {upcoming ? (
-          <AppointmentActions slug={slug} id={appointment.id} status={appointment.status} canChange={appointment.canChange} compact={compact} />
+          <AppointmentActions slug={slug} id={appointment.id} status={appointment.status} canChange={appointment.canChange} canCancel={appointment.canCancel} compact={compact} />
         ) : null}
       </div>
     </div>

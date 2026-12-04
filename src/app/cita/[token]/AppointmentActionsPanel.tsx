@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarCheck2, CalendarX2, Loader2, Phone } from "lucide-react";
+import { CalendarClock, CalendarCheck2, CalendarX2, Loader2, Phone } from "lucide-react";
 import type { PublicAppointment } from "@/server/appointments/AppointmentActions";
+import RescheduleSlotPicker from "@/presentation/common/RescheduleSlotPicker";
 
 const TZ = "America/Santiago";
 const dayLabel = (iso: string) => {
@@ -33,6 +34,7 @@ export default function AppointmentActionsPanel({
   const [items, setItems] = useState(initial);
   const [busy, setBusy] = useState<string | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
+  const [moving, setMoving] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
 
   const act = async (id: string, action: "confirm" | "cancel") => {
@@ -46,7 +48,9 @@ export default function AppointmentActionsPanel({
       });
       const j = await res.json().catch(() => null);
       if (!res.ok || !j?.ok) throw new Error(j?.error ?? "No se pudo guardar tu respuesta.");
-      setItems((list) => list.map((a) => (a.id === id ? { ...a, status: j.status, canAct: j.status !== "CANCELLED" } : a)));
+      setItems((list) =>
+        list.map((a) => (a.id === id ? { ...a, status: j.status, canAct: j.status !== "CANCELLED", canCancel: j.status !== "CANCELLED" && a.canCancel, canReschedule: j.status !== "CANCELLED" && a.canReschedule } : a)),
+      );
       setMessage({ tone: "ok", text: action === "confirm" ? "¡Listo! Tu cita quedó confirmada. Te esperamos." : "Tu cita quedó cancelada. Gracias por avisarnos." });
       setAsking(null);
     } catch (e) {
@@ -56,6 +60,19 @@ export default function AppointmentActionsPanel({
     }
   };
 
+  const reschedule = async (id: string, startAt: string, doctorId: string) => {
+    const res = await fetch(`/api/public/cita/${encodeURIComponent(token)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ appointmentId: id, action: "reschedule", newStartAt: startAt, doctorId }),
+    });
+    const j = await res.json().catch(() => null);
+    if (!res.ok || !j?.ok) throw new Error(j?.error ?? "No se pudo cambiar la hora.");
+    setItems((list) => list.map((a) => (a.id === id ? { ...a, startAt: j.startAt, endAt: j.endAt, status: "CONFIRMED" } : a)));
+    setMoving(null);
+    setMessage({ tone: "ok", text: `¡Listo! Tu cita quedó para el ${dayLabel(j.startAt).toLowerCase().replace(",", "")} a las ${timeLabel(j.startAt)}. Te esperamos.` });
+  };
+
   const tel = clinic.phone?.replace(/[^\d+]/g, "");
 
   return (
@@ -63,7 +80,13 @@ export default function AppointmentActionsPanel({
       <div>
         <p className="text-sm text-ink-3">{clinic.name}</p>
         <h1 className="mt-1 font-display text-2xl font-bold text-ink">Hola, {patientFirstName}</h1>
-        <p className="mt-1 text-[15px] text-ink-2">{items.length > 1 ? "Estas son tus citas:" : "Esta es tu cita:"}</p>
+        <p className="mt-1 text-[15px] text-ink-2">
+          {items.length === 0
+            ? "No tienes citas para ese día. Si cambiaste tu hora, te enviaremos el recordatorio de la nueva."
+            : items.length > 1
+              ? "Estas son tus citas:"
+              : "Esta es tu cita:"}
+        </p>
       </div>
 
       <ul className="flex flex-col gap-3">
@@ -75,7 +98,15 @@ export default function AppointmentActionsPanel({
             </p>
             <p className={`mt-1 text-sm font-medium ${a.status === "CONFIRMED" ? "text-emerald-700" : a.status === "CANCELLED" ? "text-rose-700" : "text-ink-2"}`}>{STATUS[a.status] ?? a.status}</p>
             {a.canAct ? (
-              asking === a.id ? (
+              moving === a.id ? (
+                <RescheduleSlotPicker
+                  slotsUrl={(from, doctorId) =>
+                    `/api/public/cita/${encodeURIComponent(token)}/horas?appointmentId=${encodeURIComponent(a.id)}${from ? `&from=${from}` : ""}${doctorId ? `&doctorId=${encodeURIComponent(doctorId)}` : ""}`
+                  }
+                  onSubmit={(startAt, doctorId) => reschedule(a.id, startAt, doctorId)}
+                  onClose={() => setMoving(null)}
+                />
+              ) : asking === a.id ? (
                 <div className="mt-3 rounded-xl bg-rose-50 p-3">
                   <p className="text-sm text-rose-800">¿Seguro que quieres cancelar esta cita? La hora quedará libre para otra persona.</p>
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -94,9 +125,16 @@ export default function AppointmentActionsPanel({
                       {busy === `${a.id}:confirm` ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <CalendarCheck2 size={15} aria-hidden />} Confirmar
                     </button>
                   ) : null}
-                  <button type="button" onClick={() => setAsking(a.id)} disabled={busy !== null} className="rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-ink disabled:opacity-60">
-                    Cancelar cita
-                  </button>
+                  {a.canReschedule ? (
+                    <button type="button" onClick={() => { setMoving(a.id); setMessage(null); }} disabled={busy !== null} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-ink disabled:opacity-60">
+                      <CalendarClock size={15} aria-hidden /> Cambiar hora
+                    </button>
+                  ) : null}
+                  {a.canCancel ? (
+                    <button type="button" onClick={() => setAsking(a.id)} disabled={busy !== null} className="rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-ink disabled:opacity-60">
+                      Cancelar cita
+                    </button>
+                  ) : null}
                 </div>
               )
             ) : null}
@@ -111,8 +149,8 @@ export default function AppointmentActionsPanel({
       ) : null}
 
       <div className="border-t border-line pt-4 text-sm text-ink-2">
-        <p className="font-medium text-ink">¿Necesitas otra hora?</p>
-        <p className="mt-0.5">Escríbenos o llámanos y te ayudamos a cambiarla.</p>
+        <p className="font-medium text-ink">¿Necesitas ayuda?</p>
+        <p className="mt-0.5">Si no encuentras una hora que te sirva o ya no puedes cambiarla desde aquí, escríbenos o llámanos.</p>
         {tel ? (
           <a href={`tel:${tel}`} className="mt-2 inline-flex items-center gap-1.5 font-semibold text-accent-strong">
             <Phone size={15} aria-hidden /> {clinic.phone}

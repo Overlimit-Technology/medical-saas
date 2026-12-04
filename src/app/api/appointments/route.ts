@@ -10,6 +10,7 @@ import { sendEmail } from "@/server/notifications/email";
 import { resolveEmailTemplate } from "@/server/notifications/emailTemplates";
 import { resolveSingleClinicLabel } from "@/server/clinics/clinicDisplay";
 import { publish } from "@/server/realtime/bus";
+import { actionLinkHtml, dayActionLink } from "@/server/appointments/actionLink";
 import { formatChile } from "@/lib/chileTime";
 
 const appointmentCreateSchema = z.object({
@@ -204,7 +205,9 @@ export async function POST(req: Request) {
             clinicName: clinicLabel,
           });
           if (tpl.enabled) {
-            await sendEmail({ origin, to: item.patient.email!, subject: tpl.subject, html: tpl.body });
+            // PA15: la confirmación lleva el enlace para confirmar, cancelar o cambiar la hora.
+            const link = actionLinkHtml(dayActionLink({ clinicId: session.clinicId, patientId: item.patient.id, startAt: new Date(item.startAt) }));
+            await sendEmail({ origin, to: item.patient.email!, subject: tpl.subject, html: `${tpl.body}${link}` });
           }
         } catch {
           // No interrumpir el flujo si falla el email

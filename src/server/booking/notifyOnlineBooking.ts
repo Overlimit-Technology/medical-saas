@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
 import { sendEmail } from "@/server/notifications/email";
 import { resolveEmailTemplate } from "@/server/notifications/emailTemplates";
+import { actionLinkHtml, dayActionLink } from "@/server/appointments/actionLink";
 
 type NotifyInput = {
   clinicId: string;
@@ -60,11 +61,14 @@ export async function notifyOnlineBooking(input: NotifyInput) {
       clinicName: input.clinicName,
     });
     if (tpl.enabled) {
+      // PA15: la confirmación lleva el enlace para confirmar, cancelar o cambiar la hora.
+      const appt = await prisma.appointment.findUnique({ where: { id: input.appointmentId }, select: { patientId: true, startAt: true } });
+      const link = appt ? actionLinkHtml(dayActionLink({ clinicId: input.clinicId, patientId: appt.patientId, startAt: appt.startAt })) : "";
       await sendEmail({
         origin: input.origin,
         to: input.patientEmail,
         subject: tpl.subject,
-        html: tpl.body,
+        html: `${tpl.body}${link}`,
       });
     }
   } catch {

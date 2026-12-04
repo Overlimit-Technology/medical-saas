@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, Phone } from "lucide-react";
 
-type Props = { slug: string; id: string; status: string; canChange: boolean; compact?: boolean };
+type Props = { slug: string; id: string; status: string; canChange: boolean; canCancel?: boolean; compact?: boolean };
 
 /** Confirmar o cancelar una cita propia. La cancelacion pide una segunda confirmacion en la misma tarjeta. */
-export default function AppointmentActions({ slug, id, status, canChange, compact }: Props) {
+export default function AppointmentActions({ slug, id, status, canChange, canCancel = canChange, compact }: Props) {
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -18,7 +18,7 @@ export default function AppointmentActions({ slug, id, status, canChange, compac
     return (
       <p className="small" style={{ marginTop: 14, display: "flex", gap: 8, alignItems: "center" }}>
         <Phone size={15} strokeWidth={1.8} />
-        Faltan menos de 24 horas: para cambiarla, llama a la clínica.
+        Para cambiarla ahora, llama a la clínica.
       </p>
     );
   }
@@ -65,10 +65,16 @@ export default function AppointmentActions({ slug, id, status, canChange, compac
               Confirmar asistencia
             </button>
           ) : null}
-          {!compact ? (
+          {!compact && canCancel ? (
             <button className="btn danger sm" type="button" disabled={busy} onClick={() => setAsking(true)}>
               Cancelar
             </button>
+          ) : null}
+          {!compact && !canCancel ? (
+            <span className="small" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
+              <Phone size={15} strokeWidth={1.8} />
+              Para cancelar ahora, llama a la clínica.
+            </span>
           ) : null}
         </div>
       )}

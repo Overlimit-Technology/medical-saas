@@ -17,6 +17,11 @@ const BLOCKING_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
 const MIN_LEAD_MINUTES = 120;
 const MAX_DAYS_AHEAD = 30;
 const MAX_SLOTS = 300;
+/**
+ * Reservar y reagendar calculan las horas dentro de la transacción (bajo el candado por sede): son varias consultas
+ * seguidas y con una base lejana pasan los 5 s por defecto de Prisma. Se da más margen (PA15).
+ */
+export const SLOT_TRANSACTION = { maxWait: 10_000, timeout: 20_000 } as const;
 // Lunes a sabado. Aun no existe configuracion de dias de atencion por sede.
 const OPEN_WEEKDAYS = new Set([1, 2, 3, 4, 5, 6]);
 const ALLOWED_SLOT_MINUTES = [15, 20, 30, 45, 60];
@@ -107,6 +112,25 @@ export class BookingService {
     };
   }
 
+  /** PA15: datos de la sede para calcular horas al reagendar (no exige la reserva online encendida). */
+  static async clinicById(clinicId: string): Promise<PublicClinic> {
+    const clinic = await prisma.clinic.findUnique({
+      where: { id: clinicId },
+      select: { id: true, name: true, address: true, phone: true, openingTime: true, closingTime: true, isActive: true, settings: { select: { bookingSlotMinutes: true } } },
+    });
+    if (!clinic || !clinic.isActive) throw new BookingError("La sede no está disponible.");
+    const minutes = clinic.settings?.bookingSlotMinutes ?? 30;
+    return {
+      clinicId: clinic.id,
+      name: clinic.name,
+      address: clinic.address,
+      phone: clinic.phone,
+      openingTime: clinic.openingTime ?? "08:00",
+      closingTime: clinic.closingTime ?? "20:00",
+      slotMinutes: ALLOWED_SLOT_MINUTES.includes(minutes) ? minutes : 30,
+    };
+  }
+
   static async listDoctors(clinicId: string, db: Db = prisma): Promise<PublicDoctor[]> {
     const doctors = await db.user.findMany({
       where: {
@@ -142,7 +166,15 @@ export class BookingService {
   static async computeSlots(
     db: Db,
     clinic: PublicClinic,
-    options: { doctorId?: string | null; fromDate?: string; days?: number }
+    options: {
+      doctorId?: string | null;
+      fromDate?: string;
+      days?: number;
+      /** PA15: al reagendar, la cita que se mueve no ocupa su propia hora. */
+      excludeAppointmentId?: string;
+      /** PA15: largo de la cita que se mueve (por defecto, el bloque de la reserva). */
+      durationMinutes?: number;
+    }
   ): Promise<BookingSlot[]> {
     const now = new Date();
     const today = chileDateString(now);
@@ -160,49 +192,45 @@ export class BookingService {
     }
     if (dates.length === 0) return [];
 
-    const allDoctors = await this.listDoctors(clinic.clinicId, db);
-    const doctors = options.doctorId ? allDoctors.filter((d) => d.id === options.doctorId) : allDoctors;
-    if (doctors.length === 0) return [];
-
-    const boxes = await db.box.findMany({
-      where: { clinicId: clinic.clinicId, isActive: true },
-      select: { id: true },
-    });
-    if (boxes.length === 0) return [];
-
     const rangeStart = chileLocalToDate(dates[0], "00:00");
     const rangeEnd = chileLocalToDate(addDaysToDateString(dates[dates.length - 1], 1), "00:00");
 
-    const busy = await db.appointment.findMany({
-      where: {
-        clinicId: clinic.clinicId,
-        status: { in: [...BLOCKING_STATUSES] },
-        startAt: { lt: rangeEnd },
-        endAt: { gt: rangeStart },
-      },
-      select: { doctorId: true, boxId: true, startAt: true, endAt: true },
-    });
-    // Los eventos de la clínica ocupan su sala y a quien los dirige.
-    const events = await EventsService.busyIntervals(db, clinic.clinicId, rangeStart, rangeEnd);
-    busy.push(
-      ...events.map((e) => ({ doctorId: e.hostId ?? "", boxId: e.boxId ?? "", startAt: e.startAt, endAt: e.endAt }))
-    );
-
-    // Sesión 9 (B-11): los días de vacaciones aprobadas del profesional no se ofrecen.
-    const vacations = await VacationsService.approvedInRange(clinic.clinicId, dates[0], dates[dates.length - 1]);
+    // Consultas independientes en paralelo (con una base lejana, en serie tardaban varios segundos).
+    const [allDoctors, boxes, busy, events, vacations] = await Promise.all([
+      this.listDoctors(clinic.clinicId, db),
+      db.box.findMany({ where: { clinicId: clinic.clinicId, isActive: true }, select: { id: true } }),
+      db.appointment.findMany({
+        where: {
+          clinicId: clinic.clinicId,
+          status: { in: [...BLOCKING_STATUSES] },
+          startAt: { lt: rangeEnd },
+          endAt: { gt: rangeStart },
+          ...(options.excludeAppointmentId ? { id: { not: options.excludeAppointmentId } } : {}),
+        },
+        select: { doctorId: true, boxId: true, startAt: true, endAt: true },
+      }),
+      // Los eventos de la clínica ocupan su sala y a quien los dirige.
+      EventsService.busyIntervals(db, clinic.clinicId, rangeStart, rangeEnd),
+      // Sesión 9 (B-11): los días de vacaciones aprobadas del profesional no se ofrecen.
+      VacationsService.approvedInRange(clinic.clinicId, dates[0], dates[dates.length - 1]),
+    ]);
+    const doctors = options.doctorId ? allDoctors.filter((d) => d.id === options.doctorId) : allDoctors;
+    if (doctors.length === 0 || boxes.length === 0) return [];
+    busy.push(...events.map((e) => ({ doctorId: e.hostId ?? "", boxId: e.boxId ?? "", startAt: e.startAt, endAt: e.endAt })));
     const onVacation = (doctorId: string, date: string) => vacations.some((v) => v.userId === doctorId && v.startDate <= date && v.endDate >= date);
 
     const open = timeToMinutes(clinic.openingTime, 8 * 60);
     const close = timeToMinutes(clinic.closingTime, 20 * 60);
     const step = clinic.slotMinutes;
+    const length = options.durationMinutes && options.durationMinutes > 0 ? Math.min(options.durationMinutes, 8 * 60) : step;
     const slots: BookingSlot[] = [];
 
     for (const date of dates) {
-      for (let minute = open; minute + step <= close; minute += step) {
+      for (let minute = open; minute + length <= close; minute += step) {
         const time = minutesToTime(minute);
         const startAt = chileLocalToDate(date, time);
         if (startAt < earliest) continue;
-        const endAt = new Date(startAt.getTime() + step * 60_000);
+        const endAt = new Date(startAt.getTime() + length * 60_000);
 
         const overlapping = busy.filter((item) => item.startAt < endAt && item.endAt > startAt);
         const busyBoxes = new Set(overlapping.map((item) => item.boxId));
@@ -352,7 +380,7 @@ export class BookingService {
       });
 
       return { appointmentId: appointment.id, startAt: appointment.startAt };
-    });
+    }, SLOT_TRANSACTION);
 
     const doctors = await this.listDoctors(clinic.clinicId);
     const doctorName = doctors.find((d) => d.id === input.doctorId)?.name ?? "Profesional";

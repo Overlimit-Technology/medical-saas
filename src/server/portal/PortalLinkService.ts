@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { AuditService } from "@/server/audit/AuditService";
-import { AppointmentsService } from "@/server/appointments/AppointmentsService";
+import { SelfService, SelfServiceError, allowedActions, selfServiceRules } from "@/server/appointments/SelfService";
 
 /**
  * Portal del paciente (sesión 9). El equipo genera un enlace personal desde la ficha; el paciente
@@ -67,7 +67,7 @@ export class PortalLinkService {
   static async summary(token: string) {
     const a = await this.resolve(token);
     const now = new Date();
-    const [patient, clinic, settings, upcoming, past, pendingPayments] = await Promise.all([
+    const [patient, clinic, settings, upcoming, past, pendingPayments, rules] = await Promise.all([
       prisma.patient.findUnique({ where: { id: a.patientId }, select: { firstName: true, lastName: true, email: true, phone: true, communicationsConsent: true } }),
       prisma.clinic.findUnique({ where: { id: a.clinicId }, select: { name: true, phone: true, address: true } }),
       prisma.clinicSettings.findUnique({ where: { clinicId: a.clinicId }, select: { bookingKey: true, bookingEnabled: true } }),
@@ -84,10 +84,10 @@ export class PortalLinkService {
         select: { id: true, startAt: true, status: true, doctor: { select: { profile: { select: { firstName: true, lastName: true } } } } },
       }),
       prisma.paymentHistory.aggregate({ _sum: { amount: true }, _count: { _all: true }, where: { status: "PENDING", patientTreatment: { patientId: a.patientId, patient: { clinicId: a.clinicId } } } }),
+      selfServiceRules(a.clinicId),
     ]);
     await AuditService.log("portal.view", `paciente:${a.patientId}`, `clinic=${a.clinicId}`).catch(() => undefined);
     const doc = (d: { profile: { firstName: string; lastName: string } | null }) => (d.profile ? `${d.profile.firstName} ${d.profile.lastName}`.trim() : "Profesional");
-    const minutesUntil = (d: Date) => (d.getTime() - now.getTime()) / 60000;
     return {
       patient: { firstName: patient?.firstName ?? "", email: patient?.email ?? null, phone: patient?.phone ?? null, communicationsConsent: patient?.communicationsConsent ?? null },
       clinic: { name: clinic?.name ?? "", phone: clinic?.phone ?? null, address: clinic?.address ?? null, bookingUrl: settings?.bookingEnabled && settings.bookingKey ? `/reservar/${settings.bookingKey}` : null },
@@ -98,29 +98,38 @@ export class PortalLinkService {
         status: x.status,
         statusLabel: STATUS_LABEL[x.status] ?? x.status,
         doctorName: doc(x.doctor),
-        // Confirmar o cancelar hasta 2 horas antes; después, llamar a la clínica.
-        canChange: minutesUntil(x.startAt) > 120,
+        // PA15: plazos de la sede (Configuración › Mensajería).
+        ...(() => {
+          const allowed = allowedActions(x, rules, now);
+          return { canChange: allowed.confirm, canConfirm: allowed.confirm, canCancel: allowed.cancel, canReschedule: allowed.reschedule };
+        })(),
       })),
+      rules: { cancelHours: rules.cancelHours, rescheduleHours: rules.rescheduleHours },
       past: past.map((x) => ({ id: x.id, startAt: x.startAt.toISOString(), status: x.status, statusLabel: STATUS_LABEL[x.status] ?? x.status, doctorName: doc(x.doctor) })),
       payments: { pendingCount: pendingPayments._count._all, pendingAmount: Number(pendingPayments._sum.amount ?? 0) },
     };
   }
 
-  static async changeAppointment(token: string, appointmentId: string, action: "confirmar" | "cancelar") {
+  /** PA15: confirmar, cancelar o cambiar la hora con las reglas comunes (`SelfService`). Lanza SelfServiceError. */
+  static async changeAppointment(
+    token: string,
+    appointmentId: string,
+    action: "confirmar" | "cancelar" | "reagendar",
+    input: { newStartAt?: string; doctorId?: string | null } = {},
+    meta: { ip?: string | null; userAgent?: string | null; origin?: string } = {},
+  ) {
     const a = await this.resolve(token);
-    const appt = await prisma.appointment.findFirst({
-      where: { id: appointmentId, patientId: a.patientId, clinicId: a.clinicId, status: { in: ["SCHEDULED", "CONFIRMED"] } },
-      select: { id: true, startAt: true, status: true },
-    });
-    if (!appt) throw new PortalError("No encontramos esa cita.");
-    if (appt.startAt.getTime() - Date.now() < 120 * 60000) throw new PortalError("Faltan menos de 2 horas: llama a la clínica para cambiarla.");
-    if (action === "confirmar") {
-      await prisma.appointment.update({ where: { id: appt.id }, data: { status: "CONFIRMED" } });
-    } else {
-      // Igual que cancelar desde la Agenda (actualiza el plan de sesiones y deja registro).
-      await AppointmentsService.cancel(appt.id, a.clinicId, `paciente:${a.patientId}`, `Cita ${appt.id} cancelada por el paciente desde el portal.`);
-    }
-    await AuditService.log(`portal.appointment.${action}`, `paciente:${a.patientId}`, `clinic=${a.clinicId} appointment=${appt.id}`).catch(() => undefined);
+    const scope = { clinicId: a.clinicId, patientId: a.patientId };
+    if (action === "confirmar") return SelfService.confirm(scope, appointmentId, "link", meta);
+    if (action === "cancelar") return SelfService.cancel(scope, appointmentId, "link", meta);
+    if (!input.newStartAt) throw new SelfServiceError("Elige la hora nueva.");
+    return SelfService.reschedule(scope, appointmentId, { newStartAt: input.newStartAt, doctorId: input.doctorId ?? null }, "link", meta);
+  }
+
+  /** PA15: horas libres para mover una cita propia. */
+  static async slots(token: string, appointmentId: string, options: { fromDate?: string; doctorId?: string | null } = {}) {
+    const a = await this.resolve(token);
+    return SelfService.slots({ clinicId: a.clinicId, patientId: a.patientId }, appointmentId, options);
   }
 
   static async setConsent(token: string, value: boolean) {

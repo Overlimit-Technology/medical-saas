@@ -635,7 +635,7 @@ export class AppointmentsService {
     }
   }
 
-  private static async syncTreatmentPlanStatus(treatmentPlanId: string) {
+  static async syncTreatmentPlanStatus(treatmentPlanId: string) {
     const sessions = await prisma.appointment.findMany({
       where: { treatmentPlanId },
       select: {

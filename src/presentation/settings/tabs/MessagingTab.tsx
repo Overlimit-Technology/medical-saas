@@ -26,6 +26,7 @@ type Snapshot = {
   } | null;
   quietHours: { start: string; end: string } | null;
   reminderHoursBefore: number;
+  selfService: { cancelHours: number; rescheduleHours: number; otherProfessional: boolean };
   templates: Template[];
   stats: Array<{ channel: string; status: string; count: number }>;
 };
@@ -59,6 +60,8 @@ const REMINDER_OPTIONS: Array<{ hours: number; label: string }> = [
   { hours: 4, label: "4 horas antes" },
   { hours: 2, label: "2 horas antes" },
 ];
+const SELF_HOURS = [0, 1, 2, 4, 12, 24, 48];
+const hoursText = (h: number) => (h === 0 ? "hasta la hora de la cita" : `hasta ${h} ${h === 1 ? "hora" : "horas"} antes`);
 const pill = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold";
 const btn = "inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 disabled:opacity-50";
 const btnPrimary = "inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50";
@@ -79,7 +82,7 @@ export default function MessagingTab() {
       .catch(() => setError("No se pudo cargar."));
   }, []);
 
-  const act = async (body: Record<string, string | number>, label: string) => {
+  const act = async (body: Record<string, string | number | boolean>, label: string) => {
     setBusy(label);
     setError(null);
     try {
@@ -207,6 +210,39 @@ export default function MessagingTab() {
               </select>
               {busy === "reminder" ? <Loader2 size={14} className="animate-spin" aria-hidden /> : null}
             </label>
+            <div className="mt-4 border-t border-slate-200/70 pt-3">
+              <p className="text-sm font-medium text-slate-800">Lo que el paciente puede hacer desde el enlace</p>
+              <p className="mt-0.5 text-xs text-slate-500">Confirmar, siempre hasta la hora de la cita. Pasado el plazo, el enlace le pide llamar a la clínica.</p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-700">
+                {(["cancelHours", "rescheduleHours"] as const).map((field) => (
+                  <label key={field} className="flex items-center gap-2">
+                    {field === "cancelHours" ? "Cancelar" : "Cambiar de hora"}
+                    <select
+                      className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm"
+                      value={data.selfService[field]}
+                      disabled={busy !== null}
+                      onChange={(e) => void act({ action: "selfService", ...data.selfService, [field]: Number(e.target.value) }, "selfService")}
+                    >
+                      {SELF_HOURS.map((h) => (
+                        <option key={h} value={h}>
+                          {hoursText(h)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={data.selfService.otherProfessional}
+                    disabled={busy !== null}
+                    onChange={(e) => void act({ action: "selfService", ...data.selfService, otherProfessional: e.target.checked }, "selfService")}
+                  />
+                  Puede elegir otro profesional
+                </label>
+                {busy === "selfService" ? <Loader2 size={14} className="animate-spin" aria-hidden /> : null}
+              </div>
+            </div>
           </div>
         </div>
       </section>

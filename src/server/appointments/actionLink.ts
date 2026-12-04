@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { addDaysToDateString, chileDateString, chileStartOfDay } from "@/lib/chileTime";
 
 /**
  * PA02 · Enlace firmado del recordatorio: un paciente, una sede y un día (todas sus citas de ese día).
@@ -49,3 +50,18 @@ export function publicAppUrl() {
 }
 
 export const actionLinkUrl = (token: string) => `${publicAppUrl()}/cita/${token}`;
+
+const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Botón del correo con el enlace (PA02/PA15). */
+export function actionLinkHtml(url: string) {
+  const u = escapeHtml(url);
+  return `<div style="margin:24px 0 8px;text-align:center"><a href="${u}" style="display:inline-block;background:#0f766e;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:999px">Confirmar, cancelar o cambiar la hora</a></div><p style="font-size:12px;color:#64748b;text-align:center">Si el botón no funciona, copia este enlace: ${u}</p>`;
+}
+
+/** PA15 · Enlace para el día de una cita (correo de confirmación): vale hasta el final de ese día en Chile. */
+export function dayActionLink(input: { clinicId: string; patientId: string; startAt: Date }) {
+  const d = chileDateString(input.startAt);
+  const exp = Math.floor(chileStartOfDay(addDaysToDateString(d, 1)).getTime() / 1000);
+  return actionLinkUrl(createActionToken({ c: input.clinicId, p: input.patientId, d, exp }));
+}

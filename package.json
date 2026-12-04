@@ -49,6 +49,7 @@
     "test:password-reset": "tsx --test tests/passwordReset.test.ts",
     "test:imaging": "tsx --test tests/privateImaging.test.ts",
     "test:confirmaciones": "tsx --test tests/appointmentConfirmations.test.ts",
+    "test:autogestion": "tsx --test tests/selfService.test.ts",
     "test:messaging": "tsx --test tests/messaging.test.ts"
   },
   "dependencies": {

@@ -74,7 +74,8 @@ test("el paciente no puede tocar citas de otra persona ni mandar acciones raras"
   const own = new Set([...body.data.upcoming, ...body.data.past].map((a) => a.id));
   if (!own.has(OTRA_CITA)) {
     const res = await portal(token, `/citas/${OTRA_CITA}`, { method: "POST", json: { action: "cancelar" } });
-    assert.equal(res.status, 400);
+    // PA15: «no encontramos esa cita» responde 404 (antes 400).
+    assert.ok([400, 404].includes(res.status), `status ${res.status}`);
   }
   const bad = await portal(token, `/citas/${OTRA_CITA}`, { method: "POST", json: { action: "borrar" } });
   assert.equal(bad.status, 400);

@@ -1,23 +1,15 @@
 import { prisma } from "@/lib/prisma";
 import { addDaysToDateString, chileStartOfDay } from "@/lib/chileTime";
-import { publish } from "@/server/realtime/bus";
-import { AuditService } from "@/server/audit/AuditService";
 import { readActionToken, type ActionLinkPayload } from "@/server/appointments/actionLink";
+import { SelfService, SelfServiceError, allowedActions, selfServiceRules, VIA_LABEL } from "@/server/appointments/SelfService";
 
 /**
- * PA02 · Lo que el paciente puede hacer desde el enlace del recordatorio: ver sus citas de ese día, confirmarlas o
- * cancelarlas (hasta que empiecen). Cada respuesta cambia la cita, queda en auditoría con el canal por el que llegó
- * el recordatorio y avisa a la agenda en tiempo real.
+ * PA02 · Lo que el paciente puede hacer desde el enlace del recordatorio: ver sus citas de ese día, confirmarlas,
+ * cancelarlas o cambiarlas de hora (PA15). Las reglas (plazos, auditoría, tiempo real, alerta a recepción) viven en
+ * `SelfService`; aquí solo se valida el enlace y que la cita sea de ese paciente y de ese día.
  */
-export class AppointmentActionError extends Error {
-  constructor(
-    message: string,
-    readonly status = 400,
-  ) {
-    super(message);
-    this.name = "AppointmentActionError";
-  }
-}
+export { SelfServiceError as AppointmentActionError, VIA_LABEL };
+const AppointmentActionError = SelfServiceError;
 
 export const EXPIRED_LINK = "Este enlace ya no está vigente. Si necesitas algo de tu cita, escríbenos o llámanos.";
 
@@ -28,7 +20,10 @@ export type PublicAppointment = {
   status: string;
   confirmedVia: string | null;
   doctorName: string;
+  /** Hay algo que hacer (al menos confirmar). */
   canAct: boolean;
+  canCancel: boolean;
+  canReschedule: boolean;
 };
 
 function payloadOrThrow(token: string, now: Date): ActionLinkPayload {
@@ -54,28 +49,33 @@ async function dayAppointments(payload: ActionLinkPayload) {
   });
 }
 
-const actionable = (a: { status: string; startAt: Date }, now: Date) => (a.status === "SCHEDULED" || a.status === "CONFIRMED") && a.startAt > now;
-
 export async function loadActionPage(token: string, now = new Date()) {
   const payload = payloadOrThrow(token, now);
-  const [clinic, patient, items] = await Promise.all([
+  const [clinic, patient, items, rules] = await Promise.all([
     prisma.clinic.findUnique({ where: { id: payload.c }, select: { name: true, phone: true, address: true, isActive: true } }),
     prisma.patient.findFirst({ where: { id: payload.p, clinicId: payload.c }, select: { firstName: true } }),
     dayAppointments(payload),
+    selfServiceRules(payload.c),
   ]);
   if (!clinic?.isActive || !patient) throw new AppointmentActionError(EXPIRED_LINK, 404);
   return {
     clinic: { name: clinic.name, phone: clinic.phone, address: clinic.address },
     patientFirstName: patient.firstName,
-    appointments: items.map<PublicAppointment>((a) => ({
-      id: a.id,
-      startAt: a.startAt.toISOString(),
-      endAt: a.endAt.toISOString(),
-      status: a.status,
-      confirmedVia: a.confirmedVia,
-      doctorName: [a.doctor.profile?.firstName ?? "", a.doctor.profile?.lastName ?? ""].join(" ").trim() || "Profesional",
-      canAct: actionable(a, now),
-    })),
+    rules: { cancelHours: rules.cancelHours, rescheduleHours: rules.rescheduleHours },
+    appointments: items.map<PublicAppointment>((a) => {
+      const allowed = allowedActions(a, rules, now);
+      return {
+        id: a.id,
+        startAt: a.startAt.toISOString(),
+        endAt: a.endAt.toISOString(),
+        status: a.status,
+        confirmedVia: a.confirmedVia,
+        doctorName: [a.doctor.profile?.firstName ?? "", a.doctor.profile?.lastName ?? ""].join(" ").trim() || "Profesional",
+        canAct: allowed.confirm,
+        canCancel: allowed.cancel,
+        canReschedule: allowed.reschedule,
+      };
+    }),
   };
 }
 
@@ -89,43 +89,28 @@ async function reminderChannel(clinicId: string, patientId: string): Promise<"wh
   return last?.channel === "whatsapp" || last?.channel === "email" ? last.channel : "link";
 }
 
-export const VIA_LABEL: Record<string, string> = { whatsapp: "WhatsApp", email: "correo", link: "el enlace", reception: "recepción" };
-
-export async function actOnAppointment(token: string, appointmentId: string, action: "confirm" | "cancel", meta: { ip?: string | null; userAgent?: string | null } = {}, now = new Date()) {
+async function scopeFor(token: string, appointmentId: string, now: Date) {
   const payload = payloadOrThrow(token, now);
   const items = await dayAppointments(payload);
-  const appt = items.find((a) => a.id === appointmentId);
-  if (!appt) throw new AppointmentActionError("No encontramos esa cita.", 404);
-  if (!actionable(appt, now)) {
-    throw new AppointmentActionError(appt.status === "CANCELLED" ? "Esta cita ya está cancelada." : "Esta cita ya no se puede cambiar desde el enlace. Escríbenos o llámanos.", 409);
-  }
-  const via = await reminderChannel(payload.c, payload.p);
+  if (!items.some((a) => a.id === appointmentId)) throw new AppointmentActionError("No encontramos esa cita.", 404);
+  return { scope: { clinicId: payload.c, patientId: payload.p }, via: await reminderChannel(payload.c, payload.p) };
+}
 
-  if (action === "confirm") {
-    if (appt.status === "CONFIRMED") return { status: "CONFIRMED" as const, changed: false };
-    const r = await prisma.appointment.updateMany({ where: { id: appt.id, status: "SCHEDULED" }, data: { status: "CONFIRMED", confirmedAt: now, confirmedVia: via } });
-    if (!r.count) throw new AppointmentActionError("La cita cambió recién. Vuelve a abrir el enlace.", 409);
-  } else {
-    const r = await prisma.appointment.updateMany({
-      where: { id: appt.id, status: { in: ["SCHEDULED", "CONFIRMED"] }, startAt: { gt: now } },
-      data: { status: "CANCELLED", cancelledAt: now, cancelledVia: via },
-    });
-    if (!r.count) throw new AppointmentActionError("La cita cambió recién. Vuelve a abrir el enlace.", 409);
-  }
+type Meta = { ip?: string | null; userAgent?: string | null; origin?: string };
 
-  await AuditService.record({
-    clinicId: payload.c,
-    actorId: null,
-    actorName: "Paciente",
-    module: "agenda",
-    action: action === "confirm" ? "appointment_confirmed_by_patient" : "appointment_cancelled_by_patient",
-    entityType: "appointment",
-    entityId: appt.id,
-    summary: `${action === "confirm" ? "Confirmó" : "Canceló"} por ${VIA_LABEL[via]}`,
-    detail: `via=${via}`,
-    ip: meta.ip ?? null,
-    userAgent: meta.userAgent ?? null,
-  });
-  await publish(payload.c, "appointments", appt.id);
-  return { status: action === "confirm" ? ("CONFIRMED" as const) : ("CANCELLED" as const), changed: true, via };
+export async function actOnAppointment(token: string, appointmentId: string, action: "confirm" | "cancel", meta: Meta = {}, now = new Date()) {
+  const { scope, via } = await scopeFor(token, appointmentId, now);
+  return action === "confirm" ? SelfService.confirm(scope, appointmentId, via, meta, now) : SelfService.cancel(scope, appointmentId, via, meta, now);
+}
+
+/** PA15 · Horas libres para cambiar la cita desde el enlace del recordatorio. */
+export async function slotsFromLink(token: string, appointmentId: string, options: { fromDate?: string; doctorId?: string | null } = {}, now = new Date()) {
+  const { scope } = await scopeFor(token, appointmentId, now);
+  return SelfService.slots(scope, appointmentId, options, now);
+}
+
+/** PA15 · Cambiar la cita a otra hora libre desde el enlace del recordatorio. */
+export async function rescheduleFromLink(token: string, appointmentId: string, input: { newStartAt: string; doctorId?: string | null }, meta: Meta = {}, now = new Date()) {
+  const { scope, via } = await scopeFor(token, appointmentId, now);
+  return SelfService.reschedule(scope, appointmentId, input, via, meta, now);
 }
