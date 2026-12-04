@@ -25,6 +25,8 @@ export type AgendaAppointment = {
   cancelledVia?: string | null;
   /** PA15: el paciente cambió la hora desde el enlace o el portal. */
   rescheduledVia?: string | null;
+  /** PA17: participante de una sesión grupal (se dibuja dentro del bloque de la sesión). */
+  groupSessionId?: string | null;
 };
 
 const VIA: Record<string, string> = { whatsapp: "por WhatsApp", email: "por correo", link: "por el enlace", portal: "por el portal" };
@@ -45,6 +47,22 @@ export type AgendaContext = {
   /** PA01: citas vigentes en esos días (próximos 180), para moverlas. */
   closedConflicts?: { id: string; startAt: string; patientName: string; doctorName: string; closedName: string }[];
   can: { edit: boolean; caja: boolean; patients: boolean; clinical: boolean; attend: boolean };
+};
+
+/** PA17: sesión grupal (bloque de la agenda con cupo); cada inscrito tiene su propia cita. */
+export type AgendaGroupSession = {
+  id: string;
+  title: string;
+  doctorId: string;
+  doctorName: string;
+  boxId: string;
+  boxName: string;
+  startAt: string;
+  endAt: string;
+  capacity: number;
+  notes: string | null;
+  seatsLeft: number;
+  participants: { appointmentId: string; patientId: string; patientName: string; status: string; paymentStatus: string; arrived: boolean }[];
 };
 
 /** Una fecha de un evento de la clínica: ocupa su sala y a quien lo dirige (ver /eventos). */

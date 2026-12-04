@@ -199,7 +199,7 @@ export class BookingService {
     const rangeEnd = chileLocalToDate(addDaysToDateString(dates[dates.length - 1], 1), "00:00");
 
     // Consultas independientes en paralelo (con una base lejana, en serie tardaban varios segundos).
-    const [allDoctors, boxes, busy, events, vacations] = await Promise.all([
+    const [allDoctors, boxes, busy, events, vacations, sessions] = await Promise.all([
       this.listDoctors(clinic.clinicId, db),
       db.box.findMany({ where: { clinicId: clinic.clinicId, isActive: true }, select: { id: true } }),
       db.appointment.findMany({
@@ -216,10 +216,16 @@ export class BookingService {
       EventsService.busyIntervals(db, clinic.clinicId, rangeStart, rangeEnd),
       // Sesión 9 (B-11): los días de vacaciones aprobadas del profesional no se ofrecen.
       VacationsService.approvedInRange(clinic.clinicId, dates[0], dates[dates.length - 1]),
+      // PA17: las sesiones grupales ocupan a su profesional y su box (sus cupos no se ofrecen como horas sueltas).
+      (db as unknown as typeof prisma).groupSession.findMany({
+        where: { clinicId: clinic.clinicId, status: "ACTIVE", startAt: { lt: rangeEnd }, endAt: { gt: rangeStart } },
+        select: { doctorId: true, boxId: true, startAt: true, endAt: true },
+      }),
     ]);
     const doctors = options.doctorId ? allDoctors.filter((d) => d.id === options.doctorId) : allDoctors;
     if (doctors.length === 0 || boxes.length === 0) return [];
     busy.push(...events.map((e) => ({ doctorId: e.hostId ?? "", boxId: e.boxId ?? "", startAt: e.startAt, endAt: e.endAt })));
+    busy.push(...sessions);
     const onVacation = (doctorId: string, date: string) => vacations.some((v) => v.userId === doctorId && v.startDate <= date && v.endDate >= date);
 
     const open = timeToMinutes(clinic.openingTime, 8 * 60);

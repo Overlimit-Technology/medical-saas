@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { CalendarHeart, Plus } from "lucide-react";
+import { CalendarHeart, Plus, UsersRound } from "lucide-react";
 import { cn } from "@/presentation/ui";
 import { freeGaps, placeOverlaps } from "./layout";
 import { chileMinutes, hhmm } from "./time";
-import { patientName, visibleState, type AgendaAppointment, type AgendaEventBlock } from "./types";
+import { patientName, visibleState, type AgendaAppointment, type AgendaEventBlock, type AgendaGroupSession } from "./types";
 
 export type Column = {
   id: string;
@@ -17,6 +17,8 @@ export type Column = {
   blockedLabel?: string;
   /** Eventos de la clínica que ocupan este carril (su sala o quien lo dirige). */
   events?: AgendaEventBlock[];
+  /** PA17: sesiones grupales de este carril (un bloque con sus inscritos). */
+  groups?: AgendaGroupSession[];
 };
 
 const PPM = 1.3; // pixeles por minuto (78 px por hora)
@@ -48,6 +50,7 @@ export default function TimeGrid({
   onOpen,
   onCreate,
   onMove,
+  onOpenGroup,
   columnWidth = 220,
 }: {
   columns: Column[];
@@ -60,6 +63,8 @@ export default function TimeGrid({
   onOpen: (a: AgendaAppointment) => void;
   onCreate: (col: Column, minutes: number) => void;
   onMove: (a: AgendaAppointment, col: Column, startMinutes: number) => void;
+  /** PA17: abrir el panel de una sesión grupal. */
+  onOpenGroup?: (id: string) => void;
   columnWidth?: number;
 }) {
   const height = (close - open) * PPM;
@@ -97,10 +102,13 @@ export default function TimeGrid({
         {columns.map((col, ci) => {
           const isToday = col.date === todayStr;
           const placed = placeOverlaps(col.items);
-          const eventBlocks = (col.events ?? []).map((e) => ({ e, start: chileMinutes(e.startAt), end: Math.max(chileMinutes(e.endAt), chileMinutes(e.startAt) + 15) }));
+          const eventBlocks = [
+            ...(col.events ?? []).map((e) => ({ e, start: chileMinutes(e.startAt), end: Math.max(chileMinutes(e.endAt), chileMinutes(e.startAt) + 15) })),
+          ];
+          const groupBlocks = (col.groups ?? []).map((g) => ({ g, start: chileMinutes(g.startAt), end: Math.max(chileMinutes(g.endAt), chileMinutes(g.startAt) + 15) }));
           const gaps =
             showGaps && canEdit && !col.blockedLabel
-              ? freeGaps(col.items, open, close, isToday ? nowMin : col.date < todayStr ? close : open, 30, eventBlocks.map((b) => [b.start, b.end] as const))
+              ? freeGaps(col.items, open, close, isToday ? nowMin : col.date < todayStr ? close : open, 30, [...eventBlocks, ...groupBlocks].map((b) => [b.start, b.end] as const))
               : [];
           return (
             <div key={col.id} className="shrink-0 border-r border-line last:border-r-0" style={{ width: columnWidth }}>
@@ -147,6 +155,32 @@ export default function TimeGrid({
                     ) : null}
                   </Link>
                 ))}
+
+                {groupBlocks.map(({ g, start, end }) => {
+                  const taken = g.capacity - g.seatsLeft;
+                  return (
+                    <button
+                      key={`grp-${g.id}`}
+                      type="button"
+                      onClick={() => onOpenGroup?.(g.id)}
+                      className="absolute inset-x-1 z-[1] overflow-hidden rounded-lg border border-l-4 border-violet-300 border-l-violet-600 bg-violet-50 px-2 py-1 text-left text-xs shadow-sm transition hover:shadow-pop"
+                      style={{ top: (start - open) * PPM + 1, height: Math.max(22, (end - start) * PPM - 2) }}
+                      title={`Sesión grupal: ${g.title} · ${taken}/${g.capacity}`}
+                      aria-label={`Sesión grupal ${g.title}, de ${hhmm(start)} a ${hhmm(end)}, ${taken} de ${g.capacity} inscritos`}
+                    >
+                      <span className="flex items-center gap-1 truncate font-semibold text-violet-900">
+                        <UsersRound className="h-3 w-3 shrink-0" aria-hidden />
+                        <span className="truncate">{g.title}</span>
+                        <span className="ml-auto shrink-0 rounded-full bg-white px-1.5 tabular-nums">{taken}/{g.capacity}</span>
+                      </span>
+                      {(end - start) * PPM > 34 ? (
+                        <span className="block truncate text-violet-900/80">
+                          {g.participants.length ? g.participants.map((p) => p.patientName.split(" ")[0]).join(", ") : "Sin inscritos"}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
 
                 {gaps.map((g) => (
                   <button

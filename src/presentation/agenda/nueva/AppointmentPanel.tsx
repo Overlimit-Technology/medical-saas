@@ -246,7 +246,8 @@ export default function AppointmentPanel({
             {ctx.can.caja && a.status !== "CANCELLED" && a.paymentStatus === "PENDING" ? (
               <Button variant="soft" icon={CreditCard} fullWidth onClick={() => onCharge(a.id)}>Cobrar</Button>
             ) : null}
-            {canEdit && active ? (
+            {/* PA17: una cita de sesión grupal se mueve desde el panel de la sesión. */}
+            {canEdit && active && !a.groupSessionId ? (
               <Button variant="secondary" icon={MoveRight} fullWidth onClick={() => onEdit(a)}>Reprogramar</Button>
             ) : null}
             {canEdit && a.status === "COMPLETED" ? (

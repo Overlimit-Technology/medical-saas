@@ -5,7 +5,7 @@
  * Reglas de Meta que respeta el texto: las variables van numeradas {{1}}…{{n}}, ninguna al principio ni al final
  * del cuerpo, y la categoría es UTILITY (avisos de algo que el paciente ya pidió).
  */
-export type TemplateKey = "recordatorio_cita" | "confirmacion_cita" | "oferta_lista_espera" | "documento_disponible" | "encuesta";
+export type TemplateKey = "recordatorio_cita" | "confirmacion_cita" | "oferta_lista_espera" | "documento_disponible" | "encuesta" | "cita_cancelada";
 
 export type CatalogTemplate = {
   key: TemplateKey;
@@ -50,6 +50,16 @@ export const TEMPLATE_CATALOG: CatalogTemplate[] = [
     body: "Hola {{1}}, se liberó una hora en {{2}} el {{3}} a las {{4}}. Si te sirve, tómala en {{5}} antes de las {{6}}. Después se ofrece a otra persona.",
     variables: ["Nombre del paciente", "Sede", "Fecha", "Hora", "Enlace para tomarla", "Hora de vencimiento"],
     example: ["Camila", "Clínica Centro", "martes 8 de diciembre", "16:00", "https://zensya.cl/o/abc", "15:30"],
+  },
+  {
+    key: "cita_cancelada",
+    name: "zensya_cita_cancelada",
+    label: "Cita cancelada por la clínica",
+    transactional: true,
+    subject: "Tu cita fue cancelada",
+    body: "Hola {{1}}, lamentamos avisarte que tu cita en {{2}} del {{3}} a las {{4}} fue cancelada por la clínica. Para agendar otra hora llama al {{5}} o responde este mensaje.",
+    variables: ["Nombre del paciente", "Sede", "Fecha", "Hora", "Teléfono de la sede"],
+    example: ["Camila", "Clínica Centro", "martes 8 de diciembre", "16:00", "+56 2 2345 6789"],
   },
   {
     key: "documento_disponible",

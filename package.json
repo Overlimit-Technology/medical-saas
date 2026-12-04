@@ -52,6 +52,7 @@
     "test:autogestion": "tsx --test tests/selfService.test.ts",
     "test:lista-espera": "tsx --test tests/waitlist.test.ts",
     "test:feriados": "tsx --test tests/holidays.test.ts",
+    "test:sesiones-grupales": "tsx --test tests/groupSessions.test.ts",
     "test:messaging": "tsx --test tests/messaging.test.ts"
   },
   "dependencies": {

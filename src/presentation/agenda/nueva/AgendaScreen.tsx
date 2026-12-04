@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, DoorOpen, Hourglass, Link2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, DoorOpen, Hourglass, Link2, UsersRound } from "lucide-react";
 import { Button, Card, Chip, EmptyState, ErrorState, IconButton, Select, Skeleton, cn, useToast } from "@/presentation/ui";
 import ChargePanel from "@/presentation/caja/ChargePanel";
 import { refreshShell } from "@/presentation/shell/useShell";
@@ -11,9 +11,10 @@ import AppointmentForm, { type FormPrefill } from "./AppointmentForm";
 import AppointmentPanel from "./AppointmentPanel";
 import MonthGrid from "./MonthGrid";
 import WaitlistPanel, { useWaitlistCount } from "./WaitlistPanel";
+import GroupSessionPanel, { GroupSessionForm } from "./GroupSessionPanel";
 import TimeGrid, { type Column } from "./TimeGrid";
 import { addDays, chileMinutes, dateOf, labelDay, labelMonth, labelWeekday, dayNumber, mondayOf, parseHHMM, rangeFor, todayStr, toInstant } from "./time";
-import { STATUS_FILTERS, patientName, visibleState, type AgendaAppointment, type AgendaContext, type AgendaEventBlock, type AgendaView, type LaneMode } from "./types";
+import { STATUS_FILTERS, patientName, visibleState, type AgendaAppointment, type AgendaContext, type AgendaEventBlock, type AgendaGroupSession, type AgendaView, type LaneMode } from "./types";
 
 const VIEW_LABEL: Record<AgendaView, string> = { dia: "Día", semana: "Semana", mes: "Mes" };
 const PREF_KEY = "zs-agenda-prefs";
@@ -36,6 +37,9 @@ export default function AgendaScreen() {
   const [items, setItems] = useState<AgendaAppointment[]>([]);
   // Eventos de la clínica (terapias grupales, charlas...): ocupan su sala y a quien los dirige.
   const [events, setEvents] = useState<AgendaEventBlock[]>([]);
+  const [groups, setGroups] = useState<AgendaGroupSession[]>([]);
+  const [groupOpen, setGroupOpen] = useState<string | null>(null);
+  const [groupFormOpen, setGroupFormOpen] = useState(false);
   const [status, setStatus] = useState<"loading" | "error" | "ready">("loading");
   const [now, setNow] = useState(() => new Date());
   const [openId, setOpenId] = useState<string | null>(null);
@@ -109,9 +113,10 @@ export default function AgendaScreen() {
         const from = toInstant(range.from, 0).toISOString();
         const to = toInstant(range.to, 0).toISOString();
         const query = `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
-        const [res, eventsRes] = await Promise.all([
+        const [res, eventsRes, groupsRes] = await Promise.all([
           fetch(`/api/appointments?${query}`, { cache: "no-store" }),
           fetch(`/api/events/agenda?${query}`, { cache: "no-store" }).catch(() => null),
+          fetch(`/api/group-sessions?${query}`, { cache: "no-store" }).catch(() => null),
         ]);
         const json = await res.json();
         if (seq !== loadSeq.current) return;
@@ -120,6 +125,9 @@ export default function AgendaScreen() {
         const eventsJson = eventsRes && eventsRes.ok ? await eventsRes.json().catch(() => null) : null;
         if (seq !== loadSeq.current) return;
         setEvents(eventsJson?.ok ? eventsJson.items ?? [] : []);
+        const groupsJson = groupsRes && groupsRes.ok ? await groupsRes.json().catch(() => null) : null;
+        if (seq !== loadSeq.current) return;
+        setGroups(groupsJson?.ok ? groupsJson.items ?? [] : []);
         setStatus("ready");
       } catch {
         if (!silent && seq === loadSeq.current) setStatus("error");
@@ -174,7 +182,9 @@ export default function AgendaScreen() {
   const statusMatch = STATUS_FILTERS.find((f) => f.key === statusFilter) ?? STATUS_FILTERS[0];
   const filtered = items.filter((a) => (!doctorFilter || a.doctorId === doctorFilter) && (!boxFilter || a.boxId === boxFilter));
   const visible = filtered.filter(statusMatch.match);
-  const dayItems = (d: string) => visible.filter((a) => dateOf(a.startAt) === d);
+  // PA17: los inscritos de una sesión grupal se dibujan dentro del bloque de la sesión, no como citas sueltas.
+  const dayItems = (d: string) => visible.filter((a) => dateOf(a.startAt) === d && !a.groupSessionId);
+  const dayGroups = (d: string) => groups.filter((g) => dateOf(g.startAt) === d && (!doctorFilter || g.doctorId === doctorFilter) && (!boxFilter || g.boxId === boxFilter));
   const counts = Object.fromEntries(
     STATUS_FILTERS.map((f) => [f.key, filtered.filter((a) => (view === "dia" ? dateOf(a.startAt) === date : true) && f.match(a)).length]),
   );
@@ -192,7 +202,7 @@ export default function AgendaScreen() {
         const d = addDays(mon, i);
         const evs = dayEvents(d).filter((e) => (!doctorFilter || e.hostId === doctorFilter) && (!boxFilter || e.boxId === boxFilter));
         const closedName = closedOn(d)?.name;
-        return { id: `dia:${d}`, title: `${labelWeekday(d)} ${dayNumber(d)}`, subtitle: closedName, date: d, items: dayItems(d), events: evs, blockedLabel: closedName };
+        return { id: `dia:${d}`, title: `${labelWeekday(d)} ${dayNumber(d)}`, subtitle: closedName, date: d, items: dayItems(d), events: evs, groups: dayGroups(d), blockedLabel: closedName };
       });
     }
     const list = dayItems(date);
@@ -207,6 +217,7 @@ export default function AgendaScreen() {
           date,
           items: list.filter((a) => a.boxId === b.id),
           events: evsToday.filter((e) => e.boxId === b.id),
+          groups: dayGroups(date).filter((g) => g.boxId === b.id),
           blockedLabel: closedToday,
         }));
     }
@@ -220,10 +231,11 @@ export default function AgendaScreen() {
         date,
         items: list.filter((a) => a.doctorId === d.id),
         events: evsToday.filter((e) => e.hostId === d.id),
+        groups: dayGroups(date).filter((g) => g.doctorId === d.id),
         blockedLabel: closedToday ?? (onVacation(d.id) ? "De vacaciones" : undefined),
       }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctx, view, date, laneMode, doctorFilter, boxFilter, items, events, statusFilter]);
+  }, [ctx, view, date, laneMode, doctorFilter, boxFilter, items, events, groups, statusFilter]);
 
   const move = (dir: -1 | 1) => {
     if (view === "dia") setDate(addDays(date, dir));
@@ -299,6 +311,9 @@ export default function AgendaScreen() {
             <Link href="/crm/captacion?nuevo=reserva-uso" className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:bg-surface-2" title="Crea un enlace de reserva que sirve una sola vez">
               <Link2 className="h-4 w-4" aria-hidden /> Reserva de un uso
             </Link>
+            <button type="button" onClick={() => setGroupFormOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:bg-surface-2" title="Un bloque con cupo para varios pacientes (talleres, pilates, grupos)">
+              <UsersRound className="h-4 w-4" aria-hidden /> Sesión grupal
+            </button>
             <button type="button" onClick={() => setWaitlistOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:bg-surface-2" title="Pacientes que quieren una hora antes">
               <Hourglass className="h-4 w-4" aria-hidden /> Lista de espera{waitlist.count ? ` (${waitlist.count})` : ""}
             </button>
@@ -443,6 +458,7 @@ export default function AgendaScreen() {
             showGaps={statusFilter === "todas"}
             columnWidth={view === "semana" ? 200 : 220}
             onOpen={(a) => setOpenId(a.id)}
+            onOpenGroup={(id) => setGroupOpen(id)}
             onCreate={(col, minutes) =>
               setForm({
                 open: true,
@@ -493,6 +509,32 @@ export default function AgendaScreen() {
         />
       ) : null}
       <ChargePanel appointmentId={charging} onClose={() => setCharging(null)} onCharged={reload} />
+      {ctx ? (
+        <GroupSessionPanel
+          session={groups.find((g) => g.id === groupOpen) ?? null}
+          ctx={ctx}
+          onClose={() => setGroupOpen(null)}
+          onChanged={reload}
+          onOpenAppointment={(id) => {
+            setGroupOpen(null);
+            setOpenId(id);
+          }}
+        />
+      ) : null}
+      {ctx?.can.edit ? (
+        <GroupSessionForm
+          open={groupFormOpen}
+          ctx={ctx}
+          defaultDate={view === "dia" ? date : today}
+          onClose={() => setGroupFormOpen(false)}
+          onCreated={(id, day) => {
+            setGroupFormOpen(false);
+            if (view === "dia" && day !== date) setDate(day);
+            reload();
+            setGroupOpen(id);
+          }}
+        />
+      ) : null}
       {ctx?.can.edit ? (
         <WaitlistPanel open={waitlistOpen} onClose={() => setWaitlistOpen(false)} date={date} doctors={ctx.doctors} onChanged={() => void waitlist.reload()} />
       ) : null}

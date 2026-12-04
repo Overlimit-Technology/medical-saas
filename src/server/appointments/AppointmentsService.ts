@@ -171,6 +171,8 @@ export type AppointmentInput = {
   /** Sobrecupo: se permite el cruce con otras citas del profesional/box. */
   isOverbook?: boolean;
   createdBy?: string | null;
+  /** PA17: participante de una sesión grupal (comparte profesional, box y hora con los demás). */
+  groupSessionId?: string | null;
 };
 
 export type AppointmentPaymentInput = {
@@ -276,6 +278,7 @@ export class AppointmentsService {
         attentionTypeKey: input.attentionTypeKey ?? null,
         isOverbook,
         createdBy: input.createdBy ?? null,
+        groupSessionId: input.groupSessionId ?? null,
       },
       include: appointmentInclude,
     });
@@ -293,6 +296,17 @@ export class AppointmentsService {
     });
     if (!current) {
       throw new Error("Cita no encontrada.");
+    }
+
+    // PA17: una cita de una sesión grupal se mueve con toda la sesión, desde su panel.
+    if (
+      current.groupSessionId &&
+      ((input.startAt && input.startAt.getTime() !== current.startAt.getTime()) ||
+        (input.endAt && input.endAt.getTime() !== current.endAt.getTime()) ||
+        (input.doctorId && input.doctorId !== current.doctorId) ||
+        (input.boxId && input.boxId !== current.boxId))
+    ) {
+      throw new Error("Esta cita es parte de una sesión grupal: cambia la hora, el profesional o el box desde el panel de la sesión.");
     }
 
     const next = {
@@ -315,6 +329,7 @@ export class AppointmentsService {
       paymentStatus: input.paymentStatus ?? current.paymentStatus,
       notes: input.notes ?? current.notes,
       excludeId: id,
+      groupSessionId: current.groupSessionId,
       // Un sobrecupo existente que no cambia de profesional ni de dia no vuelve a pasar por el tope.
       enforceOverbookRules:
         !current.isOverbook ||
@@ -567,8 +582,30 @@ export class AppointmentsService {
       );
     }
 
+    // PA17: una sesión grupal ocupa a su profesional y su box aunque todavía no tenga inscritos.
+    const session = await prisma.groupSession.findFirst({
+      where: {
+        clinicId: input.clinicId,
+        status: "ACTIVE",
+        startAt: { lt: input.endAt },
+        endAt: { gt: input.startAt },
+        OR: [{ doctorId: input.doctorId }, { boxId: input.boxId }],
+        ...(input.groupSessionId ? { id: { not: input.groupSessionId } } : {}),
+      },
+      select: { title: true, startAt: true, endAt: true },
+    });
+    if (session) {
+      const hm = new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" });
+      throw new AppointmentConflictError(`Conflicto de agenda: sesión grupal «${session.title}» de ${hm.format(session.startAt)} a ${hm.format(session.endAt)}.`, false);
+    }
+
+    // Los demás participantes de la misma sesión grupal no son un choque.
     const resourceConflict = await prisma.appointment.findFirst({
-      where: { ...baseWhere, OR: [{ doctorId: input.doctorId }, { boxId: input.boxId }] },
+      where: {
+        ...baseWhere,
+        OR: [{ doctorId: input.doctorId }, { boxId: input.boxId }],
+        ...(input.groupSessionId ? { AND: [{ OR: [{ groupSessionId: null }, { groupSessionId: { not: input.groupSessionId } }] }] } : {}),
+      },
       select: {
         startAt: true,
         endAt: true,

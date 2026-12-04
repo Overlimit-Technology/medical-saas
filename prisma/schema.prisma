@@ -192,6 +192,7 @@ model User {
   clinicMemberships       ClinicMembership[]
   doctorProfile           DoctorProfile?
   appointmentsAsDoctor    Appointment[]            @relation("AppointmentDoctor")
+  groupSessionsAsDoctor   GroupSession[]           @relation("GroupSessionDoctor")
   appointmentsCreated     Appointment[]            @relation("AppointmentCreatedBy")
   observationsAsDoctor    Observation[]            @relation("ObservationDoctor")
   clinicalVisits          ClinicalVisit[]
@@ -378,6 +379,7 @@ model Clinic {
   outboundMessages     OutboundMessage[]
   waitlistEntries      WaitlistEntry[]
   closures             ClinicClosure[]
+  groupSessions        GroupSession[]
   whatsappTemplates    WhatsAppTemplate[]
   events               ClinicEvent[]
   promotions           ClinicPromotion[]
@@ -637,6 +639,7 @@ model Box {
 
   clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   appointments Appointment[]
+  groupSessions GroupSession[]
   events       ClinicEvent[]
 
   @@unique([clinicId, name])
@@ -683,6 +686,8 @@ model Appointment {
   utmSource         String?
   utmMedium         String?
   utmCampaign       String?
+  /// PA17: participante de una sesión grupal.
+  groupSessionId    String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -691,6 +696,7 @@ model Appointment {
   patient            Patient             @relation(fields: [patientId], references: [id], onDelete: Restrict)
   doctor             User                @relation("AppointmentDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
   box                Box                 @relation(fields: [boxId], references: [id], onDelete: Restrict)
+  groupSession       GroupSession?       @relation(fields: [groupSessionId], references: [id], onDelete: SetNull)
   treatmentPlan      TreatmentPlan?      @relation(fields: [treatmentPlanId], references: [id], onDelete: SetNull)
   createdByUser      User?               @relation("AppointmentCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
   clinicalVisits     ClinicalVisit[]
@@ -705,6 +711,7 @@ model Appointment {
   @@index([boxId, startAt])
   @@index([patientId, startAt])
   @@index([treatmentPlanId, startAt])
+  @@index([groupSessionId])
   @@index([clinicId, arrivedAt])
 }
 
@@ -3058,4 +3065,29 @@ model ClinicClosure {
   clinic      Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
 
   @@unique([clinicId, date])
+}
+
+/// PA17 · Sesión grupal: un bloque de agenda (profesional, box, hora) con cupo para varios pacientes.
+/// Cada participante es una Appointment con groupSessionId.
+model GroupSession {
+  id           String        @id @default(cuid())
+  clinicId     String
+  title        String
+  doctorId     String
+  boxId        String
+  treatmentId  String?
+  startAt      DateTime
+  endAt        DateTime
+  capacity     Int
+  status       String        @default("ACTIVE")
+  notes        String?
+  createdById  String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @default(now()) @updatedAt
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  doctor       User          @relation("GroupSessionDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
+  box          Box           @relation(fields: [boxId], references: [id], onDelete: Restrict)
+  appointments Appointment[]
+
+  @@index([clinicId, startAt])
 }
