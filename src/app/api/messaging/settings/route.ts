@@ -18,11 +18,12 @@ async function snapshot(clinicId: string) {
       select: { status: true, displayPhoneNumber: true, verifiedName: true, qualityRating: true, messagingLimitTier: true, qualityCheckedAt: true, lastError: true },
     }),
     ensureCatalog(clinicId),
-    prisma.clinicSettings.findUnique({ where: { clinicId }, select: { crmQuietStart: true, crmQuietEnd: true } }),
+    prisma.clinicSettings.findUnique({ where: { clinicId }, select: { crmQuietStart: true, crmQuietEnd: true, reminderHoursBefore: true } }),
     prisma.outboundMessage.groupBy({ by: ["channel", "status"], where: { clinicId, createdAt: { gte: new Date(Date.now() - 30 * 86_400_000) } }, _count: { _all: true } }),
   ]);
   return {
     connection,
+    reminderHoursBefore: settings?.reminderHoursBefore ?? 24,
     quietHours: settings?.crmQuietStart && settings?.crmQuietEnd ? { start: settings.crmQuietStart, end: settings.crmQuietEnd } : null,
     templates: TEMPLATE_CATALOG.map((cat) => {
       const row = templates.find((t) => t.key === cat.key);
@@ -56,6 +57,8 @@ const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("sync") }),
   z.object({ action: z.literal("quality") }),
   z.object({ action: z.literal("submit"), key: z.string().min(1).max(60) }),
+  // PA02 · Con cuántas horas de anticipación sale el recordatorio de cita (24 = «el día anterior»).
+  z.object({ action: z.literal("reminder"), hours: z.union([z.literal(2), z.literal(4), z.literal(12), z.literal(24), z.literal(48), z.literal(72)]) }),
 ]);
 
 export async function POST(req: Request) {
@@ -67,7 +70,17 @@ export async function POST(req: Request) {
     const input = parsed.data;
     if (input.action === "sync") await syncTemplateStatuses(session.clinicId);
     else if (input.action === "quality") await refreshQuality(session.clinicId);
-    else {
+    else if (input.action === "reminder") {
+      await prisma.clinicSettings.upsert({
+        where: { clinicId: session.clinicId },
+        create: { clinicId: session.clinicId, reminderHoursBefore: input.hours },
+        update: { reminderHoursBefore: input.hours },
+      });
+      await AuditService.record(
+        { clinicId: session.clinicId, actorId: session.userId, module: "configuracion", action: "reminder_hours_updated", entityType: "clinic_settings", entityId: session.clinicId, summary: `Recordatorio de cita: ${input.hours} horas antes` },
+        req,
+      );
+    } else {
       await submitTemplate(session.clinicId, input.key);
       await AuditService.record(
         { clinicId: session.clinicId, actorId: session.userId, module: "configuracion", action: "template_submitted", entityType: "whatsapp_template", entityId: input.key, summary: `Envió a revisión de Meta la plantilla ${input.key}` },

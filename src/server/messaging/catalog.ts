@@ -27,9 +27,9 @@ export const TEMPLATE_CATALOG: CatalogTemplate[] = [
     label: "Recordatorio de cita",
     transactional: true,
     subject: "Recordatorio de tu cita",
-    body: "Hola {{1}}, te recordamos tu cita en {{2}} el {{3}} a las {{4}} con {{5}}. Si no puedes asistir, avísanos con tiempo.",
-    variables: ["Nombre del paciente", "Sede", "Fecha", "Hora", "Profesional"],
-    example: ["Camila", "Clínica Centro", "lunes 7 de diciembre", "10:30", "Dra. Pérez"],
+    body: "Hola {{1}}, te recordamos tu cita en {{2}} el {{3}} a las {{4}} con {{5}}. Confírmala, cancélala o pide otra hora en {{6}} si lo necesitas.",
+    variables: ["Nombre del paciente", "Sede", "Fecha", "Hora", "Profesional", "Enlace para confirmar"],
+    example: ["Camila", "Clínica Centro", "lunes 7 de diciembre", "10:30", "Dra. Pérez", "https://app.zensya.cl/cita/abc"],
   },
   {
     key: "confirmacion_cita",

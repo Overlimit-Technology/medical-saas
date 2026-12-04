@@ -6,6 +6,7 @@ import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, DoorOpen, Link2 
 import { Button, Card, Chip, EmptyState, ErrorState, IconButton, Select, Skeleton, cn, useToast } from "@/presentation/ui";
 import ChargePanel from "@/presentation/caja/ChargePanel";
 import { refreshShell } from "@/presentation/shell/useShell";
+import { useClinicEvents } from "@/presentation/recepcion/useClinicEvents";
 import AppointmentForm, { type FormPrefill } from "./AppointmentForm";
 import AppointmentPanel from "./AppointmentPanel";
 import MonthGrid from "./MonthGrid";
@@ -96,8 +97,11 @@ export default function AgendaScreen() {
 
   const range = useMemo(() => rangeFor(view, date), [view, date]);
 
+  // Solo vale la respuesta del último pedido: un refresco en tiempo real del día anterior no pisa el día nuevo.
+  const loadSeq = useRef(0);
   const loadItems = useCallback(
     async (silent = false) => {
+      const seq = ++loadSeq.current;
       if (!silent) setStatus("loading");
       try {
         const from = toInstant(range.from, 0).toISOString();
@@ -108,13 +112,15 @@ export default function AgendaScreen() {
           fetch(`/api/events/agenda?${query}`, { cache: "no-store" }).catch(() => null),
         ]);
         const json = await res.json();
+        if (seq !== loadSeq.current) return;
         if (!res.ok || !json.ok) throw new Error();
         setItems(json.items ?? []);
         const eventsJson = eventsRes && eventsRes.ok ? await eventsRes.json().catch(() => null) : null;
+        if (seq !== loadSeq.current) return;
         setEvents(eventsJson?.ok ? eventsJson.items ?? [] : []);
         setStatus("ready");
       } catch {
-        if (!silent) setStatus("error");
+        if (!silent && seq === loadSeq.current) setStatus("error");
       }
     },
     [range.from, range.to],
@@ -126,6 +132,8 @@ export default function AgendaScreen() {
   useEffect(() => {
     void loadItems();
   }, [loadItems]);
+  // PA02: confirmaciones y cancelaciones del paciente (y cambios de otros puestos) aparecen sin recargar.
+  useClinicEvents(["appointments", "waiting-room"], () => void loadItems(true), 60_000);
 
   // Si la cita abierta por enlace no está en la vista, saltar a su día.
   const opened = items.find((a) => a.id === openId) ?? null;

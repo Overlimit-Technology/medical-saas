@@ -48,6 +48,7 @@
     "test:2fa": "tsx --test tests/twoFactor.test.ts",
     "test:password-reset": "tsx --test tests/passwordReset.test.ts",
     "test:imaging": "tsx --test tests/privateImaging.test.ts",
+    "test:confirmaciones": "tsx --test tests/appointmentConfirmations.test.ts",
     "test:messaging": "tsx --test tests/messaging.test.ts"
   },
   "dependencies": {

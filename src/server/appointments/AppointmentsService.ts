@@ -343,6 +343,10 @@ export class AppointmentsService {
         ...(input.startAt !== undefined && input.startAt.getTime() !== current.startAt.getTime()
           ? { reminderSentAt: null }
           : {}),
+        // PA02: confirmación o cancelación marcada por el equipo.
+        ...(toAppointmentStatus(input.status) === "CONFIRMED" && current.status !== "CONFIRMED" ? { confirmedAt: new Date(), confirmedVia: "reception" } : {}),
+        ...(toAppointmentStatus(input.status) === "CANCELLED" && current.status !== "CANCELLED" ? { cancelledAt: new Date(), cancelledVia: "reception" } : {}),
+        ...(toAppointmentStatus(input.status) === "SCHEDULED" && current.status === "CONFIRMED" ? { confirmedAt: null, confirmedVia: null } : {}),
       },
       include: appointmentInclude,
     });

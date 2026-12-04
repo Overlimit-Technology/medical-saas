@@ -30,9 +30,37 @@ function deliver(event: ClinicEvent) {
   });
 }
 
+/**
+ * LISTEN necesita una conexión directa: a través del pooler (PgBouncer en modo transacción, p. ej. el host
+ * `-pooler` de Neon) la suscripción no recibe nada. Se usa la URL que no sea de pooler; si las dos lo son,
+ * se quita `-pooler` del host (convención de Neon).
+ */
+export function listenUrl(env: Record<string, string | undefined> = process.env): string | null {
+  const candidates = [env.DIRECT_URL, env.DATABASE_URL].map((u) => u?.trim()).filter((u): u is string => Boolean(u));
+  const isPooler = (u: string) => {
+    try {
+      const url = new URL(u);
+      return url.hostname.includes("-pooler.") || url.searchParams.get("pgbouncer") === "true";
+    } catch {
+      return false;
+    }
+  };
+  const direct = candidates.find((u) => !isPooler(u));
+  if (direct) return direct;
+  if (!candidates[0]) return null;
+  try {
+    const url = new URL(candidates[0]);
+    url.hostname = url.hostname.replace("-pooler.", ".");
+    url.searchParams.delete("pgbouncer");
+    return url.toString();
+  } catch {
+    return candidates[0];
+  }
+}
+
 async function ensureListening() {
   if (bus.client || bus.connecting) return bus.connecting ?? undefined;
-  const url = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
+  const url = listenUrl();
   if (!url) return;
   bus.connecting = (async () => {
     const client = new Client({ connectionString: url });

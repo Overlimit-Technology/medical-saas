@@ -25,6 +25,7 @@ type Snapshot = {
     lastError: string | null;
   } | null;
   quietHours: { start: string; end: string } | null;
+  reminderHoursBefore: number;
   templates: Template[];
   stats: Array<{ channel: string; status: string; count: number }>;
 };
@@ -50,6 +51,14 @@ const LIMIT: Record<string, string> = {
   TIER_100K: "100.000 personas al día",
   TIER_UNLIMITED: "Sin límite",
 };
+const REMINDER_OPTIONS: Array<{ hours: number; label: string }> = [
+  { hours: 24, label: "El día anterior" },
+  { hours: 48, label: "2 días antes" },
+  { hours: 72, label: "3 días antes" },
+  { hours: 12, label: "12 horas antes" },
+  { hours: 4, label: "4 horas antes" },
+  { hours: 2, label: "2 horas antes" },
+];
 const pill = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold";
 const btn = "inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 disabled:opacity-50";
 const btnPrimary = "inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50";
@@ -70,7 +79,7 @@ export default function MessagingTab() {
       .catch(() => setError("No se pudo cargar."));
   }, []);
 
-  const act = async (body: Record<string, string>, label: string) => {
+  const act = async (body: Record<string, string | number>, label: string) => {
     setBusy(label);
     setError(null);
     try {
@@ -170,6 +179,36 @@ export default function MessagingTab() {
           Los avisos de citas y documentos salen salvo que la persona haya dicho que no a ese canal. Las encuestas solo a quien aceptó comunicaciones.
           {data.quietHours ? ` Entre las ${data.quietHours.start} y las ${data.quietHours.end} no se envía nada: queda en espera.` : ""}
         </p>
+      </section>
+
+      <section className="zs-glass rounded-[24px] p-5" aria-labelledby="rem-title">
+        <div className="flex gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-mist text-accent-strong">
+            <Clock size={18} aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 id="rem-title" className="text-base font-semibold text-slate-900">Recordatorio de cita</h2>
+            <p className="mt-0.5 text-sm text-slate-600">
+              Un solo mensaje por paciente y día, con un enlace para confirmar, cancelar o pedir otra hora. La respuesta aparece en la agenda al momento.
+            </p>
+            <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+              Se envía
+              <select
+                className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm"
+                value={data.reminderHoursBefore}
+                disabled={busy !== null}
+                onChange={(e) => void act({ action: "reminder", hours: Number(e.target.value) }, "reminder")}
+              >
+                {REMINDER_OPTIONS.map((o) => (
+                  <option key={o.hours} value={o.hours}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+              {busy === "reminder" ? <Loader2 size={14} className="animate-spin" aria-hidden /> : null}
+            </label>
+          </div>
+        </div>
       </section>
 
       <section className="zs-glass rounded-[24px] p-5" aria-labelledby="tpl-title">

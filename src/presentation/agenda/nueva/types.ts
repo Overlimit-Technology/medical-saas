@@ -20,7 +20,14 @@ export type AgendaAppointment = {
   treatmentPlan: { name: string; sessionIndex: number | null; totalSessions: number } | null;
   /** Sobrecupo: cita agendada a propósito encima de otra del mismo profesional o box. */
   isOverbook?: boolean;
+  /** PA02: por dónde confirmó o canceló ("whatsapp", "email", "link", "reception"). */
+  confirmedVia?: string | null;
+  cancelledVia?: string | null;
 };
+
+const VIA: Record<string, string> = { whatsapp: "por WhatsApp", email: "por correo", link: "por el enlace" };
+/** «Confirmó por WhatsApp» cuando lo hizo el paciente; null si fue recepción o no se sabe. */
+export const patientVia = (via: string | null | undefined) => (via && VIA[via] ? VIA[via] : null);
 
 export type AgendaContext = {
   clinicName: string;
@@ -61,7 +68,7 @@ export const STATUS_FILTERS: { key: string; label: string; match: (a: AgendaAppo
 ];
 
 export function visibleState(a: AgendaAppointment, now: Date): VisibleState {
-  if (a.status === "CANCELLED") return { key: "cancelada", label: "Cancelada", tone: "neutral" };
+  if (a.status === "CANCELLED") return { key: "cancelada", label: patientVia(a.cancelledVia) ? `Canceló ${patientVia(a.cancelledVia)}` : "Cancelada", tone: "neutral" };
   if (a.status === "COMPLETED") return { key: "atendida", label: "Atendida", tone: "neutral" };
   if (a.status === "NO_SHOW") return { key: "novino", label: "No vino", tone: "danger" };
   if (a.arrivedAt) {
@@ -69,7 +76,7 @@ export function visibleState(a: AgendaAppointment, now: Date): VisibleState {
     return inSlot ? { key: "enbox", label: "En box", tone: "accent" } : { key: "sala", label: "En sala de espera", tone: "accent" };
   }
   if (a.delayMinutes) return { key: "demora", label: `Llega ${a.delayMinutes} min tarde`, tone: "warning" };
-  if (a.status === "CONFIRMED") return { key: "confirmada", label: "Confirmada", tone: "success" };
+  if (a.status === "CONFIRMED") return { key: "confirmada", label: patientVia(a.confirmedVia) ? `Confirmó ${patientVia(a.confirmedVia)}` : "Confirmada", tone: "success" };
   return { key: "porconfirmar", label: "Por confirmar", tone: "warning" };
 }
 

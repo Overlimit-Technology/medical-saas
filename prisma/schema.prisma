@@ -398,6 +398,8 @@ model Clinic {
 model ClinicSettings {
   id                                 String    @id @default(cuid())
   clinicId                           String    @unique
+  // PA02: horas antes de la cita para el recordatorio. 24 = el día anterior (todas las citas de mañana).
+  reminderHoursBefore                Int       @default(24)
   statusColors                       Json?
   // Mapa de la sede: figuras (boxes y areas) con posicion en una grilla. Ver /api/clinic-settings/clinic-map.
   clinicMap                          Json?
@@ -660,6 +662,11 @@ model Appointment {
   inAttentionAt     DateTime? // el paciente paso a atencion
   // Recordatorio enviado por el cron (evita repetirlo; se limpia si la cita cambia de hora).
   reminderSentAt    DateTime?
+  // PA02: confirmación o cancelación del paciente y por dónde ("whatsapp", "email", "reception").
+  confirmedAt       DateTime?
+  confirmedVia      String?
+  cancelledAt       DateTime?
+  cancelledVia      String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

@@ -29,6 +29,10 @@ export type SendInput = {
   createdByUserId?: string | null;
   /** Solo el envío de prueba: ignora horas de silencio y se manda a una dirección escrita a mano. */
   testAddress?: { email?: string | null; phone?: string | null };
+  /** Correo propio de la sede (Avisos automáticos): reemplaza el texto del catálogo cuando sale por correo. */
+  emailOverride?: { subject: string; html: string } | null;
+  /** Solo pruebas o llamadores con su propio envío de correo. */
+  emailSender?: Deps["sendEmail"];
 };
 
 export type SendResult = { id: string; status: "QUEUED" | "SENT" | "FAILED" | "SKIPPED"; channel: Channel | RequestedChannel; reason?: string };
@@ -125,7 +129,18 @@ function whatsappError(error: unknown) {
   return "No se pudo enviar por WhatsApp.";
 }
 
-async function deliverOnce(row: { id: string }, channel: Channel, ctx: { clinicId: string; clinicName: string; recipient: Recipient; templateKey: TemplateKey; params: string[]; waTemplate: { name: string; language: string } | null }) {
+type DeliverCtx = {
+  clinicId: string;
+  clinicName: string;
+  recipient: Recipient;
+  templateKey: TemplateKey;
+  params: string[];
+  waTemplate: { name: string; language: string } | null;
+  emailOverride?: SendInput["emailOverride"];
+  emailSender?: Deps["sendEmail"];
+};
+
+async function deliverOnce(row: { id: string }, channel: Channel, ctx: DeliverCtx) {
   const cat = catalogByKey(ctx.templateKey)!;
   const now = deps.now();
   if (channel === "whatsapp") {
@@ -141,8 +156,9 @@ async function deliverOnce(row: { id: string }, channel: Channel, ctx: { clinicI
     }
   }
   const to = ctx.recipient.email!;
-  const mail = emailFor(ctx.clinicName, cat.subject, fillTemplate(cat.body, ctx.params));
-  const res = await deps.sendEmail({ to, ...mail });
+  const base = emailFor(ctx.clinicName, cat.subject, fillTemplate(cat.body, ctx.params));
+  const mail = ctx.emailOverride ? { subject: ctx.emailOverride.subject, html: ctx.emailOverride.html, text: base.text } : base;
+  const res = await (ctx.emailSender ?? deps.sendEmail)({ to, ...mail });
   if (res.ok) {
     await prisma.outboundMessage.update({ where: { id: row.id }, data: { channel, toAddress: to, status: "SENT", sentAt: now, error: null } });
     return { ok: true as const };
@@ -183,7 +199,16 @@ async function processRow(rowId: string, input: SendInput, options: { ignoreQuie
     }
   }
 
-  const ctx = { clinicId: input.clinicId, clinicName: clinic?.name ?? "Tu clínica", recipient, templateKey: input.template, params, waTemplate: waTemplate ? { name: waTemplate.name, language: waTemplate.language } : null };
+  const ctx: DeliverCtx = {
+    clinicId: input.clinicId,
+    clinicName: clinic?.name ?? "Tu clínica",
+    recipient,
+    templateKey: input.template,
+    params,
+    waTemplate: waTemplate ? { name: waTemplate.name, language: waTemplate.language } : null,
+    emailOverride: input.emailOverride,
+    emailSender: input.emailSender,
+  };
   let currentId = rowId;
   let lastError = "";
   for (let i = 0; i < plan.usable.length; i++) {
