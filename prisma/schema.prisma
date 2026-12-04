@@ -318,6 +318,8 @@ model Clinic {
   id                    String              @id @default(cuid())
   name                  String
   city                  String
+  /// PA01: región (ISO 3166-2, p. ej. CL-RM) para los feriados regionales.
+  regionCode            String?
   address               String?
   phone                 String?
   email                 String?
@@ -375,6 +377,7 @@ model Clinic {
   metaConnections      MetaConnection[]
   outboundMessages     OutboundMessage[]
   waitlistEntries      WaitlistEntry[]
+  closures             ClinicClosure[]
   whatsappTemplates    WhatsAppTemplate[]
   events               ClinicEvent[]
   promotions           ClinicPromotion[]
@@ -675,6 +678,11 @@ model Appointment {
   cancelledVia      String?
   rescheduledAt     DateTime?
   rescheduledVia    String?
+  /// PA01/FI01: origen de la reserva online (parámetro c y utm_*).
+  bookingCampaign   String?
+  utmSource         String?
+  utmMedium         String?
+  utmCampaign       String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -3023,3 +3031,31 @@ model WaitlistOffer {
   @@index([slotKey])
 }
 
+/// PA01 · Feriados de Chile por año (scripts/sync-holidays.ts). regionCode '' = nacional.
+model Holiday {
+  id         String   @id @default(cuid())
+  date       String
+  year       Int
+  name       String
+  regionCode String   @default("")
+  source     String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@unique([date, regionCode])
+  @@index([year])
+}
+
+/// PA01 · Cierre propio de la sede (CLOSED) o feriado que la sede trabaja (OPEN).
+model ClinicClosure {
+  id          String   @id @default(cuid())
+  clinicId    String
+  date        String
+  kind        String   @default("CLOSED")
+  name        String?
+  createdById String?
+  createdAt   DateTime @default(now())
+  clinic      Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, date])
+}

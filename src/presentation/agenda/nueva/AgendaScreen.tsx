@@ -184,12 +184,15 @@ export default function AgendaScreen() {
 
   const columns: Column[] = useMemo(() => {
     if (!ctx) return [];
+    const closedOn = (d: string) => (ctx.closedDays ?? []).find((c) => c.date === d);
+    const closedToday = closedOn(date)?.name;
     if (view === "semana") {
       const mon = mondayOf(date);
       return Array.from({ length: 7 }, (_, i) => {
         const d = addDays(mon, i);
         const evs = dayEvents(d).filter((e) => (!doctorFilter || e.hostId === doctorFilter) && (!boxFilter || e.boxId === boxFilter));
-        return { id: `dia:${d}`, title: `${labelWeekday(d)} ${dayNumber(d)}`, date: d, items: dayItems(d), events: evs };
+        const closedName = closedOn(d)?.name;
+        return { id: `dia:${d}`, title: `${labelWeekday(d)} ${dayNumber(d)}`, subtitle: closedName, date: d, items: dayItems(d), events: evs, blockedLabel: closedName };
       });
     }
     const list = dayItems(date);
@@ -204,6 +207,7 @@ export default function AgendaScreen() {
           date,
           items: list.filter((a) => a.boxId === b.id),
           events: evsToday.filter((e) => e.boxId === b.id),
+          blockedLabel: closedToday,
         }));
     }
     const onVacation = (userId: string) => (ctx.vacations ?? []).some((v) => v.userId === userId && v.startDate <= date && v.endDate >= date);
@@ -212,11 +216,11 @@ export default function AgendaScreen() {
       .map((d) => ({
         id: `doc:${d.id}`,
         title: d.name,
-        subtitle: onVacation(d.id) ? "De vacaciones" : d.profession ?? `${list.filter((a) => a.doctorId === d.id && a.status !== "CANCELLED").length} citas`,
+        subtitle: closedToday ?? (onVacation(d.id) ? "De vacaciones" : d.profession ?? `${list.filter((a) => a.doctorId === d.id && a.status !== "CANCELLED").length} citas`),
         date,
         items: list.filter((a) => a.doctorId === d.id),
         events: evsToday.filter((e) => e.hostId === d.id),
-        blockedLabel: onVacation(d.id) ? "De vacaciones" : undefined,
+        blockedLabel: closedToday ?? (onVacation(d.id) ? "De vacaciones" : undefined),
       }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctx, view, date, laneMode, doctorFilter, boxFilter, items, events, statusFilter]);
@@ -383,6 +387,21 @@ export default function AgendaScreen() {
           {STATUS_FILTERS.map((f) => (
             <Chip key={f.key} label={f.label} count={status === "ready" ? counts[f.key] : undefined} selected={statusFilter === f.key} onClick={() => setStatusFilter(f.key)} />
           ))}
+        </div>
+      ) : null}
+
+      {ctx?.can.edit && ctx.closedConflicts?.length ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-950" role="status">
+          <CalendarDays className="h-4 w-4" aria-hidden />
+          <span className="font-semibold">
+            {ctx.closedConflicts.length === 1 ? "1 cita quedó en un feriado o cierre:" : `${ctx.closedConflicts.length} citas quedaron en un feriado o cierre:`}
+          </span>
+          {ctx.closedConflicts.slice(0, 6).map((a) => (
+            <button key={a.id} type="button" onClick={() => setOpenId(a.id)} className="rounded-full bg-surface px-2.5 py-0.5 text-ink hover:underline" title={a.closedName}>
+              {labelDay(dateOf(a.startAt))} · {a.patientName}
+            </button>
+          ))}
+          {ctx.closedConflicts.length > 6 ? <Link href="/configuracion/feriados" className="font-medium underline">Ver todas</Link> : null}
         </div>
       ) : null}
 

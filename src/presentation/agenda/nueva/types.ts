@@ -40,6 +40,10 @@ export type AgendaContext = {
   me: { id: string; role: string };
   /** Vacaciones aprobadas (días AAAA-MM-DD, inclusive): bloquean el carril del profesional. */
   vacations: { userId: string; startDate: string; endDate: string }[];
+  /** PA01: feriados y cierres de la sede (no se agenda; la agenda muestra el nombre). */
+  closedDays?: { date: string; name: string; kind: "holiday" | "closure" }[];
+  /** PA01: citas vigentes en esos días (próximos 180), para moverlas. */
+  closedConflicts?: { id: string; startAt: string; patientName: string; doctorName: string; closedName: string }[];
   can: { edit: boolean; caja: boolean; patients: boolean; clinical: boolean; attend: boolean };
 };
 

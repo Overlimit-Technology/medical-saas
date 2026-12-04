@@ -4,6 +4,7 @@ import { AuditService } from "@/server/audit/AuditService";
 import { VacationsService } from "@/server/vacations/VacationsService";
 import { WaitlistService } from "@/server/waitlist/WaitlistService";
 import { EventsService } from "@/server/events/EventsService";
+import { HolidayService } from "@/server/holidays/HolidayService";
 
 const CONFLICT_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
 // Estados que cuentan para el tope diario de sobrecupos (las anuladas liberan el cupo).
@@ -252,6 +253,8 @@ export class AppointmentsService {
     const { isOverbook } = await this.assertNoConflicts(input);
     // Sesión 9 (B-11): no se agenda a un profesional en vacaciones aprobadas.
     await VacationsService.assertNotOnVacation(input.clinicId, input.doctorId, input.startAt);
+    // PA01: feriados y cierres de la sede.
+    await HolidayService.assertOpen(input.clinicId, input.startAt);
     await this.assertNoEventConflict(input);
 
     const item = await prisma.appointment.create({
@@ -320,6 +323,10 @@ export class AppointmentsService {
     } as AppointmentInput & { excludeId: string; enforceOverbookRules: boolean });
     if (input.startAt !== undefined || input.doctorId !== undefined) {
       await VacationsService.assertNotOnVacation(next.clinicId, next.doctorId, next.startAt);
+    }
+    // PA01: solo si cambia de día, así una cita que quedó en un feriado nuevo se puede confirmar o cobrar.
+    if (input.startAt !== undefined && agendaDayKey(next.startAt) !== agendaDayKey(current.startAt)) {
+      await HolidayService.assertOpen(next.clinicId, next.startAt);
     }
     // Igual que las vacaciones: solo al mover la cita, así una cita que ya existía antes del
     // evento se puede seguir confirmando o cobrando.

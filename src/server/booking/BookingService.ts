@@ -1,5 +1,6 @@
 import { VacationsService } from "@/server/vacations/VacationsService";
 import { EventsService } from "@/server/events/EventsService";
+import { HolidayService } from "@/server/holidays/HolidayService";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { normalizeId } from "@/lib/normalize";
@@ -184,11 +185,13 @@ export class BookingService {
     const maxDate = addDaysToDateString(today, MAX_DAYS_AHEAD);
     const days = Math.max(1, Math.min(options.days ?? 7, 14));
 
+    // PA01: feriados (nacionales y de la región de la sede) y cierres propios no se ofrecen.
+    const closed = await HolidayService.closedDays(clinic.clinicId, fromDate, addDaysToDateString(fromDate, days - 1), db as never);
     const dates: string[] = [];
     for (let i = 0; i < days; i++) {
       const date = addDaysToDateString(fromDate, i);
       if (date > maxDate) break;
-      if (OPEN_WEEKDAYS.has(weekdayOf(date))) dates.push(date);
+      if (OPEN_WEEKDAYS.has(weekdayOf(date)) && !closed.has(date)) dates.push(date);
     }
     if (dates.length === 0) return [];
 
@@ -270,6 +273,8 @@ export class BookingService {
     doctorId: string;
     startAt: string;
     patient: BookingPatientInput;
+    /** PA01/FI01: campaña (`c`) y `utm_*` del enlace. */
+    origin?: { campaign?: string; utmSource?: string; utmMedium?: string; utmCampaign?: string };
   }) {
     const { clinic, patient } = input;
 
@@ -375,6 +380,10 @@ export class BookingService {
           endAt,
           status: "SCHEDULED",
           notes: "Reserva online. Pendiente de confirmacion por recepcion.",
+          bookingCampaign: input.origin?.campaign || null,
+          utmSource: input.origin?.utmSource || null,
+          utmMedium: input.origin?.utmMedium || null,
+          utmCampaign: input.origin?.utmCampaign || null,
         },
         select: { id: true, startAt: true },
       });

@@ -22,6 +22,15 @@ const bodySchema = z.object({
   }),
   // Sesión 9: consentimiento opcional para recordatorios y novedades (solo se guarda en pacientes nuevos).
   communications: z.boolean().optional(),
+  // PA01/FI01: campaña y canal de origen (parámetros del enlace).
+  origin: z
+    .object({
+      campaign: z.string().trim().max(120).optional(),
+      utmSource: z.string().trim().max(120).optional(),
+      utmMedium: z.string().trim().max(120).optional(),
+      utmCampaign: z.string().trim().max(120).optional(),
+    })
+    .optional(),
   // Campo trampa para bots: las personas no lo ven ni lo llenan.
   website: z.string().max(0).optional(),
 });
@@ -61,6 +70,7 @@ export async function POST(req: Request, { params }: { params: { key: string } }
         email: parsed.data.email || undefined,
         communicationsConsent: parsed.data.communications === true,
       },
+      origin: parsed.data.origin,
     });
 
     // Aviso a recepcion y correo al paciente: nunca bloquean la respuesta.

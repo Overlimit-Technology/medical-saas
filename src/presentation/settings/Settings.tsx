@@ -8,6 +8,7 @@ import {
   KanbanSquare,
   ChevronLeft,
   CalendarDays,
+  CalendarOff,
   CalendarPlus,
   FileText,
   Coins,
@@ -240,6 +241,7 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
       status: s && !s.hasLogo ? { label: "Sin logo", tone: "info" } : null,
     },
     { id: "boxes", group: "Clínica", title: "Boxes y salas", description: "Dónde se atiende.", href: "/configuracion/boxes", icon: DoorOpen, keywords: "sala box consulta recursos mapa", status: s ? { label: plural(s.boxes, "box", "boxes"), tone: "info" } : null },
+    { id: "holidays", group: "Clínica", title: "Feriados y cierres", description: "Días en que la sede no atiende.", href: "/configuracion/feriados", icon: CalendarOff, keywords: "feriado feriados cierre cerrado festivo vacaciones sede dia libre region" },
     { id: "treatments", group: "Clínica", title: "Tratamientos y servicios", description: "Catálogo con precios y códigos.", href: "/configuracion/tratamientos", icon: Pill, keywords: "servicios precios fonasa prestaciones arancel", status: s ? { label: plural(s.treatments, "servicio", "servicios"), tone: "info" } : null },
     { id: "forms", group: "Clínica", title: "Fichas clínicas", description: "Plantillas por especialidad.", href: "/plantillas", icon: FileText, keywords: "plantillas formulario anamnesis ficha" },
     {

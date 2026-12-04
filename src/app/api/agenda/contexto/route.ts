@@ -5,6 +5,7 @@ import { canSeeClinical, canUseCaja } from "@/lib/navigation";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { DoctorsService } from "@/server/doctors/DoctorsService";
 import { VacationsService } from "@/server/vacations/VacationsService";
+import { HolidayService } from "@/server/holidays/HolidayService";
 import { addDaysToDateString, chileDateString } from "@/lib/chileTime";
 import { apiError } from "@/server/http/apiError";
 
@@ -23,11 +24,13 @@ export async function GET() {
 
     // Sesión 9 (B-11): vacaciones aprobadas de los profesionales (60 días atrás a 180 adelante).
     const today = chileDateString(new Date());
-    const [clinic, boxes, doctors, vacations] = await Promise.all([
+    const [clinic, boxes, doctors, vacations, closed] = await Promise.all([
       prisma.clinic.findUnique({ where: { id: session.clinicId }, select: { openingTime: true, closingTime: true, name: true } }),
       prisma.box.findMany({ where: { clinicId: session.clinicId, isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
       isDoctor ? DoctorsService.listForUser(session.clinicId, session.userId) : DoctorsService.list(session.clinicId),
       VacationsService.approvedInRange(session.clinicId, addDaysToDateString(today, -60), addDaysToDateString(today, 180)),
+      // PA01: feriados y cierres de la sede en el mismo rango.
+      HolidayService.closedDays(session.clinicId, addDaysToDateString(today, -60), addDaysToDateString(today, 180)),
     ]);
 
     const doctorList = (Array.isArray(doctors) ? doctors : doctors ? [doctors] : []).map((d) => ({
@@ -35,6 +38,10 @@ export async function GET() {
       name: d.profile ? `${d.profile.firstName} ${d.profile.lastName}`.trim() : d.email,
       profession: d.doctorProfile?.profession?.name ?? null,
     }));
+
+    const canEdit = !isDoctor && hasPermission(session.role, session.permissions, "AGENDA", sa);
+    // PA01: citas vigentes que quedaron en un feriado o cierre (para moverlas).
+    const closedConflicts = canEdit ? await HolidayService.upcomingConflicts(session.clinicId, today) : [];
 
     return NextResponse.json({
       ok: true,
@@ -46,8 +53,10 @@ export async function GET() {
         doctors: doctorList.sort((a, b) => a.name.localeCompare(b.name, "es")),
         me: { id: session.userId, role: session.role },
         vacations: vacations.filter((v) => doctorList.some((d) => d.id === v.userId)),
+        closedDays: Array.from(closed.values()),
+        closedConflicts,
         can: {
-          edit: !isDoctor && hasPermission(session.role, session.permissions, "AGENDA", sa),
+          edit: canEdit,
           caja: canUseCaja(session),
           patients: hasPermission(session.role, session.permissions, "PATIENTS", sa),
           clinical: canSeeClinical(session),

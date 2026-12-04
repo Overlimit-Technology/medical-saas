@@ -42,6 +42,15 @@ function groupByDay(slots: Slot[]) {
   return Array.from(groups.entries());
 }
 
+/** PA01: campaña (`c`) y `utm_*` del enlace con que llegó la persona, para medir campañas (FI01). */
+function bookingOrigin() {
+  if (typeof window === "undefined") return undefined;
+  const q = new URLSearchParams(window.location.search);
+  const pick = (k: string) => q.get(k)?.trim().slice(0, 120) || undefined;
+  const o = { campaign: pick("c"), utmSource: pick("utm_source"), utmMedium: pick("utm_medium"), utmCampaign: pick("utm_campaign") };
+  return Object.values(o).some(Boolean) ? o : undefined;
+}
+
 export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
   const api = `/api/public/booking/${encodeURIComponent(bookingKey)}`;
 
@@ -182,6 +191,8 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
           consent: form.consent,
           communications: form.communications,
           website: form.website,
+          // PA01/FI01: campaña y canal de origen del enlace (?c=…&utm_source=…).
+          origin: bookingOrigin(),
         }),
       });
       const json = await res.json();
