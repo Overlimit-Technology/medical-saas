@@ -41,7 +41,8 @@
     "test:crm": "tsx --test tests/crmMessaging.test.ts",
     "test:crm:flows": "tsx --test tests/crmFlows.test.ts",
     "test:crm:api": "node --test tests/crmDemoApi.test.mjs",
-    "test:crm:channels": "node --test tests/crmChannelsApi.test.mjs"
+    "test:crm:channels": "node --test tests/crmChannelsApi.test.mjs",
+    "test:cron": "tsx --test tests/cron.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.1.0",

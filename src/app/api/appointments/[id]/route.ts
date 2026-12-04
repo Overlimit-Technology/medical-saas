@@ -14,6 +14,7 @@ import { resolveEmailTemplate } from "@/server/notifications/emailTemplates";
 import { resolveSingleClinicLabel } from "@/server/clinics/clinicDisplay";
 import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
 import { publish } from "@/server/realtime/bus";
+import { formatChile } from "@/lib/chileTime";
 
 const appointmentUpdateSchema = z.object({
   patientId: z.string().min(1).optional(),
@@ -44,10 +45,7 @@ function parseDate(value?: string) {
 }
 
 function formatDateTime(value: Date) {
-  return value.toLocaleString("es-CL", {
-    dateStyle: "full",
-    timeStyle: "short",
-  });
+  return formatChile(value, "full");
 }
 
 // GET /api/appointments/:id -> detalle; si es doctor, solo sus citas.

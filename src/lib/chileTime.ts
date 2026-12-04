@@ -49,6 +49,18 @@ export function chileLocalToDate(dateStr: string, timeStr: string): Date {
   return new Date(result);
 }
 
+/**
+ * Primer instante del día local de Chile. En septiembre el reloj salta de 00:00 a 01:00, así que la
+ * medianoche no existe: en ese caso el día empieza a la 01:00.
+ */
+export function chileStartOfDay(dateStr: string): Date {
+  let result = chileLocalToDate(dateStr, "00:00");
+  for (let i = 0; i < 3 && chileDateString(result) !== dateStr; i++) {
+    result = new Date(result.getTime() + 3_600_000);
+  }
+  return result;
+}
+
 /** Fecha local de Chile en formato YYYY-MM-DD. */
 export function chileDateString(date: Date): string {
   const p = getLocalParts(date);
@@ -85,4 +97,28 @@ export function formatChileTime(date: Date): string {
     minute: "2-digit",
     hourCycle: "h23",
   }).format(date);
+}
+
+export type ChileFormatStyle = "full" | "date" | "time" | "short";
+
+/**
+ * Formato de fecha y hora en hora de Chile para correos, mensajes y PDFs del servidor (Fase 0.2).
+ * Siempre con `timeZone: "America/Santiago"`: nunca un desplazamiento fijo (Chile cambia de horario).
+ * - full: "viernes, 4 de diciembre de 2026, 10:30"
+ * - date: "04-12-2026"
+ * - time: "10:30"
+ * - short: "04-12-2026 10:30"
+ */
+export function formatChile(date: Date, style: ChileFormatStyle = "full"): string {
+  const base = { timeZone: CLINIC_TIME_ZONE } as const;
+  switch (style) {
+    case "date":
+      return new Intl.DateTimeFormat("es-CL", { ...base, day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
+    case "time":
+      return new Intl.DateTimeFormat("es-CL", { ...base, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+    case "short":
+      return `${formatChile(date, "date")} ${formatChile(date, "time")}`;
+    default:
+      return new Intl.DateTimeFormat("es-CL", { ...base, dateStyle: "full", timeStyle: "short", hourCycle: "h23" }).format(date);
+  }
 }

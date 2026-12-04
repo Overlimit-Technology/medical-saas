@@ -83,6 +83,30 @@ Registro de las 10 sesiones del plan. Cada ejecución (manual o automática) lee
 
 - Se corrigieron los 9 medios y bajos que quedaban (horas ocupadas y choque explicado al agendar, calendario en la Agenda, RUN del personal solo para el Administrador, consulta con el motivo primero y en 24 h, "por cobrar hoy", contraste en oscuro, "Quitar de la lista", Inicio de Finanzas, campana en el celular, aviso al agendar). Decisiones D-131 a D-135. 129 tests, build, lint y FHIR pasan.
 
+## Funciones del inventario (prompt del 2026-12-04)
+
+Se implementan en el orden del prompt de desarrollo (inventario de funciones de Zensya, 2026-12-04). Formato: `HECHA · ID · modelo · fecha`. Las migraciones quedan aplicadas solo en la rama `dev` de Neon.
+
+| Orden | Función | Estado |
+|---|---|---|
+| 0.2 | Crons: autenticación, `JobRun`, candado y hora de Chile | HECHA · 0.2 · Opus 5.5 · 2026-12-04 |
+
+### Migraciones por aplicar en producción (con autorización)
+
+| Migración | Función | Qué hace |
+|---|---|---|
+| `20261204100000_job_runs` | 0.2 | `Appointment.reminderSentAt`, tablas `JobRun` y `JobLock` (aditiva). |
+
+### Resumen de 0.2 · Crons y zona horaria
+
+- Los 4 crons (`appointment-reminders`, `satisfaction-surveys`, `crm-flows`, `crm-scheduled`) usan `assertCronAuth` (`src/server/cron/cronAuth.ts`): aceptan `Authorization: Bearer <CRON_SECRET>` (Vercel) y `x-cron-secret`, con comparación de tiempo constante.
+- Cada ejecución queda en `JobRun` (inicio, fin, procesados, fallidos, error sin datos personales) y un candado por nombre en `JobLock` impide dos a la vez (`src/server/cron/JobRunner.ts`, D-188). Super-admin las ve en **Sistema** (`/super-admin/sistema`).
+- Recordatorios (`src/server/notifications/AppointmentReminders.ts`): todas las citas de **mañana en hora de Chile**, con la hora del correo en `America/Santiago` (`formatChile()` en `src/lib/chileTime.ts`), una sola vez por cita (`reminderSentAt`, se limpia si la cita cambia de hora; si el envío falla se libera para reintentar) (D-189).
+- También quedaron en hora de Chile las fechas de `api/appointments` y las variables `appointment_date`/`appointment_time` de las fichas.
+- `vercel.json`: recordatorios a las 13:00 UTC (10:00 en verano, 9:00 en invierno). Los crons frecuentes del CRM no van en `vercel.json` (el plan Hobby solo permite crons diarios y haría fallar el despliegue); los llama `.github/workflows/cron-crm.yml` cada 5 minutos cuando existan la variable `CRON_BASE_URL` y el secreto `CRON_SECRET` en GitHub (D-190).
+- Pruebas: `npm run test:cron` (13: cabeceras, cambio de horario, ventana del día, candado, falla, doble llamada con un solo envío, reintento, mover la cita, 401 en las 4 rutas).
+- **Para producción:** aplicar la migración; definir `CRON_SECRET` en Vercel; en GitHub, la variable `CRON_BASE_URL` y el secreto `CRON_SECRET`. Sin probar: el correo real (falta `GMAIL_USER`) y la llamada de Vercel en Preview.
+
 ## Bloqueados
 
 | Sesión | Qué falta | Qué hacer mientras tanto |

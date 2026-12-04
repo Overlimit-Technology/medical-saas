@@ -339,6 +339,10 @@ export class AppointmentsService {
         notes: input.notes ?? undefined,
         attentionTypeKey: input.attentionTypeKey === undefined ? undefined : input.attentionTypeKey || null,
         isOverbook,
+        // Si la cita cambia de hora, el recordatorio ya enviado no vale: el cron vuelve a enviarlo.
+        ...(input.startAt !== undefined && input.startAt.getTime() !== current.startAt.getTime()
+          ? { reminderSentAt: null }
+          : {}),
       },
       include: appointmentInclude,
     });

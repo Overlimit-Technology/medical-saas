@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { publicBaseUrl } from "@/server/chat-meta/dataDeletion";
 import { SurveyService } from "@/server/surveys/SurveyService";
+import { assertCronAuth } from "@/server/cron/cronAuth";
+import { runJob } from "@/server/cron/JobRunner";
 
 export const dynamic = "force-dynamic";
 
@@ -11,12 +13,21 @@ export const dynamic = "force-dynamic";
  * También acepta `x-cron-secret`, como el cron de recordatorios.
  */
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  const auth = req.headers.get("authorization");
-  const legacy = req.headers.get("x-cron-secret");
-  if (!secret || (auth !== `Bearer ${secret}` && legacy !== secret)) {
-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
-  }
-  const result = await SurveyService.sendDue({ origin: publicBaseUrl(req) });
-  return NextResponse.json({ ok: true, ranAt: new Date().toISOString(), ...result });
+  const denied = assertCronAuth(req);
+  if (denied) return denied;
+
+  const origin = publicBaseUrl(req);
+  const run = await runJob("satisfaction-surveys", async () => {
+    const result = await SurveyService.sendDue({ origin });
+    // Solo cantidades en el registro: los errores pueden traer correos.
+    return {
+      processed: result.sent,
+      failed: result.errors.length,
+      detail: { total: result.total, skipped: result.skipped },
+    };
+  });
+  return NextResponse.json(
+    { ok: run.status !== "FAILED", ranAt: new Date().toISOString(), ...run },
+    { status: run.status === "FAILED" ? 500 : 200 },
+  );
 }

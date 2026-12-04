@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { formatChile } from "@/lib/chileTime";
 
 type ValueInput = {
   fieldId: string;
@@ -236,11 +237,11 @@ function resolveVariable(key: string, ctx: ResolveContext): string {
       return "";
     case "appointment_date":
       return appointment?.startAt
-        ? appointment.startAt.toLocaleDateString("es-CL")
+        ? formatChile(appointment.startAt, "date")
         : "";
     case "appointment_time":
       return appointment?.startAt
-        ? appointment.startAt.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })
+        ? formatChile(appointment.startAt, "time")
         : "";
     case "clinic_name":
       return clinic?.name ?? "";

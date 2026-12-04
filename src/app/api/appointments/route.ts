@@ -10,6 +10,7 @@ import { sendEmail } from "@/server/notifications/email";
 import { resolveEmailTemplate } from "@/server/notifications/emailTemplates";
 import { resolveSingleClinicLabel } from "@/server/clinics/clinicDisplay";
 import { publish } from "@/server/realtime/bus";
+import { formatChile } from "@/lib/chileTime";
 
 const appointmentCreateSchema = z.object({
   patientId: z.string().min(1),
@@ -37,10 +38,7 @@ function parseDate(value: string | null) {
 }
 
 function formatDateTime(value: Date) {
-  return value.toLocaleString("es-CL", {
-    dateStyle: "full",
-    timeStyle: "short",
-  });
+  return formatChile(value, "full");
 }
 
 // Lista citas de la clínica; si es doctor, las filtra al usuario autenticado.

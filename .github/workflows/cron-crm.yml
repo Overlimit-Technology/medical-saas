@@ -1,0 +1,35 @@
+# Programador externo de los crons frecuentes del CRM (Fase 0.2, D-190).
+# Vercel Hobby solo permite crons diarios, así que crm-flows (cada 5 min) y crm-scheduled (idealmente cada
+# minuto) se llaman desde aquí. GitHub ejecuta `schedule` solo en la rama por defecto y cada 5 min como mínimo.
+# No hace nada hasta definir en el repositorio la variable CRON_BASE_URL (p. ej. https://app.zensya.cl)
+# y el secreto CRON_SECRET (el mismo de Vercel).
+name: cron-crm
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: cron-crm
+  cancel-in-progress: false
+
+jobs:
+  call:
+    if: ${{ vars.CRON_BASE_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: crm-scheduled
+        env:
+          BASE: ${{ vars.CRON_BASE_URL }}
+          SECRET: ${{ secrets.CRON_SECRET }}
+        run: curl -fsS --max-time 120 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/crm-scheduled" -o /dev/null -w "%{http_code}\n"
+      - name: crm-flows
+        if: ${{ always() }}
+        env:
+          BASE: ${{ vars.CRON_BASE_URL }}
+          SECRET: ${{ secrets.CRON_SECRET }}
+        run: curl -fsS --max-time 240 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/crm-flows" -o /dev/null -w "%{http_code}\n"

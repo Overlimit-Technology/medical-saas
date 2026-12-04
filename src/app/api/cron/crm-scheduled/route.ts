@@ -5,17 +5,25 @@ import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/permissions";
 import { MetaChatService } from "@/server/chat-meta/MetaChatService";
 import { isCrmDemoMode } from "@/server/chat-meta/crmMode";
+import { assertCronAuth } from "@/server/cron/cronAuth";
+import { runJob } from "@/server/cron/JobRunner";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return NextResponse.json({ ok: false }, { status: 401 });
-  }
+  const denied = assertCronAuth(req);
+  if (denied) return denied;
   if (!process.env.CLINICAL_DATA_KEY) return NextResponse.json({ ok: false }, { status: 503 });
   if (isCrmDemoMode()) return NextResponse.json({ ok: false }, { status: 409 });
 
+  const run = await runJob("crm-scheduled", processScheduled, { lockMs: 5 * 60_000 });
+  if (run.status === "FAILED") return NextResponse.json({ ok: false, runId: run.runId }, { status: 500 });
+  if (run.status === "SKIPPED") return NextResponse.json({ ok: true, skipped: true, runId: run.runId });
+  return NextResponse.json({ ok: true, sent: run.result.processed, failed: run.result.failed ?? 0, runId: run.runId });
+}
+
+/** Mensajes programados de la bandeja y lotes de envío masivo que ya tocan. */
+async function processScheduled() {
   const now = new Date();
   // Un proceso cortado puede haber alcanzado a enviar. Nunca se vuelve a enviar automáticamente.
   await prisma.crmScheduledMessage.updateMany({
@@ -94,5 +102,5 @@ export async function GET(req: Request) {
         .catch(() => console.error("[crm] No se pudo procesar un lote de correo programado."));
     }
   }
-  return NextResponse.json({ ok: true, sent, failed });
+  return { processed: sent, failed };
 }

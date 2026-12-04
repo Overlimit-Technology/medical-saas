@@ -14,6 +14,7 @@ import {
   Home,
   Megaphone,
   Plug,
+  Server,
   LogOut,
   Puzzle,
   Settings,
@@ -37,6 +38,7 @@ const ITEMS: NavItem[] = [
   { href: "/super-admin/modulos", label: "Acceso a Modulos", icon: Puzzle },
   { href: "/super-admin/trials", label: "Trials", icon: Timer },
   { href: "/super-admin/recursos", label: "Recursos", icon: BookOpen },
+  { href: "/super-admin/sistema", label: "Sistema", icon: Server },
 ];
 
 // Marketing del sitio web zensya.cl
