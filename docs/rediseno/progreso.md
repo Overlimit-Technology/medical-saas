@@ -117,7 +117,7 @@ Las 8 que faltaban de la lista de 14 (ver memoria del proyecto). Se hacen las qu
 
 | Función | Estado |
 |---|---|
-| Chat en el sitio web de la clínica | PARCIAL · chat-web · Opus 5.5 · 2026-12-04 · código, pruebas unitarias (8), build, lint y FHIR en verde; **bloqueado:** aplicar la migración en desarrollo (no se autorizó `prisma migrate deploy` en esta sesión) y probar en el navegador con MongoDB |
+| Chat en el sitio web de la clínica | HECHA · chat-web · Opus 5.5 · 2026-12-04 · migración aplicada en desarrollo y prueba de punta a punta por HTTP en verde (con la bandeja en modo prototipo: **MongoDB Atlas no responde desde la red de Miguel**, el DNS dice que `zensyacluster.si2o6ih.mongodb.net` no existe; afecta a toda la bandeja de Mensajes, revisar con Pablo/Jorge) · falta mirarla en el navegador |
 | Inventario | EN ESPERA · coordinar con Pablo |
 | Visor DICOM | Es PA18 del plan de Pablo |
 | Segmentación, landings, sucursales, redes sociales, remuneraciones | Pendientes |
@@ -132,7 +132,8 @@ Las 8 que faltaban de la lista de 14 (ver memoria del proyecto). Se hacen las qu
 - Código: `src/lib/webchat/webChatRules.ts`, `src/server/webchat/`, `src/app/api/chat-meta/web-chat`, `src/app/api/public/webchat/[key]/{start,messages,script}`, `src/app/chat-sitio/[key]`, `src/presentation/webchat/WebChatWindow.tsx`; canal en `inboxRules.ts`, `entities.ts`, `MetaChatService.ts`, `ChatPane.tsx` y `ConversationList.tsx`.
 - Pruebas: `npm run test:chat-web` (8: dominios, datos de inicio, textos, sin archivos, entrada a la bandeja, respuesta sin Meta pasadas 24 h, aislamiento por visitante y sede sin notas internas, sin plantillas ni archivos). `npm run test:crm` sigue 19/19.
 - **Para producción:** aplicar `20261205090500_web_chat`. Sin variables nuevas.
-- **Pendiente:** migración en desarrollo y prueba en el navegador; crear un Interesado desde la conversación del sitio (hoy se hace a mano desde la bandeja); avisar por correo al visitante cuando le responden y no está en línea.
+- Prueba de punta a punta (servidor local, `CRM_DEMO_MODE=1`, sede MediGest Centro de desarrollo): activar, script y ventana, sin consentimiento → 400, abrir chat, visitante escribe, token falso → 401, aparece en la bandeja con 1 sin leer, nota interna, respuesta de recepción, el visitante ve solo su mensaje y la respuesta («Camilo», sin la nota), apagar → 404. Quedó en desarrollo: el chat de MediGest Centro **apagado** y el visitante de prueba «Persona Prueba Web» (persona.prueba.web@medigest.test).
+- **Pendiente:** mirarla en el navegador; crear un Interesado desde la conversación del sitio (hoy se hace a mano desde la bandeja); avisar por correo al visitante cuando le responden y no está en línea.
 
 ### Migraciones por aplicar en producción (con autorización)
 
@@ -159,7 +160,7 @@ Las 8 que faltaban de la lista de 14 (ver memoria del proyecto). Se hacen las qu
 | `20261204210000_group_sessions` | PA17 | Tabla `GroupSession` (sede, título, profesional, box, tratamiento opcional, inicio/fin, cupo, estado) y `Appointment.groupSessionId` con FK `SET NULL` e índice (aditiva). Sin pasos después. |
 | `20261204200000_holidays` | PA01 | Tablas `Holiday` (por año, nacional o regional, con la fuente) y `ClinicClosure` (cierre propio o feriado trabajado), `Clinic.regionCode` y `Appointment.bookingCampaign`/`utmSource`/`utmMedium`/`utmCampaign` (aditiva). Después: `npx tsx scripts/sync-holidays.ts --year=2027 --apply` (y el año en curso), revisando la lista antes de `--apply`. |
 | `20261204150000_private_imaging` | PA14 | `PatientImaging.storageKey`, `storageProvider`, `mimeType` y `sizeBytes` (aditiva). Después, con autorización: `npx tsx scripts/migrate-imaging-private.ts` (simulación) y luego `--apply --delete-public`. |
-| `20261205090500_web_chat` | chat-web | Tablas `WebChatSettings` (por sede: activo, clave pública, título, saludo, color, sitios permitidos) y `WebChatVisitor` (visitante del chat del sitio: hash del token, nombre, contacto, hora e IP del consentimiento) (aditiva). **Pendiente también en desarrollo.** Sin pasos después. |
+| `20261205090500_web_chat` | chat-web | Tablas `WebChatSettings` (por sede: activo, clave pública, título, saludo, color, sitios permitidos) y `WebChatVisitor` (visitante del chat del sitio: hash del token, nombre, contacto, hora e IP del consentimiento) (aditiva). Aplicada en desarrollo. Sin pasos después. |
 
 ### Resumen de 0.2 · Crons y zona horaria
 
