@@ -1,11 +1,14 @@
 "use client";
 
 /** Campos de cada bloque del editor de correo y de los estilos generales (D-178). */
-import { AlignCenter, AlignLeft, AlignRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AlignCenter, AlignLeft, AlignRight, MousePointerClick } from "lucide-react";
 import { cn } from "@/presentation/ui/cn";
-import { FONTS, type EmailBlock, type EmailStyles } from "@/lib/crm/emailDesign";
+import { btnClass } from "@/presentation/ui/zs";
+import { FONTS, isCloudinaryUrl, safeUrl, type EmailBlock, type EmailStyles } from "@/lib/crm/emailDesign";
 import { crmArea, crmInput, Field, Section } from "../../ui";
 import { ImageLibrary } from "./ImageLibrary";
+import { ImageZonesEditor } from "./ImageZonesEditor";
 import { RichTextField } from "./RichTextField";
 
 type Align = "left" | "center" | "right";
@@ -31,7 +34,72 @@ function AlignPicker({ value, onChange }: { value: Align; onChange: (v: Align) =
 
 const textHint = <p className="text-[11.5px] leading-relaxed text-slate-400">Las variables se cambian por cada persona al enviar el correo.</p>;
 
-export function BlockFields({ block: b, onChange }: { block: EmailBlock; onChange: (b: EmailBlock) => void }) {
+type ImageBlock = Extract<EmailBlock, { type: "image" }>;
+
+/** Imagen: subir o elegir, medir su tamaño real (para cortarla al enviar) y abrir el editor de zonas y botón. */
+function ImageFields({ block: b, styles, onChange }: { block: ImageBlock; styles: EmailStyles; onChange: (b: EmailBlock) => void }) {
+  const [zonesOpen, setZonesOpen] = useState(false);
+  const latest = useRef(b);
+  latest.current = b;
+  const src = safeUrl(b.url);
+  const sliceable = src ? isCloudinaryUrl(src) : false;
+
+  useEffect(() => {
+    if (!src) return;
+    let alive = true;
+    const img = new Image();
+    img.onload = () => {
+      const cur = latest.current;
+      if (alive && cur.url === b.url && (cur.natW !== img.naturalWidth || cur.natH !== img.naturalHeight)) onChange({ ...cur, natW: img.naturalWidth, natH: img.naturalHeight });
+    };
+    img.src = src;
+    return () => {
+      alive = false;
+    };
+    // Solo al cambiar la imagen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src]);
+
+  const zonesOk = b.zones.filter((z) => safeUrl(z.url)).length;
+  const summary = [zonesOk ? `${zonesOk} ${zonesOk === 1 ? "zona" : "zonas"} con enlace` : null, b.overlay?.label.trim() ? `botón «${b.overlay.label.trim()}» encima` : null].filter(Boolean).join(" · ");
+
+  return (
+    <div className="flex flex-col gap-3">
+      <ImageLibrary value={b.url} onPick={(url) => onChange({ ...b, url, natW: 0, natH: 0 })} />
+      <Field label="Dirección de la imagen" hint="O pega el enlace público de la imagen (https://…)">
+        <input className={crmInput} maxLength={1000} value={b.url} onChange={(e) => onChange({ ...b, url: e.target.value, natW: 0, natH: 0 })} />
+      </Field>
+      <Field label="Texto alternativo" hint="Se lee si el correo no muestra imágenes">
+        <input className={crmInput} maxLength={200} value={b.alt} onChange={(e) => onChange({ ...b, alt: e.target.value })} />
+      </Field>
+
+      <div className="flex flex-col gap-2 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3">
+        <p className="text-[13px] font-bold text-slate-900">Botón y enlaces sobre la imagen</p>
+        <p className="text-[12px] leading-relaxed text-slate-500">Para piezas ya diseñadas: pon un botón encima o marca partes de la imagen que lleven a distintos enlaces.</p>
+        {summary ? <p className="text-[12px] font-semibold text-accent-strong">{summary}</p> : null}
+        <button type="button" className={btnClass("quiet", "sm")} disabled={!src || !sliceable} onClick={() => setZonesOpen(true)}>
+          <MousePointerClick className="h-4 w-4" /> {summary ? "Editar zonas y botón" : "Agregar zonas o botón"}
+        </button>
+        {src && !sliceable ? <p className="text-[11.5px] leading-relaxed text-amber-600">Sube la imagen con «Subir» o elígela de la Biblioteca para usar zonas y botón encima. Con un enlace externo, la imagen completa lleva a un solo enlace.</p> : null}
+        {!src ? <p className="text-[11.5px] text-slate-400">Primero elige una imagen.</p> : null}
+      </div>
+
+      <Field label={b.zones.length ? "El resto de la imagen lleva a (opcional)" : "Al hacer clic, lleva a (opcional)"} hint="Por ejemplo tu reserva online (https://…)">
+        <input className={crmInput} maxLength={1000} value={b.link} placeholder="https://" onChange={(e) => onChange({ ...b, link: e.target.value })} />
+      </Field>
+      <Field label="Botón bajo la imagen (opcional)" hint={b.link.trim() ? "Lleva al mismo enlace de la imagen" : "Escribe primero a dónde lleva la imagen"}>
+        <input className={crmInput} maxLength={60} value={b.cta} placeholder="Ej.: Agendar hora" onChange={(e) => onChange({ ...b, cta: e.target.value })} />
+      </Field>
+      <Field label={`Ancho: ${b.width}%`}>
+        <input type="range" min={20} max={100} value={b.width} onChange={(e) => onChange({ ...b, width: Number(e.target.value) })} className="accent-[rgb(var(--rd-accent-strong))]" />
+      </Field>
+      <AlignPicker value={b.align} onChange={(align) => onChange({ ...b, align })} />
+      {zonesOpen && src ? <ImageZonesEditor block={b} styles={styles} onChange={(nb) => onChange(nb)} onClose={() => setZonesOpen(false)} /> : null}
+    </div>
+  );
+}
+
+export function BlockFields({ block: b, styles, onChange }: { block: EmailBlock; styles: EmailStyles; onChange: (b: EmailBlock) => void }) {
   switch (b.type) {
     case "heading":
       return (
@@ -71,27 +139,7 @@ export function BlockFields({ block: b, onChange }: { block: EmailBlock; onChang
         </div>
       );
     case "image":
-      return (
-        <div className="flex flex-col gap-3">
-          <ImageLibrary value={b.url} onPick={(url) => onChange({ ...b, url })} />
-          <Field label="Dirección de la imagen" hint="O pega el enlace público de la imagen (https://…)">
-            <input className={crmInput} maxLength={1000} value={b.url} onChange={(e) => onChange({ ...b, url: e.target.value })} />
-          </Field>
-          <Field label="Texto alternativo">
-            <input className={crmInput} maxLength={200} value={b.alt} onChange={(e) => onChange({ ...b, alt: e.target.value })} />
-          </Field>
-          <Field label="Al hacer clic, lleva a (opcional)" hint="Por ejemplo tu reserva online (https://…)">
-            <input className={crmInput} maxLength={1000} value={b.link} placeholder="https://" onChange={(e) => onChange({ ...b, link: e.target.value })} />
-          </Field>
-          <Field label="Botón bajo la imagen (opcional)" hint={b.link.trim() ? "Lleva al mismo enlace de la imagen" : "Escribe primero a dónde lleva la imagen"}>
-            <input className={crmInput} maxLength={60} value={b.cta} placeholder="Ej.: Agendar hora" onChange={(e) => onChange({ ...b, cta: e.target.value })} />
-          </Field>
-          <Field label={`Ancho: ${b.width}%`}>
-            <input type="range" min={20} max={100} value={b.width} onChange={(e) => onChange({ ...b, width: Number(e.target.value) })} className="accent-[rgb(var(--rd-accent-strong))]" />
-          </Field>
-          <AlignPicker value={b.align} onChange={(align) => onChange({ ...b, align })} />
-        </div>
-      );
+      return <ImageFields block={b} styles={styles} onChange={onChange} />;
     case "divider":
       return <p className="text-[13px] text-slate-500">Una línea suave para separar secciones.</p>;
     case "spacer":

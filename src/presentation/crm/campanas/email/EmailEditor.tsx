@@ -420,7 +420,7 @@ export default function EmailEditor({ campaign, ctx, readOnly = false }: { campa
                 </button>
               </div>
               <div key={sel.id} className="zs-in min-h-0 flex-1 overflow-y-auto px-4 py-4">
-                <BlockFields block={sel} onChange={(nb) => setBlocks(blocks.map((x) => (x.id === nb.id ? nb : x)), `blk:${nb.id}`)} />
+                <BlockFields block={sel} styles={d.design.styles} onChange={(nb) => setBlocks(blocks.map((x) => (x.id === nb.id ? nb : x)), `blk:${nb.id}`)} />
               </div>
             </>
           ) : (

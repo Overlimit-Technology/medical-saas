@@ -11,12 +11,22 @@ export type BlockType = (typeof BLOCK_TYPES)[number];
 const align = z.enum(["left", "center", "right"]).default("left");
 const t = (max: number) => z.string().max(max).default("");
 const bid = z.string().regex(/^[a-z0-9_-]{1,40}$/i);
+const pct = z.number().min(0).max(100);
+/** Zona de la imagen que lleva a un enlace (en % de la imagen). */
+const zoneSchema = z.object({ id: bid, x: pct, y: pct, w: z.number().min(1).max(100), h: z.number().min(1).max(100), url: t(1000), label: t(80) });
+export type ImageZone = z.infer<typeof zoneSchema>;
+/** Botón dibujado encima de la imagen: franja a la altura `y` (% del centro) y alineación. */
+const overlaySchema = z.object({ label: t(60), url: t(1000), y: pct.default(80), align: align.default("center") });
+export type ImageOverlay = z.infer<typeof overlaySchema>;
 
 export const blockSchema = z.discriminatedUnion("type", [
   z.object({ id: bid, type: z.literal("heading"), text: t(200), level: z.union([z.literal(1), z.literal(2)]).default(1), align }),
   z.object({ id: bid, type: z.literal("text"), text: t(5000), align }),
   z.object({ id: bid, type: z.literal("button"), label: t(60), url: t(1000), align: align.default("center") }),
-  z.object({ id: bid, type: z.literal("image"), url: t(1000), alt: t(200), link: t(1000), cta: t(60), width: z.number().int().min(20).max(100).default(100), align: align.default("center") }),
+  z.object({ id: bid, type: z.literal("image"), url: t(1000), alt: t(200), link: t(1000), cta: t(60), width: z.number().int().min(20).max(100).default(100), align: align.default("center"),
+    // Tamaño real de la imagen (lo mide el editor) para cortarla en trozos con enlace.
+    natW: z.number().int().min(0).max(20000).default(0), natH: z.number().int().min(0).max(20000).default(0),
+    zones: z.array(zoneSchema).max(8).default([]), overlay: overlaySchema.nullable().default(null) }),
   z.object({ id: bid, type: z.literal("divider") }),
   z.object({ id: bid, type: z.literal("spacer"), height: z.number().int().min(4).max(120).default(24) }),
   z.object({ id: bid, type: z.literal("columns"), left: t(2000), right: t(2000) }),
@@ -73,7 +83,7 @@ export function newBlock(type: BlockType): EmailBlock {
     case "button":
       return { id, type, label: "Agendar hora", url: "https://", align: "center" };
     case "image":
-      return { id, type, url: "", alt: "", link: "", cta: "", width: 100, align: "center" };
+      return { id, type, url: "", alt: "", link: "", cta: "", width: 100, align: "center", natW: 0, natH: 0, zones: [], overlay: null };
     case "divider":
       return { id, type };
     case "spacer":
@@ -155,6 +165,112 @@ function button(label: string, url: string | null, al: string, ctx: RenderContex
   return `<div style="text-align:${al};padding:8px 0"><a href="${href}" style="display:inline-block;background:${st.buttonBg};color:${st.buttonText};text-decoration:none;font-weight:700;font-size:${st.fontSize}px;padding:13px 26px;border-radius:${st.buttonRadius}px">${esc(vars(label, ctx)) || "Botón"}</a></div>`;
 }
 
+// ─── Imagen con zonas y botón encima ────────────────────────────────────────
+const CLD = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/;
+const TRANSFORM = /^[a-z]{1,4}_[^/]*$/i;
+
+/** Si la imagen está en Cloudinary, la dirección de un recorte (en píxeles de la imagen). */
+export function cloudinaryCrop(url: string, x: number, y: number, w: number, h: number, out?: { w: number; h: number }): string | null {
+  const m = url.match(CLD);
+  if (!m) return null;
+  const segs = m[2].split("/");
+  let i = 0;
+  while (i < segs.length - 1 && TRANSFORM.test(segs[i])) i++;
+  const parts = [`c_crop,x_${Math.round(x)},y_${Math.round(y)},w_${Math.max(1, Math.round(w))},h_${Math.max(1, Math.round(h))}`];
+  // Tamaño exacto de entrega (el doble del que se muestra, para pantallas retina): los trozos calzan sin rayas.
+  if (out) parts.push(`c_scale,w_${Math.max(1, Math.round(out.w))},h_${Math.max(1, Math.round(out.h))}`);
+  segs.splice(i, 0, ...parts, "q_auto");
+  return m[1] + segs.join("/");
+}
+
+export const isCloudinaryUrl = (url: string) => CLD.test(url.trim());
+
+/** La imagen se puede cortar en trozos con enlace: está en Cloudinary, sabemos su tamaño y tiene zonas o botón. */
+export function canSlice(b: Extract<EmailBlock, { type: "image" }>) {
+  const hasWork = b.zones.some((z) => safeUrl(z.url)) || Boolean(b.overlay && b.overlay.label.trim() && safeUrl(b.overlay.url));
+  return hasWork && b.natW > 0 && b.natH > 0 && isCloudinaryUrl(b.url);
+}
+
+/** Alto del botón encima de la imagen en el correo (px). */
+export const OVERLAY_BAND_PX = 64;
+
+/**
+ * Corta la imagen en franjas y celdas (recortes de Cloudinary): cada zona es una celda con su enlace
+ * y el botón va en una franja con ese trozo de imagen de fondo. Los cortes se calculan en píxeles del
+ * correo (enteros) y cada trozo se pide a ese tamaño exacto, así no quedan rayas entre trozos.
+ * Funciona en Gmail, Outlook y Apple Mail (en Outlook de escritorio la franja del botón muestra el
+ * color de fondo en vez de la imagen).
+ */
+function renderSlicedImage(b: Extract<EmailBlock, { type: "image" }>, src: string, ctx: RenderContext, st: EmailStyles): string {
+  const W = b.natW;
+  const H = b.natH;
+  const OW = Math.round(((st.width - 64) * b.width) / 100); // ancho en el correo
+  const scale = OW / W;
+  const OH = Math.max(1, Math.round(H * scale));
+  const ox = (p: number) => Math.max(0, Math.min(OW, Math.round((p / 100) * OW)));
+  const oy = (p: number) => Math.max(0, Math.min(OH, Math.round((p / 100) * OH)));
+  const sx = (v: number) => Math.min(W, Math.round(v / scale));
+  const sy = (v: number) => Math.min(H, Math.round(v / scale));
+  const fallback = safeUrl(b.link);
+  const href = (u: string) => esc(ctx.track ? ctx.track(u) : u);
+  const ov = b.overlay && b.overlay.label.trim() && safeUrl(b.overlay.url) ? b.overlay : null;
+  let band: { y0: number; y1: number } | null = null;
+  if (ov) {
+    const bh = Math.min(OH, OVERLAY_BAND_PX);
+    const y0 = Math.max(0, Math.min(OH - bh, oy(ov.y) - Math.round(bh / 2)));
+    band = { y0, y1: y0 + bh };
+  }
+  const zones = b.zones
+    .map((z) => ({ x0: ox(z.x), y0: oy(z.y), x1: ox(z.x + z.w), y1: oy(z.y + z.h), url: safeUrl(z.url), alt: z.label }))
+    .filter((z): z is typeof z & { url: string } => Boolean(z.url) && z.x1 > z.x0 && z.y1 > z.y0);
+  const ys = Array.from(new Set([0, OH, ...zones.flatMap((z) => [z.y0, z.y1]), ...(band ? [band.y0, band.y1] : [])])).sort((a, c) => a - c);
+
+  type Row = { y0: number; y1: number; kind: "plain" | "cells" | "button"; cover: typeof zones };
+  const rows: Row[] = [];
+  for (let i = 0; i < ys.length - 1; i++) {
+    const [y0, y1] = [ys[i], ys[i + 1]];
+    if (y1 <= y0) continue;
+    if (band && y0 >= band.y0 && y1 <= band.y1) {
+      rows.push({ y0, y1, kind: "button", cover: [] });
+      continue;
+    }
+    const cover = zones.filter((z) => z.y0 <= y0 && z.y1 >= y1);
+    const last = rows[rows.length - 1];
+    if (!cover.length && last?.kind === "plain") last.y1 = y1;
+    else rows.push({ y0, y1, kind: cover.length ? "cells" : "plain", cover });
+  }
+
+  // Un trozo en coordenadas del correo: se recorta del original y se entrega al doble de tamaño.
+  const piece = (x0: number, y0: number, x1: number, y1: number) => cloudinaryCrop(src, sx(x0), sy(y0), sx(x1) - sx(x0), sy(y1) - sy(y0), { w: (x1 - x0) * 2, h: (y1 - y0) * 2 }) ?? src;
+  const img = (x0: number, y0: number, x1: number, y1: number, alt: string) =>
+    `<img src="${esc(piece(x0, y0, x1, y1))}" width="${x1 - x0}" height="${y1 - y0}" alt="${esc(alt)}" style="display:block;width:100%;max-width:${x1 - x0}px;height:auto;border:0;outline:none"/>`;
+  const wrap = (inner: string, url: string | null) => (url ? `<a href="${href(url)}" target="_blank" style="display:block;line-height:0">${inner}</a>` : inner);
+  const cellTd = `padding:0;line-height:0;font-size:0`;
+  const rowHtml = (r: Row) => {
+    const h = r.y1 - r.y0;
+    if (r.kind === "button" && ov) {
+      const bg = piece(0, r.y0, OW, r.y1);
+      const a = `<a href="${href(safeUrl(ov.url) as string)}" target="_blank" style="display:inline-block;background:${st.buttonBg};color:${st.buttonText};text-decoration:none;font-family:${st.font},Arial,sans-serif;font-weight:700;font-size:${st.fontSize}px;line-height:1.2;padding:13px 26px;border-radius:${st.buttonRadius}px">${esc(vars(ov.label, ctx))}</a>`;
+      return `<td background="${esc(bg)}" bgcolor="${st.bodyBg}" height="${h}" valign="middle" style="background-image:url(${esc(bg)});background-size:cover;background-position:center;height:${h}px;padding:0 16px;text-align:${ov.align}">${a}</td>`;
+    }
+    if (r.kind === "plain") return `<td style="${cellTd}">${wrap(img(0, r.y0, OW, r.y1, b.alt), fallback)}</td>`;
+    const xs = Array.from(new Set([0, OW, ...r.cover.flatMap((z) => [z.x0, z.x1])])).sort((a, c) => a - c);
+    const cells: string[] = [];
+    for (let j = 0; j < xs.length - 1; j++) {
+      const [x0, x1] = [xs[j], xs[j + 1]];
+      if (x1 <= x0) continue;
+      const z = r.cover.find((c) => c.x0 <= x0 && c.x1 >= x1);
+      cells.push(`<td width="${x1 - x0}" valign="top" style="${cellTd};width:${(((x1 - x0) / OW) * 100).toFixed(4)}%">${wrap(img(x0, r.y0, x1, r.y1, z?.alt || b.alt), z?.url ?? fallback)}</td>`);
+    }
+    return cells.join("");
+  };
+  const margin = b.align === "center" ? "0 auto" : b.align === "right" ? "0 0 0 auto" : "0";
+  const inner = rows
+    .map((r) => `<tr><td style="${cellTd}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:100%;table-layout:fixed"><tr>${rowHtml(r)}</tr></table></td></tr>`)
+    .join("");
+  return `<table role="presentation" width="${OW}" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:100%;max-width:${OW}px;margin:${margin}">${inner}</table>`;
+}
+
 /** HTML de un bloque (sin el marco del correo). */
 export function renderBlock(b: EmailBlock, ctx: RenderContext, st: EmailStyles): string {
   const p = (al: string) => `font-family:${st.font},Arial,sans-serif;font-size:${st.fontSize}px;line-height:1.6;color:${st.textColor};text-align:${al};margin:0`;
@@ -167,12 +283,20 @@ export function renderBlock(b: EmailBlock, ctx: RenderContext, st: EmailStyles):
       return button(b.label, safeUrl(b.url), b.align, ctx, st);
     case "image": {
       const src = safeUrl(b.url);
+      if (src && canSlice(b)) {
+        const link = safeUrl(b.link);
+        const sliced = renderSlicedImage(b, src, ctx, st);
+        return link && b.cta.trim() ? sliced + button(b.cta, link, b.align, ctx, st) : sliced;
+      }
       if (!src) return `<div style="border:1px dashed #cbd5e1;border-radius:12px;padding:28px;text-align:center;color:#94a3b8;font-family:Arial,sans-serif;font-size:13px">Imagen: pega la dirección de la imagen</div>`;
       const img = `<img src="${esc(src)}" alt="${esc(b.alt)}" style="max-width:100%;width:${b.width}%;height:auto;border:0;border-radius:12px;display:inline-block"/>`;
-      const link = safeUrl(b.link);
+      // Sin cortes (imagen externa): la imagen entera lleva al enlace o a la primera zona; el botón va debajo.
+      const link = safeUrl(b.link) ?? b.zones.map((z) => safeUrl(z.url)).find(Boolean) ?? null;
+      const ov = b.overlay && b.overlay.label.trim() ? safeUrl(b.overlay.url) : null;
       const pic = `<div style="text-align:${b.align}">${link ? `<a href="${esc(ctx.track ? ctx.track(link) : link)}">${img}</a>` : img}</div>`;
       // Botón de llamada a la acción bajo la imagen (p. ej. «Agendar hora»), al mismo enlace.
-      return link && b.cta.trim() ? pic + button(b.cta, link, b.align, ctx, st) : pic;
+      const under = link && b.cta.trim() ? button(b.cta, link, b.align, ctx, st) : "";
+      return pic + (ov && b.overlay ? button(b.overlay.label, ov, b.overlay.align, ctx, st) : "") + under;
     }
     case "divider":
       return `<hr style="border:0;border-top:1px solid #e2e8f0;margin:12px 0"/>`;
@@ -226,7 +350,11 @@ export function renderText(design: EmailDesign, ctx: RenderContext): string {
     if (b.type === "heading" || b.type === "text") out.push(strip(b.text));
     else if (b.type === "button" && safeUrl(b.url)) out.push(`${b.label}: ${safeUrl(b.url)}`);
     else if (b.type === "columns") out.push(strip(b.left), strip(b.right));
-    else if (b.type === "image" && b.cta.trim() && safeUrl(b.link)) out.push(`${vars(b.cta, ctx)}: ${safeUrl(b.link)}`);
+    else if (b.type === "image") {
+      if (b.overlay && b.overlay.label.trim() && safeUrl(b.overlay.url)) out.push(`${vars(b.overlay.label, ctx)}: ${safeUrl(b.overlay.url)}`);
+      for (const z of b.zones) if (z.label.trim() && safeUrl(z.url)) out.push(`${z.label}: ${safeUrl(z.url)}`);
+      if (b.cta.trim() && safeUrl(b.link)) out.push(`${vars(b.cta, ctx)}: ${safeUrl(b.link)}`);
+    }
     else if (b.type === "review" && ctx.reviewUrl) out.push(`${b.label}: ${ctx.reviewUrl}`);
     else if (b.type === "video" && safeUrl(b.url)) out.push(`${b.label}: ${safeUrl(b.url)}`);
   }
@@ -240,7 +368,11 @@ export function designLinks(design: EmailDesign, reviewUrl?: string | null): Set
   const add = (u: string | null) => u && set.add(u);
   for (const b of design.blocks) {
     if (b.type === "button" || b.type === "video") add(safeUrl(b.url));
-    if (b.type === "image") add(safeUrl(b.link));
+    if (b.type === "image") {
+      add(safeUrl(b.link));
+      b.zones.forEach((z) => add(safeUrl(z.url)));
+      if (b.overlay) add(safeUrl(b.overlay.url));
+    }
     if (b.type === "social") [b.instagram, b.facebook, b.tiktok, b.web].forEach((u) => add(safeUrl(u)));
     if (b.type === "social" && b.whatsapp.replace(/\D/g, "").length >= 8) set.add(`https://wa.me/${b.whatsapp.replace(/\D/g, "")}`);
     if (b.type === "review" && reviewUrl) add(safeUrl(reviewUrl));

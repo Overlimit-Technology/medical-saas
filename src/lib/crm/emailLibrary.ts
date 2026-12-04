@@ -128,6 +128,22 @@ export const EMAIL_LIBRARY: LibraryItem[] = [
         b("button", { label: "Escribir por WhatsApp", url: "https://wa.me/" }),
       ]),
   },
+  {
+    // Para piezas que ya vienen diseñadas (agencia o diseñador): la imagen es el correo; se le pone
+    // un botón encima o zonas con enlace desde el bloque de imagen.
+    key: "pieza-agencia",
+    name: "Pieza de agencia (solo imagen)",
+    category: "Imagen",
+    subject: "{{nombre}}, tenemos algo para ti",
+    design: () =>
+      design(
+        [
+          b("image", { alt: "Promoción de la clínica", width: 100 }),
+          b("text", { text: "¿No ves la imagen? [Agenda aquí](https://)", align: "center" }),
+        ],
+        { width: 640 },
+      ),
+  },
 ];
 
 export const libraryItem = (key: string) => EMAIL_LIBRARY.find((t) => t.key === key) ?? null;
