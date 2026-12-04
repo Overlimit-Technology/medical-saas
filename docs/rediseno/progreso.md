@@ -91,6 +91,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 |---|---|---|
 | 0.2 | Crons: autenticación, `JobRun`, candado y hora de Chile | HECHA · 0.2 · Opus 5.5 · 2026-12-04 |
 | 0.4 | PS07 · Límite de intentos de inicio de sesión | HECHA · PS07 · Opus 5.5 · 2026-12-04 |
+| 0.5 | PS08 · Recuperación de contraseña del equipo | HECHA · PS08 · Opus 5.5 · 2026-12-04 |
 
 ### Migraciones por aplicar en producción (con autorización)
 
@@ -98,6 +99,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 |---|---|---|
 | `20261204100000_job_runs` | 0.2 | `Appointment.reminderSentAt`, tablas `JobRun` y `JobLock` (aditiva). |
 | `20261204110000_login_attempts` | PS07 | `User.lockedUntil` y tabla `LoginAttempt` (aditiva). |
+| `20261204120000_password_reset` | PS08 | `User.sessionVersion` y tabla `PasswordResetToken` (aditiva). |
 
 ### Resumen de 0.2 · Crons y zona horaria
 
@@ -117,6 +119,16 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 - El equipo compartido (XC03) usa el mismo contador: sus fallos suman y respeta el bloqueo.
 - Equipo › detalle de la persona › **Seguridad de acceso** (solo Administración): muestra si está bloqueada y permite **Desbloquear** (`/api/users/[id]/security`, evento `usuarios.account_unlocked`).
 - Pruebas: `npm run test:login-limit` (unitarias, contra la base y HTTP con `BASE_URL`).
+
+### Resumen de PS08 · Recuperación de contraseña del equipo
+
+- `/login` tiene «¿Olvidaste tu contraseña?» → `/recuperar-clave` (misma pestaña). La respuesta es siempre la misma y tarda al menos 1,5 s, exista o no el correo (`POST /api/auth/password-reset/request`).
+- El correo trae un enlace de un solo uso que vence en 30 minutos; el token se guarda como SHA-256 (`PasswordResetToken`). Pedir otro anula los anteriores. Límite: 3 por cuenta y 10 por IP en una hora (más el límite en memoria de la confirmación).
+- `/restablecer-clave/[token]` revisa el enlace sin consumirlo; si venció muestra «Este enlace ya no sirve» con «Pedir un enlace nuevo». Al guardar (`POST /api/auth/password-reset/confirm`): política actual (mínimo 8), se sube `User.sessionVersion`, se reinicia el contador de PS07, evento `auth.password_reset` y correo «Tu contraseña de Zensya cambió».
+- **Cierre de sesiones**: la cookie de sesión lleva la versión (`sv`) y `requireAuthSession`, `requireClinicSession`, `/api/clinics/my` y `/api/clinics/select` la comparan con la base en cada pedido. Las cookies anteriores (sin versión) valen como 0, así que nadie queda afuera al desplegar. Cambiar la contraseña desde `/cambiar-clave` también cierra las demás sesiones y deja viva la actual.
+- El enlace se arma con `APP_PUBLIC_URL` (o la URL de Vercel), nunca con la cabecera Host del pedido en producción (D-192).
+- Pruebas: `npm run test:password-reset` (unitarias, contra la base y HTTP con `BASE_URL`).
+- **Para producción:** aplicar la migración y confirmar que `APP_PUBLIC_URL` apunta a `https://app.zensya.cl`. Sin probar: el correo real (falta `GMAIL_USER` en local).
 
 ## Bloqueados
 

@@ -142,9 +142,12 @@ model User {
   clinicalPinSetAt DateTime?
 
   // Fuerza cambio de contraseÃ±a al primer inicio de sesiÃ³n
-  mustChangePassword Boolean   @default(false)
+  mustChangePassword  Boolean              @default(false)
   // PS07: ingreso bloqueado hasta esta hora tras varios intentos fallidos (Administración puede desbloquear).
-  lockedUntil        DateTime?
+  lockedUntil         DateTime?
+  // PS08: sube al cambiar o restablecer la contraseña; las sesiones con una versión anterior dejan de valer.
+  sessionVersion      Int                  @default(0)
+  passwordResetTokens PasswordResetToken[]
 
   // Rol del usuario (por defecto ADMIN mientras estás en MVP)
   role UserRole @default(ADMIN)
@@ -2817,5 +2820,22 @@ model LoginAttempt {
   createdAt DateTime @default(now())
 
   @@index([emailHash, createdAt])
+  @@index([ip, createdAt])
+}
+
+/// PS08: enlace de un solo uso para restablecer la contraseña del equipo. Solo se guarda el hash del token.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  revokedAt DateTime?
+  ip        String?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
   @@index([ip, createdAt])
 }

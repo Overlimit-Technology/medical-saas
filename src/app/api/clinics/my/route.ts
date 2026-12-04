@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { readMgSession } from "@/server/auth/mgSession";
+import { readValidSession } from "@/server/auth/requireSession";
 import { readMgClinic } from "@/server/clinics/mgClinic";
 import { ClinicsService } from "@/server/clinics/ClinicsService";
 
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const sessionCookie = cookies().get("mg_session")?.value;
-  const session = await readMgSession(sessionCookie);
+  const session = await readValidSession(sessionCookie);
 
   if (!session) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });

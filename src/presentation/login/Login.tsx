@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { CalendarDays, Eye, EyeOff, ListChecks, Lock, Mail, ShieldCheck, Wallet } from "lucide-react";
 import { Button, Field, Input } from "@/presentation/ui";
 import { useLoginViewModel } from "./LoginViewModel";
@@ -98,7 +99,11 @@ export default function Login() {
                   />
                 </Field>
                 <Button type="submit" size="lg" fullWidth loading={state.loading}>{state.loading ? "Entrando…" : "Entrar"}</Button>
-                <p className="text-center text-xs text-ink-3">¿Olvidaste tu contraseña? Pídele al administrador de tu clínica que te dé una nueva.</p>
+                <p className="text-center text-sm">
+                  <Link href="/recuperar-clave" className="font-semibold text-accent-strong underline-offset-4 hover:underline">
+                    ¿Olvidaste tu contraseña?
+                  </Link>
+                </p>
               </form>
             ) : null}
           </div>

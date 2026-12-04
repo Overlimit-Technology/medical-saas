@@ -5,6 +5,7 @@ import { hashPassword, verifyPassword } from "@/lib/password";
 import { createSessionCookieValue } from "@/lib/session";
 import { requireAuthSession } from "@/server/auth/requireSession";
 import { recordPasswordChanged } from "@/server/audit/authEvents";
+import { resetLoginCounter } from "@/server/auth/loginRateLimit";
 
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, "La contrasena actual es obligatoria"),
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
 
     const user = await prisma.user.findUnique({
       where: { id: session.userId },
-      select: { passwordHash: true, isSuperAdmin: true, permissions: true },
+      select: { passwordHash: true, isSuperAdmin: true, permissions: true, email: true },
     });
 
     if (!user || !user.passwordHash) {
@@ -55,10 +56,13 @@ export async function POST(req: Request) {
     }
 
     const passwordHash = await hashPassword(parsed.data.newPassword);
-    await prisma.user.update({
+    // PS08: subir la versión cierra las demás sesiones abiertas; esta recibe una cookie nueva más abajo.
+    const updated = await prisma.user.update({
       where: { id: session.userId },
-      data: { passwordHash, mustChangePassword: false },
+      data: { passwordHash, mustChangePassword: false, sessionVersion: { increment: 1 } },
+      select: { sessionVersion: true },
     });
+    await resetLoginCounter({ email: user.email, userId: session.userId, kind: "reset" });
     await recordPasswordChanged(session.userId, req);
 
     const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 8;
@@ -71,6 +75,7 @@ export async function POST(req: Request) {
         permissions: user.permissions,
         exp,
         mustChangePassword: false,
+        sv: updated.sessionVersion,
       },
       secret
     );

@@ -8,6 +8,8 @@ type SessionPayload = {
   usesNewPlatform?: boolean;
   exp: number; // epoch seconds
   mustChangePassword?: boolean;
+  /** PS08: versión de sesión de la persona; si cambia (nueva contraseña) la cookie deja de valer. */
+  sv?: number;
 };
 
 function base64url(input: Buffer | string) {

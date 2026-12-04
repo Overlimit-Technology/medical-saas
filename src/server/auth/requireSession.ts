@@ -13,7 +13,7 @@ export type SessionContext = {
   clinicId: string;
 };
 
-export async function requireAuthSession() {
+async function readSessionCookie() {
   const sessionCookie = cookies().get("mg_session")?.value;
   const session = await readMgSession(sessionCookie);
   if (!session) {
@@ -23,17 +23,48 @@ export async function requireAuthSession() {
 }
 
 /**
+ * PS08: una cookie emitida antes de cambiar o restablecer la contraseña trae una versión vieja y deja de valer.
+ * Las cookies anteriores a PS08 no traen versión y se toman como 0.
+ */
+export function sessionVersionMatches(cookieVersion: number | undefined, dbVersion: number | null | undefined) {
+  return (cookieVersion ?? 0) === (dbVersion ?? 0);
+}
+
+/** Lee la cookie de sesión y comprueba su versión en la base; null si no sirve (sin lanzar). */
+export async function readValidSession(cookieValue: string | undefined) {
+  const session = await readMgSession(cookieValue);
+  if (!session) return null;
+  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { sessionVersion: true } });
+  return user && sessionVersionMatches(session.sv, user.sessionVersion) ? session : null;
+}
+
+export async function requireAuthSession() {
+  const session = await readSessionCookie();
+  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { sessionVersion: true } });
+  if (!user || !sessionVersionMatches(session.sv, user.sessionVersion)) {
+    throw new Error("No autorizado.");
+  }
+  return session;
+}
+
+/**
  * Sesión 8: el rol y los permisos se leen de la base en cada pedido (no de la cookie), para que un
  * cambio de perfil o de permisos rija al tiro y una cuenta suspendida deje de operar.
  */
-async function freshUser(userId: string) {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, permissions: true, actions: true, isSuperAdmin: true, status: true } });
-  if (!user || user.status !== "ACTIVE") throw new Error("No autorizado.");
+async function freshUser(userId: string, sessionVersion: number | undefined) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true, permissions: true, actions: true, isSuperAdmin: true, status: true, sessionVersion: true },
+  });
+  if (!user || user.status !== "ACTIVE" || !sessionVersionMatches(sessionVersion, user.sessionVersion)) {
+    throw new Error("No autorizado.");
+  }
   return user;
 }
 
 export async function requireClinicSession(): Promise<SessionContext> {
-  const session = await requireAuthSession();
+  // La versión de sesión se revisa en freshUser (una sola consulta a la persona por pedido).
+  const session = await readSessionCookie();
   if (session.mustChangePassword) {
     throw new Error("Debes cambiar tu contrasena.");
   }
@@ -48,7 +79,7 @@ export async function requireClinicSession(): Promise<SessionContext> {
       session.isSuperAdmin !== true
         ? prisma.clinic.findUnique({ where: { id: clinic.clinicId }, select: { isActive: true } })
         : Promise.resolve({ isActive: true }),
-      freshUser(session.userId),
+      freshUser(session.userId, session.sv),
     ]);
     if (!current || !current.isActive) {
       throw new Error("La sede esta suspendida. Contacta a soporte.");
@@ -75,7 +106,7 @@ export async function requireClinicSession(): Promise<SessionContext> {
     });
 
     if (fallbackMembership?.clinicId) {
-      const fresh = await freshUser(session.userId);
+      const fresh = await freshUser(session.userId, session.sv);
       return {
         userId: session.userId,
         role: fresh.role,

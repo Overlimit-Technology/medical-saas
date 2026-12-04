@@ -5,6 +5,7 @@ import { loginWithEmailPassword } from "@/server/auth/AuthServiceDb";
 import { createSessionCookieValue } from "@/lib/session";
 import { recordLogin, recordLoginFailed } from "@/server/audit/authEvents";
 import { requestMeta } from "@/server/audit/AuditService";
+import { prisma } from "@/lib/prisma";
 import {
   IP_LIMITED_MESSAGE,
   LOCKED_MESSAGE,
@@ -54,6 +55,7 @@ export async function POST(req: Request) {
     }
 
     const user = await loginWithEmailPassword(parsed.data);
+    const version = await prisma.user.findUnique({ where: { id: user.id }, select: { sessionVersion: true } });
 
     const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 8; // 8 horas de expiración
     const value = createSessionCookieValue(
@@ -65,6 +67,7 @@ export async function POST(req: Request) {
         usesNewPlatform: user.usesNewPlatform ?? true,
         exp,
         mustChangePassword: user.mustChangePassword ?? false,
+        sv: version?.sessionVersion ?? 0,
       },
       getSessionSecret()
     );

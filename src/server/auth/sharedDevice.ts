@@ -133,6 +133,7 @@ export type DbUser = {
   mustChangePassword: boolean;
   passwordHash?: string | null;
   profile: { firstName: string; lastName: string } | null;
+  sessionVersion?: number;
 };
 
 const userSelect = {
@@ -145,6 +146,7 @@ const userSelect = {
   usesNewPlatform: true,
   status: true,
   mustChangePassword: true,
+  sessionVersion: true,
   profile: { select: { firstName: true, lastName: true } },
 } as const;
 
@@ -234,6 +236,7 @@ export async function issueSession(user: DbUser, clinicId: string, authAt: numbe
       usesNewPlatform: user.usesNewPlatform ?? true,
       exp,
       mustChangePassword: false,
+      sv: user.sessionVersion ?? 0,
     },
     secret()
   );
