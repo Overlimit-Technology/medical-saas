@@ -9,6 +9,9 @@ export type ImagingFileType = { mime: "image/jpeg" | "image/png" | "image/webp" 
 export const HEIC_MESSAGE =
   "Las fotos HEIC del iPhone no se pueden subir todavía. En el iPhone, ve a Ajustes › Cámara › Formatos y elige «Más compatible», o compártela como JPG.";
 export const UNSUPPORTED_MESSAGE = "Solo se pueden subir imágenes JPG, PNG o WebP, o documentos PDF.";
+export const DICOM_MESSAGE =
+  "Los estudios DICOM todavía no se pueden subir aquí. Mientras tanto, súbelo como PDF o imagen exportada desde el equipo.";
+export const DICOM_CODE = "DICOM_USE_IMPORTER";
 export const TOO_BIG_MESSAGE = "El archivo pesa más de 25 MB. Reduce su tamaño e inténtalo de nuevo.";
 
 const startsWith = (buf: Uint8Array, bytes: number[], offset = 0) => bytes.every((b, i) => buf[offset + i] === b);
@@ -29,12 +32,18 @@ export function isHeic(buf: Uint8Array): boolean {
   return ["heic", "heix", "hevc", "hevx", "heim", "heis", "mif1", "msf1"].includes(ascii(buf, 8, 12));
 }
 
-export type ImagingValidation = { ok: true; type: ImagingFileType } | { ok: false; status: 413 | 415 | 400; error: string };
+/** DICOM Part 10: preámbulo de 128 bytes y la marca "DICM". */
+export function isDicom(buf: Uint8Array): boolean {
+  return buf.length >= 132 && ascii(buf, 128, 132) === "DICM";
+}
+
+export type ImagingValidation = { ok: true; type: ImagingFileType } | { ok: false; status: 413 | 415 | 400; error: string; code?: string };
 
 export function validateImagingFile(buf: Uint8Array): ImagingValidation {
   if (buf.length === 0) return { ok: false, status: 400, error: "El archivo está vacío." };
   if (buf.length > MAX_IMAGING_BYTES) return { ok: false, status: 413, error: TOO_BIG_MESSAGE };
-  if (isHeic(buf)) return { ok: false, status: 415, error: HEIC_MESSAGE };
+  if (isHeic(buf)) return { ok: false, status: 415, error: HEIC_MESSAGE, code: "HEIC_NOT_SUPPORTED" };
+  if (isDicom(buf)) return { ok: false, status: 415, error: DICOM_MESSAGE, code: DICOM_CODE };
   const type = detectImagingType(buf);
   return type ? { ok: true, type } : { ok: false, status: 415, error: UNSUPPORTED_MESSAGE };
 }
@@ -52,3 +61,8 @@ export function storageKeyBelongsTo(storageKey: string, clinicId: string, patien
   const prefix = `${imagingFolder(clinicId, patientId)}/`;
   return storageKey.startsWith(prefix) && /^[A-Za-z0-9_-]+$/.test(storageKey.slice(prefix.length));
 }
+
+/** PA14 · Tipo de estudio: foto clínica, radiografía, examen en PDF o DICOM. */
+export const IMAGING_KINDS = ["PHOTO", "XRAY", "EXAM_PDF", "DICOM"] as const;
+export type ImagingKind = (typeof IMAGING_KINDS)[number];
+export const IMAGING_KIND_LABEL: Record<ImagingKind, string> = { PHOTO: "Foto clínica", XRAY: "Radiografía o imagen", EXAM_PDF: "Examen en PDF", DICOM: "DICOM" };

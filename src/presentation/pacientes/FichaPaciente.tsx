@@ -1,11 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import ImageViewerOverlay from "@/presentation/common/ImageViewerOverlay";
 import SentMessagesCard from "@/presentation/pacientes/SentMessagesCard";
 import { StorageUsageBar } from "@/presentation/storage/StorageUsageBar";
+import UploadStudyPanel from "./imaging/UploadStudyPanel";
+import ImagingGallery from "./imaging/ImagingGallery";
+import BeforeAfterOverlay from "./imaging/BeforeAfterOverlay";
+import { canPerform } from "@/lib/permissions";
 import type { StorageUsage } from "@/lib/storage/storageLimits";
 import {
   ArrowLeft,
@@ -32,17 +35,13 @@ import {
   Chip,
   EmptyState,
   ErrorState,
-  Field,
-  Input,
   KpiCard,
   List,
   ListRow,
   ProgressBar,
-  Select,
   SidePanel,
   Skeleton,
   SkeletonRows,
-  Textarea,
   cn,
   formatCLP,
   useConfirm,
@@ -97,7 +96,7 @@ export default function FichaPaciente({ id }: { id: string }) {
   const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
-  const [me, setMe] = useState<(Me & { name: string }) | null>(null);
+  const [me, setMe] = useState<(Me & { name: string; actions?: unknown }) | null>(null);
   const [patient, setPatient] = useState<Load<PatientDetail | null>>({ status: "loading", data: null });
   const [tab, setTab] = useState<Tab>("resumen");
   const [treatments, setTreatments] = useState<Load<PatientTreatmentItem[]>>({ status: "idle", data: [] });
@@ -110,6 +109,8 @@ export default function FichaPaciente({ id }: { id: string }) {
   const [viewing, setViewing] = useState<ImagingStudy | null>(null);
   const [zoomed, setZoomed] = useState(false);
   const closeZoom = useCallback(() => setZoomed(false), []);
+  const [comparing, setComparing] = useState(false);
+  const closeCompare = useCallback(() => setComparing(false), []);
   const [pdfBusy, setPdfBusy] = useState(false);
 
   const can = useMemo(() => {
@@ -122,6 +123,7 @@ export default function FichaPaciente({ id }: { id: string }) {
       clinical: canSeeClinical(ctx),
       plans: p("AGENDA") || p("CLINICAL_VISITS"),
       seguimiento: p("SEGUIMIENTO"),
+      download: canPerform({ ...ctx, actions: me?.actions }, "PATIENTS", "export"),
     };
   }, [me]);
 
@@ -187,7 +189,7 @@ export default function FichaPaciente({ id }: { id: string }) {
     fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => r.json())
       .then((j) => {
-        if (j?.ok) setMe({ role: j.session?.role ?? null, permissions: j.session?.permissions ?? [], isSuperAdmin: j.session?.isSuperAdmin === true, name: j.profileName ?? "" });
+        if (j?.ok) setMe({ role: j.session?.role ?? null, permissions: j.session?.permissions ?? [], isSuperAdmin: j.session?.isSuperAdmin === true, name: j.profileName ?? "", actions: j.session?.actions });
       })
       .catch(() => undefined);
     void loadPatient();
@@ -202,6 +204,7 @@ export default function FichaPaciente({ id }: { id: string }) {
     if (tab === "tratamientos" && can.plans && plans.status === "idle") void loadPlans();
     if (tab === "pagos" && can.caja && payments.status === "idle") void loadPayments();
     if (tab === "documentos" && studies.status === "idle") void loadStudies();
+    if (tab === "documentos" && can.plans && plans.status === "idle") void loadPlans();
   }, [tab, me, can, plans.status, payments.status, studies.status, loadPlans, loadPayments, loadStudies]);
 
   const changeTab = (t: Tab) => {
@@ -560,19 +563,7 @@ export default function FichaPaciente({ id }: { id: string }) {
                     <Lock className="h-4 w-4 shrink-0" aria-hidden /> Ves la lista de estudios. La imagen y la observación las ve el equipo clínico.
                   </p>
                 ) : null}
-                <List className="mt-3 rounded-none border-x-0 border-b-0 shadow-none">
-                  {studies.data.items.map((s, i) => (
-                    <ListRow
-                      key={s.id}
-                      index={i}
-                      leading={<FileImage className="h-5 w-5 shrink-0 text-ink-3" aria-hidden />}
-                      title={s.studyName}
-                      meta={`${chileShortDate(s.studiedAt)} · ${s.doctorName}`}
-                      onClick={!studies.data.restricted ? () => setViewing(s) : undefined}
-                      trailing={<Badge tone={s.status === "completado" ? "success" : "warning"}>{s.status === "completado" ? "Listo" : "Pendiente"}</Badge>}
-                    />
-                  ))}
-                </List>
+                <ImagingGallery items={studies.data.items} restricted={studies.data.restricted} onOpen={setViewing} onCompare={() => setComparing(true)} />
               </>
             )}
           </Card>
@@ -603,10 +594,13 @@ export default function FichaPaciente({ id }: { id: string }) {
           if (payments.status !== "idle") void loadPayments();
         }}
       />
-      <UploadStudy
+      <UploadStudyPanel
         open={uploadOpen}
         patientId={p.id}
+        patientName={fullName(p)}
         uploaderName={me?.name || (me?.role === "DOCTOR" ? "Profesional" : "Recepción")}
+        plans={plans.status === "ready" ? plans.data.filter((x) => x.status === "ACTIVE") : []}
+        zones={Array.from(new Set((studies.status === "ready" ? studies.data.items : []).map((x) => x.zone).filter((z): z is string => Boolean(z))))}
         onClose={() => setUploadOpen(false)}
         onSaved={() => {
           setUploadOpen(false);
@@ -614,6 +608,7 @@ export default function FichaPaciente({ id }: { id: string }) {
           void loadStudies();
         }}
       />
+      <BeforeAfterOverlay open={comparing} items={studies.status === "ready" ? studies.data.items : []} onClose={closeCompare} />
       <SidePanel open={Boolean(viewing)} onClose={() => { setZoomed(false); setViewing(null); }} title={viewing?.studyName ?? "Estudio"} description={viewing ? `${chileShortDate(viewing.studiedAt)} · ${viewing.doctorName}` : undefined} width={640}>
         {viewing ? (
           <div className="flex flex-col gap-4">
@@ -636,7 +631,24 @@ export default function FichaPaciente({ id }: { id: string }) {
               </div>
             ) : null}
             {viewing.imageUrl ? (
-              <Button variant="secondary" icon={Maximize2} onClick={() => setZoomed(true)}>{viewing.mimeType === "application/pdf" ? "Abrir documento" : "Ver en grande"}</Button>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" icon={Maximize2} onClick={() => setZoomed(true)}>{viewing.mimeType === "application/pdf" ? "Abrir documento" : "Ver en grande"}</Button>
+                {can.download ? (
+                  <Button
+                    variant="secondary"
+                    icon={FileDown}
+                    onClick={() => {
+                      // Descarga en la misma pestaña (la ruta responde como adjunto).
+                      const a = document.createElement("a");
+                      a.href = `${viewing.imageUrl}?download=1`;
+                      a.download = "";
+                      a.click();
+                    }}
+                  >
+                    Descargar
+                  </Button>
+                ) : null}
+              </div>
             ) : null}
           </div>
         ) : null}
@@ -730,117 +742,5 @@ function PagosHistorial({ state, onRetry }: { state: Load<PaymentItem[]>; onRetr
         </List>
       )}
     </Card>
-  );
-}
-
-function UploadStudy({
-  open,
-  patientId,
-  uploaderName,
-  onClose,
-  onSaved,
-}: {
-  open: boolean;
-  patientId: string;
-  uploaderName: string;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const [file, setFile] = useState<File | null>(null);
-  const [name, setName] = useState("");
-  const [status, setStatus] = useState("pendiente");
-  const [observation, setObservation] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [full, setFull] = useState(false);
-
-  useEffect(() => {
-    if (open) {
-      setFile(null);
-      setName("");
-      setStatus("pendiente");
-      setObservation("");
-      setError(null);
-      setFull(false);
-    }
-  }, [open]);
-
-  const submit = async () => {
-    if (!file) return setError("Elige la imagen o el PDF del estudio.");
-    if (file.size > 25 * 1024 * 1024) return setError("El archivo pesa más de 25 MB. Reduce su tamaño e inténtalo de nuevo.");
-    if (!name.trim()) return setError("Escribe el nombre del estudio, por ejemplo “Radiografía panorámica”.");
-    setSaving(true);
-    setError(null);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("patientId", patientId);
-      const up = await fetch("/api/imaging/upload", { method: "POST", body: fd });
-      const upJson = await up.json().catch(() => null);
-      if (upJson?.code === "STORAGE_FULL") {
-        setFull(true);
-        throw new Error(upJson.error);
-      }
-      if (!up.ok || !upJson?.ok || !upJson.file) throw new Error(upJson?.error ?? (up.status === 413 ? "El archivo pesa más de 25 MB." : "No se pudo subir el archivo."));
-      const res = await fetch(`/api/patients/${patientId}/imaging`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ studyName: name.trim(), doctorName: uploaderName, status, file: upJson.file, observation: observation.trim() || null }),
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo guardar el estudio.");
-      onSaved();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar el estudio.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <SidePanel
-      open={open}
-      onClose={onClose}
-      title="Subir estudio"
-      description="Queda en la ficha del paciente. La imagen y la observación solo las ve el equipo clínico."
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-          <Button icon={Upload} loading={saving} onClick={() => void submit()}>Guardar estudio</Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        <Field label="Archivo" required hint="JPG, PNG, WebP o PDF, hasta 25 MB. Las fotos HEIC del iPhone aún no se admiten.">
-          <div>
-            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            <Button variant="secondary" icon={FileImage} onClick={() => fileRef.current?.click()}>
-              {file ? file.name : "Elegir archivo"}
-            </Button>
-          </div>
-        </Field>
-        <Field label="Nombre del estudio" required>
-          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Radiografía panorámica" />
-        </Field>
-        <Field label="Estado">
-          <Select value={status} onChange={setStatus} ariaLabel="Estado del estudio" options={[{ value: "pendiente", label: "Pendiente de revisar" }, { value: "completado", label: "Revisado" }]} />
-        </Field>
-        <Field label="Observación" optional>
-          <Textarea rows={3} value={observation} onChange={(e) => setObservation(e.target.value)} />
-        </Field>
-        {error ? (
-          <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
-            {error}
-            {full ? (
-              <>
-                {" "}
-                <Link href="/configuracion/plan" className="font-semibold underline">Ver el plan</Link>
-              </>
-            ) : null}
-          </p>
-        ) : null}
-      </div>
-    </SidePanel>
   );
 }

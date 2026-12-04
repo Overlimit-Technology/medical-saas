@@ -42,13 +42,13 @@ function safeFileName(name: string, mime: string) {
 }
 
 /** Respuesta con el archivo: privada, sin caché compartida, sin que el navegador adivine el tipo. */
-export function imagingFileResponse(file: { buffer: Buffer; mime: string }, studyName: string) {
+export function imagingFileResponse(file: { buffer: Buffer; mime: string }, studyName: string, disposition: "inline" | "attachment" = "inline") {
   return new NextResponse(new Uint8Array(file.buffer), {
     status: 200,
     headers: {
       "Content-Type": file.mime,
       "Content-Length": String(file.buffer.length),
-      "Content-Disposition": `inline; filename="${safeFileName(studyName, file.mime)}"`,
+      "Content-Disposition": `${disposition}; filename="${safeFileName(studyName, file.mime)}"`,
       "Cache-Control": "private, no-store, max-age=0",
       "X-Content-Type-Options": "nosniff",
       // Las imágenes van en sandbox; el PDF no (el visor de PDF de Chrome se niega a abrir con sandbox).

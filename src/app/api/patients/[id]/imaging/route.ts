@@ -9,6 +9,8 @@ import { logClinicalAccess } from "@/server/audit/clinicalAccess";
 import { storageKeyBelongsTo } from "@/server/imaging/fileSignature";
 import { hasImagingFile } from "@/server/imaging/serveImaging";
 import { StorageService } from "@/server/storage/StorageService";
+import { IMAGING_KINDS } from "@/server/imaging/fileSignature";
+import { PHOTO_CONSENT_CODE, PHOTO_CONSENT_MESSAGE, hasPhotoConsent } from "@/server/consents/PhotoConsent";
 
 const createSchema = z.object({
   studyName: z.string().min(1),
@@ -26,6 +28,12 @@ const createSchema = z.object({
     .optional(),
   observation: z.string().nullable().optional(),
   studiedAt: z.string().optional(),
+  // PA14: tipo, zona (fotos) y vínculos con el plan, la cita o la atención.
+  kind: z.enum(IMAGING_KINDS).optional(),
+  zone: z.string().trim().max(60).nullable().optional(),
+  treatmentPlanId: z.string().max(40).nullable().optional(),
+  appointmentId: z.string().max(40).nullable().optional(),
+  clinicalVisitId: z.string().max(40).nullable().optional(),
 });
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
@@ -49,6 +57,11 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       mimeType: restricted ? null : item.mimeType,
       imageUrl: !restricted && hasImagingFile(item) ? `/api/patients/${params.id}/imaging/${item.id}/file` : null,
       observation: restricted ? null : item.observation,
+      kind: item.kind,
+      zone: restricted ? null : item.zone,
+      treatmentPlanId: item.treatmentPlanId,
+      appointmentId: item.appointmentId,
+      clinicalVisitId: item.clinicalVisitId,
     });
 
     // Sin permiso clínico: solo la lista (nombre, fecha, quién lo subió, estado), sin imagen ni observación.
@@ -87,6 +100,21 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       return NextResponse.json({ ok: false, error: "El archivo no corresponde a este paciente." }, { status: 400 });
     }
 
+    const d = parsed.data;
+    const kind = d.kind ?? (file?.mimeType === "application/pdf" ? "EXAM_PDF" : "XRAY");
+    if (kind === "PHOTO" && !(await hasPhotoConsent(session.clinicId, patient.id))) {
+      return NextResponse.json({ ok: false, code: PHOTO_CONSENT_CODE, error: PHOTO_CONSENT_MESSAGE }, { status: 409 });
+    }
+    // Los vínculos tienen que ser de este paciente y esta sede.
+    const [plan, appt, visit] = await Promise.all([
+      d.treatmentPlanId ? prisma.treatmentPlan.findFirst({ where: { id: d.treatmentPlanId, patientId: patient.id, clinicId: session.clinicId }, select: { id: true } }) : null,
+      d.appointmentId ? prisma.appointment.findFirst({ where: { id: d.appointmentId, patientId: patient.id, clinicId: session.clinicId }, select: { id: true } }) : null,
+      d.clinicalVisitId ? prisma.clinicalVisit.findFirst({ where: { id: d.clinicalVisitId, patientId: patient.id, clinicId: session.clinicId }, select: { id: true } }) : null,
+    ]);
+    if ((d.treatmentPlanId && !plan) || (d.appointmentId && !appt) || (d.clinicalVisitId && !visit)) {
+      return NextResponse.json({ ok: false, error: "El tratamiento, la cita o la atención no son de este paciente." }, { status: 400 });
+    }
+
     const item = await prisma.patientImaging.create({
       data: {
         clinicId: session.clinicId,
@@ -101,6 +129,11 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         sizeBytes: file?.sizeBytes ?? null,
         observation: parsed.data.observation ?? null,
         studiedAt: parsed.data.studiedAt ? new Date(parsed.data.studiedAt) : new Date(),
+        kind,
+        zone: kind === "PHOTO" ? d.zone?.trim() || null : null,
+        treatmentPlanId: plan?.id ?? null,
+        appointmentId: appt?.id ?? null,
+        clinicalVisitId: visit?.id ?? null,
       },
     });
 

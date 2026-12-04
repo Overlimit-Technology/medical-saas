@@ -1217,11 +1217,19 @@ model PatientImaging {
   storageProvider String?
   mimeType        String?
   sizeBytes       Int?
+  /// PA14: PHOTO (foto clínica), XRAY (radiografía o imagen), EXAM_PDF o DICOM.
+  kind            String    @default("XRAY")
+  /// PA14: zona del cuerpo de la foto (para comparar antes y después).
+  zone            String?
+  treatmentPlanId String?
+  appointmentId   String?
+  clinicalVisitId String?
 
   clinic  Clinic  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
   @@index([clinicId, patientId, studiedAt])
+  @@index([clinicId, patientId, kind, zone])
 }
 
 /// PS04 · Cada archivo guardado por la sede (imágenes, DICOM, documentos, adjuntos, firmas). El uso de la sede es la

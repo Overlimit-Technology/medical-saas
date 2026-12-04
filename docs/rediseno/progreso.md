@@ -104,6 +104,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | 1.4 | PA16 · Lista de espera | PARCIAL · PA16 · Opus 5.5 · 2026-12-04 · falta: «Avísame si se libera» en la reserva online, inscripción por servicio (las citas no tienen servicio) y ofrecer al quitar un bloqueo o un evento |
 | 1.2 | PA02 · Recordatorio con confirmación y cancelación | PARCIAL · PA02 · Opus 5.5 · 2026-12-04 · falta: horas por servicio, botones rápidos de WhatsApp, tarea de llamada si no responde (OP01), textos editables (OP11) y porcentajes en reportes |
 | 2.1 | PS04 · Almacenamiento por plan con barra de uso | PARCIAL · PS04 · Opus 5.5 · 2026-12-04 · código listo; falta aplicar la migración y correr las pruebas contra la base (la red «WIFI UA 2» bloquea el puerto 5432 de Neon) y revisar las pantallas en el navegador |
+| 2.2 | PA14 · Imágenes del paciente (el resto) | PARCIAL · PA14 · Opus 5.5 · 2026-12-04 · falta: convertir HEIC (necesita la librería `heic-convert`: instalar dependencias quedó bloqueado sin tu aprobación), miniaturas reducidas en el servidor y DICOM (PA18); sin probar contra la base ni en el navegador (sin conexión a Neon) |
 
 ### Migraciones por aplicar en producción (con autorización)
 
@@ -120,6 +121,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | `20261204190000_waitlist` | PA16 | Tablas `WaitlistEntry` y `WaitlistOffer` (hash del token único) con un **índice único parcial** `WaitlistOffer_slotKey_accepted_key` (un solo `ACCEPTED` por cupo; no está en `schema.prisma`, Prisma no lo expresa) y `ClinicSettings.waitlistOfferMinutes` (30) / `waitlistGroupSize` (3) (aditiva). Programar `/api/cron/waitlist` cada 5 min (ya está en `cron-crm.yml`). |
 | `20261204230000_appointment_automations` | OP01 | Tablas `AppointmentAutomation` (regla: disparador, horas, acción y configuración, `activeSince`) y `AutomationRun` (registro, único por regla y cita) (aditiva). Programar `/api/cron/appointment-automations` cada 5 min (ya está en `cron-crm.yml`). |
 | `20261205010000_stored_files` | PS04 | Tabla `StoredFile` (cada archivo guardado: sede, categoría, tamaño, estado RESERVED/COMMITTED/DELETED, dueño) y `Clinic.storageLimitBytes` / `storageAlertLevel` (aditiva). **Sin aplicar todavía en desarrollo** (sin conexión a la base). Después: `npx tsx scripts/storage-usage.ts --apply` para registrar lo ya subido. |
+| `20261205020000_imaging_kinds` | PA14 | `PatientImaging.kind` (PHOTO, XRAY, EXAM_PDF, DICOM; los PDF existentes pasan a EXAM_PDF), `zone`, `treatmentPlanId`, `appointmentId`, `clinicalVisitId` (aditiva). **Sin aplicar todavía en desarrollo.** |
 | `20261204220000_resources` | PA11 | Tablas `Resource` (box, sala o equipo; estado y activo), `TreatmentResource` (qué pide cada tratamiento; `slot` para alternativas) y `AppointmentResource`; crea un recurso de tipo box por cada `Box` existente (aditiva). Sin pasos después. |
 | `20261204210000_group_sessions` | PA17 | Tabla `GroupSession` (sede, título, profesional, box, tratamiento opcional, inicio/fin, cupo, estado) y `Appointment.groupSessionId` con FK `SET NULL` e índice (aditiva). Sin pasos después. |
 | `20261204200000_holidays` | PA01 | Tablas `Holiday` (por año, nacional o regional, con la fuente) y `ClinicClosure` (cierre propio o feriado trabajado), `Clinic.regionCode` y `Appointment.bookingCampaign`/`utmSource`/`utmMedium`/`utmCampaign` (aditiva). Después: `npx tsx scripts/sync-holidays.ts --year=2027 --apply` (y el año en curso), revisando la lista antes de `--apply`. |
@@ -292,6 +294,17 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 - **Decisión** (D-204): un registro con borrado lógico sigue contando mientras su archivo exista; deja de contar cuando el archivo se borra del almacenamiento.
 - Pruebas: `npm run test:espacio` (unitarias de tope, niveles y formato; contra la base: reservar, confirmar, liberar, 507 sobre el tope, dos subidas simultáneas, reserva vencida, avisos una vez por nivel; HTTP sin sesión). **Solo pasaron las unitarias**: sin conexión a la base las demás se saltan.
 - **Parcial / pendiente**: aplicar la migración, correr las pruebas contra la base y revisar las pantallas en el navegador; la firma del profesional (es de la persona, no de una sede), el logo, las portadas y las imágenes de correo todavía no se cuentan; los adjuntos (PA03), documentos (PA07) y DICOM (PA18) usarán el mismo servicio.
+
+### Resumen de PA14 · Imágenes del paciente (el resto)
+
+- **Tipo de estudio** (`PatientImaging.kind`): foto clínica, radiografía o imagen, examen en PDF y DICOM; las fotos llevan **zona** y se pueden vincular a un **tratamiento** (y, por API, a una cita o atención; se verifica que sean del mismo paciente y sede).
+- **Sin metadatos**: antes de guardar se quitan EXIF (ubicación GPS, cámara, fecha), XMP, IPTC y comentarios de JPG, PNG y WebP, sin librerías (`src/server/imaging/stripMetadata.ts`).
+- **Consentimiento de fotos** (`PatientConsent`, alcance PHOTOS): subir una foto clínica sin él responde **409** `PHOTO_CONSENT_REQUIRED`; el panel de subida lo muestra y permite registrarlo ahí mismo (quién lo da y su relación, para menores o representantes), con el texto guardado y en el Historial (`/api/patients/[id]/consents`). La firma en pantalla o a distancia es PA04.
+- **Ficha › Documentos**: cuadrícula por fecha con miniaturas, filtro por tipo con contadores, y **«Comparar antes y después»** (superposición dentro de la app con deslizador, Esc cierra) cuando hay dos o más fotos de la misma zona. Barra de espacio (PS04).
+- **Descargar** (no solo ver) exige el permiso de exportar Pacientes, responde como adjunto en la misma pestaña y queda en el Historial y en el registro de accesos clínicos.
+- **DICOM**: se reconoce por su firma y responde 415 `DICOM_USE_IMPORTER` con instrucciones, hasta que exista el importador de PA18.
+- Pruebas: `npm run test:fotos` (EXIF de JPG/PNG/WebP, DICOM y HEIC, zonas comparables, consentimiento contra la base, HTTP sin sesión). **Solo pasaron las unitarias** (sin conexión a la base).
+- **Parcial / pendiente**: **HEIC → JPEG** necesita agregar la dependencia `heic-convert` (instalar paquetes quedó bloqueado sin tu aprobación; sigue el rechazo con instrucciones); las miniaturas son la imagen completa achicada en pantalla (reducirlas en el servidor necesita una librería de imágenes); DICOM con PA18; aplicar la migración y probar contra la base y en el navegador.
 
 ## Bloqueados
 

@@ -3,7 +3,9 @@ import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { requireAction } from "@/server/auth/requireAction";
 import { prisma } from "@/lib/prisma";
-import { MAX_IMAGING_BYTES, TOO_BIG_MESSAGE, validateImagingFile } from "@/server/imaging/fileSignature";
+import { IMAGING_KINDS, MAX_IMAGING_BYTES, TOO_BIG_MESSAGE, validateImagingFile, type ImagingKind } from "@/server/imaging/fileSignature";
+import { stripImageMetadata } from "@/server/imaging/stripMetadata";
+import { PHOTO_CONSENT_CODE, PHOTO_CONSENT_MESSAGE, hasPhotoConsent } from "@/server/consents/PhotoConsent";
 import { putImagingFile } from "@/server/imaging/imagingStorage";
 import { StorageFullError, StorageService, storageFullBody } from "@/server/storage/StorageService";
 
@@ -29,6 +31,8 @@ export async function POST(req: Request) {
     const formData = await req.formData();
     const file = formData.get("file");
     const patientId = String(formData.get("patientId") ?? "").trim();
+    const kindRaw = String(formData.get("kind") ?? "").trim();
+    const kind: ImagingKind | null = (IMAGING_KINDS as readonly string[]).includes(kindRaw) ? (kindRaw as ImagingKind) : null;
     if (!(file instanceof File)) {
       return NextResponse.json({ ok: false, error: "Archivo no válido." }, { status: 400 });
     }
@@ -42,12 +46,22 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: "Paciente no encontrado." }, { status: 404 });
     }
 
+    // Las fotos clínicas exigen el consentimiento de fotos del paciente (409 con un código claro).
+    if (kind === "PHOTO" && !(await hasPhotoConsent(session.clinicId, patient.id))) {
+      return NextResponse.json({ ok: false, code: PHOTO_CONSENT_CODE, error: PHOTO_CONSENT_MESSAGE }, { status: 409 });
+    }
+
     if (file.size > MAX_IMAGING_BYTES) {
       return NextResponse.json({ ok: false, error: TOO_BIG_MESSAGE }, { status: 413 });
     }
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const check = validateImagingFile(buffer);
-    if (!check.ok) return NextResponse.json({ ok: false, error: check.error }, { status: check.status });
+    const raw = Buffer.from(await file.arrayBuffer());
+    const check = validateImagingFile(raw);
+    if (!check.ok) return NextResponse.json({ ok: false, error: check.error, code: check.code }, { status: check.status });
+    if (kind === "PHOTO" && check.type.mime === "application/pdf") {
+      return NextResponse.json({ ok: false, error: "Una foto clínica tiene que ser una imagen (JPG, PNG o WebP)." }, { status: 400 });
+    }
+    // Sin EXIF: ni la ubicación ni la cámara ni la fecha del teléfono quedan guardadas.
+    const buffer = stripImageMetadata(raw, check.type.mime).buffer;
 
     // PS04: reserva el espacio antes de subir; si la subida falla, la reserva se libera.
     const reservationId = await StorageService.reserve({ clinicId: session.clinicId, category: "IMAGING", sizeBytes: buffer.length, patientId: patient.id, uploadedById: session.userId });

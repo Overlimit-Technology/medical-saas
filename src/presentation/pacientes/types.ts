@@ -66,6 +66,10 @@ export type ImagingStudy = {
   mimeType?: string | null;
   hasFile?: boolean;
   observation: string | null;
+  /** PA14: PHOTO, XRAY, EXAM_PDF o DICOM. */
+  kind?: string;
+  zone?: string | null;
+  treatmentPlanId?: string | null;
 };
 
 export type Me = { role: string | null; permissions: string[]; isSuperAdmin: boolean };
