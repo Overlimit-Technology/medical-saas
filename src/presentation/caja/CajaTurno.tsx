@@ -32,13 +32,15 @@ type Catalog = {
   isAdmin: boolean;
 };
 type Debt = { saleId: string; number: number; patientName: string; phone: string | null; total: number; balance: number; days: number };
+/** GC08: presupuestos aceptados con etapas por cobrar. */
+type PendingBudget = { id: string; number: number; title: string; patientName: string; phone: string | null; acceptedTotal: number; pending: number; items: Array<{ id: string; stage: string | null; description: string; pending: number }> };
 type Report = {
   desde: string; hasta: string;
   totals: Record<"collected" | "sold" | "discounts" | "ticket" | "sales" | "voids" | "refunded", number>;
   previous: Record<"collected" | "sold" | "discounts" | "ticket" | "sales" | "voids" | "refunded", number>;
   byDay: Array<{ key: string; value: number }>; byMethod: Array<{ key: string; value: number }>; byDoctor: Array<{ key: string; value: number }>; commissions: Array<{ key: string; value: number }>; topItems: Array<{ key: string; value: number }>;
 };
-type Tab = "cobrar" | "movimientos" | "deudas" | "reportes" | "terminales";
+type Tab = "cobrar" | "movimientos" | "deudas" | "presupuestos" | "reportes" | "terminales";
 
 const METHOD_LABEL: Record<string, string> = { CASH: "Efectivo", DEBIT: "Débito", CREDIT: "Crédito", TRANSFER: "Transferencia", BONO: "Bono", OTHER: "Otro" };
 const KIND_LABEL: Record<Movement["kind"], string> = { PAYMENT: "Cobro", EXPENSE: "Egreso", WITHDRAWAL: "Retiro", INCOME: "Ingreso", REFUND: "Devolución" };
@@ -81,6 +83,8 @@ export default function CajaTurno() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [debts, setDebts] = useState<Debt[]>([]);
+  const [budgets, setBudgets] = useState<PendingBudget[]>([]);
+  const [chargingBudget, setChargingBudget] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("cobrar");
   const [sale, setSale] = useState<SalePrefill | null>(null);
@@ -89,12 +93,13 @@ export default function CajaTurno() {
   const [action, setAction] = useState<null | { kind: "void" | "refund"; saleId: string; label: string; amount: number }>(null);
 
   const load = useCallback(async () => {
-    const [o, c, d] = await Promise.all([call<Overview>("/api/caja/turno"), call<Catalog>("/api/caja/catalogo"), call<Debt[]>("/api/caja/deudas")]);
+    const [o, c, d, b] = await Promise.all([call<Overview>("/api/caja/turno"), call<Catalog>("/api/caja/catalogo"), call<Debt[]>("/api/caja/deudas"), call<PendingBudget[]>("/api/caja/presupuestos")]);
     if (!o.ok) return setError(o.error);
     setError(null);
     setOverview(o.data);
     if (c.ok) setCatalog(c.data);
     if (d.ok) setDebts(d.data);
+    if (b.ok) setBudgets(b.data);
   }, []);
   useEffect(() => void load(), [load]);
   useClinicEvents(["cash", "pos", "appointments", "waiting-room"], () => void load(), 30_000);
@@ -117,6 +122,7 @@ export default function CajaTurno() {
     { id: "cobrar", label: "Por cobrar hoy", count: catalog?.pending.length ?? 0 },
     { id: "movimientos", label: "Movimientos", count: overview.movements?.length ?? 0 },
     { id: "deudas", label: "Deudas", count: debts.length },
+    { id: "presupuestos", label: "Presupuestos", count: budgets.length },
     { id: "reportes", label: "Reportes" },
     { id: "terminales", label: "Máquinas POS" },
   ];
@@ -205,6 +211,42 @@ export default function CajaTurno() {
                   <StatusPill tone={d.days > 30 ? "err" : d.days > 7 ? "warn" : "info"}>{d.days === 0 ? "De hoy" : `Hace ${d.days} ${d.days === 1 ? "día" : "días"}`}</StatusPill>
                   <b className="shrink-0 font-display tabular-nums text-[#8a5a0b]">{formatCLP(d.balance)}</b>
                   <button type="button" className={btnClass("primary", "sm")} onClick={() => setSale({ saleId: d.saleId })}><Wallet className="h-4 w-4" />Cobrar</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
+
+      {tab === "presupuestos" ? (
+        <div className={zs.card}>
+          {!budgets.length ? (
+            <EmptyState title="Nada pendiente por presupuesto">Cuando un paciente acepta un presupuesto, sus etapas por cobrar aparecen aquí.</EmptyState>
+          ) : (
+            <ul className="flex flex-col">
+              {budgets.map((b) => (
+                <li key={b.id} className="flex flex-wrap items-center gap-3 border-b border-[rgba(13,27,42,.07)] py-3 last:border-0">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium text-slate-900">{b.patientName}</span>
+                    <span className="block truncate text-[13px] text-slate-500">Presupuesto N.º {b.number} · {b.title} · aceptado {formatCLP(b.acceptedTotal)}</span>
+                    <span className="block truncate text-[13px] text-slate-500">{b.items.map((i) => `${i.stage ? `${i.stage}: ` : ""}${i.description} ${formatCLP(i.pending)}`).join(" · ")}</span>
+                  </span>
+                  <b className="shrink-0 font-display tabular-nums text-[#8a5a0b]">{formatCLP(b.pending)}</b>
+                  <button
+                    type="button"
+                    disabled={chargingBudget === b.id}
+                    className={btnClass("primary", "sm")}
+                    onClick={async () => {
+                      setChargingBudget(b.id);
+                      const r = await call<{ saleId: string }>(`/api/budgets/${b.id}/charge`, {});
+                      setChargingBudget(null);
+                      if (!r.ok) return toast(r.error, { icon: "close" });
+                      setSale({ saleId: r.data.saleId });
+                      void load();
+                    }}
+                  >
+                    <Wallet className="h-4 w-4" />Cobrar
+                  </button>
                 </li>
               ))}
             </ul>

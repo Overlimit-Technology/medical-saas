@@ -5,7 +5,7 @@
  * Reglas de Meta que respeta el texto: las variables van numeradas {{1}}…{{n}}, ninguna al principio ni al final
  * del cuerpo, y la categoría es UTILITY (avisos de algo que el paciente ya pidió).
  */
-export type TemplateKey = "recordatorio_cita" | "confirmacion_cita" | "oferta_lista_espera" | "documento_disponible" | "encuesta" | "cita_cancelada" | "firma_consentimiento";
+export type TemplateKey = "recordatorio_cita" | "confirmacion_cita" | "oferta_lista_espera" | "documento_disponible" | "encuesta" | "cita_cancelada" | "firma_consentimiento" | "presupuesto_enviado";
 
 export type CatalogTemplate = {
   key: TemplateKey;
@@ -80,6 +80,16 @@ export const TEMPLATE_CATALOG: CatalogTemplate[] = [
     body: "Hola {{1}}, {{2}} te pide firmar «{{3}}» antes de tu atención. Puedes hacerlo desde tu celular en {{4}} en menos de dos minutos.",
     variables: ["Nombre del paciente", "Sede", "Consentimiento", "Enlace para firmar"],
     example: ["Camila", "Clínica Centro", "Consentimiento de procedimiento estético", "https://zensya.cl/firmar/abc"],
+  },
+  {
+    key: "presupuesto_enviado",
+    name: "zensya_presupuesto_enviado",
+    label: "Presupuesto enviado",
+    transactional: true,
+    subject: "Tu presupuesto está listo",
+    body: "Hola {{1}}, {{2}} te envió el presupuesto «{{3}}». Puedes revisarlo y aceptarlo en {{4}}. Es válido hasta el {{5}}.",
+    variables: ["Nombre del paciente", "Sede", "Presupuesto", "Enlace", "Vigencia"],
+    example: ["Camila", "Clínica Centro", "Presupuesto N.º 12", "https://zensya.cl/presupuesto/abc", "15 de diciembre"],
   },
   {
     key: "encuesta",

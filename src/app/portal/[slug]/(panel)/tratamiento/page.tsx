@@ -1,6 +1,8 @@
 import ZensyaLogo from "@/presentation/portal/ZensyaLogo";
 import { longDate, shortDate } from "@/presentation/portal/format";
 import { PortalService, requirePortalPage } from "@/server/portal/PortalService";
+import { BudgetService } from "@/server/budgets/BudgetService";
+import PortalBudgets from "@/presentation/portal/PortalBudgets";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +14,7 @@ const PLAN_STATUS = {
 
 export default async function PortalTratamiento({ params }: { params: { slug: string } }) {
   const ctx = await requirePortalPage(params.slug);
-  const plans = await PortalService.plans(ctx);
+  const [plans, budgets] = await Promise.all([PortalService.plans(ctx), BudgetService.portalList(ctx.clinic.clinicId, ctx.patient.id)]);
 
   return (
     <section className="view" aria-label="Mi tratamiento">
@@ -25,6 +27,8 @@ export default async function PortalTratamiento({ params }: { params: { slug: st
           <p className="lead">Tus planes, las sesiones que llevas y las que vienen.</p>
         </div>
       </div>
+
+      <PortalBudgets slug={params.slug} items={budgets} />
 
       {plans.length ? (
         plans.map((plan) => {

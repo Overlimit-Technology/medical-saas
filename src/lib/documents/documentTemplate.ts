@@ -21,7 +21,7 @@ export const DOCUMENT_TYPE_META: Record<DocumentTemplateType, { label: string; c
 /** Tipos que se escriben como texto con datos automáticos (los otros siguen siendo formularios por campos). */
 export const TEXT_DOCUMENT_TYPES: DocumentTemplateType[] = ["ORDER", "BUDGET", "PRESCRIPTION", "GENERIC"];
 
-export type DocumentVariable = { key: string; label: string; example: string; group: "Paciente" | "Profesional" | "Sede" | "Fechas" | "Cita" | "Tratamiento" };
+export type DocumentVariable = { key: string; label: string; example: string; group: "Paciente" | "Profesional" | "Sede" | "Fechas" | "Cita" | "Tratamiento" | "Presupuesto" };
 
 export const DOCUMENT_VARIABLES: DocumentVariable[] = [
   { key: "paciente.nombre", label: "Nombre del paciente", example: "María José Pérez Soto", group: "Paciente" },
@@ -44,6 +44,11 @@ export const DOCUMENT_VARIABLES: DocumentVariable[] = [
   { key: "tratamiento.nombre", label: "Nombre del tratamiento", example: "Plan de rehabilitación lumbar", group: "Tratamiento" },
   { key: "tratamiento.detalle", label: "Detalle con precios", example: "Sesión de kinesiología · $25.000", group: "Tratamiento" },
   { key: "tratamiento.total", label: "Total del tratamiento", example: "$250.000", group: "Tratamiento" },
+  // GC08: solo se llenan en los presupuestos.
+  { key: "presupuesto.numero", label: "Número del presupuesto", example: "N.º 12", group: "Presupuesto" },
+  { key: "presupuesto.total", label: "Total del presupuesto", example: "$480.000", group: "Presupuesto" },
+  { key: "presupuesto.vigencia", label: "Válido hasta", example: "4 de enero de 2027", group: "Presupuesto" },
+  { key: "presupuesto.condiciones", label: "Condiciones de pago", example: "50 % al inicio y 50 % al terminar", group: "Presupuesto" },
 ];
 
 const KNOWN = new Set(DOCUMENT_VARIABLES.map((v) => v.key));

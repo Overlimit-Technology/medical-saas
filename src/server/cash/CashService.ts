@@ -26,7 +26,7 @@ export class CashError extends Error {
   }
 }
 
-const isAdmin = (s: CashSession) => s.role === "ADMIN" || s.isSuperAdmin === true;
+export const isAdmin = (s: CashSession) => s.role === "ADMIN" || s.isSuperAdmin === true;
 const int = (n: unknown) => (Number.isFinite(Number(n)) ? Math.round(Number(n)) : NaN);
 const name = (p: { firstName: string; lastName: string } | null | undefined, fallback = "") => (p ? `${p.firstName} ${p.lastName}`.trim() : fallback);
 
@@ -53,7 +53,7 @@ export async function cashSettings(clinicId: string): Promise<CashSettings> {
  * necesita que un Administrador de la sede escriba su correo y contraseña en ese momento.
  * Devuelve el id de quien autorizó.
  */
-async function authorize(s: CashSession, auth: Authorization, action: string): Promise<string> {
+export async function authorize(s: CashSession, auth: Authorization, action: string): Promise<string> {
   if (isAdmin(s)) return s.userId;
   if (!auth?.email || !auth.password) throw new CashError("Esta acción necesita la autorización de un Administrador.", "AUTH_REQUIRED");
   const admin = await prisma.user.findFirst({
@@ -227,7 +227,7 @@ export async function closeShift(
 // ---------------------------------------------------------------------------
 
 export type DiscountInput = { kind: "PERCENT" | "AMOUNT"; value: number; reason: string; presetId?: string | null };
-export type SaleItemInput = { treatmentId?: string | null; description?: string | null; quantity?: number; unitPrice?: number | null; doctorId?: string | null; discount?: DiscountInput | null };
+export type SaleItemInput = { treatmentId?: string | null; description?: string | null; quantity?: number; unitPrice?: number | null; doctorId?: string | null; discount?: DiscountInput | null; budgetItemId?: string | null };
 export type PaymentInput = { method: Method; amount: number; received?: number | null; reference?: string | null; attachmentUrl?: string | null };
 export type SaleInput = {
   patientId?: string | null;
@@ -296,7 +296,7 @@ export async function createSale(s: CashSession, input: SaleInput) {
     const doctorId = raw.doctorId ?? saleDoctorId;
     const rule = doctorId ? rules.find((r) => r.doctorId === doctorId && r.treatmentId === (t?.id ?? "-")) ?? rules.find((r) => r.doctorId === doctorId && r.treatmentId === null) : null;
     const commissionAmount = rule ? (rule.kind === "PERCENT" ? Math.round((total * rule.value) / 100) : Math.min(total, rule.value * quantity)) : 0;
-    return { treatmentId: t?.id ?? null, description, quantity, unitPrice, gross, discountAmount, total, doctorId, commissionAmount };
+    return { treatmentId: t?.id ?? null, description, quantity, unitPrice, gross, discountAmount, total, doctorId, commissionAmount, budgetItemId: raw.budgetItemId ?? null };
   });
 
   const subtotal = items.reduce((a, i) => a + i.gross, 0);
@@ -342,7 +342,7 @@ export async function createSale(s: CashSession, input: SaleInput) {
             notes: input.notes?.trim().slice(0, 500) || null,
             createdById: s.userId,
             authorizedById,
-            items: { create: items.map((i) => ({ treatmentId: i.treatmentId, description: i.description, quantity: i.quantity, unitPrice: i.unitPrice, discountAmount: i.discountAmount, total: i.total, doctorId: i.doctorId, commissionAmount: i.commissionAmount })) },
+            items: { create: items.map((i) => ({ treatmentId: i.treatmentId, description: i.description, quantity: i.quantity, unitPrice: i.unitPrice, discountAmount: i.discountAmount, total: i.total, doctorId: i.doctorId, commissionAmount: i.commissionAmount, budgetItemId: i.budgetItemId })) },
           },
           include: { items: true },
         });

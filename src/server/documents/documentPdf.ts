@@ -81,7 +81,23 @@ function words(runs: Run[]): Word[] {
   return out;
 }
 
-export function renderDocumentPdf(input: { letterhead: LetterheadInput; title: string; blocks: Block[]; signer?: SignerInput | null; draft?: boolean; issuedLabel?: string }): Buffer {
+/** Tabla simple (GC08: ítems de un presupuesto). Anchos en proporción; la última fila de totales puede ir en negrita. */
+export type TableInput = {
+  columns: { label: string; weight: number; align?: "left" | "right" }[];
+  rows: string[][];
+  totals?: { label: string; value: string; bold?: boolean }[];
+};
+
+export function renderDocumentPdf(input: {
+  letterhead: LetterheadInput;
+  title: string;
+  blocks: Block[];
+  table?: TableInput | null;
+  after?: Block[];
+  signer?: SignerInput | null;
+  draft?: boolean;
+  issuedLabel?: string;
+}): Buffer {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
@@ -139,80 +155,140 @@ export function renderDocumentPdf(input: { letterhead: LetterheadInput; title: s
   y += 4;
 
   // Cuerpo.
-  let prevKind: string | null = null;
-  for (const block of input.blocks) {
-    if (block.kind === "pagebreak") {
-      newPage();
-      prevKind = null;
-      continue;
-    }
-    if (prevKind === "li" && block.kind !== "li") y += 2;
-    prevKind = block.kind;
-    const size = block.kind === "h2" ? 13 : block.kind === "h3" ? 11.5 : 10.5;
-    const lh = size * 0.5;
-    const forceBold = block.kind === "h2" || block.kind === "h3";
-    const indent = block.kind === "li" ? 6 + block.depth * 6 : 0;
-    const width = contentW - indent;
-    if (forceBold) y += 2;
-    doc.setFontSize(size);
-    doc.setTextColor(30, 30, 30);
-
-    const ws = words(block.runs).map((w) => ({ ...w, style: forceBold ? (w.style.includes("italic") ? "bolditalic" : "bold") : w.style }));
-    const lines: { text: string; style: string; x: number; w: number }[][] = [];
-    let line: { text: string; style: string; x: number; w: number }[] = [];
-    let lineW = 0;
-    const flush = () => {
-      lines.push(line);
-      line = [];
-      lineW = 0;
-    };
-    for (const w of ws) {
-      if (w.newline) {
-        flush();
+  const drawBlocks = (list: Block[]) => {
+    let prevKind: string | null = null;
+    for (const block of list) {
+      if (block.kind === "pagebreak") {
+        newPage();
+        prevKind = null;
         continue;
       }
-      doc.setFont(FONT, w.style);
-      const spaceW = w.space && line.length ? doc.getTextWidth(" ") : 0;
-      let wordW = doc.getTextWidth(w.text);
-      // Palabra más larga que la línea: se corta a la fuerza.
-      let text = w.text;
-      while (wordW > width) {
-        let cut = text.length - 1;
-        while (cut > 1 && doc.getTextWidth(text.slice(0, cut)) > width) cut--;
-        if (line.length) flush();
-        line.push({ text: text.slice(0, cut), style: w.style, x: 0, w: doc.getTextWidth(text.slice(0, cut)) });
-        flush();
-        text = text.slice(cut);
-        wordW = doc.getTextWidth(text);
-      }
-      if (lineW + spaceW + wordW > width && line.length) {
-        flush();
-        line.push({ text, style: w.style, x: 0, w: wordW });
-        lineW = wordW;
-      } else {
-        line.push({ text, style: w.style, x: lineW + spaceW, w: wordW });
-        lineW += spaceW + wordW;
-      }
-    }
-    if (line.length || !lines.length) flush();
+      if (prevKind === "li" && block.kind !== "li") y += 2;
+      prevKind = block.kind;
+      const size = block.kind === "h2" ? 13 : block.kind === "h3" ? 11.5 : 10.5;
+      const lh = size * 0.5;
+      const forceBold = block.kind === "h2" || block.kind === "h3";
+      const indent = block.kind === "li" ? 6 + block.depth * 6 : 0;
+      const width = contentW - indent;
+      if (forceBold) y += 2;
+      doc.setFontSize(size);
+      doc.setTextColor(30, 30, 30);
 
-    lines.forEach((ln, i) => {
-      room(lh);
-      const used = ln.length ? ln[ln.length - 1].x + ln[ln.length - 1].w : 0;
-      const offset = block.align === "center" ? (width - used) / 2 : block.align === "right" ? width - used : 0;
-      const baseX = MARGIN + indent + offset;
-      if (block.kind === "li" && i === 0) {
+      const ws = words(block.runs).map((w) => ({ ...w, style: forceBold ? (w.style.includes("italic") ? "bolditalic" : "bold") : w.style }));
+      const lines: { text: string; style: string; x: number; w: number }[][] = [];
+      let line: { text: string; style: string; x: number; w: number }[] = [];
+      let lineW = 0;
+      const flush = () => {
+        lines.push(line);
+        line = [];
+        lineW = 0;
+      };
+      for (const w of ws) {
+        if (w.newline) {
+          flush();
+          continue;
+        }
+        doc.setFont(FONT, w.style);
+        const spaceW = w.space && line.length ? doc.getTextWidth(" ") : 0;
+        let wordW = doc.getTextWidth(w.text);
+        // Palabra más larga que la línea: se corta a la fuerza.
+        let text = w.text;
+        while (wordW > width) {
+          let cut = text.length - 1;
+          while (cut > 1 && doc.getTextWidth(text.slice(0, cut)) > width) cut--;
+          if (line.length) flush();
+          line.push({ text: text.slice(0, cut), style: w.style, x: 0, w: doc.getTextWidth(text.slice(0, cut)) });
+          flush();
+          text = text.slice(cut);
+          wordW = doc.getTextWidth(text);
+        }
+        if (lineW + spaceW + wordW > width && line.length) {
+          flush();
+          line.push({ text, style: w.style, x: 0, w: wordW });
+          lineW = wordW;
+        } else {
+          line.push({ text, style: w.style, x: lineW + spaceW, w: wordW });
+          lineW += spaceW + wordW;
+        }
+      }
+      if (line.length || !lines.length) flush();
+
+      lines.forEach((ln, i) => {
+        room(lh);
+        const used = ln.length ? ln[ln.length - 1].x + ln[ln.length - 1].w : 0;
+        const offset = block.align === "center" ? (width - used) / 2 : block.align === "right" ? width - used : 0;
+        const baseX = MARGIN + indent + offset;
+        if (block.kind === "li" && i === 0) {
+          doc.setFont(FONT, "normal");
+          doc.text(block.marker, MARGIN + indent - 5, y + lh * 0.8);
+        }
+        for (const seg of ln) {
+          doc.setFont(FONT, seg.style);
+          doc.text(seg.text, baseX + seg.x, y + lh * 0.8);
+        }
+        y += lh;
+      });
+      y += block.kind === "li" ? 1 : 2.5;
+    }
+  };
+  drawBlocks(input.blocks);
+
+  if (input.table && input.table.rows.length) {
+    const t = input.table;
+    const weightSum = t.columns.reduce((a, c) => a + c.weight, 0) || 1;
+    const widths = t.columns.map((c) => (contentW * c.weight) / weightSum);
+    const xs = widths.map((_, i) => MARGIN + widths.slice(0, i).reduce((a, w) => a + w, 0));
+    const pad = 1.6;
+    const cellX = (i: number) => (t.columns[i].align === "right" ? xs[i] + widths[i] - pad : xs[i] + pad);
+    const header = () => {
+      room(9);
+      doc.setFillColor(brand[0], brand[1], brand[2]);
+      doc.rect(MARGIN, y, contentW, 7, "F");
+      doc.setFont(FONT, "bold");
+      doc.setFontSize(9);
+      doc.setTextColor(255, 255, 255);
+      t.columns.forEach((c, i) => doc.text(pdfSafe(c.label), cellX(i), y + 4.8, { align: c.align === "right" ? "right" : "left" }));
+      y += 7;
+    };
+    y += 2;
+    header();
+    doc.setFontSize(9.5);
+    t.rows.forEach((row, r) => {
+      doc.setFont(FONT, "normal");
+      const cells = row.map((v, i) => doc.splitTextToSize(pdfSafe(v ?? ""), widths[i] - pad * 2) as string[]);
+      const h = Math.max(...cells.map((c) => c.length)) * 4.4 + 2.6;
+      if (y + h > pageH - BOTTOM) {
+        newPage();
+        header();
         doc.setFont(FONT, "normal");
-        doc.text(block.marker, MARGIN + indent - 5, y + lh * 0.8);
+        doc.setFontSize(9.5);
       }
-      for (const seg of ln) {
-        doc.setFont(FONT, seg.style);
-        doc.text(seg.text, baseX + seg.x, y + lh * 0.8);
+      if (r % 2 === 1) {
+        doc.setFillColor(246, 246, 246);
+        doc.rect(MARGIN, y, contentW, h, "F");
       }
-      y += lh;
+      doc.setTextColor(30, 30, 30);
+      cells.forEach((lines, i) =>
+        lines.forEach((ln, k) => doc.text(ln, cellX(i), y + 4.6 + k * 4.4, { align: t.columns[i].align === "right" ? "right" : "left" })),
+      );
+      y += h;
     });
-    y += block.kind === "li" ? 1 : 2.5;
+    doc.setDrawColor(200, 200, 200);
+    doc.setLineWidth(0.3);
+    doc.line(MARGIN, y, pageW - MARGIN, y);
+    y += 2;
+    for (const row of t.totals ?? []) {
+      room(6);
+      doc.setFont(FONT, row.bold ? "bold" : "normal");
+      doc.setFontSize(row.bold ? 11 : 9.5);
+      doc.setTextColor(30, 30, 30);
+      doc.text(pdfSafe(row.label), pageW - MARGIN - 45, y + 4.5, { align: "right" });
+      doc.text(pdfSafe(row.value), pageW - MARGIN - pad, y + 4.5, { align: "right" });
+      y += row.bold ? 6.5 : 5.2;
+    }
+    y += 5;
   }
+  if (input.after?.length) drawBlocks(input.after);
 
   // Firma (la firma electrónica avanzada llega con PA05; aquí queda el espacio y el nombre).
   if (input.signer) {

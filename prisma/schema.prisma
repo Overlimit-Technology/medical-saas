@@ -1942,11 +1942,14 @@ model SaleItem {
   // Profesional que atendió (para comisiones y liquidación).
   doctorId         String?
   commissionAmount Int     @default(0)
+  // GC08: ítem de presupuesto que se cobra con esta línea (lo pendiente por presupuesto sale de aquí).
+  budgetItemId     String?
 
   sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
 
   @@index([saleId])
   @@index([doctorId])
+  @@index([budgetItemId])
 }
 
 model SaleDiscount {
@@ -3406,4 +3409,79 @@ model ConsentRequest {
 
   @@index([clinicId, patientId, status])
   @@index([appointmentId])
+}
+
+// GC08 · Presupuestos de tratamiento. Montos en pesos enteros; cada ítem guarda su precio (si el catálogo
+// cambia después, el presupuesto mantiene el suyo). La aceptación puede ser por etapas (ítems).
+enum BudgetStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+model Budget {
+  id              String       @id @default(cuid())
+  clinicId        String
+  patientId       String
+  // Correlativo por sede.
+  number          Int
+  treatmentPlanId String?
+  title           String
+  status          BudgetStatus @default(DRAFT)
+  subtotal        Int
+  discountTotal   Int          @default(0)
+  total           Int
+  acceptedTotal   Int          @default(0)
+  // Descuento general: { kind: PERCENT | AMOUNT, value, reason }
+  discount        Json?
+  validUntil      DateTime
+  paymentTerms    String?
+  notes           String?
+  createdById     String
+  authorizedById  String?
+  // Último PDF enviado (PatientDocument).
+  documentId      String?
+  tokenHash       String?      @unique
+  failedAttempts  Int          @default(0)
+  sentAt          DateTime?
+  sentVia         String[]     @default([])
+  portalVisible   Boolean      @default(false)
+  acceptedAt      DateTime?
+  // PORTAL | LINK | STAFF
+  acceptedVia     String?
+  acceptedName    String?
+  acceptedIp      String?
+  acceptedById    String?
+  rejectedAt      DateTime?
+  rejectReason    String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  items BudgetItem[]
+
+  @@unique([clinicId, number])
+  @@index([clinicId, status])
+  @@index([clinicId, patientId])
+}
+
+model BudgetItem {
+  id             String    @id @default(cuid())
+  budgetId       String
+  position       Int       @default(0)
+  treatmentId    String?
+  // Etapa del plan (texto libre, por ejemplo «Etapa 1»).
+  stage          String?
+  description    String
+  quantity       Int       @default(1)
+  unitPrice      Int
+  // Descuento del ítem más su parte del descuento general.
+  discountAmount Int       @default(0)
+  total          Int
+  acceptedAt     DateTime?
+
+  budget Budget @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+
+  @@index([budgetId])
 }

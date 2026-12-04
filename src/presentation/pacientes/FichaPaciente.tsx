@@ -57,6 +57,7 @@ import PatientForm from "./PatientForm";
 import PortalAccess from "./PortalAccess";
 import { WaitlistAddButton } from "@/presentation/agenda/nueva/WaitlistPanel";
 import HistoriaClinica from "./HistoriaClinica";
+import PatientBudgets from "./budgets/PatientBudgets";
 import { generatePatientPDF } from "./generatePatientPDF";
 import {
   APPOINTMENT_STATUS,
@@ -126,6 +127,7 @@ export default function FichaPaciente({ id }: { id: string }) {
       plans: p("AGENDA") || p("CLINICAL_VISITS"),
       seguimiento: p("SEGUIMIENTO"),
       download: canPerform({ ...ctx, actions: me?.actions }, "PATIENTS", "export"),
+      budgets: canPerform({ ...ctx, actions: me?.actions }, "PATIENTS", "edit"),
     };
   }, [me]);
 
@@ -509,6 +511,7 @@ export default function FichaPaciente({ id }: { id: string }) {
                 </div>
               )}
             </Card>
+            <PatientBudgets patientId={p.id} canEdit={can.budgets} />
           </div>
         ) : null}
 
