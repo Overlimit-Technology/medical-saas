@@ -12,6 +12,7 @@ type Doc = {
   typeLabel: string;
   status: "DRAFT" | "ISSUED" | "SIGNED" | "SENT" | string;
   clinical: boolean;
+  category?: string | null;
   issuedAt: string;
   sentVia: string[];
   portalVisible: boolean;
@@ -50,6 +51,8 @@ export default function PatientDocuments({
 }) {
   const toast = useToast();
   const [items, setItems] = useState<Doc[] | null>(null);
+  // GC04: filtro «Exámenes» (órdenes y resultados).
+  const [onlyExams, setOnlyExams] = useState(false);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -161,11 +164,23 @@ export default function PatientDocuments({
         <h3 id="docs-emitidos" className="flex items-center gap-2 text-sm font-semibold text-ink">
           <FileText className="h-4 w-4 text-ink-3" aria-hidden /> Documentos emitidos
         </h3>
-        {templates.length ? (
-          <Button size="sm" icon={FilePlus2} onClick={start}>
-            Nuevo documento
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {items?.some((d) => d.category?.startsWith("EXAM_")) ? (
+            <div className="flex gap-1" role="group" aria-label="Filtro de documentos">
+              <Button size="sm" variant={onlyExams ? "ghost" : "soft"} aria-pressed={!onlyExams} onClick={() => setOnlyExams(false)}>
+                Todos
+              </Button>
+              <Button size="sm" variant={onlyExams ? "soft" : "ghost"} aria-pressed={onlyExams} onClick={() => setOnlyExams(true)}>
+                Exámenes
+              </Button>
+            </div>
+          ) : null}
+          {templates.length ? (
+            <Button size="sm" icon={FilePlus2} onClick={start}>
+              Nuevo documento
+            </Button>
+          ) : null}
+        </div>
       </div>
       {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
       {items === null ? (
@@ -176,7 +191,7 @@ export default function PatientDocuments({
         </p>
       ) : (
         <ul className="mt-3 flex flex-col divide-y divide-line">
-          {items.map((d) => {
+          {items.filter((d) => !onlyExams || d.category?.startsWith("EXAM_")).map((d) => {
             const st = STATUS[d.status] ?? STATUS.ISSUED;
             return (
               <li key={d.id} className="flex flex-wrap items-center gap-3 py-2.5">

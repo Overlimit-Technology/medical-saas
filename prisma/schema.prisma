@@ -3360,6 +3360,8 @@ model PatientDocument {
   signedAt          DateTime?
   signedById        String?
   signatureProvider String?
+  // GC04: EXAM_ORDER | EXAM_RESULT (filtro «Exámenes» en Ficha › Documentos).
+  category          String?
   deletedAt         DateTime?
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @updatedAt
@@ -3484,4 +3486,116 @@ model BudgetItem {
   budget Budget @relation(fields: [budgetId], references: [id], onDelete: Cascade)
 
   @@index([budgetId])
+}
+
+// GC04 · Laboratorios y exámenes. Las indicaciones, la nota de revisión y los valores del resultado van cifrados.
+model Lab {
+  id        String   @id @default(cuid())
+  clinicId  String
+  name      String
+  email     String?
+  phone     String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([clinicId, name])
+}
+
+model ExamCatalogItem {
+  id        String   @id @default(cuid())
+  clinicId  String
+  name      String
+  code      String?
+  category  String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([clinicId, name])
+}
+
+enum ExamOrderStatus {
+  REQUESTED
+  SENT
+  RESULT_RECEIVED
+  REVIEWED
+  CANCELLED
+}
+
+model ExamOrder {
+  id            String          @id @default(cuid())
+  clinicId      String
+  patientId     String
+  // Correlativo por sede.
+  number        Int
+  appointmentId String?
+  // Profesional que la pide (recibe la alerta del resultado).
+  doctorId      String
+  labId         String?
+  status        ExamOrderStatus @default(REQUESTED)
+  // Cifrado.
+  indications   String?
+  documentId    String?
+  sentAt        DateTime?
+  // lab | patient_email | hand | portal
+  sentVia       String[]        @default([])
+  resultAt      DateTime?
+  reviewedAt    DateTime?
+  reviewedById  String?
+  // Cifrado.
+  reviewNote    String?
+  cancelledAt   DateTime?
+  cancelReason  String?
+  createdById   String
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  items   ExamOrderItem[]
+  results ExamResult[]
+
+  @@unique([clinicId, number])
+  @@index([clinicId, patientId])
+  @@index([clinicId, status])
+  @@index([doctorId, status])
+}
+
+model ExamOrderItem {
+  id            String    @id @default(cuid())
+  orderId       String
+  position      Int       @default(0)
+  catalogItemId String?
+  name          String
+  code          String?
+  resultedAt    DateTime?
+
+  order ExamOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+model ExamResult {
+  id                   String   @id @default(cuid())
+  orderId              String
+  clinicId             String
+  patientId            String
+  // Ítems que cubre (resultados parciales).
+  itemIds              String[] @default([])
+  // PDF del resultado (PatientDocument).
+  documentId           String?
+  // Cifrado: [{ name, value, unit, range, flag }]
+  values               String?
+  // Cifrado.
+  notes                String?
+  // Marcado a mano: algún valor fuera de rango.
+  outOfRange           Boolean  @default(false)
+  // Quién confirmó que el resultado es de este paciente.
+  patientConfirmedById String
+  createdById          String
+  createdAt            DateTime @default(now())
+
+  order ExamOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([clinicId, patientId])
 }

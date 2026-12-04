@@ -58,6 +58,7 @@ import PortalAccess from "./PortalAccess";
 import { WaitlistAddButton } from "@/presentation/agenda/nueva/WaitlistPanel";
 import HistoriaClinica from "./HistoriaClinica";
 import PatientBudgets from "./budgets/PatientBudgets";
+import ExamOrdersPanel from "@/presentation/exams/ExamOrdersPanel";
 import { generatePatientPDF } from "./generatePatientPDF";
 import {
   APPOINTMENT_STATUS,
@@ -577,6 +578,11 @@ export default function FichaPaciente({ id }: { id: string }) {
               plans={plans.status === "ready" ? plans.data.filter((x) => x.status !== "CANCELLED").map((x) => ({ id: x.id, name: x.name })) : []}
             />
             {can.edit || can.clinical ? <PatientConsentsList patientId={p.id} canRevoke={can.edit || can.clinical} /> : null}
+            {can.clinical ? (
+              <div className="border-t border-line px-5 py-4">
+                <ExamOrdersPanel patientId={p.id} patientName={fullName(p)} patientRun={p.run} />
+              </div>
+            ) : null}
           </Card>
         ) : null}
 

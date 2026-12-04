@@ -43,7 +43,7 @@ function age(birth: Date, now: Date) {
 }
 
 /** Descarga una imagen (logo o firma). Si falla, el PDF sale sin ella. */
-async function imageBytes(src: string | null | undefined): Promise<Buffer | null> {
+export async function imageBytes(src: string | null | undefined): Promise<Buffer | null> {
   if (!src) return null;
   try {
     if (src.startsWith("data:")) {
@@ -154,6 +154,8 @@ export async function savePatientDocument(input: {
   missingFields?: string[];
   actor: { userId: string; role: string };
   signedAt?: Date | null;
+  /** GC04: EXAM_ORDER | EXAM_RESULT. */
+  category?: string | null;
 }) {
   const reservation = await StorageService.reserve({ clinicId: input.clinicId, category: "DOCUMENT", sizeBytes: input.pdf.length, patientId: input.patientId, uploadedById: input.actor.userId });
   let stored: Awaited<ReturnType<typeof putImagingFile>>;
@@ -182,6 +184,7 @@ export async function savePatientDocument(input: {
       sizeBytes: stored.sizeBytes,
       createdById: input.actor.userId,
       signedAt: input.signedAt ?? null,
+      category: input.category ?? null,
     },
   });
   await StorageService.commit(reservation, { ...stored, ownerType: "PatientDocument", ownerId: row.id }, input.actor);
@@ -261,7 +264,7 @@ export const PatientDocumentsService = {
       where: { clinicId, patientId, deletedAt: null, ...visibleTypes(actor) },
       orderBy: { issuedAt: "desc" },
       take: 200,
-      select: { id: true, title: true, templateType: true, templateVersion: true, status: true, clinical: true, issuedAt: true, sentAt: true, sentVia: true, portalVisible: true, missingFields: true, sizeBytes: true, createdById: true },
+      select: { id: true, title: true, templateType: true, templateVersion: true, status: true, clinical: true, category: true, issuedAt: true, sentAt: true, sentVia: true, portalVisible: true, missingFields: true, sizeBytes: true, createdById: true },
     });
     const ids = Array.from(new Set(rows.map((r) => r.createdById)));
     const users = ids.length ? await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, email: true, profile: { select: { firstName: true, lastName: true } } } }) : [];

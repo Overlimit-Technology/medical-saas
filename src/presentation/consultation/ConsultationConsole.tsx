@@ -18,6 +18,7 @@ import StageIntake from "./components/StageIntake";
 import StageModule from "./components/StageModule";
 import StageNote from "./components/StageNote";
 import StageRecords from "./components/StageRecords";
+import ExamOrdersPanel from "@/presentation/exams/ExamOrdersPanel";
 import StageVitals from "./components/StageVitals";
 import StartGate from "./components/StartGate";
 import { btnClass } from "@/presentation/ui/zs";
@@ -253,6 +254,17 @@ export default function ConsultationConsole({ appointmentId }: Props) {
         )}
 
         {state.stage === "diagnosis" && <StageDiagnosis draft={state.draft} readOnly={readOnly} onSectionChange={actions.setSection} />}
+
+        {(state.stage === "diagnosis" || state.stage === "closure") && (
+          <details className="group rounded-[22px] border border-[#dce3e8] bg-[#ffffff] px-5 py-4">
+            <summary className="cursor-pointer list-none font-display text-[16px] font-bold text-[#0d1b2a]">
+              Órdenes de examen <span className="font-sans text-[13px] font-normal text-[#4a5c6d]">· opcional</span>
+            </summary>
+            <div className="mt-4">
+              <ExamOrdersPanel patientId={bootstrap.patient.id} patientName={bootstrap.patient.fullName} patientRun={bootstrap.patient.run} appointmentId={appointmentId} />
+            </div>
+          </details>
+        )}
 
         {state.stage === "closure" && closure && (
           <StageClosure
