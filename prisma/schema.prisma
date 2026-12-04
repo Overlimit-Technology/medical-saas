@@ -2870,3 +2870,13 @@ model UserRecoveryCode {
 
   @@index([userId])
 }
+
+// PS09 · Registro de control del cifrado clínico: un texto conocido cifrado con la clave. Si no se descifra con
+// la clave configurada (ni con las anteriores), la clave no coincide con los datos y la app no guarda nada clínico.
+model CryptoCanary {
+  id         String   @id
+  keyVersion String
+  ciphertext String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}

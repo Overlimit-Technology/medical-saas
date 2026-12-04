@@ -33,12 +33,15 @@ function query(f: Filters, extra: Record<string, string> = {}) {
 
 const select = "min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-[13.5px] text-slate-800 outline-none focus:border-accent focus:ring-[3px] focus:ring-accent/25";
 
+/** PS09: estado del cifrado de la ficha (ver /api/health/clinical-crypto). */
+type KeyStatus = "ok" | "rotating" | "mismatch" | "missing" | "invalid";
+
 export default function Historial() {
   const [filters, setFilters] = useState<Filters>(EMPTY);
   const [search, setSearch] = useState("");
   const [rows, setRows] = useState<AuditRow[] | null>(null);
   const [actors, setActors] = useState<Actor[]>([]);
-  const [keyStatus, setKeyStatus] = useState<"ok" | "missing" | "invalid" | null>(null);
+  const [keyStatus, setKeyStatus] = useState<KeyStatus | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +54,7 @@ export default function Historial() {
 
   const load = useCallback(async (f: Filters, offset: number) => {
     const res = await fetch(`/api/configuracion/historial?${query(f, { offset: String(offset) })}`, { cache: "no-store" });
-    const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; rows?: AuditRow[]; hasMore?: boolean; actors?: Actor[] | null; keyStatus?: "ok" | "missing" | "invalid" } | null;
+    const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; rows?: AuditRow[]; hasMore?: boolean; actors?: Actor[] | null; keyStatus?: KeyStatus } | null;
     if (!res.ok || !json?.ok) throw new Error(json?.error || "No se pudo cargar el historial.");
     return json;
   }, []);
@@ -121,11 +124,13 @@ export default function Historial() {
         }
       />
 
-      {keyStatus && keyStatus !== "ok" ? (
+      {keyStatus && keyStatus !== "ok" && keyStatus !== "rotating" ? (
         <Notice tone="err" icon={KeyRound}>
           {keyStatus === "missing"
             ? "Falta la clave de cifrado de la ficha (CLINICAL_DATA_KEY). Mientras falte, la ficha clínica no guarda datos: configúrala en las variables de entorno del servidor."
-            : "La clave de cifrado de la ficha (CLINICAL_DATA_KEY) no es válida: debe ser de 32 bytes en base64. La ficha clínica no guarda datos hasta corregirla."}
+            : keyStatus === "mismatch"
+              ? "La clave de cifrado de la ficha (CLINICAL_DATA_KEY) no coincide con la de los datos ya guardados. La ficha clínica no guarda datos hasta corregirla: avísale al administrador de Zensya."
+              : "La clave de cifrado de la ficha (CLINICAL_DATA_KEY) no es válida: debe ser de 32 bytes en base64. La ficha clínica no guarda datos hasta corregirla."}
         </Notice>
       ) : null}
 

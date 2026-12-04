@@ -5,6 +5,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ClinicalLockedError } from "@/server/clinical/clinicalPin";
+import { ClinicalKeyError } from "@/server/security/fieldCrypto";
 import { ClinicalAccessService, type ClinicalAccessEntry } from "@/server/clinical/ClinicalAccessService";
 
 const EDIT_LOG_WINDOW_MS = 5 * 60 * 1000;
@@ -12,6 +13,10 @@ const EDIT_LOG_WINDOW_MS = 5 * 60 * 1000;
 export function clinicalError(error: unknown, fallback: string) {
   if (error instanceof ClinicalLockedError) {
     return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: 423 });
+  }
+  // PS09: falta la clave, es inválida o no coincide con los datos: 503 con el aviso para el equipo.
+  if (error instanceof ClinicalKeyError) {
+    return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: 503 });
   }
   const message = error instanceof Error ? error.message : fallback;
   const lower = message.toLowerCase();

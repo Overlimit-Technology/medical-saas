@@ -5,6 +5,7 @@ import { MetaNotConfiguredError } from "./metaEnv";
 import { TemplateError, TemplateValidationError } from "./metaTemplates";
 import { InboxError } from "./transport";
 import { isCrmDemoMode } from "./crmMode";
+import { ClinicalKeyError } from "@/server/security/fieldCrypto";
 
 // Utilidades de las rutas /api/meta/*: autenticacion de ADMIN y respuestas de error coherentes.
 
@@ -27,6 +28,9 @@ export function errorResponse(error: unknown, fallback: string, options: { expos
   const status = authStatus(error);
   if (status && error instanceof Error) {
     return NextResponse.json({ ok: false, error: error.message }, { status });
+  }
+  if (error instanceof ClinicalKeyError) {
+    return NextResponse.json({ ok: false, code: error.code, error: error.message }, { status: 503 });
   }
   if (error instanceof MetaNotConfiguredError) {
     return NextResponse.json(

@@ -5,6 +5,7 @@ import { AppointmentsService } from "@/server/appointments/AppointmentsService";
 import { TreatmentPlansService } from "@/server/treatment-plans/TreatmentPlansService";
 import { AttentionTypesService } from "@/server/clinical/AttentionTypesService";
 import { decryptField, encryptField } from "@/server/security/fieldCrypto";
+import { ensureClinicalKeyReady } from "@/server/security/clinicalCanary";
 import { NOTE_FORMATS, fieldIdsOf, suggestType, type AttentionTypeDef } from "@/lib/clinical/attentionTypes";
 import type {
   ConsultationBootstrap,
@@ -266,6 +267,7 @@ export class ConsultationsService {
   static async saveBackground(
     scope: ServiceScope & { appointmentId: string; authorId: string; data: Omit<PatientBackgroundData, "updatedAt"> }
   ): Promise<{ patientId: string; updatedAt: string }> {
+    await ensureClinicalKeyReady();
     const appointment = await this.resolveAppointment(scope);
     const clean = (value: string) => value.trim().slice(0, 4000);
     const payload = encryptField(
@@ -373,6 +375,8 @@ export class ConsultationsService {
   static async saveDraft(
     scope: ServiceScope & { appointmentId: string; doctorId: string; draft: ConsultationDraft }
   ): Promise<{ savedAt: string; patientId: string }> {
+    // PS09: sin la clave correcta, 503 antes de tocar nada.
+    await ensureClinicalKeyReady();
     const appointment = await this.resolveAppointment(scope);
     const visit = await this.findOpenVisit(scope.clinicId, appointment.id);
 
@@ -656,6 +660,8 @@ export class ConsultationsService {
     draft: ConsultationDraft;
     type?: AttentionTypeDef | null;
   }) {
+    // PS09: sin la clave correcta no se guarda nada clínico (ni en claro).
+    await ensureClinicalKeyReady();
     const now = new Date();
     const touchedCodes: string[] = [];
     const rows: Prisma.ObservationCreateManyInput[] = [];

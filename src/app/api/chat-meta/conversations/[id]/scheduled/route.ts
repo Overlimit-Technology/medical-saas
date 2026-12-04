@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { encryptField } from "@/server/security/fieldCrypto";
+import { ensureClinicalKeyReady } from "@/server/security/clinicalCanary";
 import { prisma } from "@/lib/prisma";
 import { MetaChatService } from "@/server/chat-meta/MetaChatService";
 import { errorResponse, requireMetaChat } from "@/server/chat-meta/metaApi";
@@ -44,6 +45,7 @@ export async function POST(req: Request, { params }: Params) {
     if (conversation.channel === "WHATSAPP" && (!conversation.windowExpiresAt || Date.parse(conversation.windowExpiresAt) <= sendAt.getTime())) {
       return NextResponse.json({ ok: false, error: "El envío debe ocurrir dentro de la ventana de WhatsApp." }, { status: 409 });
     }
+    await ensureClinicalKeyReady();
     const item = await prisma.crmScheduledMessage.create({
       data: { clinicId, userId, conversationId: params.id, sendAt, text: encryptField(input.data.text) },
       select: { id: true, sendAt: true, status: true },

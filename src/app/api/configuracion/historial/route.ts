@@ -3,7 +3,7 @@ import { AUDIT_MODULES, type AuditModule } from "@/lib/audit/catalog";
 import { requireClinicSession } from "@/server/auth/requireSession";
 import { AuditService } from "@/server/audit/AuditService";
 import { auditActors, exportAuditCsv, listAudit, type AuditFilters } from "@/server/audit/AuditTimeline";
-import { clinicalKeyStatus } from "@/server/security/fieldCrypto";
+import { clinicalCryptoStatus } from "@/server/security/clinicalCanary";
 import { mapErrorToHttpStatus } from "@/server/fhir/r4/response";
 
 export const dynamic = "force-dynamic";
@@ -56,7 +56,7 @@ export async function GET(req: Request) {
       listAudit(session.clinicId, filters, { limit: 50, offset }),
       offset === 0 ? auditActors(session.clinicId) : Promise.resolve(null),
     ]);
-    return NextResponse.json({ ok: true, rows: page.rows, hasMore: page.hasMore, actors, keyStatus: clinicalKeyStatus() });
+    return NextResponse.json({ ok: true, rows: page.rows, hasMore: page.hasMore, actors, keyStatus: await clinicalCryptoStatus().catch(() => "missing" as const) });
   } catch (error) {
     const message = error instanceof Error ? error.message : "No se pudo cargar el historial.";
     const status = mapErrorToHttpStatus(message);

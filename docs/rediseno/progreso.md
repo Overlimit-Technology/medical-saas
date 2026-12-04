@@ -93,6 +93,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | 0.4 | PS07 · Límite de intentos de inicio de sesión | HECHA · PS07 · Opus 5.5 · 2026-12-04 |
 | 0.5 | PS08 · Recuperación de contraseña del equipo | HECHA · PS08 · Opus 5.5 · 2026-12-04 |
 | 0.6 | PS06 · Segundo factor (2FA) | HECHA · PS06 · Opus 5.5 · 2026-12-04 |
+| 0.1 | PS09 · Cifrado de datos clínicos (parte de código) | HECHA · PS09 · Opus 5.5 · 2026-12-04 · falta cargar la clave en Vercel (bloqueado: acceso a Vercel) |
 
 ### Migraciones por aplicar en producción (con autorización)
 
@@ -102,6 +103,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | `20261204110000_login_attempts` | PS07 | `User.lockedUntil` y tabla `LoginAttempt` (aditiva). |
 | `20261204120000_password_reset` | PS08 | `User.sessionVersion` y tabla `PasswordResetToken` (aditiva). |
 | `20261204130000_two_factor` | PS06 | `ClinicSettings.require2faForAdmins` y tablas `UserTotp` y `UserRecoveryCode` (aditiva). |
+| `20261204140000_crypto_canary` | PS09 | Tabla `CryptoCanary` (registro de control del cifrado clínico, aditiva). |
 
 ### Resumen de 0.2 · Crons y zona horaria
 
@@ -144,6 +146,16 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 - Pruebas: `npm run test:2fa` (13: vectores RFC, desfase, reuso, recuperación de un uso, política; HTTP con `BASE_URL`: ingreso con y sin 2FA, recordar equipo, bloqueo por códigos, política que obliga a configurarlo y reinicio por Administración).
 - Revisado en el navegador (3100, cuenta de prueba del doctor): pestaña Seguridad y panel con QR, código manual y confirmación. Aviso ajeno: `tests/clinicalRecord.test.ts` › «cada especialidad trae sus tarjetas de fabrica» ya fallaba antes (el catálogo agrega «Atencion libre»).
 - **Para producción:** aplicar la migración y confirmar que `CREDENTIALS_ENCRYPTION_KEY` está en Vercel (sin ella no se puede activar el 2FA y responde 503). **Los super-admin deberán configurar su 2FA en el próximo ingreso.** Sin probar: activarlo con una app autenticadora real en un teléfono (la prueba manual del prompt) y los formularios del equipo compartido en el navegador.
+
+### Resumen de PS09 · Cifrado de datos clínicos (parte de código)
+
+- `fieldCrypto.ts` escribe `enc:v2:<versión>:…`: la versión son 8 caracteres del SHA-256 de la clave (dice cuál se usó sin revelarla). Lo `enc:v1:` anterior se sigue leyendo. La clave se valida estricta (32 bytes en base64 estándar o url) con un error que nombra la variable (D-194).
+- **Rotación**: la clave nueva en `CLINICAL_DATA_KEY` y las anteriores en `CLINICAL_DATA_KEY_PREVIOUS` (separadas por coma), que solo sirven para leer. `npx tsx scripts/rotate-clinical-key.ts` simula por defecto; con `--apply` vuelve a cifrar por lotes `Observation.valueString`, `PatientBackground.data` y `CrmScheduledMessage.text`. Es idempotente y reanudable, actualiza con condición (no pisa un guardado en curso) y lo que no se puede leer con ninguna clave no se toca (lista los ids). Al terminar sin ilegibles actualiza el registro de control.
+- **Registro de control** (`CryptoCanary`, `src/server/security/clinicalCanary.ts`): un texto conocido cifrado. Si no se descifra con ninguna clave, el estado es «no coincide» y la app no cifra ni guarda nada clínico. La primera vez, antes de crearlo, prueba con datos ya cifrados de la ficha: una clave equivocada nunca queda como la buena.
+- La ficha y la consulta (`saveDraft`, `persistDraft`, `saveBackground`) y los mensajes programados revisan la clave antes de escribir: sin clave, inválida o que no coincide responden **503** con el aviso para el equipo (`ClinicalKeyError`), y nada queda en claro.
+- `GET /api/health/clinical-crypto` (super-admin y Administración): «ok», «rotating», «mismatch», «missing» o «invalid» con un mensaje; 503 si no se puede guardar. Super-admin › **Sistema** muestra el estado; Configuración › Historial avisa también si la clave no coincide.
+- Pruebas: `npm run test:clinical-crypto` (unitarias de versión, clave anterior y clave inválida; script en simulación, aplicado, idempotente y sin pisar lo ilegible; contra la base: sin clave 503 sin escribir, clave equivocada bloqueada, ok/rotating/mismatch; HTTP del chequeo de salud).
+- **Bloqueado (operación):** cargar `CLINICAL_DATA_KEY` en Vercel (Production y Preview) necesita acceso a Vercel. Si producción ya tiene datos cifrados, debe ser **la misma** clave. Ojo en la rama `dev` de Neon: hay 1 observación cifrada con una clave que no está en `.env`; con otra clave el chequeo dirá «no coincide» (es lo esperado). Sin probar: la prueba manual en Preview.
 
 ## Bloqueados
 

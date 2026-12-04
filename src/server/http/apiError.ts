@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
+import { ClinicalKeyError } from "@/server/security/fieldCrypto";
 
 /** Respuesta de error con el código correcto: 401 sin sesión, 403 sin permiso, 400 en lo demás. */
 export function apiError(error: unknown, fallback: string) {
+  // PS09: problema con la clave de cifrado clínico (falta, inválida o no coincide).
+  if (error instanceof ClinicalKeyError) {
+    return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: 503 });
+  }
   const message = error instanceof Error ? error.message : fallback;
   const lower = message.toLowerCase();
   // QA sesión 10: si falta un servicio externo (p. ej. la base del chat), no mostrar el texto técnico.
