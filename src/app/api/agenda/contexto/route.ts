@@ -24,13 +24,15 @@ export async function GET() {
 
     // Sesión 9 (B-11): vacaciones aprobadas de los profesionales (60 días atrás a 180 adelante).
     const today = chileDateString(new Date());
-    const [clinic, boxes, doctors, vacations, closed] = await Promise.all([
+    const [clinic, boxes, doctors, vacations, closed, resources] = await Promise.all([
       prisma.clinic.findUnique({ where: { id: session.clinicId }, select: { openingTime: true, closingTime: true, name: true } }),
       prisma.box.findMany({ where: { clinicId: session.clinicId, isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
       isDoctor ? DoctorsService.listForUser(session.clinicId, session.userId) : DoctorsService.list(session.clinicId),
       VacationsService.approvedInRange(session.clinicId, addDaysToDateString(today, -60), addDaysToDateString(today, 180)),
       // PA01: feriados y cierres de la sede en el mismo rango.
       HolidayService.closedDays(session.clinicId, addDaysToDateString(today, -60), addDaysToDateString(today, 180)),
+      // PA11: salas, equipos y boxes en mantención (solo nombres y estado).
+      prisma.resource.findMany({ where: { clinicId: session.clinicId, isActive: true }, orderBy: [{ kind: "asc" }, { name: "asc" }], select: { id: true, name: true, kind: true, status: true, boxId: true } }),
     ]);
 
     const doctorList = (Array.isArray(doctors) ? doctors : doctors ? [doctors] : []).map((d) => ({
@@ -49,7 +51,8 @@ export async function GET() {
         clinicName: clinic?.name ?? "",
         openingTime: clinic?.openingTime ?? "08:00",
         closingTime: clinic?.closingTime ?? "20:00",
-        boxes,
+        boxes: boxes.map((b) => ({ ...b, maintenance: resources.some((r) => r.boxId === b.id && r.status === "MAINTENANCE") })),
+        resources: resources.filter((r) => r.kind !== "BOX").map(({ boxId: _b, ...r }) => (void _b, r)),
         doctors: doctorList.sort((a, b) => a.name.localeCompare(b.name, "es")),
         me: { id: session.userId, role: session.role },
         vacations: vacations.filter((v) => doctorList.some((d) => d.id === v.userId)),

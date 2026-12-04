@@ -5,6 +5,7 @@ import { VacationsService } from "@/server/vacations/VacationsService";
 import { WaitlistService } from "@/server/waitlist/WaitlistService";
 import { EventsService } from "@/server/events/EventsService";
 import { HolidayService } from "@/server/holidays/HolidayService";
+import { ResourceService } from "@/server/resources/ResourceService";
 
 const CONFLICT_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
 // Estados que cuentan para el tope diario de sobrecupos (las anuladas liberan el cupo).
@@ -52,6 +53,8 @@ const appointmentInclude = {
   // Solo los datos publicos del doctor: nunca permisos, rol ni credenciales.
   doctor: { select: { id: true, email: true, profile: { select: { firstName: true, lastName: true } } } },
   box: true,
+  // PA11: salas y equipos que reserva la cita.
+  resources: { select: { resource: { select: { id: true, name: true, kind: true } } } },
   treatmentPlan: {
     select: {
       id: true,
@@ -117,10 +120,11 @@ function toNumber(value: { toString(): string } | number) {
 }
 
 function serializeAppointment(item: AppointmentWithRelations) {
-  const { paymentHistory, treatmentPlan, ...appointment } = item;
+  const { paymentHistory, treatmentPlan, resources, ...appointment } = item;
 
   return {
     ...appointment,
+    resources: resources.map((r) => r.resource),
     treatmentPlan: treatmentPlan
       ? {
           id: treatmentPlan.id,
@@ -173,6 +177,8 @@ export type AppointmentInput = {
   createdBy?: string | null;
   /** PA17: participante de una sesión grupal (comparte profesional, box y hora con los demás). */
   groupSessionId?: string | null;
+  /** PA11: salas y equipos elegidos a mano (los que piden los tratamientos del plan se suman solos). */
+  resourceIds?: string[];
 };
 
 export type AppointmentPaymentInput = {
@@ -258,6 +264,11 @@ export class AppointmentsService {
     // PA01: feriados y cierres de la sede.
     await HolidayService.assertOpen(input.clinicId, input.startAt);
     await this.assertNoEventConflict(input);
+    // PA11: box en mantención, y salas o equipos libres (los del plan se eligen solos entre sus alternativas).
+    await this.assertBoxAvailable(input.boxId);
+    const required = input.treatmentPlanId ? await this.planRequirements(input.treatmentPlanId) : [];
+    const resolved = await ResourceService.resolve(prisma, { clinicId: input.clinicId, startAt: input.startAt, endAt: input.endAt, required, explicit: input.resourceIds });
+    if (!resolved.ok) throw new AppointmentConflictError(resolved.message, false);
 
     const item = await prisma.appointment.create({
       data: {
@@ -279,6 +290,7 @@ export class AppointmentsService {
         isOverbook,
         createdBy: input.createdBy ?? null,
         groupSessionId: input.groupSessionId ?? null,
+        ...(resolved.resourceIds.length ? { resources: { create: resolved.resourceIds.map((resourceId) => ({ resourceId })) } } : {}),
       },
       include: appointmentInclude,
     });
@@ -348,6 +360,17 @@ export class AppointmentsService {
     if (input.startAt !== undefined || input.endAt !== undefined || input.doctorId !== undefined || input.boxId !== undefined) {
       await this.assertNoEventConflict(next);
     }
+    // PA11: al cambiar de box, que no esté en mantención; al mover la cita o cambiar sus recursos, que sigan libres.
+    if (input.boxId !== undefined && input.boxId !== current.boxId) await this.assertBoxAvailable(next.boxId);
+    const timeChanged = next.startAt.getTime() !== current.startAt.getTime() || next.endAt.getTime() !== current.endAt.getTime();
+    let nextResources: string[] | null = null;
+    if (input.resourceIds !== undefined || timeChanged) {
+      const currentIds = (await prisma.appointmentResource.findMany({ where: { appointmentId: id }, select: { resourceId: true } })).map((r) => r.resourceId);
+      const explicit = input.resourceIds ?? currentIds;
+      const resolved = await ResourceService.resolve(prisma, { clinicId, startAt: next.startAt, endAt: next.endAt, explicit, excludeAppointmentId: id });
+      if (!resolved.ok) throw new AppointmentConflictError(resolved.message, false);
+      if (input.resourceIds !== undefined) nextResources = resolved.resourceIds;
+    }
 
     const item = await prisma.appointment.update({
       where: { id },
@@ -370,6 +393,9 @@ export class AppointmentsService {
         ...(toAppointmentStatus(input.status) === "CONFIRMED" && current.status !== "CONFIRMED" ? { confirmedAt: new Date(), confirmedVia: "reception" } : {}),
         ...(toAppointmentStatus(input.status) === "CANCELLED" && current.status !== "CANCELLED" ? { cancelledAt: new Date(), cancelledVia: "reception" } : {}),
         ...(toAppointmentStatus(input.status) === "SCHEDULED" && current.status === "CONFIRMED" ? { confirmedAt: null, confirmedVia: null } : {}),
+        ...(nextResources !== null
+          ? { resources: { deleteMany: { resourceId: { notIn: nextResources } }, connectOrCreate: nextResources.map((resourceId) => ({ where: { appointmentId_resourceId: { appointmentId: id, resourceId } }, create: { resourceId } })) } }
+          : {}),
       },
       include: appointmentInclude,
     });
@@ -642,6 +668,18 @@ export class AppointmentsService {
     }
     await this.assertOverbookLimit(input, config);
     return { isOverbook: true };
+  }
+
+  /** PA11: un box en mantención no se agenda. */
+  private static async assertBoxAvailable(boxId: string) {
+    const name = await ResourceService.boxInMaintenance(prisma, boxId);
+    if (name) throw new AppointmentConflictError(`Conflicto de agenda: ${name} está en mantención.`, false);
+  }
+
+  /** PA11: recursos que piden los tratamientos del plan de la cita. */
+  private static async planRequirements(treatmentPlanId: string) {
+    const rows = await prisma.treatmentPlanTreatment.findMany({ where: { planId: treatmentPlanId }, select: { treatmentId: true } });
+    return ResourceService.requirementsFor(prisma, rows.map((r) => r.treatmentId));
   }
 
   /** Un evento de la clínica ocupa su sala y a quien lo dirige: ahí no se agenda (ni como sobrecupo). */

@@ -1,5 +1,6 @@
 import { VacationsService } from "@/server/vacations/VacationsService";
 import { prisma } from "@/lib/prisma";
+import { ResourceService } from "@/server/resources/ResourceService";
 import {
   AppointmentStatus,
   PaymentStatus,
@@ -336,6 +337,11 @@ export class TreatmentPlansService {
         })),
       });
 
+      // PA11: salas y equipos que piden los tratamientos del plan (y el box, que no esté en mantención).
+      const required = await ResourceService.requirementsFor(tx, treatmentIds);
+      const boxDown = await ResourceService.boxInMaintenance(tx, input.boxId);
+      if (boxDown) throw new Error(`Conflicto de agenda: ${boxDown} está en mantención.`);
+
       for (let sessionIndex = 0; sessionIndex < input.totalSessions; sessionIndex += 1) {
         const offsetMs = sessionIndex * input.frequencyDays * 86400000;
         const sessionStart = new Date(input.firstSessionStartAt.getTime() + offsetMs);
@@ -368,8 +374,18 @@ export class TreatmentPlansService {
           throw new Error(`Sesión ${sessionIndex + 1}: ${error instanceof Error ? error.message.replace(/^Conflicto: /, "") : "el profesional no atiende ese día"} Conflicto de agenda.`);
         }
 
+        // PA17: una sesión grupal ocupa a su profesional y su box.
+        const group = await tx.groupSession.findFirst({
+          where: { clinicId: input.clinicId, status: "ACTIVE", startAt: { lt: sessionEnd }, endAt: { gt: sessionStart }, OR: [{ doctorId: input.doctorId }, { boxId: input.boxId }] },
+          select: { title: true },
+        });
+        if (group) throw new Error(`Conflicto de agenda en la sesion ${sessionIndex + 1}: choca con la sesión grupal «${group.title}».`);
+        const resources = await ResourceService.resolve(tx, { clinicId: input.clinicId, startAt: sessionStart, endAt: sessionEnd, required });
+        if (!resources.ok) throw new Error(`Sesión ${sessionIndex + 1}: ${resources.message}`);
+
         await tx.appointment.create({
           data: {
+            ...(resources.resourceIds.length ? { resources: { create: resources.resourceIds.map((resourceId) => ({ resourceId })) } } : {}),
             clinicId: input.clinicId,
             patientId: input.patientId,
             doctorId: input.doctorId,
@@ -387,7 +403,7 @@ export class TreatmentPlansService {
       }
 
       return plan;
-    });
+    }, { timeout: 30_000, maxWait: 10_000 });
 
     const savedPlan = await this.getById({
       clinicId: input.clinicId,

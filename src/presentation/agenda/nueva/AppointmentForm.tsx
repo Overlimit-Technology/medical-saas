@@ -47,6 +47,8 @@ export default function AppointmentForm({
   const [time, setTime] = useState("");
   const [duration, setDuration] = useState(30);
   const [notes, setNotes] = useState("");
+  // PA11: salas y equipos que reserva la cita (opcional).
+  const [resourceIds, setResourceIds] = useState<string[]>([]);
   const [plan, setPlan] = useState(false);
   const [treatments, setTreatments] = useState<Treatment[]>([]);
   const [planTreatment, setPlanTreatment] = useState("");
@@ -72,6 +74,7 @@ export default function AppointmentForm({
       setTime(hhmm(chileMinutes(editing.startAt)));
       setDuration(Math.max(15, chileMinutes(editing.endAt) - chileMinutes(editing.startAt)));
       setNotes(editing.notes ?? "");
+      setResourceIds((editing.resources ?? []).map((r) => r.id));
     } else {
       setPatient(prefill?.patient ?? null);
       setQuery("");
@@ -84,6 +87,7 @@ export default function AppointmentForm({
       setTime(prefill ? hhmm(prefill.minutes) : "");
       setDuration(30);
       setNotes("");
+      setResourceIds([]);
       setPlan(false);
     }
   }, [open, editing, prefill, ctx.doctors, ctx.boxes]);
@@ -191,7 +195,7 @@ export default function AppointmentForm({
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           // Un sobrecupo puede seguir encima de otra cita al moverlo; si cae en un hueco libre, queda normal.
-          body: JSON.stringify({ startAt, endAt, doctorId, boxId, notes: notes.trim() || null, isOverbook: asOverbook || editing.isOverbook === true }),
+          body: JSON.stringify({ startAt, endAt, doctorId, boxId, notes: notes.trim() || null, isOverbook: asOverbook || editing.isOverbook === true, resourceIds }),
         });
         const json = await res.json().catch(() => null);
         if (res.status === 409 && json?.overbookable && !asOverbook) return setOverbookOffer(String(json.error ?? ""));
@@ -244,7 +248,7 @@ export default function AppointmentForm({
       const res = await fetch("/api/appointments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patientId, doctorId, boxId, startAt, endAt, notes: notes.trim() || null, isOverbook: asOverbook }),
+        body: JSON.stringify({ patientId, doctorId, boxId, startAt, endAt, notes: notes.trim() || null, isOverbook: asOverbook, ...(resourceIds.length ? { resourceIds } : {}) }),
       });
       const json = await res.json().catch(() => null);
       if (res.status === 409 && json?.overbookable && !asOverbook) return setOverbookOffer(String(json.error ?? ""));
@@ -264,7 +268,9 @@ export default function AppointmentForm({
   };
 
   const doctorOptions = ctx.doctors.map((d) => ({ value: d.id, label: d.name, hint: d.profession ?? undefined }));
-  const boxOptions = ctx.boxes.map((b) => ({ value: b.id, label: b.name }));
+  const boxOptions = ctx.boxes.map((b) => ({ value: b.id, label: b.name, hint: b.maintenance ? "En mantención" : undefined }));
+  const resourceChoices = ctx.resources ?? [];
+  const toggleResource = (id: string) => setResourceIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   return (
     <SidePanel
@@ -342,6 +348,19 @@ export default function AppointmentForm({
             {DURATIONS.map((d) => <Chip key={d} label={`${d} min`} selected={duration === d} onClick={() => setDuration(d)} />)}
           </div>
         </fieldset>
+        {resourceChoices.length > 0 && !plan ? (
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium text-ink">Salas y equipos <span className="font-normal text-ink-3">(opcional)</span></legend>
+            <div className="flex flex-wrap gap-2">
+              {resourceChoices.map((r) => {
+                const down = r.status === "MAINTENANCE";
+                const on = resourceIds.includes(r.id);
+                return <Chip key={r.id} label={down ? `${r.name} · en mantención` : r.name} selected={on} onClick={() => (down && !on ? undefined : toggleResource(r.id))} />;
+              })}
+            </div>
+            <p className="mt-1.5 text-xs text-ink-3">Se reservan con la cita: no se pueden usar en otra a la misma hora.</p>
+          </fieldset>
+        ) : null}
         <Field label="Nota" optional>
           <Textarea rows={2} maxLength={250} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ej: primera evaluación, viene con exámenes" />
         </Field>

@@ -125,6 +125,27 @@ export default function Reportes() {
               <p className="mt-4 text-xs text-ink-3">Ocupación: minutos agendados sobre boxes activos × horario de la sede, sin contar domingos.</p>
             </Card>
           </div>
+
+          {data.byResource?.length ? (
+            <Card>
+              <CardHeader title="Ocupación por recurso" description="Boxes, salas y equipos: minutos reservados en el período sobre el horario de la sede (sin domingos)." />
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                {data.byResource.map((r) => (
+                  <li key={r.id}>
+                    <div className="flex items-baseline justify-between gap-3 text-sm">
+                      <span className="truncate font-medium text-ink">
+                        {r.name} <span className="font-normal text-ink-3">· {r.kind === "BOX" ? "Box" : r.kind === "ROOM" ? "Sala" : "Equipo"}{r.status === "MAINTENANCE" ? " · en mantención" : ""}</span>
+                      </span>
+                      <span className="shrink-0 tabular-nums text-ink"><strong>{r.occupancy === null ? "—" : `${r.occupancy}%`}</strong> <span className="text-ink-3">({r.appointments} citas)</span></span>
+                    </div>
+                    <div className="mt-1.5 h-2 rounded-full bg-surface-2" aria-hidden>
+                      <div className="h-2 rounded-full bg-accent transition-[width] duration-slow" style={{ width: `${r.occupancy ?? 0}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
         </>
       )}
     </div>

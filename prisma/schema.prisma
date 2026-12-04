@@ -380,6 +380,7 @@ model Clinic {
   waitlistEntries      WaitlistEntry[]
   closures             ClinicClosure[]
   groupSessions        GroupSession[]
+  resources            Resource[]
   whatsappTemplates    WhatsAppTemplate[]
   events               ClinicEvent[]
   promotions           ClinicPromotion[]
@@ -641,6 +642,7 @@ model Box {
   appointments Appointment[]
   groupSessions GroupSession[]
   events       ClinicEvent[]
+  resource     Resource?
 
   @@unique([clinicId, name])
   @@index([clinicId, isActive])
@@ -705,6 +707,7 @@ model Appointment {
   tasks              Task[]
   taskItems          TaskItem[]
   satisfactionSurvey SatisfactionSurvey?
+  resources          AppointmentResource[]
 
   @@index([clinicId, startAt])
   @@index([doctorId, startAt])
@@ -861,6 +864,7 @@ model Treatment {
   clinic            Clinic?                  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patientTreatments PatientTreatment[]
   treatmentPlans    TreatmentPlanTreatment[]
+  resources         TreatmentResource[]
 
   @@unique([clinicId, name])
   @@index([clinicId])
@@ -3090,4 +3094,55 @@ model GroupSession {
   appointments Appointment[]
 
   @@index([clinicId, startAt])
+}
+
+/// PA11: recurso reservable de la sede. kind BOX (espejo de un Box), ROOM (sala) o EQUIPMENT (equipo).
+/// status ACTIVE | MAINTENANCE (en mantención no se reserva).
+model Resource {
+  id        String   @id @default(cuid())
+  clinicId  String
+  name      String
+  kind      String   @default("EQUIPMENT")
+  boxId     String?  @unique
+  status    String   @default("ACTIVE")
+  notes     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  clinic       Clinic                @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  box          Box?                  @relation(fields: [boxId], references: [id], onDelete: Cascade)
+  treatments   TreatmentResource[]
+  appointments AppointmentResource[]
+
+  @@unique([clinicId, name])
+  @@index([clinicId, isActive])
+}
+
+/// PA11: recurso que necesita un tratamiento. Filas con el mismo slot son alternativas (basta una libre).
+model TreatmentResource {
+  id          String @id @default(cuid())
+  treatmentId String
+  resourceId  String
+  slot        Int    @default(1)
+
+  treatment Treatment @relation(fields: [treatmentId], references: [id], onDelete: Cascade)
+  resource  Resource  @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([treatmentId, resourceId])
+  @@index([resourceId])
+}
+
+/// PA11: recurso reservado por una cita (sala o equipo; el box sigue en Appointment.boxId).
+model AppointmentResource {
+  id            String   @id @default(cuid())
+  appointmentId String
+  resourceId    String
+  createdAt     DateTime @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  resource    Resource    @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+
+  @@unique([appointmentId, resourceId])
+  @@index([resourceId])
 }

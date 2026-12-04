@@ -201,7 +201,7 @@ export class BookingService {
     // Consultas independientes en paralelo (con una base lejana, en serie tardaban varios segundos).
     const [allDoctors, boxes, busy, events, vacations, sessions] = await Promise.all([
       this.listDoctors(clinic.clinicId, db),
-      db.box.findMany({ where: { clinicId: clinic.clinicId, isActive: true }, select: { id: true } }),
+      db.box.findMany({ where: { clinicId: clinic.clinicId, isActive: true, NOT: { resource: { is: { status: "MAINTENANCE" } } } }, select: { id: true } }),
       db.appointment.findMany({
         where: {
           clinicId: clinic.clinicId,
@@ -367,7 +367,8 @@ export class BookingService {
       const eventsNow = await EventsService.busyIntervals(tx, clinic.clinicId, startAt, endAt);
       eventsNow.forEach((e) => e.boxId && busyBoxes.add(e.boxId));
       const boxes = await tx.box.findMany({
-        where: { clinicId: clinic.clinicId, isActive: true },
+        // PA11: un box en mantención no se asigna.
+        where: { clinicId: clinic.clinicId, isActive: true, NOT: { resource: { is: { status: "MAINTENANCE" } } } },
         select: { id: true },
         orderBy: { name: "asc" },
       });

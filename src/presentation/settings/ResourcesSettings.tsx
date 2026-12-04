@@ -1,0 +1,227 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { ChevronLeft, Plus, Trash2, Wrench } from "lucide-react";
+import { Badge, Button, Chip, Field, Input, Select } from "@/presentation/ui";
+import { Loading, Notice, PageHead } from "@/presentation/ui/zs";
+import { useConfirm, useToast } from "@/presentation/common/dialogs";
+
+/**
+ * PA11 · Configuración › Recursos. Boxes (vienen de Configuración › Boxes), salas y equipos de la sede;
+ * cuáles están en mantención; y qué salas o equipos necesita cada tratamiento. Un requisito con varias
+ * opciones («Sala 1 o Sala 2») se cubre con la que esté libre al agendar.
+ */
+type Kind = "BOX" | "ROOM" | "EQUIPMENT";
+type Resource = { id: string; name: string; kind: Kind; status: "ACTIVE" | "MAINTENANCE"; notes: string | null; boxId: string | null; treatments: number };
+type Treatment = { id: string; name: string; requirements: Array<{ slot: number; options: Array<{ resourceId: string; name: string }> }> };
+
+const KIND_LABEL: Record<Kind, string> = { BOX: "Box", ROOM: "Sala", EQUIPMENT: "Equipo" };
+
+async function call(url: string, init: RequestInit) {
+  const res = await fetch(url, { ...init, headers: { "Content-Type": "application/json" } });
+  const j = await res.json().catch(() => null);
+  if (!res.ok || !j?.ok) throw new Error(j?.error ?? "No se pudo guardar.");
+  return j;
+}
+
+export default function ResourcesSettings() {
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [items, setItems] = useState<Resource[] | null>(null);
+  const [treatments, setTreatments] = useState<Treatment[]>([]);
+  const [canEdit, setCanEdit] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [kind, setKind] = useState<"ROOM" | "EQUIPMENT">("EQUIPMENT");
+  // Edición de lo que pide un tratamiento: lista de requisitos, cada uno con sus alternativas.
+  const [editing, setEditing] = useState<{ treatmentId: string; rows: string[][] } | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const [r, t] = await Promise.all([
+        fetch("/api/resources", { cache: "no-store" }).then((x) => x.json()),
+        fetch("/api/resources/treatments", { cache: "no-store" }).then((x) => x.json()),
+      ]);
+      if (!r?.ok) throw new Error(r?.error ?? "No se pudieron cargar los recursos.");
+      setItems(r.items);
+      setCanEdit(r.canEdit === true);
+      setTreatments(t?.ok ? t.items : []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudieron cargar los recursos.");
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const run = async (key: string, fn: () => Promise<unknown>, done: string) => {
+    setBusy(key);
+    try {
+      await fn();
+      toast({ tone: "success", message: done });
+      await load();
+      return true;
+    } catch (e) {
+      toast({ tone: "error", message: e instanceof Error ? e.message : "No se pudo guardar." });
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const add = async () => {
+    if (!name.trim()) return toast({ tone: "error", message: "Escribe el nombre." });
+    const ok = await run("new", () => call("/api/resources", { method: "POST", body: JSON.stringify({ name: name.trim(), kind }) }), `${KIND_LABEL[kind]} agregado.`);
+    if (ok) setName("");
+  };
+
+  const toggleMaintenance = (r: Resource) =>
+    run(
+      r.id,
+      () => call(`/api/resources/${r.id}`, { method: "PATCH", body: JSON.stringify({ status: r.status === "MAINTENANCE" ? "ACTIVE" : "MAINTENANCE" }) }),
+      r.status === "MAINTENANCE" ? `${r.name} vuelve a estar disponible.` : `${r.name} quedó en mantención: no se puede reservar.`,
+    );
+
+  const remove = async (r: Resource) => {
+    const yes = await confirm({ title: `¿Quitar «${r.name}»?`, message: r.treatments ? `Deja de pedirse en ${r.treatments} tratamiento(s).` : "Ya no se podrá reservar.", confirmLabel: "Quitar", tone: "danger" });
+    if (yes) await run(r.id, () => call(`/api/resources/${r.id}`, { method: "DELETE" }), "Recurso quitado.");
+  };
+
+  const saveRequirements = async () => {
+    if (!editing) return;
+    const rows = editing.rows.filter((r) => r.length > 0);
+    const ok = await run("req", () => call("/api/resources/treatments", { method: "PUT", body: JSON.stringify({ treatmentId: editing.treatmentId, requirements: rows }) }), "Recursos del tratamiento guardados.");
+    if (ok) setEditing(null);
+  };
+
+  const bookable = (items ?? []).filter((r) => r.kind !== "BOX");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHead
+        back={
+          <Link href="/configuracion" aria-label="Volver a Configuración" className="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink-2 hover:text-ink">
+            <ChevronLeft className="h-4 w-4" />
+          </Link>
+        }
+        tag="Configuración"
+        title="Recursos"
+        accent="salas y equipos"
+        lead="Lo que se reserva junto con la cita. Una sala o un equipo no se puede usar en dos citas a la misma hora, y si está en mantención no se ofrece."
+      />
+
+      {error ? <Notice tone="err">{error}</Notice> : null}
+      {!items && !error ? <Loading /> : null}
+
+      {items ? (
+        <>
+          {canEdit ? null : <Notice>Solo quien administra boxes puede cambiar los recursos.</Notice>}
+
+          <section className="rounded-2xl border border-line bg-surface p-4">
+            <h2 className="font-semibold text-ink">Recursos de la sede</h2>
+            <ul className="mt-2 divide-y divide-line">
+              {items.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-2 text-sm font-medium text-ink">
+                      {r.name}
+                      {r.status === "MAINTENANCE" ? <Badge tone="warning">En mantención</Badge> : null}
+                    </p>
+                    <p className="text-xs text-ink-2">
+                      {KIND_LABEL[r.kind]}
+                      {r.kind === "BOX" ? " · se edita en Boxes" : r.treatments ? ` · lo piden ${r.treatments} tratamiento(s)` : ""}
+                    </p>
+                  </div>
+                  {canEdit ? (
+                    <div className="flex items-center gap-1">
+                      <Button size="sm" variant={r.status === "MAINTENANCE" ? "secondary" : "ghost"} icon={Wrench} loading={busy === r.id} onClick={() => void toggleMaintenance(r)}>
+                        {r.status === "MAINTENANCE" ? "Quitar mantención" : "En mantención"}
+                      </Button>
+                      {r.kind !== "BOX" ? <Button size="sm" variant="ghost" icon={Trash2} aria-label={`Quitar ${r.name}`} onClick={() => void remove(r)} /> : null}
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            {canEdit ? (
+              <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
+                <Field label="Nueva sala o equipo">
+                  <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Ej.: Láser CO2, Sala de procedimientos" />
+                </Field>
+                <Field label="Tipo">
+                  <Select value={kind} onChange={(v) => setKind(v as "ROOM" | "EQUIPMENT")} options={[{ value: "EQUIPMENT", label: "Equipo" }, { value: "ROOM", label: "Sala" }]} />
+                </Field>
+                <Button icon={Plus} loading={busy === "new"} onClick={() => void add()}>Agregar</Button>
+              </div>
+            ) : null}
+          </section>
+
+          <section className="rounded-2xl border border-line bg-surface p-4">
+            <h2 className="font-semibold text-ink">Qué necesita cada tratamiento</h2>
+            <p className="text-sm text-ink-2">Al agendar un plan con ese tratamiento, la cita reserva sola lo que pide. Si un requisito tiene varias opciones, toma la que esté libre.</p>
+            {bookable.length === 0 ? <p className="mt-3 text-sm text-ink-3">Agrega primero una sala o un equipo.</p> : null}
+            {treatments.length === 0 ? <p className="mt-3 text-sm text-ink-3">La sede no tiene tratamientos.</p> : null}
+            <ul className="mt-2 divide-y divide-line">
+              {treatments.map((t) => {
+                const open = editing?.treatmentId === t.id;
+                return (
+                  <li key={t.id} className="py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-ink">{t.name}</p>
+                        <p className="text-xs text-ink-2">
+                          {t.requirements.length ? t.requirements.map((r) => r.options.map((o) => o.name).join(" o ")).join(" + ") : "No pide salas ni equipos"}
+                        </p>
+                      </div>
+                      {canEdit && bookable.length && !open ? (
+                        <Button size="sm" variant="ghost" onClick={() => setEditing({ treatmentId: t.id, rows: t.requirements.length ? t.requirements.map((r) => r.options.map((o) => o.resourceId)) : [[]] })}>
+                          Cambiar
+                        </Button>
+                      ) : null}
+                    </div>
+                    {open && editing ? (
+                      <div className="mt-2 flex flex-col gap-3 rounded-xl border border-line p-3">
+                        {editing.rows.map((row, i) => (
+                          <fieldset key={i}>
+                            <legend className="mb-1.5 text-xs font-medium text-ink-2">Requisito {i + 1} {row.length > 1 ? "· basta uno de estos" : ""}</legend>
+                            <div className="flex flex-wrap gap-2">
+                              {bookable.map((r) => {
+                                const inOther = editing.rows.some((other, j) => j !== i && other.includes(r.id));
+                                return (
+                                  <Chip
+                                    key={r.id}
+                                    label={r.name}
+                                    selected={row.includes(r.id)}
+                                    onClick={() =>
+                                      inOther
+                                        ? toast({ tone: "error", message: `${r.name} ya está en otro requisito.` })
+                                        : setEditing({ ...editing, rows: editing.rows.map((x, j) => (j === i ? (x.includes(r.id) ? x.filter((y) => y !== r.id) : [...x, r.id]) : x)) })
+                                    }
+                                  />
+                                );
+                              })}
+                            </div>
+                          </fieldset>
+                        ))}
+                        <div className="flex flex-wrap gap-2">
+                          <Button size="sm" variant="ghost" icon={Plus} onClick={() => setEditing({ ...editing, rows: [...editing.rows, []] })}>Agregar requisito</Button>
+                          <span className="flex-1" />
+                          <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
+                          <Button size="sm" loading={busy === "req"} onClick={() => void saveRequirements()}>Guardar</Button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </>
+      ) : null}
+    </div>
+  );
+}

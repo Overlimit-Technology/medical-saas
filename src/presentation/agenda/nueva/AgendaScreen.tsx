@@ -207,18 +207,35 @@ export default function AgendaScreen() {
     }
     const list = dayItems(date);
     const evsToday = dayEvents(date);
+    if (laneMode === "recurso" && (ctx.resources ?? []).length) {
+      // PA11: una columna por sala o equipo con las citas que lo reservan.
+      return (ctx.resources ?? []).map((r) => {
+        const uses = list.filter((a) => (a.resources ?? []).some((x) => x.id === r.id));
+        const down = r.status === "MAINTENANCE" ? "En mantención" : undefined;
+        return {
+          id: `res:${r.id}`,
+          title: r.name,
+          subtitle: closedToday ?? down ?? `${r.kind === "ROOM" ? "Sala" : "Equipo"} · ${uses.filter((a) => a.status !== "CANCELLED").length} citas`,
+          date,
+          items: uses,
+          events: [],
+          groups: [],
+          blockedLabel: closedToday ?? down,
+        };
+      });
+    }
     if (laneMode === "box") {
       return ctx.boxes
         .filter((b) => !boxFilter || b.id === boxFilter)
         .map((b) => ({
           id: `box:${b.id}`,
           title: b.name,
-          subtitle: `${list.filter((a) => a.boxId === b.id && a.status !== "CANCELLED").length} citas`,
+          subtitle: b.maintenance ? "En mantención" : `${list.filter((a) => a.boxId === b.id && a.status !== "CANCELLED").length} citas`,
           date,
           items: list.filter((a) => a.boxId === b.id),
           events: evsToday.filter((e) => e.boxId === b.id),
           groups: dayGroups(date).filter((g) => g.boxId === b.id),
-          blockedLabel: closedToday,
+          blockedLabel: closedToday ?? (b.maintenance ? "En mantención" : undefined),
         }));
     }
     const onVacation = (userId: string) => (ctx.vacations ?? []).some((v) => v.userId === userId && v.startDate <= date && v.endDate >= date);
@@ -384,8 +401,8 @@ export default function AgendaScreen() {
         ) : null}
         {view === "dia" ? (
           <div className="flex rounded-full border border-line bg-surface p-1" role="group" aria-label="Carriles">
-            {(["profesional", "box"] as LaneMode[]).map((m) => (
-              <button key={m} type="button" aria-pressed={laneMode === m} onClick={() => setLaneMode(m)} className={cn("h-7 rounded-full px-3 text-xs font-semibold", laneMode === m ? "bg-surface-2 text-ink" : "text-ink-3 hover:text-ink")}>
+            {((ctx?.resources ?? []).length ? ["profesional", "box", "recurso"] : ["profesional", "box"]).map((m) => (
+              <button key={m} type="button" aria-pressed={laneMode === m} onClick={() => setLaneMode(m as LaneMode)} className={cn("h-7 rounded-full px-3 text-xs font-semibold", laneMode === m ? "bg-surface-2 text-ink" : "text-ink-3 hover:text-ink")}>
                 Por {m}
               </button>
             ))}

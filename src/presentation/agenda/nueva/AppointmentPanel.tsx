@@ -203,6 +203,9 @@ export default function AppointmentPanel({
               <dd className="font-medium">{a.treatmentPlan ? `Sesión ${a.treatmentPlan.sessionIndex ?? "?"} de ${a.treatmentPlan.totalSessions}` : "Atención puntual"}</dd>
             </div>
           </dl>
+          {a.resources && a.resources.length ? (
+            <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm"><span className="text-ink-3">Salas y equipos: </span><span className="font-medium">{a.resources.map((r) => r.name).join(", ")}</span></p>
+          ) : null}
           {a.notes ? <p className="rounded-xl border border-line px-3 py-2 text-sm text-ink-2">{a.notes}</p> : null}
 
           <div className="flex flex-col gap-2">

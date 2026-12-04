@@ -30,6 +30,8 @@ const appointmentCreateSchema = z.object({
   notes: z.string().optional().nullable(),
   attentionTypeKey: z.string().max(80).optional().nullable(),
   isOverbook: z.boolean().optional(),
+  // PA11: salas y equipos elegidos a mano.
+  resourceIds: z.array(z.string().min(1).max(64)).max(10).optional(),
 });
 
 function parseDate(value: string | null) {
@@ -138,6 +140,7 @@ export async function POST(req: Request) {
         notes: parsed.data.notes,
         attentionTypeKey: parsed.data.attentionTypeKey ?? null,
         isOverbook: parsed.data.isOverbook === true,
+        resourceIds: parsed.data.resourceIds,
         createdBy: session.userId,
       });
     } catch (error) {

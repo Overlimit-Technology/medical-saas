@@ -31,6 +31,8 @@ const appointmentUpdateSchema = z.object({
   notes: z.string().optional().nullable(),
   attentionTypeKey: z.string().max(80).optional().nullable(),
   isOverbook: z.boolean().optional(),
+  // PA11: salas y equipos de la cita (reemplaza la lista).
+  resourceIds: z.array(z.string().min(1).max(64)).max(10).optional(),
 });
 
 const appointmentCancelSchema = z.object({
@@ -127,7 +129,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
         parsed.data.paymentNotes !== undefined ||
         parsed.data.notes !== undefined ||
         parsed.data.attentionTypeKey !== undefined ||
-        parsed.data.isOverbook !== undefined;
+        parsed.data.isOverbook !== undefined ||
+        parsed.data.resourceIds !== undefined;
 
       if (hasNonStatusChanges || !parsed.data.status) {
         return NextResponse.json(
@@ -149,6 +152,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       notes: parsed.data.notes,
       attentionTypeKey: parsed.data.attentionTypeKey,
       isOverbook: parsed.data.isOverbook,
+      resourceIds: parsed.data.resourceIds,
     };
 
     const hasAppointmentChanges =
@@ -160,7 +164,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       data.status !== undefined ||
       data.notes !== undefined ||
       data.attentionTypeKey !== undefined ||
-      data.isOverbook !== undefined;
+      data.isOverbook !== undefined ||
+      data.resourceIds !== undefined;
 
     const hasPaymentChanges =
       parsed.data.paymentStatus !== undefined ||

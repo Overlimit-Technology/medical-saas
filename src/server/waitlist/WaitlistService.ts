@@ -342,7 +342,7 @@ export const WaitlistService = {
             })
           ).map((a) => a.boxId),
         );
-        const box = (await tx.box.findMany({ where: { clinicId: offer.clinicId, isActive: true }, select: { id: true }, orderBy: { name: "asc" } })).find((b) => !busyBoxes.has(b.id));
+        const box = (await tx.box.findMany({ where: { clinicId: offer.clinicId, isActive: true, NOT: { resource: { is: { status: "MAINTENANCE" } } } }, select: { id: true }, orderBy: { name: "asc" } })).find((b) => !busyBoxes.has(b.id));
         if (!box) throw new WaitlistError("Esta hora ya fue tomada por otra persona.", 409);
         const appt = await tx.appointment.create({
           data: {

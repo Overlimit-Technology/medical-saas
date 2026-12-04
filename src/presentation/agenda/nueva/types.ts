@@ -27,6 +27,8 @@ export type AgendaAppointment = {
   rescheduledVia?: string | null;
   /** PA17: participante de una sesión grupal (se dibuja dentro del bloque de la sesión). */
   groupSessionId?: string | null;
+  /** PA11: salas y equipos que reserva la cita. */
+  resources?: { id: string; name: string; kind: string }[];
 };
 
 const VIA: Record<string, string> = { whatsapp: "por WhatsApp", email: "por correo", link: "por el enlace", portal: "por el portal" };
@@ -37,7 +39,9 @@ export type AgendaContext = {
   clinicName: string;
   openingTime: string;
   closingTime: string;
-  boxes: { id: string; name: string }[];
+  boxes: { id: string; name: string; maintenance?: boolean }[];
+  /** PA11: salas y equipos reservables de la sede (los boxes van aparte). */
+  resources?: { id: string; name: string; kind: "ROOM" | "EQUIPMENT"; status: "ACTIVE" | "MAINTENANCE" }[];
   doctors: { id: string; name: string; profession: string | null }[];
   me: { id: string; role: string };
   /** Vacaciones aprobadas (días AAAA-MM-DD, inclusive): bloquean el carril del profesional. */
@@ -76,7 +80,7 @@ export type AgendaEventBlock = {
 };
 
 export type AgendaView = "dia" | "semana" | "mes";
-export type LaneMode = "profesional" | "box";
+export type LaneMode = "profesional" | "box" | "recurso";
 
 /** Estado visible: además del guardado, distingue "En sala de espera" y "En box" (llegó). */
 export type VisibleState = { key: string; label: string; tone: BadgeTone };

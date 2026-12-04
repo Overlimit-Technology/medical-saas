@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { ResourceService } from "@/server/resources/ResourceService";
 
 const FUTURE_APPOINTMENT_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
 
@@ -11,9 +12,12 @@ export class BoxesService {
   }
 
   static async create(clinicId: string, name: string) {
-    return prisma.box.create({
+    const box = await prisma.box.create({
       data: { clinicId, name },
     });
+    // PA11: cada box tiene su recurso espejo (mantención, ocupación).
+    await ResourceService.syncBoxes(clinicId);
+    return box;
   }
 
   static async update(id: string, clinicId: string, name: string) {
@@ -22,10 +26,12 @@ export class BoxesService {
       throw new Error("Box no encontrado.");
     }
 
-    return prisma.box.update({
+    const box = await prisma.box.update({
       where: { id },
       data: { name },
     });
+    await ResourceService.syncBoxes(clinicId);
+    return box;
   }
 
   static async remove(id: string, clinicId: string) {
@@ -49,6 +55,7 @@ export class BoxesService {
         where: { id },
         data: { isActive: false },
       });
+      await ResourceService.syncBoxes(clinicId);
       return { softDeleted: true };
     }
 

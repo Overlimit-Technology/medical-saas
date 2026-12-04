@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { addDaysToDateString, weekdayOf } from "@/lib/chileTime";
 import { dayRange, todayString } from "@/server/shell/ShellService";
+import { ResourceService } from "@/server/resources/ResourceService";
 
 /**
  * Reportes del Administrador (sesión 6): cada indicador del período comparado con el período
@@ -80,7 +81,12 @@ export async function getReportes(clinicId: string, periodo: Periodo, now = new 
     prisma.box.count({ where: { clinicId, isActive: true } }),
   ]);
   const dayMinutes = Math.max(0, minutesOf(clinic?.closingTime, 20 * 60) - minutesOf(clinic?.openingTime, 8 * 60));
-  const [cur, prev] = await Promise.all([metrics(clinicId, current, boxes, dayMinutes), metrics(clinicId, previous, boxes, dayMinutes)]);
+  const [cur, prev, byResource] = await Promise.all([
+    metrics(clinicId, current, boxes, dayMinutes),
+    metrics(clinicId, previous, boxes, dayMinutes),
+    // PA11: ocupación por box, sala y equipo en el período (misma capacidad que la ocupación de boxes).
+    ResourceService.occupancy(clinicId, current.start, current.end, dayMinutes * workingDays(current)),
+  ]);
 
   // Por profesional: atendidas, inasistencias y canceladas, con las atendidas del período anterior.
   const doctorIds = Array.from(new Set([...cur.perDoctor, ...prev.perDoctor].map((x) => x.doctorId)));
@@ -106,7 +112,7 @@ export async function getReportes(clinicId: string, periodo: Periodo, now = new 
     void _p;
     return rest;
   };
-  return { periodo, current: { from: current.from, to: current.to }, previous: { from: previous.from, to: previous.to }, kpis: strip(cur), prev: strip(prev), byDoctor, boxes };
+  return { periodo, current: { from: current.from, to: current.to }, previous: { from: previous.from, to: previous.to }, kpis: strip(cur), prev: strip(prev), byDoctor, byResource, boxes };
 }
 
 export type ReportesData = Awaited<ReturnType<typeof getReportes>>;

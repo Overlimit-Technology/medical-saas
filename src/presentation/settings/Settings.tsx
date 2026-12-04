@@ -29,8 +29,7 @@ import {
   Plug,
   CreditCard,
   History,
-  MessageCircle,
-} from "lucide-react";
+  MessageCircle, Wrench } from "lucide-react";
 import { ProfileRepositoryHttp } from "@/data/profile/ProfileRepository";
 import { GetMyProfileUseCase } from "@/domain/profile/usecases/ProfileUseCases";
 import CrmTab from "./tabs/CrmTab";
@@ -241,6 +240,7 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
       status: s && !s.hasLogo ? { label: "Sin logo", tone: "info" } : null,
     },
     { id: "boxes", group: "Clínica", title: "Boxes y salas", description: "Dónde se atiende.", href: "/configuracion/boxes", icon: DoorOpen, keywords: "sala box consulta recursos mapa", status: s ? { label: plural(s.boxes, "box", "boxes"), tone: "info" } : null },
+    { id: "resources", group: "Clínica", title: "Salas y equipos", description: "Recursos que se reservan con la cita.", href: "/configuracion/recursos", icon: Wrench, keywords: "recurso recursos equipo equipos sala salas mantencion mantención laser maquina reservar" },
     { id: "holidays", group: "Clínica", title: "Feriados y cierres", description: "Días en que la sede no atiende.", href: "/configuracion/feriados", icon: CalendarOff, keywords: "feriado feriados cierre cerrado festivo vacaciones sede dia libre region" },
     { id: "treatments", group: "Clínica", title: "Tratamientos y servicios", description: "Catálogo con precios y códigos.", href: "/configuracion/tratamientos", icon: Pill, keywords: "servicios precios fonasa prestaciones arancel", status: s ? { label: plural(s.treatments, "servicio", "servicios"), tone: "info" } : null },
     { id: "forms", group: "Clínica", title: "Fichas clínicas", description: "Plantillas por especialidad.", href: "/plantillas", icon: FileText, keywords: "plantillas formulario anamnesis ficha" },
