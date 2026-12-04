@@ -61,7 +61,8 @@ function serialize(t: TaskRow, s: TaskSession) {
     priority: (t.priority === "HIGH" || t.priority === "LOW" ? t.priority : "NORMAL") as "LOW" | "NORMAL" | "HIGH",
     origin: t.origin,
     ruleKey: t.ruleKey,
-    ruleLabel: t.ruleKey ? ruleMeta(t.ruleKey)?.label ?? null : null,
+    // OP01: las tareas de una automatización de citas llevan ruleKey «AUTO:<id>».
+    ruleLabel: t.ruleKey ? ruleMeta(t.ruleKey)?.label ?? (t.ruleKey.startsWith("AUTO:") ? "Automatización de citas" : null) : null,
     dueAt: t.dueAt?.toISOString() ?? null,
     dueHasTime: t.dueHasTime,
     assignedToUserId: t.assignedToUserId,

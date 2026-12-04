@@ -237,6 +237,10 @@ export default function Tareas() {
           {data?.can.rules ? (
             <Button size="sm" variant="ghost" icon={Settings2} onClick={() => window.location.assign("/configuracion/tareas")}>Reglas automáticas</Button>
           ) : null}
+          {data?.can.rules ? (
+            // OP01: reglas propias por cita (tarea, mensaje o aviso) con su registro.
+            <Button size="sm" variant="ghost" icon={Zap} onClick={() => window.location.assign("/tareas/automatizaciones")}>Automatizaciones de citas</Button>
+          ) : null}
           <div className="flex rounded-full border border-line bg-surface p-1" role="group" aria-label="De quién">
             {(["mias", "equipo"] as Scope[]).map((s) => (
               <button

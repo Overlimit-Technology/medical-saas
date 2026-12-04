@@ -193,6 +193,7 @@ model User {
   doctorProfile           DoctorProfile?
   appointmentsAsDoctor    Appointment[]            @relation("AppointmentDoctor")
   groupSessionsAsDoctor   GroupSession[]           @relation("GroupSessionDoctor")
+  appointmentAutomations  AppointmentAutomation[]  @relation("AutomationCreatedBy")
   appointmentsCreated     Appointment[]            @relation("AppointmentCreatedBy")
   observationsAsDoctor    Observation[]            @relation("ObservationDoctor")
   clinicalVisits          ClinicalVisit[]
@@ -381,6 +382,8 @@ model Clinic {
   closures             ClinicClosure[]
   groupSessions        GroupSession[]
   resources            Resource[]
+  appointmentAutomations AppointmentAutomation[]
+  automationRuns       AutomationRun[]
   whatsappTemplates    WhatsAppTemplate[]
   events               ClinicEvent[]
   promotions           ClinicPromotion[]
@@ -708,6 +711,7 @@ model Appointment {
   taskItems          TaskItem[]
   satisfactionSurvey SatisfactionSurvey?
   resources          AppointmentResource[]
+  automationRuns     AutomationRun[]
 
   @@index([clinicId, startAt])
   @@index([doctorId, startAt])
@@ -3145,4 +3149,47 @@ model AppointmentResource {
 
   @@unique([appointmentId, resourceId])
   @@index([resourceId])
+}
+
+/// OP01: regla «cuando pasa X con una cita → tarea, mensaje o aviso». trigger y action: ver
+/// src/lib/automations/appointmentAutomations.ts. Solo cuenta lo que pasa desde activeSince.
+model AppointmentAutomation {
+  id          String   @id @default(cuid())
+  clinicId    String
+  name        String
+  enabled     Boolean  @default(true)
+  trigger     String
+  offsetHours Int      @default(0)
+  action      String
+  config      Json     @default("{}")
+  activeSince DateTime @default(now())
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  clinic    Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdBy User?           @relation("AutomationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  runs      AutomationRun[]
+
+  @@index([clinicId, enabled])
+}
+
+/// OP01: lo que hizo una regla con una cita (una sola vez por regla y cita). status RUNNING | DONE | SKIPPED | FAILED.
+model AutomationRun {
+  id            String   @id @default(cuid())
+  clinicId      String
+  automationId  String
+  appointmentId String?
+  status        String
+  detail        String?
+  taskId        String?
+  createdAt     DateTime @default(now())
+
+  clinic      Clinic                @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  automation  AppointmentAutomation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  appointment Appointment?          @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@unique([automationId, appointmentId])
+  @@index([automationId, createdAt])
+  @@index([clinicId, createdAt])
 }

@@ -1,0 +1,320 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { ChevronLeft, History, Pencil, Plus, Trash2, Zap } from "lucide-react";
+import { Badge, Button, Chip, Field, Input, Select, SidePanel, cn } from "@/presentation/ui";
+import { Loading, Notice, PageHead } from "@/presentation/ui/zs";
+import { useConfirm, useToast } from "@/presentation/common/dialogs";
+import {
+  ACTION_LABEL,
+  ASSIGN_LABEL,
+  defaultTaskTitle,
+  MESSAGE_TEMPLATES,
+  TEMPLATES_FOR,
+  TRIGGERS,
+  type AutomationAction,
+  type AutomationAssign,
+  type AutomationConfig,
+  type AutomationTemplate,
+  type AutomationTrigger,
+} from "@/lib/automations/appointmentAutomations";
+
+/**
+ * OP01 · Tareas › Automatizaciones de citas: reglas «cuando pasa X con una cita → tarea, mensaje o aviso»,
+ * encender o apagar, y el registro de lo que hizo cada una en un panel lateral. Solo administración.
+ */
+type Rule = {
+  id: string;
+  name: string;
+  enabled: boolean;
+  trigger: AutomationTrigger;
+  offsetHours: number;
+  action: AutomationAction;
+  config: AutomationConfig;
+  summary: string;
+  runs30d: Record<string, number>;
+};
+type Run = { id: string; status: string; detail: string | null; createdAt: string; taskId: string | null; appointmentId: string | null; appointment: { startAt: string; patient: string } | null };
+type Draft = { id?: string; name: string; trigger: AutomationTrigger; offsetHours: string; action: AutomationAction; title: string; assign: AutomationAssign; dueHours: string; template: AutomationTemplate | ""; roles: Array<"ADMIN" | "SECRETARY" | "DOCTOR"> };
+
+const EMPTY: Draft = { name: "", trigger: "unconfirmed_before", offsetHours: "24", action: "task", title: "", assign: "SECRETARY", dueHours: "2", template: "", roles: ["SECRETARY"] };
+const RUN_STATUS: Record<string, { label: string; tone: "success" | "neutral" | "danger" | "accent" }> = {
+  DONE: { label: "Hecha", tone: "success" },
+  SKIPPED: { label: "Omitida", tone: "neutral" },
+  FAILED: { label: "Con error", tone: "danger" },
+  RUNNING: { label: "En curso", tone: "accent" },
+};
+const when = (iso: string) => new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+
+async function call(url: string, init?: RequestInit) {
+  const res = await fetch(url, { cache: "no-store", ...init, headers: { "Content-Type": "application/json" } });
+  const j = await res.json().catch(() => null);
+  if (!res.ok || !j?.ok) throw new Error(j?.error ?? "No se pudo guardar.");
+  return j;
+}
+
+function toDraft(r: Rule): Draft {
+  return {
+    id: r.id,
+    name: r.name,
+    trigger: r.trigger,
+    offsetHours: String(r.offsetHours),
+    action: r.action,
+    title: r.config.title ?? "",
+    assign: r.config.assign ?? "SECRETARY",
+    dueHours: String(r.config.dueHours ?? 2),
+    template: r.config.template ?? "",
+    roles: r.config.roles ?? ["SECRETARY"],
+  };
+}
+
+export default function AppointmentAutomations() {
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [rules, setRules] = useState<Rule[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [log, setLog] = useState<{ rule: Rule; runs: Run[] | null } | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      setRules((await call("/api/automations")).items);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudieron cargar las automatizaciones.");
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const toggle = async (r: Rule) => {
+    setBusy(r.id);
+    try {
+      await call(`/api/automations/${r.id}`, { method: "PATCH", body: JSON.stringify({ enabled: !r.enabled }) });
+      toast({ tone: "success", message: r.enabled ? `«${r.name}» quedó apagada.` : `«${r.name}» quedó encendida: cuenta desde ahora.` });
+      await load();
+    } catch (e) {
+      toast({ tone: "error", message: e instanceof Error ? e.message : "No se pudo guardar." });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const remove = async (r: Rule) => {
+    const yes = await confirm({ title: `¿Borrar «${r.name}»?`, message: "Se borra la regla y su registro. Las tareas que ya creó se quedan.", confirmLabel: "Borrar", tone: "danger" });
+    if (!yes) return;
+    try {
+      await call(`/api/automations/${r.id}`, { method: "DELETE" });
+      toast({ tone: "success", message: "Automatización borrada." });
+      await load();
+    } catch (e) {
+      toast({ tone: "error", message: e instanceof Error ? e.message : "No se pudo borrar." });
+    }
+  };
+
+  const openLog = async (r: Rule) => {
+    setLog({ rule: r, runs: null });
+    try {
+      const j = await call(`/api/automations/${r.id}/runs`);
+      setLog({ rule: r, runs: j.items });
+    } catch (e) {
+      toast({ tone: "error", message: e instanceof Error ? e.message : "No se pudo cargar el registro." });
+      setLog(null);
+    }
+  };
+
+  const save = async () => {
+    if (!draft) return;
+    const t = TRIGGERS[draft.trigger];
+    const config: AutomationConfig =
+      draft.action === "task"
+        ? { title: draft.title.trim() || undefined, assign: draft.assign, dueHours: Number(draft.dueHours) || 0 }
+        : draft.action === "message"
+          ? { template: (draft.template || undefined) as AutomationTemplate | undefined }
+          : { roles: draft.roles };
+    const body = { name: draft.name.trim(), trigger: draft.trigger, offsetHours: t.offset ? Number(draft.offsetHours) || 0 : 0, action: draft.action, config };
+    setBusy("save");
+    try {
+      if (draft.id) await call(`/api/automations/${draft.id}`, { method: "PATCH", body: JSON.stringify(body) });
+      else await call("/api/automations", { method: "POST", body: JSON.stringify(body) });
+      toast({ tone: "success", message: draft.id ? "Automatización guardada." : "Automatización creada y encendida." });
+      setDraft(null);
+      await load();
+    } catch (e) {
+      toast({ tone: "error", message: e instanceof Error ? e.message : "No se pudo guardar." });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const templates = draft ? TEMPLATES_FOR[draft.trigger] ?? [] : [];
+  const trig = draft ? TRIGGERS[draft.trigger] : null;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHead
+        back={
+          <Link href="/tareas" aria-label="Volver a Tareas" className="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink-2 hover:text-ink">
+            <ChevronLeft className="h-4 w-4" />
+          </Link>
+        }
+        tag="Tareas"
+        title="Automatizaciones"
+        accent="de citas"
+        lead="Cuando pasa algo con una cita, Zensya crea la tarea, le escribe al paciente o avisa al equipo. Cada regla actúa una sola vez por cita y solo desde que se enciende."
+      />
+
+      {error ? <Notice tone="err">{error}</Notice> : null}
+      {!rules && !error ? <Loading /> : null}
+
+      {rules ? (
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm text-ink-2">{rules.length ? `${rules.filter((r) => r.enabled).length} de ${rules.length} encendidas` : "Todavía no hay automatizaciones."}</p>
+            <Button icon={Plus} onClick={() => setDraft({ ...EMPTY })}>Nueva automatización</Button>
+          </div>
+          {rules.map((r) => (
+            <article key={r.id} className={cn("rounded-2xl border border-line bg-surface p-4", !r.enabled && "opacity-70")}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 font-semibold text-ink">
+                    <Zap className="h-4 w-4 text-accent" aria-hidden />
+                    {r.name}
+                  </p>
+                  <p className="mt-0.5 text-sm text-ink-2">{r.summary}</p>
+                  <p className="mt-1 text-xs text-ink-3">
+                    Últimos 30 días: {r.runs30d.DONE ?? 0} hechas · {r.runs30d.SKIPPED ?? 0} omitidas · {r.runs30d.FAILED ?? 0} con error
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={r.enabled}
+                  aria-label={r.enabled ? `Apagar ${r.name}` : `Encender ${r.name}`}
+                  disabled={busy === r.id}
+                  onClick={() => void toggle(r)}
+                  className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors duration-fast", r.enabled ? "bg-accent" : "bg-surface-2 ring-1 ring-line")}
+                >
+                  <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] duration-fast", r.enabled ? "left-[22px]" : "left-0.5")} />
+                </button>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1">
+                <Button size="sm" variant="ghost" icon={History} onClick={() => void openLog(r)}>Registro</Button>
+                <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setDraft(toDraft(r))}>Editar</Button>
+                <Button size="sm" variant="ghost" icon={Trash2} onClick={() => void remove(r)}>Borrar</Button>
+              </div>
+            </article>
+          ))}
+        </section>
+      ) : null}
+
+      <SidePanel
+        open={draft !== null}
+        onClose={() => setDraft(null)}
+        title={draft?.id ? "Editar automatización" : "Nueva automatización"}
+        description="Elige cuándo se activa y qué hace. Al cambiar el «cuándo», cuenta desde ese momento."
+        footer={
+          <div className="flex gap-2">
+            <Button onClick={() => void save()} loading={busy === "save"}>{draft?.id ? "Guardar" : "Crear y encender"}</Button>
+            <Button variant="ghost" onClick={() => setDraft(null)}>Cancelar</Button>
+          </div>
+        }
+      >
+        {draft && trig ? (
+          <div className="flex flex-col gap-4">
+            <Field label="Nombre">
+              <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={120} placeholder="Ej.: Llamar a quien no confirma" />
+            </Field>
+            <Field label="Cuándo" hint={trig.hint}>
+              <Select
+                value={draft.trigger}
+                onChange={(v) => {
+                  const t = v as AutomationTrigger;
+                  const allowed = TEMPLATES_FOR[t] ?? [];
+                  setDraft({ ...draft, trigger: t, offsetHours: TRIGGERS[t].offset ? draft.offsetHours || "24" : "0", template: allowed[0] ?? "", action: draft.action === "message" && !allowed.length ? "task" : draft.action });
+                }}
+                options={(Object.keys(TRIGGERS) as AutomationTrigger[]).map((k) => ({ value: k, label: TRIGGERS[k].label }))}
+              />
+            </Field>
+            {trig.offset ? (
+              <Field label={`Cuántas ${trig.offsetLabel}`}>
+                <Input type="number" min={trig.offset === "before" ? 1 : 0} max={720} value={draft.offsetHours} onChange={(e) => setDraft({ ...draft, offsetHours: e.target.value })} />
+              </Field>
+            ) : null}
+            <Field label="Qué hace">
+              <Select
+                value={draft.action}
+                onChange={(v) => setDraft({ ...draft, action: v as AutomationAction, template: draft.template || (templates[0] ?? "") })}
+                options={(Object.keys(ACTION_LABEL) as AutomationAction[])
+                  .filter((a) => a !== "message" || templates.length > 0)
+                  .map((a) => ({ value: a, label: ACTION_LABEL[a] }))}
+              />
+            </Field>
+            {draft.action === "task" ? (
+              <>
+                <Field label="Título de la tarea" optional hint="Puedes usar {paciente}, {fecha}, {hora} y {profesional}.">
+                  <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} maxLength={160} placeholder={defaultTaskTitle(draft.trigger)} />
+                </Field>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Para">
+                    <Select value={draft.assign} onChange={(v) => setDraft({ ...draft, assign: v as AutomationAssign })} options={(Object.keys(ASSIGN_LABEL) as AutomationAssign[]).map((k) => ({ value: k, label: ASSIGN_LABEL[k] }))} />
+                  </Field>
+                  <Field label="Plazo (horas)">
+                    <Input type="number" min={0} max={720} value={draft.dueHours} onChange={(e) => setDraft({ ...draft, dueHours: e.target.value })} />
+                  </Field>
+                </div>
+              </>
+            ) : null}
+            {draft.action === "message" ? (
+              <Field label="Mensaje" hint="Sale por WhatsApp o correo según el paciente; respeta el consentimiento y las horas de silencio.">
+                <Select value={draft.template} onChange={(v) => setDraft({ ...draft, template: v as AutomationTemplate })} options={templates.map((k) => ({ value: k, label: MESSAGE_TEMPLATES[k] }))} placeholder="Elige" />
+              </Field>
+            ) : null}
+            {draft.action === "alert" ? (
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium text-ink">A quién avisar</legend>
+                <div className="flex flex-wrap gap-2">
+                  {(["SECRETARY", "ADMIN", "DOCTOR"] as const).map((role) => (
+                    <Chip
+                      key={role}
+                      label={role === "SECRETARY" ? "Recepción" : role === "ADMIN" ? "Administración" : "El profesional de la cita"}
+                      selected={draft.roles.includes(role)}
+                      onClick={() => setDraft({ ...draft, roles: draft.roles.includes(role) ? draft.roles.filter((x) => x !== role) : [...draft.roles, role] })}
+                    />
+                  ))}
+                </div>
+                <p className="mt-1.5 text-xs text-ink-3">El aviso lleva el nombre corto del paciente, la hora y el profesional: nada clínico.</p>
+              </fieldset>
+            ) : null}
+          </div>
+        ) : null}
+      </SidePanel>
+
+      <SidePanel open={log !== null} onClose={() => setLog(null)} title={log ? `Registro · ${log.rule.name}` : ""} description={log?.rule.summary}>
+        {log && !log.runs ? <Loading /> : null}
+        {log?.runs && log.runs.length === 0 ? <p className="text-sm text-ink-2">Todavía no ha actuado. Cuenta desde que se encendió.</p> : null}
+        {log?.runs?.length ? (
+          <ul className="flex flex-col divide-y divide-line">
+            {log.runs.map((run) => {
+              const st = RUN_STATUS[run.status] ?? { label: run.status, tone: "neutral" as const };
+              return (
+                <li key={run.id} className="py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-medium text-ink">{run.appointment ? `${run.appointment.patient} · cita ${when(run.appointment.startAt)}` : "Cita borrada"}</p>
+                    <Badge tone={st.tone}>{st.label}</Badge>
+                  </div>
+                  <p className="text-xs text-ink-2">{run.detail ?? ""}</p>
+                  <p className="text-xs text-ink-3">{when(run.createdAt)}</p>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+      </SidePanel>
+    </div>
+  );
+}

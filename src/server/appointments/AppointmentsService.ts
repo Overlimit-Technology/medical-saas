@@ -6,6 +6,7 @@ import { WaitlistService } from "@/server/waitlist/WaitlistService";
 import { EventsService } from "@/server/events/EventsService";
 import { HolidayService } from "@/server/holidays/HolidayService";
 import { ResourceService } from "@/server/resources/ResourceService";
+import { AppointmentAutomationService } from "@/server/automations/AppointmentAutomationService";
 
 const CONFLICT_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
 // Estados que cuentan para el tope diario de sobrecupos (las anuladas liberan el cupo).
@@ -299,6 +300,9 @@ export class AppointmentsService {
       await this.syncTreatmentPlanStatus(item.treatmentPlanId);
     }
 
+    // OP01: automatizaciones «al agendar» (nunca rompen el agendamiento).
+    await AppointmentAutomationService.onAppointmentChange(item.clinicId, item.id);
+
     return serializeAppointment(item);
   }
 
@@ -410,6 +414,8 @@ export class AppointmentsService {
     if (wasActive && (item.status === "CANCELLED" || moved)) {
       await WaitlistService.onSlotFreed({ clinicId, doctorId: current.doctorId, startAt: current.startAt, endAt: current.endAt });
     }
+    // OP01: cancelada, no vino o atendida → automatizaciones de citas.
+    if (item.status !== current.status) await AppointmentAutomationService.onAppointmentChange(clinicId, id);
 
     return serializeAppointment(item);
   }
@@ -538,6 +544,8 @@ export class AppointmentsService {
     if (current.status === "SCHEDULED" || current.status === "CONFIRMED") {
       await WaitlistService.onSlotFreed({ clinicId, doctorId: current.doctorId, startAt: current.startAt, endAt: current.endAt });
     }
+    // OP01: automatizaciones «al cancelar».
+    if (current.status !== "CANCELLED") await AppointmentAutomationService.onAppointmentChange(clinicId, id);
 
     await AuditService.log("appointment.cancel", author, detail);
     const byPatient = author.startsWith("paciente:");
