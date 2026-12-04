@@ -97,7 +97,7 @@ export const StorageService = {
         });
         return row.id;
       },
-      { timeout: 20_000 },
+      { timeout: 20_000, maxWait: 10_000 },
     );
   },
 
