@@ -413,6 +413,8 @@ model Clinic {
   satisfactionSurveys    SatisfactionSurvey[]
   reviewFeedbacks        ReviewFeedback[]
   taskRequests           TaskRequest[]
+  webChatSettings        WebChatSettings?
+  webChatVisitors        WebChatVisitor[]
 }
 
 model ClinicSettings {
@@ -3598,4 +3600,42 @@ model ExamResult {
 
   @@index([orderId])
   @@index([clinicId, patientId])
+}
+
+// Chat del sitio web de la clínica (canal WEB de la bandeja de Mensajes). Los mensajes viven en la
+// misma bandeja que WhatsApp, Instagram y Messenger; aquí solo la configuración y los visitantes.
+model WebChatSettings {
+  clinicId       String   @id
+  enabled        Boolean  @default(false)
+  /// Clave pública del botón (va en el script del sitio). Se puede regenerar.
+  publicKey      String   @unique
+  title          String   @default("Escríbenos")
+  greeting       String   @default("Hola, ¿en qué te podemos ayudar?")
+  color          String   @default("#0f8f9c")
+  /// Dominios donde se permite el botón (vacío = cualquiera).
+  allowedOrigins Json     @default("[]")
+  updatedById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+}
+
+/// Persona que abrió el chat del sitio. El navegador guarda un token; aquí solo su hash.
+model WebChatVisitor {
+  id          String   @id @default(cuid())
+  clinicId    String
+  tokenHash   String   @unique
+  displayName String
+  email       String?
+  phone       String?
+  /// Aceptó el tratamiento de sus datos (Ley 19.628 / 21.719) antes de escribir.
+  consentAt   DateTime
+  consentIp   String?
+  createdAt   DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, createdAt])
 }

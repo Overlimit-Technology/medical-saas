@@ -433,12 +433,22 @@ async function lastInboundOf(ctx: Collections, conversation: MetaConversationDoc
 }
 
 async function requireOpenWindow(ctx: Collections, conversation: MetaConversationDoc) {
+  if (conversation.channel === "WEB") return;
   const window = windowInfo(await lastInboundOf(ctx, conversation));
   if (!window.open) throw new InboxError(windowClosedMessage(conversation.channel), 409, "WINDOW_CLOSED");
 }
 
+const WEB_SENDER: SendContext = { channel: "WEB", phoneNumberId: null, token: "", connection: null };
+
 async function resolveSender(transport: MessagingTransport, conversation: MetaConversationDoc): Promise<SendContext> {
+  if (conversation.channel === "WEB") return WEB_SENDER;
   return transport.resolveSender(conversation.clinicId, conversation.channel, conversation.metaThreadId);
+}
+
+// El chat del sitio no se entrega a un tercero: el mensaje queda guardado y el visitante lo lee desde el botón.
+function sendTextVia(transport: MessagingTransport, sender: SendContext, to: string, text: string) {
+  if (sender.channel === "WEB") return Promise.resolve(null);
+  return transport.sendText(sender, to, text);
 }
 
 // Conversaciones creadas antes de guardar lastInboundAt: se calcula una vez y queda guardado.
@@ -488,6 +498,7 @@ export class MetaChatService {
       whatsapp: items.filter((item) => item.channel === "WHATSAPP").length,
       instagram: items.filter((item) => item.channel === "INSTAGRAM").length,
       messenger: items.filter((item) => item.channel === "MESSENGER").length,
+      web: items.filter((item) => item.channel === "WEB").length,
       unread: items.reduce((acc, item) => acc + item.unreadCount, 0),
       waitingReply: items.filter((item) => item.waitingReply).length,
     };
@@ -679,7 +690,7 @@ export class MetaChatService {
       userId: input.userId,
       clientMessageId,
       draft: { text },
-      send: () => transport.sendText(sender, conversation.contact.externalUserId, text),
+      send: () => sendTextVia(transport, sender, conversation.contact.externalUserId, text),
       failureLabel: `No se pudo enviar por ${CHANNEL_LABELS[conversation.channel]}`,
     });
   }
@@ -720,7 +731,7 @@ export class MetaChatService {
       rawPayload: null,
     });
     try {
-      const externalMessageId = await transport.sendText(sender, conversation.contact.externalUserId, text);
+      const externalMessageId = await sendTextVia(transport, sender, conversation.contact.externalUserId, text);
       await ctx.messages.updateOne({ _id: insertedId }, { $set: { externalMessageId, status: "SENT" satisfies MetaMessageStatus } });
       await ctx.conversations.updateOne(
         { _id: conversation._id, clinicId: input.clinicId },
@@ -903,6 +914,53 @@ export class MetaChatService {
       templateRecipientLimit: dailyTemplateRecipientLimit(),
       lastInbound,
     };
+  }
+
+  // ---------- Chat del sitio web (canal WEB) ----------
+
+  /** Mensaje de un visitante del sitio: entra a la bandeja como cualquier otro canal. */
+  static async ingestWebMessage(input: { clinicId: string; visitorId: string; displayName: string; email: string | null; phone: string | null; text: string }) {
+    const saved = await MetaChatService.ingestInboundMessage(
+      {
+        clinicId: input.clinicId,
+        channel: "WEB",
+        externalUserId: webExternalId(input.visitorId),
+        displayName: input.displayName,
+        phone: input.phone,
+        username: input.email,
+        text: input.text,
+      },
+      inboxStoreKind()
+    );
+    return saved.item;
+  }
+
+  /**
+   * Lo que ve el visitante: solo sus mensajes y las respuestas enviadas (sin notas internas, avisos del
+   * sistema ni mensajes fallidos). De quien responde se muestra solo el primer nombre.
+   */
+  static async webVisitorMessages(clinicId: string, visitorId: string, after: Date | null) {
+    const ctx = await inbox();
+    const conversation = await ctx.conversations.findOne({ clinicId, channel: "WEB", "contact.externalUserId": webExternalId(visitorId) });
+    if (!conversation?._id) return [];
+    const rows = await ctx.messages
+      .find({
+        clinicId,
+        conversationId: conversation._id,
+        direction: { $in: ["INBOUND", "OUTBOUND"] },
+        status: { $ne: "FAILED" },
+        ...(after ? { createdAt: { $gt: after } } : {}),
+      })
+      .sort({ createdAt: 1 })
+      .limit(200)
+      .toArray();
+    return rows.map((row) => ({
+      id: (row._id as ObjectId).toHexString(),
+      from: row.direction === "INBOUND" ? ("visitor" as const) : ("clinic" as const),
+      author: row.direction === "INBOUND" ? null : row.senderType === "SYSTEM" ? "Respuesta automática" : (row.senderLabel ?? "").trim().split(/\s+/)[0] || "Equipo",
+      text: row.text ?? "",
+      at: row.createdAt.toISOString(),
+    }));
   }
 
   // ---------- Webhook (siempre el almacen real salvo que se indique otro) ----------
@@ -1113,6 +1171,10 @@ async function upsertExternalConversation(
   const conversation = await ctx.conversations.findOne({ clinicId: input.clinicId, channel: input.channel, "contact.externalUserId": input.externalUserId });
   if (!conversation || !conversation._id) throw new Error("No se pudo crear la conversacion Meta.");
   return conversation;
+}
+
+export function webExternalId(visitorId: string) {
+  return `web_${visitorId}`;
 }
 
 export type { TeamMember };

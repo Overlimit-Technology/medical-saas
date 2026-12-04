@@ -111,6 +111,29 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | 2.7 | GC08 · Presupuestos de tratamiento | PARCIAL · GC08 · Opus 5.5 · 2026-12-04 · falta: aplicar la migración y correr las pruebas contra la base (sin conexión a Neon; las unitarias pasan), revisar el flujo completo en el navegador y en un celular, aprobar en Meta la plantilla `presupuesto_enviado` (mientras tanto, correo o portal) |
 | 2.8 | GC04 · Laboratorios y exámenes | PARCIAL · GC04 · Opus 5.5 · 2026-12-04 · falta: aplicar la migración y correr las pruebas contra la base (sin conexión a Neon; las unitarias pasan), revisar en el navegador con una orden de prueba; HL7 o FHIR con laboratorios y la lectura automática del RUT dentro del PDF quedan para después |
 
+## Funciones pendientes de la lista de Miguel (2026-12-04)
+
+Las 8 que faltaban de la lista de 14 (ver memoria del proyecto). Se hacen las que no están en el plan de Pablo; **inventario** queda en espera hasta coordinarlo con Pablo y **DICOM** es PA18 de su plan.
+
+| Función | Estado |
+|---|---|
+| Chat en el sitio web de la clínica | PARCIAL · chat-web · Opus 5.5 · 2026-12-04 · código, pruebas unitarias (8), build, lint y FHIR en verde; **bloqueado:** aplicar la migración en desarrollo (no se autorizó `prisma migrate deploy` en esta sesión) y probar en el navegador con MongoDB |
+| Inventario | EN ESPERA · coordinar con Pablo |
+| Visor DICOM | Es PA18 del plan de Pablo |
+| Segmentación, landings, sucursales, redes sociales, remuneraciones | Pendientes |
+
+### Resumen de chat-web · Chat en el sitio web
+
+- Canal nuevo **«Sitio web» (WEB)** en la bandeja de Mensajes: lo que escribe un visitante llega junto a WhatsApp, Instagram y Messenger, con el mismo flujo (asignar, estados, notas internas, respuestas rápidas y automáticas). No pasa por Meta: no hay ventana de 24 horas, plantillas ni archivos.
+- Configuración en **Mensajes › Conectar canales › Chat del sitio web** (`WebChatCard`): activar o apagar, título, saludo, color, sitios permitidos, copiar el código y cambiar la clave. Solo el Administrador cambia; quien atiende la bandeja lo puede ver.
+- El sitio de la clínica pega `<script src="…/api/public/webchat/{clave}/script" async></script>`: agrega un botón que abre `/chat-sitio/{clave}` en un iframe. Antes de escribir, la persona deja nombre, correo o teléfono y acepta el uso de sus datos (Ley 19.628); se le pide no mandar información de salud.
+- Visitante: token aleatorio en su navegador; en la base (`WebChatVisitor`) solo el hash, con la hora y la IP del consentimiento. Ve solo sus mensajes y las respuestas (con el primer nombre de quien responde): nunca notas internas ni avisos del sistema. Consulta respuestas cada 4 s solo con la ventana visible.
+- Límites por IP: abrir chat 6 cada 10 min, enviar 20 por minuto, leer 60 por minuto (`publicRateLimit`).
+- Código: `src/lib/webchat/webChatRules.ts`, `src/server/webchat/`, `src/app/api/chat-meta/web-chat`, `src/app/api/public/webchat/[key]/{start,messages,script}`, `src/app/chat-sitio/[key]`, `src/presentation/webchat/WebChatWindow.tsx`; canal en `inboxRules.ts`, `entities.ts`, `MetaChatService.ts`, `ChatPane.tsx` y `ConversationList.tsx`.
+- Pruebas: `npm run test:chat-web` (8: dominios, datos de inicio, textos, sin archivos, entrada a la bandeja, respuesta sin Meta pasadas 24 h, aislamiento por visitante y sede sin notas internas, sin plantillas ni archivos). `npm run test:crm` sigue 19/19.
+- **Para producción:** aplicar `20261205090500_web_chat`. Sin variables nuevas.
+- **Pendiente:** migración en desarrollo y prueba en el navegador; crear un Interesado desde la conversación del sitio (hoy se hace a mano desde la bandeja); avisar por correo al visitante cuando le responden y no está en línea.
+
 ### Migraciones por aplicar en producción (con autorización)
 
 | Migración | Función | Qué hace |
@@ -136,6 +159,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | `20261204210000_group_sessions` | PA17 | Tabla `GroupSession` (sede, título, profesional, box, tratamiento opcional, inicio/fin, cupo, estado) y `Appointment.groupSessionId` con FK `SET NULL` e índice (aditiva). Sin pasos después. |
 | `20261204200000_holidays` | PA01 | Tablas `Holiday` (por año, nacional o regional, con la fuente) y `ClinicClosure` (cierre propio o feriado trabajado), `Clinic.regionCode` y `Appointment.bookingCampaign`/`utmSource`/`utmMedium`/`utmCampaign` (aditiva). Después: `npx tsx scripts/sync-holidays.ts --year=2027 --apply` (y el año en curso), revisando la lista antes de `--apply`. |
 | `20261204150000_private_imaging` | PA14 | `PatientImaging.storageKey`, `storageProvider`, `mimeType` y `sizeBytes` (aditiva). Después, con autorización: `npx tsx scripts/migrate-imaging-private.ts` (simulación) y luego `--apply --delete-public`. |
+| `20261205090500_web_chat` | chat-web | Tablas `WebChatSettings` (por sede: activo, clave pública, título, saludo, color, sitios permitidos) y `WebChatVisitor` (visitante del chat del sitio: hash del token, nombre, contacto, hora e IP del consentimiento) (aditiva). **Pendiente también en desarrollo.** Sin pasos después. |
 
 ### Resumen de 0.2 · Crons y zona horaria
 

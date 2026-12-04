@@ -154,6 +154,7 @@ export const CHANNEL_META: Record<InboxChannel, { label: string; short: string; 
   WHATSAPP: { label: "WhatsApp", short: "WA", color: "#1a7f45", handleLabel: "Teléfono", filterLabel: "WhatsApp" },
   INSTAGRAM: { label: "Instagram", short: "IG", color: "#b0296f", handleLabel: "Usuario", filterLabel: "Instagram" },
   MESSENGER: { label: "Facebook Messenger", short: "FB", color: "#1559c7", handleLabel: "Perfil", filterLabel: "Facebook" },
+  WEB: { label: "Chat del sitio web", short: "WEB", color: "#0f8f9c", handleLabel: "Contacto", filterLabel: "Sitio web" },
 };
 
 export const STATUS_META: Record<InboxStatus, { label: string; cls: string }> = {

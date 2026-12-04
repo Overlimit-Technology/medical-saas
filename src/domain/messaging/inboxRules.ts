@@ -1,7 +1,13 @@
 // Reglas de negocio puras de la bandeja (sin red ni base de datos). Las usan el servidor y las pruebas;
 // la interfaz tiene su propia copia de las etiquetas en src/domain/messaging/entities.ts.
 
-export type InboxChannel = "WHATSAPP" | "INSTAGRAM" | "MESSENGER";
+// WEB: chat del sitio de la clínica. No pasa por Meta: el mensaje queda en la bandeja y el visitante lo lee
+// desde el botón del sitio, por eso no tiene ventana de 24 horas ni plantillas.
+export type InboxChannel = "WHATSAPP" | "INSTAGRAM" | "MESSENGER" | "WEB";
+
+export function isMetaChannel(channel: InboxChannel): channel is "WHATSAPP" | "INSTAGRAM" | "MESSENGER" {
+  return channel !== "WEB";
+}
 export type InboxStatus = "OPEN" | "PENDING" | "RESOLVED";
 export type InboxTab = "mine" | "unassigned" | "all";
 
@@ -13,6 +19,7 @@ export const CHANNEL_LABELS: Record<InboxChannel, string> = {
   WHATSAPP: "WhatsApp",
   INSTAGRAM: "Instagram",
   MESSENGER: "Facebook Messenger",
+  WEB: "Chat del sitio web",
 };
 
 export const STATUS_LABELS: Record<InboxStatus, string> = {
@@ -152,6 +159,8 @@ export const OUTBOUND_ATTACHMENT_RULES: Record<InboxChannel, AttachmentRule[]> =
     { kind: "image", mimeTypes: ["image/jpeg", "image/png"], maxMb: 8 },
     { kind: "audio", mimeTypes: ["audio/aac", "audio/mp4", "audio/wav", "audio/mpeg"], maxMb: 25 },
   ],
+  // El chat del sitio es solo texto: los archivos del visitante no se reciben por un canal sin verificar.
+  WEB: [],
 };
 
 // Tope propio del servidor (Vercel corta los cuerpos de mas de 4,5 MB). Configurable.

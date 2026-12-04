@@ -143,7 +143,9 @@ export default function ChatPane(props: Props) {
   const channel = CHANNEL_META[conversation.channel];
   const isWa = conversation.channel === "WHATSAPP";
   const expiresAt = conversation.windowExpiresAt ? new Date(conversation.windowExpiresAt).getTime() : 0;
-  const windowOpen = expiresAt > props.now;
+  // El chat del sitio no tiene ventana de 24 horas: la respuesta queda esperando en el botón del sitio.
+  const isWeb = conversation.channel === "WEB";
+  const windowOpen = isWeb || expiresAt > props.now;
   const first = firstName(conversation.contact.displayName);
 
   const [draft, setDraft] = useState("");
@@ -617,9 +619,11 @@ export default function ChatPane(props: Props) {
                   event.target.value = "";
                 }}
               />
-              <button type="button" className="btn icon-b btn-l" style={{ width: 44 }} aria-label="Adjuntar archivo" onClick={() => fileInput.current?.click()}>
-                <ClipIcon />
-              </button>
+              {!isWeb && (
+                <button type="button" className="btn icon-b btn-l" style={{ width: 44 }} aria-label="Adjuntar archivo" onClick={() => fileInput.current?.click()}>
+                  <ClipIcon />
+                </button>
+              )}
               <label className="sr" htmlFor="draft">Escribe una respuesta</label>
               <textarea
                 id="draft"

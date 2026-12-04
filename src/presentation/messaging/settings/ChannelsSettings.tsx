@@ -9,6 +9,7 @@ import { AlertIcon, CheckIcon } from "../icons";
 import { agoLabel } from "../format";
 import { useCrmTheme } from "../useCrmTheme";
 import TemplatesCard from "./TemplatesCard";
+import WebChatCard from "./WebChatCard";
 import { isFacebookOrigin, loadFacebookSdk, parseSignupEvent, type SignupEvent } from "./facebookSdk";
 
 // Configuracion > CRM > "Conectar canales": WhatsApp (Embedded Signup), Instagram y Messenger
@@ -20,7 +21,7 @@ type Busy = null | { channel: InboxChannel; kind: "meta" | "saving" | "retry" | 
 
 const UI_LABEL: Record<UiState, string> = { sin: "Sin conectar", conectando: "Conectando", conectado: "Conectado", error: "Error" };
 const UI_PILL: Record<UiState, string> = { sin: "pill neutral", conectando: "pill st-pend", conectado: "pill st-res", error: "pill danger" };
-const NAMES: Record<InboxChannel, string> = { WHATSAPP: "WhatsApp", INSTAGRAM: "Instagram", MESSENGER: "Facebook Messenger" };
+const NAMES: Record<InboxChannel, string> = { WHATSAPP: "WhatsApp", INSTAGRAM: "Instagram", MESSENGER: "Facebook Messenger", WEB: "Chat del sitio web" };
 const DEMO_STATE: Record<UiState, "DISCONNECTED" | "CONNECTING" | "CONNECTED" | "ERROR"> = { sin: "DISCONNECTED", conectando: "CONNECTING", conectado: "CONNECTED", error: "ERROR" };
 
 const WA_STEPS: Array<[string, string]> = [
@@ -645,6 +646,8 @@ export default function ChannelsSettings({ isAdmin = true }: { isAdmin?: boolean
             )}
             {simSelector("MESSENGER", fbState)}
           </section>
+
+          <WebChatCard isAdmin={isAdmin} />
         </div>
 
         {pageChoice && (

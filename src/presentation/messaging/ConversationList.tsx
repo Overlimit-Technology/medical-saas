@@ -99,6 +99,7 @@ export default function ConversationList(props: Props) {
     ["WHATSAPP", CHANNEL_META.WHATSAPP.filterLabel, CHANNEL_META.WHATSAPP.color],
     ["INSTAGRAM", CHANNEL_META.INSTAGRAM.filterLabel, CHANNEL_META.INSTAGRAM.color],
     ["MESSENGER", CHANNEL_META.MESSENGER.filterLabel, CHANNEL_META.MESSENGER.color],
+    ["WEB", CHANNEL_META.WEB.filterLabel, CHANNEL_META.WEB.color],
   ];
 
   return (

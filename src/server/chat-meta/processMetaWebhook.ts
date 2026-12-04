@@ -17,6 +17,7 @@ const DEFAULT_NAMES = {
   WHATSAPP: "Contacto WhatsApp",
   MESSENGER: "Contacto Messenger",
   INSTAGRAM: "Contacto Instagram",
+  WEB: "Visitante del sitio",
 } as const;
 
 export type ProcessResult = {

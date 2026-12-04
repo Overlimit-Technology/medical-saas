@@ -122,6 +122,8 @@ export function toPublicConnection(row: MetaConnection): PublicMetaConnection {
 // Conexion que se usa para responder una conversacion: la del numero que la recibio y, si no
 // consta (conversaciones antiguas), la unica conectada de la sede.
 export async function findSendingConnection(clinicId: string, channel: MetaChannel, metaThreadId: string | null) {
+  // El chat del sitio no usa una conexión de Meta.
+  if (channel === "WEB") return null;
   const connections = await prisma.metaConnection.findMany({
     where: { clinicId, channel, status: "CONNECTED" },
     orderBy: { createdAt: "asc" },
