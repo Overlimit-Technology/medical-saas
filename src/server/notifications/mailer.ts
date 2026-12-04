@@ -11,6 +11,8 @@ export type EmailPayload = {
   subject: string;
   text?: string;
   html?: string;
+  /** PA07: archivos adjuntos (por ejemplo, el PDF de un documento del paciente). */
+  attachments?: { filename: string; content: Buffer; contentType: string }[];
 };
 
 type TransportAttempt = {
@@ -103,6 +105,7 @@ async function verifyAndSendMail(attempt: TransportAttempt, payload: EmailPayloa
       subject: payload.subject,
       text: payload.text || undefined,
       html: payload.html || undefined,
+      attachments: payload.attachments?.length ? payload.attachments : undefined,
     });
   } catch (error) {
     throw operationalError ?? normalizeTransportError(error);
@@ -126,6 +129,10 @@ async function writeDryRun(payload: EmailPayload): Promise<{ messageId: string }
   const id = `dry-run-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   if (payload.html) await fs.promises.writeFile(path.join(dir, `${id}.html`), payload.html, "utf8");
   if (payload.text) await fs.promises.writeFile(path.join(dir, `${id}.txt`), payload.text, "utf8");
+  for (let i = 0; i < (payload.attachments?.length ?? 0); i++) {
+    const file = payload.attachments![i];
+    await fs.promises.writeFile(path.join(dir, `${id}-adjunto-${i + 1}-${file.filename.replace(/[^\w.-]+/g, "_")}`), file.content);
+  }
   console.info(`[EMAIL] MAIL_DRY_RUN=1: correo NO enviado (a: ${payload.to}, asunto: ${payload.subject}). Guardado en .email-outbox/${id}`);
   return { messageId: id };
 }

@@ -77,6 +77,11 @@ enum TemplateType {
   REPORT
   CONSENT
   ATTENDANCE_CERTIFICATE
+  // PA07: documentos con texto propio y datos automáticos.
+  ORDER
+  BUDGET
+  PRESCRIPTION
+  GENERIC
 }
 
 // Medio de pago de un cobro o movimiento de caja (sesion 3 del rediseno). Opcional: lo antiguo queda sin medio.
@@ -351,63 +356,63 @@ model Clinic {
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
 
-  memberships          ClinicMembership[]
-  patients             Patient[]
-  boxes                Box[]
-  appointments         Appointment[]
-  clinicalVisits       ClinicalVisit[]
-  observations         Observation[]
-  internalAlerts       InternalAlert[]
-  fhirLinks            FhirLink[]
-  formTemplates        FormTemplate[]
-  clinicalRecords      ClinicalRecord[]
-  settings             ClinicSettings?
-  leadColumns          LeadColumn[]
-  crmLeads             CrmLead[]
-  cashMovements        CashMovement[]
-  cashClosures         CashClosure[]
-  treatmentPlans       TreatmentPlan[]
-  patientImaging       PatientImaging[]
-  teamCategories       TeamCategory[]
-  professions          Profession[]
-  professionalInvoices ProfessionalInvoice[]
-  treatments           Treatment[]
-  tasks                Task[]
-  taskRuleSettings     TaskRuleSetting[]
-  accessProfiles       AccessProfile[]
-  vacationRequests     VacationRequest[]
-  vacationLimits       VacationLimit[]
-  portalAccesses       PatientPortalAccess[]
-  patientAccounts      PatientAccount[]
-  patientPortalCodes   PatientPortalCode[]
-  metaConnections      MetaConnection[]
-  outboundMessages     OutboundMessage[]
-  waitlistEntries      WaitlistEntry[]
-  closures             ClinicClosure[]
-  groupSessions        GroupSession[]
-  resources            Resource[]
-  storedFiles          StoredFile[]
+  memberships            ClinicMembership[]
+  patients               Patient[]
+  boxes                  Box[]
+  appointments           Appointment[]
+  clinicalVisits         ClinicalVisit[]
+  observations           Observation[]
+  internalAlerts         InternalAlert[]
+  fhirLinks              FhirLink[]
+  formTemplates          FormTemplate[]
+  clinicalRecords        ClinicalRecord[]
+  settings               ClinicSettings?
+  leadColumns            LeadColumn[]
+  crmLeads               CrmLead[]
+  cashMovements          CashMovement[]
+  cashClosures           CashClosure[]
+  treatmentPlans         TreatmentPlan[]
+  patientImaging         PatientImaging[]
+  teamCategories         TeamCategory[]
+  professions            Profession[]
+  professionalInvoices   ProfessionalInvoice[]
+  treatments             Treatment[]
+  tasks                  Task[]
+  taskRuleSettings       TaskRuleSetting[]
+  accessProfiles         AccessProfile[]
+  vacationRequests       VacationRequest[]
+  vacationLimits         VacationLimit[]
+  portalAccesses         PatientPortalAccess[]
+  patientAccounts        PatientAccount[]
+  patientPortalCodes     PatientPortalCode[]
+  metaConnections        MetaConnection[]
+  outboundMessages       OutboundMessage[]
+  waitlistEntries        WaitlistEntry[]
+  closures               ClinicClosure[]
+  groupSessions          GroupSession[]
+  resources              Resource[]
+  storedFiles            StoredFile[]
   appointmentAutomations AppointmentAutomation[]
-  automationRuns       AutomationRun[]
-  whatsappTemplates    WhatsAppTemplate[]
-  events               ClinicEvent[]
-  promotions           ClinicPromotion[]
-  massSends            MassSend[]
-  campaigns            ClinicCampaign[]
-  pageViews            ClinicPageView[]
-  leadPipelines        LeadPipeline[]
-  crmSmartLists        CrmSmartList[]
-  taskTemplateSets     TaskTemplateSet[]
-  crmForms             CrmForm[]
-  crmShortLinks        CrmShortLink[]
-  crmFlows             CrmFlow[]
-  crmEmailCampaigns    CrmEmailCampaign[]
-  crmCampaigns         CrmCampaign[]
-  crmEmailTemplates    CrmEmailTemplate[]
-  crmCustomFields      CrmCustomField[]
-  satisfactionSurveys  SatisfactionSurvey[]
-  reviewFeedbacks      ReviewFeedback[]
-  taskRequests         TaskRequest[]
+  automationRuns         AutomationRun[]
+  whatsappTemplates      WhatsAppTemplate[]
+  events                 ClinicEvent[]
+  promotions             ClinicPromotion[]
+  massSends              MassSend[]
+  campaigns              ClinicCampaign[]
+  pageViews              ClinicPageView[]
+  leadPipelines          LeadPipeline[]
+  crmSmartLists          CrmSmartList[]
+  taskTemplateSets       TaskTemplateSet[]
+  crmForms               CrmForm[]
+  crmShortLinks          CrmShortLink[]
+  crmFlows               CrmFlow[]
+  crmEmailCampaigns      CrmEmailCampaign[]
+  crmCampaigns           CrmCampaign[]
+  crmEmailTemplates      CrmEmailTemplate[]
+  crmCustomFields        CrmCustomField[]
+  satisfactionSurveys    SatisfactionSurvey[]
+  reviewFeedbacks        ReviewFeedback[]
+  taskRequests           TaskRequest[]
 }
 
 model ClinicSettings {
@@ -646,11 +651,11 @@ model Box {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  appointments Appointment[]
+  clinic        Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  appointments  Appointment[]
   groupSessions GroupSession[]
-  events       ClinicEvent[]
-  resource     Resource?
+  events        ClinicEvent[]
+  resource      Resource?
 
   @@unique([clinicId, name])
   @@index([clinicId, isActive])
@@ -702,13 +707,13 @@ model Appointment {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  clinic             Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patient            Patient             @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  doctor             User                @relation("AppointmentDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
-  box                Box                 @relation(fields: [boxId], references: [id], onDelete: Restrict)
-  groupSession       GroupSession?       @relation(fields: [groupSessionId], references: [id], onDelete: SetNull)
-  treatmentPlan      TreatmentPlan?      @relation(fields: [treatmentPlanId], references: [id], onDelete: SetNull)
-  createdByUser      User?               @relation("AppointmentCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  clinic             Clinic                @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient            Patient               @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor             User                  @relation("AppointmentDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
+  box                Box                   @relation(fields: [boxId], references: [id], onDelete: Restrict)
+  groupSession       GroupSession?         @relation(fields: [groupSessionId], references: [id], onDelete: SetNull)
+  treatmentPlan      TreatmentPlan?        @relation(fields: [treatmentPlanId], references: [id], onDelete: SetNull)
+  createdByUser      User?                 @relation("AppointmentCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
   clinicalVisits     ClinicalVisit[]
   clinicalRecords    ClinicalRecord[]
   paymentHistory     PaymentHistory?
@@ -985,13 +990,17 @@ model FormTemplate {
   isActive      Boolean      @default(true)
   includeLogo   Boolean      @default(true)
   templateType  TemplateType @default(REPORT)
+  // PA07: texto del documento (HTML del editor con {{datos}}) y versión vigente (sube con cada guardado).
+  body          String?
+  version       Int          @default(0)
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 
-  clinic          Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  ownerDoctor     User?               @relation("FormTemplateOwner", fields: [ownerDoctorId], references: [id], onDelete: SetNull)
+  clinic          Clinic                @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  ownerDoctor     User?                 @relation("FormTemplateOwner", fields: [ownerDoctorId], references: [id], onDelete: SetNull)
   fields          FormTemplateField[]
   clinicalRecords ClinicalRecord[]
+  versions        FormTemplateVersion[]
 
   @@unique([clinicId, ownerDoctorId, name])
   @@index([clinicId, ownerDoctorId])
@@ -1201,24 +1210,24 @@ model CrmLeadActivity {
 }
 
 model PatientImaging {
-  id          String   @id @default(cuid())
-  clinicId    String
-  patientId   String
-  studyName   String
-  doctorName  String
-  status      String   @default("pendiente")
+  id              String   @id @default(cuid())
+  clinicId        String
+  patientId       String
+  studyName       String
+  doctorName      String
+  status          String   @default("pendiente")
   // Heredado: URL pública de Cloudinary (antes de PA14). Se sirve igual por la ruta autenticada mientras se migra.
-  imageUrl    String?
-  observation String?
-  studiedAt   DateTime @default(now())
-  createdAt   DateTime @default(now())
+  imageUrl        String?
+  observation     String?
+  studiedAt       DateTime @default(now())
+  createdAt       DateTime @default(now())
   // PA14: archivo privado (clinics/{clinicId}/patients/{patientId}/…), servido solo por la ruta autenticada.
   storageKey      String?
   storageProvider String?
   mimeType        String?
   sizeBytes       Int?
   /// PA14: PHOTO (foto clínica), XRAY (radiografía o imagen), EXAM_PDF o DICOM.
-  kind            String    @default("XRAY")
+  kind            String   @default("XRAY")
   /// PA14: zona del cuerpo de la foto (para comparar antes y después).
   zone            String?
   treatmentPlanId String?
@@ -3291,4 +3300,56 @@ model ClinicalAttachment {
 
   @@index([visitId, createdAt])
   @@index([clinicId, patientId])
+}
+
+/// PA07 · Copia fija de cada versión guardada de una plantilla (nombre, texto y campos). Cada documento recuerda la
+/// versión que usó.
+model FormTemplateVersion {
+  id          String   @id @default(cuid())
+  templateId  String
+  version     Int
+  name        String
+  body        String?
+  fields      Json     @default("[]")
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  template FormTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@unique([templateId, version])
+}
+
+/// PA07 · Documento emitido para un paciente desde una plantilla: PDF privado en Documentos.
+/// status: DRAFT, ISSUED, SIGNED (PA05) o SENT. `clinical` = solo lo ve el personal clínico.
+model PatientDocument {
+  id                String       @id @default(cuid())
+  clinicId          String
+  patientId         String
+  templateId        String?
+  templateVersion   Int?
+  templateType      TemplateType
+  title             String
+  status            String       @default("ISSUED")
+  clinical          Boolean      @default(true)
+  appointmentId     String?
+  clinicalVisitId   String?
+  treatmentPlanId   String?
+  missingFields     String[]     @default([])
+  storageKey        String
+  storageProvider   String
+  mimeType          String       @default("application/pdf")
+  sizeBytes         Int
+  createdById       String
+  issuedAt          DateTime     @default(now())
+  sentAt            DateTime?
+  sentVia           String[]     @default([])
+  portalVisible     Boolean      @default(false)
+  signedAt          DateTime?
+  signedById        String?
+  signatureProvider String?
+  deletedAt         DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@index([clinicId, patientId, issuedAt])
 }

@@ -1,0 +1,23 @@
+import { prisma } from "@/lib/prisma";
+import { NextResponse } from "next/server";
+import { ClinicalAccessService } from "@/server/clinical/ClinicalAccessService";
+import { PatientDocumentsService } from "@/server/documents/PatientDocumentsService";
+import { documentFail, documentSession, pdfResponse, unlockIfClinical } from "@/server/documents/documentsHttp";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+/** PA07 · PDF de un documento emitido (se ve dentro de la app; los clínicos piden PIN y quedan registrados). */
+export async function GET(req: Request, { params }: { params: { id: string; documentId: string } }) {
+  try {
+    const { session, actor } = await documentSession("view");
+    const meta = await prisma.patientDocument.findFirst({ where: { id: params.documentId, clinicId: session.clinicId, patientId: params.id, deletedAt: null }, select: { clinical: true } });
+    if (!meta) return NextResponse.json({ ok: false, error: "Documento no encontrado." }, { status: 404 });
+    await unlockIfClinical(session, meta.clinical);
+    const { row, buffer } = await PatientDocumentsService.file(session.clinicId, params.id, params.documentId, actor);
+    if (row.clinical) await ClinicalAccessService.log({ clinicId: session.clinicId, patientId: params.id, userId: session.userId, action: "VIEW", resource: "patient_document", resourceId: row.id, req });
+    return pdfResponse(buffer, row.title);
+  } catch (error) {
+    return documentFail(error, "No se pudo abrir el documento.");
+  }
+}

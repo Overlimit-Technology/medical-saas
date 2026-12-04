@@ -27,6 +27,8 @@ import type { EmailTemplateVariable } from "@/domain/clinic-settings/entities/Em
 export type WysiwygEditorApi = {
   insertVariable: (key: string) => void;
   focus: () => void;
+  /** PA07: línea horizontal, que en los documentos PDF es un salto de página. */
+  insertPageBreak: () => void;
 };
 
 type WysiwygEditorProps = {
@@ -40,7 +42,7 @@ type WysiwygEditorProps = {
   onFocus?: () => void;
 };
 
-const VARIABLE_PATTERN = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;
+const VARIABLE_PATTERN = /\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g;
 
 /**
  * Convierte los `{{dato}}` sueltos del HTML guardado en etiquetas del editor. Las que ya vienen
@@ -92,7 +94,7 @@ function createVariableNode(labels: Record<string, string>) {
         dom.className = "zs-var-chip";
         dom.contentEditable = "false";
         dom.textContent = labels[node.attrs.key as string] ?? node.attrs.key;
-        dom.title = "Se completa solo al enviar el correo";
+        dom.title = "Se completa solo con los datos reales";
         return { dom };
       };
     },
@@ -155,6 +157,9 @@ export default function WysiwygEditor({
         editor.chain().focus().insertContent([{ type: "variable", attrs: { key } }, { type: "text", text: " " }]).run();
       },
       focus: () => editor.commands.focus(),
+      insertPageBreak: () => {
+        editor.chain().focus().setHorizontalRule().run();
+      },
     });
   }, [editor, onReady]);
 

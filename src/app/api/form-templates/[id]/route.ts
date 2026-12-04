@@ -17,7 +17,8 @@ const updateSchema = z.object({
   description: z.string().nullable().optional(),
   includeLogo: z.boolean().optional(),
   isActive: z.boolean().optional(),
-  fields: z.array(fieldSchema).min(1).optional(),
+  fields: z.array(fieldSchema).optional(),
+  body: z.string().max(200_000).nullable().optional(),
 });
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {

@@ -18,8 +18,10 @@ const createSchema = z.object({
   name: z.string().trim().min(1),
   description: z.string().nullable().optional(),
   includeLogo: z.boolean().default(true),
-  templateType: z.enum(["REPORT", "CONSENT", "ATTENDANCE_CERTIFICATE"]).default("REPORT"),
-  fields: z.array(fieldSchema).min(1),
+  templateType: z.enum(["REPORT", "CONSENT", "ATTENDANCE_CERTIFICATE", "ORDER", "BUDGET", "PRESCRIPTION", "GENERIC"]).default("REPORT"),
+  // PA07: texto del documento (HTML del editor con {{datos}}). Los tipos de texto no necesitan campos.
+  body: z.string().max(200_000).nullable().optional(),
+  fields: z.array(fieldSchema).default([]),
 });
 
 export async function GET(req: Request) {

@@ -13,6 +13,8 @@ import {
   type TemplateType,
 } from "./FormTemplatesViewModel";
 import TemplatePreview from "./TemplatePreview";
+import DocumentTemplatesTab from "./DocumentTemplatesTab";
+import { useState } from "react";
 import { Select } from "@/presentation/ui";
 
 function TabButton({
@@ -140,6 +142,7 @@ export default function FormTemplates() {
   const { state, actions } = useFormTemplatesViewModel();
   const { logoUrl: clinicLogo } = useClinicBranding();
   const { signatureUrl: mySignature } = useMySignature();
+  const [docsTab, setDocsTab] = useState(false);
 
   if (state.roleLoading) {
     return (
@@ -163,6 +166,10 @@ export default function FormTemplates() {
   }
 
   const tabs: TemplateType[] = ["REPORT", "CONSENT", "ATTENDANCE_CERTIFICATE"];
+  const onTab = (tab: TemplateType) => {
+    setDocsTab(false);
+    actions.setActiveTab(tab);
+  };
 
   return (
     <div className="mx-auto w-full max-w-[1400px]">
@@ -193,13 +200,16 @@ export default function FormTemplates() {
           {tabs.map((tab) => (
             <TabButton
               key={tab}
-              active={state.activeTab === tab}
-              onClick={() => actions.setActiveTab(tab)}
+              active={!docsTab && state.activeTab === tab}
+              onClick={() => onTab(tab)}
             >
               {TAB_LABELS[tab]}
             </TabButton>
           ))}
-          {state.activeTab === "REPORT" && (
+          <TabButton active={docsTab} onClick={() => setDocsTab(true)}>
+            Documentos
+          </TabButton>
+          {!docsTab && state.activeTab === "REPORT" && (
             <button
               onClick={() => actions.openCreateModalForTab("REPORT")}
               className="ml-auto flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-2 transition-colors hover:border-line hover:bg-surface-2 hover:text-ink"
@@ -212,7 +222,8 @@ export default function FormTemplates() {
 
         {/* Tab content */}
         <div className="mt-4">
-          {state.activeTab === "REPORT" && (
+          {docsTab ? <DocumentTemplatesTab role={state.role} userId={state.userId} /> : null}
+          {!docsTab && state.activeTab === "REPORT" && (
             <>
               {state.activeTab === "REPORT" && (
                 <div className="mb-3 flex items-center gap-2">
@@ -306,7 +317,7 @@ export default function FormTemplates() {
             </>
           )}
 
-          {state.activeTab === "CONSENT" && (
+          {!docsTab && state.activeTab === "CONSENT" && (
             <SingleTemplateView
               template={state.consentTemplate}
               loading={state.loading}
@@ -318,7 +329,7 @@ export default function FormTemplates() {
             />
           )}
 
-          {state.activeTab === "ATTENDANCE_CERTIFICATE" && (
+          {!docsTab && state.activeTab === "ATTENDANCE_CERTIFICATE" && (
             <SingleTemplateView
               template={state.certificateTemplate}
               loading={state.loading}

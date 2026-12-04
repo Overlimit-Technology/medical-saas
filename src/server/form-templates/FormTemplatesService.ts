@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { FormFieldType, TemplateType, Prisma } from "@prisma/client";
+import { TEXT_DOCUMENT_TYPES, unknownVariables, type DocumentTemplateType } from "@/lib/documents/documentTemplate";
 
 type FieldInput = {
   label: string;
@@ -15,6 +16,7 @@ type CreateTemplateInput = {
   description?: string | null;
   includeLogo?: boolean;
   templateType?: TemplateType;
+  body?: string | null;
   fields: FieldInput[];
 };
 
@@ -24,6 +26,7 @@ type UpdateTemplateInput = {
   includeLogo?: boolean;
   isActive?: boolean;
   fields?: FieldInput[];
+  body?: string | null;
 };
 
 type Actor = {
@@ -31,24 +34,61 @@ type Actor = {
   role: string;
 };
 
-const ADMIN_ONLY_TYPES: TemplateType[] = ["CONSENT", "ATTENDANCE_CERTIFICATE"];
+const ADMIN_ONLY_TYPES: TemplateType[] = ["CONSENT", "ATTENDANCE_CERTIFICATE", "BUDGET", "GENERIC"];
+/** Tipos de los que la sede tiene una sola plantilla activa. */
+const SINGLE_TYPES: TemplateType[] = ["CONSENT", "ATTENDANCE_CERTIFICATE"];
+/** Tipos que un profesional puede crear como propios (además de verlos los de la sede). */
+const DOCTOR_TYPES: TemplateType[] = ["REPORT", "ORDER", "PRESCRIPTION"];
+const isTextType = (t: TemplateType) => TEXT_DOCUMENT_TYPES.includes(t as DocumentTemplateType);
+const hasText = (body: string | null | undefined) => Boolean(body && body.replace(/<[^>]*>/g, "").trim());
+
+/** PA07: el texto solo puede usar datos del catálogo. */
+function checkBody(body: string | null | undefined) {
+  if (!body) return;
+  const unknown = unknownVariables(body);
+  if (unknown.length) throw new Error(`Datos desconocidos en el texto: ${unknown.map((k) => `{{${k}}}`).join(", ")}. Elige los datos desde la lista.`);
+}
+
+type Tx = Prisma.TransactionClient;
+
+/** PA07: guarda la copia fija de la versión vigente (nombre, texto y campos). */
+async function snapshot(tx: Tx, templateId: string, version: number, createdById: string) {
+  const t = await tx.formTemplate.findUniqueOrThrow({
+    where: { id: templateId },
+    include: { fields: { orderBy: { position: "asc" } } },
+  });
+  await tx.formTemplateVersion.create({
+    data: {
+      templateId,
+      version,
+      name: t.name,
+      body: t.body,
+      fields: t.fields.map((f) => ({
+        label: f.label,
+        fieldType: f.fieldType,
+        position: f.position,
+        isRequired: f.isRequired,
+        options: f.options,
+        defaultValue: f.defaultValue,
+      })),
+      createdById,
+    },
+  });
+}
 
 function visibilityFilter(clinicId: string, actor: Actor, templateType?: TemplateType): Prisma.FormTemplateWhereInput {
   const typeFilter = templateType ? { templateType } : {};
   if (actor.role === "DOCTOR" && !templateType) {
     return {
       clinicId,
-      ...typeFilter,
-      OR: [
-        { ownerDoctorId: actor.userId, templateType: "REPORT" },
-        { ownerDoctorId: null, templateType: "REPORT" },
-      ],
+      templateType: { in: DOCTOR_TYPES },
+      OR: [{ ownerDoctorId: actor.userId }, { ownerDoctorId: null }],
     };
   }
-  if (actor.role === "DOCTOR" && templateType === "REPORT") {
+  if (actor.role === "DOCTOR" && DOCTOR_TYPES.includes(templateType!)) {
     return {
       clinicId,
-      templateType: "REPORT",
+      templateType,
       OR: [{ ownerDoctorId: actor.userId }, { ownerDoctorId: null }],
     };
   }
@@ -67,7 +107,10 @@ function canModify(template: { ownerDoctorId: string | null; templateType: Templ
 export class FormTemplatesService {
   static async list(clinicId: string, actor: Actor, templateType?: TemplateType) {
     return prisma.formTemplate.findMany({
-      where: { ...visibilityFilter(clinicId, actor, templateType), isActive: true },
+      where: {
+        ...visibilityFilter(clinicId, actor, templateType),
+        isActive: true,
+      },
       include: {
         fields: { orderBy: { position: "asc" } },
         _count: { select: { clinicalRecords: true } },
@@ -90,15 +133,17 @@ export class FormTemplatesService {
 
   static async create(clinicId: string, actor: Actor, input: CreateTemplateInput) {
     if (!input.name.trim()) throw new Error("El nombre es obligatorio.");
-    if (!input.fields.length) throw new Error("Debe incluir al menos un campo.");
-
     const templateType: TemplateType = input.templateType ?? "REPORT";
+    if (isTextType(templateType) ? !hasText(input.body) : !input.fields.length) {
+      throw new Error(isTextType(templateType) ? "Escribe el texto del documento." : "Debe incluir al menos un campo.");
+    }
+    checkBody(input.body);
 
     if (ADMIN_ONLY_TYPES.includes(templateType) && actor.role !== "ADMIN") {
       throw new Error("Solo los administradores pueden crear este tipo de plantilla.");
     }
 
-    if (ADMIN_ONLY_TYPES.includes(templateType)) {
+    if (SINGLE_TYPES.includes(templateType)) {
       const existing = await prisma.formTemplate.findFirst({
         where: { clinicId, templateType, isActive: true },
       });
@@ -107,31 +152,40 @@ export class FormTemplatesService {
       }
     }
 
-    const ownerDoctorId = actor.role === "DOCTOR" && templateType === "REPORT" ? actor.userId : null;
+    const ownerDoctorId = actor.role === "DOCTOR" && DOCTOR_TYPES.includes(templateType) ? actor.userId : null;
 
-    return prisma.formTemplate.create({
-      data: {
-        clinicId,
-        ownerDoctorId,
-        name: input.name.trim(),
-        description: input.description?.trim() || null,
-        includeLogo: input.includeLogo ?? true,
-        templateType,
-        fields: {
-          create: input.fields.map((f, idx) => ({
-            label: f.label.trim(),
-            fieldType: f.fieldType,
-            position: f.position ?? idx,
-            isRequired: f.isRequired ?? false,
-            options: f.options || null,
-            defaultValue: f.defaultValue || null,
-          })),
-        },
+    return prisma.$transaction(
+      async (tx) => {
+        const created = await tx.formTemplate.create({
+          data: {
+            clinicId,
+            ownerDoctorId,
+            name: input.name.trim(),
+            description: input.description?.trim() || null,
+            includeLogo: input.includeLogo ?? true,
+            templateType,
+            body: input.body ?? null,
+            version: 1,
+            fields: {
+              create: input.fields.map((f, idx) => ({
+                label: f.label.trim(),
+                fieldType: f.fieldType,
+                position: f.position ?? idx,
+                isRequired: f.isRequired ?? false,
+                options: f.options || null,
+                defaultValue: f.defaultValue || null,
+              })),
+            },
+          },
+          include: {
+            fields: { orderBy: { position: "asc" } },
+          },
+        });
+        await snapshot(tx, created.id, 1, actor.userId);
+        return created;
       },
-      include: {
-        fields: { orderBy: { position: "asc" } },
-      },
-    });
+      { timeout: 20_000, maxWait: 10_000 },
+    );
   }
 
   static async update(id: string, clinicId: string, actor: Actor, input: UpdateTemplateInput) {
@@ -141,57 +195,99 @@ export class FormTemplatesService {
     });
     if (!template) throw new Error("Plantilla no encontrada.");
     if (!canModify(template, actor)) throw new Error("No puedes modificar esta plantilla.");
+    if (input.body !== undefined) {
+      if (isTextType(template.templateType) && !hasText(input.body)) throw new Error("Escribe el texto del documento.");
+      checkBody(input.body);
+    }
+    if (input.fields && !input.fields.length && !isTextType(template.templateType)) throw new Error("Debe incluir al menos un campo.");
 
     const hasRecords = template._count.clinicalRecords > 0;
+    // PA07: cambiar nombre, texto o campos crea una versión nueva (activar o quitar el logo no).
+    const content =
+      (input.name !== undefined && input.name.trim() !== template.name) ||
+      (input.body !== undefined && input.body !== template.body) ||
+      (!hasRecords && input.fields !== undefined);
+    const nextVersion = content ? template.version + 1 : template.version;
 
     if (hasRecords) {
-      return prisma.formTemplate.update({
-        where: { id },
-        data: {
-          name: input.name?.trim() ?? template.name,
-          description: input.description !== undefined ? (input.description?.trim() || null) : undefined,
-          includeLogo: input.includeLogo !== undefined ? input.includeLogo : undefined,
-          isActive: input.isActive !== undefined ? input.isActive : undefined,
+      return prisma.$transaction(
+        async (tx) => {
+          const updated = await tx.formTemplate.update({
+            where: { id },
+            data: {
+              body: input.body !== undefined ? input.body : undefined,
+              version: nextVersion,
+              name: input.name?.trim() ?? template.name,
+              description: input.description !== undefined ? input.description?.trim() || null : undefined,
+              includeLogo: input.includeLogo !== undefined ? input.includeLogo : undefined,
+              isActive: input.isActive !== undefined ? input.isActive : undefined,
+            },
+            include: {
+              fields: { orderBy: { position: "asc" } },
+              _count: { select: { clinicalRecords: true } },
+            },
+          });
+          if (content) await snapshot(tx, id, nextVersion, actor.userId);
+          return updated;
         },
-        include: {
-          fields: { orderBy: { position: "asc" } },
-          _count: { select: { clinicalRecords: true } },
-        },
-      });
+        { timeout: 20_000, maxWait: 10_000 },
+      );
     }
 
-    return prisma.$transaction(async (tx) => {
-      if (input.fields) {
-        await tx.formTemplateField.deleteMany({ where: { templateId: id } });
-      }
+    return prisma.$transaction(
+      async (tx) => {
+        if (input.fields) {
+          await tx.formTemplateField.deleteMany({ where: { templateId: id } });
+        }
 
-      return tx.formTemplate.update({
-        where: { id },
-        data: {
-          name: input.name?.trim() ?? template.name,
-          description: input.description !== undefined ? (input.description?.trim() || null) : undefined,
-          includeLogo: input.includeLogo !== undefined ? input.includeLogo : undefined,
-          isActive: input.isActive !== undefined ? input.isActive : undefined,
-          ...(input.fields
-            ? {
-                fields: {
-                  create: input.fields.map((f, idx) => ({
-                    label: f.label.trim(),
-                    fieldType: f.fieldType,
-                    position: f.position ?? idx,
-                    isRequired: f.isRequired ?? false,
-                    options: f.options || null,
-                    defaultValue: f.defaultValue || null,
-                  })),
-                },
-              }
-            : {}),
-        },
-        include: {
-          fields: { orderBy: { position: "asc" } },
-          _count: { select: { clinicalRecords: true } },
-        },
-      });
+        const updated = await tx.formTemplate.update({
+          where: { id },
+          data: {
+            body: input.body !== undefined ? input.body : undefined,
+            version: nextVersion,
+            name: input.name?.trim() ?? template.name,
+            description: input.description !== undefined ? input.description?.trim() || null : undefined,
+            includeLogo: input.includeLogo !== undefined ? input.includeLogo : undefined,
+            isActive: input.isActive !== undefined ? input.isActive : undefined,
+            ...(input.fields
+              ? {
+                  fields: {
+                    create: input.fields.map((f, idx) => ({
+                      label: f.label.trim(),
+                      fieldType: f.fieldType,
+                      position: f.position ?? idx,
+                      isRequired: f.isRequired ?? false,
+                      options: f.options || null,
+                      defaultValue: f.defaultValue || null,
+                    })),
+                  },
+                }
+              : {}),
+          },
+          include: {
+            fields: { orderBy: { position: "asc" } },
+            _count: { select: { clinicalRecords: true } },
+          },
+        });
+        if (content) await snapshot(tx, id, nextVersion, actor.userId);
+        return updated;
+      },
+      { timeout: 20_000, maxWait: 10_000 },
+    );
+  }
+
+  /** PA07: versiones guardadas de la plantilla (la más reciente primero). */
+  static async versions(id: string, clinicId: string) {
+    const template = await prisma.formTemplate.findFirst({
+      where: { id, clinicId },
+      select: { id: true },
+    });
+    if (!template) throw new Error("Plantilla no encontrada.");
+    return prisma.formTemplateVersion.findMany({
+      where: { templateId: id },
+      orderBy: { version: "desc" },
+      take: 50,
+      select: { version: true, name: true, createdAt: true, createdById: true },
     });
   }
 

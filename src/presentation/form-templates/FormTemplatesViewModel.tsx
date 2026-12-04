@@ -84,6 +84,7 @@ export function useFormTemplatesViewModel() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
   const [role, setRole] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const [roleLoading, setRoleLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -133,6 +134,7 @@ export function useFormTemplatesViewModel() {
     try {
       const session = await getCurrentSessionUseCase.execute();
       setRole(session.role);
+      setUserId(session.userId);
     } catch {
       setRole(null);
     } finally {
@@ -362,6 +364,7 @@ export function useFormTemplatesViewModel() {
       isAdminOnly,
       pendingTemplateType,
       role,
+      userId,
     },
     actions: {
       setQuery,

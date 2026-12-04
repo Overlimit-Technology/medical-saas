@@ -7,6 +7,7 @@ import SentMessagesCard from "@/presentation/pacientes/SentMessagesCard";
 import { StorageUsageBar } from "@/presentation/storage/StorageUsageBar";
 import UploadStudyPanel from "./imaging/UploadStudyPanel";
 import ImagingGallery from "./imaging/ImagingGallery";
+import PatientDocuments from "./documents/PatientDocuments";
 import BeforeAfterOverlay from "./imaging/BeforeAfterOverlay";
 import { canPerform } from "@/lib/permissions";
 import type { StorageUsage } from "@/lib/storage/storageLimits";
@@ -539,7 +540,7 @@ export default function FichaPaciente({ id }: { id: string }) {
         {tab === "documentos" ? (
           <Card padded={false} className="overflow-hidden">
             <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
-              <CardHeader title="Documentos" description="Estudios de imagen y el resumen del paciente en PDF." />
+              <CardHeader title="Documentos" description="Estudios de imagen, documentos emitidos y el resumen del paciente en PDF." />
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="secondary" icon={FileDown} loading={pdfBusy} onClick={() => void downloadPdf()}>Resumen PDF</Button>
                 {can.edit ? <Button size="sm" icon={Upload} onClick={() => setUploadOpen(true)}>Subir estudio</Button> : null}
@@ -566,6 +567,11 @@ export default function FichaPaciente({ id }: { id: string }) {
                 <ImagingGallery items={studies.data.items} restricted={studies.data.restricted} onOpen={setViewing} onCompare={() => setComparing(true)} />
               </>
             )}
+            <PatientDocuments
+              patientId={p.id}
+              appointments={appts.map((a) => ({ id: a.id, startAt: a.startAt }))}
+              plans={plans.status === "ready" ? plans.data.filter((x) => x.status !== "CANCELLED").map((x) => ({ id: x.id, name: x.name })) : []}
+            />
           </Card>
         ) : null}
 
