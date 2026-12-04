@@ -46,7 +46,8 @@
     "test:login-limit": "tsx --test tests/loginLimit.test.ts",
     "test:clinical-crypto": "tsx --test tests/clinicalCrypto.test.ts",
     "test:2fa": "tsx --test tests/twoFactor.test.ts",
-    "test:password-reset": "tsx --test tests/passwordReset.test.ts"
+    "test:password-reset": "tsx --test tests/passwordReset.test.ts",
+    "test:imaging": "tsx --test tests/privateImaging.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.1.0",

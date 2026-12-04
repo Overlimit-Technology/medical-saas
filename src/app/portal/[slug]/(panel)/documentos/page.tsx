@@ -1,4 +1,5 @@
-import { ExternalLink, ScanLine } from "lucide-react";
+import { ScanLine } from "lucide-react";
+import PortalDocumentButton from "@/presentation/portal/PortalDocumentButton";
 import ZensyaLogo from "@/presentation/portal/ZensyaLogo";
 import { capFirst, shortDate } from "@/presentation/portal/format";
 import { PortalService, requirePortalPage } from "@/server/portal/PortalService";
@@ -36,15 +37,10 @@ export default async function PortalDocumentos({ params }: { params: { slug: str
                   </span>
                   {doc.observation ? <p className="small">{doc.observation}</p> : null}
                 </div>
-                <span className={`st ${doc.imageUrl ? "ok" : "warn"}`}>
-                  {doc.imageUrl ? "Disponible" : capFirst(doc.status)}
+                <span className={`st ${doc.fileUrl ? "ok" : "warn"}`}>
+                  {doc.fileUrl ? "Disponible" : capFirst(doc.status)}
                 </span>
-                {doc.imageUrl ? (
-                  <a className="btn quiet sm" href={doc.imageUrl} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink size={15} />
-                    Ver
-                  </a>
-                ) : null}
+                {doc.fileUrl ? <PortalDocumentButton src={doc.fileUrl} title={doc.studyName} isPdf={doc.mimeType === "application/pdf"} /> : null}
               </div>
             ))}
           </div>

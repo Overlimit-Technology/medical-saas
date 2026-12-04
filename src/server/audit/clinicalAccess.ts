@@ -6,6 +6,8 @@ const RESOURCE_LABEL: Record<string, string> = {
   ficha: "una ficha",
   atenciones: "las atenciones",
   atencion: "una atención",
+  imagenologia: "la imagenología",
+  imagenologia_archivo: "un archivo de imagenología",
 };
 
 /** Nombre del paciente para el historial (solo el nombre: nunca contenido clínico). */

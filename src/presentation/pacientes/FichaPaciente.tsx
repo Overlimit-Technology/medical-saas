@@ -2,13 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import ImageViewerOverlay from "@/presentation/common/ImageViewerOverlay";
 import {
   ArrowLeft,
   CalendarPlus,
   ClipboardList,
   FileDown,
   FileImage,
+  FileText,
   Lock,
+  Maximize2,
   Mail,
   Pencil,
   Phone,
@@ -100,6 +103,8 @@ export default function FichaPaciente({ id }: { id: string }) {
   const [charging, setCharging] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [viewing, setViewing] = useState<ImagingStudy | null>(null);
+  const [zoomed, setZoomed] = useState(false);
+  const closeZoom = useCallback(() => setZoomed(false), []);
   const [pdfBusy, setPdfBusy] = useState(false);
 
   const can = useMemo(() => {
@@ -585,12 +590,18 @@ export default function FichaPaciente({ id }: { id: string }) {
           void loadStudies();
         }}
       />
-      <SidePanel open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing?.studyName ?? "Estudio"} description={viewing ? `${chileShortDate(viewing.studiedAt)} · ${viewing.doctorName}` : undefined} width={640}>
+      <SidePanel open={Boolean(viewing)} onClose={() => { setZoomed(false); setViewing(null); }} title={viewing?.studyName ?? "Estudio"} description={viewing ? `${chileShortDate(viewing.studiedAt)} · ${viewing.doctorName}` : undefined} width={640}>
         {viewing ? (
           <div className="flex flex-col gap-4">
-            {viewing.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={viewing.imageUrl} alt={`Imagen del estudio ${viewing.studyName}`} className="w-full rounded-xl border border-line object-contain" />
+            {viewing.imageUrl && viewing.mimeType === "application/pdf" ? (
+              <button type="button" onClick={() => setZoomed(true)} className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 px-4 py-5 text-left text-sm text-ink-2 transition hover:border-ink-3">
+                <FileText className="h-6 w-6 shrink-0 text-ink-3" aria-hidden /> Documento PDF. Ábrelo para leerlo aquí mismo.
+              </button>
+            ) : viewing.imageUrl ? (
+              <button type="button" onClick={() => setZoomed(true)} className="block overflow-hidden rounded-xl border border-line" aria-label="Ver imagen en grande">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={viewing.imageUrl} alt={`Imagen del estudio ${viewing.studyName}`} className="w-full object-contain" />
+              </button>
             ) : (
               <p className="text-sm text-ink-2">Este estudio no tiene imagen adjunta.</p>
             )}
@@ -601,11 +612,18 @@ export default function FichaPaciente({ id }: { id: string }) {
               </div>
             ) : null}
             {viewing.imageUrl ? (
-              <Button variant="secondary" onClick={() => window.open(viewing.imageUrl!, "_blank", "noopener")}>Abrir en tamaño completo</Button>
+              <Button variant="secondary" icon={Maximize2} onClick={() => setZoomed(true)}>{viewing.mimeType === "application/pdf" ? "Abrir documento" : "Ver en grande"}</Button>
             ) : null}
           </div>
         ) : null}
       </SidePanel>
+      <ImageViewerOverlay
+        open={zoomed && Boolean(viewing?.imageUrl)}
+        src={viewing?.imageUrl ?? null}
+        title={viewing?.studyName ?? "Estudio"}
+        mimeType={viewing?.mimeType}
+        onClose={closeZoom}
+      />
     </div>
   );
 }
@@ -723,20 +741,22 @@ function UploadStudy({
   }, [open]);
 
   const submit = async () => {
-    if (!file) return setError("Elige la imagen del estudio.");
+    if (!file) return setError("Elige la imagen o el PDF del estudio.");
+    if (file.size > 25 * 1024 * 1024) return setError("El archivo pesa más de 25 MB. Reduce su tamaño e inténtalo de nuevo.");
     if (!name.trim()) return setError("Escribe el nombre del estudio, por ejemplo “Radiografía panorámica”.");
     setSaving(true);
     setError(null);
     try {
       const fd = new FormData();
       fd.append("file", file);
+      fd.append("patientId", patientId);
       const up = await fetch("/api/imaging/upload", { method: "POST", body: fd });
       const upJson = await up.json().catch(() => null);
-      if (!up.ok || !upJson?.ok || !upJson.assetUrl) throw new Error(upJson?.error ?? "No se pudo subir la imagen.");
+      if (!up.ok || !upJson?.ok || !upJson.file) throw new Error(upJson?.error ?? (up.status === 413 ? "El archivo pesa más de 25 MB." : "No se pudo subir el archivo."));
       const res = await fetch(`/api/patients/${patientId}/imaging`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ studyName: name.trim(), doctorName: uploaderName, status, imageUrl: upJson.assetUrl, observation: observation.trim() || null }),
+        body: JSON.stringify({ studyName: name.trim(), doctorName: uploaderName, status, file: upJson.file, observation: observation.trim() || null }),
       });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo guardar el estudio.");
@@ -762,9 +782,9 @@ function UploadStudy({
       }
     >
       <div className="flex flex-col gap-4">
-        <Field label="Imagen" required hint="JPG, PNG o WEBP.">
+        <Field label="Archivo" required hint="JPG, PNG, WebP o PDF, hasta 25 MB. Las fotos HEIC del iPhone aún no se admiten.">
           <div>
-            <input ref={fileRef} type="file" accept="image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             <Button variant="secondary" icon={FileImage} onClick={() => fileRef.current?.click()}>
               {file ? file.name : "Elegir archivo"}
             </Button>

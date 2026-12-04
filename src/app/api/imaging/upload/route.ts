@@ -1,29 +1,56 @@
 import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
-import { uploadImagingAsset } from "@/lib/cloudinary";
+import { requireAction } from "@/server/auth/requireAction";
+import { prisma } from "@/lib/prisma";
+import { MAX_IMAGING_BYTES, TOO_BIG_MESSAGE, validateImagingFile } from "@/server/imaging/fileSignature";
+import { putImagingFile } from "@/server/imaging/imagingStorage";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+/**
+ * PA14 · Sube un archivo de imagenología a la carpeta PRIVADA del paciente (`clinics/{sede}/patients/{paciente}`).
+ * El tipo se valida por la firma de bytes (JPG, PNG, WebP o PDF; HEIC se rechaza con instrucciones) y el tamaño
+ * (25 MB). Devuelve los datos de almacenamiento, nunca una URL: el archivo se lee por la ruta autenticada.
+ */
 export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], ["PATIENTS", "CLINICAL_VISITS"]);
+    requireAction(session, "PATIENTS", "edit");
+
+    const declared = Number(req.headers.get("content-length") ?? 0);
+    if (declared > MAX_IMAGING_BYTES + 1024 * 1024) {
+      return NextResponse.json({ ok: false, error: TOO_BIG_MESSAGE }, { status: 413 });
+    }
 
     const formData = await req.formData();
     const file = formData.get("file");
-
+    const patientId = String(formData.get("patientId") ?? "").trim();
     if (!(file instanceof File)) {
-      return NextResponse.json({ ok: false, error: "Archivo no valido." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Archivo no válido." }, { status: 400 });
+    }
+    if (!patientId) {
+      return NextResponse.json({ ok: false, error: "Falta el paciente." }, { status: 400 });
     }
 
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const assetUrl = await uploadImagingAsset(buffer, session.userId, file.type);
+    // El paciente tiene que ser de la sede activa: si no, 404 (no se revela si existe en otra).
+    const patient = await prisma.patient.findFirst({ where: { id: patientId, clinicId: session.clinicId }, select: { id: true } });
+    if (!patient) {
+      return NextResponse.json({ ok: false, error: "Paciente no encontrado." }, { status: 404 });
+    }
 
-    return NextResponse.json({ ok: true, assetUrl }, { status: 201 });
+    if (file.size > MAX_IMAGING_BYTES) {
+      return NextResponse.json({ ok: false, error: TOO_BIG_MESSAGE }, { status: 413 });
+    }
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const check = validateImagingFile(buffer);
+    if (!check.ok) return NextResponse.json({ ok: false, error: check.error }, { status: check.status });
+
+    const stored = await putImagingFile({ buffer, type: check.type, clinicId: session.clinicId, patientId: patient.id });
+    return NextResponse.json({ ok: true, file: stored }, { status: 201 });
   } catch (error) {
-    return apiError(error, "No se pudo subir la imagenologia.");
+    return apiError(error, "No se pudo subir el archivo de imagenología.");
   }
 }

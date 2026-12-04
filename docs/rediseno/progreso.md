@@ -94,6 +94,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | 0.5 | PS08 · Recuperación de contraseña del equipo | HECHA · PS08 · Opus 5.5 · 2026-12-04 |
 | 0.6 | PS06 · Segundo factor (2FA) | HECHA · PS06 · Opus 5.5 · 2026-12-04 |
 | 0.1 | PS09 · Cifrado de datos clínicos (parte de código) | HECHA · PS09 · Opus 5.5 · 2026-12-04 · falta cargar la clave en Vercel (bloqueado: acceso a Vercel) |
+| 0.7 | PA14 · Imagenología privada | HECHA · PA14 · Opus 5.5 · 2026-12-04 · falta correr la migración de imágenes públicas en producción (con autorización) |
 
 ### Migraciones por aplicar en producción (con autorización)
 
@@ -104,6 +105,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | `20261204120000_password_reset` | PS08 | `User.sessionVersion` y tabla `PasswordResetToken` (aditiva). |
 | `20261204130000_two_factor` | PS06 | `ClinicSettings.require2faForAdmins` y tablas `UserTotp` y `UserRecoveryCode` (aditiva). |
 | `20261204140000_crypto_canary` | PS09 | Tabla `CryptoCanary` (registro de control del cifrado clínico, aditiva). |
+| `20261204150000_private_imaging` | PA14 | `PatientImaging.storageKey`, `storageProvider`, `mimeType` y `sizeBytes` (aditiva). Después, con autorización: `npx tsx scripts/migrate-imaging-private.ts` (simulación) y luego `--apply --delete-public`. |
 
 ### Resumen de 0.2 · Crons y zona horaria
 
@@ -156,6 +158,17 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 - `GET /api/health/clinical-crypto` (super-admin y Administración): «ok», «rotating», «mismatch», «missing» o «invalid» con un mensaje; 503 si no se puede guardar. Super-admin › **Sistema** muestra el estado; Configuración › Historial avisa también si la clave no coincide.
 - Pruebas: `npm run test:clinical-crypto` (unitarias de versión, clave anterior y clave inválida; script en simulación, aplicado, idempotente y sin pisar lo ilegible; contra la base: sin clave 503 sin escribir, clave equivocada bloqueada, ok/rotating/mismatch; HTTP del chequeo de salud).
 - **Bloqueado (operación):** cargar `CLINICAL_DATA_KEY` en Vercel (Production y Preview) necesita acceso a Vercel. Si producción ya tiene datos cifrados, debe ser **la misma** clave. Ojo en la rama `dev` de Neon: hay 1 observación cifrada con una clave que no está en `.env`; con otra clave el chequeo dirá «no coincide» (es lo esperado). Sin probar: la prueba manual en Preview.
+
+### Resumen de PA14 · Imagenología privada
+
+- Los archivos nuevos se guardan **privados**: en Cloudinary con `type: "authenticated"` en `clinics/{sede}/patients/{paciente}/{id}` (`src/server/imaging/imagingStorage.ts`, `src/lib/cloudinary.ts`). Con `IMAGING_STORAGE=local` (solo desarrollo y pruebas) van a `.data/imaging/`, fuera de `public/` e ignorado por git. El navegador nunca recibe la dirección real ni una URL firmada (D-195).
+- **Subida** (`POST /api/imaging/upload`): exige el paciente (404 si es de otra sede), permiso de editar Pacientes, tipo por **firma de bytes** (JPG, PNG, WebP o PDF; HEIC responde 415 con instrucciones para el iPhone; HTML disfrazado de imagen, 415) y hasta 25 MB (413). Devuelve los datos de almacenamiento; el registro solo los acepta si la clave es de esa sede y ese paciente.
+- **Lectura** (`GET /api/patients/[id]/imaging/[imagingId]/file`): sesión de la sede, permiso clínico (403 sin él), el estudio tiene que ser de ese paciente (404) y cada lectura queda en el registro de accesos clínicos («Abrió un archivo de imagenología de …»). Responde con `Cache-Control: private, no-store`, `nosniff` y CSP con sandbox para imágenes. La lista ya no entrega `imageUrl` real sino esta ruta. Las URLs públicas heredadas se sirven por la misma ruta solo si son de la cuenta de Cloudinary configurada.
+- **Portal del paciente**: `GET /api/portal/[slug]/documentos/[id]/archivo` (solo sus estudios) y el botón «Ver» abre el visor sin salir de la página (antes abría otra pestaña con la URL pública).
+- **Visor en la app** (`src/presentation/common/ImageViewerOverlay.tsx`): reemplaza el `window.open` de la ficha. Zoom con botones, rueda, +/− y doble clic; arrastrar para mover; PDF con el visor del navegador; Esc cierra solo el visor y el foco vuelve al botón.
+- **Migración de lo ya subido** (`scripts/migrate-imaging-private.ts`): simulación por defecto; con `--apply` descarga, valida la firma, sube privado, **verifica** que la copia privada es idéntica (SHA-256) y actualiza con condición; `--delete-public` borra la copia pública solo después de verificar; `--report=archivo.json` guarda el detalle. Idempotente. Lo que no es de la cuenta o no es imagen/PDF no se toca y queda listado.
+- Pruebas: `npm run test:imaging` (firma de bytes, HEIC, tamaño, carpeta y claves, URLs heredadas, almacenamiento local, migración simulada/aplicada/idempotente; HTTP con `IMAGING_STORAGE=local`: otra sede 404, HEIC y HTML 415, clave de otro paciente 400, archivo solo por la ruta, cabeceras, auditoría, secretaria 403, sin sesión 401). Visor revisado en el navegador (zoom y Esc).
+- **Sin probar**: la subida y lectura reales contra Cloudinary (las pruebas usan almacenamiento local para no subir nada a la cuenta real) y la migración contra las imágenes públicas de producción. Pendiente ajeno: `tests/portal.test.mjs` › «sin el permiso Pacientes…» falla porque la cuenta `contador.centro.test@medigest.test` no existe en la rama `dev`.
 
 ## Bloqueados
 

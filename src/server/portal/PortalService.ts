@@ -236,11 +236,16 @@ export class PortalService {
   }
 
   static async documents(ctx: PortalContext) {
-    return prisma.patientImaging.findMany({
+    const rows = await prisma.patientImaging.findMany({
       where: { clinicId: ctx.clinic.clinicId, patientId: ctx.patient.id },
       orderBy: { studiedAt: "desc" },
-      select: { id: true, studyName: true, doctorName: true, status: true, imageUrl: true, observation: true, studiedAt: true },
+      select: { id: true, studyName: true, doctorName: true, status: true, imageUrl: true, storageKey: true, mimeType: true, observation: true, studiedAt: true },
     });
+    // PA14: el archivo se ve solo por la ruta autenticada del portal (nunca la dirección real).
+    return rows.map(({ imageUrl, storageKey, ...row }) => ({
+      ...row,
+      fileUrl: imageUrl || storageKey ? `/api/portal/${ctx.clinic.slug}/documentos/${row.id}/archivo` : null,
+    }));
   }
 
   static async updateProfile(

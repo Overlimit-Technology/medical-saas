@@ -61,7 +61,10 @@ export type ImagingStudy = {
   studiedAt: string;
   doctorName: string;
   status: string;
+  /** Ruta autenticada del archivo (PA14); null si no tiene o si quien mira no tiene permiso clínico. */
   imageUrl: string | null;
+  mimeType?: string | null;
+  hasFile?: boolean;
   observation: string | null;
 };
 

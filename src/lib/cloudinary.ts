@@ -151,20 +151,74 @@ export async function uploadDoctorSignature(fileBuffer: Buffer, userId: string, 
   return result.secure_url;
 }
 
-export async function uploadImagingAsset(fileBuffer: Buffer, userId: string, mimeType: string) {
+/**
+ * PA14 · Imagenología PRIVADA: `type: "authenticated"` (no hay URL pública) en la carpeta de la sede y el paciente.
+ * `publicId` = `clinics/{clinicId}/patients/{patientId}/{id}`. Los PDF van como recurso "image" (Cloudinary los admite).
+ */
+export async function uploadImagingAsset(fileBuffer: Buffer, input: { publicId: string; mimeType: string }) {
   ensureCloudinaryConfig();
-
-  const safeMimeType = mimeType?.trim() || "application/octet-stream";
-  const dataUri = `data:${safeMimeType};base64,${fileBuffer.toString("base64")}`;
-
-  const result = await cloudinary.uploader.upload(dataUri, {
-    folder: "medigest/imaging",
-    public_id: `imaging-${userId}-${Date.now()}`,
+  const dataUri = `data:${input.mimeType};base64,${fileBuffer.toString("base64")}`;
+  await cloudinary.uploader.upload(dataUri, {
+    public_id: input.publicId,
+    type: "authenticated",
+    resource_type: "image",
     overwrite: false,
-    resource_type: "auto",
   });
+}
 
-  return result.secure_url;
+const FORMAT_BY_MIME: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
+
+/** URL de descarga firmada que vence en `ttlSeconds` (≤ 300). Solo la usa el servidor para traer el archivo. */
+export function privateImagingDownloadUrl(publicId: string, mimeType: string, ttlSeconds = 300) {
+  ensureCloudinaryConfig();
+  return cloudinary.utils.private_download_url(publicId, FORMAT_BY_MIME[mimeType] ?? "jpg", {
+    type: "authenticated",
+    resource_type: "image",
+    expires_at: Math.floor(Date.now() / 1000) + Math.min(Math.max(ttlSeconds, 30), 300),
+  });
+}
+
+/** Trae los bytes de un archivo privado (el navegador nunca ve la URL firmada). */
+export async function downloadPrivateImaging(publicId: string, mimeType: string): Promise<Buffer> {
+  const res = await fetch(privateImagingDownloadUrl(publicId, mimeType), { cache: "no-store" });
+  if (!res.ok) throw new Error("No se pudo leer el archivo de imagenología.");
+  return Buffer.from(await res.arrayBuffer());
+}
+
+export async function destroyImagingAsset(publicId: string, input: { type: "authenticated" | "upload"; mimeType?: string }) {
+  ensureCloudinaryConfig();
+  const result = (await cloudinary.uploader.destroy(publicId, { type: input.type, resource_type: "image", invalidate: true })) as { result?: string };
+  if (result?.result !== "ok" && result?.result !== "not found") throw new Error("Cloudinary no confirmó el borrado.");
+}
+
+/**
+ * Registros anteriores a PA14 guardaron una URL pública de Cloudinary. Se aceptan solo de la cuenta configurada
+ * (evita que la ruta del servidor sirva de puente a cualquier URL) y devuelve su public_id y tipo de recurso.
+ */
+export function parseLegacyCloudinaryUrl(url: string): { publicId: string; resourceType: "image" | "raw" | "video"; format: string | null } | null {
+  const cloud = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  if (!cloud) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:" || parsed.hostname !== "res.cloudinary.com") return null;
+  const parts = parsed.pathname.split("/").filter(Boolean);
+  // /{cloud}/{resource}/upload/[transformaciones/][v123/]{public_id}.{ext}
+  if (parts[0] !== cloud || parts[2] !== "upload") return null;
+  const resourceType = parts[1] === "raw" || parts[1] === "video" ? parts[1] : parts[1] === "image" ? "image" : null;
+  if (!resourceType) return null;
+  let rest = parts.slice(3);
+  const versionIdx = rest.findIndex((p) => /^v\d+$/.test(p));
+  if (versionIdx >= 0) rest = rest.slice(versionIdx + 1);
+  if (rest.length === 0) return null;
+  const last = rest[rest.length - 1];
+  const dot = resourceType === "raw" ? -1 : last.lastIndexOf(".");
+  const format = dot > 0 ? last.slice(dot + 1) : null;
+  rest[rest.length - 1] = dot > 0 ? last.slice(0, dot) : last;
+  return { publicId: decodeURIComponent(rest.join("/")), resourceType, format };
 }
 
 /** True cuando las tres variables de Cloudinary estan definidas (en local suelen faltar). */

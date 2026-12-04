@@ -1160,10 +1160,16 @@ model PatientImaging {
   studyName   String
   doctorName  String
   status      String   @default("pendiente")
+  // Heredado: URL pública de Cloudinary (antes de PA14). Se sirve igual por la ruta autenticada mientras se migra.
   imageUrl    String?
   observation String?
   studiedAt   DateTime @default(now())
   createdAt   DateTime @default(now())
+  // PA14: archivo privado (clinics/{clinicId}/patients/{patientId}/…), servido solo por la ruta autenticada.
+  storageKey      String?
+  storageProvider String?
+  mimeType        String?
+  sizeBytes       Int?
 
   clinic  Clinic  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)

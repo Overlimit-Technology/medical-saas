@@ -6,12 +6,23 @@ import { requireAction } from "@/server/auth/requireAction";
 import { prisma } from "@/lib/prisma";
 import { canSeeClinical } from "@/lib/navigation";
 import { logClinicalAccess } from "@/server/audit/clinicalAccess";
+import { storageKeyBelongsTo } from "@/server/imaging/fileSignature";
+import { hasImagingFile } from "@/server/imaging/serveImaging";
 
 const createSchema = z.object({
   studyName: z.string().min(1),
   doctorName: z.string().min(1),
   status: z.enum(["pendiente", "completado"]).default("pendiente"),
-  imageUrl: z.string().nullable().optional(),
+  // PA14: el archivo se sube antes por /api/imaging/upload, que devuelve estos datos (nunca una URL pública).
+  file: z
+    .object({
+      storageKey: z.string().min(1).max(300),
+      storageProvider: z.enum(["cloudinary", "local"]),
+      mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "application/pdf"]),
+      sizeBytes: z.number().int().positive().max(25 * 1024 * 1024),
+    })
+    .nullable()
+    .optional(),
   observation: z.string().nullable().optional(),
   studiedAt: z.string().optional(),
 });
@@ -26,16 +37,25 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       orderBy: { studiedAt: "desc" },
     });
 
+    // PA14: nunca se entrega la dirección real del archivo; solo la ruta autenticada que lo sirve.
+    const shape = (item: (typeof items)[number], restricted: boolean) => ({
+      id: item.id,
+      studyName: item.studyName,
+      doctorName: item.doctorName,
+      status: item.status,
+      studiedAt: item.studiedAt,
+      hasFile: hasImagingFile(item),
+      mimeType: restricted ? null : item.mimeType,
+      imageUrl: !restricted && hasImagingFile(item) ? `/api/patients/${params.id}/imaging/${item.id}/file` : null,
+      observation: restricted ? null : item.observation,
+    });
+
     // Sin permiso clínico: solo la lista (nombre, fecha, quién lo subió, estado), sin imagen ni observación.
     if (!canSeeClinical(session)) {
-      return NextResponse.json({
-        ok: true,
-        restricted: true,
-        items: items.map((item) => ({ ...item, imageUrl: null, observation: null })),
-      });
+      return NextResponse.json({ ok: true, restricted: true, items: items.map((item) => shape(item, true)) });
     }
     if (items.length) await logClinicalAccess(session, "imagenologia", { patient: params.id });
-    return NextResponse.json({ ok: true, restricted: false, items });
+    return NextResponse.json({ ok: true, restricted: false, items: items.map((item) => shape(item, false)) });
   } catch (error) {
     return apiError(error, "Error al cargar imagenología");
   }
@@ -61,6 +81,11 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       return NextResponse.json({ ok: false, error: "Paciente no encontrado." }, { status: 404 });
     }
 
+    const file = parsed.data.file ?? null;
+    if (file && !storageKeyBelongsTo(file.storageKey, session.clinicId, patient.id)) {
+      return NextResponse.json({ ok: false, error: "El archivo no corresponde a este paciente." }, { status: 400 });
+    }
+
     const item = await prisma.patientImaging.create({
       data: {
         clinicId: session.clinicId,
@@ -68,13 +93,17 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         studyName: parsed.data.studyName,
         doctorName: parsed.data.doctorName,
         status: parsed.data.status,
-        imageUrl: parsed.data.imageUrl ?? null,
+        imageUrl: null,
+        storageKey: file?.storageKey ?? null,
+        storageProvider: file?.storageProvider ?? null,
+        mimeType: file?.mimeType ?? null,
+        sizeBytes: file?.sizeBytes ?? null,
         observation: parsed.data.observation ?? null,
         studiedAt: parsed.data.studiedAt ? new Date(parsed.data.studiedAt) : new Date(),
       },
     });
 
-    return NextResponse.json({ ok: true, item }, { status: 201 });
+    return NextResponse.json({ ok: true, item: { id: item.id } }, { status: 201 });
   } catch (error) {
     return apiError(error, "Error al guardar imagenología");
   }

@@ -49,3 +49,6 @@ next-env.d.ts
 /.email-preview/
 
 .neon
+
+# PA14: imagenología local de desarrollo (IMAGING_STORAGE=local)
+/.data/
