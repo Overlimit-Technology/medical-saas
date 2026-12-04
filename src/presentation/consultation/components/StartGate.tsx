@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   BadgeCheck,
   FileSignature,
@@ -17,6 +17,7 @@ import {
 import type { ConsultationBootstrap } from "@/domain/consultations/entities/Consultation";
 import { formatDate, formatRelative, formatTime } from "../consultation.utils";
 import AttentionTypePicker, { type PickerType } from "./AttentionTypePicker";
+import AppointmentConsents from "@/presentation/consents/AppointmentConsents";
 
 type Props = {
   bootstrap: ConsultationBootstrap;
@@ -69,7 +70,10 @@ export default function StartGate(props: Props) {
   const [showConsent, setShowConsent] = useState(false);
   const selectedType = types.find((type) => type.key === selectedKey) ?? null;
   const needsConsent = !bootstrap.consent;
-  const canStart = Boolean(selectedType) && (!needsConsent || (consentChecked && signer.trim().length >= 2));
+  // PA04: consentimientos que pide el tratamiento o el tipo de atención elegido (se firman antes de iniciar).
+  const [missingProcedure, setMissingProcedure] = useState<string[]>([]);
+  const onConsents = useCallback((missing: string[]) => setMissingProcedure(missing), []);
+  const canStart = Boolean(selectedType) && (!needsConsent || (consentChecked && signer.trim().length >= 2)) && missingProcedure.length === 0;
   const initials = `${patient.firstName.charAt(0)}${patient.lastName.charAt(0)}`.toUpperCase();
   const lastVisit = history.timeline[0];
   const isCancelled = appointment.status === "CANCELLED";
@@ -242,6 +246,15 @@ export default function StartGate(props: Props) {
                   <FileSignature size={12} /> Consentimiento vigente desde el {formatDate(bootstrap.consent!.grantedAt)}
                 </p>
               )}
+
+              <div className="mt-5">
+                <AppointmentConsents appointmentId={appointment.id} patientId={patient.id} attentionTypeKey={selectedKey} canAct={canWrite} onChange={onConsents} />
+                {missingProcedure.length ? (
+                  <p role="status" className="mt-2 text-xs text-ink-3">
+                    Falta firmar: {missingProcedure.join(", ")}. Pídelo por enlace o en tableta antes de iniciar.
+                  </p>
+                ) : null}
+              </div>
 
               <button
                 type="button"

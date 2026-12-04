@@ -72,10 +72,18 @@ function canUse(actor: DocumentActor, type: TemplateType) {
 
 type BuildInput = { clinicId: string; patientId: string; templateId: string; appointmentId?: string | null; treatmentPlanId?: string | null; actor: DocumentActor };
 
-async function build(input: BuildInput, draft: boolean) {
-  const t = await template(input.clinicId, input.templateId);
-  if (!canUse(input.actor, t.templateType)) throw new DocumentError("Acceso denegado.", 403);
-  if (t.ownerDoctorId && t.ownerDoctorId !== input.actor.userId && input.actor.role !== "ADMIN") throw new DocumentError("Plantilla no encontrada.", 404);
+/**
+ * Datos automáticos y membrete para un paciente (los usan los documentos de PA07 y los consentimientos de PA04).
+ * Revisa que la cita y el tratamiento sean de ese paciente y de esa sede.
+ */
+export async function documentContext(input: {
+  clinicId: string;
+  patientId: string;
+  appointmentId?: string | null;
+  treatmentPlanId?: string | null;
+  actor: { userId: string; role: string };
+  includeLogo: boolean;
+}) {
   const [patient, clinic, appointment, plan] = await Promise.all([
     prisma.patient.findFirst({ where: { id: input.patientId, clinicId: input.clinicId }, select: { id: true, firstName: true, lastName: true, run: true, birthDate: true, phone: true, email: true, address: true, city: true } }),
     prisma.clinic.findUnique({ where: { id: input.clinicId }, select: { name: true, address: true, phone: true, email: true, logo: true, settings: { select: { logoBase64: true, brandColor: true } } } }),
@@ -126,13 +134,71 @@ async function build(input: BuildInput, draft: boolean) {
     "tratamiento.detalle": plan?.treatments.length ? plan.treatments.map((x) => `${x.treatment.name}: ${clp(Number(x.treatment.price))}`).join("\n") : null,
     "tratamiento.total": total !== null && plan?.treatments.length ? clp(total) : null,
   };
-
-  const { blocks, missing } = fillBlocks(parseTemplateHtml(t.body ?? ""), values);
-  const logo = t.includeLogo ? await imageBytes(clinic.logo ?? clinic.settings?.logoBase64) : null;
+  const logo = input.includeLogo ? await imageBytes(clinic.logo ?? clinic.settings?.logoBase64) : null;
   const letterhead: LetterheadInput = { name: clinic.name, address: clinic.address, phone: clinic.phone, email: clinic.email, brandColor: clinic.settings?.brandColor, logo };
+  return { values, letterhead, patient, clinic, appointment, plan, professional: { id: professionalId, name: proName, rut: proRut, specialty: proSpecialty, signatureUrl: professional?.profile?.signatureUrl ?? null }, now };
+}
+
+/** Guarda un PDF como documento del paciente: reserva espacio, sube en privado, registra y confirma. */
+export async function savePatientDocument(input: {
+  clinicId: string;
+  patientId: string;
+  pdf: Buffer;
+  title: string;
+  templateId: string | null;
+  templateVersion: number | null;
+  templateType: TemplateType;
+  status: string;
+  appointmentId?: string | null;
+  treatmentPlanId?: string | null;
+  missingFields?: string[];
+  actor: { userId: string; role: string };
+  signedAt?: Date | null;
+}) {
+  const reservation = await StorageService.reserve({ clinicId: input.clinicId, category: "DOCUMENT", sizeBytes: input.pdf.length, patientId: input.patientId, uploadedById: input.actor.userId });
+  let stored: Awaited<ReturnType<typeof putImagingFile>>;
+  try {
+    stored = await putImagingFile({ buffer: input.pdf, type: { mime: "application/pdf", ext: "pdf" }, clinicId: input.clinicId, patientId: input.patientId });
+  } catch (error) {
+    await StorageService.release(reservation);
+    throw error;
+  }
+  const row = await prisma.patientDocument.create({
+    data: {
+      clinicId: input.clinicId,
+      patientId: input.patientId,
+      templateId: input.templateId,
+      templateVersion: input.templateVersion,
+      templateType: input.templateType,
+      title: input.title.slice(0, 160),
+      status: input.status,
+      clinical: isClinicalType(input.templateType),
+      appointmentId: input.appointmentId ?? null,
+      treatmentPlanId: input.treatmentPlanId ?? null,
+      missingFields: input.missingFields ?? [],
+      storageKey: stored.storageKey,
+      storageProvider: stored.storageProvider,
+      mimeType: stored.mimeType,
+      sizeBytes: stored.sizeBytes,
+      createdById: input.actor.userId,
+      signedAt: input.signedAt ?? null,
+    },
+  });
+  await StorageService.commit(reservation, { ...stored, ownerType: "PatientDocument", ownerId: row.id }, input.actor);
+  return row;
+}
+
+async function build(input: BuildInput, draft: boolean) {
+  const t = await template(input.clinicId, input.templateId);
+  if (!canUse(input.actor, t.templateType)) throw new DocumentError("Acceso denegado.", 403);
+  if (t.ownerDoctorId && t.ownerDoctorId !== input.actor.userId && input.actor.role !== "ADMIN") throw new DocumentError("Plantilla no encontrada.", 404);
+  const ctx = await documentContext({ ...input, includeLogo: t.includeLogo });
+  const { values, letterhead, appointment, plan, now } = ctx;
+  const pro = ctx.professional;
+  const { blocks, missing } = fillBlocks(parseTemplateHtml(t.body ?? ""), values);
   // La firma dibujada solo la pone el mismo profesional que emite (nunca la de otra persona).
-  const signer: SignerInput | null = proName
-    ? { name: proName, detail: [proSpecialty, proRut ? `RUT ${formatRun(proRut)}` : null].filter(Boolean).join(" · ") || null, signature: !draft && professionalId === input.actor.userId ? await imageBytes(professional?.profile?.signatureUrl) : null }
+  const signer: SignerInput | null = pro.name
+    ? { name: pro.name, detail: [pro.specialty, pro.rut ? `RUT ${formatRun(pro.rut)}` : null].filter(Boolean).join(" · ") || null, signature: !draft && pro.id === input.actor.userId ? await imageBytes(pro.signatureUrl) : null }
     : null;
   const pdf = renderDocumentPdf({ letterhead, title: t.name, blocks, signer, draft, issuedLabel: `Emitido el ${formatChile(now, "date")}` });
   return { template: t, pdf, missing, appointmentId: appointment?.id ?? null, treatmentPlanId: plan?.id ?? null };
@@ -148,7 +214,7 @@ export const PatientDocumentsService = {
   /** Plantillas con texto que esta persona puede usar para emitir documentos. */
   async templates(clinicId: string, actor: DocumentActor) {
     const rows = await prisma.formTemplate.findMany({
-      where: { clinicId, isActive: true, body: { not: null }, OR: [{ ownerDoctorId: null }, { ownerDoctorId: actor.userId }] },
+      where: { clinicId, isActive: true, body: { not: null }, templateType: { not: "CONSENT" }, OR: [{ ownerDoctorId: null }, { ownerDoctorId: actor.userId }] },
       orderBy: { name: "asc" },
       select: { id: true, name: true, templateType: true, version: true },
     });
@@ -164,35 +230,20 @@ export const PatientDocumentsService = {
   /** Emite el documento: guarda el PDF en privado (descuenta espacio) y queda en Documentos. */
   async create(input: BuildInput & { title?: string | null }) {
     const built = await build(input, false);
-    const reservation = await StorageService.reserve({ clinicId: input.clinicId, category: "DOCUMENT", sizeBytes: built.pdf.length, patientId: input.patientId, uploadedById: input.actor.userId });
-    let stored: Awaited<ReturnType<typeof putImagingFile>>;
-    try {
-      stored = await putImagingFile({ buffer: built.pdf, type: { mime: "application/pdf", ext: "pdf" }, clinicId: input.clinicId, patientId: input.patientId });
-    } catch (error) {
-      await StorageService.release(reservation);
-      throw error;
-    }
-    const row = await prisma.patientDocument.create({
-      data: {
-        clinicId: input.clinicId,
-        patientId: input.patientId,
-        templateId: built.template.id,
-        templateVersion: built.template.version,
-        templateType: built.template.templateType,
-        title: (input.title?.trim() || built.template.name).slice(0, 160),
-        status: "ISSUED",
-        clinical: isClinicalType(built.template.templateType),
-        appointmentId: built.appointmentId,
-        treatmentPlanId: built.treatmentPlanId,
-        missingFields: built.missing,
-        storageKey: stored.storageKey,
-        storageProvider: stored.storageProvider,
-        mimeType: stored.mimeType,
-        sizeBytes: stored.sizeBytes,
-        createdById: input.actor.userId,
-      },
+    const row = await savePatientDocument({
+      clinicId: input.clinicId,
+      patientId: input.patientId,
+      pdf: built.pdf,
+      title: input.title?.trim() || built.template.name,
+      templateId: built.template.id,
+      templateVersion: built.template.version,
+      templateType: built.template.templateType,
+      status: "ISSUED",
+      appointmentId: built.appointmentId,
+      treatmentPlanId: built.treatmentPlanId,
+      missingFields: built.missing,
+      actor: input.actor,
     });
-    await StorageService.commit(reservation, { ...stored, ownerType: "PatientDocument", ownerId: row.id }, { userId: input.actor.userId, role: input.actor.role });
     await AuditService.record({
       clinicId: input.clinicId,
       actorId: input.actor.userId,

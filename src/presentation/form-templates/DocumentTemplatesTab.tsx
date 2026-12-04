@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FilePlus2, History, Pencil, SeparatorHorizontal, Trash2 } from "lucide-react";
 import { Button, Field, Input, Select, SidePanel, useConfirm, useToast } from "@/presentation/ui";
 import WysiwygEditor, { type WysiwygEditorApi } from "@/presentation/common/WysiwygEditor";
+import ConsentRequirements from "./ConsentRequirements";
 import { DOCUMENT_TYPE_META, DOCUMENT_VARIABLES, TEXT_DOCUMENT_TYPES, unknownVariables, type DocumentTemplateType } from "@/lib/documents/documentTemplate";
 
 type Item = { id: string; name: string; templateType: DocumentTemplateType; version: number; includeLogo: boolean; body: string | null; ownerDoctorId: string | null };
@@ -16,7 +17,12 @@ const STARTERS: Partial<Record<DocumentTemplateType, string>> = {
   BUDGET:
     "<p>Paciente: {{paciente.nombre}} · RUT {{paciente.rut}}</p><p>Tratamiento: <strong>{{tratamiento.nombre}}</strong></p><p>{{tratamiento.detalle}}</p><p><strong>Total: {{tratamiento.total}}</strong></p><p>Este presupuesto es válido por 30 días desde el {{fecha}}.</p>",
   GENERIC: "<p>En {{sede.nombre}}, a {{fecha}}.</p><p></p>",
+  CONSENT:
+    "<p>Yo, {{paciente.nombre}}, RUT {{paciente.rut}}, declaro que el equipo de {{sede.nombre}} me explicó el procedimiento, sus objetivos, beneficios, riesgos y alternativas, y que pude hacer preguntas.</p><h3>Procedimiento</h3><p></p><h3>Riesgos y cuidados</h3><ul><li><p></p></li></ul><p>Entiendo que puedo revocar este consentimiento cuando quiera, antes del procedimiento.</p>",
 };
+
+/** Tipos que se editan aquí: los documentos de texto y los consentimientos con texto (firma a distancia). */
+const EDITABLE: DocumentTemplateType[] = [...TEXT_DOCUMENT_TYPES, "CONSENT"];
 
 const variables = DOCUMENT_VARIABLES.map((v) => ({ key: v.key, label: v.label, example: v.example }));
 const when = (iso: string) => new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
@@ -27,7 +33,7 @@ const when = (iso: string) => new Intl.DateTimeFormat("es-CL", { timeZone: "Amer
  */
 export default function DocumentTemplatesTab({ role, userId }: { role: string | null; userId: string | null }) {
   const isAdmin = role === "ADMIN";
-  const allowedTypes = useMemo(() => TEXT_DOCUMENT_TYPES.filter((t) => isAdmin || t === "ORDER" || t === "PRESCRIPTION"), [isAdmin]);
+  const allowedTypes = useMemo(() => EDITABLE.filter((t) => isAdmin || t === "ORDER" || t === "PRESCRIPTION"), [isAdmin]);
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Item | "new" | null>(null);
@@ -51,7 +57,7 @@ export default function DocumentTemplatesTab({ role, userId }: { role: string | 
       setError(json?.error ?? "No se pudieron cargar las plantillas.");
       return;
     }
-    setItems((json.items as Item[]).filter((i) => TEXT_DOCUMENT_TYPES.includes(i.templateType)));
+    setItems((json.items as Item[]).filter((i) => TEXT_DOCUMENT_TYPES.includes(i.templateType) || (i.templateType === "CONSENT" && Boolean(i.body))));
   }, []);
 
   useEffect(() => {
@@ -119,7 +125,7 @@ export default function DocumentTemplatesTab({ role, userId }: { role: string | 
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-ink-3">Órdenes de examen, recetas, presupuestos y documentos libres. Se emiten desde la ficha del paciente, en Documentos.</p>
+        <p className="text-xs text-ink-3">Órdenes de examen, recetas, presupuestos y documentos libres (se emiten desde la ficha, en Documentos) y consentimientos por procedimiento (se firman por enlace o en tableta).</p>
         <Button size="sm" icon={FilePlus2} onClick={() => open("new")}>
           Nueva plantilla de documento
         </Button>
@@ -233,6 +239,8 @@ export default function DocumentTemplatesTab({ role, userId }: { role: string | 
                 {formError}
               </p>
             ) : null}
+            {editing !== "new" && type === "CONSENT" ? <ConsentRequirements templateId={editing.id} canEdit={isAdmin} /> : null}
+            {editing === "new" && type === "CONSENT" ? <p className="text-xs text-ink-3">Después de guardar, ábrela otra vez para elegir en qué tratamientos y tipos de atención se pide.</p> : null}
             {editing !== "new" ? (
               <section aria-label="Versiones" className="rounded-xl border border-line p-3">
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">

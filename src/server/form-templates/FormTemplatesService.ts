@@ -134,8 +134,10 @@ export class FormTemplatesService {
   static async create(clinicId: string, actor: Actor, input: CreateTemplateInput) {
     if (!input.name.trim()) throw new Error("El nombre es obligatorio.");
     const templateType: TemplateType = input.templateType ?? "REPORT";
-    if (isTextType(templateType) ? !hasText(input.body) : !input.fields.length) {
-      throw new Error(isTextType(templateType) ? "Escribe el texto del documento." : "Debe incluir al menos un campo.");
+    // PA04: un consentimiento con texto se firma a distancia o en tableta (puede haber varios, uno por procedimiento).
+    const textMode = isTextType(templateType) || (templateType === "CONSENT" && hasText(input.body));
+    if (textMode ? !hasText(input.body) : !input.fields.length) {
+      throw new Error(textMode ? "Escribe el texto del documento." : "Debe incluir al menos un campo.");
     }
     checkBody(input.body);
 
@@ -143,9 +145,9 @@ export class FormTemplatesService {
       throw new Error("Solo los administradores pueden crear este tipo de plantilla.");
     }
 
-    if (SINGLE_TYPES.includes(templateType)) {
+    if (SINGLE_TYPES.includes(templateType) && !textMode) {
       const existing = await prisma.formTemplate.findFirst({
-        where: { clinicId, templateType, isActive: true },
+        where: { clinicId, templateType, isActive: true, body: null },
       });
       if (existing) {
         throw new Error("Ya existe una plantilla de este tipo para la clínica.");
@@ -196,7 +198,7 @@ export class FormTemplatesService {
     if (!template) throw new Error("Plantilla no encontrada.");
     if (!canModify(template, actor)) throw new Error("No puedes modificar esta plantilla.");
     if (input.body !== undefined) {
-      if (isTextType(template.templateType) && !hasText(input.body)) throw new Error("Escribe el texto del documento.");
+      if ((isTextType(template.templateType) || template.body) && !hasText(input.body)) throw new Error("Escribe el texto del documento.");
       checkBody(input.body);
     }
     if (input.fields && !input.fields.length && !isTextType(template.templateType)) throw new Error("Debe incluir al menos un campo.");

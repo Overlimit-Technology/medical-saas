@@ -59,7 +59,8 @@
     "test:fotos": "tsx --test tests/imagingPhotos.test.ts",
     "test:messaging": "tsx --test tests/messaging.test.ts",
     "test:historial": "tsx --test tests/clinicalHistory.test.ts",
-    "test:documentos": "tsx --test tests/documents.test.ts"
+    "test:documentos": "tsx --test tests/documents.test.ts",
+    "test:consentimientos": "tsx --test tests/consents.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.1.0",

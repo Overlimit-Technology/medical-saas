@@ -16,11 +16,13 @@ export async function hasPhotoConsent(clinicId: string, patientId: string) {
 }
 
 export async function activeConsents(clinicId: string, patientId: string) {
-  return prisma.patientConsent.findMany({
+  const rows = await prisma.patientConsent.findMany({
     where: { clinicId, patientId, revokedAt: null },
     orderBy: { grantedAt: "desc" },
-    select: { id: true, scope: true, signerName: true, grantedAt: true },
+    select: { id: true, scope: true, signerName: true, grantedAt: true, templateId: true, documentId: true, signerRelation: true, textSnapshot: true },
   });
+  // PA04: de la copia firmada solo sale el título (primera línea); el texto completo queda en el PDF archivado.
+  return rows.map(({ textSnapshot, ...r }) => ({ ...r, title: r.scope === "PROCEDURE" ? textSnapshot.split("\n")[0] : null }));
 }
 
 /** Registra el consentimiento de fotos (de palabra o en papel, con quién lo da y su relación con el paciente). */

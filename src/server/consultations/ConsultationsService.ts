@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { AuditService } from "@/server/audit/AuditService";
 import { AppointmentsService } from "@/server/appointments/AppointmentsService";
 import { TreatmentPlansService } from "@/server/treatment-plans/TreatmentPlansService";
+import { ConsentRequestService } from "@/server/consents/ConsentRequestService";
 import { AttentionTypesService } from "@/server/clinical/AttentionTypesService";
 import { decryptField, encryptField } from "@/server/security/fieldCrypto";
 import { ensureClinicalKeyReady } from "@/server/security/clinicalCanary";
@@ -342,6 +343,10 @@ export class ConsultationsService {
       key: scope.input.attentionTypeKey,
     });
     if (!type) throw new Error("Elige un tipo de atencion valido.");
+
+    // PA04: los consentimientos que pide el tratamiento o el tipo de atención deben estar firmados antes de iniciar.
+    const missingConsents = await ConsentRequestService.missingForStart(scope.clinicId, appointment.id, type.key);
+    if (missingConsents.length) throw new Error(`Falta firmar el consentimiento: ${missingConsents.join(", ")}.`);
 
     // Ley 20.584: la atencion queda respaldada por un consentimiento informado guardado en el sistema.
     const consent = await prisma.patientConsent.findFirst({

@@ -1788,18 +1788,28 @@ model ClinicalAccessLog {
 
 // Consentimiento informado guardado en el sistema, por alcance.
 model PatientConsent {
-  id           String    @id @default(cuid())
-  clinicId     String
-  patientId    String
+  id              String    @id @default(cuid())
+  clinicId        String
+  patientId       String
   // ATTENTION, RECORDING (grabacion de sesion), PHOTOS (fotos clinicas), AI (procesamiento con IA)
-  scope        String
-  textSnapshot String
-  signerName   String
+  scope           String
+  textSnapshot    String
+  signerName      String
   // Firma (data URL), cifrada.
-  signature    String?
-  recordedById String
-  grantedAt    DateTime  @default(now())
-  revokedAt    DateTime?
+  signature       String?
+  recordedById    String
+  grantedAt       DateTime  @default(now())
+  revokedAt       DateTime?
+  // PA04: consentimiento por procedimiento (plantilla y versión), quién firma y su relación, desde dónde y revocación.
+  templateId      String?
+  templateVersion Int?
+  requestId       String?
+  signerRelation  String?
+  ip              String?
+  userAgent       String?
+  documentId      String?
+  revokeReason    String?
+  revokedById     String?
 
   @@index([clinicId, patientId, scope])
 }
@@ -3352,4 +3362,48 @@ model PatientDocument {
   updatedAt         DateTime     @updatedAt
 
   @@index([clinicId, patientId, issuedAt])
+}
+
+/// PA04 · Qué consentimiento (plantilla CONSENT con texto) pide cada tratamiento o tipo de atención.
+model TreatmentConsentTemplate {
+  id               String   @id @default(cuid())
+  clinicId         String
+  templateId       String
+  treatmentId      String?
+  attentionTypeKey String?
+  createdAt        DateTime @default(now())
+
+  @@unique([templateId, treatmentId, attentionTypeKey])
+  @@index([clinicId, treatmentId])
+  @@index([clinicId, attentionTypeKey])
+}
+
+/// PA04 · Pedido de firma de un consentimiento: enlace al celular del paciente (LINK) o tableta en recepción (KIOSK).
+/// Guarda la copia fija del texto al enviarlo (vale esa aunque la plantilla cambie). Del token solo se guarda el hash.
+/// status: PENDING, SIGNED, CANCELLED o LOCKED (demasiados intentos de verificación).
+model ConsentRequest {
+  id              String    @id @default(cuid())
+  clinicId        String
+  patientId       String
+  appointmentId   String?
+  templateId      String
+  templateVersion Int
+  title           String
+  textSnapshot    Json
+  tokenHash       String    @unique
+  channel         String    @default("LINK")
+  status          String    @default("PENDING")
+  expiresAt       DateTime
+  sentVia         String[]  @default([])
+  failedAttempts  Int       @default(0)
+  createdById     String
+  consentId       String?
+  documentId      String?
+  signedAt        DateTime?
+  cancelledAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([clinicId, patientId, status])
+  @@index([appointmentId])
 }

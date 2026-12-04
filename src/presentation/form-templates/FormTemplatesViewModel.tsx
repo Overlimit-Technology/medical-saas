@@ -152,7 +152,8 @@ export function useFormTemplatesViewModel() {
         getFormTemplatesUseCase.execute("ATTENDANCE_CERTIFICATE"),
       ]);
       setReportItems(reports);
-      setConsentTemplate(consents[0] ?? null);
+      // PA04: los consentimientos con texto (firma a distancia) se editan en la pestaña Documentos.
+      setConsentTemplate(consents.find((c) => !(c as { body?: string | null }).body) ?? null);
       setCertificateTemplate(certificates[0] ?? null);
     } catch (error) {
       setApiError(error instanceof Error ? error.message : "No se pudieron cargar las plantillas.");

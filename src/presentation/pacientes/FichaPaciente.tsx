@@ -8,6 +8,7 @@ import { StorageUsageBar } from "@/presentation/storage/StorageUsageBar";
 import UploadStudyPanel from "./imaging/UploadStudyPanel";
 import ImagingGallery from "./imaging/ImagingGallery";
 import PatientDocuments from "./documents/PatientDocuments";
+import PatientConsentsList from "@/presentation/consents/PatientConsentsList";
 import BeforeAfterOverlay from "./imaging/BeforeAfterOverlay";
 import { canPerform } from "@/lib/permissions";
 import type { StorageUsage } from "@/lib/storage/storageLimits";
@@ -572,6 +573,7 @@ export default function FichaPaciente({ id }: { id: string }) {
               appointments={appts.map((a) => ({ id: a.id, startAt: a.startAt }))}
               plans={plans.status === "ready" ? plans.data.filter((x) => x.status !== "CANCELLED").map((x) => ({ id: x.id, name: x.name })) : []}
             />
+            {can.edit || can.clinical ? <PatientConsentsList patientId={p.id} canRevoke={can.edit || can.clinical} /> : null}
           </Card>
         ) : null}
 

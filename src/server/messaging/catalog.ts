@@ -5,7 +5,7 @@
  * Reglas de Meta que respeta el texto: las variables van numeradas {{1}}…{{n}}, ninguna al principio ni al final
  * del cuerpo, y la categoría es UTILITY (avisos de algo que el paciente ya pidió).
  */
-export type TemplateKey = "recordatorio_cita" | "confirmacion_cita" | "oferta_lista_espera" | "documento_disponible" | "encuesta" | "cita_cancelada";
+export type TemplateKey = "recordatorio_cita" | "confirmacion_cita" | "oferta_lista_espera" | "documento_disponible" | "encuesta" | "cita_cancelada" | "firma_consentimiento";
 
 export type CatalogTemplate = {
   key: TemplateKey;
@@ -70,6 +70,16 @@ export const TEMPLATE_CATALOG: CatalogTemplate[] = [
     body: "Hola {{1}}, {{2}} dejó disponible un documento para ti. Puedes verlo en tu portal: {{3}} con tu clave.",
     variables: ["Nombre del paciente", "Sede", "Enlace al portal"],
     example: ["Camila", "Clínica Centro", "https://zensya.cl/portal/centro"],
+  },
+  {
+    key: "firma_consentimiento",
+    name: "zensya_firma_consentimiento",
+    label: "Consentimiento por firmar",
+    transactional: true,
+    subject: "Tienes un consentimiento por firmar",
+    body: "Hola {{1}}, {{2}} te pide firmar «{{3}}» antes de tu atención. Puedes hacerlo desde tu celular en {{4}} en menos de dos minutos.",
+    variables: ["Nombre del paciente", "Sede", "Consentimiento", "Enlace para firmar"],
+    example: ["Camila", "Clínica Centro", "Consentimiento de procedimiento estético", "https://zensya.cl/firmar/abc"],
   },
   {
     key: "encuesta",
