@@ -374,6 +374,7 @@ model Clinic {
   patientPortalCodes   PatientPortalCode[]
   metaConnections      MetaConnection[]
   outboundMessages     OutboundMessage[]
+  waitlistEntries      WaitlistEntry[]
   whatsappTemplates    WhatsAppTemplate[]
   events               ClinicEvent[]
   promotions           ClinicPromotion[]
@@ -403,6 +404,8 @@ model ClinicSettings {
   selfServiceCancelHours             Int       @default(2)
   selfServiceRescheduleHours         Int       @default(2)
   allowRescheduleToOtherProfessional Boolean   @default(false)
+  waitlistOfferMinutes               Int       @default(30)
+  waitlistGroupSize                  Int       @default(3)
   statusColors                       Json?
   // Mapa de la sede: figuras (boxes y areas) con posicion en una grilla. Ver /api/clinic-settings/clinic-map.
   clinicMap                          Json?
@@ -2967,3 +2970,56 @@ model WhatsAppTemplate {
   @@unique([clinicId, key])
   @@index([clinicId, name])
 }
+
+/// PA16 · Lista de espera de citas. status: ACTIVE, OFFERED, BOOKED, EXPIRED, CANCELLED.
+model WaitlistEntry {
+  id                  String          @id @default(cuid())
+  clinicId            String
+  patientId           String
+  /// null = cualquier profesional
+  doctorId            String?
+  /// Rango de fechas (YYYY-MM-DD, hora de Chile)
+  fromDate            String
+  toDate              String
+  /// any | morning | afternoon
+  timePreference      String          @default("any")
+  priority            Int             @default(0)
+  notes               String?
+  /// reception | booking
+  source              String          @default("reception")
+  status              String          @default("ACTIVE")
+  createdById         String?
+  bookedAppointmentId String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @default(now()) @updatedAt
+  clinic              Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  offers              WaitlistOffer[]
+
+  @@index([clinicId, status])
+  @@index([clinicId, patientId])
+}
+
+/// PA16 · Oferta de un cupo liberado. status: PENDING, ACCEPTED, EXPIRED, TAKEN, DECLINED.
+/// En la base hay un índice único parcial: una sola oferta ACCEPTED por `slotKey`.
+model WaitlistOffer {
+  id            String        @id @default(cuid())
+  clinicId      String
+  entryId       String
+  /// clinicId|doctorId|startAt ISO
+  slotKey       String
+  doctorId      String
+  startAt       DateTime
+  endAt         DateTime
+  tokenHash     String        @unique
+  round         Int           @default(1)
+  status        String        @default("PENDING")
+  expiresAt     DateTime
+  respondedAt   DateTime?
+  appointmentId String?
+  createdAt     DateTime      @default(now())
+  entry         WaitlistEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, status, expiresAt])
+  @@index([slotKey])
+}
+

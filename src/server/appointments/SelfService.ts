@@ -5,6 +5,7 @@ import { publish } from "@/server/realtime/bus";
 import { AppointmentsService } from "@/server/appointments/AppointmentsService";
 import { BookingService, SLOT_TRANSACTION, type BookingSlot } from "@/server/booking/BookingService";
 import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
+import { WaitlistService } from "@/server/waitlist/WaitlistService";
 
 /**
  * PA15 · Autogestión de citas: las reglas que comparten el enlace del recordatorio (`/cita/<token>`, PA02) y el
@@ -178,6 +179,8 @@ export const SelfService = {
       message: `${appt.patient.firstName} ${appt.patient.lastName} canceló por ${VIA_LABEL[via]} su cita del ${formatChile(appt.startAt, "full")} con ${doctorName(appt.doctor)}. La hora quedó libre.`,
       origin: meta.origin ?? "",
     });
+    // PA16: la hora queda libre y se ofrece a la lista de espera.
+    await WaitlistService.onSlotFreed({ clinicId: scope.clinicId, doctorId: appt.doctorId, startAt: appt.startAt, endAt: appt.endAt });
     return { status: "CANCELLED" as const, changed: true, via };
   },
 
@@ -314,6 +317,8 @@ export const SelfService = {
       message: `${after.patient.firstName} ${after.patient.lastName} movió su cita del ${from} al ${to} con ${doctorName(after.doctor)}. La hora anterior quedó libre.`,
       origin: meta.origin ?? "",
     });
+    // PA16: la hora anterior queda libre y se ofrece a la lista de espera.
+    await WaitlistService.onSlotFreed({ clinicId: scope.clinicId, doctorId: result.before.doctorId, startAt: result.before.startAt, endAt: result.before.endAt });
     return { status: "CONFIRMED" as const, changed: true, via, startAt: result.newStart.toISOString(), endAt: result.newEnd.toISOString(), doctorId: result.doctorId };
   },
 };

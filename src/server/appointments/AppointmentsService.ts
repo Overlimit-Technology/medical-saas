@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { AppointmentStatus, PaymentStatus, Prisma, type PaymentMethod } from "@prisma/client";
 import { AuditService } from "@/server/audit/AuditService";
 import { VacationsService } from "@/server/vacations/VacationsService";
+import { WaitlistService } from "@/server/waitlist/WaitlistService";
 import { EventsService } from "@/server/events/EventsService";
 
 const CONFLICT_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
@@ -355,6 +356,13 @@ export class AppointmentsService {
       await this.syncTreatmentPlanStatus(item.treatmentPlanId);
     }
 
+    // PA16: si la cita se canceló o se movió, la hora anterior se ofrece a la lista de espera.
+    const wasActive = current.status === "SCHEDULED" || current.status === "CONFIRMED";
+    const moved = current.startAt.getTime() !== item.startAt.getTime() || current.doctorId !== item.doctorId;
+    if (wasActive && (item.status === "CANCELLED" || moved)) {
+      await WaitlistService.onSlotFreed({ clinicId, doctorId: current.doctorId, startAt: current.startAt, endAt: current.endAt });
+    }
+
     return serializeAppointment(item);
   }
 
@@ -477,6 +485,10 @@ export class AppointmentsService {
 
     if (item.treatmentPlanId) {
       await this.syncTreatmentPlanStatus(item.treatmentPlanId);
+    }
+    // PA16: la hora liberada se ofrece a la lista de espera.
+    if (current.status === "SCHEDULED" || current.status === "CONFIRMED") {
+      await WaitlistService.onSlotFreed({ clinicId, doctorId: current.doctorId, startAt: current.startAt, endAt: current.endAt });
     }
 
     await AuditService.log("appointment.cancel", author, detail);

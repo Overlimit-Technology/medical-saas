@@ -51,6 +51,7 @@ import { canSeeClinical, canUseCaja } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
 import PatientForm from "./PatientForm";
 import PortalAccess from "./PortalAccess";
+import { WaitlistAddButton } from "@/presentation/agenda/nueva/WaitlistPanel";
 import HistoriaClinica from "./HistoriaClinica";
 import { generatePatientPDF } from "./generatePatientPDF";
 import {
@@ -317,6 +318,7 @@ export default function FichaPaciente({ id }: { id: string }) {
             {can.agenda ? (
               <Button icon={CalendarPlus} onClick={() => router.push(`/agenda?paciente=${p.id}`)}>Agendar cita</Button>
             ) : null}
+            {can.agenda && me?.role !== "DOCTOR" ? <WaitlistAddButton patient={{ id: p.id, firstName: p.firstName, lastName: p.lastName }} /> : null}
             {can.edit ? (
               <Button variant="secondary" icon={Pencil} onClick={() => setEditOpen(true)}>Editar datos</Button>
             ) : null}

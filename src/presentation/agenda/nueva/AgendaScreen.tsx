@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, DoorOpen, Link2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, DoorOpen, Hourglass, Link2 } from "lucide-react";
 import { Button, Card, Chip, EmptyState, ErrorState, IconButton, Select, Skeleton, cn, useToast } from "@/presentation/ui";
 import ChargePanel from "@/presentation/caja/ChargePanel";
 import { refreshShell } from "@/presentation/shell/useShell";
@@ -10,6 +10,7 @@ import { useClinicEvents } from "@/presentation/recepcion/useClinicEvents";
 import AppointmentForm, { type FormPrefill } from "./AppointmentForm";
 import AppointmentPanel from "./AppointmentPanel";
 import MonthGrid from "./MonthGrid";
+import WaitlistPanel, { useWaitlistCount } from "./WaitlistPanel";
 import TimeGrid, { type Column } from "./TimeGrid";
 import { addDays, chileMinutes, dateOf, labelDay, labelMonth, labelWeekday, dayNumber, mondayOf, parseHHMM, rangeFor, todayStr, toInstant } from "./time";
 import { STATUS_FILTERS, patientName, visibleState, type AgendaAppointment, type AgendaContext, type AgendaEventBlock, type AgendaView, type LaneMode } from "./types";
@@ -39,6 +40,7 @@ export default function AgendaScreen() {
   const [now, setNow] = useState(() => new Date());
   const [openId, setOpenId] = useState<string | null>(null);
   const [charging, setCharging] = useState<string | null>(null);
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
   const [form, setForm] = useState<{ open: boolean; prefill: FormPrefill | null; editing: AgendaAppointment | null }>({ open: false, prefill: null, editing: null });
 
   // Preferencias de vista (por navegador)
@@ -132,8 +134,13 @@ export default function AgendaScreen() {
   useEffect(() => {
     void loadItems();
   }, [loadItems]);
+  // PA16: cuántos esperan una hora para el día que se mira.
+  const waitlist = useWaitlistCount(date, Boolean(ctx?.can.edit));
   // PA02: confirmaciones y cancelaciones del paciente (y cambios de otros puestos) aparecen sin recargar.
-  useClinicEvents(["appointments", "waiting-room"], () => void loadItems(true), 60_000);
+  useClinicEvents(["appointments", "waiting-room"], () => {
+    void loadItems(true);
+    void waitlist.reload();
+  }, 60_000);
 
   // Si la cita abierta por enlace no está en la vista, saltar a su día.
   const opened = items.find((a) => a.id === openId) ?? null;
@@ -288,6 +295,9 @@ export default function AgendaScreen() {
             <Link href="/crm/captacion?nuevo=reserva-uso" className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:bg-surface-2" title="Crea un enlace de reserva que sirve una sola vez">
               <Link2 className="h-4 w-4" aria-hidden /> Reserva de un uso
             </Link>
+            <button type="button" onClick={() => setWaitlistOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:bg-surface-2" title="Pacientes que quieren una hora antes">
+              <Hourglass className="h-4 w-4" aria-hidden /> Lista de espera{waitlist.count ? ` (${waitlist.count})` : ""}
+            </button>
             <Button icon={CalendarPlus} onClick={() => setForm({ open: true, prefill: { date: view === "dia" ? date : today, minutes: Math.max(openMin, Math.ceil(chileMinutes(now) / 15) * 15) }, editing: null })}>
             Agendar cita
             </Button>
@@ -464,6 +474,9 @@ export default function AgendaScreen() {
         />
       ) : null}
       <ChargePanel appointmentId={charging} onClose={() => setCharging(null)} onCharged={reload} />
+      {ctx?.can.edit ? (
+        <WaitlistPanel open={waitlistOpen} onClose={() => setWaitlistOpen(false)} date={date} doctors={ctx.doctors} onChanged={() => void waitlist.reload()} />
+      ) : null}
     </div>
   );
 }

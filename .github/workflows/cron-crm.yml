@@ -46,3 +46,9 @@ jobs:
           SECRET: ${{ secrets.CRON_SECRET }}
         run: curl -fsS --max-time 120 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/appointment-reminders?only=hourly" -o /dev/null -w "%{http_code}
 "
+      - name: waitlist
+        if: ${{ always() }}
+        env:
+          BASE: ${{ vars.CRON_BASE_URL }}
+          SECRET: ${{ secrets.CRON_SECRET }}
+        run: curl -fsS --max-time 120 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/waitlist" -o /dev/null -w "%{http_code}\n"
