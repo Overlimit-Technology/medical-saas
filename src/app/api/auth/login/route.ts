@@ -4,57 +4,58 @@ import { loginSchema } from "@/domain/auth/schemas/login.schema";
 import { loginWithEmailPassword } from "@/server/auth/AuthServiceDb";
 import { createSessionCookieValue } from "@/lib/session";
 import { recordLogin, recordLoginFailed } from "@/server/audit/authEvents";
+import { requestMeta } from "@/server/audit/AuditService";
+import {
+  IP_LIMITED_MESSAGE,
+  LOCKED_MESSAGE,
+  isIpLimited,
+  lockedUntilFor,
+  registerLoginFailure,
+  registerLoginSuccess,
+} from "@/server/auth/loginRateLimit";
 
 function getSessionSecret() {
   const secret = process.env.SESSION_SECRET;
   if (!secret) {
-    console.error("[/api/auth/login] SESSION_SECRET no est? definido");
-    throw new Error("SESSION_SECRET no est? definido");
+    console.error("[/api/auth/login] SESSION_SECRET no está definido");
+    throw new Error("SESSION_SECRET no está definido");
   }
   return secret;
 }
 
+const GENERIC_ERROR = "No se pudo iniciar sesión. Revisa tus credenciales.";
+
 /**
- * Endpoint POST para login:
- * 1. Recibe el email y password desde el cliente.
- * 2. Valida el input con Zod.
- * 3. Llama al servicio de autenticación para verificar usuario y password.
- * 4. Si todo es correcto, genera una cookie de sesión httpOnly.
+ * POST /api/auth/login
+ * 1. Límite por IP (PS07): demasiados fallos desde la misma red responden 429.
+ * 2. Valida el cuerpo con Zod.
+ * 3. Si la cuenta (por su correo) está bloqueada por intentos fallidos, responde 429 sin revisar la contraseña,
+ *    con el mismo mensaje exista o no la cuenta.
+ * 4. Verifica correo y contraseña; un fallo suma al contador y puede bloquear la cuenta.
+ * 5. Si todo está bien, reinicia el contador y crea la cookie de sesión httpOnly.
  */
 export async function POST(req: Request) {
+  const meta = requestMeta(req);
   let email = "";
   try {
-    // Parseamos el body de la solicitud
-    const body = await req.json();
-    email = typeof body?.email === "string" ? body.email : "";
-    console.log("[POST /api/auth/login] Body recibido", {
-      email: body?.email,
-      hasPassword: typeof body?.password === "string",
-    });
-    const parsed = loginSchema.safeParse(body);
-
-    if (!parsed.success) {
-      // Si la validación falla, devolvemos un error 400
-      return NextResponse.json(
-        {
-          message: "Datos inválidos",
-          issues: parsed.error.flatten(),
-        },
-        { status: 400 }
-      );
+    if (await isIpLimited(meta.ip)) {
+      return NextResponse.json({ message: IP_LIMITED_MESSAGE, code: "IP_LIMITED" }, { status: 429 });
     }
 
-    // Llamamos al servicio de autenticación para verificar las credenciales
-    const user = await loginWithEmailPassword(parsed.data);
-    console.log("[POST /api/auth/login] Login OK para usuario", {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-    });
+    const body = await req.json().catch(() => null);
+    const parsed = loginSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ message: "Datos inválidos", issues: parsed.error.flatten() }, { status: 400 });
+    }
+    email = parsed.data.email;
 
-    // Creamos el valor de la cookie httpOnly
+    if (await lockedUntilFor(email)) {
+      return NextResponse.json({ message: LOCKED_MESSAGE, code: "LOCKED" }, { status: 429 });
+    }
+
+    const user = await loginWithEmailPassword(parsed.data);
+
     const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 8; // 8 horas de expiración
-    const secret = getSessionSecret();
     const value = createSessionCookieValue(
       {
         userId: user.id,
@@ -65,33 +66,32 @@ export async function POST(req: Request) {
         exp,
         mustChangePassword: user.mustChangePassword ?? false,
       },
-      secret
+      getSessionSecret()
     );
 
-    // Establecemos la cookie httpOnly con la sesión
     cookies().set("mg_session", value, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      expires: new Date(exp * 1000), // Expiración de la cookie
+      expires: new Date(exp * 1000),
     });
 
+    await registerLoginSuccess({ email: user.email, ip: meta.ip, userId: user.id });
     await recordLogin(user.id, req);
 
-    // Respondemos con el usuario (sin la contraseña) y ok
     return NextResponse.json({ ok: true, user });
   } catch (e) {
-    console.error("[POST /api/auth/login] Error real:", e);
-    const msg = e instanceof Error ? e.message : "No se pudo iniciar sesión.";
-
-    // Si las credenciales son inv?lidas, devolvemos un error 401
-    const status = msg.includes("Credenciales") ? 401 : 400;
-    if (status === 401 && email) await recordLoginFailed(email, req);
-
-    return NextResponse.json(
-      { message: "No se pudo iniciar sesión. Revisa tus credenciales." },
-      { status }
-    );
+    const msg = e instanceof Error ? e.message : "";
+    if (msg.includes("Credenciales") && email) {
+      await recordLoginFailed(email, req);
+      const { lockedUntil } = await registerLoginFailure({ email, ip: meta.ip, userAgent: meta.userAgent });
+      if (lockedUntil) {
+        return NextResponse.json({ message: LOCKED_MESSAGE, code: "LOCKED" }, { status: 429 });
+      }
+      return NextResponse.json({ message: GENERIC_ERROR }, { status: 401 });
+    }
+    console.error("[POST /api/auth/login] Error:", msg || e);
+    return NextResponse.json({ message: GENERIC_ERROR }, { status: 400 });
   }
 }

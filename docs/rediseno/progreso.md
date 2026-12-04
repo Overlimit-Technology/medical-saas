@@ -90,12 +90,14 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | Orden | Función | Estado |
 |---|---|---|
 | 0.2 | Crons: autenticación, `JobRun`, candado y hora de Chile | HECHA · 0.2 · Opus 5.5 · 2026-12-04 |
+| 0.4 | PS07 · Límite de intentos de inicio de sesión | HECHA · PS07 · Opus 5.5 · 2026-12-04 |
 
 ### Migraciones por aplicar en producción (con autorización)
 
 | Migración | Función | Qué hace |
 |---|---|---|
 | `20261204100000_job_runs` | 0.2 | `Appointment.reminderSentAt`, tablas `JobRun` y `JobLock` (aditiva). |
+| `20261204110000_login_attempts` | PS07 | `User.lockedUntil` y tabla `LoginAttempt` (aditiva). |
 
 ### Resumen de 0.2 · Crons y zona horaria
 
@@ -106,6 +108,15 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 - `vercel.json`: recordatorios a las 13:00 UTC (10:00 en verano, 9:00 en invierno). Los crons frecuentes del CRM no van en `vercel.json` (el plan Hobby solo permite crons diarios y haría fallar el despliegue); los llama `.github/workflows/cron-crm.yml` cada 5 minutos cuando existan la variable `CRON_BASE_URL` y el secreto `CRON_SECRET` en GitHub (D-190).
 - Pruebas: `npm run test:cron` (13: cabeceras, cambio de horario, ventana del día, candado, falla, doble llamada con un solo envío, reintento, mover la cita, 401 en las 4 rutas).
 - **Para producción:** aplicar la migración; definir `CRON_SECRET` en Vercel; en GitHub, la variable `CRON_BASE_URL` y el secreto `CRON_SECRET`. Sin probar: el correo real (falta `GMAIL_USER`) y la llamada de Vercel en Preview.
+
+### Resumen de PS07 · Límite de intentos de inicio de sesión
+
+- 5 intentos fallidos en 15 minutos bloquean el ingreso 15 minutos (`LOGIN_MAX_FAILS`, `LOGIN_WINDOW_MIN`, `LOGIN_LOCK_MIN`); 30 fallos desde una misma IP en 15 minutos responden 429 (`LOGIN_IP_MAX_FAILS`). Solo cuentan los fallos, así que una clínica entera detrás de una IP no se frena por entrar bien (`src/server/auth/loginRateLimit.ts`, D-191).
+- El contador vive en Postgres (`LoginAttempt`, con el correo como HMAC, nunca en claro) y se calcula por correo: un correo que no existe se bloquea igual y con el mismo mensaje, y el tiempo de respuesta es parejo (se compara contra un hash de relleno si la cuenta no existe).
+- Durante el bloqueo la clave correcta también se rechaza. Un ingreso correcto reinicia el contador. Al bloquearse: `User.lockedUntil`, evento `auth.account_locked` en el historial de cada sede de la persona y correo «Bloqueamos temporalmente el ingreso a tu cuenta».
+- El equipo compartido (XC03) usa el mismo contador: sus fallos suman y respeta el bloqueo.
+- Equipo › detalle de la persona › **Seguridad de acceso** (solo Administración): muestra si está bloqueada y permite **Desbloquear** (`/api/users/[id]/security`, evento `usuarios.account_unlocked`).
+- Pruebas: `npm run test:login-limit` (unitarias, contra la base y HTTP con `BASE_URL`).
 
 ## Bloqueados
 

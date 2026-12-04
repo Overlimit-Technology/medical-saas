@@ -9,8 +9,9 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
+import { lockedUntilFor, registerLoginFailure, registerLoginSuccess } from "@/server/auth/loginRateLimit";
 import { createSessionCookieValue } from "@/lib/session";
-import { AuditService } from "@/server/audit/AuditService";
+import { AuditService, requestMeta } from "@/server/audit/AuditService";
 import { createMgClinicToken } from "@/server/clinics/mgClinic";
 import { signPayload, verifyPayload } from "@/server/security/signedCookie";
 
@@ -203,7 +204,8 @@ async function recentFailures(key: string) {
 /** Verifica contrasena con limite de intentos (basado en auditoria: vale entre instancias). */
 export async function checkPassword(email: string, hash: string | null | undefined, password: string) {
   const key = email.toLowerCase();
-  if ((await recentFailures(key)) >= MAX_FAILED_ATTEMPTS) {
+  // PS07: el bloqueo de la cuenta vale también en el equipo compartido (los fallos de aquí suman al mismo contador).
+  if ((await recentFailures(key)) >= MAX_FAILED_ATTEMPTS || (await lockedUntilFor(key))) {
     throw new SharedAuthError(
       "Demasiados intentos fallidos. Espera unos minutos e intenta de nuevo.",
       429,
@@ -211,10 +213,13 @@ export async function checkPassword(email: string, hash: string | null | undefin
     );
   }
   const ok = hash ? await verifyPassword(password, hash) : false;
+  const meta = requestMeta();
   if (!ok) {
     await AuditService.log(FAILED_EVENT, key, "Contrasena incorrecta en equipo compartido");
+    await registerLoginFailure({ email: key, ip: meta.ip, userAgent: meta.userAgent });
     throw new SharedAuthError("Contrasena incorrecta.", 401, "BAD_PASSWORD");
   }
+  await registerLoginSuccess({ email: key, ip: meta.ip });
 }
 
 /** Emite mg_session y mg_clinic del perfil activo. Su vigencia nunca excede la ventana sin contrasena. */
