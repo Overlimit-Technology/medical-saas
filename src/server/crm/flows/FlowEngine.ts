@@ -22,7 +22,8 @@ import { TareasService } from "@/server/tareas/TareasService";
 import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
 import { bulkProvider, sendBulkEmail } from "@/server/mass/bulkMailer";
 import { unsubscribeToken } from "@/server/mass/unsubscribe";
-import { designSchema, renderEmail, renderText, type EmailDesign } from "@/lib/crm/emailDesign";
+import { designSchema, fillVars, renderEmail, renderText, type EmailDesign } from "@/lib/crm/emailDesign";
+import { clinicVars, designKeys, personVars } from "@/server/crm/emailVars";
 import { libraryItem } from "@/lib/crm/emailLibrary";
 
 /**
@@ -279,18 +280,22 @@ async function execute(step: FlowStep, flow: { id: string; clinicId: string; upd
         designed = d.success ? d.data : null;
       }
       if (step.design && !designed) throw new StepError("El diseño elegido ya no existe.");
+      // Variables del correo: datos de la sede, de la persona y su próxima cita si ya es paciente.
+      const keys = designKeys(designed, step.subject, step.body);
+      const vars = { ...(await clinicVars(flow.clinicId, keys)), ...(await personVars(flow.clinicId, { kind: "lead", refId: lead.id, email: lead.email }, keys)) };
+      const vctx = { name: lead.name, clinicName: clinic.name, vars };
       if (designed) {
         const full = await prisma.clinic.findUnique({ where: { id: flow.clinicId }, select: { logo: true, settings: { select: { googleReviewUrl: true } } } });
-        const ctx = { clinicName: clinic.name, logoUrl: full?.logo ?? null, reviewUrl: full?.settings?.googleReviewUrl ?? null, name: lead.name, unsubscribeUrl };
-        await sendBulkEmail({ provider: bulkProvider(), to: lead.email, subject: fillName(step.subject, lead.name).replace(/\{\{\s*clinica\s*\}\}/gi, clinic.name), html: renderEmail(designed, ctx), text: renderText(designed, ctx), fromName: clinic.name, unsubscribeUrl });
+        const ctx = { clinicName: clinic.name, logoUrl: full?.logo ?? null, reviewUrl: full?.settings?.googleReviewUrl ?? null, name: lead.name, vars, unsubscribeUrl };
+        await sendBulkEmail({ provider: bulkProvider(), to: lead.email, subject: fillVars(step.subject, vctx), html: renderEmail(designed, ctx), text: renderText(designed, ctx), fromName: clinic.name, unsubscribeUrl });
         return "Correo diseñado enviado.";
       }
-      const body = fillName(step.body, lead.name);
+      const body = fillVars(step.body, vctx);
       const footer = `Recibes este correo porque aceptaste recibir novedades de ${clinic.name}.`;
       await sendBulkEmail({
         provider: bulkProvider(),
         to: lead.email,
-        subject: fillName(step.subject, lead.name),
+        subject: fillVars(step.subject, vctx),
         html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#0d1b2a;max-width:560px;margin:0 auto">${esc(body).replace(/\n/g, "<br/>")}</div>
 <p style="max-width:560px;margin:20px auto 0;font-size:12px;color:#6b7a89">${esc(footer)}<br/><a href="${esc(unsubscribeUrl)}" style="color:#6b7a89">Dejar de recibir estos correos</a></p>`,
         text: `${body}\n\n—\n${footer}\nDejar de recibir estos correos: ${unsubscribeUrl}`,

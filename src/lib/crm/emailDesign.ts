@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fallbackLabel, keyOf, VAR_SPLIT, VAR_TOKEN } from "./emailVariables";
 
 /**
  * Diseño de un correo de campaña (D-178): bloques en orden y estilos. El mismo `renderEmail` dibuja el
@@ -117,6 +118,10 @@ export type RenderContext = {
   openPixelUrl?: string;
   /** Envuelve cada enlace para contar clics. */
   track?: (url: string) => string;
+  /** Valores de las variables de quien recibe (ver `emailVariables.ts`). */
+  vars?: Record<string, string>;
+  /** En el editor: en vez de valores, muestra cada variable como etiqueta con este nombre. */
+  varChips?: Record<string, string> | null;
 };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
@@ -133,25 +138,37 @@ export function safeUrl(u: string): string | null {
   return null;
 }
 
-/** Variables que se pueden usar en asunto y textos, con un ejemplo para la vista previa. */
-export const EMAIL_VARIABLES = [
-  { token: "{{nombre}}", hint: "Primer nombre de quien recibe", sample: "María" },
-  { token: "{{nombre_completo}}", hint: "Nombre y apellido de quien recibe", sample: "María José Pérez" },
-  { token: "{{clinica}}", hint: "Nombre de la sede", sample: "tu clínica" },
-] as const;
+/** Valor de una variable: las de la persona salen de su nombre; el resto, de `ctx.vars` (vacío si no hay). */
+function varValue(key: string, ctx: { name?: string; clinicName: string; vars?: Record<string, string> }) {
+  const full = (ctx.name ?? "").trim().replace(/\s+/g, " ");
+  const v = ctx.vars?.[key];
+  if (v !== undefined) return v;
+  if (key === "nombre_completo") return full;
+  if (key === "nombre") return full.split(" ")[0] || "";
+  if (key === "apellido") return full.split(" ").slice(1).join(" ");
+  if (key === "clinica") return ctx.clinicName;
+  return "";
+}
 
 /** Reemplaza las variables con los datos de quien recibe (o los de ejemplo en la vista previa). */
-export function fillVars(s: string, ctx: { name?: string; clinicName: string }) {
-  const full = (ctx.name ?? "").trim().replace(/\s+/g, " ");
-  return s
-    .replace(/\{\{\s*nombre_completo\s*\}\}/gi, full)
-    .replace(/\{\{\s*nombre\s*\}\}/gi, full.split(" ")[0] || "")
-    .replace(/\{\{\s*clinica\s*\}\}/gi, ctx.clinicName);
+export function fillVars(s: string, ctx: { name?: string; clinicName: string; vars?: Record<string, string> }) {
+  return s.replace(VAR_TOKEN, (_m, key: string) => varValue(key.toLowerCase(), ctx));
 }
 const vars = fillVars;
 
+const CHIP = "display:inline-block;background:#dcf3f6;color:#0b6b75;border-radius:999px;padding:0 8px;font-weight:600;font-size:0.9em;line-height:1.5;white-space:nowrap";
+/** Texto escapado con sus variables: valores al enviar, o etiquetas con fondo en el editor. */
+function varHtml(raw: string, ctx: RenderContext) {
+  if (!ctx.varChips) return esc(vars(raw, ctx));
+  const labels = ctx.varChips;
+  return raw
+    .split(VAR_SPLIT)
+    .map((part, i) => (i % 2 ? `<span style="${CHIP}">${esc(labels[keyOf(part)] ?? fallbackLabel(keyOf(part)))}</span>` : esc(part)))
+    .join("");
+}
+
 function inline(raw: string, ctx: RenderContext, st: EmailStyles) {
-  let h = esc(vars(raw, ctx));
+  let h = varHtml(raw, ctx);
   h = h.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label: string, href: string) => {
     const u = safeUrl(href.replace(/&amp;/g, "&"));
     return u ? `<a href="${esc(ctx.track ? ctx.track(u) : u)}" style="color:${st.linkColor};text-decoration:underline">${label}</a>` : label;
@@ -162,7 +179,7 @@ function inline(raw: string, ctx: RenderContext, st: EmailStyles) {
 
 function button(label: string, url: string | null, al: string, ctx: RenderContext, st: EmailStyles) {
   const href = url ? esc(ctx.track ? ctx.track(url) : url) : "#";
-  return `<div style="text-align:${al};padding:8px 0"><a href="${href}" style="display:inline-block;background:${st.buttonBg};color:${st.buttonText};text-decoration:none;font-weight:700;font-size:${st.fontSize}px;padding:13px 26px;border-radius:${st.buttonRadius}px">${esc(vars(label, ctx)) || "Botón"}</a></div>`;
+  return `<div style="text-align:${al};padding:8px 0"><a href="${href}" style="display:inline-block;background:${st.buttonBg};color:${st.buttonText};text-decoration:none;font-weight:700;font-size:${st.fontSize}px;padding:13px 26px;border-radius:${st.buttonRadius}px">${varHtml(label, ctx) || "Botón"}</a></div>`;
 }
 
 // ─── Imagen con zonas y botón encima ────────────────────────────────────────
@@ -250,7 +267,7 @@ function renderSlicedImage(b: Extract<EmailBlock, { type: "image" }>, src: strin
     const h = r.y1 - r.y0;
     if (r.kind === "button" && ov) {
       const bg = piece(0, r.y0, OW, r.y1);
-      const a = `<a href="${href(safeUrl(ov.url) as string)}" target="_blank" style="display:inline-block;background:${st.buttonBg};color:${st.buttonText};text-decoration:none;font-family:${st.font},Arial,sans-serif;font-weight:700;font-size:${st.fontSize}px;line-height:1.2;padding:13px 26px;border-radius:${st.buttonRadius}px">${esc(vars(ov.label, ctx))}</a>`;
+      const a = `<a href="${href(safeUrl(ov.url) as string)}" target="_blank" style="display:inline-block;background:${st.buttonBg};color:${st.buttonText};text-decoration:none;font-family:${st.font},Arial,sans-serif;font-weight:700;font-size:${st.fontSize}px;line-height:1.2;padding:13px 26px;border-radius:${st.buttonRadius}px">${varHtml(ov.label, ctx)}</a>`;
       return `<td background="${esc(bg)}" bgcolor="${st.bodyBg}" height="${h}" valign="middle" style="background-image:url(${esc(bg)});background-size:cover;background-position:center;height:${h}px;padding:0 16px;text-align:${ov.align}">${a}</td>`;
     }
     if (r.kind === "plain") return `<td style="${cellTd}">${wrap(img(0, r.y0, OW, r.y1, b.alt), fallback)}</td>`;
@@ -276,7 +293,7 @@ export function renderBlock(b: EmailBlock, ctx: RenderContext, st: EmailStyles):
   const p = (al: string) => `font-family:${st.font},Arial,sans-serif;font-size:${st.fontSize}px;line-height:1.6;color:${st.textColor};text-align:${al};margin:0`;
   switch (b.type) {
     case "heading":
-      return `<h${b.level} style="font-family:${st.font},Arial,sans-serif;color:${st.headingColor};font-size:${b.level === 1 ? 26 : 20}px;line-height:1.25;margin:4px 0;text-align:${b.align}">${esc(vars(b.text, ctx)) || "&nbsp;"}</h${b.level}>`;
+      return `<h${b.level} style="font-family:${st.font},Arial,sans-serif;color:${st.headingColor};font-size:${b.level === 1 ? 26 : 20}px;line-height:1.25;margin:4px 0;text-align:${b.align}">${varHtml(b.text, ctx) || "&nbsp;"}</h${b.level}>`;
     case "text":
       return `<p style="${p(b.align)}">${inline(b.text, ctx, st) || "&nbsp;"}</p>`;
     case "button":

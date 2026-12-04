@@ -6,10 +6,11 @@ import { AlignCenter, AlignLeft, AlignRight, MousePointerClick } from "lucide-re
 import { cn } from "@/presentation/ui/cn";
 import { btnClass } from "@/presentation/ui/zs";
 import { FONTS, isCloudinaryUrl, safeUrl, type EmailBlock, type EmailStyles } from "@/lib/crm/emailDesign";
-import { crmArea, crmInput, Field, Section } from "../../ui";
+import { crmInput, Field, Section } from "../../ui";
 import { ImageLibrary } from "./ImageLibrary";
 import { ImageZonesEditor } from "./ImageZonesEditor";
 import { RichTextField } from "./RichTextField";
+import { ChipField, QuickLinks } from "./vars";
 
 type Align = "left" | "center" | "right";
 
@@ -32,7 +33,7 @@ function AlignPicker({ value, onChange }: { value: Align; onChange: (v: Align) =
   );
 }
 
-const textHint = <p className="text-[11.5px] leading-relaxed text-slate-400">Las variables se cambian por cada persona al enviar el correo.</p>;
+const textHint = <p className="text-[11.5px] leading-relaxed text-slate-400">Las etiquetas con fondo (como «Nombre del paciente») se cambian por los datos de cada persona al enviar.</p>;
 
 type ImageBlock = Extract<EmailBlock, { type: "image" }>;
 
@@ -85,10 +86,13 @@ function ImageFields({ block: b, styles, onChange }: { block: ImageBlock; styles
       </div>
 
       <Field label={b.zones.length ? "El resto de la imagen lleva a (opcional)" : "Al hacer clic, lleva a (opcional)"} hint="Por ejemplo tu reserva online (https://…)">
-        <input className={crmInput} maxLength={1000} value={b.link} placeholder="https://" onChange={(e) => onChange({ ...b, link: e.target.value })} />
+        <div>
+          <input className={crmInput} maxLength={1000} value={b.link} placeholder="https://" onChange={(e) => onChange({ ...b, link: e.target.value })} />
+          <QuickLinks onPick={(link) => onChange({ ...b, link })} />
+        </div>
       </Field>
       <Field label="Botón bajo la imagen (opcional)" hint={b.link.trim() ? "Lleva al mismo enlace de la imagen" : "Escribe primero a dónde lleva la imagen"}>
-        <input className={crmInput} maxLength={60} value={b.cta} placeholder="Ej.: Agendar hora" onChange={(e) => onChange({ ...b, cta: e.target.value })} />
+        <ChipField ariaLabel="Botón bajo la imagen" maxLength={60} value={b.cta} placeholder="Ej.: Agendar hora" onChange={(cta) => onChange({ ...b, cta })} />
       </Field>
       <Field label={`Ancho: ${b.width}%`}>
         <input type="range" min={20} max={100} value={b.width} onChange={(e) => onChange({ ...b, width: Number(e.target.value) })} className="accent-[rgb(var(--rd-accent-strong))]" />
@@ -105,7 +109,7 @@ export function BlockFields({ block: b, styles, onChange }: { block: EmailBlock;
       return (
         <div className="flex flex-col gap-3">
           <Field label="Título">
-            <input className={crmInput} maxLength={200} value={b.text} onChange={(e) => onChange({ ...b, text: e.target.value })} />
+            <ChipField ariaLabel="Título" maxLength={200} value={b.text} onChange={(text) => onChange({ ...b, text })} />
           </Field>
           <Field label="Tamaño">
             <select className={crmInput} value={b.level} onChange={(e) => onChange({ ...b, level: Number(e.target.value) === 2 ? 2 : 1 })}>
@@ -130,10 +134,13 @@ export function BlockFields({ block: b, styles, onChange }: { block: EmailBlock;
       return (
         <div className="flex flex-col gap-3">
           <Field label="Texto del botón">
-            <input className={crmInput} maxLength={60} value={b.label} onChange={(e) => onChange({ ...b, label: e.target.value })} />
+            <ChipField ariaLabel="Texto del botón" maxLength={60} value={b.label} onChange={(label) => onChange({ ...b, label })} />
           </Field>
           <Field label="Lleva a" hint="Una dirección https://, por ejemplo tu reserva online o un formulario de Captación">
-            <input className={crmInput} maxLength={1000} value={b.url} onChange={(e) => onChange({ ...b, url: e.target.value })} />
+            <div>
+              <input className={crmInput} maxLength={1000} value={b.url} onChange={(e) => onChange({ ...b, url: e.target.value })} />
+              <QuickLinks onPick={(url) => onChange({ ...b, url })} />
+            </div>
           </Field>
           <AlignPicker value={b.align} onChange={(align) => onChange({ ...b, align })} />
         </div>
@@ -152,10 +159,10 @@ export function BlockFields({ block: b, styles, onChange }: { block: EmailBlock;
       return (
         <div className="flex flex-col gap-3">
           <Field label="Columna izquierda">
-            <textarea className={cn(crmArea, "min-h-[110px]")} maxLength={2000} value={b.left} onChange={(e) => onChange({ ...b, left: e.target.value })} />
+            <RichTextField value={b.left} maxLength={2000} className="min-h-[110px]" onChange={(left) => onChange({ ...b, left })} />
           </Field>
           <Field label="Columna derecha">
-            <textarea className={cn(crmArea, "min-h-[110px]")} maxLength={2000} value={b.right} onChange={(e) => onChange({ ...b, right: e.target.value })} />
+            <RichTextField value={b.right} maxLength={2000} className="min-h-[110px]" onChange={(right) => onChange({ ...b, right })} />
           </Field>
           {textHint}
         </div>
@@ -193,7 +200,7 @@ export function BlockFields({ block: b, styles, onChange }: { block: EmailBlock;
       return (
         <div className="flex flex-col gap-3">
           <Field label="Texto del botón" hint="Lleva al enlace de reseñas de Google configurado en Reputación">
-            <input className={crmInput} maxLength={60} value={b.label} onChange={(e) => onChange({ ...b, label: e.target.value })} />
+            <ChipField ariaLabel="Texto del botón" maxLength={60} value={b.label} onChange={(label) => onChange({ ...b, label })} />
           </Field>
           <AlignPicker value={b.align} onChange={(align) => onChange({ ...b, align })} />
         </div>
@@ -205,7 +212,7 @@ export function BlockFields({ block: b, styles, onChange }: { block: EmailBlock;
             <input className={crmInput} maxLength={1000} value={b.url} onChange={(e) => onChange({ ...b, url: e.target.value })} />
           </Field>
           <Field label="Texto">
-            <input className={crmInput} maxLength={80} value={b.label} onChange={(e) => onChange({ ...b, label: e.target.value })} />
+            <ChipField ariaLabel="Texto" maxLength={80} value={b.label} onChange={(label) => onChange({ ...b, label })} />
           </Field>
         </div>
       );

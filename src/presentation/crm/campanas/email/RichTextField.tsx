@@ -2,15 +2,16 @@
 
 /**
  * Texto con barra de formato: negrita, cursiva, enlace (con un mini formulario de texto y dirección),
- * menú de variables y vista previa con datos de ejemplo. Lo escrito queda como **negrita**, *cursiva*,
- * [texto](https://enlace) y {{variable}}, igual que antes; solo cambia que no hay que recordar la
- * sintaxis. Los botones no roban el foco, así la selección del texto se mantiene.
+ * menú de variables y vista previa con datos de ejemplo. Las variables se ven como etiquetas con fondo
+ * («Nombre del paciente»); lo guardado sigue siendo **negrita**, *cursiva*, [texto](https://enlace) y
+ * {{variable}}. Los botones no roban el foco, así la selección del texto se mantiene.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bold, Braces, Eye, EyeOff, Italic, Link2 } from "lucide-react";
-import { EMAIL_VARIABLES, renderBlock, safeUrl, stylesSchema } from "@/lib/crm/emailDesign";
+import { renderBlock, safeUrl, stylesSchema } from "@/lib/crm/emailDesign";
 import { cn } from "@/presentation/ui/cn";
-import { crmArea, crmInput } from "../../ui";
+import { crmInput } from "../../ui";
+import { ChipEditor, useVarCatalog, VarPicker, type ChipEditorHandle } from "./vars";
 
 function ToolButton({ label, onClick, active, children }: { label: string; onClick: () => void; active?: boolean; children: ReactNode }) {
   return (
@@ -31,14 +32,15 @@ function ToolButton({ label, onClick, active, children }: { label: string; onCli
   );
 }
 
-const SAMPLE = { clinicName: EMAIL_VARIABLES.find((v) => v.token === "{{clinica}}")!.sample, name: "María José Pérez" };
 const STYLES = stylesSchema.parse({});
 
-export function RichTextField({ value, onChange, maxLength, className }: { value: string; onChange: (v: string) => void; maxLength?: number; className?: string }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
+/** `allowed`: solo esas variables (por ejemplo, donde no hay datos de cada persona). */
+export function RichTextField({ value, onChange, maxLength, className, allowed }: { value: string; onChange: (v: string) => void; maxLength?: number; className?: string; allowed?: string[] }) {
+  const ref = useRef<ChipEditorHandle>(null);
+  const { vars, labels, samples, links } = useVarCatalog();
   const [menu, setMenu] = useState<null | "link" | "vars">(null);
   const [preview, setPreview] = useState(false);
-  const [link, setLink] = useState({ text: "", url: "https://", start: 0, end: 0 });
+  const [link, setLink] = useState({ text: "", url: "https://" });
   const box = useRef<HTMLDivElement>(null);
 
   // Cierra el menú abierto al hacer clic fuera o con Escape.
@@ -54,60 +56,28 @@ export function RichTextField({ value, onChange, maxLength, className }: { value
     };
   }, [menu]);
 
-  function replaceRange(start: number, end: number, text: string, selectStart: number, selectEnd: number) {
-    const next = value.slice(0, start) + text + value.slice(end);
-    if (maxLength && next.length > maxLength) return;
-    onChange(next);
-    requestAnimationFrame(() => {
-      const el = ref.current;
-      if (!el) return;
-      el.focus();
-      el.setSelectionRange(selectStart, selectEnd);
-    });
-  }
-
-  function selection() {
-    const el = ref.current;
-    return { start: el?.selectionStart ?? value.length, end: el?.selectionEnd ?? value.length };
-  }
-
-  /** Envuelve lo seleccionado (o un texto de ejemplo) con marcas de formato. */
-  function wrap(before: string, after: string, placeholder: string) {
-    const { start, end } = selection();
-    const inner = value.slice(start, end) || placeholder;
-    replaceRange(start, end, `${before}${inner}${after}`, start + before.length, start + before.length + inner.length);
-  }
-
-  /** Inserta un texto en la posición del cursor (o en lugar de lo seleccionado). */
-  function insert(token: string) {
-    const { start, end } = selection();
-    replaceRange(start, end, token, start + token.length, start + token.length);
-  }
-
   function openLink() {
-    const { start, end } = selection();
-    setLink({ text: value.slice(start, end), url: "https://", start, end });
+    setLink({ text: ref.current?.selectedText() ?? "", url: "https://" });
     setMenu((m) => (m === "link" ? null : "link"));
   }
 
   const linkUrl = safeUrl(link.url);
   function applyLink() {
     if (!linkUrl) return;
-    const label = (link.text.trim() || linkUrl).replace(/[[\]]/g, "");
-    const md = `[${label}](${linkUrl})`;
-    replaceRange(link.start, link.end, md, link.start + md.length, link.start + md.length);
+    const label = (link.text.trim() || linkUrl).replace(/[[]]/g, "");
+    ref.current?.insertText(`[${label}](${linkUrl})`);
     setMenu(null);
   }
 
-  const html = useMemo(() => (preview ? renderBlock({ id: "preview", type: "text", text: value, align: "left" }, SAMPLE, STYLES) : ""), [preview, value]);
+  const html = useMemo(() => (preview ? renderBlock({ id: "preview", type: "text", text: value, align: "left" }, { clinicName: samples.clinica ?? "tu clínica", name: samples.nombre_completo, vars: samples }, STYLES) : ""), [preview, value, samples]);
 
   return (
     <div className="flex flex-col gap-2">
       <div ref={box} role="toolbar" aria-label="Formato del texto" className="relative flex flex-wrap items-center gap-1.5">
-        <ToolButton label="Negrita" onClick={() => wrap("**", "**", "texto")}>
+        <ToolButton label="Negrita" onClick={() => ref.current?.wrap("**", "**", "texto")}>
           <Bold className="h-3.5 w-3.5" strokeWidth={2.2} /> Negrita
         </ToolButton>
-        <ToolButton label="Cursiva" onClick={() => wrap("*", "*", "texto")}>
+        <ToolButton label="Cursiva" onClick={() => ref.current?.wrap("*", "*", "texto")}>
           <Italic className="h-3.5 w-3.5" strokeWidth={2.2} /> Cursiva
         </ToolButton>
         <ToolButton label="Enlace" active={menu === "link"} onClick={openLink}>
@@ -130,6 +100,32 @@ export function RichTextField({ value, onChange, maxLength, className }: { value
                 applyLink();
               }}
             >
+              {links.length ? (
+                <label className="text-[11.5px] font-semibold text-slate-600">
+                  Enlaces de la clínica
+                  <select
+                    className={cn(crmInput, "mt-1")}
+                    value=""
+                    onChange={(e) => {
+                      const l = links.find((x) => x.url === e.target.value);
+                      if (l) setLink((cur) => ({ ...cur, url: l.url, text: cur.text || l.label }));
+                    }}
+                  >
+                    <option value="">Elegir uno…</option>
+                    {Array.from(new Set(links.map((l) => l.group))).map((g) => (
+                      <optgroup key={g} label={g}>
+                        {links
+                          .filter((l) => l.group === g)
+                          .map((l) => (
+                            <option key={l.url} value={l.url}>
+                              {l.label}
+                            </option>
+                          ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
               <label className="text-[11.5px] font-semibold text-slate-600">
                 Texto que se ve
                 <input className={cn(crmInput, "mt-1")} value={link.text} maxLength={120} placeholder="Ej.: Agenda tu hora" onChange={(e) => setLink((l) => ({ ...l, text: e.target.value }))} />
@@ -160,37 +156,26 @@ export function RichTextField({ value, onChange, maxLength, className }: { value
         ) : null}
 
         {menu === "vars" ? (
-          <div role="menu" className="zs-in absolute left-0 top-10 z-20 w-64 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
-            {EMAIL_VARIABLES.map((v) => (
-              <button
-                key={v.token}
-                type="button"
-                role="menuitem"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  insert(v.token);
-                  setMenu(null);
-                }}
-                className="flex w-full flex-col rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-50"
-              >
-                <span className="font-mono text-[12.5px] text-slate-900">{v.token}</span>
-                <span className="text-[11.5px] text-slate-500">
-                  {v.hint} · ej.: {v.sample}
-                </span>
-              </button>
-            ))}
-          </div>
+          <VarPicker
+            vars={vars}
+            allowed={allowed}
+            className="absolute left-0 top-10"
+            onPick={(k) => {
+              ref.current?.insertVar(k);
+              setMenu(null);
+            }}
+          />
         ) : null}
       </div>
 
       {preview ? (
         <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-3">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Así lo lee {SAMPLE.name.split(" ")[0]} (datos de ejemplo)</p>
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Así lo lee {samples.nombre ?? "María"} (datos de ejemplo)</p>
           {/* renderBlock escapa todo el texto y solo deja enlaces http(s), mailto y tel. */}
           <div className="text-[14px]" dangerouslySetInnerHTML={{ __html: html }} />
         </div>
       ) : (
-        <textarea ref={ref} className={cn(crmArea, className)} maxLength={maxLength} value={value} onChange={(e) => onChange(e.target.value)} />
+        <ChipEditor ref={ref} multiline value={value} onChange={onChange} labels={labels} maxLength={maxLength} className={className} ariaLabel="Texto" />
       )}
     </div>
   );

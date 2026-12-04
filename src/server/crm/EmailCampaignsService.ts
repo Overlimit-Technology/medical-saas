@@ -6,6 +6,7 @@ import { hasPermission } from "@/lib/permissions";
 import { BUILTIN_LISTS, matchesContact, type ContactDTO, type ContactFilters } from "@/lib/crm/contacts";
 import { defaultDesign, designLinks, designSchema, fillVars, renderEmail, renderText, safeUrl, type EmailDesign } from "@/lib/crm/emailDesign";
 import { libraryItem } from "@/lib/crm/emailLibrary";
+import { clinicVars, designKeys, personVars, samplePersonVars } from "@/server/crm/emailVars";
 import type { SessionContext } from "@/server/auth/requireSession";
 import { AuditService } from "@/server/audit/AuditService";
 import { ContactsService, type ContactsSession } from "@/server/crm/ContactsService";
@@ -264,6 +265,9 @@ export class EmailCampaignsService {
     const ctx = await clinicContext(c.clinicId);
     const provider = bulkProvider();
     const queue = await prisma.crmEmailRecipient.findMany({ where: { campaignId: id, status: "queued" }, take: BATCH });
+    // Variables: las de la sede una vez por lote; las de cada persona, al enviarle.
+    const keys = designKeys(design.data, c.subject, c.preheader);
+    const baseVars = await clinicVars(c.clinicId, keys);
     let sent = 0;
     let failed = 0;
     for (const r of queue) {
@@ -278,12 +282,14 @@ export class EmailCampaignsService {
         continue;
       }
       const unsub = `${origin}/baja/${unsubscribeToken(r.kind === "lead" ? `lead${r.refId}` : r.refId)}?r=${r.token}`;
+      const recipientVars = { ...baseVars, ...(await personVars(c.clinicId, { kind: r.kind === "patient" ? "patient" : "lead", refId: r.refId, email: r.email }, keys)) };
       const rctx = {
         clinicName: ctx.clinicName,
         logoUrl: ctx.logoUrl,
         reviewUrl: ctx.reviewUrl,
         name: r.name,
-        preheader: c.preheader,
+        vars: recipientVars,
+        preheader: fillVars(c.preheader, { name: r.name, clinicName: ctx.clinicName, vars: recipientVars }),
         unsubscribeUrl: unsub,
         openPixelUrl: `${origin}/api/public/email/o/${r.token}`,
         track: (u: string) => `${origin}/api/public/email/c/${r.token}?u=${encodeURIComponent(u)}`,
@@ -292,7 +298,7 @@ export class EmailCampaignsService {
         await sendBulkEmail({
           provider,
           to: r.email,
-          subject: fillVars(c.subject, { name: r.name, clinicName: ctx.clinicName }),
+          subject: fillVars(c.subject, { name: r.name, clinicName: ctx.clinicName, vars: recipientVars }),
           html: renderEmail(design.data, rctx),
           text: renderText(design.data, rctx),
           fromName: ctx.clinicName,
@@ -340,8 +346,11 @@ export class EmailCampaignsService {
     const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { email: true, profile: { select: { firstName: true } } } });
     if (!user?.email) throw new EventError("Tu cuenta no tiene correo.");
     const ctx = await clinicContext(session.clinicId);
-    const rctx = { clinicName: ctx.clinicName, logoUrl: ctx.logoUrl, reviewUrl: ctx.reviewUrl, name: user.profile?.firstName ?? "", preheader: c.preheader, unsubscribeUrl: `${origin}/baja/prueba` };
-    await sendBulkEmail({ provider: bulkProvider(), to: user.email, subject: `[Prueba] ${c.subject}`, html: renderEmail(c.design, rctx), text: renderText(c.design, rctx), fromName: ctx.clinicName, unsubscribeUrl: rctx.unsubscribeUrl });
+    // La prueba usa tu nombre y datos de ejemplo para la cita (tú no eres paciente).
+    const vars = { ...samplePersonVars(), correo: user.email, ...(await clinicVars(session.clinicId, designKeys(c.design, c.subject, c.preheader))) };
+    const name = user.profile?.firstName ?? "";
+    const rctx = { clinicName: ctx.clinicName, logoUrl: ctx.logoUrl, reviewUrl: ctx.reviewUrl, name, vars, preheader: fillVars(c.preheader, { name, clinicName: ctx.clinicName, vars }), unsubscribeUrl: `${origin}/baja/prueba` };
+    await sendBulkEmail({ provider: bulkProvider(), to: user.email, subject: `[Prueba] ${fillVars(c.subject, { name, clinicName: ctx.clinicName, vars })}`, html: renderEmail(c.design, rctx), text: renderText(c.design, rctx), fromName: ctx.clinicName, unsubscribeUrl: rctx.unsubscribeUrl });
     return { to: user.email };
   }
 

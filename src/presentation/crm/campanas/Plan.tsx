@@ -482,7 +482,7 @@ function Editor({ initial, onClose, onSaved, onPreview }: { initial: CampaignRow
 
           <Group title={ad ? "Anuncio" : "Mensaje"}>
             <Field label={ad ? "Texto del anuncio" : "Mensaje"}>
-              <RichTextField value={f.message} maxLength={4000} className="min-h-[130px]" onChange={(v) => set("message", v)} />
+              <RichTextField value={f.message} maxLength={4000} className="min-h-[130px]" allowed={["nombre", "nombre_completo", "clinica"]} onChange={(v) => set("message", v)} />
             </Field>
             <Field label="Imagen (opcional)">
               <ImageLibrary value={f.imageUrl} onPick={(url) => set("imageUrl", url)} />

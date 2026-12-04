@@ -17,7 +17,6 @@ import {
   ArrowUp,
   CalendarClock,
   Check,
-  Code2,
   Columns2,
   Copy,
   Eye,
@@ -45,10 +44,11 @@ import {
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
 import { cn } from "@/presentation/ui/cn";
 import { btnClass } from "@/presentation/ui/zs";
-import { BLOCK_LABEL, EMAIL_VARIABLES, newBlock, renderBlock, renderEmail, renderText, safeUrl, type BlockType, type EmailBlock, type EmailDesign, type RenderContext } from "@/lib/crm/emailDesign";
+import { BLOCK_LABEL, fillVars, newBlock, renderBlock, renderEmail, renderText, safeUrl, type BlockType, type EmailBlock, type EmailDesign, type RenderContext } from "@/lib/crm/emailDesign";
 import type { EmailCampaignDto } from "@/server/crm/EmailCampaignsService";
 import { crmInput, Field, PanelTabs, Section } from "../../ui";
 import { BlockFields, StyleFields } from "./fields";
+import { ChipField, insertIntoActive, useVarCatalog, VarButton } from "./vars";
 
 const BLOCK_ICON: Record<BlockType, LucideIcon> = {
   heading: Heading,
@@ -97,7 +97,10 @@ export default function EmailEditor({ campaign, ctx, readOnly = false }: { campa
   const future = useRef<Draft[]>([]);
   const lastKey = useRef<{ k: string; at: number } | null>(null);
   const [, bump] = useState(0);
-  const renderCtx: RenderContext = useMemo(() => ({ ...ctx, name: "María José" }), [ctx]);
+  const { labels, samples } = useVarCatalog();
+  // En el lienzo cada variable se ve como etiqueta; en la vista previa, con datos de ejemplo.
+  const renderCtx: RenderContext = useMemo(() => ({ ...ctx, varChips: labels }), [ctx, labels]);
+  const previewCtx: RenderContext = useMemo(() => ({ ...ctx, name: samples.nombre_completo, vars: { ...samples, clinica: ctx.clinicName } }), [ctx, samples]);
 
   const commit = useCallback(
     (next: Partial<Draft>, key?: string) => {
@@ -356,7 +359,14 @@ export default function EmailEditor({ campaign, ctx, readOnly = false }: { campa
               ))}
             </div>
             <span className="mx-1.5 h-5 w-px bg-slate-200" />
-            <VariablesMenu />
+            <VarButton
+              compact
+              align="left"
+              label="Variables"
+              onPick={(k) => {
+                if (!insertIntoActive(k)) toast({ tone: "info", message: "Haz clic primero en un texto del panel de la derecha y vuelve a elegir la variable." });
+              }}
+            />
           </div>
 
           {/* Lienzo */}
@@ -449,7 +459,7 @@ export default function EmailEditor({ campaign, ctx, readOnly = false }: { campa
         </aside>
       </div>
 
-      {preview ? <Preview design={d.design} ctx={renderCtx} preheader={d.preheader} subject={d.subject} campaignId={campaign.id} onClose={() => setPreview(false)} /> : null}
+      {preview ? <Preview design={d.design} ctx={previewCtx} preheader={d.preheader} subject={d.subject} campaignId={campaign.id} onClose={() => setPreview(false)} /> : null}
     </div>
   );
 }
@@ -501,37 +511,6 @@ function ElementGrid({ types, onAdd, disabled }: { types: BlockType[]; onAdd: (t
   );
 }
 
-function VariablesMenu() {
-  const toast = useToast();
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="relative">
-      <button type="button" aria-label="Variables" title="Variables" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100">
-        <Code2 className="h-4 w-4" />
-      </button>
-      {open ? (
-        <div className="zs-in absolute left-1/2 top-10 z-10 w-60 -translate-x-1/2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
-          {EMAIL_VARIABLES.map(({ token: v, hint }) => (
-            <button
-              key={v}
-              type="button"
-              onClick={async () => {
-                await navigator.clipboard.writeText(v).catch(() => null);
-                toast({ tone: "success", message: `${v} copiado. Pégalo en un texto.` });
-                setOpen(false);
-              }}
-              className="flex w-full flex-col rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-50"
-            >
-              <span className="font-mono text-[12.5px] text-slate-900">{v}</span>
-              <span className="text-[11.5px] text-slate-500">{hint}</span>
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 function useAudienceCount(audience: Draft["audience"]) {
   const [state, setState] = useState<{ count: number | null; lists: Array<{ id: string; name: string }>; loading: boolean }>({ count: null, lists: [], loading: true });
   const key = JSON.stringify(audience);
@@ -560,10 +539,10 @@ function SettingsTab({ d, editable, onChange }: { d: Draft; editable: boolean; o
       <Section title="Correo">
         <div className="flex flex-col gap-3">
           <Field label={`Asunto (${d.subject.length}/150)`}>
-            <input className={crmInput} maxLength={150} value={d.subject} placeholder="Ej.: {{nombre}}, tenemos horas esta semana" onChange={(e) => onChange({ subject: e.target.value }, "subject")} />
+            <ChipField ariaLabel="Asunto" disabled={!editable} maxLength={150} value={d.subject} placeholder="Ej.: tenemos horas esta semana" onChange={(subject) => onChange({ subject }, "subject")} />
           </Field>
           <Field label={`Texto de vista previa (${d.preheader.length}/150)`} hint="Lo que se lee junto al asunto en la bandeja de entrada">
-            <input className={crmInput} maxLength={150} value={d.preheader} onChange={(e) => onChange({ preheader: e.target.value }, "preheader")} />
+            <ChipField ariaLabel="Texto de vista previa" disabled={!editable} maxLength={150} value={d.preheader} onChange={(preheader) => onChange({ preheader }, "preheader")} />
           </Field>
         </div>
       </Section>
@@ -686,7 +665,7 @@ function Preview({ design, ctx, preheader, subject, campaignId, onClose }: { des
     const img = design.blocks.find((b) => b.type === "image" && safeUrl(b.url));
     return { image: img && img.type === "image" ? safeUrl(img.url) : null, text: renderText(design, { ...ctx, unsubscribeUrl: undefined }) };
   }, [design, ctx]);
-  const html = useMemo(() => renderEmail(design, { ...ctx, preheader, unsubscribeUrl: "#" }), [design, ctx, preheader]);
+  const html = useMemo(() => renderEmail(design, { ...ctx, preheader: fillVars(preheader, ctx), unsubscribeUrl: "#" }), [design, ctx, preheader]);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", esc);
@@ -710,8 +689,8 @@ function Preview({ design, ctx, preheader, subject, campaignId, onClose }: { des
       <div className="zs-in flex h-[min(860px,92vh)] w-[min(980px,96vw)] flex-col overflow-hidden rounded-[22px] bg-white shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Vista previa del correo">
         <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-3">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[14px] font-semibold text-slate-900">{subject || "Sin asunto"}</p>
-            <p className="truncate text-[12px] text-slate-500">{preheader || "Sin texto de vista previa"} · así lo verá «María José»</p>
+            <p className="truncate text-[14px] font-semibold text-slate-900">{fillVars(subject, ctx) || "Sin asunto"}</p>
+            <p className="truncate text-[12px] text-slate-500">{fillVars(preheader, ctx) || "Sin texto de vista previa"} · así lo verá «{ctx.name}» (datos de ejemplo)</p>
           </div>
           <div className="flex rounded-lg bg-slate-100 p-0.5">
             {(["desktop", "mobile", "whatsapp"] as const).map((v) => (

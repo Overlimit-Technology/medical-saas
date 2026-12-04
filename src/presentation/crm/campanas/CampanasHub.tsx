@@ -16,6 +16,7 @@ import { cn } from "@/presentation/ui/cn";
 import { Odometer } from "@/presentation/ui/Odometer";
 import { btnClass } from "@/presentation/ui/zs";
 import { renderEmail, type EmailDesign } from "@/lib/crm/emailDesign";
+import { sampleVars } from "@/lib/crm/emailVariables";
 import { EMAIL_LIBRARY } from "@/lib/crm/emailLibrary";
 import { graphFromSteps, type FlowInput } from "@/lib/crm/flows";
 import type { CampaignDto } from "@/server/campaigns/CampaignsService";
@@ -517,7 +518,7 @@ function RowMenu({ email: e }: { email: EmailCampaignDto }) {
 
 // ─── Plantillas ──────────────────────────────────────────────────────────────
 function Thumb({ design, ctx }: { design: EmailDesign; ctx: Ctx }) {
-  const html = useMemo(() => renderEmail(design, { ...ctx, name: "María José" }), [design, ctx]);
+  const html = useMemo(() => renderEmail(design, { ...ctx, name: "María José Pérez", vars: sampleVars(ctx.clinicName) }), [design, ctx]);
   return (
     <div className="relative h-[220px] overflow-hidden rounded-[14px] border border-slate-200/70" style={{ background: design.styles.pageBg }}>
       <iframe title="Miniatura" sandbox="" srcDoc={html} tabIndex={-1} className="pointer-events-none absolute left-0 top-0 h-[880px] w-[800px] origin-top-left scale-[0.42] border-0" />

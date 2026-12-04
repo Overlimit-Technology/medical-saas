@@ -11,6 +11,7 @@ import { cn } from "@/presentation/ui/cn";
 import { btnClass } from "@/presentation/ui/zs";
 import { OVERLAY_BAND_PX, safeUrl, type EmailBlock, type EmailStyles, type ImageZone } from "@/lib/crm/emailDesign";
 import { crmInput, Field, Switch } from "../../ui";
+import { ChipField } from "./vars";
 
 type ImageBlock = Extract<EmailBlock, { type: "image" }>;
 type Drag =
@@ -188,7 +189,7 @@ export function ImageZonesEditor({ block: b, styles: st, onChange, onClose }: { 
               {ov ? (
                 <>
                   <Field label="Texto del botón">
-                    <input className={crmInput} maxLength={60} value={ov.label} onChange={(e) => onChange({ ...b, overlay: { ...ov, label: e.target.value } })} />
+                    <ChipField ariaLabel="Texto del botón" maxLength={60} value={ov.label} onChange={(label) => onChange({ ...b, overlay: { ...ov, label } })} />
                   </Field>
                   <Field label="Lleva a" hint={safeUrl(ov.url) ? undefined : "Escribe una dirección https:// para que el botón se vea en el correo"}>
                     <input className={crmInput} maxLength={1000} value={ov.url} placeholder="https://" onChange={(e) => onChange({ ...b, overlay: { ...ov, url: e.target.value } })} />
