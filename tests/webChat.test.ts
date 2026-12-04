@@ -150,7 +150,7 @@ test("WEB no admite plantillas ni archivos desde la bandeja", async () => {
   await MetaChatService.ingestWebMessage({ clinicId: CLINIC, visitorId: "v5", displayName: "Ana", email: null, phone: "+56912345678", text: "Hola" });
   const conv = (await MetaChatService.listConversations(CLINIC, "u-camila")).items[0];
   await assert.rejects(
-    MetaChatService.sendTemplate({ clinicId: CLINIC, userId: "u-camila", conversationId: conv.id, name: "x", language: "es", params: [] } as Parameters<typeof MetaChatService.sendTemplate>[0])
+    MetaChatService.sendTemplate({ clinicId: CLINIC, userId: "u-camila", conversationId: conv.id, templateName: "x", language: "es", params: [] })
   );
   await assert.rejects(
     MetaChatService.sendMedia({ clinicId: CLINIC, userId: "u-camila", conversationId: conv.id, file: { bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]), mimeType: "image/png", filename: "a.png" } })

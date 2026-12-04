@@ -15,6 +15,8 @@ import {
   type ContactDTO,
   type ContactFilters,
   type Lifecycle,
+  ageFrom,
+  sexOf,
 } from "@/lib/crm/contacts";
 import { AuditService } from "@/server/audit/AuditService";
 import { dueFrom } from "@/server/tareas/TareasService";
@@ -60,6 +62,7 @@ export class ContactsService {
     const withPatients = canPatients(s);
     const since24m = new Date(now.getTime() - 730 * DAY);
     const since180 = new Date(now.getTime() - 180 * DAY);
+    const since12m = new Date(now.getTime() - 365 * DAY);
 
     await LeadsService.ensureDefaultPipeline(s.clinicId);
     const [columns, leads, patients, visits, upcoming, recentAppts, registrations, lists] = await Promise.all([
@@ -82,7 +85,11 @@ export class ContactsService {
       withPatients
         ? prisma.patient.findMany({
             where: { clinicId: s.clinicId },
-            select: { id: true, firstName: true, lastName: true, phone: true, email: true, isActive: true, createdAt: true, crmTags: true, crmFields: true, communicationsConsent: true, communicationsConsentAt: true, channelConsent: true },
+            select: {
+              id: true, firstName: true, lastName: true, phone: true, email: true, isActive: true, createdAt: true, crmTags: true, crmFields: true, communicationsConsent: true, communicationsConsentAt: true, channelConsent: true,
+              // Segmentación (D-211): solo datos administrativos.
+              birthDate: true, gender: true, city: true,
+            },
             orderBy: { createdAt: "desc" },
             take: MAX_PATIENTS,
           })
@@ -120,6 +127,24 @@ export class ContactsService {
         select: { id: true, name: true, filters: true, createdById: true },
       }),
     ]);
+
+    // Segmentación (D-211): inasistencias y lo pagado en la caja en 12 meses, por paciente.
+    const [noShows, paid] = withPatients
+      ? await Promise.all([
+          prisma.appointment.groupBy({
+            by: ["patientId"],
+            where: { clinicId: s.clinicId, status: "NO_SHOW", startAt: { gte: since12m, lte: now } },
+            _count: { _all: true },
+          }),
+          prisma.sale.groupBy({
+            by: ["patientId"],
+            where: { clinicId: s.clinicId, patientId: { not: null }, status: { notIn: ["VOIDED", "REFUNDED"] }, createdAt: { gte: since12m } },
+            _sum: { paidTotal: true },
+          }),
+        ])
+      : [[], []];
+    const noShowBy = new Map(noShows.map((r) => [r.patientId, r._count._all]));
+    const paidBy = new Map(paid.map((r) => [r.patientId ?? "", r._sum.paidTotal ?? 0]));
 
     // Etapas: tipo y lugar entre las abiertas de su embudo (para "calificado").
     const byPipeline = new Map<string, typeof columns>();
@@ -223,6 +248,14 @@ export class ContactsService {
         followUpDate: null,
         dup: [],
         fields: { ...(lead ? fieldsOf(lead.customFields) : {}), ...fieldsOf(p.crmFields) },
+        segment: {
+          age: ageFrom(p.birthDate, now),
+          sex: sexOf(p.gender),
+          city: p.city?.trim() || null,
+          birthMonth: p.birthDate ? p.birthDate.getUTCMonth() + 1 : null,
+          noShows12m: noShowBy.get(p.id) ?? 0,
+          paid12m: paidBy.get(p.id) ?? 0,
+        },
       });
     }
 
@@ -265,6 +298,7 @@ export class ContactsService {
         followUpDate: iso(l.followUpDate),
         dup: [],
         fields: fieldsOf(l.customFields),
+        segment: null,
       });
     }
 
@@ -293,6 +327,7 @@ export class ContactsService {
       contacts,
       tags: Array.from(new Set(contacts.flatMap((c) => c.tags))).sort((a, b) => a.localeCompare(b)),
       channels: Array.from(new Set(contacts.map((c) => c.channel).filter((x): x is string => Boolean(x)))).sort(),
+      cities: Array.from(new Set(contacts.map((c) => c.segment?.city).filter((x): x is string => Boolean(x)))).sort((a, b) => a.localeCompare(b, "es")),
       canPatients: withPatients,
       truncated: leads.length >= MAX_LEADS || patients.length >= MAX_PATIENTS,
       lists: lists.map((l) => ({ id: l.id, name: l.name, filters: (l.filters ?? {}) as ContactFilters, mine: l.createdById === s.userId })),

@@ -22,6 +22,8 @@ export type ContactsData = {
   contacts: ContactDTO[];
   tags: string[];
   channels: string[];
+  /** Comunas registradas en los pacientes (para el filtro de segmentación). */
+  cities: string[];
   canPatients: boolean;
   truncated: boolean;
   lists: SavedList[];
@@ -72,7 +74,7 @@ export function useContacts() {
       const res = await fetch("/api/crm/contacts", { credentials: "include", cache: "no-store" });
       const json = await res.json();
       if (!res.ok || !json.ok) throw new Error(json.error);
-      setData({ contacts: json.contacts, tags: json.tags, channels: json.channels, canPatients: json.canPatients, truncated: json.truncated, lists: json.lists });
+      setData({ contacts: json.contacts, tags: json.tags, channels: json.channels, cities: json.cities ?? [], canPatients: json.canPatients, truncated: json.truncated, lists: json.lists });
       setError(false);
       setNow(new Date());
     } catch {

@@ -120,7 +120,8 @@ Las 8 que faltaban de la lista de 14 (ver memoria del proyecto). Se hacen las qu
 | Chat en el sitio web de la clínica | HECHA · chat-web · Opus 5.5 · 2026-12-04 · migración aplicada en desarrollo y prueba de punta a punta por HTTP en verde (con la bandeja en modo prototipo: **MongoDB Atlas no responde desde la red de Miguel**, el DNS dice que `zensyacluster.si2o6ih.mongodb.net` no existe; afecta a toda la bandeja de Mensajes, revisar con Pablo/Jorge) · falta mirarla en el navegador |
 | Inventario | EN ESPERA · coordinar con Pablo |
 | Visor DICOM | Es PA18 del plan de Pablo |
-| Segmentación, landings, sucursales, redes sociales, remuneraciones | Pendientes |
+| Segmentación de pacientes | HECHA · segmentacion · Opus 5.5 · 2026-12-04 · sin migración; pruebas (9, una contra la base de desarrollo), build, lint y FHIR en verde · falta mirar el panel en el navegador |
+| Landings, sucursales, redes sociales, remuneraciones | Pendientes |
 
 ### Resumen de chat-web · Chat en el sitio web
 
@@ -134,6 +135,15 @@ Las 8 que faltaban de la lista de 14 (ver memoria del proyecto). Se hacen las qu
 - **Para producción:** aplicar `20261205090500_web_chat`. Sin variables nuevas.
 - Prueba de punta a punta (servidor local, `CRM_DEMO_MODE=1`, sede MediGest Centro de desarrollo): activar, script y ventana, sin consentimiento → 400, abrir chat, visitante escribe, token falso → 401, aparece en la bandeja con 1 sin leer, nota interna, respuesta de recepción, el visitante ve solo su mensaje y la respuesta («Camilo», sin la nota), apagar → 404. Quedó en desarrollo: el chat de MediGest Centro **apagado** y el visitante de prueba «Persona Prueba Web» (persona.prueba.web@medigest.test).
 - **Pendiente:** mirarla en el navegador; crear un Interesado desde la conversación del sitio (hoy se hace a mano desde la bandeja); avisar por correo al visitante cuando le responden y no está en línea.
+
+### Resumen de segmentacion · Segmentación de pacientes
+
+- En **CRM › Contactos › Filtros** hay una sección **Pacientes** (solo con permiso de Pacientes): edad desde/hasta, sexo, comuna, mes de cumpleaños (o «este mes», que se actualiza solo), atenciones en 2 años, inasistencias en 12 meses, pagado en la caja en 12 meses y con o sin próxima cita. Al usarlos, los interesados quedan fuera.
+- Se guardan como cualquier lista inteligente (`CrmSmartList`, sin migración) y por eso **ya sirven como destinatarios de las campañas de correo** (`EmailCampaignsService` usa las mismas listas y `matchesContact`).
+- Listas incluidas nuevas: «Cumpleaños este mes», «Faltaron a una cita» y «Recurrentes sin próxima cita».
+- Datos: el servicio agrega a cada paciente `segment` (edad, sexo F/M/O, comuna, mes de cumpleaños, inasistencias y pagado). No se entrega la fecha de nacimiento completa ni nada clínico (D-211).
+- Código: `src/lib/crm/contacts.ts` (filtros, `sexOf`, `ageFrom`, `birthdayMonthFor`), `src/server/crm/ContactsService.ts` (dos `groupBy`: citas `NO_SHOW` y `Sale.paidTotal` sin anuladas ni devueltas), `src/app/api/crm/schemas.ts`, `src/presentation/crm/contactos/Contactos.tsx` (`PatientSegmentFilters`).
+- Pruebas: `npm run test:segmentacion` (9). `test:crm`, `test:crm:flows` y `test:chat-web` siguen en verde.
 
 ### Migraciones por aplicar en producción (con autorización)
 

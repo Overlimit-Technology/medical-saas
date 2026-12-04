@@ -17,6 +17,16 @@ export const contactFiltersSchema = z
     createdWithinDays: z.number().int().min(1).max(3650).nullable().optional(),
     duplicates: z.boolean().optional(),
     hasPhone: z.boolean().optional(),
+    // Segmentación de pacientes (D-211).
+    ageMin: z.number().int().min(0).max(130).nullable().optional(),
+    ageMax: z.number().int().min(0).max(130).nullable().optional(),
+    sex: z.enum(["", "F", "M", "O"]).optional(),
+    city: z.string().max(80).optional(),
+    birthdayMonth: z.number().int().min(0).max(12).nullable().optional(),
+    minVisits: z.number().int().min(1).max(1000).nullable().optional(),
+    minNoShows: z.number().int().min(1).max(1000).nullable().optional(),
+    minPaid: z.number().int().min(1).max(1_000_000_000).nullable().optional(),
+    upcoming: z.enum(["", "yes", "no"]).optional(),
   })
   .strict();
 

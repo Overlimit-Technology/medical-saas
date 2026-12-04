@@ -68,7 +68,46 @@ export type ContactDTO = {
   dup: string[];
   /** Campos personalizados (D-181): { clave: valor }. */
   fields: Record<string, string>;
+  /** Datos para segmentar pacientes (D-211). null en interesados. Nunca datos clínicos. */
+  segment: PatientSegment | null;
 };
+
+export type SexCode = "F" | "M" | "O";
+
+export const SEX_LABEL: Record<SexCode, string> = { F: "Femenino", M: "Masculino", O: "Otro" };
+
+/** Lo administrativo del paciente que sirve para segmentar: edad, sexo, comuna, cumpleaños, asistencia y pagos. */
+export type PatientSegment = {
+  age: number | null;
+  sex: SexCode | null;
+  city: string | null;
+  /** Mes de cumpleaños (1 a 12). No se entrega la fecha completa. */
+  birthMonth: number | null;
+  /** Citas marcadas como inasistencia en los últimos 12 meses. */
+  noShows12m: number;
+  /** Total pagado en la caja en los últimos 12 meses (pesos). */
+  paid12m: number;
+};
+
+/** "Femenino", "female", "F"... → F/M/O. */
+export function sexOf(gender: string | null | undefined): SexCode | null {
+  const g = fold((gender ?? "").trim());
+  if (!g) return null;
+  if (g === "f" || g.startsWith("fem")) return "F";
+  if (g === "m" || g.startsWith("masc") || g === "male") return "M";
+  return "O";
+}
+
+/** Edad cumplida a la fecha (zona de Chile no importa: se usa el día calendario UTC de la fecha guardada). */
+export function ageFrom(birthDate: Date | string | null | undefined, now: Date): number | null {
+  if (!birthDate) return null;
+  const b = typeof birthDate === "string" ? new Date(birthDate) : birthDate;
+  if (Number.isNaN(b.getTime())) return null;
+  let age = now.getUTCFullYear() - b.getUTCFullYear();
+  const m = now.getUTCMonth() - b.getUTCMonth();
+  if (m < 0 || (m === 0 && now.getUTCDate() < b.getUTCDate())) age -= 1;
+  return age >= 0 && age < 130 ? age : null;
+}
 
 export type ConsentFilter = "" | "yes" | "no" | "unknown";
 
@@ -87,7 +126,36 @@ export type ContactFilters = {
   duplicates?: boolean;
   /** Solo los que tienen teléfono (para llamar en cola). */
   hasPhone?: boolean;
+  // ---- Segmentación de pacientes (D-211). Si hay alguno, los interesados quedan fuera. ----
+  ageMin?: number | null;
+  ageMax?: number | null;
+  sex?: SexCode | "";
+  /** Comuna o ciudad registrada, tal como aparece en la lista. */
+  city?: string;
+  /** Mes de cumpleaños 1 a 12; 0 = el mes en curso (sirve para listas que se reusan cada mes). */
+  birthdayMonth?: number | null;
+  /** Al menos N atenciones en 24 meses. */
+  minVisits?: number | null;
+  /** Al menos N inasistencias en 12 meses. */
+  minNoShows?: number | null;
+  /** Pagó al menos este monto en 12 meses. */
+  minPaid?: number | null;
+  /** Con o sin próxima cita agendada. */
+  upcoming?: "" | "yes" | "no";
 };
+
+/** ¿Hay algún filtro que solo aplica a pacientes? */
+export function hasPatientFilters(f: ContactFilters) {
+  return Boolean(
+    f.ageMin != null || f.ageMax != null || f.sex || f.city || f.birthdayMonth != null || f.minVisits || f.minNoShows || f.minPaid || f.upcoming
+  );
+}
+
+/** Mes (1 a 12) que pide el filtro de cumpleaños; 0 = el mes en curso en Chile. */
+export function birthdayMonthFor(value: number, now: Date) {
+  if (value !== 0) return value;
+  return Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Santiago", month: "numeric" }).format(now));
+}
 
 export const contactKey = (kind: ContactKind, id: string) => `${kind}:${id}`;
 
@@ -139,12 +207,29 @@ export function matchesContact(c: ContactDTO, f: ContactFilters, now: Date): boo
   if (f.createdWithinDays && now.getTime() - new Date(c.createdAt).getTime() > f.createdWithinDays * DAY) return false;
   if (f.duplicates && c.dup.length === 0) return false;
   if (f.hasPhone && !normalizePhone(c.phone)) return false;
+  if (hasPatientFilters(f)) {
+    const g = c.segment;
+    if (c.kind !== "patient" || !g) return false;
+    if (f.ageMin != null && (g.age === null || g.age < f.ageMin)) return false;
+    if (f.ageMax != null && (g.age === null || g.age > f.ageMax)) return false;
+    if (f.sex && g.sex !== f.sex) return false;
+    if (f.city && fold(g.city ?? "") !== fold(f.city)) return false;
+    if (f.birthdayMonth != null && g.birthMonth !== birthdayMonthFor(f.birthdayMonth, now)) return false;
+    if (f.minVisits && c.visits < f.minVisits) return false;
+    if (f.minNoShows && g.noShows12m < f.minNoShows) return false;
+    if (f.minPaid && g.paid12m < f.minPaid) return false;
+    if (f.upcoming === "yes" && !c.nextVisitAt) return false;
+    if (f.upcoming === "no" && c.nextVisitAt) return false;
+  }
   return true;
 }
 
 /** Cuántos filtros hay puestos (sin contar la búsqueda). */
 export function activeFilterCount(f: ContactFilters) {
-  return [f.kind, f.lifecycle?.length, f.tiers?.length, f.tags?.length, f.consent, f.channel, f.idleDays, f.createdWithinDays, f.duplicates, f.hasPhone].filter(Boolean).length;
+  return [
+    f.kind, f.lifecycle?.length, f.tiers?.length, f.tags?.length, f.consent, f.channel, f.idleDays, f.createdWithinDays, f.duplicates, f.hasPhone,
+    f.ageMin != null || f.ageMax != null, f.sex, f.city, f.birthdayMonth != null, f.minVisits, f.minNoShows, f.minPaid, f.upcoming,
+  ].filter(Boolean).length;
 }
 
 /** Listas que trae el CRM (Seedly "Smart lists"); las de la sede se guardan en CrmSmartList. */
@@ -155,6 +240,9 @@ export const BUILTIN_LISTS: Array<{ id: string; name: string; hint: string; filt
   { id: "sin-contacto", name: "Sin contacto hace 30 días", hint: "Ni mensajes, ni notas, ni citas en 30 días", filters: { idleDays: 30, lifecycle: ["interesado", "calificado", "paciente", "recurrente"] } },
   { id: "inactivos", name: "Pacientes inactivos", hint: "Sin atenciones hace más de un año", filters: { kind: "patient", lifecycle: ["inactivo"] } },
   { id: "consentimiento", name: "Aceptan comunicaciones", hint: "Con consentimiento registrado", filters: { consent: "yes" } },
+  { id: "cumpleanos", name: "Cumpleaños este mes", hint: "Pacientes que están de cumpleaños este mes", filters: { kind: "patient", birthdayMonth: 0 } },
+  { id: "inasistentes", name: "Faltaron a una cita", hint: "Pacientes con al menos una inasistencia en 12 meses", filters: { kind: "patient", minNoShows: 1 } },
+  { id: "sin-proxima", name: "Recurrentes sin próxima cita", hint: "Pacientes frecuentes que no tienen hora agendada", filters: { kind: "patient", lifecycle: ["recurrente"], upcoming: "no" } },
   { id: "duplicados", name: "Posibles duplicados", hint: "Mismo teléfono o correo que otro contacto", filters: { duplicates: true } },
 ];
 

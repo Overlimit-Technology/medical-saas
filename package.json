@@ -63,7 +63,8 @@
     "test:consentimientos": "tsx --test tests/consents.test.ts",
     "test:presupuestos": "tsx --test tests/budgets.test.ts",
     "test:examenes": "tsx --test tests/exams.test.ts",
-    "test:chat-web": "tsx --test tests/webChat.test.ts"
+    "test:chat-web": "tsx --test tests/webChat.test.ts",
+    "test:segmentacion": "tsx --test tests/segmentacion.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.1.0",

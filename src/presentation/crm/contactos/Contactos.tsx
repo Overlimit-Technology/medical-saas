@@ -15,11 +15,13 @@ import {
   LIFECYCLE_LABEL,
   LIFECYCLE_ORDER,
   normalizePhone,
+  SEX_LABEL,
   type ConsentFilter,
   type ContactDTO,
   type ContactFilters,
   type ContactKind,
   type Lifecycle,
+  type SexCode,
 } from "@/lib/crm/contacts";
 import { ENGAGEMENT_TIER_LABEL, type EngagementTier } from "@/lib/crm/engagement";
 import { useConfirm } from "@/presentation/common/dialogs";
@@ -163,6 +165,7 @@ export default function Contactos() {
             canPatients={canPatients}
             tags={data?.tags ?? []}
             channels={data?.channels ?? []}
+            cities={data?.cities ?? []}
             shown={filtered.length}
             total={state.contacts.length}
             searchRef={searchRef}
@@ -408,6 +411,7 @@ function Toolbar({
   canPatients,
   tags,
   channels,
+  cities,
   shown,
   total,
   searchRef,
@@ -419,6 +423,7 @@ function Toolbar({
   canPatients: boolean;
   tags: string[];
   channels: string[];
+  cities: string[];
   shown: number;
   total: number;
   searchRef: React.RefObject<HTMLInputElement>;
@@ -520,7 +525,7 @@ function Toolbar({
             {count ? <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10.5px] font-semibold text-on-accent">{count}</span> : null}
           </button>
           {open ? (
-            <div role="dialog" aria-label="Filtros" className="zs-glass-strong zs-pop-menu absolute right-0 top-[calc(100%+6px)] z-40 w-[300px] rounded-[18px] p-3.5" style={{ "--ox": "100%" } as CSSProperties}>
+            <div role="dialog" aria-label="Filtros" className="zs-glass-strong zs-pop-menu absolute right-0 top-[calc(100%+6px)] z-40 max-h-[min(76vh,640px)] w-[min(320px,calc(100vw-32px))] overflow-y-auto rounded-[18px] p-3.5" style={{ "--ox": "100%" } as CSSProperties}>
               <div className="grid gap-3 text-[12.5px]">
                 <div>
                   <p className="mb-1.5 font-medium text-slate-600">Interacción</p>
@@ -597,6 +602,7 @@ function Toolbar({
                   <input type="checkbox" checked={Boolean(filters.hasPhone)} onChange={(e) => set("hasPhone", e.target.checked)} className="h-4 w-4 rounded accent-[rgb(var(--rd-accent-strong))]" />
                   Solo con teléfono
                 </label>
+                {canPatients ? <PatientSegmentFilters filters={filters} set={set} cities={cities} /> : null}
                 {count ? (
                   <button
                     type="button"
@@ -611,6 +617,106 @@ function Toolbar({
           ) : null}
         </div>
       </div>
+    </div>
+  );
+}
+
+const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+const clp = (n: number) => `$${n.toLocaleString("es-CL")}`;
+const toAge = (v: string) => (v === "" ? null : Math.max(0, Math.min(120, Math.round(Number(v)) || 0)));
+
+/** Segmentación de pacientes (D-211): solo datos administrativos, nunca clínicos. Deja fuera a los interesados. */
+function PatientSegmentFilters({
+  filters,
+  set,
+  cities,
+}: {
+  filters: ContactFilters;
+  set: <K extends keyof ContactFilters>(k: K, v: ContactFilters[K]) => void;
+  cities: string[];
+}) {
+  return (
+    <div className="grid gap-3 border-t border-slate-200/80 pt-3">
+      <div>
+        <p className="font-semibold text-slate-800">Pacientes</p>
+        <p className="text-[11.5px] text-slate-500">Al usar estos filtros solo se muestran pacientes.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Edad desde">
+          <input type="number" inputMode="numeric" min={0} max={120} value={filters.ageMin ?? ""} onChange={(e) => set("ageMin", toAge(e.target.value))} className={selectClass} placeholder="0" />
+        </Field>
+        <Field label="hasta">
+          <input type="number" inputMode="numeric" min={0} max={120} value={filters.ageMax ?? ""} onChange={(e) => set("ageMax", toAge(e.target.value))} className={selectClass} placeholder="120" />
+        </Field>
+      </div>
+      <Field label="Sexo">
+        <select value={filters.sex ?? ""} onChange={(e) => set("sex", e.target.value as SexCode | "")} className={selectClass}>
+          <option value="">Da lo mismo</option>
+          {(Object.keys(SEX_LABEL) as SexCode[]).map((k) => (
+            <option key={k} value={k}>
+              {SEX_LABEL[k]}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Comuna">
+        <select value={filters.city ?? ""} onChange={(e) => set("city", e.target.value)} className={selectClass} disabled={cities.length === 0}>
+          <option value="">{cities.length ? "Cualquiera" : "Sin comunas registradas"}</option>
+          {cities.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Cumpleaños">
+        <select value={filters.birthdayMonth ?? ""} onChange={(e) => set("birthdayMonth", e.target.value === "" ? null : Number(e.target.value))} className={selectClass}>
+          <option value="">Da lo mismo</option>
+          <option value="0">Este mes (se actualiza solo)</option>
+          {MONTHS.map((m, i) => (
+            <option key={m} value={i + 1}>
+              {m}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Atenciones en 2 años">
+        <select value={filters.minVisits ?? ""} onChange={(e) => set("minVisits", e.target.value ? Number(e.target.value) : null)} className={selectClass}>
+          <option value="">Da lo mismo</option>
+          {[1, 2, 3, 5, 10].map((n) => (
+            <option key={n} value={n}>
+              {n} o más
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Inasistencias en 12 meses">
+        <select value={filters.minNoShows ?? ""} onChange={(e) => set("minNoShows", e.target.value ? Number(e.target.value) : null)} className={selectClass}>
+          <option value="">Da lo mismo</option>
+          {[1, 2, 3].map((n) => (
+            <option key={n} value={n}>
+              {n} o más
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Pagado en 12 meses">
+        <select value={filters.minPaid ?? ""} onChange={(e) => set("minPaid", e.target.value ? Number(e.target.value) : null)} className={selectClass}>
+          <option value="">Da lo mismo</option>
+          {[50_000, 100_000, 300_000, 500_000, 1_000_000].map((n) => (
+            <option key={n} value={n}>
+              {clp(n)} o más
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Próxima cita">
+        <select value={filters.upcoming ?? ""} onChange={(e) => set("upcoming", e.target.value as "" | "yes" | "no")} className={selectClass}>
+          <option value="">Da lo mismo</option>
+          <option value="yes">Tiene hora agendada</option>
+          <option value="no">No tiene hora agendada</option>
+        </select>
+      </Field>
     </div>
   );
 }
