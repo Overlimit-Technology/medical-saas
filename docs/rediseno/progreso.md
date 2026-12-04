@@ -95,6 +95,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | 0.6 | PS06 · Segundo factor (2FA) | HECHA · PS06 · Opus 5.5 · 2026-12-04 |
 | 0.1 | PS09 · Cifrado de datos clínicos (parte de código) | HECHA · PS09 · Opus 5.5 · 2026-12-04 · falta cargar la clave en Vercel (bloqueado: acceso a Vercel) |
 | 0.7 | PA14 · Imagenología privada | HECHA · PA14 · Opus 5.5 · 2026-12-04 · falta correr la migración de imágenes públicas en producción (con autorización) |
+| 1.1 | PS12 · WhatsApp por Meta y servicio de mensajería | HECHA · PS12 · Opus 5.5 · 2026-12-04 · sin probar con un número real de Meta (bloqueado: cuenta de Meta de prueba) |
 
 ### Migraciones por aplicar en producción (con autorización)
 
@@ -105,6 +106,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | `20261204120000_password_reset` | PS08 | `User.sessionVersion` y tabla `PasswordResetToken` (aditiva). |
 | `20261204130000_two_factor` | PS06 | `ClinicSettings.require2faForAdmins` y tablas `UserTotp` y `UserRecoveryCode` (aditiva). |
 | `20261204140000_crypto_canary` | PS09 | Tabla `CryptoCanary` (registro de control del cifrado clínico, aditiva). |
+| `20261204160000_outbound_messages` | PS12 | `Patient.channelConsent`, `MetaConnection.qualityRating`/`messagingLimitTier`/`qualityCheckedAt` y tablas `OutboundMessage` y `WhatsAppTemplate` (aditiva). Programar también `/api/cron/messaging-queue` cada 5 min (ya está en `cron-crm.yml`). |
 | `20261204150000_private_imaging` | PA14 | `PatientImaging.storageKey`, `storageProvider`, `mimeType` y `sizeBytes` (aditiva). Después, con autorización: `npx tsx scripts/migrate-imaging-private.ts` (simulación) y luego `--apply --delete-public`. |
 
 ### Resumen de 0.2 · Crons y zona horaria
@@ -170,6 +172,18 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 - Pruebas: `npm run test:imaging` (firma de bytes, HEIC, tamaño, carpeta y claves, URLs heredadas, almacenamiento local, migración simulada/aplicada/idempotente; HTTP con `IMAGING_STORAGE=local`: otra sede 404, HEIC y HTML 415, clave de otro paciente 400, archivo solo por la ruta, cabeceras, auditoría, secretaria 403, sin sesión 401). Visor revisado en el navegador (zoom y Esc).
 - **Sin probar**: la subida y lectura reales contra Cloudinary (las pruebas usan almacenamiento local para no subir nada a la cuenta real) y la migración contra las imágenes públicas de producción. Pendiente ajeno: `tests/portal.test.mjs` › «sin el permiso Pacientes…» falla porque la cuenta `contador.centro.test@medigest.test` no existe en la rama `dev`.
 
+### Resumen de PS12 · WhatsApp por Meta y servicio de mensajería
+
+- **`MessagingService.send({ clinicId, patientId | leadId, channel: "whatsapp" | "email" | "auto", template, variables, purpose })`** (`src/server/messaging/MessagingService.ts`) es la única salida de avisos a pacientes e interesados. Elige el canal («auto» = WhatsApp y si no, correo), revisa consentimiento por canal y baja (`policy.ts`, D-196), respeta las horas de silencio de la sede (deja el envío en cola; `/api/cron/messaging-queue` lo manda al terminar) y registra **cada intento** en `OutboundMessage`, también lo que no salió y por qué. Si WhatsApp falla con «auto», se manda por correo y el registro apunta al intento fallido.
+- **Teléfonos** en E.164 (`src/lib/phone.ts`): móvil y fijo chilenos con o sin 56, internacionales con + o 00; lo ambiguo (8 dígitos sin el 9) no se adivina. **Horas de silencio** movidas a `src/lib/quietHours.ts` (las usa también el motor de flujos).
+- **Catálogo de plantillas de utilidad** (`catalog.ts`): recordatorio, confirmación, oferta de lista de espera, documento disponible y encuesta; el mismo texto sirve para el correo. `WhatsAppTemplate` guarda el estado de cada una en Meta por sede: enviar a revisión, sincronizar estados y el webhook `message_template_status_update` (aprobada, rechazada con motivo, pausada).
+- **Webhook de Meta**: los estados enviado → entregado → leído (nunca retroceden) y fallido actualizan `OutboundMessage`; `phone_number_quality_update` guarda calidad y límite. La firma ya se verificaba (`X-Hub-Signature-256`).
+- **Configuración › Comunicaciones › Mensajería** (`MessagingTab.tsx`): número conectado, calidad, límite de Meta, envíos de los últimos 30 días, plantillas con su estado y «Enviar a Meta», y envío de prueba a tu propio correo o celular (máximo 10 por hora, auditado). La conexión sigue en CRM › Canales (registro integrado de Meta, ya existente).
+- **Ficha del paciente › Citas**: tarjeta «Mensajes enviados» con canal, estado y el motivo si no salió (sin el texto). `GET /api/patients/[id]/messages`.
+- **Consentimiento por canal del paciente**: `Patient.channelConsent`; se marca en CRM › Contactos igual que en interesados (antes solo interesados).
+- Pruebas: `npm run test:messaging` (teléfono, horas de silencio con cambio de horario, consentimiento y elección de canal, catálogo; con la API de Meta simulada: correo sin WhatsApp, plantilla enviada/aprobada/sincronizada, calidad, envío por WhatsApp, falla con respaldo por correo, «no» por canal; webhook con firma válida e inválida, estados que no retroceden, plantilla rechazada; cola por horas de silencio sin doble envío). Revisado en el navegador: la pestaña Mensajería, el envío de prueba (sin `GMAIL_*` responde «No se pudo enviar el correo» y queda registrado) y la tarjeta de la ficha.
+- **Bloqueado / sin probar**: envío real con un número de prueba de Meta (necesita la cuenta de Meta del equipo); el saldo de mensajes (PS05 no existe); la conversación de la bandeja (vive en MongoDB, que no está en este entorno): el envío queda en la ficha, no todavía en la bandeja. Los recordatorios aún usan su envío propio: pasan a este servicio en PA02. Dato de prueba en `dev`: un envío de prueba fallido en MediGest Centro.
+
 ## Bloqueados
 
 | Sesión | Qué falta | Qué hacer mientras tanto |
@@ -177,6 +191,10 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | 4 → 10 | **El reporte de QA con los hallazgos A-01 a A-06 y B-11 sigue sin estar en el repo.** La sesión 4 corrigió A-01 y los hallazgos de seguridad de la auditoría; A-02 a A-06 quedan sin verificar hasta que se suba el reporte. `docs/qa-documentacion-software/` solo tiene 9 imágenes del documento de onboarding. | Subir el reporte a esa carpeta; la sesión 10 verifica A-02 a A-06 contra él. |
 | 5, 6, 10 | No hay MongoDB en el entorno: el chat del equipo y la bandeja de mensajes muestran error y no se pueden probar con datos. La sesión 5 rediseñó Mensajes con su estado de error, **sin probar con datos**. | Rediseñar con el estado de error bien resuelto y dejar anotado que falta probar con datos. Para probarlos hace falta una variable `MONGODB_URI` de una base de pruebas. |
 | 7 → 10 | **Envío de correos**: no están `GMAIL_USER` ni `APP_PASSWORD_GMAIL`, así que el envío de las tareas por lote no se pudo probar (queda "No se envió" con el motivo). | Para probarlo, una cuenta de correo de pruebas en esas variables. Los pacientes del seed no tienen consentimiento: márcalo en su ficha antes de probar. |
+| 0.3 (2026-12-04) | **IA06 · Transcripción privada**: falta la decisión A, B o C (A: avisar o apagar el dictado; B: transcripción autoalojada; C: en el navegador). No está en `decisiones.md`, así que no se implementó nada. | Elegir la opción y anotarla en `decisiones.md`; con eso se implementa la interfaz `Transcriber` y el resto de la aceptación. |
+| 0.8 (2026-12-04) | **XC16 · Migraciones del 2-12 en producción**: consultar `_prisma_migrations` de producción necesita acceso y autorización explícita. No se tocó producción. | Con autorización: listar cuáles faltan de `20261202160000_review_gate`, `20261202170000_lead_channel_consent`, `20261202180000_task_requests` y `20261202190000_auto_replies`, probarlas en una rama de Neon y aplicarlas. |
+| 0.8 (2026-12-04) | **XC15 · `/legacy-access`**: hay que confirmar con el equipo si alguien lo usa. No se tocó. | Si nadie lo usa, eliminar la ruta y `LegacyPortalMock`; si se usa, revisar que nunca muestre datos de un cliente a otro. |
+| 1.9 (2026-12-04) | **CO02 · Google Calendar**: necesita una aplicación OAuth de Google (ID y secreto de cliente, pantalla de consentimiento). No se implementó. | Crear la app OAuth en Google Cloud y cargar sus variables; después se implementa la conexión. |
 | todas | Gemini no está disponible (regla de `CLAUDE.md`). La sesión 6 conectó el dictado a la atención y la anonimización del nombre del paciente **sin probarlos contra la IA**. | Dejar el código listo, sin probar ni simular. Con la IA disponible: probar dictar → revisar → pasar a la ficha. |
 
 ## Notas entre sesiones

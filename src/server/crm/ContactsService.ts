@@ -82,7 +82,7 @@ export class ContactsService {
       withPatients
         ? prisma.patient.findMany({
             where: { clinicId: s.clinicId },
-            select: { id: true, firstName: true, lastName: true, phone: true, email: true, isActive: true, createdAt: true, crmTags: true, crmFields: true, communicationsConsent: true, communicationsConsentAt: true },
+            select: { id: true, firstName: true, lastName: true, phone: true, email: true, isActive: true, createdAt: true, crmTags: true, crmFields: true, communicationsConsent: true, communicationsConsentAt: true, channelConsent: true },
             orderBy: { createdAt: "desc" },
             take: MAX_PATIENTS,
           })
@@ -209,7 +209,7 @@ export class ContactsService {
         tags: Array.from(new Set([...asTags(p.crmTags), ...(lead ? asTags(lead.tags) : [])])),
         consent: p.communicationsConsent,
         consentAt: iso(p.communicationsConsentAt),
-        channels: {},
+        channels: parseChannelConsent(p.channelConsent),
         lifecycle,
         score,
         tier: engagementTier(score),
@@ -349,10 +349,21 @@ export class ContactsService {
     return { consent, consentAt: data.communicationsConsentAt?.toISOString() ?? null };
   }
 
-  /** Consentimiento por canal de un interesado (correo, WhatsApp, SMS, llamadas). Los pacientes lo dan en su ficha. */
+  /**
+   * Consentimiento por canal (correo, WhatsApp, SMS, llamadas) de un interesado o, desde PS12, de un paciente.
+   * Un «no» en un canal bloquea ese canal para todo envío, incluso los avisos de citas (MessagingService).
+   */
   static async setChannelConsent(s: ContactsSession, key: string, channel: ConsentChannel, granted: boolean) {
     const k = parseContactKey(key);
-    if (!k || k.kind !== "lead") throw new Error("El consentimiento por canal se registra en interesados.");
+    if (!k) throw new Error("Contacto no encontrado.");
+    if (k.kind === "patient") {
+      const patient = await prisma.patient.findFirst({ where: { id: k.id, clinicId: s.clinicId }, select: { id: true, channelConsent: true } });
+      if (!patient) throw new Error("Contacto no encontrado.");
+      const channels = { ...parseChannelConsent(patient.channelConsent), [channel]: granted };
+      await prisma.patient.update({ where: { id: patient.id }, data: { channelConsent: channels as Prisma.InputJsonObject } });
+      await audit("crm.consent.canal", s, `patient=${k.id} canal=${channel} consentimiento=${granted}`);
+      return { channels };
+    }
     const lead = await prisma.crmLead.findFirst({ where: { id: k.id, clinicId: s.clinicId }, select: { id: true, channelConsent: true } });
     if (!lead) throw new Error("Contacto no encontrado.");
     const channels = { ...parseChannelConsent(lead.channelConsent), [channel]: granted };

@@ -33,3 +33,9 @@ jobs:
           BASE: ${{ vars.CRON_BASE_URL }}
           SECRET: ${{ secrets.CRON_SECRET }}
         run: curl -fsS --max-time 240 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/crm-flows" -o /dev/null -w "%{http_code}\n"
+      - name: messaging-queue
+        if: ${{ always() }}
+        env:
+          BASE: ${{ vars.CRON_BASE_URL }}
+          SECRET: ${{ secrets.CRON_SECRET }}
+        run: curl -fsS --max-time 120 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/messaging-queue" -o /dev/null -w "%{http_code}\n"

@@ -27,6 +27,7 @@ const JOB_LABEL: Record<string, string> = {
   "satisfaction-surveys": "Encuestas de satisfacción",
   "crm-flows": "Automatizaciones y campañas del CRM",
   "crm-scheduled": "Mensajes programados y envíos masivos",
+  "messaging-queue": "Mensajes en espera por horas de silencio",
 };
 
 function formatChileDateTime(value: string) {

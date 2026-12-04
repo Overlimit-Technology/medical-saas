@@ -7,6 +7,14 @@ export function apiError(error: unknown, fallback: string) {
   if (error instanceof ClinicalKeyError) {
     return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: 503 });
   }
+  // PS12: errores del servicio de mensajería con su código (404 destinatario, 409 sin WhatsApp conectado…).
+  if (error instanceof Error && (error.name === "MessagingError" || error.name === "MessagingSetupError")) {
+    const status = (error as Error & { status?: number }).status ?? 400;
+    return NextResponse.json({ ok: false, error: error.message }, { status });
+  }
+  if (error instanceof Error && error.name === "MetaGraphError") {
+    return NextResponse.json({ ok: false, error: error.message }, { status: 502 });
+  }
   const message = error instanceof Error ? error.message : fallback;
   const lower = message.toLowerCase();
   // QA sesión 10: si falta un servicio externo (p. ej. la base del chat), no mostrar el texto técnico.

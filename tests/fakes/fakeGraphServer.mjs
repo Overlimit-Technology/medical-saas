@@ -183,6 +183,10 @@ export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "
       if (!body?.multipart || !body.fields.includes("file")) return graphError(res, 400, 100, null, "Missing file.");
       return json(res, { id: `3100000000${String(++state.counter).padStart(6, "0")}` });
     }
+    // PS12: calidad y límite del número (GET /{phone-number-id}?fields=quality_rating,…).
+    if ((match = path.match(/^(\d+)$/)) && req.method === "GET" && match[1] === access.phone) {
+      return json(res, { id: access.phone, quality_rating: state.config.quality ?? "GREEN", messaging_limit_tier: state.config.limitTier ?? "TIER_1K", display_phone_number: access.display, verified_name: access.name });
+    }
     if ((match = path.match(/^(\d{16})$/)) && req.method === "GET" && FAKE_MEDIA[match[1]]) {
       const media = FAKE_MEDIA[match[1]];
       return json(res, {

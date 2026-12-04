@@ -1,0 +1,91 @@
+/**
+ * PS12 · Catálogo de plantillas de utilidad. Cada sede tiene su copia en `WhatsAppTemplate` con el estado de
+ * aprobación en Meta; el texto es el mismo para el correo cuando WhatsApp no está disponible.
+ *
+ * Reglas de Meta que respeta el texto: las variables van numeradas {{1}}…{{n}}, ninguna al principio ni al final
+ * del cuerpo, y la categoría es UTILITY (avisos de algo que el paciente ya pidió).
+ */
+export type TemplateKey = "recordatorio_cita" | "confirmacion_cita" | "oferta_lista_espera" | "documento_disponible" | "encuesta";
+
+export type CatalogTemplate = {
+  key: TemplateKey;
+  /** Nombre en Meta (minúsculas y guiones bajos). */
+  name: string;
+  label: string;
+  /** Transaccional: un aviso de algo que el paciente pidió (cita, documento, lista de espera). */
+  transactional: boolean;
+  subject: string;
+  body: string;
+  variables: string[];
+  example: string[];
+};
+
+export const TEMPLATE_CATALOG: CatalogTemplate[] = [
+  {
+    key: "recordatorio_cita",
+    name: "zensya_recordatorio_cita",
+    label: "Recordatorio de cita",
+    transactional: true,
+    subject: "Recordatorio de tu cita",
+    body: "Hola {{1}}, te recordamos tu cita en {{2}} el {{3}} a las {{4}} con {{5}}. Si no puedes asistir, avísanos con tiempo.",
+    variables: ["Nombre del paciente", "Sede", "Fecha", "Hora", "Profesional"],
+    example: ["Camila", "Clínica Centro", "lunes 7 de diciembre", "10:30", "Dra. Pérez"],
+  },
+  {
+    key: "confirmacion_cita",
+    name: "zensya_confirmacion_cita",
+    label: "Confirmación de cita",
+    transactional: true,
+    subject: "Tu cita quedó agendada",
+    body: "Hola {{1}}, tu cita en {{2}} quedó agendada para el {{3}} a las {{4}}. Puedes revisarla o cambiarla en {{5}} cuando quieras.",
+    variables: ["Nombre del paciente", "Sede", "Fecha", "Hora", "Enlace a tus citas"],
+    example: ["Camila", "Clínica Centro", "lunes 7 de diciembre", "10:30", "https://zensya.cl/c/abc"],
+  },
+  {
+    key: "oferta_lista_espera",
+    name: "zensya_oferta_lista_espera",
+    label: "Oferta de la lista de espera",
+    transactional: true,
+    subject: "Se liberó una hora para ti",
+    body: "Hola {{1}}, se liberó una hora en {{2}} el {{3}} a las {{4}}. Si te sirve, tómala en {{5}} antes de las {{6}}. Después se ofrece a otra persona.",
+    variables: ["Nombre del paciente", "Sede", "Fecha", "Hora", "Enlace para tomarla", "Hora de vencimiento"],
+    example: ["Camila", "Clínica Centro", "martes 8 de diciembre", "16:00", "https://zensya.cl/o/abc", "15:30"],
+  },
+  {
+    key: "documento_disponible",
+    name: "zensya_documento_disponible",
+    label: "Documento disponible",
+    transactional: true,
+    subject: "Tienes un documento disponible",
+    body: "Hola {{1}}, {{2}} dejó disponible un documento para ti. Puedes verlo en tu portal: {{3}} con tu clave.",
+    variables: ["Nombre del paciente", "Sede", "Enlace al portal"],
+    example: ["Camila", "Clínica Centro", "https://zensya.cl/portal/centro"],
+  },
+  {
+    key: "encuesta",
+    name: "zensya_encuesta_atencion",
+    label: "Encuesta de satisfacción",
+    transactional: false,
+    subject: "¿Cómo fue tu atención?",
+    body: "Hola {{1}}, gracias por atenderte en {{2}}. ¿Nos cuentas cómo te fue? Responde en {{3}} en menos de un minuto.",
+    variables: ["Nombre del paciente", "Sede", "Enlace a la encuesta"],
+    example: ["Camila", "Clínica Centro", "https://zensya.cl/e/abc"],
+  },
+];
+
+export const catalogByKey = (key: string) => TEMPLATE_CATALOG.find((t) => t.key === key) ?? null;
+export const catalogByName = (name: string) => TEMPLATE_CATALOG.find((t) => t.name === name) ?? null;
+
+/** Reemplaza {{n}} por los valores (texto plano; quien arma HTML escapa). */
+export function fillTemplate(body: string, values: string[]): string {
+  return body.replace(/\{\{(\d+)\}\}/g, (_m, n) => values[Number(n) - 1] ?? "");
+}
+
+/** Lo que Meta acepta como parámetro: sin saltos de línea, tabs ni 4 espacios seguidos, hasta 200 caracteres. */
+export function cleanParam(value: string): string {
+  return String(value ?? "")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/ {4,}/g, "   ")
+    .trim()
+    .slice(0, 200);
+}

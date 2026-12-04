@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import ImageViewerOverlay from "@/presentation/common/ImageViewerOverlay";
+import SentMessagesCard from "@/presentation/pacientes/SentMessagesCard";
 import {
   ArrowLeft,
   CalendarPlus,
@@ -420,7 +421,12 @@ export default function FichaPaciente({ id }: { id: string }) {
           </div>
         ) : null}
 
-        {tab === "citas" ? <CitasTab upcoming={upcoming} past={past} onOpen={openAppointment} canAgenda={can.agenda} onSchedule={() => router.push(`/agenda?paciente=${p.id}`)} /> : null}
+        {tab === "citas" ? (
+          <div className="flex flex-col gap-4">
+            <CitasTab upcoming={upcoming} past={past} onOpen={openAppointment} canAgenda={can.agenda} onSchedule={() => router.push(`/agenda?paciente=${p.id}`)} />
+            <SentMessagesCard patientId={p.id} />
+          </div>
+        ) : null}
 
         {tab === "tratamientos" ? (
           <div className="flex flex-col gap-4">

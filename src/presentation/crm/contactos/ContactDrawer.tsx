@@ -153,7 +153,7 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
           </p>
         </Section>
 
-        {c.kind === "lead" ? (
+        {c.kind === "lead" || c.kind === "patient" ? (
           <Section title="Por canal">
             <div className="flex flex-wrap gap-1.5">
               {CONSENT_CHANNELS.map((ch) => {
@@ -175,7 +175,9 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
                 );
               })}
             </div>
-            <p className="mt-1.5 text-[12px] text-slate-500">Marca solo los canales que el interesado aceptó. Cada cambio queda en auditoría.</p>
+            <p className="mt-1.5 text-[12px] text-slate-500">
+              Marca los canales que {c.kind === "patient" ? "el paciente" : "el interesado"} aceptó. Si desmarcas uno, queda registrado que pidió no recibir por ese canal: tampoco le llegarán avisos de citas por ahí. Cada cambio queda en auditoría.
+            </p>
           </Section>
         ) : null}
 

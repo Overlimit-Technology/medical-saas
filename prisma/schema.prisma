@@ -373,6 +373,8 @@ model Clinic {
   patientAccounts      PatientAccount[]
   patientPortalCodes   PatientPortalCode[]
   metaConnections      MetaConnection[]
+  outboundMessages     OutboundMessage[]
+  whatsappTemplates    WhatsAppTemplate[]
   events               ClinicEvent[]
   promotions           ClinicPromotion[]
   massSends            MassSend[]
@@ -548,6 +550,8 @@ model Patient {
   // Los envíos masivos solo van a quien tiene true (Ley 19.628 / 21.719).
   communicationsConsent   Boolean?
   communicationsConsentAt DateTime?
+  // PS12: consentimiento por canal ({ email, whatsapp, sms, llamada }: true/false). Sin clave = no se ha preguntado.
+  channelConsent          Json?
   // CRM fase 1: etiquetas de contacto (no clínicas) para segmentar en Contactos.
   crmTags                 Json                      @default("[]")
   // Campos personalizados del CRM (D-181): { clave: valor }. Solo datos de contacto, nunca clínicos.
@@ -2176,6 +2180,10 @@ model MetaConnection {
   lastError          String?               @db.Text
   lastErrorAt        DateTime?
   lastEventAt        DateTime?
+  // PS12: calidad del número y límite de envíos según Meta (GREEN/YELLOW/RED; TIER_250, TIER_1K…).
+  qualityRating      String?
+  messagingLimitTier String?
+  qualityCheckedAt   DateTime?
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt
 
@@ -2885,4 +2893,65 @@ model CryptoCanary {
   ciphertext String
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+}
+
+/// PS12 · Cada envío a un paciente o interesado (correo o WhatsApp), con su estado y el motivo si no salió.
+/// status: QUEUED (esperando fin de horas de silencio), SENT, DELIVERED, READ, FAILED, SKIPPED (no se envió: consentimiento, baja, sin dato).
+model OutboundMessage {
+  id                String    @id @default(cuid())
+  clinicId          String
+  patientId         String?
+  leadId            String?
+  channel           String
+  purpose           String
+  templateKey       String
+  templateName      String?
+  toAddress         String?
+  variables         Json      @default("[]")
+  status            String    @default("QUEUED")
+  skipReason        String?
+  error             String?   @db.Text
+  providerMessageId String?   @unique
+  costCents         Int?
+  fallbackFromId    String?
+  sendAfter         DateTime?
+  createdByUserId   String?
+  sentAt            DateTime?
+  deliveredAt       DateTime?
+  readAt            DateTime?
+  failedAt          DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, createdAt])
+  @@index([clinicId, patientId, createdAt])
+  @@index([clinicId, leadId, createdAt])
+  @@index([status, sendAfter])
+}
+
+/// PS12 · Catálogo de plantillas de utilidad de la sede y su estado de aprobación en Meta.
+/// status: NOT_SUBMITTED, PENDING, APPROVED, REJECTED, PAUSED, DISABLED.
+model WhatsAppTemplate {
+  id             String    @id @default(cuid())
+  clinicId       String
+  key            String
+  name           String
+  language       String    @default("es")
+  category       String    @default("UTILITY")
+  body           String    @db.Text
+  variableCount  Int       @default(0)
+  status         String    @default("NOT_SUBMITTED")
+  rejectedReason String?
+  metaTemplateId String?
+  submittedAt    DateTime?
+  statusAt       DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, key])
+  @@index([clinicId, name])
 }

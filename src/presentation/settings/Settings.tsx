@@ -28,6 +28,7 @@ import {
   Plug,
   CreditCard,
   History,
+  MessageCircle,
 } from "lucide-react";
 import { ProfileRepositoryHttp } from "@/data/profile/ProfileRepository";
 import { GetMyProfileUseCase } from "@/domain/profile/usecases/ProfileUseCases";
@@ -39,6 +40,7 @@ import TwoFactorPolicyCard from "./tabs/TwoFactorPolicyCard";
 import OverbookingTab from "./tabs/OverbookingTab";
 import ClinicalAiTab from "./tabs/ClinicalAiTab";
 import MassMessagingTab from "./tabs/MassMessagingTab";
+import MessagingTab from "./tabs/MessagingTab";
 import SettingsHub, { type SettingItem } from "./SettingsHub";
 import { Loading, PageHead, Segmented, View } from "@/presentation/ui/zs";
 
@@ -57,7 +59,7 @@ function enAmbito(id: string, ambito: "clinica" | "crm" | null) {
   if (ambito === "clinica") return !CRM_ONLY.has(id);
   return true;
 }
-type ComunicacionesTab = "contactabilidad" | "crm" | "reserva" | "masivos";
+type ComunicacionesTab = "contactabilidad" | "mensajeria" | "crm" | "reserva" | "masivos";
 
 export default function Settings() {
   const getMyProfileUseCase = useMemo(() => new GetMyProfileUseCase(new ProfileRepositoryHttp()), []);
@@ -135,7 +137,7 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
   const view: AdminView =
     requested === "comunicaciones" || requested === "seguridad" || requested === "agenda" || requested === "ia" ? requested : "landing";
   const [comTab, setComTab] = useState<ComunicacionesTab>(
-    (["contactabilidad", "crm", "reserva", "masivos"] as const).find((t) => t === params.get("tab")) ?? "contactabilidad"
+    (["contactabilidad", "mensajeria", "crm", "reserva", "masivos"] as const).find((t) => t === params.get("tab")) ?? "contactabilidad"
   );
   const s = useSettingsSummary(view === "landing");
 
@@ -183,12 +185,14 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
           onChange={setComTab}
           items={[
             { id: "contactabilidad", label: "Avisos automáticos", icon: Mail },
+            { id: "mensajeria", label: "Mensajería", icon: MessageCircle },
             { id: "crm", label: "CRM", icon: KanbanSquare },
             { id: "reserva", label: "Reserva online", icon: CalendarDays },
             { id: "masivos", label: "Envíos masivos", icon: Megaphone },
           ]}
         />
         {comTab === "contactabilidad" && <EmailTab />}
+        {comTab === "mensajeria" && <MessagingTab />}
         {comTab === "crm" && <CrmTab />}
         {comTab === "reserva" && <BookingTab />}
         {comTab === "masivos" && <MassMessagingTab />}
@@ -266,6 +270,7 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
     { id: "reception-panel", group: "Usuarios y permisos", title: "Panel de recepción", description: "El inicio que ve el equipo la primera vez.", href: "/configuracion/panel-recepcion", icon: LayoutGrid, keywords: "panel inicio widgets recepcion secretaria predeterminado" },
     { id: "payouts", group: "Usuarios y permisos", title: "Liquidaciones", description: "Pago mensual a cada profesional.", href: "/liquidaciones", icon: Wallet, keywords: "honorarios boletas sii pagos sueldo" },
     { id: "emails", group: "Notificaciones", title: "Avisos automáticos", description: "Confirmaciones, recordatorios y bienvenidas.", href: "/configuracion?vista=comunicaciones", icon: Mail, keywords: "correo email recordatorio confirmacion whatsapp plantilla aviso" },
+    { id: "messaging", group: "Notificaciones", title: "Mensajería", description: "WhatsApp de la sede, plantillas y envío de prueba.", href: "/configuracion?vista=comunicaciones&tab=mensajeria", icon: MessageCircle, keywords: "whatsapp meta plantillas recordatorio mensajes calidad numero prueba" },
     { id: "mass", group: "Notificaciones", title: "Envíos masivos", description: "Eventos y promociones por correo a pacientes.", href: "/configuracion?vista=comunicaciones&tab=masivos", icon: Megaphone, keywords: "masivo correo promociones eventos difusion newsletter marketing campaña", status: onOff(s?.massMessagingEnabled, "Activos", "Apagados") },
     { id: "team-notifications", group: "Notificaciones", title: "Mis avisos", description: "Citas, llegadas y mensajes que te llegan.", href: "/notificaciones", icon: Bell, keywords: "avisos alertas campana notificaciones" },
     { id: "crm", group: "Integraciones", title: "CRM", description: "Canales, etapas y asistente.", href: "/configuracion?vista=comunicaciones&tab=crm", icon: KanbanSquare, keywords: "leads interesados whatsapp instagram messenger agente ia etapas" },

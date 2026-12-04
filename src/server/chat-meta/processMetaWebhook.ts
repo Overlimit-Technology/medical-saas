@@ -1,3 +1,5 @@
+import { MessagingService } from "@/server/messaging/MessagingService";
+import { applyQualityEvent, applyTemplateStatusEvent } from "@/server/messaging/templates";
 import { MetaChatService } from "./MetaChatService";
 import {
   readConnectionToken,
@@ -62,7 +64,7 @@ export async function processMetaWebhook(
   touch: (connectionId: string) => Promise<void> = touchConnectionEvent,
   autoReply: (clinicId: string, conversationId: string, text: string) => Promise<void> = dispatchAutoReply
 ): Promise<ProcessResult> {
-  const { inbound, statuses, receipts, accountEvents } = parseMetaWebhook(payload);
+  const { inbound, statuses, receipts, accountEvents, templateEvents, qualityEvents } = parseMetaWebhook(payload);
   const result: ProcessResult = { ingested: 0, duplicates: 0, statuses: 0, ignored: 0, failed: 0 };
 
   const routes = new Map<string, MetaRouteMatch | null>();
@@ -133,6 +135,15 @@ export async function processMetaWebhook(
         continue;
       }
       touched.add(route.connectionId);
+      // PS12: estados de los envíos del servicio de mensajería (recordatorios, ofertas…). Va primero y aparte:
+      // si el mensaje no es de la bandeja, la bandeja no lo conoce.
+      if (status.status === "SENT" || status.status === "DELIVERED" || status.status === "READ" || status.status === "FAILED") {
+        try {
+          await MessagingService.applyProviderStatus({ providerMessageId: status.externalMessageId, status: status.status, errorMessage: status.errorMessage });
+        } catch (error) {
+          console.error("[meta-webhook] error aplicando un estado de envío", error instanceof Error ? error.message : error);
+        }
+      }
       await MetaChatService.applyDeliveryStatus({
         clinicId: route.clinicId,
         externalMessageId: status.externalMessageId,
@@ -171,6 +182,23 @@ export async function processMetaWebhook(
     } catch (error) {
       result.failed += 1;
       console.error("[meta-webhook] error aplicando un acuse", error instanceof Error ? error.message : error);
+    }
+  }
+
+  for (const event of templateEvents) {
+    try {
+      await applyTemplateStatusEvent(event);
+    } catch (error) {
+      result.failed += 1;
+      console.error("[meta-webhook] error aplicando el estado de una plantilla", error instanceof Error ? error.message : error);
+    }
+  }
+  for (const event of qualityEvents) {
+    try {
+      await applyQualityEvent(event);
+    } catch (error) {
+      result.failed += 1;
+      console.error("[meta-webhook] error aplicando la calidad del número", error instanceof Error ? error.message : error);
     }
   }
 

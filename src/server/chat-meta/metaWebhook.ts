@@ -53,6 +53,9 @@ export type MessagingReceiptEvent = {
 
 // Eventos de la cuenta (account_update): hoy solo se registran, sin datos personales.
 export type MetaAccountEvent = { wabaId: string | null; event: string };
+// PS12: cambios de estado de plantillas y de calidad del número.
+export type MetaTemplateEvent = { wabaId: string | null; name: string; language: string | null; event: string; reason: string | null };
+export type MetaQualityEvent = { wabaId: string | null; displayPhoneNumber: string | null; event: string; currentLimit: string | null };
 
 type Json = Record<string, unknown>;
 
@@ -188,6 +191,8 @@ function parseWhatsApp(payload: Json) {
   const inbound: InboundMetaEvent[] = [];
   const statuses: MetaStatusEvent[] = [];
   const accountEvents: MetaAccountEvent[] = [];
+  const templateEvents: MetaTemplateEvent[] = [];
+  const qualityEvents: MetaQualityEvent[] = [];
 
   for (const entry of asArray(payload.entry)) {
     const wabaId = asMetaId(entry.id);
@@ -199,6 +204,21 @@ function parseWhatsApp(payload: Json) {
       if (asString(change.field) === "account_update") {
         const event = asString(value.event);
         if (event) accountEvents.push({ wabaId, event: event.slice(0, 64) });
+        continue;
+      }
+      if (asString(change.field) === "message_template_status_update") {
+        const name = asString(value.message_template_name);
+        const event = asString(value.event);
+        if (name && event) {
+          templateEvents.push({ wabaId, name: name.slice(0, 120), language: asString(value.message_template_language), event: event.slice(0, 40), reason: asString(value.reason) });
+        }
+        continue;
+      }
+      if (asString(change.field) === "phone_number_quality_update") {
+        const event = asString(value.event);
+        if (event) {
+          qualityEvents.push({ wabaId, displayPhoneNumber: asString(value.display_phone_number), event: event.slice(0, 40), currentLimit: asString(value.current_limit) });
+        }
         continue;
       }
 
@@ -250,7 +270,7 @@ function parseWhatsApp(payload: Json) {
     }
   }
 
-  return { inbound, statuses, accountEvents };
+  return { inbound, statuses, accountEvents, templateEvents, qualityEvents };
 }
 
 function mapWhatsAppStatus(status: string | null): MetaMessageStatus | null {
@@ -347,10 +367,13 @@ export function parseMetaWebhook(payload: Json): {
   statuses: MetaStatusEvent[];
   receipts: MessagingReceiptEvent[];
   accountEvents: MetaAccountEvent[];
+  templateEvents: MetaTemplateEvent[];
+  qualityEvents: MetaQualityEvent[];
 } {
   const object = asString(payload.object);
+  const none = { templateEvents: [], qualityEvents: [] };
   if (object === "whatsapp_business_account") return { ...parseWhatsApp(payload), receipts: [] };
-  if (object === "page") return { ...parseMessaging(payload, "MESSENGER"), statuses: [], accountEvents: [] };
-  if (object === "instagram") return { ...parseMessaging(payload, "INSTAGRAM"), statuses: [], accountEvents: [] };
-  return { inbound: [], statuses: [], receipts: [], accountEvents: [] };
+  if (object === "page") return { ...parseMessaging(payload, "MESSENGER"), statuses: [], accountEvents: [], ...none };
+  if (object === "instagram") return { ...parseMessaging(payload, "INSTAGRAM"), statuses: [], accountEvents: [], ...none };
+  return { inbound: [], statuses: [], receipts: [], accountEvents: [], ...none };
 }
