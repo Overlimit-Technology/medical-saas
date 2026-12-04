@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import VisitAttachments from "@/presentation/clinical-history/VisitAttachments";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, ArrowRight, Loader2, X } from "lucide-react";
 import { useConsultationViewModel } from "./ConsultationViewModel";
@@ -87,7 +88,14 @@ export default function ConsultationConsole({ appointmentId }: Props) {
 
   if (state.closeResult) {
     return (
-      <ClosedSummary bootstrap={bootstrap} result={state.closeResult} attention={state.attention} draft={state.signedDraft} />
+      <>
+        <ClosedSummary bootstrap={bootstrap} result={state.closeResult} attention={state.attention} draft={state.signedDraft} />
+        {state.visit?.id ? (
+          <div className="mx-auto mt-4 max-w-3xl">
+            <VisitAttachments visitId={state.visit.id} />
+          </div>
+        ) : null}
+      </>
     );
   }
 
@@ -264,6 +272,13 @@ export default function ConsultationConsole({ appointmentId }: Props) {
           />
         )}
       </div>
+
+      {/* PA03: exámenes en PDF o imágenes que trae el paciente, guardados en privado con la atención. */}
+      {state.visit?.id ? (
+        <div className="mt-6">
+          <VisitAttachments visitId={state.visit.id} readOnly={readOnly} />
+        </div>
+      ) : null}
 
       {/* Al terminar de llenar un paso largo, el siguiente queda a mano sin volver arriba. */}
       {!isLastStage && (

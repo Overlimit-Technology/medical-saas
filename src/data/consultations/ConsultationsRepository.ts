@@ -16,6 +16,9 @@ type ApiResponse<T> = {
   code?: string;
 };
 
+/** PA03: última versión guardada de cada atención abierta en esta pestaña. */
+const draftVersions = new Map<string, number>();
+
 /** La ficha se bloqueo (falta el PIN): el candado de la pantalla escucha este evento. */
 export const CLINICAL_LOCKED_EVENT = "zensya:clinical-locked";
 
@@ -68,15 +71,19 @@ export class ConsultationsRepositoryHttp implements ConsultationsRepository {
   }
 
   async saveDraft(appointmentId: string, draft: ConsultationDraft): Promise<{ savedAt: string }> {
-    return request<{ savedAt: string }>(
+    // PA03: manda la versión que conoce esta pantalla; si otra persona editó después, el servidor responde 409.
+    const baseVersion = draftVersions.get(appointmentId);
+    const item = await request<{ savedAt: string; version?: number }>(
       `/api/consultations/${appointmentId}`,
       {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(draft),
+        body: JSON.stringify(baseVersion === undefined ? draft : { ...draft, baseVersion }),
       },
       "No se pudo guardar el avance."
     );
+    if (typeof item.version === "number") draftVersions.set(appointmentId, item.version);
+    return item;
   }
 
   async closeConsultation(

@@ -126,13 +126,14 @@ test("DICOM y HEIC: se reconocen y responden con su código", () => {
 
 test("comparar: solo zonas con dos fotos o más (y con imagen visible)", () => {
   const base = { studyName: "x", studiedAt: "2026-01-01", doctorName: "d", status: "pendiente", observation: null };
-  const zones = comparableZones([
+  const list = [
     { ...base, id: "1", kind: "PHOTO", zone: "Rostro", imageUrl: "/a" },
     { ...base, id: "2", kind: "PHOTO", zone: "Rostro", imageUrl: "/b" },
     { ...base, id: "3", kind: "PHOTO", zone: "Mano", imageUrl: "/c" },
     { ...base, id: "4", kind: "XRAY", zone: "Mano", imageUrl: "/d" },
     { ...base, id: "5", kind: "PHOTO", zone: "Mano", imageUrl: null },
-  ]);
+  ];
+  const zones = comparableZones(list);
   assert.deepEqual(zones, ["Rostro"]);
 });
 

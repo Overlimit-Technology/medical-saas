@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
-import { SkeletonRows, useToast } from "@/presentation/ui";
+import { useEffect, useState } from "react";
+import { History } from "lucide-react";
+import { Button, SkeletonRows, useToast } from "@/presentation/ui";
+import ClinicalHistoryPanel from "@/presentation/clinical-history/ClinicalHistoryPanel";
 import { useClinicalRecordsViewModel } from "@/presentation/clinical-records/ClinicalRecordsViewModel";
 import ClinicalRecordsList from "@/presentation/clinical-records/ClinicalRecordsList";
 import ClinicalRecordForm from "@/presentation/clinical-records/ClinicalRecordForm";
@@ -14,6 +16,7 @@ import TemplateSelector from "@/presentation/clinical-records/TemplateSelector";
 export default function HistoriaClinica({ patientId, patientName }: { patientId: string; patientName: string }) {
   const toast = useToast();
   const { state, actions } = useClinicalRecordsViewModel(patientId);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   useEffect(() => {
     if (state.successMessage) toast({ tone: "success", message: state.successMessage });
@@ -44,6 +47,10 @@ export default function HistoriaClinica({ patientId, patientName }: { patientId:
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex justify-end">
+        <Button size="sm" variant="secondary" icon={History} onClick={() => setHistoryOpen(true)}>Historial de cambios</Button>
+      </div>
+      <ClinicalHistoryPanel patientId={patientId} open={historyOpen} onClose={() => setHistoryOpen(false)} />
       <TemplateSelector templates={state.templates} onSelect={actions.openCreateForm} />
       <ClinicalRecordsList records={state.records} patientName={patientName} clinicLogo={state.clinicLogo} onEdit={actions.openEditForm} />
     </div>

@@ -6,6 +6,7 @@ import { TreatmentPlansService } from "@/server/treatment-plans/TreatmentPlansSe
 import { AttentionTypesService } from "@/server/clinical/AttentionTypesService";
 import { decryptField, encryptField } from "@/server/security/fieldCrypto";
 import { ensureClinicalKeyReady } from "@/server/security/clinicalCanary";
+import { ClinicalConflictError, assertNoConflict, diffValues, recordVersion } from "@/server/clinical/ClinicalVersions";
 import { NOTE_FORMATS, fieldIdsOf, suggestType, type AttentionTypeDef } from "@/lib/clinical/attentionTypes";
 import type {
   ConsultationBootstrap,
@@ -270,19 +271,41 @@ export class ConsultationsService {
     await ensureClinicalKeyReady();
     const appointment = await this.resolveAppointment(scope);
     const clean = (value: string) => value.trim().slice(0, 4000);
-    const payload = encryptField(
-      JSON.stringify({
-        allergies: clean(scope.data.allergies),
-        diseases: clean(scope.data.diseases),
-        medications: clean(scope.data.medications),
-        surgeries: clean(scope.data.surgeries),
-      })
+    const next = {
+      allergies: clean(scope.data.allergies),
+      diseases: clean(scope.data.diseases),
+      medications: clean(scope.data.medications),
+      surgeries: clean(scope.data.surgeries),
+    };
+    const payload = encryptField(JSON.stringify(next));
+    const row = await prisma.$transaction(
+      async (tx) => {
+        // PA03: los antecedentes también guardan su historial de cambios.
+        const prev = await tx.patientBackground.findUnique({ where: { patientId: appointment.patientId }, select: { data: true } });
+        let before: Record<string, string> = {};
+        try {
+          before = prev?.data ? (JSON.parse(decryptField(prev.data)) as Record<string, string>) : {};
+        } catch {
+          before = {};
+        }
+        const LABEL: Record<string, string> = { allergies: "Alergias", diseases: "Enfermedades", medications: "Medicamentos", surgeries: "Cirugías" };
+        const byKey = diffValues(before, next, Object.keys(LABEL));
+        await recordVersion(tx, {
+          clinicId: scope.clinicId,
+          patientId: appointment.patientId,
+          recordType: "background",
+          recordId: appointment.patientId,
+          authorId: scope.authorId,
+          diff: Object.fromEntries(Object.entries(byKey).map(([k, d]) => [LABEL[k] ?? k, d])),
+        });
+        return tx.patientBackground.upsert({
+          where: { patientId: appointment.patientId },
+          update: { data: payload, updatedById: scope.authorId },
+          create: { clinicId: scope.clinicId, patientId: appointment.patientId, data: payload, updatedById: scope.authorId },
+        });
+      },
+      { timeout: 20_000, maxWait: 10_000 },
     );
-    const row = await prisma.patientBackground.upsert({
-      where: { patientId: appointment.patientId },
-      update: { data: payload, updatedById: scope.authorId },
-      create: { clinicId: scope.clinicId, patientId: appointment.patientId, data: payload, updatedById: scope.authorId },
-    });
     return { patientId: appointment.patientId, updatedAt: row.updatedAt.toISOString() };
   }
 
@@ -373,8 +396,8 @@ export class ConsultationsService {
 
   /** Guarda el borrador. Idempotente: reemplaza el valor de cada clave enviada. */
   static async saveDraft(
-    scope: ServiceScope & { appointmentId: string; doctorId: string; draft: ConsultationDraft }
-  ): Promise<{ savedAt: string; patientId: string }> {
+    scope: ServiceScope & { appointmentId: string; doctorId: string; draft: ConsultationDraft; baseVersion?: number | null }
+  ): Promise<{ savedAt: string; patientId: string; version: number }> {
     // PS09: sin la clave correcta, 503 antes de tocar nada.
     await ensureClinicalKeyReady();
     const appointment = await this.resolveAppointment(scope);
@@ -384,16 +407,18 @@ export class ConsultationsService {
       throw new Error("La consulta no esta iniciada.");
     }
 
-    await this.persistDraft({
+    const version = await this.persistDraft({
       clinicId: scope.clinicId,
       patientId: appointment.patientId,
       doctorId: visit.doctorId,
       visitId: visit.id,
       draft: scope.draft,
       type: readSnapshot(visit.attentionSnapshot),
+      authorId: scope.doctorId,
+      baseVersion: scope.baseVersion,
     });
 
-    return { savedAt: new Date().toISOString(), patientId: appointment.patientId };
+    return { savedAt: new Date().toISOString(), patientId: appointment.patientId, version };
   }
 
   /** Cierra la consulta y ejecuta lo acordado: control, plan y cobro. */
@@ -430,6 +455,7 @@ export class ConsultationsService {
       visitId: visit.id,
       draft: input.draft,
       type: readSnapshot(visit.attentionSnapshot),
+      authorId: scope.authorId,
     });
 
     // El control y el cobro van antes del cierre porque son los que pueden
@@ -659,20 +685,28 @@ export class ConsultationsService {
     visitId: string;
     draft: ConsultationDraft;
     type?: AttentionTypeDef | null;
-  }) {
+    /** PA03: quien edita (para la versión) y la versión que tenía su pantalla (para detectar otra edición). */
+    authorId?: string;
+    baseVersion?: number | null;
+  }): Promise<number> {
     // PS09: sin la clave correcta no se guarda nada clínico (ni en claro).
     await ensureClinicalKeyReady();
     const now = new Date();
     const touchedCodes: string[] = [];
     const rows: Prisma.ObservationCreateManyInput[] = [];
+    // PA03: valores nuevos en claro por campo (solo en memoria) y el nombre legible de cada código.
+    const afterPlain: Record<string, string> = {};
+    const labelOf = new Map<string, string>();
 
     for (const [rawKey, rawValue] of Object.entries(params.draft.sections ?? {})) {
       if (!isConsultationSectionKey(rawKey)) continue;
       const meta = CONSULTATION_SECTIONS[rawKey];
       touchedCodes.push(meta.code);
+      labelOf.set(meta.code, meta.label);
 
       const value = normalizeSectionValue(rawValue ?? "");
       if (!value) continue;
+      afterPlain[meta.code] = value;
 
       rows.push({
         clinicId: params.clinicId,
@@ -695,12 +729,17 @@ export class ConsultationsService {
 
     // Campos del tipo de atencion: solo se aceptan los ids que trae la estructura con que se abrio.
     const allowed = params.type ? fieldIdsOf(params.type) : new Set<string>();
+    const blockLabels = new Map<string, string>(
+      params.type ? [...params.type.blocks.flatMap((b) => b.fields.map((f) => [f.id, f.label] as const)), ...NOTE_FORMATS[params.type.noteFormat].fields.map((f) => [f.id, f.label] as const)] : [],
+    );
     const touchedBlocks: string[] = [];
     for (const [fieldId, rawValue] of Object.entries(params.draft.blocks ?? {})) {
       if (!allowed.has(fieldId)) continue;
       touchedBlocks.push(fieldId);
+      labelOf.set(fieldId, blockLabels.get(fieldId) ?? fieldId);
       const value = normalizeSectionValue(rawValue ?? "");
       if (!value) continue;
+      afterPlain[fieldId] = value;
       rows.push({
         clinicId: params.clinicId,
         patientId: params.patientId,
@@ -724,9 +763,11 @@ export class ConsultationsService {
       if (!isConsultationVitalKey(rawKey)) continue;
       const meta = CONSULTATION_VITALS[rawKey];
       touchedCodes.push(meta.code);
+      labelOf.set(meta.code, meta.label);
 
       const value = parseVitalValue(rawKey, rawValue ?? "");
       if (value === null) continue;
+      afterPlain[meta.code] = `${value} ${meta.unit}`.trim();
 
       rows.push({
         clinicId: params.clinicId,
@@ -748,21 +789,43 @@ export class ConsultationsService {
       });
     }
 
-    if (touchedCodes.length === 0 && touchedBlocks.length === 0) return;
+    if (touchedCodes.length === 0 && touchedBlocks.length === 0) return 0;
 
-    await prisma.$transaction([
-      prisma.observation.deleteMany({
-        where: {
-          clinicalVisitId: params.visitId,
-          status: "PRELIMINARY",
-          OR: [
-            { codeSystem: { not: BLOCK_SYSTEM }, code: { in: touchedCodes } },
-            { codeSystem: BLOCK_SYSTEM, code: { in: touchedBlocks } },
-          ],
+    const touchedWhere = {
+      clinicalVisitId: params.visitId,
+      status: "PRELIMINARY" as const,
+      OR: [
+        { codeSystem: { not: BLOCK_SYSTEM }, code: { in: touchedCodes } },
+        { codeSystem: BLOCK_SYSTEM, code: { in: touchedBlocks } },
+      ],
+    };
+    try {
+      return await prisma.$transaction(
+        async (tx) => {
+          // PA03: valores anteriores de los campos tocados, para la versión (se descifran solo en memoria).
+          let diff = {};
+          if (params.authorId) {
+            await assertNoConflict(tx, { recordType: "consultation", recordId: params.visitId, baseVersion: params.baseVersion, authorId: params.authorId });
+            const previous = await tx.observation.findMany({ where: touchedWhere, select: { code: true, valueType: true, valueString: true, valueQuantity: true, valueUnit: true } });
+            const beforePlain: Record<string, string> = {};
+            for (const o of previous) {
+              beforePlain[o.code] = o.valueType === "QUANTITY" ? `${o.valueQuantity ?? ""} ${o.valueUnit ?? ""}`.trim() : decryptField(o.valueString);
+            }
+            const byCode = diffValues(beforePlain, afterPlain, [...touchedCodes, ...touchedBlocks]);
+            diff = Object.fromEntries(Object.entries(byCode).map(([code, d]) => [labelOf.get(code) ?? code, d]));
+          }
+          await tx.observation.deleteMany({ where: touchedWhere });
+          if (rows.length > 0) await tx.observation.createMany({ data: rows });
+          if (!params.authorId) return 0;
+          return recordVersion(tx, { clinicId: params.clinicId, patientId: params.patientId, recordType: "consultation", recordId: params.visitId, authorId: params.authorId, diff, now });
         },
-      }),
-      ...(rows.length > 0 ? [prisma.observation.createMany({ data: rows })] : []),
-    ]);
+        { timeout: 20_000, maxWait: 10_000 },
+      );
+    } catch (error) {
+      // Dos personas guardando a la vez la primera versión: la segunda choca con el índice único.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw new ClinicalConflictError();
+      throw error;
+    }
   }
 
   /** Ultimo valor registrado de cada campo en atenciones cerradas anteriores. */

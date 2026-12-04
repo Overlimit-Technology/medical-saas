@@ -3,6 +3,7 @@
  * de ediciones sin inundar la tabla (el autoguardado escribe cada pocos segundos).
  */
 import { NextResponse } from "next/server";
+import { ClinicalConflictError } from "@/server/clinical/ClinicalVersions";
 import { prisma } from "@/lib/prisma";
 import { ClinicalLockedError } from "@/server/clinical/clinicalPin";
 import { ClinicalKeyError } from "@/server/security/fieldCrypto";
@@ -17,6 +18,10 @@ export function clinicalError(error: unknown, fallback: string) {
   // PS09: falta la clave, es inválida o no coincide con los datos: 503 con el aviso para el equipo.
   if (error instanceof ClinicalKeyError) {
     return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: 503 });
+  }
+  // PA03: otra persona editó el registro desde la versión que tenía la pantalla.
+  if (error instanceof ClinicalConflictError) {
+    return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: 409 });
   }
   const message = error instanceof Error ? error.message : fallback;
   const lower = message.toLowerCase();

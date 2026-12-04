@@ -12,6 +12,8 @@ export const consultationDraftSchema = z.object({
   sections: z.record(z.string(), z.string()).default({}),
   vitals: z.record(z.string(), z.string()).default({}),
   blocks: z.record(z.string().max(80), z.string().max(8000)).default({}),
+  /** PA03: versión que tenía la pantalla; si otra persona editó después, 409. */
+  baseVersion: z.number().int().min(0).nullable().optional(),
 });
 
 export const consultationStartSchema = z.object({

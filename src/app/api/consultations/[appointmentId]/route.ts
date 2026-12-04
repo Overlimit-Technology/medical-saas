@@ -56,11 +56,13 @@ export async function PATCH(req: Request, { params }: { params: { appointmentId:
       return NextResponse.json({ ok: false, error: "Borrador invalido." }, { status: 400 });
     }
 
-    const { patientId, savedAt } = await ConsultationsService.saveDraft({
+    const { baseVersion, ...draft } = parsed.data;
+    const { patientId, savedAt, version } = await ConsultationsService.saveDraft({
       ...scopeFor(session),
       appointmentId: params.appointmentId,
       doctorId: session.userId,
-      draft: parsed.data,
+      draft,
+      baseVersion,
     });
 
     await logEditThrottled({
@@ -72,7 +74,7 @@ export async function PATCH(req: Request, { params }: { params: { appointmentId:
       req,
     });
 
-    return NextResponse.json({ ok: true, item: { savedAt } });
+    return NextResponse.json({ ok: true, item: { savedAt, version } });
   } catch (error) {
     return clinicalError(error, "No se pudo guardar el avance.");
   }

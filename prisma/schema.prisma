@@ -3238,3 +3238,57 @@ model AutomationRun {
   @@index([automationId, createdAt])
   @@index([clinicId, createdAt])
 }
+
+/// PA03 · Versión de un registro clínico: quién, cuándo y qué campos cambió. Las diferencias (antes y después) van
+/// cifradas en `diff`; `changedFields` solo tiene los nombres de los campos. Una misma persona editando seguido
+/// (autoguardado) se agrupa en una versión de hasta 10 minutos.
+model ClinicalRecordVersion {
+  id            String   @id @default(cuid())
+  clinicId      String
+  patientId     String
+  /// "consultation" (atención; recordId = id de la atención), "template_record" (ficha por plantilla) o "background".
+  recordType    String
+  recordId      String
+  version       Int
+  authorId      String?
+  changedFields String[]
+  diff          String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([recordType, recordId, version])
+  @@index([clinicId, patientId, createdAt])
+}
+
+/// PA03 · Anexo a una atención ya cerrada: la corrección queda aparte y lo cerrado se conserva. Texto cifrado.
+model ClinicalAddendum {
+  id        String   @id @default(cuid())
+  clinicId  String
+  patientId String
+  visitId   String
+  authorId  String
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([visitId, createdAt])
+  @@index([clinicId, patientId])
+}
+
+/// PA03 · Adjunto de una atención (PDF o imagen de un examen) en el almacenamiento privado del paciente.
+model ClinicalAttachment {
+  id              String    @id @default(cuid())
+  clinicId        String
+  patientId       String
+  visitId         String
+  name            String
+  mimeType        String
+  sizeBytes       Int
+  storageKey      String
+  storageProvider String
+  uploadedById    String
+  createdAt       DateTime  @default(now())
+  deletedAt       DateTime?
+
+  @@index([visitId, createdAt])
+  @@index([clinicId, patientId])
+}

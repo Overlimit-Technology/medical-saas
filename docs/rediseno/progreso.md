@@ -105,6 +105,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | 1.2 | PA02 · Recordatorio con confirmación y cancelación | PARCIAL · PA02 · Opus 5.5 · 2026-12-04 · falta: horas por servicio, botones rápidos de WhatsApp, tarea de llamada si no responde (OP01), textos editables (OP11) y porcentajes en reportes |
 | 2.1 | PS04 · Almacenamiento por plan con barra de uso | PARCIAL · PS04 · Opus 5.5 · 2026-12-04 · migración aplicada en desarrollo y pruebas contra la base y HTTP en verde; falta revisar las pantallas en el navegador (la red del momento cortaba la conexión a Neon) y contar firma, logo y portadas |
 | 2.2 | PA14 · Imágenes del paciente (el resto) | PARCIAL · PA14 · Opus 5.5 · 2026-12-04 · falta: convertir HEIC (necesita la librería `heic-convert`: instalar dependencias quedó bloqueado sin tu aprobación), miniaturas reducidas en el servidor y DICOM (PA18); migración aplicada y pruebas contra la base y HTTP en verde; falta revisar en el navegador |
+| 2.4 | PA03 · Ficha: adjuntos e historial de cambios | PARCIAL · PA03 · Opus 5.5 · 2026-12-04 · falta: aplicar la migración en desarrollo y correr las pruebas contra la base (la red cortaba la conexión a Neon; las unitarias pasan), revisar en el navegador y revisar conflicto en fichas de plantilla y antecedentes (hoy solo guardan versión) |
 
 ### Migraciones por aplicar en producción (con autorización)
 
@@ -122,6 +123,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | `20261204230000_appointment_automations` | OP01 | Tablas `AppointmentAutomation` (regla: disparador, horas, acción y configuración, `activeSince`) y `AutomationRun` (registro, único por regla y cita) (aditiva). Programar `/api/cron/appointment-automations` cada 5 min (ya está en `cron-crm.yml`). |
 | `20261205010000_stored_files` | PS04 | Tabla `StoredFile` (cada archivo guardado: sede, categoría, tamaño, estado RESERVED/COMMITTED/DELETED, dueño) y `Clinic.storageLimitBytes` / `storageAlertLevel` (aditiva). Aplicada en desarrollo. Después, en producción: `npx tsx scripts/storage-usage.ts --apply` para registrar lo ya subido. |
 | `20261205020000_imaging_kinds` | PA14 | `PatientImaging.kind` (PHOTO, XRAY, EXAM_PDF, DICOM; los PDF existentes pasan a EXAM_PDF), `zone`, `treatmentPlanId`, `appointmentId`, `clinicalVisitId` (aditiva). Aplicada en desarrollo. |
+| `20261205030000_clinical_versions` | PA03 | Tablas `ClinicalRecordVersion` (versión por registro clínico: autor, campos cambiados y diferencias cifradas; única por tipo, registro y versión), `ClinicalAddendum` (anexo cifrado a una atención cerrada) y `ClinicalAttachment` (adjunto privado de la atención), sin FK (aditiva). **Pendiente también en desarrollo** (sin conexión a Neon al cerrar). |
 | `20261204220000_resources` | PA11 | Tablas `Resource` (box, sala o equipo; estado y activo), `TreatmentResource` (qué pide cada tratamiento; `slot` para alternativas) y `AppointmentResource`; crea un recurso de tipo box por cada `Box` existente (aditiva). Sin pasos después. |
 | `20261204210000_group_sessions` | PA17 | Tabla `GroupSession` (sede, título, profesional, box, tratamiento opcional, inicio/fin, cupo, estado) y `Appointment.groupSessionId` con FK `SET NULL` e índice (aditiva). Sin pasos después. |
 | `20261204200000_holidays` | PA01 | Tablas `Holiday` (por año, nacional o regional, con la fuente) y `ClinicClosure` (cierre propio o feriado trabajado), `Clinic.regionCode` y `Appointment.bookingCampaign`/`utmSource`/`utmMedium`/`utmCampaign` (aditiva). Después: `npx tsx scripts/sync-holidays.ts --year=2027 --apply` (y el año en curso), revisando la lista antes de `--apply`. |
@@ -305,6 +307,18 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 - **DICOM**: se reconoce por su firma y responde 415 `DICOM_USE_IMPORTER` con instrucciones, hasta que exista el importador de PA18.
 - Pruebas: `npm run test:fotos` (EXIF de JPG/PNG/WebP, DICOM y HEIC, zonas comparables, consentimiento contra la base, HTTP sin sesión): 6/6; `test:imaging` (la subida ahora reserva espacio) 6/6.
 - **Parcial / pendiente**: **HEIC → JPEG** necesita agregar la dependencia `heic-convert` (instalar paquetes quedó bloqueado sin tu aprobación; sigue el rechazo con instrucciones); las miniaturas son la imagen completa achicada en pantalla (reducirlas en el servidor necesita una librería de imágenes); DICOM con PA18; revisar en el navegador.
+
+### Resumen de PA03 · Ficha: adjuntos e historial de cambios
+
+- **Versiones** (`ClinicalRecordVersion`): cada guardado de la atención (borrador de la consola), de una ficha de plantilla y de los antecedentes guarda quién, cuándo, qué campos cambiaron y su valor antes y después, **cifrado**. El autoguardado de la misma persona se agrupa en una versión si la anterior es suya y de hace menos de 10 minutos; si un cambio vuelve al valor original, sale de la versión (`src/server/clinical/ClinicalVersions.ts`).
+- **Conflicto**: la consola manda la versión que tenía al guardar (`baseVersion`); si otra persona guardó después, responde **409** `CLINICAL_EDIT_CONFLICT` («Conflicto: otra persona editó…») en vez de pisar su trabajo. Las versiones propias (otra pestaña) no cuentan.
+- **Anexos** (`ClinicalAddendum`): lo cerrado no se edita; la corrección queda como anexo cifrado con autor y hora. Solo en atenciones cerradas (abierta → 409), solo profesionales con permiso de editar atenciones y con PIN; queda en el Historial como evento de seguridad.
+- **Adjuntos** (`ClinicalAttachment`): PDF o imágenes en la atención, con la misma revisión de firma de archivo y sin metadatos; privados, cuentan en el espacio de la sede (PS04, categoría adjuntos) y se ven dentro de la app.
+- **Pantallas**: Historia clínica › «Historial de cambios» (panel lateral con la línea de tiempo, antes → después, anexos y adjuntos, y «Agregar anexo a una atención cerrada»); en la consola de la atención, «Adjuntos de la atención» (solo lectura si la atención es de solo lectura).
+- API: `GET /api/patients/[id]/clinical-history`, `POST /api/clinical-visits/[visitId]/addenda`, `GET/POST /api/clinical-visits/[visitId]/attachments`, `GET /api/clinical-visits/[visitId]/attachments/[attachmentId]/file`. Todas exigen permiso clínico y PIN, y registran el acceso.
+- **Decisión** (D-205).
+- Pruebas: `npm run test:historial` (diferencias y agrupación; contra la base: versiones cifradas y agrupadas, conflicto, anexo solo en cerradas y sin tocar lo cerrado, otra sede 404, adjunto PDF que descuenta espacio, HTML rechazado; HTTP sin sesión). Hoy solo pasó la unitaria: la base no respondía.
+- **Parcial / pendiente**: aplicar la migración `20261205030000_clinical_versions` en desarrollo y correr las pruebas contra la base; revisar en el navegador; el conflicto solo se revisa en la consola (fichas de plantilla y antecedentes guardan versión sin revisar conflicto); borrar adjuntos no está (se conserva todo).
 
 ## Bloqueados
 

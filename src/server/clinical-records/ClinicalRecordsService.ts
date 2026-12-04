@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { diffValues, recordVersion } from "@/server/clinical/ClinicalVersions";
 import { formatChile } from "@/lib/chileTime";
 
 type ValueInput = {
@@ -185,6 +186,25 @@ export class ClinicalRecordsService {
     if (!record) throw new Error("Ficha clínica no encontrada.");
 
     return prisma.$transaction(async (tx) => {
+      // PA03: la edición queda como versión (campos por su nombre, antes y después cifrados).
+      const previous = await tx.clinicalRecordValue.findMany({ where: { clinicalRecordId: id }, select: { fieldId: true, value: true, field: { select: { label: true } } } });
+      const labels = new Map(previous.map((v) => [v.fieldId, v.field?.label ?? v.fieldId]));
+      const missing = input.values.map((v) => v.fieldId).filter((f) => !labels.has(f));
+      if (missing.length) {
+        for (const f of await tx.formTemplateField.findMany({ where: { id: { in: missing } }, select: { id: true, label: true } })) labels.set(f.id, f.label);
+      }
+      const byField = diffValues(
+        Object.fromEntries(previous.map((v) => [v.fieldId, v.value])),
+        Object.fromEntries(input.values.map((v) => [v.fieldId, v.value])),
+      );
+      await recordVersion(tx, {
+        clinicId,
+        patientId: record.patientId,
+        recordType: "template_record",
+        recordId: id,
+        authorId: doctorId,
+        diff: Object.fromEntries(Object.entries(byField).map(([f, d]) => [labels.get(f) ?? f, d])),
+      });
       await tx.clinicalRecordValue.deleteMany({
         where: { clinicalRecordId: id },
       });
