@@ -12,6 +12,8 @@ const patchSchema = z
     city: z.string().trim().min(1).max(80).optional(),
     planName: z.string().trim().max(60).nullable().optional(),
     monthlyPrice: z.number().int().min(0).max(100_000_000).nullable().optional(),
+    // PS04: tope propio de espacio en GB (nulo = el del plan).
+    storageLimitGb: z.number().int().min(1).max(100_000).nullable().optional(),
   })
   .strict();
 
@@ -27,6 +29,7 @@ const detailSelect = {
   subscriptionStartedAt: true,
   canceledAt: true,
   createdAt: true,
+  storageLimitBytes: true,
 } as const;
 
 type DetailRow = {
@@ -41,6 +44,7 @@ type DetailRow = {
   subscriptionStartedAt: Date | null;
   canceledAt: Date | null;
   createdAt: Date;
+  storageLimitBytes: bigint | null;
 };
 
 function serialize(c: DetailRow) {
@@ -51,6 +55,8 @@ function serialize(c: DetailRow) {
     subscriptionStartedAt: c.subscriptionStartedAt?.toISOString() ?? null,
     canceledAt: c.canceledAt?.toISOString() ?? null,
     createdAt: c.createdAt.toISOString(),
+    storageLimitBytes: undefined,
+    storageLimitGb: c.storageLimitBytes === null ? null : Math.round(Number(c.storageLimitBytes) / 1024 ** 3),
   };
 }
 
@@ -128,6 +134,7 @@ export async function PATCH(req: Request, context: { params: { clinicId: string 
       ...(d.city !== undefined ? { city: d.city } : {}),
       ...(d.planName !== undefined ? { planName: d.planName || null } : {}),
       ...(d.monthlyPrice !== undefined ? { monthlyPrice: d.monthlyPrice } : {}),
+      ...(d.storageLimitGb !== undefined ? { storageLimitBytes: d.storageLimitGb === null ? null : BigInt(d.storageLimitGb) * BigInt(1024 ** 3) } : {}),
     },
     select: detailSelect,
   });
@@ -137,6 +144,7 @@ export async function PATCH(req: Request, context: { params: { clinicId: string 
     city: c.city,
     planName: c.planName,
     monthlyPrice: c.monthlyPrice === null ? null : Number(c.monthlyPrice),
+    storageLimitGb: c.storageLimitBytes === null ? null : Math.round(Number(c.storageLimitBytes) / 1024 ** 3),
   });
   await AuditService.log(
     "SUPERADMIN_CLINIC_UPDATE",

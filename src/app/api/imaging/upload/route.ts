@@ -5,6 +5,7 @@ import { requireAction } from "@/server/auth/requireAction";
 import { prisma } from "@/lib/prisma";
 import { MAX_IMAGING_BYTES, TOO_BIG_MESSAGE, validateImagingFile } from "@/server/imaging/fileSignature";
 import { putImagingFile } from "@/server/imaging/imagingStorage";
+import { StorageFullError, StorageService, storageFullBody } from "@/server/storage/StorageService";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -48,9 +49,19 @@ export async function POST(req: Request) {
     const check = validateImagingFile(buffer);
     if (!check.ok) return NextResponse.json({ ok: false, error: check.error }, { status: check.status });
 
-    const stored = await putImagingFile({ buffer, type: check.type, clinicId: session.clinicId, patientId: patient.id });
+    // PS04: reserva el espacio antes de subir; si la subida falla, la reserva se libera.
+    const reservationId = await StorageService.reserve({ clinicId: session.clinicId, category: "IMAGING", sizeBytes: buffer.length, patientId: patient.id, uploadedById: session.userId });
+    let stored: Awaited<ReturnType<typeof putImagingFile>>;
+    try {
+      stored = await putImagingFile({ buffer, type: check.type, clinicId: session.clinicId, patientId: patient.id });
+    } catch (error) {
+      await StorageService.release(reservationId);
+      throw error;
+    }
+    await StorageService.commit(reservationId, stored, { userId: session.userId, role: session.role });
     return NextResponse.json({ ok: true, file: stored }, { status: 201 });
   } catch (error) {
+    if (error instanceof StorageFullError) return NextResponse.json(storageFullBody(error), { status: error.status });
     return apiError(error, "No se pudo subir el archivo de imagenología.");
   }
 }

@@ -339,6 +339,10 @@ model Clinic {
   trialEndsAt           DateTime?
   subscriptionStartedAt DateTime?
   canceledAt            DateTime?
+  /// PS04: tope de almacenamiento propio de la sede (bytes). Si es nulo, sale del plan (Basic 10 GB, Pro 100 GB, Enterprise 1 TB).
+  storageLimitBytes     BigInt?
+  /// PS04: último aviso de espacio enviado a administración (0, 80, 95 o 100), para no repetirlo.
+  storageAlertLevel     Int                 @default(0)
   // Onboarding: especialidad elegida al primer acceso (kine, psicologia, medicina-general…)
   clinicType            String?
   // Respuestas del onboarding: specialties (todas las elegidas; clinicType es "mixta" si hay varias), teamSize, patientsPerWeek, pains, bookingMethod, modules, notes
@@ -382,6 +386,7 @@ model Clinic {
   closures             ClinicClosure[]
   groupSessions        GroupSession[]
   resources            Resource[]
+  storedFiles          StoredFile[]
   appointmentAutomations AppointmentAutomation[]
   automationRuns       AutomationRun[]
   whatsappTemplates    WhatsAppTemplate[]
@@ -1217,6 +1222,38 @@ model PatientImaging {
   patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
   @@index([clinicId, patientId, studiedAt])
+}
+
+/// PS04 · Cada archivo guardado por la sede (imágenes, DICOM, documentos, adjuntos, firmas). El uso de la sede es la
+/// suma de los RESERVED vigentes y los COMMITTED; un DELETED (archivo borrado del almacenamiento) ya no cuenta.
+model StoredFile {
+  id              String    @id @default(cuid())
+  clinicId        String
+  patientId       String?
+  /// IMAGING, DICOM, DOCUMENT, ATTACHMENT, SIGNATURE u OTHER.
+  category        String
+  /// RESERVED (subida en curso), COMMITTED (guardado) o DELETED.
+  status          String    @default("RESERVED")
+  sizeBytes       BigInt
+  storageKey      String?
+  storageProvider String?
+  mimeType        String?
+  /// A qué registro pertenece (p. ej. "PatientImaging" + su id). Nulo mientras no se asocia.
+  ownerType       String?
+  ownerId         String?
+  uploadedById    String?
+  /// Una reserva que no se confirma antes de esta hora deja de contar (la subida se cayó).
+  reservedUntil   DateTime?
+  committedAt     DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, status])
+  @@index([clinicId, category])
+  @@index([ownerType, ownerId])
+  @@index([storageKey])
 }
 
 // --- Equipos de trabajo (configurables por clínica) --------------------------

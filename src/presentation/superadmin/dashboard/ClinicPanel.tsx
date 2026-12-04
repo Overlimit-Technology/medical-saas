@@ -9,7 +9,7 @@ import { EVENT_LABEL, STATUS_LABEL, api, clp, dateLabel, dateTimeLabel, num, sta
 import { Field, btnGhost, btnPrimary, inputClass } from "./ui";
 
 type Detail = {
-  clinic: { id: string; name: string; city: string; planName: string | null; monthlyPrice: number | null };
+  clinic: { id: string; name: string; city: string; planName: string | null; monthlyPrice: number | null; storageLimitGb?: number | null };
   users: { id: string; email: string; role: string; status: string; name: string; lastLoginAt: string | null }[];
   history: { id: string; occurredAt: string; event: string; author: string }[];
 };
@@ -31,7 +31,7 @@ export default function ClinicPanel({
 }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: row.name, city: row.city, planName: "", monthlyPrice: "" });
+  const [form, setForm] = useState({ name: row.name, city: row.city, planName: "", monthlyPrice: "", storageLimitGb: "" });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -45,6 +45,7 @@ export default function ClinicPanel({
         city: d.clinic.city,
         planName: d.clinic.planName ?? "",
         monthlyPrice: d.clinic.monthlyPrice === null ? "" : String(d.clinic.monthlyPrice),
+        storageLimitGb: d.clinic.storageLimitGb ? String(d.clinic.storageLimitGb) : "",
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo cargar el detalle.");
@@ -64,11 +65,16 @@ export default function ClinicPanel({
       setFormError("El precio debe ser un número entero en CLP.");
       return;
     }
+    const gb = form.storageLimitGb.trim() === "" ? null : Number(form.storageLimitGb);
+    if (gb !== null && (!Number.isInteger(gb) || gb < 1)) {
+      setFormError("El espacio debe ser un número entero de GB (vacío = el del plan).");
+      return;
+    }
     setSaving(true);
     try {
       await api(`/api/super-admin/clinics/${encodeURIComponent(row.id)}`, {
         method: "PATCH",
-        json: { name: form.name, city: form.city, planName: form.planName.trim() || null, monthlyPrice: price },
+        json: { name: form.name, city: form.city, planName: form.planName.trim() || null, monthlyPrice: price, storageLimitGb: gb },
       });
       onSaved(`Datos de ${form.name} actualizados.`);
     } catch (err) {
@@ -168,6 +174,9 @@ export default function ClinicPanel({
                   <input className={inputClass} type="number" min={0} step={1} value={form.monthlyPrice} onChange={(e) => setForm({ ...form, monthlyPrice: e.target.value })} />
                 </Field>
               </div>
+              <Field label="Espacio propio (GB)">
+                <input className={inputClass} type="number" min={1} step={1} value={form.storageLimitGb} onChange={(e) => setForm({ ...form, storageLimitGb: e.target.value })} placeholder="Vacío = el del plan (Basic 10, Pro 100, Enterprise 1024)" />
+              </Field>
               {formError && <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{formError}</p>}
               <button type="submit" className={btnPrimary} disabled={saving}>
                 {saving ? "Guardando..." : "Guardar cambios"}

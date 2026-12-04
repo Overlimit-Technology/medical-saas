@@ -55,6 +55,7 @@
     "test:sesiones-grupales": "tsx --test tests/groupSessions.test.ts",
     "test:recursos": "tsx --test tests/resources.test.ts",
     "test:automatizaciones": "tsx --test tests/appointmentAutomations.test.ts",
+    "test:espacio": "tsx --test tests/storage.test.ts",
     "test:messaging": "tsx --test tests/messaging.test.ts"
   },
   "dependencies": {

@@ -8,6 +8,7 @@ import { canSeeClinical } from "@/lib/navigation";
 import { logClinicalAccess } from "@/server/audit/clinicalAccess";
 import { storageKeyBelongsTo } from "@/server/imaging/fileSignature";
 import { hasImagingFile } from "@/server/imaging/serveImaging";
+import { StorageService } from "@/server/storage/StorageService";
 
 const createSchema = z.object({
   studyName: z.string().min(1),
@@ -103,6 +104,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       },
     });
 
+    if (file) await StorageService.attach(session.clinicId, file.storageKey, { ownerType: "PatientImaging", ownerId: item.id });
     return NextResponse.json({ ok: true, item: { id: item.id } }, { status: 201 });
   } catch (error) {
     return apiError(error, "Error al guardar imagenología");

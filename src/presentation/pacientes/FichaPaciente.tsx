@@ -2,8 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import ImageViewerOverlay from "@/presentation/common/ImageViewerOverlay";
 import SentMessagesCard from "@/presentation/pacientes/SentMessagesCard";
+import { StorageUsageBar } from "@/presentation/storage/StorageUsageBar";
+import type { StorageUsage } from "@/lib/storage/storageLimits";
 import {
   ArrowLeft,
   CalendarPlus,
@@ -162,7 +165,15 @@ export default function FichaPaciente({ id }: { id: string }) {
     }
   }, [id]);
 
+  const [storage, setStorage] = useState<StorageUsage | null>(null);
+  const loadStorage = useCallback(() => {
+    getJson<{ usage: StorageUsage }>("/api/storage/usage")
+      .then((j) => setStorage(j.usage))
+      .catch(() => setStorage(null));
+  }, []);
+
   const loadStudies = useCallback(async () => {
+    loadStorage();
     setStudies((s) => ({ ...s, status: "loading" }));
     try {
       const json = await getJson<{ items: ImagingStudy[]; restricted?: boolean }>(`/api/patients/${id}/imaging`);
@@ -170,7 +181,7 @@ export default function FichaPaciente({ id }: { id: string }) {
     } catch {
       setStudies((s) => ({ ...s, status: "error" }));
     }
-  }, [id]);
+  }, [id, loadStorage]);
 
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" })
@@ -531,6 +542,11 @@ export default function FichaPaciente({ id }: { id: string }) {
                 {can.edit ? <Button size="sm" icon={Upload} onClick={() => setUploadOpen(true)}>Subir estudio</Button> : null}
               </div>
             </div>
+            {can.edit && storage ? (
+              <div className="px-5 pt-3">
+                <StorageUsageBar usage={storage} compact />
+              </div>
+            ) : null}
             {studies.status === "loading" || studies.status === "idle" ? (
               <div className="p-5"><SkeletonRows rows={3} label="Cargando documentos" /></div>
             ) : studies.status === "error" ? (
@@ -737,6 +753,7 @@ function UploadStudy({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [full, setFull] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -745,6 +762,7 @@ function UploadStudy({
       setStatus("pendiente");
       setObservation("");
       setError(null);
+      setFull(false);
     }
   }, [open]);
 
@@ -760,6 +778,10 @@ function UploadStudy({
       fd.append("patientId", patientId);
       const up = await fetch("/api/imaging/upload", { method: "POST", body: fd });
       const upJson = await up.json().catch(() => null);
+      if (upJson?.code === "STORAGE_FULL") {
+        setFull(true);
+        throw new Error(upJson.error);
+      }
       if (!up.ok || !upJson?.ok || !upJson.file) throw new Error(upJson?.error ?? (up.status === 413 ? "El archivo pesa más de 25 MB." : "No se pudo subir el archivo."));
       const res = await fetch(`/api/patients/${patientId}/imaging`, {
         method: "POST",
@@ -807,7 +829,17 @@ function UploadStudy({
         <Field label="Observación" optional>
           <Textarea rows={3} value={observation} onChange={(e) => setObservation(e.target.value)} />
         </Field>
-        {error ? <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
+            {error}
+            {full ? (
+              <>
+                {" "}
+                <Link href="/configuracion/plan" className="font-semibold underline">Ver el plan</Link>
+              </>
+            ) : null}
+          </p>
+        ) : null}
       </div>
     </SidePanel>
   );
