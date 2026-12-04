@@ -10,6 +10,7 @@ export type MgSessionPayload = {
   exp: number // unix seconds
   mustChangePassword?: boolean
   sv?: number
+  mfaSetup?: boolean
 }
 
 export async function readMgSession(cookieValue: string | undefined): Promise<MgSessionPayload | null> {

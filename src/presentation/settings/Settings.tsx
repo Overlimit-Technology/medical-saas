@@ -35,6 +35,7 @@ import CrmTab from "./tabs/CrmTab";
 import BookingTab from "./tabs/BookingTab";
 import EmailTab from "./tabs/EmailTab";
 import SharedSessionsTab from "./tabs/SharedSessionsTab";
+import TwoFactorPolicyCard from "./tabs/TwoFactorPolicyCard";
 import OverbookingTab from "./tabs/OverbookingTab";
 import ClinicalAiTab from "./tabs/ClinicalAiTab";
 import MassMessagingTab from "./tabs/MassMessagingTab";
@@ -154,8 +155,11 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
   if (view === "seguridad") {
     return (
       <View label="Seguridad de acceso">
-        <PageHead back={<BackButton onClick={back} />} tag="Configuración" title="Seguridad" accent="de acceso" lead="Varias personas en un mismo computador, con bloqueo automático." />
-        <SharedSessionsTab />
+        <PageHead back={<BackButton onClick={back} />} tag="Configuración" title="Seguridad" accent="de acceso" lead="Segundo factor para Administración y varias personas en un mismo computador, con bloqueo automático." />
+        <div className="space-y-4">
+          <TwoFactorPolicyCard />
+          <SharedSessionsTab />
+        </div>
       </View>
     );
   }

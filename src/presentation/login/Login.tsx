@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { CalendarDays, Eye, EyeOff, ListChecks, Lock, Mail, ShieldCheck, Wallet } from "lucide-react";
+import { CalendarDays, Eye, EyeOff, KeyRound, ListChecks, Lock, Mail, ShieldCheck, Wallet } from "lucide-react";
 import { Button, Field, Input } from "@/presentation/ui";
 import { useLoginViewModel } from "./LoginViewModel";
 import SharedDeviceLock, { type LockedProfile } from "./SharedDeviceLock";
@@ -44,8 +44,10 @@ export default function Login() {
         <div className="mx-auto w-full max-w-[384px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="https://i.imgur.com/Phz9XZE.png" alt="Zensya" className="mb-8 h-auto w-[200px] sm:w-[230px] dark:brightness-0 dark:invert" />
-          <h1 className="font-display text-3xl font-bold text-ink">Hola de nuevo</h1>
-          <p className="mt-1.5 text-sm text-ink-2">Entra con tu correo y tu contraseña.</p>
+          <h1 className="font-display text-3xl font-bold text-ink">{state.twoFactor ? "Verifica que eres tú" : "Hola de nuevo"}</h1>
+          <p className="mt-1.5 text-sm text-ink-2">
+            {state.twoFactor ? "Escribe el código de 6 dígitos de tu app autenticadora." : "Entra con tu correo y tu contraseña."}
+          </p>
 
           <div className="mt-8 flex flex-col gap-5">
             {showLock ? <SharedDeviceLock profiles={lockedProfiles} onUseNormalLogin={() => setUseNormalLogin(true)} /> : null}
@@ -54,7 +56,49 @@ export default function Login() {
               <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">{state.formError}</p>
             ) : null}
 
-            {!showLock ? (
+            {!showLock && state.twoFactor ? (
+              <form
+                className="flex flex-col gap-5"
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  actions.submitCode();
+                }}
+              >
+                <Field label="Código de verificación" error={state.fieldErrors.code} hint="¿Perdiste el teléfono? Escribe uno de tus códigos de recuperación.">
+                  <Input
+                    id="code"
+                    inputMode="text"
+                    autoComplete="one-time-code"
+                    icon={KeyRound}
+                    placeholder="123 456"
+                    maxLength={14}
+                    value={state.code}
+                    onChange={(e) => actions.setCode(e.target.value)}
+                    disabled={state.loading}
+                    autoFocus
+                  />
+                </Field>
+                {state.twoFactor.canRemember ? (
+                  <label className="flex items-center gap-2 text-sm text-ink">
+                    <input
+                      type="checkbox"
+                      checked={state.remember}
+                      onChange={(e) => actions.setRemember(e.target.checked)}
+                      className="h-4 w-4 accent-accent-mid"
+                    />
+                    Recordar este equipo 30 días
+                  </label>
+                ) : null}
+                {state.notice ? <p className="text-sm text-ink-2">{state.notice}</p> : null}
+                <Button type="submit" size="lg" fullWidth loading={state.loading}>{state.loading ? "Verificando…" : "Verificar"}</Button>
+                <button type="button" onClick={actions.cancelTwoFactor} className="text-center text-sm font-semibold text-ink-2 underline-offset-4 hover:underline">
+                  Volver
+                </button>
+              </form>
+            ) : null}
+
+            {!showLock && !state.twoFactor ? (
               <form
                 className="flex flex-col gap-5"
                 noValidate

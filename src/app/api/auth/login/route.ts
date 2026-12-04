@@ -1,11 +1,8 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { loginSchema } from "@/domain/auth/schemas/login.schema";
 import { loginWithEmailPassword } from "@/server/auth/AuthServiceDb";
-import { createSessionCookieValue } from "@/lib/session";
 import { recordLogin, recordLoginFailed } from "@/server/audit/authEvents";
 import { requestMeta } from "@/server/audit/AuditService";
-import { prisma } from "@/lib/prisma";
 import {
   IP_LIMITED_MESSAGE,
   LOCKED_MESSAGE,
@@ -14,15 +11,14 @@ import {
   registerLoginFailure,
   registerLoginSuccess,
 } from "@/server/auth/loginRateLimit";
-
-function getSessionSecret() {
-  const secret = process.env.SESSION_SECRET;
-  if (!secret) {
-    console.error("[/api/auth/login] SESSION_SECRET no está definido");
-    throw new Error("SESSION_SECRET no está definido");
-  }
-  return secret;
-}
+import {
+  clearPendingTwoFactor,
+  isSharedDevice,
+  isTrustedDevice,
+  issueStaffSession,
+  loadSessionUser,
+  setPendingTwoFactor,
+} from "@/server/auth/staffSession";
 
 const GENERIC_ERROR = "No se pudo iniciar sesión. Revisa tus credenciales.";
 
@@ -33,7 +29,10 @@ const GENERIC_ERROR = "No se pudo iniciar sesión. Revisa tus credenciales.";
  * 3. Si la cuenta (por su correo) está bloqueada por intentos fallidos, responde 429 sin revisar la contraseña,
  *    con el mismo mensaje exista o no la cuenta.
  * 4. Verifica correo y contraseña; un fallo suma al contador y puede bloquear la cuenta.
- * 5. Si todo está bien, reinicia el contador y crea la cookie de sesión httpOnly.
+ * 5. PS06: si la persona tiene 2FA y este equipo no está recordado, no crea la sesión: deja un paso intermedio
+ *    de 5 minutos y responde `mfaRequired` (el código se envía a /api/auth/login/verify). El intento recién
+ *    cuenta como exitoso cuando el código es correcto.
+ * 6. Si todo está bien, reinicia el contador y crea la cookie de sesión httpOnly.
  */
 export async function POST(req: Request) {
   const meta = requestMeta(req);
@@ -55,35 +54,21 @@ export async function POST(req: Request) {
     }
 
     const user = await loginWithEmailPassword(parsed.data);
-    const version = await prisma.user.findUnique({ where: { id: user.id }, select: { sessionVersion: true } });
+    const sessionUser = await loadSessionUser(user.id);
+    if (!sessionUser) throw new Error("Credenciales inválidas");
 
-    const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 8; // 8 horas de expiración
-    const value = createSessionCookieValue(
-      {
-        userId: user.id,
-        role: user.role,
-        isSuperAdmin: user.isSuperAdmin ?? false,
-        permissions: user.permissions ?? [],
-        usesNewPlatform: user.usesNewPlatform ?? true,
-        exp,
-        mustChangePassword: user.mustChangePassword ?? false,
-        sv: version?.sessionVersion ?? 0,
-      },
-      getSessionSecret()
-    );
+    const enabledAt = sessionUser.totp?.enabledAt ?? null;
+    if (enabledAt && !(await isTrustedDevice({ id: sessionUser.id, sessionVersion: sessionUser.sessionVersion, enabledAt }))) {
+      await setPendingTwoFactor(sessionUser.id, sessionUser.sessionVersion);
+      return NextResponse.json({ ok: true, mfaRequired: true, canRemember: !isSharedDevice() });
+    }
 
-    cookies().set("mg_session", value, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      expires: new Date(exp * 1000),
-    });
-
+    clearPendingTwoFactor();
+    const { mfaSetup } = await issueStaffSession(user.id);
     await registerLoginSuccess({ email: user.email, ip: meta.ip, userId: user.id });
     await recordLogin(user.id, req);
 
-    return NextResponse.json({ ok: true, user });
+    return NextResponse.json({ ok: true, user: { ...user, mfaSetup } });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
     if (msg.includes("Credenciales") && email) {

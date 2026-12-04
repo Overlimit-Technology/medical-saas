@@ -19,4 +19,6 @@ export type User = {
   status: UserStatus;
   name?: string | null;
   mustChangePassword?: boolean;
+  /** PS06: la política exige 2FA y aún no lo activa. */
+  mfaSetup?: boolean;
 };

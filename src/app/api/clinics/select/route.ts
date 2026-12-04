@@ -18,6 +18,9 @@ export async function POST(req: Request) {
   if (session.mustChangePassword) {
     return NextResponse.json({ ok: false, error: "Debes cambiar tu contrasena." }, { status: 403 });
   }
+  if (session.mfaSetup) {
+    return NextResponse.json({ ok: false, error: "Debes activar el segundo factor (2FA) para continuar." }, { status: 403 });
+  }
 
   const body = (await req.json().catch(() => null)) as { clinicId?: unknown } | null;
   const clinicId = typeof body?.clinicId === "string" ? body.clinicId : null;

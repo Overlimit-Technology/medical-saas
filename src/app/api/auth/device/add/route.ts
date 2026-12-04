@@ -22,6 +22,8 @@ export const dynamic = "force-dynamic";
 const schema = z.object({
   email: z.string().trim().toLowerCase().email("Correo electronico invalido"),
   password: z.string().min(1, "La contrasena es obligatoria"),
+  // PS06: código del segundo factor si la persona lo tiene activo.
+  code: z.string().trim().max(20).optional(),
 });
 
 /**
@@ -54,7 +56,7 @@ export async function POST(req: Request) {
       await checkPassword(parsed.data.email, null, parsed.data.password);
       throw new SharedAuthError("Credenciales invalidas.", 401, "BAD_PASSWORD");
     }
-    await checkPassword(user.email, user.passwordHash, parsed.data.password);
+    await checkPassword(user.email, user.passwordHash, parsed.data.password, { userId: user.id, code: parsed.data.code });
     await assertUserCanUseDevice(user, device.clinicId);
 
     const authAt = nowSeconds();

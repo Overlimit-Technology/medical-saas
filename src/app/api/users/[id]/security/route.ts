@@ -3,9 +3,10 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
-import { AuditService } from "@/server/audit/AuditService";
+import { AuditService, requestMeta } from "@/server/audit/AuditService";
 import { lockedUntilFor, resetLoginCounter } from "@/server/auth/loginRateLimit";
 import { formatChile } from "@/lib/chileTime";
+import { resetTwoFactorByAdmin } from "@/server/auth/twoFactor";
 
 export const dynamic = "force-dynamic";
 
@@ -13,12 +14,14 @@ export const dynamic = "force-dynamic";
  * Seguridad de acceso de una persona del equipo (Configuración › Equipo › detalle).
  * GET: si el ingreso está bloqueado por intentos fallidos (PS07).
  * POST { action: "unlock" }: desbloquea el ingreso. Solo Administración; queda en el historial.
+ * POST { action: "reset2fa" } (PS06): borra el segundo factor de otra persona (teléfono perdido) y cierra sus
+ * sesiones; la próxima vez entra solo con su contraseña (y si la política lo exige, debe configurarlo de nuevo).
  * Una persona que no es de la sede responde 404.
  */
 async function findMember(id: string, clinicId: string) {
   return prisma.user.findFirst({
     where: { id, isSuperAdmin: false, clinicMemberships: { some: { clinicId, status: "ACTIVE" } } },
-    select: { id: true, email: true, lockedUntil: true, profile: { select: { firstName: true, lastName: true } } },
+    select: { id: true, email: true, lockedUntil: true, totp: { select: { enabledAt: true } }, profile: { select: { firstName: true, lastName: true } } },
   });
 }
 
@@ -33,13 +36,15 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       ok: true,
       locked: Boolean(until),
       lockedUntil: until?.toISOString() ?? null,
+      twoFactorEnabled: Boolean(user.totp?.enabledAt),
+      twoFactorEnabledAt: user.totp?.enabledAt?.toISOString() ?? null,
     });
   } catch (error) {
     return apiError(error, "No se pudo leer la seguridad de la cuenta.");
   }
 }
 
-const bodySchema = z.object({ action: z.enum(["unlock"]) }).strict();
+const bodySchema = z.object({ action: z.enum(["unlock", "reset2fa"]) }).strict();
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
@@ -51,9 +56,29 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     const user = await findMember(params.id, session.clinicId);
     if (!user) return NextResponse.json({ ok: false, error: "Usuario no encontrado." }, { status: 404 });
 
+    const name = `${user.profile?.firstName ?? ""} ${user.profile?.lastName ?? ""}`.trim() || user.email;
+
+    if (parsed.data.action === "reset2fa") {
+      if (user.id === session.userId) {
+        return NextResponse.json({ ok: false, error: "Tu propio segundo factor se gestiona en Mi cuenta › Seguridad." }, { status: 400 });
+      }
+      if (!user.totp) return NextResponse.json({ ok: false, error: "Esta persona no tiene el segundo factor activo." }, { status: 400 });
+      const meta = requestMeta(req);
+      await resetTwoFactorByAdmin({
+        targetUserId: user.id,
+        actorId: session.userId,
+        clinicId: session.clinicId,
+        targetName: name,
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+      });
+      // Cierra sus sesiones abiertas (por si el teléfono perdido tenía una).
+      await prisma.user.update({ where: { id: user.id }, data: { sessionVersion: { increment: 1 } } });
+      return NextResponse.json({ ok: true, twoFactorEnabled: false });
+    }
+
     const until = await lockedUntilFor(user.email);
     await resetLoginCounter({ email: user.email, userId: user.id, kind: "unlock" });
-    const name = `${user.profile?.firstName ?? ""} ${user.profile?.lastName ?? ""}`.trim() || user.email;
     await AuditService.record(
       {
         clinicId: session.clinicId,

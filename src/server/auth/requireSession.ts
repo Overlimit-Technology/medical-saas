@@ -38,8 +38,18 @@ export async function readValidSession(cookieValue: string | undefined) {
   return user && sessionVersionMatches(session.sv, user.sessionVersion) ? session : null;
 }
 
-export async function requireAuthSession() {
+export const TWO_FACTOR_SETUP_MESSAGE = "Debes activar el segundo factor (2FA) para continuar.";
+
+/**
+ * Sesión válida de cualquier persona del equipo (incluido el super-admin).
+ * PS06: si la política exige 2FA y aún no lo activa, solo pasan las rutas que lo permiten
+ * (configurar el 2FA, cambiar la contraseña y la presencia).
+ */
+export async function requireAuthSession(options: { allowPendingTwoFactor?: boolean } = {}) {
   const session = await readSessionCookie();
+  if (session.mfaSetup && !options.allowPendingTwoFactor) {
+    throw new Error(TWO_FACTOR_SETUP_MESSAGE);
+  }
   const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { sessionVersion: true } });
   if (!user || !sessionVersionMatches(session.sv, user.sessionVersion)) {
     throw new Error("No autorizado.");
@@ -67,6 +77,9 @@ export async function requireClinicSession(): Promise<SessionContext> {
   const session = await readSessionCookie();
   if (session.mustChangePassword) {
     throw new Error("Debes cambiar tu contrasena.");
+  }
+  if (session.mfaSetup) {
+    throw new Error(TWO_FACTOR_SETUP_MESSAGE);
   }
 
   const clinicCookie = cookies().get("mg_clinic")?.value;

@@ -16,8 +16,10 @@ async function post(url: string, body: unknown) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-  if (!res.ok || json.ok === false) throw new Error(json.error ?? "No se pudo ingresar.");
+  const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; requiresCode?: boolean };
+  if (!res.ok || json.ok === false) {
+    throw Object.assign(new Error(json.error ?? "No se pudo ingresar."), { requiresCode: json.requiresCode === true });
+  }
 }
 
 /** Pantalla de bloqueo del equipo compartido: todo ingreso aqui exige contrasena. */
@@ -32,6 +34,8 @@ export default function SharedDeviceLock({
   const [selected, setSelected] = useState<LockedProfile | "new" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // PS06: la persona tiene 2FA; el formulario pide también el código.
+  const [needsCode, setNeedsCode] = useState(false);
 
   const submit = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -41,6 +45,7 @@ export default function SharedDeviceLock({
       window.location.assign("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo ingresar.");
+      if ((err as { requiresCode?: boolean }).requiresCode) setNeedsCode(true);
       setBusy(false);
     }
   };
@@ -71,7 +76,7 @@ export default function SharedDeviceLock({
             <li key={profile.userId}>
               <button
                 type="button"
-                onClick={() => { setError(null); setSelected(profile); }}
+                onClick={() => { setError(null); setNeedsCode(false); setSelected(profile); }}
                 className="flex w-full items-center gap-3 rounded-xl border border-line px-3 py-2.5 text-left hover:border-accent"
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-semibold text-on-accent">
@@ -87,7 +92,7 @@ export default function SharedDeviceLock({
           <li>
             <button
               type="button"
-              onClick={() => { setError(null); setSelected("new"); }}
+              onClick={() => { setError(null); setNeedsCode(false); setSelected("new"); }}
               className="flex w-full items-center gap-3 rounded-xl border border-dashed border-line px-3 py-2.5 text-left text-sm text-ink-2 hover:border-accent"
             >
               <UserPlus className="h-4 w-4" /> Agregar otro profesional
@@ -100,14 +105,16 @@ export default function SharedDeviceLock({
           busy={busy}
           error={error}
           submitLabel="Ingresar"
-          onSubmit={(email, password) => void submit(() => post("/api/auth/device/add", { email, password }))}
+          askCode={needsCode}
+          onSubmit={(email, password, code) => void submit(() => post("/api/auth/device/add", { email, password, ...(code ? { code } : {}) }))}
         />
       ) : (
         <CredentialsForm
           busy={busy}
           error={error}
           submitLabel={`Ingresar como ${selected.name}`}
-          onSubmit={(_email, password) => void submit(() => post("/api/auth/switch", { userId: selected.userId, password }))}
+          askCode={needsCode}
+          onSubmit={(_email, password, code) => void submit(() => post("/api/auth/switch", { userId: selected.userId, password, ...(code ? { code } : {}) }))}
         />
       )}
 

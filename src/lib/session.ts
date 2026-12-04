@@ -10,6 +10,8 @@ type SessionPayload = {
   mustChangePassword?: boolean;
   /** PS08: versión de sesión de la persona; si cambia (nueva contraseña) la cookie deja de valer. */
   sv?: number;
+  /** PS06: la política exige 2FA y aún no lo activa; solo puede configurarlo. */
+  mfaSetup?: boolean;
 };
 
 function base64url(input: Buffer | string) {

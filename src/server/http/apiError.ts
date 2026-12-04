@@ -14,7 +14,7 @@ export function apiError(error: unknown, fallback: string) {
   }
   const status = lower.includes("no autorizado")
     ? 401
-    : lower.includes("acceso denegado") || lower.includes("clinica no seleccionada") || lower.includes("cambiar tu contrasena")
+    : lower.includes("acceso denegado") || lower.includes("clinica no seleccionada") || lower.includes("cambiar tu contrasena") || lower.includes("segundo factor (2fa) para continuar")
       ? 403
       : 400;
   return NextResponse.json({ ok: false, error: status === 403 ? "No tienes acceso a esta información." : message }, { status });

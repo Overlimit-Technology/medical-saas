@@ -42,6 +42,7 @@ type SignedPayload = {
   clinicId?: unknown;
   setAt?: unknown;
   mustChangePassword?: unknown;
+  mfaSetup?: unknown;
 };
 
 async function readSignedCookiePayload(
@@ -77,7 +78,7 @@ async function readSignedCookiePayload(
 
 function isValidSessionPayload(
   payload: SignedPayload | null
-): payload is { userId: string; exp: number; role?: unknown; mustChangePassword?: unknown } {
+): payload is { userId: string; exp: number; role?: unknown; mustChangePassword?: unknown; mfaSetup?: unknown } {
   return !!payload && typeof payload.userId === "string" && typeof payload.exp === "number";
 }
 
@@ -124,7 +125,7 @@ const PROTECTED_PREFIXES = [
   "/mi-cuenta",
 ];
 
-const APP_ROUTES = ["/", "/login", "/cambiar-clave", "/elegir-sede"];
+const APP_ROUTES = ["/", "/login", "/cambiar-clave", "/configurar-2fa", "/elegir-sede"];
 
 function isAppRoute(pathname: string) {
   return (
@@ -204,6 +205,9 @@ export async function middleware(req: NextRequest) {
   const roleHome = roleHomePath(sessionPayload?.role, isSuperAdmin);
   const permissions = getPermissions(sessionPayload?.permissions);
   const mustChangePassword = hasValidSession && sessionPayload?.mustChangePassword === true;
+  // PS06: la política exige 2FA y la persona aún no lo activa; solo puede configurarlo (después de cambiar la clave).
+  const mfaSetup = hasValidSession && !mustChangePassword && sessionPayload?.mfaSetup === true;
+  const pendingStep = mustChangePassword ? "/cambiar-clave" : mfaSetup ? "/configurar-2fa" : null;
   const shouldUseLegacy = hasValidSession && shouldRedirectToLegacy(sessionPayload);
 
   if (shouldUseLegacy && pathname !== "/legacy-access") {
@@ -220,19 +224,14 @@ export async function middleware(req: NextRequest) {
   if (pathname.startsWith("/legacy-access")) {
     if (shouldUseLegacy || !hasValidSession) return shouldUseLegacy ? NextResponse.next() : NextResponse.redirect(new URL("/", req.url));
     const url = req.nextUrl.clone();
-    url.pathname = mustChangePassword ? "/cambiar-clave" : hasValidClinic || isSuperAdmin ? roleHome : "/elegir-sede";
+    url.pathname = pendingStep ?? (hasValidClinic || isSuperAdmin ? roleHome : "/elegir-sede");
     return NextResponse.redirect(url);
   }
 
   if (pathname === "/" || pathname === "/login") {
     if (hasValidSession) {
       const url = req.nextUrl.clone();
-      url.pathname =
-        mustChangePassword
-          ? "/cambiar-clave"
-          : hasValidClinic || isSuperAdmin
-            ? roleHome
-            : "/elegir-sede";
+      url.pathname = pendingStep ?? (hasValidClinic || isSuperAdmin ? roleHome : "/elegir-sede");
       return NextResponse.redirect(url);
     }
     return NextResponse.next();
@@ -246,7 +245,21 @@ export async function middleware(req: NextRequest) {
     }
     if (!mustChangePassword) {
       const url = req.nextUrl.clone();
-      url.pathname = hasValidClinic || isSuperAdmin ? roleHome : "/elegir-sede";
+      url.pathname = pendingStep ?? (hasValidClinic || isSuperAdmin ? roleHome : "/elegir-sede");
+      return NextResponse.redirect(url);
+    }
+    return NextResponse.next();
+  }
+
+  if (pathname === "/configurar-2fa") {
+    if (!hasValidSession) {
+      const url = req.nextUrl.clone();
+      url.pathname = "/";
+      return NextResponse.redirect(url);
+    }
+    if (pendingStep !== "/configurar-2fa") {
+      const url = req.nextUrl.clone();
+      url.pathname = pendingStep ?? (hasValidClinic || isSuperAdmin ? roleHome : "/elegir-sede");
       return NextResponse.redirect(url);
     }
     return NextResponse.next();
@@ -258,9 +271,9 @@ export async function middleware(req: NextRequest) {
       url.pathname = "/";
       return NextResponse.redirect(url);
     }
-    if (mustChangePassword) {
+    if (pendingStep) {
       const url = req.nextUrl.clone();
-      url.pathname = "/cambiar-clave";
+      url.pathname = pendingStep;
       return NextResponse.redirect(url);
     }
     if (isSuperAdmin) {
@@ -282,9 +295,9 @@ export async function middleware(req: NextRequest) {
       url.pathname = "/";
       return NextResponse.redirect(url);
     }
-    if (mustChangePassword) {
+    if (pendingStep) {
       const url = req.nextUrl.clone();
-      url.pathname = "/cambiar-clave";
+      url.pathname = pendingStep;
       return NextResponse.redirect(url);
     }
     if (!hasValidClinic && !isSuperAdmin) {

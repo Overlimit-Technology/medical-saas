@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
 import { lockedUntilFor, registerLoginFailure, registerLoginSuccess } from "@/server/auth/loginRateLimit";
+import { INVALID_CODE_MESSAGE, twoFactorEnabledAt, verifySecondFactor } from "@/server/auth/twoFactor";
 import { createSessionCookieValue } from "@/lib/session";
 import { AuditService, requestMeta } from "@/server/audit/AuditService";
 import { createMgClinicToken } from "@/server/clinics/mgClinic";
@@ -203,8 +204,18 @@ async function recentFailures(key: string) {
   });
 }
 
-/** Verifica contrasena con limite de intentos (basado en auditoria: vale entre instancias). */
-export async function checkPassword(email: string, hash: string | null | undefined, password: string) {
+/**
+ * Verifica contrasena con limite de intentos (basado en auditoria: vale entre instancias).
+ * PS06: si la persona tiene 2FA, tambien exige el codigo (de la app o de recuperacion). En equipos compartidos
+ * nunca se recuerda el equipo: el codigo se pide cada vez que se escribe la contrasena. El intento recien
+ * cuenta como exitoso con el codigo correcto (asi el contador no se reinicia solo con la contrasena).
+ */
+export async function checkPassword(
+  email: string,
+  hash: string | null | undefined,
+  password: string,
+  secondFactor?: { userId: string; code?: string }
+) {
   const key = email.toLowerCase();
   // PS07: el bloqueo de la cuenta vale también en el equipo compartido (los fallos de aquí suman al mismo contador).
   if ((await recentFailures(key)) >= MAX_FAILED_ATTEMPTS || (await lockedUntilFor(key))) {
@@ -220,6 +231,17 @@ export async function checkPassword(email: string, hash: string | null | undefin
     await AuditService.log(FAILED_EVENT, key, "Contrasena incorrecta en equipo compartido");
     await registerLoginFailure({ email: key, ip: meta.ip, userAgent: meta.userAgent });
     throw new SharedAuthError("Contrasena incorrecta.", 401, "BAD_PASSWORD");
+  }
+  if (secondFactor && (await twoFactorEnabledAt(secondFactor.userId))) {
+    const code = secondFactor.code?.trim();
+    if (!code) {
+      throw new SharedAuthError("Escribe el codigo de tu app autenticadora.", 401, "TOTP_REQUIRED");
+    }
+    const result = await verifySecondFactor(secondFactor.userId, code);
+    if (!result.ok) {
+      await registerLoginFailure({ email: key, ip: meta.ip, userAgent: meta.userAgent });
+      throw new SharedAuthError(INVALID_CODE_MESSAGE, 401, "TOTP_INVALID");
+    }
   }
   await registerLoginSuccess({ email: key, ip: meta.ip });
 }
@@ -266,6 +288,7 @@ export function errorResponse(error: unknown, fallback: string) {
         error: error.message,
         code: error.code,
         requiresPassword: error.code === "BAD_PASSWORD" || error.code === "PASSWORD_REQUIRED",
+        requiresCode: error.code === "TOTP_REQUIRED" || error.code === "TOTP_INVALID",
       },
       { status: error.status }
     );
@@ -274,7 +297,7 @@ export function errorResponse(error: unknown, fallback: string) {
   if (/No autorizado/i.test(message)) {
     return NextResponse.json({ ok: false, error: "No autorizado." }, { status: 401 });
   }
-  if (/Clinica no seleccionada|Debes cambiar|Acceso denegado/i.test(message)) {
+  if (/Clinica no seleccionada|Debes cambiar|Debes activar el segundo factor|Acceso denegado/i.test(message)) {
     return NextResponse.json({ ok: false, error: message }, { status: 403 });
   }
   console.error("[shared-device]", error);

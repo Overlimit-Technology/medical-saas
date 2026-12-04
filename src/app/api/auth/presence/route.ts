@@ -4,7 +4,7 @@ import { requireAuthSession } from "@/server/auth/requireSession";
 
 export async function POST() {
   try {
-    const session = await requireAuthSession();
+    const session = await requireAuthSession({ allowPendingTwoFactor: true });
 
     await prisma.user.update({
       where: { id: session.userId },

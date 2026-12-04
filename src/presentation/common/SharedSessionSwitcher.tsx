@@ -39,8 +39,11 @@ async function post(url: string, body?: unknown) {
     headers: { "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
-  const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-  if (!res.ok || json.ok === false) throw new Error(json.error ?? "No se pudo completar la acción.");
+  const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; requiresCode?: boolean };
+  if (!res.ok || json.ok === false) {
+    // PS06: requiresCode = la persona tiene 2FA; el formulario muestra el campo del código.
+    throw Object.assign(new Error(json.error ?? "No se pudo completar la acción."), { requiresCode: json.requiresCode === true });
+  }
   return json;
 }
 
@@ -100,6 +103,8 @@ export default function SharedSessionSwitcher({ collapsed }: { collapsed: boolea
   const [modal, setModal] = useState<ModalState>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsCode, setNeedsCode] = useState(false);
+  useEffect(() => setNeedsCode(false), [modal]);
   const btnRef = useRef<HTMLButtonElement>(null);
   const confirmDialog = useConfirm();
 
@@ -129,6 +134,7 @@ export default function SharedSessionSwitcher({ collapsed }: { collapsed: boolea
       reloadApp();
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo completar la acción.");
+      if ((err as { requiresCode?: boolean }).requiresCode) setNeedsCode(true);
       setBusy(false);
     }
   };
@@ -243,7 +249,8 @@ export default function SharedSessionSwitcher({ collapsed }: { collapsed: boolea
             error={error}
             submitLabel="Agregar y cambiar"
             description="El profesional inicia sesión con su correo y contraseña. Tu sesión queda guardada en este equipo."
-            onSubmit={(email, password) => run(() => post("/api/auth/device/add", { email, password }))}
+            askCode={needsCode}
+            onSubmit={(email, password, code) => run(() => post("/api/auth/device/add", { email, password, ...(code ? { code } : {}) }))}
           />
         </Modal>
       )}
@@ -254,7 +261,8 @@ export default function SharedSessionSwitcher({ collapsed }: { collapsed: boolea
             error={error}
             submitLabel="Cambiar de usuario"
             description="Por seguridad debes ingresar tu contraseña para volver a tu sesión."
-            onSubmit={(_email, password) => run(() => post("/api/auth/switch", { userId: modal.profile.userId, password }))}
+            askCode={needsCode}
+            onSubmit={(_email, password, code) => run(() => post("/api/auth/switch", { userId: modal.profile.userId, password, ...(code ? { code } : {}) }))}
           />
         </Modal>
       )}
@@ -522,6 +530,7 @@ function ActivateForm({ busy, error, onSubmit }: { busy: boolean; error: string 
 
 export function CredentialsForm({
   askEmail,
+  askCode,
   busy,
   error,
   submitLabel,
@@ -529,20 +538,23 @@ export function CredentialsForm({
   onSubmit,
 }: {
   askEmail?: boolean;
+  /** PS06: la persona tiene segundo factor; se pide el código junto con la contraseña. */
+  askCode?: boolean;
   busy: boolean;
   error: string | null;
   submitLabel: string;
   description?: string;
-  onSubmit: (email: string, password: string) => void;
+  onSubmit: (email: string, password: string, code?: string) => void;
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   return (
     <form
       className="space-y-3"
       onSubmit={(event) => {
         event.preventDefault();
-        onSubmit(email, password);
+        onSubmit(email, password, askCode ? code.trim() : undefined);
       }}
     >
       {description && <p className="text-sm text-ink-2">{description}</p>}
@@ -556,6 +568,12 @@ export function CredentialsForm({
         Contrasena
         <input type="password" autoComplete="current-password" autoFocus={!askEmail} value={password} onChange={(e) => setPassword(e.target.value)} className={`${inputClass} mt-1`} />
       </label>
+      {askCode && (
+        <label className="block text-xs font-medium text-ink-2">
+          Código de tu app autenticadora (o un código de recuperación)
+          <input inputMode="text" autoComplete="one-time-code" autoFocus maxLength={14} value={code} onChange={(e) => setCode(e.target.value)} className={`${inputClass} mt-1`} />
+        </label>
+      )}
       {error && <p className="text-sm text-danger">{error}</p>}
       <button type="submit" disabled={busy || !password || (askEmail && !email)} className={primaryClass}>
         {busy ? "Verificando..." : submitLabel}

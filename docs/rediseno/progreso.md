@@ -92,6 +92,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | 0.2 | Crons: autenticación, `JobRun`, candado y hora de Chile | HECHA · 0.2 · Opus 5.5 · 2026-12-04 |
 | 0.4 | PS07 · Límite de intentos de inicio de sesión | HECHA · PS07 · Opus 5.5 · 2026-12-04 |
 | 0.5 | PS08 · Recuperación de contraseña del equipo | HECHA · PS08 · Opus 5.5 · 2026-12-04 |
+| 0.6 | PS06 · Segundo factor (2FA) | HECHA · PS06 · Opus 5.5 · 2026-12-04 |
 
 ### Migraciones por aplicar en producción (con autorización)
 
@@ -100,6 +101,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | `20261204100000_job_runs` | 0.2 | `Appointment.reminderSentAt`, tablas `JobRun` y `JobLock` (aditiva). |
 | `20261204110000_login_attempts` | PS07 | `User.lockedUntil` y tabla `LoginAttempt` (aditiva). |
 | `20261204120000_password_reset` | PS08 | `User.sessionVersion` y tabla `PasswordResetToken` (aditiva). |
+| `20261204130000_two_factor` | PS06 | `ClinicSettings.require2faForAdmins` y tablas `UserTotp` y `UserRecoveryCode` (aditiva). |
 
 ### Resumen de 0.2 · Crons y zona horaria
 
@@ -129,6 +131,19 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 - El enlace se arma con `APP_PUBLIC_URL` (o la URL de Vercel), nunca con la cabecera Host del pedido en producción (D-192).
 - Pruebas: `npm run test:password-reset` (unitarias, contra la base y HTTP con `BASE_URL`).
 - **Para producción:** aplicar la migración y confirmar que `APP_PUBLIC_URL` apunta a `https://app.zensya.cl`. Sin probar: el correo real (falta `GMAIL_USER` en local).
+
+### Resumen de PS06 · Segundo factor (2FA)
+
+- **TOTP** según RFC 6238 con `crypto` de Node, sin dependencias nuevas (`src/server/auth/totp.ts`; pasa los vectores oficiales). Tolera ±1 paso (30 s) de desfase y no acepta dos veces el mismo código (`UserTotp.lastUsedStep`). El secreto se guarda cifrado con `secretBox` (`CREDENTIALS_ENCRYPTION_KEY`).
+- **Mi perfil › Seguridad** (nueva pestaña, también en la Configuración del super-admin): «Activar» abre un panel lateral con el QR y el código para escribir a mano; se confirma con un código y se muestran **una sola vez** 10 códigos de recuperación (copiar o descargar .txt), guardados como hash scrypt. También «Códigos nuevos» y «Desactivar» (ambos piden la contraseña; desactivar no se permite si la política lo exige).
+- **Ingreso en dos pasos** (misma página `/login`): si la contraseña es correcta y la persona tiene 2FA, no se crea la sesión; queda un paso intermedio firmado de 5 minutos (`mg_mfa`) y se pide el código (o uno de recuperación) en `POST /api/auth/login/verify`. Un código equivocado cuenta como intento fallido de PS07 (5 → bloqueo) y el contador recién se reinicia con el código correcto.
+- **«Recordar este equipo 30 días»** (`mg_mfa_trust`, ligado a la persona, su versión de sesión y la fecha de activación): no se ofrece ni se respeta en equipos compartidos (`mg_device`). En el equipo compartido el código se pide cada vez que se escribe la contraseña (agregar perfil o volver con contraseña).
+- **Política**: super-admin siempre; Administración si alguna de sus sedes activa **Configuración › Seguridad › Exigir 2FA a administración** (para activarla, quien lo hace debe tener su 2FA activo). Quien debe tenerlo y no lo tiene entra con la marca `mfaSetup` en la sesión: el middleware la lleva a `/configurar-2fa` y las API responden 403 hasta que lo active. Rige desde el próximo ingreso (D-193).
+- **Teléfono perdido**: Equipo › detalle › Seguridad de acceso › «Reiniciar 2FA» (solo Administración, no para sí misma): borra el secreto y los códigos, cierra sus sesiones y queda como `usuarios.two_factor_reset`. El super-admin sin sede queda en el registro general.
+- El PIN clínico (XC03) no cambió. La recuperación de contraseña (PS08) no abre sesión, así que no se salta el 2FA.
+- Pruebas: `npm run test:2fa` (13: vectores RFC, desfase, reuso, recuperación de un uso, política; HTTP con `BASE_URL`: ingreso con y sin 2FA, recordar equipo, bloqueo por códigos, política que obliga a configurarlo y reinicio por Administración).
+- Revisado en el navegador (3100, cuenta de prueba del doctor): pestaña Seguridad y panel con QR, código manual y confirmación. Aviso ajeno: `tests/clinicalRecord.test.ts` › «cada especialidad trae sus tarjetas de fabrica» ya fallaba antes (el catálogo agrega «Atencion libre»).
+- **Para producción:** aplicar la migración y confirmar que `CREDENTIALS_ENCRYPTION_KEY` está en Vercel (sin ella no se puede activar el 2FA y responde 503). **Los super-admin deberán configurar su 2FA en el próximo ingreso.** Sin probar: activarlo con una app autenticadora real en un teléfono (la prueba manual del prompt) y los formularios del equipo compartido en el navegador.
 
 ## Bloqueados
 

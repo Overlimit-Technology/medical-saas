@@ -24,6 +24,8 @@ export const dynamic = "force-dynamic";
 const schema = z.object({
   userId: z.string().min(1),
   password: z.string().min(1).optional(),
+  // PS06: código del segundo factor si la persona lo tiene activo.
+  code: z.string().trim().max(20).optional(),
 });
 
 /**
@@ -85,7 +87,7 @@ export async function POST(req: Request) {
       if (!password) {
         throw new SharedAuthError("Ingresa la contrasena de este usuario para continuar.", 401, "PASSWORD_REQUIRED");
       }
-      await checkPassword(user.email, user.passwordHash, password);
+      await checkPassword(user.email, user.passwordHash, password, { userId: user.id, code: parsed.data.code });
       authAt = nowSeconds();
     }
 

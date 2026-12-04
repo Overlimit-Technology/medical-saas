@@ -11,6 +11,7 @@ import { isCrmDemoMode } from "./crmMode";
 const AUTH_MESSAGES: Record<string, number> = {
   "No autorizado.": 401,
   "Debes cambiar tu contrasena.": 403,
+  "Debes activar el segundo factor (2FA) para continuar.": 403,
   "Acceso denegado.": 403,
   "La sede esta suspendida. Contacta a soporte.": 403,
   "Clinica no seleccionada.": 400,

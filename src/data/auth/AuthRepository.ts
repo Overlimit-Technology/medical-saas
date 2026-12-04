@@ -3,6 +3,7 @@ import type { LoginInput } from "@/domain/auth/schemas/login.schema";
 import type { User } from "@/domain/auth/entities/User";
 import type { AuthSession } from "@/domain/auth/entities/Session";
 import { normalizePermissions } from "@/lib/permissions";
+import { TwoFactorRequiredError } from "@/domain/auth/errors";
 
 /**
  * Repo HTTP (se usa en el browser).
@@ -28,6 +29,7 @@ export class AuthRepositoryHttp implements AuthRepository {
       throw new Error(msg);
     }
 
+    if (data?.mfaRequired) throw new TwoFactorRequiredError(data.canRemember === true);
     return data.user as User;
   }
 
@@ -93,4 +95,21 @@ export class AuthRepositoryHttp implements AuthRepository {
       throw new Error("No se pudo reportar presencia.");
     }
   }
+}
+
+/** PS06 · Segundo paso del ingreso: código de la app o de recuperación. */
+export async function verifyTwoFactorLogin(input: { code: string; remember: boolean }): Promise<{ user: User; usedRecoveryCode: boolean; recoveryLeft: number }> {
+  const res = await fetch("/api/auth/login/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(input),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.ok) {
+    const error = new Error(data?.message ?? "No se pudo verificar el código.") as Error & { code?: string };
+    error.code = data?.code;
+    throw error;
+  }
+  return { user: data.user as User, usedRecoveryCode: data.usedRecoveryCode === true, recoveryLeft: Number(data.recoveryLeft) || 0 };
 }

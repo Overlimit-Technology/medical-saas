@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Database, KeyRound, Settings, Shield, Users } from "lucide-react";
 import type { SuperAdminPlatformData } from "./platformTypes";
+import TwoFactorProfileCard from "@/presentation/security/TwoFactorProfileCard";
 import { formatDate, formatNumber, PageHeader, StatTile } from "./SuperAdminPrimitives";
 
 function SettingCard({
@@ -72,6 +73,9 @@ export default function SuperAdminSettings({ data }: { data: SuperAdminPlatformD
         <StatTile label="Modulos usados" value={activeModuleCount} icon={KeyRound} tone="violet" />
         <StatTile label="Registros" value={formatNumber(data.stats.totalRecords)} icon={Database} tone="teal" />
       </div>
+
+      {/* PS06: el super-admin siempre entra con segundo factor; aquí regenera sus códigos de recuperación. */}
+      <TwoFactorProfileCard />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <SettingCard title="General" icon={Settings}>

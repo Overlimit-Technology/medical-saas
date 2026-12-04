@@ -148,6 +148,9 @@ model User {
   // PS08: sube al cambiar o restablecer la contraseña; las sesiones con una versión anterior dejan de valer.
   sessionVersion      Int                  @default(0)
   passwordResetTokens PasswordResetToken[]
+  // PS06: segundo factor (TOTP) y códigos de recuperación.
+  totp                UserTotp?
+  recoveryCodes       UserRecoveryCode[]
 
   // Rol del usuario (por defecto ADMIN mientras estás en MVP)
   role UserRole @default(ADMIN)
@@ -454,6 +457,8 @@ model ClinicSettings {
   portalEnabled                      Boolean   @default(false)
   // Sesiones multiples en equipos compartidos (opt-in)
   sharedSessionsEnabled              Boolean   @default(false)
+  // PS06: exige segundo factor (2FA) a las cuentas de Administración de la sede.
+  require2faForAdmins                Boolean   @default(false)
   sharedIdleLockMinutes              Int       @default(10)
   sharedMaxHoursWithoutPassword      Int       @default(8)
   // IA en la ficha clinica (transcribir, resumir, sugerir nota). Apagada hasta que Zensya la habilite.
@@ -2838,4 +2843,30 @@ model PasswordResetToken {
 
   @@index([userId, createdAt])
   @@index([ip, createdAt])
+}
+
+// PS06 · Segundo factor (TOTP, RFC 6238). El secreto se guarda cifrado (secretBox). enabledAt null = configuración
+// a medio camino (todavía no confirmó un código). lastUsedStep impide aceptar dos veces el mismo código.
+model UserTotp {
+  userId       String    @id
+  secret       String
+  enabledAt    DateTime?
+  lastUsedStep Int?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// PS06 · Códigos de recuperación de un solo uso (se guardan solo como hash scrypt).
+model UserRecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
