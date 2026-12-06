@@ -492,6 +492,7 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/configuracion/recursos", check: (ctx) => perm(ctx, "BOXES") },
   { prefix: "/configuracion/tratamientos", check: (ctx) => perm(ctx, "TREATMENTS") },
   { prefix: "/configuracion/tareas", check: isAdmin },
+  { prefix: "/configuracion/convenios", check: isAdmin },
   { prefix: "/configuracion/panel-recepcion", check: isAdmin },
   { prefix: "/configuracion", check: () => true },
   { prefix: "/plantillas", check: (ctx) => isAdmin(ctx) || ctx.role === "DOCTOR" },

@@ -6,6 +6,8 @@ import type { LucideIcon } from "lucide-react";
 import { Button, Field, Input, Select, SidePanel, SuccessCheck, formatCLP } from "@/presentation/ui";
 import { refreshShell } from "@/presentation/shell/useShell";
 import { useClinicEvents } from "@/presentation/recepcion/useClinicEvents";
+import { chileDateString } from "@/lib/chileTime";
+import { pickTariff, saleCoverage, type TariffLike } from "@/lib/agreements/coverage";
 
 export type SalePrefill = {
   /** Cobro que ya existe (abono o pago de una deuda). */
@@ -29,6 +31,7 @@ type MethodKey = "CASH" | "DEBIT" | "CREDIT" | "TRANSFER" | "BONO" | "OTHER" | "
 type PayRow = { key: number; method: MethodKey; amount: string; received: string; reference: string; terminalId: string };
 type PosTx = { id: string; status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED" | "TIMEOUT" | "ERROR" | "REVERSED"; message: string | null; amount: number; authCode: string | null; last4: string | null; cardType: string | null };
 type ExistingSale = { id: string; number: number; total: number; balance: number; patientName: string | null };
+type CheckoutAgreement = { id: string; name: string; kind: string; memberNumber: string | null; tariffs: TariffLike[] };
 
 const METHODS: Array<{ id: MethodKey; label: string; icon: LucideIcon }> = [
   { id: "CASH", label: "Efectivo", icon: Banknote },
@@ -75,7 +78,10 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [pos, setPos] = useState<{ tx: PosTx; terminalId: string; saleId: string } | null>(null);
-  const [done, setDone] = useState<{ change: number; balance: number; number: number } | null>(null);
+  const [done, setDone] = useState<{ change: number; balance: number; number: number; agreement?: { name: string; amount: number } | null } | null>(null);
+  // GC05: convenios vigentes del paciente y el elegido para este cobro.
+  const [agreements, setAgreements] = useState<CheckoutAgreement[]>([]);
+  const [agreementId, setAgreementId] = useState("");
   const posKey = useRef<string>("");
   const searchTimer = useRef<number | undefined>(undefined);
 
@@ -120,10 +126,45 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
     };
   }, [open, prefill, reset]);
 
+  // --- convenios del paciente (GC05) ---
+  const today = chileDateString(new Date());
+  useEffect(() => {
+    setAgreements([]);
+    setAgreementId("");
+    if (!open || !patient?.id || prefill?.saleId) return;
+    let alive = true;
+    void call<{ items: CheckoutAgreement[] }>(`/api/caja/convenios?patientId=${encodeURIComponent(patient.id)}`).then((r) => {
+      if (!alive || !r.ok) return;
+      setAgreements(r.data.items);
+      if (r.data.items.length === 1) setAgreementId(r.data.items[0].id);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [open, patient?.id, prefill?.saleId]);
+  const agreement = agreements.find((a) => a.id === agreementId) ?? null;
+  /** Precio que corresponde a una prestación: el del convenio si lo tiene, si no el de lista. */
+  const priceFor = useCallback(
+    (treatmentId: string, a: CheckoutAgreement | null) => {
+      const t = catalog?.treatments.find((x) => x.id === treatmentId);
+      const tariff = a && treatmentId ? pickTariff(a.tariffs, treatmentId, today) : null;
+      return tariff?.price != null ? tariff.price : (t?.price ?? null);
+    },
+    [catalog, today],
+  );
+  // Al elegir o quitar el convenio, las prestaciones toman su precio.
+  useEffect(() => {
+    setItems((rows) => rows.map((r) => (r.treatmentId ? { ...r, unitPrice: String(priceFor(r.treatmentId, agreement) ?? r.unitPrice) } : r)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agreementId, agreements]);
+
   // --- totales ---
   const subtotal = items.reduce((a, i) => a + num(i.quantity || "1") * num(i.unitPrice), 0);
   const discountAmount = !discountOn || !num(discount.value) ? 0 : discount.kind === "PERCENT" ? Math.round((subtotal * Math.min(100, num(discount.value))) / 100) : Math.min(subtotal, num(discount.value));
-  const total = existing ? existing.balance : Math.max(0, subtotal - discountAmount);
+  const coverage = !existing && agreement
+    ? saleCoverage(items.map((i) => ({ treatmentId: i.treatmentId || null, listPrice: num(i.unitPrice), quantity: num(i.quantity || "1") })), agreement.tariffs, today, discountAmount)
+    : null;
+  const total = existing ? existing.balance : coverage ? coverage.patient : Math.max(0, subtotal - discountAmount);
   const paying = pays.reduce((a, p) => a + num(p.amount), 0);
   const remaining = total - paying;
   const cashRow = pays.find((p) => p.method === "CASH" && num(p.received) > 0);
@@ -197,7 +238,8 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
       if (subtotal <= 0) return "El total debe ser mayor a $0.";
       if (discountOn && num(discount.value) > 0 && !discount.reason.trim()) return "Escribe el motivo del descuento.";
     }
-    if (!pays.length || paying <= 0) return "Escribe cuánto paga el paciente.";
+    const coveredAll = !existing && coverage !== null && total === 0;
+    if (!coveredAll && (!pays.length || paying <= 0)) return "Escribe cuánto paga el paciente.";
     if (paying > total) return `Los pagos suman ${formatCLP(paying)} y el total es ${formatCLP(total)}.`;
     for (const p of pays) {
       if (num(p.amount) <= 0) return "Cada pago necesita un monto.";
@@ -215,12 +257,13 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
     if (problem) return setError(problem);
     setSaving(true);
     setError(null);
-    const direct = pays.filter((p) => p.method !== "POS").map((p) => ({ method: p.method, amount: num(p.amount), received: p.method === "CASH" && num(p.received) > 0 ? num(p.received) : null, reference: p.reference.trim() || null }));
+    const direct = pays.filter((p) => p.method !== "POS" && num(p.amount) > 0).map((p) => ({ method: p.method, amount: num(p.amount), received: p.method === "CASH" && num(p.received) > 0 ? num(p.received) : null, reference: p.reference.trim() || null }));
     const posRow = pays.find((p) => p.method === "POS") ?? null;
     try {
       let saleId = existing?.id ?? "";
       let balance = existing?.balance ?? 0;
       let number = existing?.number ?? 0;
+      let covered: { name: string; amount: number } | null = null;
       if (existing) {
         if (direct.length) {
           const res = await call<{ sale: { balance: number; number: number } }>(`/api/caja/ventas/${existing.id}`, { method: "POST", json: { action: "pay", payments: direct } });
@@ -228,7 +271,7 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
           balance = res.data.sale.balance;
         }
       } else {
-        const res = await call<{ sale: { id: string; number: number; balance: number } }>("/api/caja/ventas", {
+        const res = await call<{ sale: { id: string; number: number; balance: number; agreementAmount: number } }>("/api/caja/ventas", {
           method: "POST",
           json: {
             patientId: patient?.id ?? null,
@@ -237,6 +280,7 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
             items: items.map((i) => ({ treatmentId: i.treatmentId || null, description: i.description.trim() || null, quantity: num(i.quantity || "1"), unitPrice: num(i.unitPrice) })),
             discount: discountOn && num(discount.value) > 0 ? { kind: discount.kind, value: num(discount.value), reason: discount.reason.trim(), presetId: discount.presetId || null } : null,
             payments: direct,
+            agreementId: agreement?.id ?? null,
             authorization: needAuth ? { email: auth.email.trim(), password: auth.password } : null,
           },
         });
@@ -248,14 +292,15 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
         saleId = res.data.sale.id;
         balance = res.data.sale.balance;
         number = res.data.sale.number;
+        covered = agreement && res.data.sale.agreementAmount > 0 ? { name: agreement.name, amount: res.data.sale.agreementAmount } : null;
         // Desde aquí el cobro existe: si falla la máquina, se sigue pagando este mismo cobro.
         setExisting({ id: saleId, number, total, balance, patientName: patient?.name ?? null });
         setPays((rows) => rows.filter((r) => r.method === "POS"));
       }
       refreshShell();
       onDone?.();
-      if (posRow) return void (await sendPos(saleId, posRow, true));
-      setDone({ change, balance, number });
+      if (posRow && num(posRow.amount) > 0) return void (await sendPos(saleId, posRow, true));
+      setDone({ change, balance, number, agreement: covered });
     } finally {
       setSaving(false);
     }
@@ -285,7 +330,7 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
           <>
             <Button variant="ghost" onClick={onClose}>Cancelar</Button>
             <Button onClick={() => void submit()} loading={saving}>
-              {paying > 0 && remaining > 0 ? `Registrar abono de ${formatCLP(paying)}` : `Cobrar ${formatCLP(paying || total)}`}
+              {paying > 0 && remaining > 0 ? `Registrar abono de ${formatCLP(paying)}` : coverage && total === 0 ? "Registrar (lo cubre el convenio)" : `Cobrar ${formatCLP(paying || total)}`}
             </Button>
           </>
         )
@@ -308,6 +353,7 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
           <p className="text-sm text-slate-500">Cobro N.º {done.number}. Ya suma a la caja.</p>
           {done.change > 0 ? <p className="rounded-2xl bg-[var(--ok-bg)] px-5 py-3 font-display text-lg font-bold text-[var(--ok-text)]">Vuelto: {formatCLP(done.change)}</p> : null}
           {done.balance > 0 ? <p className="rounded-2xl bg-[var(--warn-bg)] px-5 py-3 text-sm font-medium text-[var(--warn-text)]">Queda debiendo {formatCLP(done.balance)}. Aparece en Deudas.</p> : null}
+          {done.agreement ? <p className="rounded-2xl bg-accent-mist px-5 py-3 text-sm font-medium text-accent-deep">{formatCLP(done.agreement.amount)} quedan por cobrar a {done.agreement.name} (Reportes › Convenios).</p> : null}
           <Button variant="secondary" onClick={onClose}>Cerrar</Button>
         </div>
       ) : pos && !posFailed ? (
@@ -358,13 +404,20 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
                 </Field>
               )}
 
+              {/* Convenio del paciente (GC05) */}
+              {agreements.length ? (
+                <Field label="Convenio" hint={agreement?.memberNumber ? `N.º de afiliado ${agreement.memberNumber}` : "El precio y la cobertura se aplican solos."}>
+                  <Select value={agreementId} onChange={setAgreementId} options={[{ value: "", label: "Sin convenio (precio de lista)" }, ...agreements.map((a) => ({ value: a.id, label: a.name }))]} ariaLabel="Convenio" />
+                </Field>
+              ) : null}
+
               {/* Ítems */}
               <fieldset className="flex flex-col gap-3">
                 <legend className="mb-1 text-sm font-medium text-slate-900">Qué se cobra</legend>
                 {items.map((i) => (
                   <div key={i.key} className="zs-glass-inner grid grid-cols-[minmax(0,1fr)_64px_112px_36px] items-end gap-2 rounded-[16px] p-3 max-sm:grid-cols-[minmax(0,1fr)_56px_96px_32px]">
                     <div className="min-w-0">
-                      <Select value={i.treatmentId} onChange={(v) => { const t = catalog.treatments.find((x) => x.id === v); setItem(i.key, { treatmentId: v, description: t?.name ?? "", unitPrice: t ? String(t.price) : i.unitPrice }); }} options={treatmentOptions} ariaLabel="Prestación" placeholder="Elige una prestación" searchable />
+                      <Select value={i.treatmentId} onChange={(v) => { const t = catalog.treatments.find((x) => x.id === v); setItem(i.key, { treatmentId: v, description: t?.name ?? "", unitPrice: t ? String(priceFor(t.id, agreement) ?? t.price) : i.unitPrice }); }} options={treatmentOptions} ariaLabel="Prestación" placeholder="Elige una prestación" searchable />
                       {!i.treatmentId ? <Input className="mt-2" value={i.description} onChange={(e) => setItem(i.key, { description: e.target.value })} placeholder="Descripción (p. ej. Certificado)" aria-label="Descripción" /> : null}
                     </div>
                     <Input inputMode="numeric" value={i.quantity} onChange={(e) => setItem(i.key, { quantity: e.target.value.replace(/\D/g, "") })} aria-label="Cantidad" />
@@ -403,8 +456,19 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
                 <div className="flex justify-between text-sm text-white/70"><dt>Descuento</dt><dd className="tabular-nums">− {formatCLP(discountAmount)}</dd></div>
               </>
             ) : null}
-            <div className="flex items-baseline justify-between"><dt className="text-sm text-white/80">{existing ? "Saldo a pagar" : "Total"}</dt><dd className="font-display text-[28px] font-bold tabular-nums tracking-[-1px]">{formatCLP(total)}</dd></div>
+            {coverage ? (
+              <>
+                {discountAmount <= 0 ? <div className="flex justify-between text-sm text-white/70"><dt>Total de la atención</dt><dd className="tabular-nums">{formatCLP(coverage.total)}</dd></div> : null}
+                <div className="flex justify-between text-sm text-white/70"><dt>Cubre {agreement?.name}</dt><dd className="tabular-nums">− {formatCLP(coverage.agreement)}</dd></div>
+              </>
+            ) : null}
+            <div className="flex items-baseline justify-between"><dt className="text-sm text-white/80">{existing ? "Saldo a pagar" : coverage ? "Paga el paciente" : "Total"}</dt><dd className="font-display text-[28px] font-bold tabular-nums tracking-[-1px]">{formatCLP(total)}</dd></div>
           </dl>
+          {coverage?.warnings.length ? (
+            <ul className="-mt-3 flex flex-col gap-1 text-[13px] text-[var(--warn-text)]">
+              {coverage.warnings.map((w) => <li key={w}>{w}</li>)}
+            </ul>
+          ) : null}
 
           {/* Pagos */}
           <fieldset className="flex flex-col gap-3">

@@ -11,6 +11,10 @@ import { AuditService } from "@/server/audit/AuditService";
 import { AppointmentsService } from "@/server/appointments/AppointmentsService";
 import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
 import { publish } from "@/server/realtime/bus";
+import { chileDateString } from "@/lib/chileTime";
+import { pickTariff, saleCoverage, type TariffLike } from "@/lib/agreements/coverage";
+import { checkoutAgreements } from "@/server/agreements/AgreementsService";
+import { requireFeature } from "@/server/plans/EntitlementsService";
 
 export type CashSession = { userId: string; clinicId: string; role: string; permissions: readonly string[]; isSuperAdmin?: boolean };
 export type Authorization = { email: string; password: string } | null | undefined;
@@ -236,6 +240,8 @@ export type SaleInput = {
   items: SaleItemInput[];
   discount?: DiscountInput | null;
   insurance?: { provider: string; bonoNumber?: string | null; bonoAmount?: number | null; copago?: number | null } | null;
+  /** GC05: convenio del paciente. La parte de la entidad queda como cuenta por cobrar. */
+  agreementId?: string | null;
   notes?: string | null;
   authorization?: Authorization;
 };
@@ -279,6 +285,17 @@ export async function createSale(s: CashSession, input: SaleInput) {
   }
   const rules = doctorIds.length ? await prisma.commissionRule.findMany({ where: { clinicId: s.clinicId, doctorId: { in: doctorIds } } }) : [];
 
+  // GC05: convenio del paciente vigente hoy, con sus tarifas del día (el precio del convenio manda sobre el de lista).
+  const today = chileDateString(new Date());
+  let agreement: Awaited<ReturnType<typeof checkoutAgreements>>[number] | null = null;
+  if (input.agreementId) {
+    if (!patientId) throw new CashError("El convenio se aplica a un paciente: elige al paciente primero.");
+    await requireFeature(s.clinicId, "agreements");
+    agreement = (await checkoutAgreements(s.clinicId, patientId, today)).find((a) => a.id === input.agreementId) ?? null;
+    if (!agreement) throw new CashError("El paciente no tiene ese convenio vigente. Revísalo en su ficha.", "NOT_FOUND");
+  }
+  const tariffs: TariffLike[] = agreement?.tariffs ?? [];
+
   const itemDiscounts: Array<{ index: number; d: DiscountInput; amount: number }> = [];
   const items = input.items.map((raw, index) => {
     const t = raw.treatmentId ? tById.get(raw.treatmentId) : null;
@@ -286,7 +303,8 @@ export async function createSale(s: CashSession, input: SaleInput) {
     const description = (raw.description?.trim() || t?.name || "").slice(0, 200);
     if (!description) throw new CashError("Cada ítem necesita una descripción.");
     const quantity = raw.quantity === undefined ? 1 : int(raw.quantity);
-    const unitPrice = raw.unitPrice === undefined || raw.unitPrice === null ? Math.round(Number(t?.price ?? NaN)) : int(raw.unitPrice);
+    const tariff = agreement && t ? pickTariff(tariffs, t.id, today) : null;
+    const unitPrice = tariff?.price != null ? tariff.price : raw.unitPrice === undefined || raw.unitPrice === null ? Math.round(Number(t?.price ?? NaN)) : int(raw.unitPrice);
     if (!Number.isFinite(quantity) || quantity < 1 || quantity > 999) throw new CashError("La cantidad de un ítem no es válida.");
     if (!Number.isFinite(unitPrice) || unitPrice < 0) throw new CashError("El precio de un ítem no es válido.");
     const gross = quantity * unitPrice;
@@ -305,6 +323,13 @@ export async function createSale(s: CashSession, input: SaleInput) {
   const discountTotal = subtotal - afterItems + globalDiscount;
   const total = afterItems - globalDiscount;
   if (total < 0) throw new CashError("El total no puede ser negativo.");
+
+  // GC05: parte de la entidad por línea (con el mismo cálculo que ve la caja) y lo que queda para el paciente.
+  const coverage = agreement
+    ? saleCoverage(items.map((i) => ({ treatmentId: i.treatmentId, listPrice: i.unitPrice, quantity: i.quantity, discountAmount: i.discountAmount })), tariffs, today, globalDiscount)
+    : null;
+  const agreementAmount = coverage?.agreement ?? 0;
+  const patientTotal = total - agreementAmount;
 
   // Tope de descuento del cargo: sobre el tope, autoriza un Administrador.
   let authorizedById: string | null = null;
@@ -336,9 +361,11 @@ export async function createSale(s: CashSession, input: SaleInput) {
             subtotal,
             discountTotal,
             total,
-            balance: total,
-            status: total === 0 ? "PAID" : "OPEN",
+            balance: patientTotal,
+            status: patientTotal === 0 ? "PAID" : "OPEN",
             insurance: insurance ?? Prisma.DbNull,
+            agreementId: agreement?.id ?? null,
+            agreementAmount,
             notes: input.notes?.trim().slice(0, 500) || null,
             createdById: s.userId,
             authorizedById,
@@ -346,6 +373,27 @@ export async function createSale(s: CashSession, input: SaleInput) {
           },
           include: { items: true },
         });
+        if (coverage) {
+          for (let index = 0; index < coverage.lines.length; index++) {
+            const line = coverage.lines[index];
+            const item = created.items[index];
+            if (item && (line.agreement || line.tariffId)) await tx.saleItem.update({ where: { id: item.id }, data: { agreementAmount: line.agreement, agreementTariffId: line.tariffId } });
+          }
+        }
+        if (agreement && agreementAmount > 0) {
+          await tx.agreementReceivable.create({
+            data: {
+              clinicId: s.clinicId,
+              agreementId: agreement.id,
+              saleId: created.id,
+              patientId,
+              memberNumber: agreement.memberNumber,
+              amount: agreementAmount,
+              detail: coverage!.lines.map((l, i) => ({ description: items[i].description, quantity: items[i].quantity, unitPrice: l.unitPrice, total: l.total, agreement: l.agreement, patient: l.patient, tariffId: l.tariffId })),
+              createdById: s.userId,
+            },
+          });
+        }
         const discounts: Prisma.SaleDiscountCreateManyInput[] = itemDiscounts.map(({ index, d, amount }) => ({
           saleId: created.id,
           itemId: created.items[index]?.id ?? null,
@@ -363,8 +411,10 @@ export async function createSale(s: CashSession, input: SaleInput) {
         if (discounts.length) await tx.saleDiscount.createMany({ data: discounts });
         return created;
       });
-      await AuditService.log("cash.sale.create", s.userId, `sale=${sale.id} number=${sale.number} total=${total} discount=${discountTotal}`);
-      return sale;
+      await AuditService.log("cash.sale.create", s.userId, `sale=${sale.id} number=${sale.number} total=${total} discount=${discountTotal}${agreement ? ` agreement=${agreement.id} agreementAmount=${agreementAmount}` : ""}`);
+      // Cubierto entero por el convenio: la cita queda pagada sin pasar por la caja.
+      if (agreement && patientTotal === 0) await bridgeAppointment(sale, "PAID", "OTHER");
+      return Object.assign(sale, { warnings: coverage?.warnings ?? [] });
     } catch (error) {
       // Dos cobros al mismo tiempo pueden pedir el mismo correlativo: se reintenta.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002" && attempt < 3) continue;
@@ -423,7 +473,7 @@ export async function addPayments(s: CashSession, input: { saleId: string; shift
     if (paying > current.balance) throw new CashError(`Los pagos (${paying}) superan el saldo pendiente (${current.balance}).`);
     await tx.salePayment.createMany({ data: clean.map((p) => ({ ...p, clinicId: s.clinicId, saleId: current.id, shiftId: shift.id, createdById: s.userId })) });
     const paidTotal = current.paidTotal + paying;
-    const balance = current.total - paidTotal;
+    const balance = current.total - current.agreementAmount - paidTotal;
     return tx.sale.update({ where: { id: current.id }, data: { paidTotal, balance, status: balance === 0 ? "PAID" : "PARTIAL" }, include: { items: { select: { treatmentId: true } } } });
   });
 
@@ -443,8 +493,12 @@ export async function voidSale(s: CashSession, input: { saleId: string; reason: 
   const live = sale.payments.filter((p) => p.status === "APPROVED");
   if (live.some((p) => p.shift.status !== "OPEN")) throw new CashError("Tiene pagos de una caja ya cerrada: no se puede anular. Registra una devolución.", "CONFLICT");
   if (live.some((p) => p.posTransactionId)) throw new CashError("Tiene un pago con tarjeta en la máquina: primero anula ese pago en el POS (reversa).", "CONFLICT");
+  const receivable = await prisma.agreementReceivable.findUnique({ where: { saleId: sale.id }, select: { status: true } });
+  if (receivable && (receivable.status === "INVOICED" || receivable.status === "PAID"))
+    throw new CashError("La parte del convenio ya está facturada o pagada: en Reportes › Convenios vuélvela a «por facturar» antes de anular.", "CONFLICT");
   const authorizedById = await authorize(s, input.authorization, `void sale=${sale.id}`);
   await prisma.$transaction([
+    prisma.agreementReceivable.updateMany({ where: { saleId: sale.id, status: "PENDING" }, data: { status: "VOIDED", updatedById: s.userId } }),
     prisma.salePayment.updateMany({ where: { saleId: sale.id, status: "APPROVED" }, data: { status: "VOIDED" } }),
     prisma.sale.update({ where: { id: sale.id }, data: { status: "VOIDED", voidedAt: new Date(), voidedById: s.userId, voidReason: reason.slice(0, 300), authorizedById, paidTotal: 0, balance: 0 } }),
   ]);

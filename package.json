@@ -68,7 +68,8 @@
     "test:sucursales": "tsx --test tests/sucursales.test.ts",
     "test:resumen": "tsx --test tests/clinicalSnapshot.test.ts",
     "test:fichas": "tsx --test tests/attentionSchema.test.ts",
-    "test:planes": "tsx --test tests/plans.test.ts"
+    "test:planes": "tsx --test tests/plans.test.ts",
+    "test:convenios": "tsx --test tests/agreements.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.1.0",

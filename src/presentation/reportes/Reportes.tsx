@@ -55,6 +55,9 @@ export default function Reportes() {
             {data ? `Del ${shortDate(data.current.from)} al ${shortDate(data.current.to)}, comparado con el ${shortDate(data.previous.from)} al ${shortDate(data.previous.to)}.` : "Cómo va la sede comparado con el período anterior."}
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <a href="/reportes/convenios" className="inline-flex h-9 items-center rounded-full border border-line bg-white/70 px-3.5 text-[13px] font-medium text-ink hover:border-accent">Convenios</a>
+        </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Período">
           {PERIODOS.map((x) => (
             <Chip key={x.key} label={x.label} selected={periodo === x.key} onClick={() => setPeriodo(x.key)} />

@@ -15,6 +15,7 @@ export const saleSchema = z.object({
     .max(40),
   discount: discount.optional().nullable(),
   insurance: z.object({ provider: z.string().max(60), bonoNumber: z.string().max(40).optional().nullable(), bonoAmount: z.coerce.number().int().min(0).optional().nullable(), copago: z.coerce.number().int().min(0).optional().nullable() }).optional().nullable(),
+  agreementId: z.string().min(1).max(60).optional().nullable(),
   notes: z.string().max(500).optional().nullable(),
   payments: z.array(payment).max(6).optional(),
   authorization,

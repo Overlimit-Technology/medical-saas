@@ -172,7 +172,7 @@ export async function reverseCharge(s: CashSession, id: string) {
       await db.salePayment.update({ where: { id: payment.id }, data: { status: "VOIDED" } });
       const sale = await db.sale.findUniqueOrThrow({ where: { id: tx.saleId } });
       const paidTotal = Math.max(0, sale.paidTotal - payment.amount);
-      await db.sale.update({ where: { id: sale.id }, data: { paidTotal, balance: sale.total - paidTotal, status: paidTotal === 0 ? "OPEN" : "PARTIAL" } });
+      await db.sale.update({ where: { id: sale.id }, data: { paidTotal, balance: sale.total - sale.agreementAmount - paidTotal, status: paidTotal === 0 ? "OPEN" : "PARTIAL" } });
     }
   });
   await AuditService.log("pos.charge.reverse", s.userId, `tx=${tx.id} sale=${tx.saleId} amount=${tx.amount}`);

@@ -29,7 +29,7 @@ import {
   Plug,
   CreditCard,
   History,
-  MessageCircle, Wrench } from "lucide-react";
+  MessageCircle, Wrench, Handshake } from "lucide-react";
 import { ProfileRepositoryHttp } from "@/data/profile/ProfileRepository";
 import { GetMyProfileUseCase } from "@/domain/profile/usecases/ProfileUseCases";
 import CrmTab from "./tabs/CrmTab";
@@ -243,6 +243,7 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
     { id: "resources", group: "Clínica", title: "Salas y equipos", description: "Recursos que se reservan con la cita.", href: "/configuracion/recursos", icon: Wrench, keywords: "recurso recursos equipo equipos sala salas mantencion mantención laser maquina reservar" },
     { id: "holidays", group: "Clínica", title: "Feriados y cierres", description: "Días en que la sede no atiende.", href: "/configuracion/feriados", icon: CalendarOff, keywords: "feriado feriados cierre cerrado festivo vacaciones sede dia libre region" },
     { id: "treatments", group: "Clínica", title: "Tratamientos y servicios", description: "Catálogo con precios y códigos.", href: "/configuracion/tratamientos", icon: Pill, keywords: "servicios precios fonasa prestaciones arancel", status: s ? { label: plural(s.treatments, "servicio", "servicios"), tone: "info" } : null },
+    { id: "agreements", group: "Clínica", title: "Convenios", description: "Isapres, empresas y seguros con su tarifa.", href: "/configuracion/convenios", icon: Handshake, keywords: "convenio convenios isapre empresa seguro cobertura copago tarifa afiliado cuentas por cobrar" },
     { id: "forms", group: "Clínica", title: "Fichas clínicas", description: "Plantillas por especialidad.", href: "/plantillas", icon: FileText, keywords: "plantillas formulario anamnesis ficha" },
     {
       id: "overbooking",

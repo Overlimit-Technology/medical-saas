@@ -1949,31 +1949,35 @@ model CashShiftHandover {
 }
 
 model Sale {
-  id             String    @id @default(cuid())
-  clinicId       String
+  id              String    @id @default(cuid())
+  clinicId        String
   // Correlativo por sede.
-  number         Int
-  kind           String    @default("FREE") // APPOINTMENT | PATIENT | FREE
-  patientId      String?
-  appointmentId  String?
-  doctorId       String?
-  subtotal       Int
-  discountTotal  Int       @default(0)
-  total          Int
-  paidTotal      Int       @default(0)
+  number          Int
+  kind            String    @default("FREE") // APPOINTMENT | PATIENT | FREE
+  patientId       String?
+  appointmentId   String?
+  doctorId        String?
+  subtotal        Int
+  discountTotal   Int       @default(0)
+  total           Int
+  paidTotal       Int       @default(0)
   // Saldo pendiente: si es mayor que 0, es deuda del paciente.
-  balance        Int
-  status         String    @default("OPEN") // OPEN | PARTIAL | PAID | VOIDED | REFUNDED
+  balance         Int
+  status          String    @default("OPEN") // OPEN | PARTIAL | PAID | VOIDED | REFUNDED
   // Bono o previsión: { provider, bonoNumber, bonoAmount, copago }
-  insurance      Json?
-  notes          String?
-  createdById    String
-  voidedAt       DateTime?
-  voidedById     String?
-  voidReason     String?
-  authorizedById String?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  insurance       Json?
+  // GC05: convenio aplicado y la parte que paga la entidad (cuenta por cobrar). El saldo del paciente
+  // es total - agreementAmount - paidTotal.
+  agreementId     String?
+  agreementAmount Int       @default(0)
+  notes           String?
+  createdById     String
+  voidedAt        DateTime?
+  voidedById      String?
+  voidReason      String?
+  authorizedById  String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   items           SaleItem[]
   payments        SalePayment[]
@@ -1990,19 +1994,22 @@ model Sale {
 }
 
 model SaleItem {
-  id               String  @id @default(cuid())
-  saleId           String
-  treatmentId      String?
-  description      String
-  quantity         Int     @default(1)
-  unitPrice        Int
-  discountAmount   Int     @default(0)
-  total            Int
+  id                String  @id @default(cuid())
+  saleId            String
+  treatmentId       String?
+  description       String
+  quantity          Int     @default(1)
+  unitPrice         Int
+  discountAmount    Int     @default(0)
+  total             Int
   // Profesional que atendió (para comisiones y liquidación).
-  doctorId         String?
-  commissionAmount Int     @default(0)
+  doctorId          String?
+  commissionAmount  Int     @default(0)
   // GC08: ítem de presupuesto que se cobra con esta línea (lo pendiente por presupuesto sale de aquí).
-  budgetItemId     String?
+  budgetItemId      String?
+  // GC05: parte de esta línea que paga el convenio y la tarifa usada (copia: cambiar la tarifa no toca lo vendido).
+  agreementAmount   Int     @default(0)
+  agreementTariffId String?
 
   sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
 
@@ -3694,5 +3701,108 @@ model WebChatVisitor {
 
   clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
 
+  @@index([clinicId, createdAt])
+}
+
+// ─── GC05 · Convenios ─────────────────────────────────────────────────────────────────────
+// Entidades (isapre, empresa o seguro) con tarifa por prestación. Al cobrar, la venta se divide:
+// el paciente paga su parte y la de la entidad queda como cuenta por cobrar (AgreementReceivable).
+
+model Agreement {
+  id              String   @id @default(cuid())
+  clinicId        String
+  name            String
+  kind            String // ISAPRE | EMPRESA | SEGURO | OTRO
+  taxId           String?
+  contactName     String?
+  contactEmail    String?
+  contactPhone    String?
+  // Días que la entidad tarda en pagar desde la factura (para el flujo de caja).
+  paymentTermDays Int      @default(30)
+  notes           String?
+  active          Boolean  @default(true)
+  createdById     String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tariffs     AgreementTariff[]
+  patients    PatientAgreement[]
+  receivables AgreementReceivable[]
+
+  @@unique([clinicId, name])
+  @@index([clinicId, active])
+}
+
+// Tarifa del convenio. treatmentId null = todas las prestaciones sin tarifa propia.
+// Las fechas son días de Chile (AAAA-MM-DD); validTo null = sin término.
+model AgreementTariff {
+  id            String   @id @default(cuid())
+  clinicId      String
+  agreementId   String
+  treatmentId   String?
+  price         Int?
+  coverageKind  String   @default("PERCENT") // PERCENT | AMOUNT
+  coverageValue Int      @default(0)
+  copay         Int?
+  validFrom     String
+  validTo       String?
+  active        Boolean  @default(true)
+  createdById   String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  agreement Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+
+  @@index([agreementId, treatmentId])
+  @@index([clinicId])
+}
+
+// Convenio del paciente, con su número de afiliado.
+model PatientAgreement {
+  id           String   @id @default(cuid())
+  clinicId     String
+  patientId    String
+  agreementId  String
+  memberNumber String?
+  holderName   String?
+  validTo      String?
+  active       Boolean  @default(true)
+  createdById  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  agreement Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+
+  @@unique([patientId, agreementId])
+  @@index([clinicId, agreementId])
+}
+
+// Lo que la entidad le debe a la sede por un cobro. Guarda una copia del detalle al momento de la venta.
+model AgreementReceivable {
+  id           String    @id @default(cuid())
+  clinicId     String
+  agreementId  String
+  saleId       String    @unique
+  patientId    String?
+  memberNumber String?
+  amount       Int
+  status       String    @default("PENDING") // PENDING | INVOICED | PAID | VOIDED
+  // [{ description, quantity, unitPrice, total, agreement, patient, tariffId }]
+  detail       Json
+  invoiceRef   String?
+  invoicedAt   DateTime?
+  dueDate      String?
+  paidAt       DateTime?
+  paidAmount   Int?
+  paymentRef   String?
+  notes        String?
+  createdById  String
+  updatedById  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  agreement Agreement @relation(fields: [agreementId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, agreementId, status])
   @@index([clinicId, createdAt])
 }

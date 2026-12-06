@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import ImageViewerOverlay from "@/presentation/common/ImageViewerOverlay";
 import SentMessagesCard from "@/presentation/pacientes/SentMessagesCard";
+import PatientAgreementsCard from "@/presentation/agreements/PatientAgreementsCard";
 import { StorageUsageBar } from "@/presentation/storage/StorageUsageBar";
 import UploadStudyPanel from "./imaging/UploadStudyPanel";
 import ImagingGallery from "./imaging/ImagingGallery";
@@ -430,6 +431,7 @@ export default function FichaPaciente({ id }: { id: string }) {
                 </div>
               </Card>
             ) : null}
+            {can.edit || can.caja ? <PatientAgreementsCard patientId={p.id} canEdit={can.edit || can.caja} /> : null}
             {can.edit ? (
               <Card>
                 <div className="flex flex-wrap items-center justify-between gap-3">

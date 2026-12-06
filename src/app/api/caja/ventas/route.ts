@@ -23,7 +23,7 @@ export async function POST(req: Request) {
       change = paid.change;
       final = { id: paid.sale.id, number: paid.sale.number, total: paid.sale.total, balance: paid.sale.balance, status: paid.sale.status };
     }
-    return NextResponse.json({ ok: true, data: { sale: final, change } }, { status: 201 });
+    return NextResponse.json({ ok: true, data: { sale: { ...final, agreementAmount: sale.agreementAmount }, change, warnings: sale.warnings } }, { status: 201 });
   } catch (error) {
     return cashError(error, "No se pudo registrar el cobro.");
   }
