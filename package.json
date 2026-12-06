@@ -42,6 +42,7 @@
     "test:crm:flows": "tsx --test tests/crmFlows.test.ts",
     "test:crm:api": "node --test tests/crmDemoApi.test.mjs",
     "test:crm:channels": "node --test tests/crmChannelsApi.test.mjs",
+    "test:crm:comments": "tsx --test tests/instagramComments.test.ts",
     "test:cron": "tsx --test tests/cron.test.ts",
     "test:login-limit": "tsx --test tests/loginLimit.test.ts",
     "test:clinical-crypto": "tsx --test tests/clinicalCrypto.test.ts",

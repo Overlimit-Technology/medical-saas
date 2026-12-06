@@ -12,6 +12,7 @@ import { fetchInstagramProfile, fetchMessengerProfile, type MetaContactProfile }
 import { parseMetaWebhook, type InboundMetaEvent, type MetaRouteTarget } from "./metaWebhook";
 import { prisma } from "@/lib/prisma";
 import { dispatchAutoReply } from "./autoReplyDispatch";
+import { processInstagramComments, type CommentResult } from "./instagramComments";
 
 const DEFAULT_NAMES = {
   WHATSAPP: "Contacto WhatsApp",
@@ -63,7 +64,8 @@ export async function processMetaWebhook(
   payload: Record<string, unknown>,
   resolveRoute: MetaRouteResolver = resolveRouteFromDb,
   touch: (connectionId: string) => Promise<void> = touchConnectionEvent,
-  autoReply: (clinicId: string, conversationId: string, text: string) => Promise<void> = dispatchAutoReply
+  autoReply: (clinicId: string, conversationId: string, text: string) => Promise<void> = dispatchAutoReply,
+  comments: (payload: Record<string, unknown>) => Promise<CommentResult> = (p) => processInstagramComments(p)
 ): Promise<ProcessResult> {
   const { inbound, statuses, receipts, accountEvents, templateEvents, qualityEvents } = parseMetaWebhook(payload);
   const result: ProcessResult = { ingested: 0, duplicates: 0, statuses: 0, ignored: 0, failed: 0 };
@@ -206,6 +208,15 @@ export async function processMetaWebhook(
   for (const event of accountEvents) {
     // Sin datos personales: solo el tipo de evento y la cuenta.
     console.info("[meta-webhook] account_update", { event: event.event, wabaId: event.wabaId });
+  }
+
+  // Comentarios de Instagram -> DM privado. Nunca lanza: los fallos quedan en InstagramCommentReply.
+  if (payload.object === "instagram") {
+    const c = await comments(payload).catch((error) => {
+      console.error("[meta-webhook] comentarios de Instagram", error instanceof Error ? error.message : error);
+      return null;
+    });
+    if (c && c.comments > 0) console.info("[meta-webhook] comentarios", c);
   }
 
   await Promise.all(Array.from(touched).map((id) => touch(id)));

@@ -537,6 +537,8 @@ La base de desarrollo volvió a responder. Las migraciones de PA03, PA07, PA04, 
 
 ## Bloqueados
 
+- Comentarios de Instagram: falta en Meta el permiso `instagram_manage_comments` y suscribir el campo `comments` del webhook. La migración se comprobó sobre una copia local del esquema de `rediseno`.
+
 | Sesión | Qué falta | Qué hacer mientras tanto |
 |---|---|---|
 | 4 → 10 | **El reporte de QA con los hallazgos A-01 a A-06 y B-11 sigue sin estar en el repo.** La sesión 4 corrigió A-01 y los hallazgos de seguridad de la auditoría; A-02 a A-06 quedan sin verificar hasta que se suba el reporte. `docs/qa-documentacion-software/` solo tiene 9 imágenes del documento de onboarding. | Subir el reporte a esa carpeta; la sesión 10 verifica A-02 a A-06 contra él. |

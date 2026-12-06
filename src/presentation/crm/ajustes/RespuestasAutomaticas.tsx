@@ -6,6 +6,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useToast } from "@/presentation/common/dialogs";
 import { btnClass } from "@/presentation/ui/zs";
 import { CrmHeader, Field, Section, Switch, crmArea, crmInput } from "../ui";
+import ComentariosInstagram from "./ComentariosInstagram";
 
 type Keyword = { keyword: string; reply: string };
 type Config = { keywords: Keyword[]; afterHours: { enabled: boolean; from: string; to: string; reply: string } };
@@ -85,6 +86,7 @@ export default function RespuestasAutomaticas() {
           <textarea className={crmArea} rows={2} maxLength={1000} value={cfg.afterHours.reply} onChange={(e) => setCfg((c) => ({ ...c, afterHours: { ...c.afterHours, reply: e.target.value } }))} />
         </Field>
       </Section>
+      <ComentariosInstagram />
     </div>
   );
 }

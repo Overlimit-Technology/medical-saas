@@ -478,6 +478,7 @@ model ClinicSettings {
   requestKey                         String?   @unique
   // Respuestas automáticas de la bandeja: { keywords: [{keyword, reply}], afterHours: {enabled, from, to, reply} }.
   autoReplies                        Json?
+  instagramCommentReplies Json?
   bookingEnabled                     Boolean   @default(false)
   bookingSlotMinutes                 Int       @default(30)
   // Sobrecupos en la agenda: citas extra encima de horas ya tomadas
@@ -3912,4 +3913,27 @@ model Expense {
 
   @@index([clinicId, status, dueDate])
   @@index([clinicId, date])
+}
+
+model InstagramCommentReply {
+  id                String   @id @default(cuid())
+  clinicId          String
+  connectionId      String
+  campaignId        String
+  /// Índice único: si Meta reintenta el webhook, el mismo comentario no se responde dos veces.
+  commentId         String   @unique
+  mediaId           String
+  commenterId       String
+  commenterUsername String?
+  matchedKeyword    String
+  /// PROCESSING | SENT | PARTIAL | FAILED | SKIPPED_LIMIT
+  status            String
+  dmSent            Boolean  @default(false)
+  publicSent        Boolean  @default(false)
+  error             String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([clinicId, createdAt])
+  @@index([clinicId, campaignId])
 }
