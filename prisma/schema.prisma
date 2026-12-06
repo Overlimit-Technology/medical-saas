@@ -1313,6 +1313,17 @@ model ProfessionalInvoice {
   siiPercentage         Decimal                   @db.Decimal(5, 2)
   siiRetentionAmount    Decimal                   @db.Decimal(12, 2)
   netAmount             Decimal                   @db.Decimal(12, 2)
+  /// GC03: SPLIT (cobrado − clínica) o COMMISSION (reglas de comisión); bonos, descuentos y anticipos del mes.
+  payMode               String                    @default("SPLIT")
+  commissionAmount      Decimal                   @default(0) @db.Decimal(12, 2)
+  bonusAmount           Decimal                   @default(0) @db.Decimal(12, 2)
+  deductionAmount       Decimal                   @default(0) @db.Decimal(12, 2)
+  advanceAmount         Decimal                   @default(0) @db.Decimal(12, 2)
+  /// Líquido menos anticipos: lo que falta pagar.
+  payableAmount         Decimal?                  @db.Decimal(12, 2)
+  /// Aprobada por Administración: los montos quedan congelados y no cambian al recalcular.
+  approvedAt            DateTime?
+  approvedById          String?
   status                ProfessionalInvoiceStatus @default(PENDING)
   invoiceNumber         String?
   issuedAt              DateTime?
@@ -2139,8 +2150,30 @@ model CommissionRule {
   treatmentId String?
   kind        String // PERCENT | AMOUNT
   value       Int
+  /// GC03: regla solo para cobros con este convenio (null = cualquier cobro).
+  agreementId String?
 
   @@index([clinicId, doctorId])
+}
+
+// ─── GC03 · Remuneraciones ────────────────────────────────────────────────────────────────
+// Bono, descuento o anticipo de un profesional en un mes. No se borra: se anula (queda en el historial).
+model PayoutAdjustment {
+  id          String    @id @default(cuid())
+  clinicId    String
+  doctorId    String
+  /// AAAA-MM
+  month       String
+  kind        String // BONUS | DEDUCTION | ADVANCE
+  mode        String    @default("AMOUNT") // AMOUNT | PERCENT (value en centésimas de %)
+  value       Int
+  reason      String
+  createdById String
+  createdAt   DateTime  @default(now())
+  voidedAt    DateTime?
+  voidedById  String?
+
+  @@index([clinicId, month, doctorId])
 }
 
 // Documento tributario: estructura lista; la emisión depende del proveedor que se integre.

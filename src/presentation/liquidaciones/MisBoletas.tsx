@@ -113,6 +113,14 @@ function InvoiceCard({
           <h2 className="text-[16px] font-semibold text-ink">Boleta de {invoice.monthLabel}</h2>
           <p className="mt-0.5 text-[12px] text-ink-2">
             {invoice.sessionCount} atenciones liquidadas
+            {invoice.approved ? (
+              <>
+                {" · "}
+                <a href={`/mis-boletas/${invoice.id}/liquidacion`} className="font-semibold text-accent-strong underline">
+                  Ver liquidación
+                </a>
+              </>
+            ) : null}
           </p>
         </div>
         <span className="rounded-full bg-accent-soft px-3 py-1 text-[12px] font-semibold text-accent-strong">

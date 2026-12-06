@@ -29,6 +29,7 @@ export async function POST(req: Request) {
       clinicId: session.clinicId,
       month: parsed.data.month,
       origin: new URL(req.url).origin,
+      session,
     });
 
     return NextResponse.json({ ok: true, result });

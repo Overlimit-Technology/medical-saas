@@ -8,7 +8,6 @@ import type {
   ProfessionalPayoutRow,
   ProfessionalPayoutTreatmentBreakdown,
 } from "@/domain/professional-payouts/entities/ProfessionalPayout";
-import { deriveProfessionalPayoutAmounts } from "@/lib/professional-payouts/calculations";
 import { ClinicSettingsService } from "@/server/clinic-settings/ClinicSettingsService";
 import { resolveSingleClinicLabel } from "@/server/clinics/clinicDisplay";
 import { sendEmail } from "@/server/notifications/email";
@@ -85,7 +84,8 @@ type ProfessionalPayoutDoctorRow = ProfessionalPayoutRow & {
 };
 
 export class ProfessionalPayoutsService {
-  private static async getMonthlyPayoutRows(
+  /** Lo cobrado por las atenciones de cada profesional en el mes (GC03 lo usa como base del modo «cobrado − clínica»). */
+  static async getMonthlyPayoutRows(
     clinicId: string,
     month: string
   ): Promise<{
@@ -248,28 +248,24 @@ export class ProfessionalPayoutsService {
     };
   }
 
+  /**
+   * Cierra el mes (GC03): aprueba las liquidaciones abiertas (congela montos con comisiones, bonos, descuentos y
+   * anticipos en la boleta pendiente de cada profesional) y avisa por correo a cada uno con sus montos aprobados.
+   */
   static async sendMonthlyPayoutEmails(input: {
     clinicId: string;
     month: string;
     origin: string;
+    session: { userId: string; clinicId: string; role: string; permissions: readonly string[]; isSuperAdmin?: boolean };
   }): Promise<ProfessionalPayoutEmailDispatchResult> {
-    const [{ settings, professionals }, clinicLabel] = await Promise.all([
+    const { approveMonth, getPayroll } = await import("@/server/professional-payouts/PayrollService");
+    await approveMonth(input.session, input.month);
+    const [{ professionals }, payroll, clinicLabel] = await Promise.all([
       this.getMonthlyPayoutRows(input.clinicId, input.month),
+      getPayroll(input.session, input.month),
       resolveSingleClinicLabel(input.clinicId),
     ]);
-
-    // Cierra el mes: congela montos y deja una boleta pendiente por profesional.
-    await ProfessionalInvoicesService.closeMonth({
-      clinicId: input.clinicId,
-      month: input.month,
-      rows: professionals.map((professional) => ({
-        doctorId: professional.doctorId,
-        sessionCount: professional.sessionCount,
-        grossAmount: professional.grossAmount,
-      })),
-      clinicPercentage: settings.clinicPercentage,
-      siiPercentage: settings.siiPercentage,
-    });
+    const settings = payroll.settings;
 
     const invoiceLink = `${input.origin}/mis-boletas?month=${encodeURIComponent(input.month)}`;
     const notifiedDoctorIds: string[] = [];
@@ -279,28 +275,31 @@ export class ProfessionalPayoutsService {
     let skippedCount = 0;
     const errors: string[] = [];
 
-    for (const professional of professionals) {
-      const recipientEmail = professional.email.trim();
-      if (!recipientEmail) {
+    for (const row of payroll.rows) {
+      const amounts = row.frozen;
+      // Solo se avisa lo aprobado (sin nada que liquidar no hay boleta).
+      if (!amounts) {
         skippedCount += 1;
-        errors.push(`${professional.name}: sin correo configurado.`);
         continue;
       }
-
-      const derived = deriveProfessionalPayoutAmounts(
-        professional.grossAmount,
-        settings.clinicPercentage,
-        settings.siiPercentage
-      );
+      const professional = professionals.find((p) => p.doctorId === row.doctorId);
+      const recipientEmail = professional?.email.trim() ?? "";
+      if (!recipientEmail) {
+        skippedCount += 1;
+        errors.push(`${row.name}: sin correo configurado.`);
+        continue;
+      }
+      const commission = amounts.payMode === "COMMISSION";
+      const hasAdjustments = amounts.bonusAmount + amounts.deductionAmount + amounts.advanceAmount > 0;
 
       const tpl = await resolveEmailTemplate(input.clinicId, "PROFESSIONAL_PAYOUT", {
-        professionalName: professional.name,
+        professionalName: row.name,
         month: monthLabel,
         clinicName: clinicLabel,
-        grossAmount: formatCurrency(professional.grossAmount),
-        clinicRetention: formatCurrency(derived.clinicRetentionAmount),
-        siiRetention: formatCurrency(derived.siiRetentionAmount),
-        netAmount: formatCurrency(derived.netAmount),
+        grossAmount: formatCurrency(amounts.grossAmount),
+        clinicRetention: formatCurrency(amounts.clinicRetentionAmount),
+        siiRetention: formatCurrency(amounts.siiRetentionAmount),
+        netAmount: formatCurrency(amounts.payableAmount),
       });
 
       if (!tpl.enabled) {
@@ -314,16 +313,16 @@ export class ProfessionalPayoutsService {
         : (
             await renderEmail(
               createElement(ProfessionalPayoutEmail, {
-                professionalName: professional.name,
+                professionalName: row.name,
                 monthLabel,
                 clinicName: clinicLabel,
-                grossAmount: formatCurrency(professional.grossAmount),
-                clinicLabel: `Clinica (${formatPercentage(settings.clinicPercentage)})`,
-                clinicRetention: formatCurrency(derived.clinicRetentionAmount),
+                grossAmount: formatCurrency(amounts.grossAmount),
+                clinicLabel: commission ? "Clinica (segun tus comisiones)" : `Clinica (${formatPercentage(settings.clinicPercentage)})`,
+                clinicRetention: formatCurrency(amounts.clinicRetentionAmount),
                 siiLabel: `SII (${formatPercentage(settings.siiPercentage)})`,
-                siiRetention: formatCurrency(derived.siiRetentionAmount),
-                netLabel: `Total estimado a pagar (${formatPercentage(derived.netPercentage)})`,
-                netAmount: formatCurrency(derived.netAmount),
+                siiRetention: formatCurrency(amounts.siiRetentionAmount),
+                netLabel: hasAdjustments ? "Total a pagar (con bonos, descuentos y anticipos)" : "Total a pagar",
+                netAmount: formatCurrency(amounts.payableAmount),
                 invoiceUrl: invoiceLink,
               }),
             )
@@ -338,19 +337,15 @@ export class ProfessionalPayoutsService {
 
       if (!result.ok) {
         failedCount += 1;
-        errors.push(`${professional.name}: ${result.error}`);
+        errors.push(`${row.name}: ${result.error}`);
         continue;
       }
 
       sentCount += 1;
-      notifiedDoctorIds.push(professional.doctorId);
+      notifiedDoctorIds.push(row.doctorId);
     }
 
-    await ProfessionalInvoicesService.markNotified(
-      input.clinicId,
-      input.month,
-      notifiedDoctorIds
-    );
+    await ProfessionalInvoicesService.markNotified(input.clinicId, input.month, notifiedDoctorIds);
 
     return {
       sentCount,

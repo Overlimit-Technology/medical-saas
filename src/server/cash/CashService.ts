@@ -12,6 +12,7 @@ import { AppointmentsService } from "@/server/appointments/AppointmentsService";
 import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
 import { publish } from "@/server/realtime/bus";
 import { chileDateString } from "@/lib/chileTime";
+import { commissionFor, pickCommissionRule } from "@/lib/professional-payouts/liquidation";
 import { pickTariff, saleCoverage, type TariffLike } from "@/lib/agreements/coverage";
 import { checkoutAgreements } from "@/server/agreements/AgreementsService";
 import { requireFeature } from "@/server/plans/EntitlementsService";
@@ -312,8 +313,9 @@ export async function createSale(s: CashSession, input: SaleInput) {
     if (raw.discount) itemDiscounts.push({ index, d: raw.discount, amount: discountAmount });
     const total = gross - discountAmount;
     const doctorId = raw.doctorId ?? saleDoctorId;
-    const rule = doctorId ? rules.find((r) => r.doctorId === doctorId && r.treatmentId === (t?.id ?? "-")) ?? rules.find((r) => r.doctorId === doctorId && r.treatmentId === null) : null;
-    const commissionAmount = rule ? (rule.kind === "PERCENT" ? Math.round((total * rule.value) / 100) : Math.min(total, rule.value * quantity)) : 0;
+    // GC03: la regla más específica (convenio + prestación → convenio → prestación → general).
+    const rule = pickCommissionRule(rules, { doctorId, treatmentId: t?.id ?? null, agreementId: agreement?.id ?? null });
+    const commissionAmount = commissionFor(rule, total, quantity);
     return { treatmentId: t?.id ?? null, description, quantity, unitPrice, gross, discountAmount, total, doctorId, commissionAmount, budgetItemId: raw.budgetItemId ?? null };
   });
 

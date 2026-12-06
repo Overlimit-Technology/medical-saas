@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, ChevronDown, Download, Mail, RefreshCw, Save } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, Mail, RefreshCw, Save } from "lucide-react";
 import {
   Badge,
   Button,
@@ -11,7 +11,6 @@ import {
   ErrorState,
   Field,
   Input,
-  KpiCard,
   Select,
   Skeleton,
   Stepper,
@@ -23,18 +22,19 @@ import {
   type Step,
 } from "@/presentation/ui";
 import InvoiceBoard from "./InvoiceBoard";
+import PayrollReview from "@/presentation/payroll/PayrollReview";
+import CommissionRules from "@/presentation/payroll/CommissionRules";
 import { monthOptions } from "./months";
 import { useLiquidacionesViewModel } from "./LiquidacionesViewModel";
 
 const STEPS: Step[] = [
   { key: "horas", label: "Horas", description: "Sesiones del mes" },
-  { key: "ajustes", label: "Ajustes", description: "Porcentajes" },
-  { key: "revisar", label: "Revisar", description: "Montos finales" },
+  { key: "ajustes", label: "Reglas", description: "Porcentajes y comisiones" },
+  { key: "revisar", label: "Revisar", description: "Ajustar y aprobar" },
   { key: "aprobar", label: "Aprobar", description: "Cerrar y avisar" },
 ];
 
 
-const pct = (n: number) => `${Number(n.toFixed(2))}%`;
 
 /**
  * Liquidaciones (rediseño, sesión 6, hallazgo M-11): un flujo en pasos con un solo botón
@@ -47,6 +47,8 @@ export default function Liquidaciones() {
   const [step, setStep] = useState(0);
   const [open, setOpen] = useState<string[]>([]);
   const [sent, setSent] = useState(false);
+  // GC03: total a pagar según la liquidación (comisiones, bonos, descuentos y anticipos).
+  const [payable, setPayable] = useState<number | null>(null);
   const months = useMemo(() => monthOptions(), []);
   const monthLabel = months.find((m) => m.value === state.month)?.label ?? state.currentMonthLabel;
 
@@ -80,12 +82,13 @@ export default function Liquidaciones() {
   const closeMonth = async () => {
     const ok = await confirm({
       title: `¿Cerrar ${monthLabel} y avisar a los profesionales?`,
-      message: `Se envía a cada profesional el detalle de su liquidación por correo (${state.summary.activeProfessionals} profesionales, ${formatCLP(state.summary.netAmount)} en total). Puedes volver a enviarlo si cambias algo.`,
+      message: `Se aprueban las liquidaciones que sigan abiertas (los montos quedan congelados) y se envía a cada profesional el detalle por correo${payable !== null ? ` (${formatCLP(payable)} a pagar en total)` : ""}. Puedes volver a enviarlo.`,
       confirmLabel: "Cerrar mes y avisar",
     });
     if (!ok) return;
     await actions.sendEmails();
     setSent(true);
+    setPayable(null);
   };
 
   const toggle = (id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
@@ -171,6 +174,7 @@ export default function Liquidaciones() {
           ) : null}
 
           {step === 1 ? (
+            <div className="flex flex-col gap-4">
             <Card>
               <CardHeader title="Porcentajes" description="Se aplican a todos los profesionales de la sede. Los montos de Revisar se recalculan al tiro." />
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -190,53 +194,11 @@ export default function Liquidaciones() {
                 </div>
               ) : null}
             </Card>
-          ) : null}
-
-          {step === 2 ? (
-            <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <KpiCard label="Profesionales" value={state.summary.activeProfessionals} />
-                <KpiCard label="Sesiones" value={state.summary.sessions} />
-                <KpiCard label="Cobrado" value={state.summary.grossAmount} format={formatCLP} />
-                <KpiCard highlight label="A pagar" value={state.summary.netAmount} format={formatCLP} />
-              </div>
-              <Card padded={false} className="overflow-hidden">
-                <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
-                  <CardHeader title="Montos por profesional" description={`Clínica ${formatCLP(state.summary.clinicRetentionAmount)} · SII ${formatCLP(state.summary.siiRetentionAmount)}`} />
-                  <Button size="sm" variant="secondary" icon={Download} onClick={actions.exportToExcel} disabled={state.isEmptyMonth}>Exportar a Excel</Button>
-                </div>
-                {state.isEmptyMonth ? (
-                  <EmptyState compact title="No hay nada que liquidar este mes" />
-                ) : (
-                  <div className="mt-3 overflow-x-auto">
-                    <table className="w-full min-w-[560px] text-sm">
-                      <caption className="sr-only">Montos por profesional</caption>
-                      <thead className="bg-surface-2/80 text-left text-xs uppercase tracking-wide text-ink-3">
-                        <tr>
-                          <th className="px-5 py-2.5 font-semibold">Profesional</th>
-                          <th className="px-3 py-2.5 text-right font-semibold">Cobrado</th>
-                          <th className="px-3 py-2.5 text-right font-semibold">Clínica</th>
-                          <th className="px-3 py-2.5 text-right font-semibold">SII</th>
-                          <th className="px-5 py-2.5 text-right font-semibold">A pagar</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-line">
-                        {state.rows.map((r) => (
-                          <tr key={r.doctorId}>
-                            <td className="px-5 py-3"><span className="font-medium text-ink">{r.name}</span><span className="block text-xs text-ink-3">{r.sessionCount} sesiones · {pct(r.netPercentage)} neto</span></td>
-                            <td className="px-3 py-3 text-right tabular-nums text-ink-2">{formatCLP(r.grossAmount)}</td>
-                            <td className="px-3 py-3 text-right tabular-nums text-ink-2">−{formatCLP(r.clinicRetentionAmount)}</td>
-                            <td className="px-3 py-3 text-right tabular-nums text-ink-2">−{formatCLP(r.siiRetentionAmount)}</td>
-                            <td className="px-5 py-3 text-right font-semibold tabular-nums text-ink">{formatCLP(r.netAmount)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </Card>
+            <CommissionRules />
             </div>
           ) : null}
+
+          {step === 2 ? <PayrollReview month={state.month} monthLabel={monthLabel} onChange={setPayable} /> : null}
 
           {step === 3 ? (
             <div className="flex flex-col gap-4">
@@ -251,7 +213,7 @@ export default function Liquidaciones() {
                   <>
                     <h2 className="font-display text-xl font-bold text-ink">Cerrar {monthLabel}</h2>
                     <p className="max-w-md text-sm text-ink-2">
-                      {state.summary.activeProfessionals} profesionales · {formatCLP(state.summary.netAmount)} a pagar. Cada uno recibe por correo el detalle y debe emitir su boleta.
+                      {payable !== null ? `${formatCLP(payable)} a pagar. ` : ""}Se aprueban las liquidaciones abiertas, cada profesional recibe por correo el detalle y debe emitir su boleta.
                     </p>
                     {state.emailFeedback ? (
                       <p role="status" className={cn("max-w-md rounded-xl px-3.5 py-2.5 text-sm", state.emailFeedback.kind === "error" ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning")}>{state.emailFeedback.message}</p>

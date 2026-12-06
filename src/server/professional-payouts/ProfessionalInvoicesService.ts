@@ -18,6 +18,9 @@ export type ProfessionalInvoiceView = {
   siiPercentage: number;
   siiRetentionAmount: number;
   netAmount: number;
+  /** GC03: liquidación aprobada (montos congelados) y lo que queda por pagar tras los anticipos. */
+  approved: boolean;
+  payableAmount: number;
   status: ProfessionalInvoiceStatus;
   invoiceNumber: string | null;
   issuedAt: string | null;
@@ -118,6 +121,8 @@ function toView(
     siiPercentage,
     siiRetentionAmount: toNumber(record.siiRetentionAmount),
     netAmount: toNumber(record.netAmount),
+    approved: Boolean(record.approvedAt),
+    payableAmount: record.payableAmount === null ? toNumber(record.netAmount) - toNumber(record.advanceAmount) : toNumber(record.payableAmount),
     status: record.status,
     invoiceNumber: record.invoiceNumber,
     issuedAt: record.issuedAt?.toISOString() ?? null,
