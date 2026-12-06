@@ -19,6 +19,7 @@ import StageModule from "./components/StageModule";
 import StageNote from "./components/StageNote";
 import StageRecords from "./components/StageRecords";
 import ExamOrdersPanel from "@/presentation/exams/ExamOrdersPanel";
+import ClinicalSnapshotButton from "@/presentation/clinical/ClinicalSnapshot";
 import StageVitals from "./components/StageVitals";
 import StartGate from "./components/StartGate";
 import { btnClass } from "@/presentation/ui/zs";
@@ -155,6 +156,11 @@ export default function ConsultationConsole({ appointmentId }: Props) {
         onPrevious={actions.goPrevious}
         onNext={actions.goNext}
       />
+
+      {/* IA05: el resumen de la ficha a mano al iniciar la consulta. */}
+      <div className="mb-4 flex justify-end">
+        <ClinicalSnapshotButton patientId={bootstrap.patient.id} variant="ghost" />
+      </div>
 
       {state.actionError && !isClosureStage && (
         <div className="animate-fade-in mb-5 flex items-start gap-3 rounded-2xl border border-[#e5484d]/40 bg-[#fde4e4] px-4 py-3">

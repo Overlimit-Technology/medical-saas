@@ -110,6 +110,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | 2.6 | PA04 · Consentimientos: firma a distancia y en tableta | PARCIAL · PA04 · Opus 5.5 · 2026-12-04 · falta: aplicar la migración y correr las pruebas contra la base (sin conexión a Neon; las unitarias pasan), revisar en el navegador y en un celular de prueba, aprobar en Meta la plantilla `firma_consentimiento` (mientras tanto sale por correo), regla de OP01 «enviar consentimiento» y firmar lo pendiente desde el portal (PA19) |
 | 2.7 | GC08 · Presupuestos de tratamiento | PARCIAL · GC08 · Opus 5.5 · 2026-12-04 · falta: aplicar la migración y correr las pruebas contra la base (sin conexión a Neon; las unitarias pasan), revisar el flujo completo en el navegador y en un celular, aprobar en Meta la plantilla `presupuesto_enviado` (mientras tanto, correo o portal) |
 | 2.8 | GC04 · Laboratorios y exámenes | PARCIAL · GC04 · Opus 5.5 · 2026-12-04 · falta: aplicar la migración y correr las pruebas contra la base (sin conexión a Neon; las unitarias pasan), revisar en el navegador con una orden de prueba; HL7 o FHIR con laboratorios y la lectura automática del RUT dentro del PDF quedan para después |
+| 2.9 | IA05 · Resumen clínico de un vistazo | PARCIAL · IA05 · Opus 5.5 · 2026-12-05 · hecho el resumen armado con reglas (sin IA); falta: el resumen redactado por IA queda bloqueado (la regla del proyecto es no mandar nada clínico a la IA y depende de PS03: proveedor con acuerdo de datos y anonimización), revisar en el navegador con datos de prueba (sin conexión a Neon) |
 
 ## Funciones pendientes de la lista de Miguel (2026-12-04)
 
@@ -433,6 +434,16 @@ Las 8 que faltaban de la lista de 14 (ver memoria del proyecto). Se hacen las qu
 - **Decisión** (D-209).
 - Pruebas: `npm run test:examenes` (estados, parciales, valores y marca de fuera de rango, PDF; contra la base: crear con PDF e indicaciones cifradas, entregar, rechazar sin confirmar paciente, de otro paciente y lo que no es PDF, resultado parcial con alerta, revisar, no anular con resultados, anular). Hoy pasaron las 2 unitarias; la de integración quedó saltada sin base.
 - **Parcial / pendiente**: aplicar la migración y correr las pruebas; revisar con una orden de prueba en el navegador; HL7 o FHIR; leer el RUT dentro del PDF para avisar solo (hoy la verificación es manual).
+
+### Resumen de IA05 · Resumen clínico de un vistazo
+
+- **Botón «Resumen clínico»** en el encabezado de la ficha (solo profesional o administración, con acceso clínico) y en la consola de la consulta, bajo el encabezado. Abre un panel lateral sin salir de la pantalla.
+- **Secciones** (`src/lib/clinical/clinicalSnapshot.ts`, sin base ni IA): **alertas** (alergias y enfermedades de antecedentes, ignorando «no», «niega», «ninguna»…, y órdenes de examen con valores fuera de rango), **diagnósticos** distintos de las atenciones cerradas (del más reciente, con cuántas veces se repite, máx. 8), **medicamentos** (antecedentes más la última receta, sin repetir, máx. 12), **últimos exámenes** (GC04, máx. 5), **tratamientos en curso** con avance y **última evolución**.
+- **Cada ítem lleva a su origen**: abre un segundo panel con la atención completa (motivo, diagnóstico, evolución, receta, indicaciones, plan, derivación) o con la orden de examen y sus resultados.
+- Acceso: la misma ruta del resumen para imprimir (`GET /api/patients/[id]/clinical-summary`, ahora también devuelve `snapshot`): profesional o administración, PIN de la ficha y registro de acceso; respuesta `private, no-store`. Si la tabla de exámenes aún no existe en la base, el resumen sale sin ellos.
+- **Decisión** (D-213).
+- Pruebas: `npm run test:resumen` (alertas y negaciones, diagnósticos sin repetir con conteo, medicamentos sin repetir, última evolución, límites y ficha vacía). Hoy pasaron las 5 unitarias.
+- **Parcial / bloqueado**: el **resumen redactado por IA** (el que pide la ficha de IA05) no se construyó: mandaría datos clínicos a un proveedor de IA, lo que el proyecto no permite sin PS03 (proveedor con acuerdo de tratamiento de datos, anonimización y registro). Revisar en el navegador con un paciente de prueba.
 
 ## Bloqueados
 

@@ -111,7 +111,7 @@ test("integración: crear, entregar, resultado parcial con alerta, revisar y anu
 
   // Sin confirmar el paciente no se adjunta.
   await assert.rejects(
-    () => ExamOrdersService.addResult(admin, { id: order.id, patientId, confirmPatient: false, values: [{ name: "Hb", value: "14" }] }),
+    () => ExamOrdersService.addResult(admin, { id: order.id, patientId: patientId!, confirmPatient: false, values: [{ name: "Hb", value: "14" }] }),
     ExamError,
   );
   // De otro paciente: la orden no se encuentra.
@@ -120,7 +120,7 @@ test("integración: crear, entregar, resultado parcial con alerta, revisar y anu
     (e: unknown) => e instanceof ExamError && e.status === 404,
   );
   // Lo que no es PDF se rechaza.
-  await assert.rejects(() => ExamOrdersService.addResult(admin, { id: order.id, patientId, confirmPatient: true, pdf: Buffer.from("<html>") }), ExamError);
+  await assert.rejects(() => ExamOrdersService.addResult(admin, { id: order.id, patientId: patientId!, confirmPatient: true, pdf: Buffer.from("<html>") }), ExamError);
 
   const partial = await ExamOrdersService.addResult(admin, {
     id: order.id,

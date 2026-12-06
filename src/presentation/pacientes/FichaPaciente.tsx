@@ -59,6 +59,7 @@ import { WaitlistAddButton } from "@/presentation/agenda/nueva/WaitlistPanel";
 import HistoriaClinica from "./HistoriaClinica";
 import PatientBudgets from "./budgets/PatientBudgets";
 import ExamOrdersPanel from "@/presentation/exams/ExamOrdersPanel";
+import ClinicalSnapshotButton from "@/presentation/clinical/ClinicalSnapshot";
 import { generatePatientPDF } from "./generatePatientPDF";
 import {
   APPOINTMENT_STATUS,
@@ -342,6 +343,7 @@ export default function FichaPaciente({ id }: { id: string }) {
               <Button variant="secondary" icon={Pencil} onClick={() => setEditOpen(true)}>Editar datos</Button>
             ) : null}
             {can.edit ? <PortalAccess patientId={p.id} firstName={p.firstName} phone={p.phone ?? null} /> : null}
+            {can.clinical && (me?.role === "DOCTOR" || me?.role === "ADMIN") ? <ClinicalSnapshotButton patientId={p.id} /> : null}
           </div>
         </div>
       </Card>

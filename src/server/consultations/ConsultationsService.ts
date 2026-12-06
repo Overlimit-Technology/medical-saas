@@ -927,6 +927,7 @@ export class ConsultationsService {
             })
             .filter(Boolean);
           return {
+            id: visit.id,
             date: visit.startedAt.toISOString(),
             professional: doctorLabel(visit.doctor),
             specialty: visit.doctor.doctorProfile?.specialty ?? null,
