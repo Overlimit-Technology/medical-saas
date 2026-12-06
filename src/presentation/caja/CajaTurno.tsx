@@ -141,6 +141,7 @@ export default function CajaTurno() {
             <button type="button" className={btnClass("quiet")} onClick={() => setPanel("handover")}><ArrowLeftRight className="h-4 w-4" />Traspasar</button>
             <button type="button" className={btnClass("navy")} onClick={() => setPanel("close")}><Lock className="h-4 w-4" />Cerrar caja</button>
             {catalog?.isAdmin ? <a className={btnClass("quiet")} href="/caja/gastos"><Receipt className="h-4 w-4" />Gastos</a> : null}
+            {catalog?.isAdmin ? <a className={btnClass("quiet")} href="/caja/flujo"><Wallet className="h-4 w-4" />Flujo</a> : null}
           </>
         }
       />
