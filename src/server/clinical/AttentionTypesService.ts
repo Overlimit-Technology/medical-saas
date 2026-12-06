@@ -6,6 +6,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import {
   DEFAULT_ATTENTION_TYPES,
+  LEGACY_SPECIALTY,
   NOTE_FORMAT_KEYS,
   findDefaultType,
   specialtyFor,
@@ -14,6 +15,8 @@ import {
   type NoteFormat,
   type SpecialtyKey,
 } from "@/lib/clinical/attentionTypes";
+import { applySchema } from "@/lib/clinical/attentionSchema";
+import { AttentionSchemasService } from "@/server/clinical/AttentionSchemasService";
 
 export const CUSTOM_PREFIX = "custom:";
 
@@ -83,7 +86,7 @@ function namespaceBlocks(blocks: AttentionTypeInput["blocks"], typeId: string): 
     fields: block.fields.map((field) => ({
       ...field,
       // Un campo copiado de un tipo de fabrica conserva su id para seguir mostrando el valor anterior.
-      id: /^(c\.|pain\.|body\.|kine\.|nutri\.|psi\.|mat\.|to\.|dermo\.|exams\.)/.test(field.id) ? field.id : `c.${slug}.${field.id}`,
+      id: /^(c\.|s\.|pain\.|body\.|kine\.|nutri\.|psi\.|mat\.|to\.|dermo\.|exams\.|odo\.|fono\.)/.test(field.id) ? field.id : `c.${slug}.${field.id}`,
     })),
   }));
 }
@@ -101,21 +104,28 @@ export class AttentionTypesService {
   /** Todas las tarjetas del profesional, en su orden, incluidas las ocultas (marcadas). */
   static async listFor(params: { clinicId: string; userId: string; specialty?: SpecialtyKey }): Promise<{ specialty: SpecialtyKey; types: AttentionTypeView[] }> {
     const specialty = params.specialty ?? (await this.specialtyOf(params.userId));
-    const [rows, prefs] = await Promise.all([
+    const legacy = LEGACY_SPECIALTY[specialty];
+    const defaults = DEFAULT_ATTENTION_TYPES.filter((t) => t.specialty === specialty);
+    const [rows, prefs, overrides] = await Promise.all([
       prisma.attentionType.findMany({
         where: {
           clinicId: params.clinicId,
-          profession: specialty,
+          // Los tipos propios creados antes de XC13 (odontología y fonoaudiología) quedaron con la especialidad anterior.
+          profession: legacy ? { in: [specialty, legacy] } : specialty,
           archivedAt: null,
           OR: [{ ownerUserId: params.userId }, { shared: true }],
         },
         orderBy: { createdAt: "asc" },
       }),
       prisma.attentionTypePref.findMany({ where: { userId: params.userId } }),
+      AttentionSchemasService.overrides(
+        params.clinicId,
+        defaults.map((t) => t.key),
+      ),
     ]);
     const prefOf = new Map(prefs.map((p) => [p.typeKey, p]));
-    const defaults = DEFAULT_ATTENTION_TYPES.filter((t) => t.specialty === specialty);
-    const all = [...defaults, ...rows.map(fromRow)];
+    // XC13: los tipos de fábrica con el esquema de campos que ajustó la sede.
+    const all = [...defaults.map((t) => applySchema(t, overrides.get(t.key))), ...rows.map((r) => ({ ...fromRow(r), specialty }))];
     const types = all
       .map((type, index) => {
         const pref = prefOf.get(type.key);
@@ -132,7 +142,10 @@ export class AttentionTypesService {
 
   /** Resuelve una clave a su definicion, validando que el profesional pueda usarla. */
   static async resolve(params: { clinicId: string; userId: string; key: string }): Promise<AttentionTypeDef | null> {
-    if (!params.key.startsWith(CUSTOM_PREFIX)) return findDefaultType(params.key);
+    if (!params.key.startsWith(CUSTOM_PREFIX)) {
+      const def = findDefaultType(params.key);
+      return def ? AttentionSchemasService.effective(params.clinicId, def) : null;
+    }
     const row = await prisma.attentionType.findFirst({
       where: {
         id: params.key.slice(CUSTOM_PREFIX.length),

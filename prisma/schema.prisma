@@ -1769,6 +1769,42 @@ model AttentionTypePref {
   @@unique([userId, typeKey])
 }
 
+// XC13: esquema de campos de un tipo de atención de fábrica, ajustado por administración para su sede.
+// `active` en falso = la sede volvió a la ficha de fábrica (la fila queda para el historial).
+model AttentionSchema {
+  id              String                   @id @default(cuid())
+  clinicId        String
+  typeKey         String
+  version         Int                      @default(1)
+  active          Boolean                  @default(true)
+  blocks          Json
+  noteFormat      String?
+  durationMinutes Int?
+  updatedById     String?
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  versions        AttentionSchemaVersion[]
+
+  @@unique([clinicId, typeKey])
+}
+
+// Copia fija de cada versión del esquema: quién la guardó, cuándo y qué cambió.
+model AttentionSchemaVersion {
+  id              String          @id @default(cuid())
+  schemaId        String
+  version         Int
+  active          Boolean         @default(true)
+  blocks          Json
+  noteFormat      String?
+  durationMinutes Int?
+  summary         String
+  createdById     String?
+  createdAt       DateTime        @default(now())
+  schema          AttentionSchema @relation(fields: [schemaId], references: [id], onDelete: Cascade)
+
+  @@unique([schemaId, version])
+}
+
 // Registro de cada acceso a la ficha clinica (Ley 20.584, art. 13): quien, que y cuando.
 // Solo se agrega: nunca se edita ni se borra.
 model ClinicalAccessLog {

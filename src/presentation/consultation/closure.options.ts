@@ -26,6 +26,8 @@ export const TECHNIQUES_BY_SPECIALTY: Record<SpecialtyKey | "traumatologia", str
   matroneria: ["Ecografía", "Exámenes prenatales", "Consejería", "Ejercicios de suelo pélvico", "Educación prenatal"],
   "terapia-ocupacional": ["Entrenamiento AVD", "Motricidad fina", "Integración sensorial", "Ayudas técnicas", "Adaptación del hogar o puesto"],
   dermo: ["Peeling", "Láser", "Limpieza facial", "Hidratación", "Fotoprotección", "Toxina botulínica"],
+  odontologia: ["Destartraje", "Obturación", "Endodoncia", "Exodoncia", "Sellantes", "Fluoración", "Prótesis", "Ortodoncia"],
+  fonoaudiologia: ["Terapia de lenguaje", "Terapia de habla", "Terapia vocal", "Terapia de deglución", "Estimulación auditiva", "Fluidez"],
 };
 
 export const REFERRAL_TARGETS: Array<{ label: string; key: keyof typeof TECHNIQUES_BY_SPECIALTY }> = [
@@ -37,10 +39,12 @@ export const REFERRAL_TARGETS: Array<{ label: string; key: keyof typeof TECHNIQU
   { label: "Matronería", key: "matroneria" },
   { label: "Terapia ocupacional", key: "terapia-ocupacional" },
   { label: "Dermatología", key: "dermo" },
+  { label: "Odontología", key: "odontologia" },
+  { label: "Fonoaudiología", key: "fonoaudiologia" },
 ];
 
 /** Especialidades que trabajan por sesiones: solo ahi tiene sentido sugerir cuantas y cada cuanto. */
-export const SESSION_BASED = new Set<string>(["kinesiologia", "psicologia", "nutricion", "terapia-ocupacional", "dermo"]);
+export const SESSION_BASED = new Set<string>(["kinesiologia", "psicologia", "nutricion", "terapia-ocupacional", "dermo", "fonoaudiologia"]);
 
 export const REFERRAL_PRIORITIES = [
   { value: "normal", label: "Normal" },
@@ -59,6 +63,8 @@ export const COMPLAINT_PHRASES: Record<SpecialtyKey, string[]> = {
   matroneria: ["Control prenatal", "Control ginecológico", "Anticoncepción", "Control post parto"],
   "terapia-ocupacional": ["Evaluación de autonomía", "Motricidad fina", "Adaptación del puesto", "Rehabilitación"],
   dermo: ["Manchas", "Acné", "Lunar", "Caída de pelo", "Tratamiento estético"],
+  odontologia: ["Dolor dental", "Control y limpieza", "Caries", "Encías que sangran", "Pieza fracturada", "Continuar tratamiento"],
+  fonoaudiologia: ["Retraso del lenguaje", "Dificultad para pronunciar", "Disfonía", "Dificultad para tragar", "Tartamudez", "Pérdida auditiva"],
 };
 
 /** Indicaciones al paciente: texto de ayuda y frases de un toque por especialidad. */
@@ -76,4 +82,12 @@ export const INDICATIONS_BY_SPECIALTY: Record<SpecialtyKey, { placeholder: strin
   matroneria: { placeholder: "Suplementos, exámenes, signos de alarma...", phrases: ["Ácido fólico diario", "Consultar si hay sangrado o pérdida de líquido", "Traer exámenes al próximo control"] },
   "terapia-ocupacional": { placeholder: "Actividades para la casa y adaptaciones...", phrases: ["Practicar actividades en casa", "Usar la ayuda técnica indicada", "Pausas activas cada hora"] },
   dermo: { placeholder: "Cuidados en casa después del procedimiento...", phrases: ["Protector solar cada 3 horas", "No exponerse al sol 7 días", "No usar maquillaje 24 h", "Hidratar 2 veces al día"] },
+  odontologia: {
+    placeholder: "Cuidados después del procedimiento, higiene, signos de alarma...",
+    phrases: ["No comer hasta que pase la anestesia", "Cepillado 3 veces al día e hilo dental", "No enjuagar fuerte por 24 h", "Frío local si hay inflamación", "Consultar si sangra o hay fiebre"],
+  },
+  fonoaudiologia: {
+    placeholder: "Ejercicios y actividades para la casa...",
+    phrases: ["Practicar los ejercicios 10 minutos al día", "Leer cuentos en voz alta", "Hidratación y reposo de la voz", "Comer sentado y con bocados pequeños"],
+  },
 };

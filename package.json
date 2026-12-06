@@ -66,7 +66,8 @@
     "test:chat-web": "tsx --test tests/webChat.test.ts",
     "test:segmentacion": "tsx --test tests/segmentacion.test.ts",
     "test:sucursales": "tsx --test tests/sucursales.test.ts",
-    "test:resumen": "tsx --test tests/clinicalSnapshot.test.ts"
+    "test:resumen": "tsx --test tests/clinicalSnapshot.test.ts",
+    "test:fichas": "tsx --test tests/attentionSchema.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.1.0",

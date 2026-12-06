@@ -14,6 +14,7 @@ import {
 } from "./FormTemplatesViewModel";
 import TemplatePreview from "./TemplatePreview";
 import DocumentTemplatesTab from "./DocumentTemplatesTab";
+import AttentionSchemasTab from "./AttentionSchemasTab";
 import { useState } from "react";
 import { Select } from "@/presentation/ui";
 
@@ -142,7 +143,8 @@ export default function FormTemplates() {
   const { state, actions } = useFormTemplatesViewModel();
   const { logoUrl: clinicLogo } = useClinicBranding();
   const { signatureUrl: mySignature } = useMySignature();
-  const [docsTab, setDocsTab] = useState(false);
+  // Pestañas aparte de las plantillas por campos: documentos de texto (PA07) y fichas por especialidad (XC13).
+  const [docsTab, setDocsTab] = useState<false | "docs" | "fichas">(false);
 
   if (state.roleLoading) {
     return (
@@ -206,9 +208,14 @@ export default function FormTemplates() {
               {TAB_LABELS[tab]}
             </TabButton>
           ))}
-          <TabButton active={docsTab} onClick={() => setDocsTab(true)}>
+          <TabButton active={docsTab === "docs"} onClick={() => setDocsTab("docs")}>
             Documentos
           </TabButton>
+          {state.role === "ADMIN" && (
+            <TabButton active={docsTab === "fichas"} onClick={() => setDocsTab("fichas")}>
+              Fichas por especialidad
+            </TabButton>
+          )}
           {!docsTab && state.activeTab === "REPORT" && (
             <button
               onClick={() => actions.openCreateModalForTab("REPORT")}
@@ -222,7 +229,8 @@ export default function FormTemplates() {
 
         {/* Tab content */}
         <div className="mt-4">
-          {docsTab ? <DocumentTemplatesTab role={state.role} userId={state.userId} /> : null}
+          {docsTab === "docs" ? <DocumentTemplatesTab role={state.role} userId={state.userId} /> : null}
+          {docsTab === "fichas" && state.role === "ADMIN" ? <AttentionSchemasTab /> : null}
           {!docsTab && state.activeTab === "REPORT" && (
             <>
               {state.activeTab === "REPORT" && (

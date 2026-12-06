@@ -65,7 +65,9 @@ export type SpecialtyKey =
   | "psicologia"
   | "matroneria"
   | "terapia-ocupacional"
-  | "dermo";
+  | "dermo"
+  | "odontologia"
+  | "fonoaudiologia";
 
 export type AttentionTypeDef = {
   key: string;
@@ -98,6 +100,17 @@ export const SPECIALTY_LABEL: Record<SpecialtyKey, string> = {
   matroneria: "Matronería",
   "terapia-ocupacional": "Terapia ocupacional",
   dermo: "Dermatología, podología y estética",
+  odontologia: "Odontología",
+  fonoaudiologia: "Fonoaudiología",
+};
+
+/**
+ * XC13: odontología y fonoaudiología usaban la ficha de medicina y de terapia ocupacional. Los tipos propios que
+ * esos profesionales crearon antes quedaron guardados con la especialidad anterior y se siguen mostrando.
+ */
+export const LEGACY_SPECIALTY: Partial<Record<SpecialtyKey, SpecialtyKey>> = {
+  odontologia: "medicina",
+  fonoaudiologia: "terapia-ocupacional",
 };
 
 /** Profesion del catalogo (slug) -> especialidad de la ficha. */
@@ -105,7 +118,8 @@ const SLUG_TO_SPECIALTY: Record<string, SpecialtyKey> = {
   medico: "medicina",
   psiquiatra: "medicina",
   enfermero: "medicina",
-  odontologo: "medicina",
+  odontologo: "odontologia",
+  dentista: "odontologia",
   kinesiologo: "kinesiologia",
   nutricionista: "nutricion",
   psicologo: "psicologia",
@@ -114,20 +128,26 @@ const SLUG_TO_SPECIALTY: Record<string, SpecialtyKey> = {
   matron: "matroneria",
   matrona: "matroneria",
   "terapeuta-ocupacional": "terapia-ocupacional",
-  fonoaudiologo: "terapia-ocupacional",
+  fonoaudiologo: "fonoaudiologia",
   podologo: "dermo",
 };
 
 /** Especialidad a partir de la profesion y, de respaldo, del texto libre de especialidad. */
 export function specialtyFor(professionSlug?: string | null, specialtyText?: string | null): SpecialtyKey {
   if (professionSlug && SLUG_TO_SPECIALTY[professionSlug]) return SLUG_TO_SPECIALTY[professionSlug];
-  const t = (specialtyText ?? "").toLowerCase();
+  // Sin tildes: «estética» y «fonoaudióloga» también tienen que reconocerse.
+  const t = (specialtyText ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "");
+  if (/odonto|dental|dentist|ortodonc|endodonc|periodonc/.test(t)) return "odontologia";
+  if (/fono/.test(t)) return "fonoaudiologia";
   if (/derma|estetic|podolog|cosmet/.test(t)) return "dermo";
   if (/kine|fisio/.test(t)) return "kinesiologia";
   if (/nutri/.test(t)) return "nutricion";
   if (/psico/.test(t)) return "psicologia";
   if (/matron|obstet|gine/.test(t)) return "matroneria";
-  if (/ocupacional|fono/.test(t)) return "terapia-ocupacional";
+  if (/ocupacional/.test(t)) return "terapia-ocupacional";
   return "medicina";
 }
 
@@ -514,6 +534,195 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
       },
     ],
   },
+  {
+    key: "dermo.estetica",
+    specialty: "dermo",
+    name: "Tratamiento estético por sesiones",
+    description: "Objetivo, protocolo y parámetros, sesión y cuidados.",
+    kind: "procedure",
+    noteFormat: "soap",
+    durationMinutes: 45,
+    color: "#e11d48",
+    blocks: [
+      {
+        id: "aesthetic",
+        title: "Sesión estética",
+        fields: [
+          { id: "dermo.goal", label: "Objetivo del tratamiento", kind: "text", carry: true, placeholder: "Ej: manchas en mejillas, flacidez abdominal" },
+          { id: "dermo.zone", label: "Zona tratada", kind: "text", carry: true },
+          { id: "dermo.protocol", label: "Protocolo, equipo y parámetros", kind: "longtext", carry: true, width: "full", placeholder: "Ej: radiofrecuencia 40 W, 15 min por zona" },
+          { id: "dermo.session", label: "Sesión", kind: "text", carry: true, placeholder: "Ej: 3 de 6" },
+          { id: "dermo.tolerance", label: "Tolerancia", kind: "scale", min: 0, max: 10, help: "0 no lo toleró, 10 sin molestias." },
+          { id: "dermo.photos", label: "Fotos tomadas con consentimiento", kind: "checkbox" },
+          { id: "dermo.aftercare", label: "Cuidados indicados", kind: "longtext", width: "full" },
+        ],
+      },
+    ],
+  },
+
+  // Odontologia (XC13). El odontograma grafico queda para despues: las piezas se anotan con numeracion FDI.
+  {
+    key: "odontologia.evaluacion",
+    specialty: "odontologia",
+    name: "Evaluación inicial",
+    description: "Examen extra e intraoral, higiene, encías y piezas con hallazgos.",
+    kind: "first",
+    noteFormat: "soap",
+    durationMinutes: 45,
+    color: "#50c9d5",
+    blocks: [
+      {
+        id: "exam",
+        title: "Examen",
+        fields: [
+          { ...eva, id: "odo.pain" },
+          { id: "odo.extraoral", label: "Examen extraoral", kind: "longtext", placeholder: "ATM, ganglios, asimetrías..." },
+          { id: "odo.intraoral", label: "Examen intraoral", kind: "longtext", placeholder: "Mucosas, lengua, paladar..." },
+          { id: "odo.hygiene", label: "Higiene oral", kind: "list", options: ["Buena", "Regular", "Mala"], carry: true },
+          { id: "odo.periodontal", label: "Estado periodontal", kind: "list", options: ["Sano", "Gingivitis", "Periodontitis leve", "Periodontitis moderada", "Periodontitis severa"], carry: true },
+          { id: "odo.cariesRisk", label: "Riesgo de caries", kind: "list", options: ["Bajo", "Moderado", "Alto"], carry: true },
+        ],
+      },
+      {
+        id: "teeth",
+        title: "Piezas dentales",
+        description: "Numeración FDI (11 a 48; temporales 51 a 85).",
+        fields: [
+          { id: "odo.teeth", label: "Piezas con hallazgos", kind: "chips", carry: true, placeholder: "Ej: 16, 21, 36" },
+          { id: "odo.findings", label: "Hallazgos por pieza", kind: "longtext", width: "full", carry: true, placeholder: "16: caries oclusal\n21: fractura del borde incisal" },
+          { id: "odo.xrays", label: "Radiografías tomadas", kind: "checklist", options: ["Retroalveolar", "Bite-wing", "Panorámica", "Oclusal"] },
+          { id: "odo.plan", label: "Plan de tratamiento por etapas", kind: "longtext", width: "full", carry: true },
+        ],
+      },
+    ],
+  },
+  {
+    key: "odontologia.procedimiento",
+    specialty: "odontologia",
+    name: "Procedimiento",
+    description: "Piezas tratadas, anestesia, materiales y próxima etapa.",
+    kind: "procedure",
+    noteFormat: "soap",
+    durationMinutes: 45,
+    color: "#6250d6",
+    blocks: [
+      {
+        id: "procedure",
+        title: "Procedimiento",
+        fields: [
+          { id: "odo.treated", label: "Piezas tratadas", kind: "chips", placeholder: "Ej: 16" },
+          { id: "odo.procedure", label: "Procedimiento", kind: "text", placeholder: "Ej: obturación con resina, endodoncia, exodoncia" },
+          { id: "odo.anesthesia", label: "Anestesia", kind: "list", options: ["Sin anestesia", "Tópica", "Infiltrativa", "Troncular"] },
+          { id: "odo.anesthetic", label: "Anestésico y cantidad", kind: "text", placeholder: "Ej: lidocaína 2 % con epinefrina, 1 tubo" },
+          { id: "odo.materials", label: "Materiales y lote", kind: "text" },
+          { id: "odo.complications", label: "Complicaciones o reacciones", kind: "longtext", width: "full" },
+          { id: "odo.next", label: "Próxima etapa", kind: "text", carry: true },
+        ],
+      },
+    ],
+  },
+  {
+    key: "odontologia.control",
+    specialty: "odontologia",
+    name: "Control",
+    description: "Dolor, cicatrización y avance del plan.",
+    kind: "followup",
+    noteFormat: "soap",
+    durationMinutes: 20,
+    color: "#eda100",
+    blocks: [
+      {
+        id: "followup",
+        title: "Control",
+        fields: [
+          { ...eva, id: "odo.pain" },
+          { id: "odo.healing", label: "Cicatrización", kind: "list", options: ["Buena", "Regular", "Con complicaciones", "No aplica"] },
+          { id: "odo.hygiene", label: "Higiene oral", kind: "list", options: ["Buena", "Regular", "Mala"], carry: true },
+          { id: "odo.plan", label: "Avance del plan", kind: "longtext", width: "full", carry: true },
+        ],
+      },
+    ],
+  },
+
+  // Fonoaudiologia (XC13)
+  {
+    key: "fonoaudiologia.evaluacion",
+    specialty: "fonoaudiologia",
+    name: "Evaluación",
+    description: "Áreas evaluadas, pruebas aplicadas, diagnóstico y objetivos.",
+    kind: "first",
+    noteFormat: "soap",
+    durationMinutes: 60,
+    color: "#50c9d5",
+    blocks: [
+      {
+        id: "areas",
+        title: "Áreas evaluadas",
+        fields: [
+          { id: "fono.areas", label: "Áreas", kind: "checklist", options: ["Lenguaje", "Habla", "Voz", "Audición", "Deglución", "Fluidez"], carry: true },
+          { id: "fono.language", label: "Lenguaje", kind: "longtext", width: "full", showIf: { id: "fono.areas", value: "Lenguaje" } },
+          { id: "fono.speech", label: "Habla", kind: "longtext", width: "full", showIf: { id: "fono.areas", value: "Habla" } },
+          { id: "fono.voice", label: "Voz", kind: "longtext", width: "full", showIf: { id: "fono.areas", value: "Voz" } },
+          { id: "fono.hearing", label: "Audición", kind: "longtext", width: "full", showIf: { id: "fono.areas", value: "Audición" } },
+          { id: "fono.swallow", label: "Deglución", kind: "longtext", width: "full", showIf: { id: "fono.areas", value: "Deglución" } },
+          { id: "fono.diet", label: "Consistencia segura", kind: "list", options: ["Líquidos finos", "Líquidos espesos", "Papilla", "Picado fino", "Normal"], carry: true, showIf: { id: "fono.areas", value: "Deglución" } },
+          { id: "fono.fluency", label: "Fluidez", kind: "longtext", width: "full", showIf: { id: "fono.areas", value: "Fluidez" } },
+        ],
+      },
+      {
+        id: "result",
+        title: "Resultado",
+        fields: [
+          { id: "fono.tests", label: "Pruebas aplicadas", kind: "chips", placeholder: "Ej: TEPROSIF-R, STSG, TECAL" },
+          { id: "fono.diagnosis", label: "Diagnóstico fonoaudiológico", kind: "longtext", width: "full", carry: true },
+          { id: "fono.goals", label: "Objetivos terapéuticos", kind: "longtext", width: "full", carry: true },
+        ],
+      },
+    ],
+  },
+  {
+    key: "fonoaudiologia.sesion",
+    specialty: "fonoaudiologia",
+    name: "Sesión",
+    description: "Objetivo, actividades, desempeño y tareas para la casa.",
+    kind: "followup",
+    noteFormat: "soap",
+    durationMinutes: 45,
+    color: "#6250d6",
+    blocks: [
+      {
+        id: "session",
+        title: "Sesión",
+        fields: [
+          { id: "fono.goal", label: "Objetivo de la sesión", kind: "text", carry: true },
+          { id: "fono.activities", label: "Actividades realizadas", kind: "longtext", width: "full" },
+          { id: "fono.performance", label: "Desempeño", kind: "scale", min: 0, max: 10, carry: true },
+          { id: "fono.home", label: "Tareas para la casa", kind: "longtext", width: "full" },
+        ],
+      },
+    ],
+  },
+  {
+    key: "fonoaudiologia.reevaluacion",
+    specialty: "fonoaudiologia",
+    name: "Reevaluación",
+    description: "Logro de objetivos y ajuste del plan.",
+    kind: "followup",
+    noteFormat: "soap",
+    durationMinutes: 45,
+    color: "#eda100",
+    blocks: [
+      {
+        id: "progress",
+        title: "Avance",
+        fields: [
+          { id: "fono.progress", label: "Logro de objetivos", kind: "scale", min: 0, max: 10, carry: true },
+          { id: "fono.diagnosis", label: "Diagnóstico fonoaudiológico", kind: "longtext", width: "full", carry: true },
+          { id: "fono.goals", label: "Objetivos ajustados", kind: "longtext", width: "full", carry: true },
+        ],
+      },
+    ],
+  },
 ];
 
 /**
@@ -619,6 +828,18 @@ export const NOTE_HINTS: Partial<Record<SpecialtyKey, Record<string, string>>> =
     "note.o": "Descripción de la lesión o zona tratada (tipo, tamaño, ubicación) y fotos tomadas.",
     "note.a": "Diagnóstico y respuesta al tratamiento.",
     "note.p": "Procedimiento, cuidados en casa y próxima sesión.",
+  },
+  odontologia: {
+    "note.s": "Lo que cuenta el paciente: dolor, desde cuándo, qué lo gatilla.",
+    "note.o": "Hallazgos del examen y de las radiografías, con el número de pieza.",
+    "note.a": "Diagnóstico por pieza.",
+    "note.p": "Procedimiento de hoy, indicaciones y próxima etapa del plan.",
+  },
+  fonoaudiologia: {
+    "note.s": "Lo que cuenta el paciente o su familia y cómo le ha ido en la casa.",
+    "note.o": "Desempeño observado en las actividades y pruebas.",
+    "note.a": "Avance respecto de los objetivos.",
+    "note.p": "Objetivos y actividades de la próxima sesión.",
   },
 };
 
