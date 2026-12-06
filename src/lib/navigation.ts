@@ -464,6 +464,8 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/crm", check: canOpenCrm },
   { prefix: "/agenda", check: (ctx) => perm(ctx, "AGENDA") },
   { prefix: "/appointments", check: anyOf("AGENDA", "CLINICAL_VISITS") },
+  // GC02: Gastos los registra Administración y los consulta quien tiene Reportes (va antes que /caja).
+  { prefix: "/caja/gastos", check: (ctx) => isAdmin(ctx) || perm(ctx, "REPORTES") },
   { prefix: "/caja", check: canUseCaja },
   // QA sesión 10 (D-124): la ficha de un paciente también la abre quien lo atiende (Ley 20.584);
   // la lista completa sigue pidiendo PATIENTS. La API /api/patients/[id] ya lo permitía.

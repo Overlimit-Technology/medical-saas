@@ -537,7 +537,7 @@ export async function refundSale(s: CashSession, input: { saleId: string; amount
 // Egresos, retiros e ingresos sueltos
 // ---------------------------------------------------------------------------
 
-export async function addEntry(s: CashSession, input: { type: "EXPENSE" | "WITHDRAWAL" | "INCOME"; amount: number; method?: Method; description: string; categoryId?: string | null; attachmentUrl?: string | null; shiftId?: string | null }) {
+export async function addEntry(s: CashSession, input: { type: "EXPENSE" | "WITHDRAWAL" | "INCOME"; amount: number; method?: Method; description: string; categoryId?: string | null; attachmentUrl?: string | null; shiftId?: string | null; /** GC02: gasto por pagar que se paga con este egreso (si no viene, el egreso crea su propio gasto pagado). */ expenseId?: string | null }) {
   requireCaja(s);
   const amount = int(input.amount);
   if (!Number.isFinite(amount) || amount <= 0) throw new CashError("El monto no es válido.");
@@ -554,8 +554,22 @@ export async function addEntry(s: CashSession, input: { type: "EXPENSE" | "WITHD
     const cash = (await expectedByMethod(shift.id, shift.openingAmount)).CASH ?? 0;
     if (amount > cash) throw new CashError(`En la caja hay ${cash} en efectivo: no alcanza para ese ${input.type === "WITHDRAWAL" ? "retiro" : "egreso"}.`);
   }
-  const entry = await prisma.cashEntry.create({
-    data: { clinicId: s.clinicId, shiftId: shift.id, type: input.type, amount, method, description: description.slice(0, 200), categoryId: input.categoryId ?? null, attachmentUrl: input.attachmentUrl?.trim() || null, createdById: s.userId },
+  // GC02: todo egreso del turno queda también como gasto pagado, ligado a este movimiento.
+  const entry = await prisma.$transaction(async (tx) => {
+    const created = await tx.cashEntry.create({
+      data: { clinicId: s.clinicId, shiftId: shift.id, type: input.type, amount, method, description: description.slice(0, 200), categoryId: input.categoryId ?? null, attachmentUrl: input.attachmentUrl?.trim() || null, createdById: s.userId },
+    });
+    if (input.type !== "EXPENSE") return created;
+    const paid = { status: "PAID", paidDate: chileDateString(created.createdAt), method: method === "BONO" ? "OTHER" : method, cashEntryId: created.id, updatedById: s.userId };
+    if (input.expenseId) {
+      const moved = await tx.expense.updateMany({ where: { id: input.expenseId, clinicId: s.clinicId, status: "PENDING", amount }, data: paid });
+      if (!moved.count) throw new CashError("El gasto ya no está por pagar o su monto cambió.", "CONFLICT");
+    } else {
+      await tx.expense.create({
+        data: { ...paid, clinicId: s.clinicId, categoryId: input.categoryId ?? null, description: description.slice(0, 200), amount, date: chileDateString(created.createdAt), createdById: s.userId },
+      });
+    }
+    return created;
   });
   await AuditService.log(`cash.entry.${input.type.toLowerCase()}`, s.userId, `entry=${entry.id} shift=${shift.id} amount=${amount} method=${method}`);
   await publish(s.clinicId, "cash", entry.id);

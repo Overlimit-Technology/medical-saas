@@ -41,6 +41,8 @@ after(async () => {
   await prisma.posTransaction.deleteMany({ where: { saleId: { in: ids } } });
   await prisma.refund.deleteMany({ where: { saleId: { in: ids } } });
   await prisma.sale.deleteMany({ where: { id: { in: ids } } });
+  // GC02: cada egreso del turno deja su gasto pagado (sin FK al movimiento).
+  await prisma.expense.deleteMany({ where: { createdById: { in: [sec.userId, admin.userId] } } });
   await prisma.cashEntry.deleteMany({ where: { shift: { registerId } } });
   await prisma.posTerminal.deleteMany({ where: { id: terminalId } });
   await prisma.cashShift.deleteMany({ where: { registerId } });

@@ -2125,7 +2125,8 @@ model ExpenseCategory {
   name     String
   active   Boolean @default(true)
 
-  entries CashEntry[]
+  entries  CashEntry[]
+  expenses Expense[]
 
   @@unique([clinicId, name])
 }
@@ -3805,4 +3806,77 @@ model AgreementReceivable {
 
   @@index([clinicId, agreementId, status])
   @@index([clinicId, createdAt])
+}
+
+// ─── GC02 · Pagos y gastos ────────────────────────────────────────────────────────────────
+// Gastos fuera del turno de caja (cuentas por pagar). Un egreso pagado desde un turno también queda
+// como gasto pagado, ligado a su movimiento de caja (cashEntryId).
+
+model Supplier {
+  id          String   @id @default(cuid())
+  clinicId    String
+  name        String
+  taxId       String?
+  contactName String?
+  email       String?
+  phone       String?
+  notes       String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  expenses Expense[]
+
+  @@unique([clinicId, name])
+}
+
+model CostCenter {
+  id        String   @id @default(cuid())
+  clinicId  String
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  expenses Expense[]
+
+  @@unique([clinicId, name])
+}
+
+model Expense {
+  id                 String    @id @default(cuid())
+  clinicId           String
+  supplierId         String?
+  categoryId         String?
+  costCenterId       String?
+  description        String
+  amount             Int
+  // Fecha del documento y vencimiento: días de Chile (AAAA-MM-DD).
+  date               String
+  dueDate            String?
+  status             String    @default("PENDING") // PENDING | PAID | VOIDED
+  paidDate           String?
+  method             String? // CASH | DEBIT | CREDIT | TRANSFER | OTHER
+  documentRef        String?
+  // Respaldo privado (boleta o factura): solo se descarga por la API con permiso.
+  attachmentKey      String?
+  attachmentProvider String?
+  attachmentMime     String?
+  attachmentFileId   String?
+  // Egreso del turno de caja con que se pagó (si se pagó desde la caja).
+  cashEntryId        String?   @unique
+  // Aviso de vencimiento ya enviado (OP09): una vez por gasto.
+  dueAlertAt         DateTime?
+  notes              String?
+  createdById        String
+  updatedById        String?
+  voidedAt           DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  supplier   Supplier?        @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  category   ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  costCenter CostCenter?      @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
+
+  @@index([clinicId, status, dueDate])
+  @@index([clinicId, date])
 }
