@@ -7,6 +7,7 @@ import { Badge } from "../SuperAdminPrimitives";
 import { actionMenu, type ActionKind } from "./ClinicActions";
 import { EVENT_LABEL, STATUS_LABEL, api, clp, dateLabel, dateTimeLabel, num, statusTone } from "./format";
 import { Field, btnGhost, btnPrimary, inputClass } from "./ui";
+import ClinicPlanEditor from "./ClinicPlanEditor";
 
 type Detail = {
   clinic: { id: string; name: string; city: string; planName: string | null; monthlyPrice: number | null; storageLimitGb?: number | null };
@@ -157,6 +158,8 @@ export default function ClinicPanel({
             </div>
           </section>
 
+          <ClinicPlanEditor clinicId={row.id} onSaved={onSaved} />
+
           <section>
             <h3 className="mb-2 text-sm font-semibold text-ink">Editar datos comerciales</h3>
             <form onSubmit={save} className="space-y-3">
@@ -168,7 +171,7 @@ export default function ClinicPanel({
               </Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Plan">
-                  <input className={inputClass} value={form.planName} onChange={(e) => setForm({ ...form, planName: e.target.value })} maxLength={60} placeholder="Starter, Pro..." />
+                  <input className={inputClass} value={form.planName} onChange={(e) => setForm({ ...form, planName: e.target.value })} maxLength={60} placeholder="Basic, Pro o Enterprise" />
                 </Field>
                 <Field label="Precio mensual (CLP)">
                   <input className={inputClass} type="number" min={0} step={1} value={form.monthlyPrice} onChange={(e) => setForm({ ...form, monthlyPrice: e.target.value })} />

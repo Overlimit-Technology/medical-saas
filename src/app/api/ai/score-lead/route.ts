@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireFeature } from "@/server/plans/EntitlementsService";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
@@ -16,6 +17,8 @@ export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["ADMIN", "SECRETARY"]);
+    // PS03: puntaje de leads con IA desde Pro.
+    await requireFeature(session.clinicId, "ai_lead_score");
 
     if (isAiRateLimited(session.userId)) {
       return NextResponse.json(

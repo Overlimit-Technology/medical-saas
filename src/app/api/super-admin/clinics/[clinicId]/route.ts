@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { planKeyFromName } from "@/lib/plans/catalog";
+import { invalidateEntitlements } from "@/server/plans/EntitlementsService";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { AuditService } from "@/server/audit/AuditService";
@@ -138,6 +140,10 @@ export async function PATCH(req: Request, context: { params: { clinicId: string 
     },
     select: detailSelect,
   });
+  // PS03: si el nombre corresponde a un plan conocido, la suscripción lo sigue (sin tocar «grandfathered»).
+  const key = d.planName !== undefined ? planKeyFromName(d.planName) : null;
+  if (key) await prisma.clinicSubscription.updateMany({ where: { clinicId: before.id }, data: { planKey: key } });
+  if (d.planName !== undefined || d.storageLimitGb !== undefined) invalidateEntitlements(before.id);
 
   const snap = (c: DetailRow) => ({
     name: c.name,

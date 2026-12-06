@@ -1,5 +1,7 @@
 "use client";
 
+import type { ComponentProps } from "react";
+import { PlanGate } from "@/presentation/plans/PlanGate";
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, ExternalLink, HeartPulse } from "lucide-react";
 
@@ -13,7 +15,7 @@ type Settings = {
 };
 
 /** Configuracion del portal del paciente de la sede: enlace propio, activacion y cuentas creadas. */
-export default function PortalSettings({ canEdit }: { canEdit: boolean }) {
+function PortalSettingsInner({ canEdit }: { canEdit: boolean }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [slug, setSlug] = useState("");
   const [saving, setSaving] = useState(false);
@@ -183,5 +185,14 @@ export default function PortalSettings({ canEdit }: { canEdit: boolean }) {
         </p>
       </section>
     </div>
+  );
+}
+
+/** PS03: patient_portal depende del plan de la sede. */
+export default function PortalSettings(props: ComponentProps<typeof PortalSettingsInner>) {
+  return (
+    <PlanGate feature="patient_portal">
+      <PortalSettingsInner {...props} />
+    </PlanGate>
   );
 }

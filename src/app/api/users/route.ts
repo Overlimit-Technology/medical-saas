@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { assertCanAddMember } from "@/server/plans/EntitlementsService";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
@@ -183,6 +184,8 @@ export async function POST(req: Request) {
     );
     const clinicLabels = await resolveClinicLabels(clinicIds);
     await ensureRutAvailable(parsed.data.rut);
+    // PS03: tope de profesionales (Basic, 20) y de usuarios de apoyo (Basic, 3) en cada sede elegida.
+    await assertCanAddMember(clinicIds, parsed.data.role);
     const requestedPermissions = normalizePermissions(parsed.data.permissions);
     // Dar permisos es tarea del Administrador (decisiones.md D-28). Quien crea con USERS sin ser
     // Administrador deja a la persona sin permisos; el Administrador se los asigna después.

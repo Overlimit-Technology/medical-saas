@@ -1,5 +1,7 @@
 "use client";
 
+import type { ComponentProps } from "react";
+import { PlanGate } from "@/presentation/plans/PlanGate";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarClock, CalendarX2, UserMinus, UserPlus, UsersRound } from "lucide-react";
 import { Button, DateField, Field, Input, Select, SidePanel, Textarea, useToast } from "@/presentation/ui";
@@ -54,7 +56,7 @@ function usePatientSearch() {
   return { query, hits, search, reset: () => { setQuery(""); setHits(null); } };
 }
 
-export default function GroupSessionPanel({
+function GroupSessionPanelInner({
   session,
   ctx,
   onClose,
@@ -351,5 +353,14 @@ export function GroupSessionForm({
         {error ? <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p> : null}
       </div>
     </SidePanel>
+  );
+}
+
+/** PS03: group_sessions depende del plan de la sede. */
+export default function GroupSessionPanel(props: ComponentProps<typeof GroupSessionPanelInner>) {
+  return (
+    <PlanGate feature="group_sessions">
+      <GroupSessionPanelInner {...props} />
+    </PlanGate>
   );
 }

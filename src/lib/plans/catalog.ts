@@ -1,0 +1,315 @@
+/**
+ * PS03 · Catálogo de planes, sin base de datos. Sale de la página de precios publicada (zensya.cl, 2026-12-01):
+ * límites, la matriz de 65 funcionalidades y los módulos de IA que se venden aparte. Cambiar un precio o un límite
+ * es cambiar este archivo (con su prueba), no una tabla.
+ */
+
+export type PlanKey = "basic" | "pro" | "enterprise";
+export const PLAN_KEYS: PlanKey[] = ["basic", "pro", "enterprise"];
+
+/** `null` = ilimitado. */
+export type PlanLimits = {
+  professionalsIncluded: number | null;
+  professionalsMax: number | null;
+  supportUsers: number | null;
+  sites: number | null;
+  boxes: number | null;
+  receiptsPerMonth: number | null;
+  storageBytes: number;
+};
+
+const GB = 1024 ** 3;
+
+export const PLANS: Record<
+  PlanKey,
+  { key: PlanKey; name: string; priceUsd: number; annualPriceUsd: number; extraProfessionalUsd: number; extraSiteUsd: number | null; limits: PlanLimits }
+> = {
+  basic: {
+    key: "basic",
+    name: "Basic",
+    priceUsd: 59,
+    annualPriceUsd: 47,
+    extraProfessionalUsd: 12,
+    extraSiteUsd: null,
+    limits: { professionalsIncluded: 7, professionalsMax: 20, supportUsers: 3, sites: 1, boxes: 5, receiptsPerMonth: 150, storageBytes: 10 * GB },
+  },
+  pro: {
+    key: "pro",
+    name: "Pro",
+    priceUsd: 149,
+    annualPriceUsd: 119,
+    extraProfessionalUsd: 8,
+    extraSiteUsd: 49,
+    limits: { professionalsIncluded: 15, professionalsMax: null, supportUsers: null, sites: 2, boxes: null, receiptsPerMonth: null, storageBytes: 100 * GB },
+  },
+  enterprise: {
+    key: "enterprise",
+    name: "Enterprise",
+    priceUsd: 259,
+    annualPriceUsd: 207,
+    extraProfessionalUsd: 6,
+    extraSiteUsd: null,
+    limits: {
+      professionalsIncluded: 30,
+      professionalsMax: null,
+      supportUsers: null,
+      sites: null,
+      boxes: null,
+      receiptsPerMonth: null,
+      storageBytes: 1024 * GB,
+    },
+  },
+};
+
+/** `true` incluida, `false` no incluida, texto = incluida con ese alcance. */
+type Availability = boolean | string;
+export type FeatureRow = { key: string; label: string; module: string; basic: Availability; pro: Availability; enterprise: Availability };
+
+const GP = "Gestión de Pacientes";
+const GC = "Gestión Clínica";
+const OP = "Control de Operaciones";
+const FR = "Fidelización y Retención";
+const CRM = "CRM";
+const CO = "Conectividad";
+const IA = "Novedades IA";
+const PRO_TEL = "Sin marca, con botón para Instagram y WhatsApp";
+
+/** Matriz de funcionalidades por plan, tal como se publica. */
+export const FEATURES: FeatureRow[] = [
+  { key: "agenda", label: "Agenda médica", module: GP, basic: true, pro: true, enterprise: true },
+  { key: "online_booking", label: "Agendamiento online", module: GP, basic: "1 link con la marca Zensya", pro: PRO_TEL, enterprise: PRO_TEL },
+  { key: "confirmations", label: "Confirmaciones de citas", module: GP, basic: "Por correo", pro: "Correo y WhatsApp", enterprise: "Correo y WhatsApp" },
+  {
+    key: "self_service",
+    label: "Autogestión de citas",
+    module: GP,
+    basic: "Confirmar y cancelar",
+    pro: "Confirmar, cancelar y reagendar",
+    enterprise: "Confirmar, cancelar y reagendar",
+  },
+  { key: "waiting_room", label: "Llegada y sala de espera", module: GP, basic: true, pro: true, enterprise: true },
+  { key: "guided_visit", label: "Consulta guiada", module: GP, basic: true, pro: true, enterprise: true },
+  { key: "clinical_record", label: "Ficha clínica", module: GP, basic: true, pro: true, enterprise: true },
+  { key: "patient_images", label: "Imágenes del paciente", module: GP, basic: "10 GB", pro: "100 GB", enterprise: "1 TB" },
+  { key: "prescriptions", label: "Recetas con vademécum", module: GP, basic: "Recetas con plantilla", pro: "Con vademécum", enterprise: "Con vademécum" },
+  { key: "documents", label: "Documentos personalizables", module: GP, basic: "3 plantillas", pro: "Ilimitados", enterprise: "Ilimitados" },
+  {
+    key: "consents",
+    label: "Consentimientos informados",
+    module: GP,
+    basic: "En el box · 3 modelos",
+    pro: "También desde el celular",
+    enterprise: "También desde el celular",
+  },
+  { key: "resources", label: "Gestión de recursos", module: GP, basic: "Hasta 5 boxes", pro: "Boxes ilimitados", enterprise: "Boxes ilimitados" },
+  { key: "esignature", label: "Firma electrónica", module: GP, basic: false, pro: true, enterprise: true },
+  { key: "telemedicine", label: "Telemedicina", module: GP, basic: false, pro: true, enterprise: true },
+  { key: "waitlist", label: "Lista de espera", module: GP, basic: false, pro: true, enterprise: true },
+  { key: "group_sessions", label: "Citas grupales y por turnos", module: GP, basic: false, pro: true, enterprise: true },
+  { key: "aesthetic_face", label: "Ficha estética facial", module: GP, basic: false, pro: true, enterprise: true },
+  { key: "dicom", label: "Visor de imágenes DICOM", module: GP, basic: false, pro: true, enterprise: true },
+  { key: "patient_portal", label: "Portal del paciente", module: GP, basic: false, pro: false, enterprise: true },
+  {
+    key: "treatments",
+    label: "Tratamientos y presupuestos",
+    module: GC,
+    basic: "Catálogo con precios",
+    pro: "Planes por etapas y presupuesto en PDF",
+    enterprise: "Planes por etapas y presupuesto en PDF",
+  },
+  {
+    key: "payments_expenses",
+    label: "Pagos y gastos",
+    module: GC,
+    basic: "Ingresos y egresos",
+    pro: "Centros de costo y cuentas por pagar",
+    enterprise: "Centros de costo y cuentas por pagar",
+  },
+  {
+    key: "payroll",
+    label: "Remuneraciones",
+    module: GC,
+    basic: "1 porcentaje fijo por profesional",
+    pro: "Completas: descuentos, bonos y exportación",
+    enterprise: "Completas: descuentos, bonos y exportación",
+  },
+  {
+    key: "fee_receipts",
+    label: "Boletas de honorarios",
+    module: GC,
+    basic: "Registro de boletas",
+    pro: "Liquidación automática con retención",
+    enterprise: "Liquidación automática con retención",
+  },
+  {
+    key: "labs",
+    label: "Laboratorios y exámenes",
+    module: GC,
+    basic: "Orden de exámenes en PDF",
+    pro: "Resultados dentro de la ficha",
+    enterprise: "Resultados dentro de la ficha",
+  },
+  {
+    key: "inventory",
+    label: "Inventario",
+    module: GC,
+    basic: "1 bodega · 50 productos",
+    pro: "3 bodegas · 500 productos",
+    enterprise: "Ilimitado, con lotes y vencimientos",
+  },
+  { key: "agreements", label: "Convenios", module: GC, basic: false, pro: true, enterprise: true },
+  { key: "equipment", label: "Equipos médicos y mantenciones", module: GC, basic: false, pro: true, enterprise: true },
+  { key: "adverse_events", label: "Registro de eventos adversos", module: GC, basic: false, pro: false, enterprise: true },
+  { key: "rem_report", label: "Reporte REM del Minsal", module: GC, basic: false, pro: false, enterprise: true },
+  {
+    key: "cash",
+    label: "Recaudación y cajas",
+    module: OP,
+    basic: "Caja diaria con cierre",
+    pro: "Caja por usuario y turno, con arqueo guiado",
+    enterprise: "Caja por usuario y turno, con arqueo guiado",
+  },
+  { key: "receipts", label: "Emisión de boletas", module: OP, basic: "Hasta 150 al mes", pro: "Sin tope", enterprise: "Sin tope" },
+  {
+    key: "cash_flow",
+    label: "Flujo de caja automático",
+    module: OP,
+    basic: "Saldo del día y del mes",
+    pro: "Proyección a 30 días y gráficos",
+    enterprise: "Proyección, comparación entre periodos y exportación",
+  },
+  { key: "internal_chat", label: "Chat interno", module: OP, basic: true, pro: true, enterprise: true },
+  { key: "internal_alerts", label: "Alertas internas", module: OP, basic: true, pro: true, enterprise: true },
+  { key: "vacations", label: "Vacaciones del equipo", module: OP, basic: true, pro: true, enterprise: true },
+  { key: "reports", label: "Reportes", module: OP, basic: "3 meses de historial", pro: "12 meses de historial", enterprise: "Historial completo" },
+  {
+    key: "appointment_tasks",
+    label: "Tareas automáticas de citas",
+    module: OP,
+    basic: "2 listas: recordatorio y confirmación",
+    pro: "10 propias",
+    enterprise: "Ilimitadas",
+  },
+  { key: "email_templates", label: "Plantillas de correo", module: OP, basic: "Con tu logo", pro: "Editables", enterprise: "Editables" },
+  { key: "invoicing_integrations", label: "Integración con facturadores", module: OP, basic: false, pro: true, enterprise: true },
+  { key: "branches", label: "Gestión de sucursales", module: OP, basic: "1 sede", pro: "2 sedes · +$49 c/u extra", enterprise: "Ilimitadas" },
+  { key: "performance_panel", label: "Panel de desempeño", module: FR, basic: false, pro: false, enterprise: true },
+  { key: "custom_dashboards", label: "Paneles a medida", module: OP, basic: false, pro: false, enterprise: true },
+  { key: "app_connections", label: "Conexión con otras apps", module: OP, basic: false, pro: false, enterprise: true },
+  {
+    key: "booking_campaigns",
+    label: "Campañas de agendamiento",
+    module: FR,
+    basic: "Origen de cada paciente",
+    pro: "Medición por campaña",
+    enterprise: "Medición por campaña",
+  },
+  {
+    key: "email_marketing",
+    label: "Email marketing y promociones",
+    module: FR,
+    basic: "200 correos al mes",
+    pro: "1.000 correos al mes",
+    enterprise: "10.000 correos al mes",
+  },
+  {
+    key: "surveys",
+    label: "Encuestas de satisfacción",
+    module: FR,
+    basic: "Encuesta NPS",
+    pro: "Resultados por profesional",
+    enterprise: "Resultados por profesional",
+  },
+  { key: "social_networks", label: "Redes sociales de la clínica", module: FR, basic: false, pro: true, enterprise: true },
+  { key: "landing_pages", label: "Landing pages y formularios", module: FR, basic: false, pro: true, enterprise: true },
+  { key: "lead_to_patient", label: "Lead a paciente en un clic", module: CRM, basic: true, pro: true, enterprise: true },
+  {
+    key: "omnichannel_inbox",
+    label: "Bandeja omnicanal",
+    module: CRM,
+    basic: "Messenger",
+    pro: "WhatsApp, Instagram, Facebook, correo y chat web",
+    enterprise: "WhatsApp, Instagram, Facebook, correo y chat web",
+  },
+  { key: "web_chat", label: "Chat en la web de la clínica", module: CRM, basic: "Con la marca Zensya", pro: "Sin marca", enterprise: "Sin marca" },
+  { key: "pipeline", label: "Pipeline de pacientes", module: CRM, basic: "Hasta 100 contactos", pro: "Completo", enterprise: "Completo" },
+  { key: "interaction_history", label: "Historial de interacciones", module: CRM, basic: "Últimos 90 días", pro: "Completo", enterprise: "Completo" },
+  { key: "crm_tasks", label: "Tareas y recordatorios", module: CRM, basic: "Hasta 50 tareas", pro: "Ilimitadas", enterprise: "Ilimitadas" },
+  {
+    key: "treatment_followup",
+    label: "Seguimiento de tratamientos",
+    module: CRM,
+    basic: "Alerta de controles vencidos",
+    pro: "Seguimiento automático",
+    enterprise: "Seguimiento automático",
+  },
+  {
+    key: "segmentation",
+    label: "Segmentación",
+    module: CRM,
+    basic: "Filtros simples",
+    pro: "Filtros simples",
+    enterprise: "Segmentos que se actualizan solos",
+  },
+  {
+    key: "online_payments",
+    label: "Pagos en línea",
+    module: CO,
+    basic: "1 medio de pago",
+    pro: "Todos los medios de pago",
+    enterprise: "Todos los medios de pago",
+  },
+  { key: "google_calendar", label: "Google Calendar", module: CO, basic: "De Zensya a Google", pro: "En ambos sentidos", enterprise: "En ambos sentidos" },
+  { key: "imed", label: "Licencias y bonos con IMED", module: CO, basic: false, pro: true, enterprise: true },
+  { key: "recemed", label: "Recetas con Recemed", module: CO, basic: false, pro: true, enterprise: true },
+  { key: "fhir", label: "Interoperabilidad HL7 FHIR", module: CO, basic: false, pro: false, enterprise: true },
+  { key: "api_webhooks", label: "API y webhooks", module: CO, basic: false, pro: false, enterprise: true },
+  { key: "ai_booking_assistant", label: "Asistente de reserva IA", module: IA, basic: "30 conversaciones al mes", pro: true, enterprise: true },
+  { key: "ai_suggested_replies", label: "Respuestas sugeridas IA", module: IA, basic: "50 al mes", pro: true, enterprise: true },
+  { key: "ai_lead_score", label: "Puntaje de leads IA", module: IA, basic: false, pro: true, enterprise: true },
+];
+
+export type FeatureKey = (typeof FEATURES)[number]["key"];
+export const featureRow = (key: string) => FEATURES.find((f) => f.key === key) ?? null;
+
+/** El plan más bajo que incluye una funcionalidad (para la tarjeta «Disponible en Pro»). */
+export function lowestPlanWith(key: string): PlanKey | null {
+  const row = featureRow(key);
+  if (!row) return null;
+  return PLAN_KEYS.find((p) => row[p] !== false) ?? null;
+}
+
+export type AiModuleKey = "notes" | "summary" | "crm_agent" | "contact_center" | "reports" | "controller";
+export const AI_MODULES: Record<
+  AiModuleKey,
+  { key: AiModuleKey; label: string; priceUsd: number; unit: "profesional" | "centro" | "sede"; plans: PlanKey[]; basicTrial: string | null }
+> = {
+  notes: {
+    key: "notes",
+    label: "Notas clínicas IA",
+    priceUsd: 15,
+    unit: "profesional",
+    plans: ["basic", "pro", "enterprise"],
+    basicTrial: "10 dictados al mes",
+  },
+  summary: {
+    key: "summary",
+    label: "Resumen clínico IA",
+    priceUsd: 9,
+    unit: "profesional",
+    plans: ["basic", "pro", "enterprise"],
+    basicTrial: "5 resúmenes al mes",
+  },
+  crm_agent: { key: "crm_agent", label: "Agente IA del CRM", priceUsd: 49, unit: "centro", plans: ["pro", "enterprise"], basicTrial: null },
+  contact_center: { key: "contact_center", label: "Contact Center IA", priceUsd: 99, unit: "sede", plans: ["pro", "enterprise"], basicTrial: null },
+  reports: { key: "reports", label: "Reportes IA", priceUsd: 15, unit: "centro", plans: ["pro", "enterprise"], basicTrial: null },
+  controller: { key: "controller", label: "Contralor IA", priceUsd: 29, unit: "centro", plans: ["enterprise"], basicTrial: null },
+};
+export const AI_MODULE_KEYS = Object.keys(AI_MODULES) as AiModuleKey[];
+
+/** Plan a partir del nombre libre que guardaba el super-admin («Pro», «Plan Enterprise»…). */
+export function planKeyFromName(name: string | null | undefined): PlanKey | null {
+  const n = (name ?? "").toLowerCase();
+  for (const key of ["enterprise", "pro", "basic"] as PlanKey[]) if (new RegExp(`\\b${key}\\b`).test(n)) return key;
+  return null;
+}

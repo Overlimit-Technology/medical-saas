@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireFeature } from "@/server/plans/EntitlementsService";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { requireAction } from "@/server/auth/requireAction";
@@ -42,6 +43,8 @@ export async function POST(req: Request) {
     const session = await requireClinicSession();
     requireAction(session, "AGENDA", "create");
     requireRole(session, ["ADMIN"], ["AGENDA"]);
+    // PS03: citas grupales desde Pro.
+    await requireFeature(session.clinicId, "group_sessions");
     const parsed = createSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     const d = parsed.data;

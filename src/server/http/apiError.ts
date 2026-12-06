@@ -12,6 +12,11 @@ export function apiError(error: unknown, fallback: string) {
     const status = (error as Error & { status?: number }).status ?? 400;
     return NextResponse.json({ ok: false, error: error.message }, { status });
   }
+  // PS03: funcionalidad fuera del plan (403) o tope del plan alcanzado (409), con su código para la interfaz.
+  if (error instanceof Error && error.name === "PlanLimitError") {
+    const e = error as Error & { status?: number; code?: string };
+    return NextResponse.json({ ok: false, error: e.message, code: e.code }, { status: e.status ?? 403 });
+  }
   if (error instanceof Error && error.name === "MetaGraphError") {
     return NextResponse.json({ ok: false, error: error.message }, { status: 502 });
   }

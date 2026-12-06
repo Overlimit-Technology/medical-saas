@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireFeature } from "@/server/plans/EntitlementsService";
 import { z } from "zod";
 import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
@@ -40,6 +41,8 @@ export async function POST(req: Request) {
     const session = await requireClinicSession();
     requireAction(session, "AGENDA", "create");
     requireRole(session, ["ADMIN"], ["AGENDA"]);
+    // PS03: lista de espera desde Pro.
+    await requireFeature(session.clinicId, "waitlist");
     const parsed = addSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     const entry = await WaitlistService.add({ ...parsed.data, clinicId: session.clinicId, createdById: session.userId });

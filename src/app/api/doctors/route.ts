@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { assertCanAddMember } from "@/server/plans/EntitlementsService";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
@@ -109,6 +110,8 @@ export async function POST(req: Request) {
     // Solo se puede dar de alta un doctor en sedes que el solicitante administra.
     await DoctorsService.assertClinicsManageable(session.userId, clinicIds);
     const clinicLabels = await resolveClinicLabels(clinicIds);
+    // PS03: tope de profesionales del plan en cada sede elegida.
+    await assertCanAddMember(clinicIds, "DOCTOR");
 
     const item = await DoctorsService.create({
       email: parsed.data.email,

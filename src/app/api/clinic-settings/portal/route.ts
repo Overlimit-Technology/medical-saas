@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireFeature } from "@/server/plans/EntitlementsService";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
@@ -62,6 +63,14 @@ export async function PATCH(req: Request) {
     const parsed = patchSchema.safeParse(await req.json());
     if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
     const { enabled, slug } = parsed.data;
+    // PS03: activar el portal del paciente es de Enterprise (apagarlo siempre se puede).
+    if (enabled === true) {
+      try {
+        await requireFeature(session.clinicId, "patient_portal");
+      } catch (e) {
+        return NextResponse.json({ ok: false, error: (e as Error).message, code: "PLAN_FEATURE" }, { status: 403 });
+      }
+    }
 
     if (slug !== undefined) {
       if (!isValidPortalSlug(slug)) {

@@ -1,5 +1,7 @@
 "use client";
 
+import type { ComponentProps } from "react";
+import { PlanGate } from "@/presentation/plans/PlanGate";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Hourglass, Loader2, Send, Trash2, UserPlus } from "lucide-react";
 import { Button, DateField, Field, Input, Select, SidePanel, Textarea, useToast } from "@/presentation/ui";
@@ -43,7 +45,7 @@ export function useWaitlistCount(date: string, enabled: boolean) {
   return { count, reload: load };
 }
 
-export default function WaitlistPanel({
+function WaitlistPanelInner({
   open,
   onClose,
   date,
@@ -400,5 +402,14 @@ function OfferPicker({ entryId, date, doctors, onSent }: { entryId: string; date
         </div>
       )}
     </div>
+  );
+}
+
+/** PS03: waitlist depende del plan de la sede. */
+export default function WaitlistPanel(props: ComponentProps<typeof WaitlistPanelInner>) {
+  return (
+    <PlanGate feature="waitlist">
+      <WaitlistPanelInner {...props} />
+    </PlanGate>
   );
 }

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { assertCanAddMember } from "@/server/plans/EntitlementsService";
 import { normalizeId } from "@/lib/normalize";
 import { hashPassword } from "@/lib/password";
 import { Prisma } from "@prisma/client";
@@ -305,6 +306,13 @@ export class DoctorsService {
 
   private static async syncClinics(userId: string, clinicIds: string[], manageableClinicIds: string[]) {
     const uniqueIds = Array.from(new Set(clinicIds));
+    // PS03: sumar a la persona a una sede nueva respeta el tope de su rol en esa sede.
+    const [user, current] = await Promise.all([
+      prisma.user.findUnique({ where: { id: userId }, select: { role: true } }),
+      prisma.clinicMembership.findMany({ where: { userId, status: "ACTIVE" }, select: { clinicId: true } }),
+    ]);
+    const already = new Set(current.map((m) => m.clinicId));
+    if (user) await assertCanAddMember(uniqueIds.filter((id) => !already.has(id)), user.role);
 
     // Solo se desactivan membresias en sedes que el solicitante administra; las demas no se tocan.
     await prisma.clinicMembership.updateMany({

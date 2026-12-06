@@ -357,6 +357,7 @@ model Clinic {
   updatedAt             DateTime            @updatedAt
 
   memberships            ClinicMembership[]
+  subscription           ClinicSubscription?
   patients               Patient[]
   boxes                  Box[]
   appointments           Appointment[]
@@ -1767,6 +1768,26 @@ model AttentionTypePref {
   position Int     @default(0)
 
   @@unique([userId, typeKey])
+}
+
+// PS03: plan de la sede. El estado comercial (prueba, activo, pago pendiente, cancelado) sigue en Clinic.billingStatus.
+// grandfathered = sede anterior a los planes: conserva todo (Enterprise) hasta que el equipo decida su plan.
+model ClinicSubscription {
+  id                 String   @id @default(cuid())
+  clinicId           String   @unique
+  planKey            String   @default("basic")
+  grandfathered      Boolean  @default(false)
+  extraProfessionals Int      @default(0)
+  extraSites         Int      @default(0)
+  // { notes: 3, summary: 3, crm_agent: 1, ... } (cantidad por profesional, sede o centro)
+  aiModules          Json     @default("{}")
+  // Excepciones del super-admin: { limits: { boxes: 8 }, features: { patient_portal: true } }
+  overrides          Json     @default("{}")
+  notes              String?
+  updatedById        String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  clinic             Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
 }
 
 // XC13: esquema de campos de un tipo de atención de fábrica, ajustado por administración para su sede.

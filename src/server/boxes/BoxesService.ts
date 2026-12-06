@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { ResourceService } from "@/server/resources/ResourceService";
+import { assertCanAdd } from "@/server/plans/EntitlementsService";
 
 const FUTURE_APPOINTMENT_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
 
@@ -12,6 +13,8 @@ export class BoxesService {
   }
 
   static async create(clinicId: string, name: string) {
+    // PS03: tope de boxes del plan (Basic, 5).
+    await assertCanAdd(clinicId, "boxes");
     const box = await prisma.box.create({
       data: { clinicId, name },
     });
