@@ -4,6 +4,12 @@ Adaptación de OpenReply (github.com/diwennee/openreply, MIT) dentro del CRM de 
 
 Dónde está: CRM › Ajustes › Respuestas automáticas › Comentarios de Instagram (ADMIN o permiso Chat).
 
+## Cómo reconoce las solicitudes de hora
+
+Con «hora» o «agendar» basta para reconocer solicitudes como «kiero una ora», «quieroagendar» y «¿tienen cupos?». Las reglas admiten variantes de escritura, formas de reservar y algunas palabras juntas. Omiten saludos como «holaaa», preguntas como «¿a qué hora cierran?» y rechazos explícitos como «no quiero agendar». Las frases personalizadas conservan su significado literal. En la actividad se registra la palabra configurada que coincidió.
+
+En el editor puedes escribir «hora agendar», agregar frases como «primera visita» con Enter y probar un comentario antes de guardar. La prueba usa las mismas reglas del webhook y se ejecuta en el navegador.
+
 ## Archivos
 - src/lib/chat/commentReplies.ts: reglas puras (palabras clave, campañas, plantilla, configuración).
 - src/server/chat-meta/instagramComments.ts: lectura del webhook, envío a Meta, deduplicación y tope por hora.

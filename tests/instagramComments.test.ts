@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanForMatch, matchKeyword, parseCommentRepliesConfig, pickCampaign, pickPublicReply, renderTemplate } from "../src/lib/chat/commentReplies";
+import { cleanForMatch, matchKeyword, parseKeywordInput, parseCommentRepliesConfig, pickCampaign, pickPublicReply, renderTemplate } from "../src/lib/chat/commentReplies";
 import { parseInstagramComments, processInstagramComments, type CommentDeps } from "../src/server/chat-meta/instagramComments";
 
 const base = {
@@ -137,4 +137,73 @@ test("cuenta no conectada a ninguna sede se ignora", async () => {
   const { deps, sent } = fakeDeps({ resolveRoute: async () => null });
   await processInstagramComments(payload(), deps);
   assert.equal(sent.length, 0);
+});
+
+test("una campaña de hora reconoce solicitudes escritas desde un celular", () => {
+  const comments = [
+    "HOOORAAA!!! 🙌", "kiero una ora", "hay horitas pa mañana?", "me dan una hroa",
+    "ola nesesito una sita", "qiero agndar", "cómo ajendooo?", "puedo agednar?",
+    "me gustaría reserbar", "me darían un turno?", "tienen cupos", "hay disponibilidad",
+    "me pueden atender el viernes?", "kieroagendar", "quierounaora", "tienenhorasdisponibles",
+    "quiero unahora", "agendarme porfa", "A qué hora abren y cómo puedo agendar?",
+    "no sé cómo agendar", "quiero una hr", "Quiero una consulta", "qué hora es? pero quiero agendar",
+    "me interesaría una evaluación", "tienen para mañana", "cuándo tienen un espacio?", "necesitounahra",
+    "me pueden dar una hora", "para reservar...", "HORA AGENDAR", "pido.cita porfa",
+  ];
+  for (const text of comments) assert.equal(matchKeyword(text, ["hora"], true), "hora", text);
+  assert.equal(matchKeyword("kiero una ora", ["agendar"], true), "agendar");
+});
+
+test("saludos, horarios, rechazos y palabras parecidas no disparan una reserva", () => {
+  const comments = [
+    "hola", "holaaaa", "ola!", "ahora no", "mejora mucho", "qué hora es?", "a q hora cierran?",
+    "cuánto dura una hora", "hace dos horas", "hola a qué hora abren", "no quiero agendar",
+    "no kiero una hroa", "necesito cancelar mi cita", "ya tengo mi hora", "ya agendé",
+    "reserva natural", "cita textual", "agenda cultural", "me encanta esa mejora", "bien gracias",
+    "preserva la naturaleza", "cuántas horas dura la sesión", "no quiero que me agenden", "no me den hora",
+    "hora de colación", "a qué hora hay que llegar", "esa es mi agenda de papel", "turnos de noche",
+    "quiero una ola", "la autora del libro", "no quieroagendar", "quiero cambiar mi hora",
+  ];
+  for (const text of comments) assert.equal(matchKeyword(text, ["hora", "agendar"], true), null, text);
+  assert.equal(matchKeyword("ahora", ["hora"], false), null);
+  assert.equal(matchKeyword("no quiero agendar, solo precio", ["hora", "precio"], true), "precio");
+});
+
+test("mantiene el término explícito, las frases propias y las reglas de otras campañas", () => {
+  assert.equal(matchKeyword("¿Cómo agendar?", ["hora", "agendar"], true), "agendar");
+  assert.equal(matchKeyword("quiero un turno", ["precio", "primera visita"], true), null);
+  assert.equal(matchKeyword("QUIERO mi primera VISITA", ["primera visita"], true), "primera visita");
+  assert.equal(matchKeyword("hora", ["primera visita"], true), null);
+  assert.equal(matchKeyword("más información", ["info"], true), null);
+  assert.equal(matchKeyword("más información", ["info"], false), "info");
+});
+
+test("admite listas sin comas y conserva las frases configuradas", () => {
+  assert.deepEqual(parseKeywordInput(" Hora   agendar  "), ["Hora", "agendar"]);
+  assert.deepEqual(parseKeywordInput("primera visita, precio; reserva\nbono dental"), ["primera visita", "precio", "reserva", "bono dental"]);
+  assert.deepEqual(parseKeywordInput("valor hora agendar"), ["valor", "hora", "agendar"]);
+  assert.deepEqual(parseKeywordInput("agendar hora"), ["agendar hora"]);
+  assert.deepEqual(parseKeywordInput("  informe mensual  "), ["informe mensual"]);
+  assert.deepEqual(parseCommentRepliesConfig({campaigns:[{ ...base, keywords:["primera visita"] }]}).campaigns[0].keywords, ["primera visita"]);
+});
+
+test("el webhook usa la misma regla para el DM y registra la clave configurada", async () => {
+  const { deps, sent } = fakeDeps();
+  const matched: string[] = [];
+  const claim = deps.claim;
+  deps.claim = async (row) => { matched.push(row.matchedKeyword); return claim(row); };
+  assert.equal((await processInstagramComments(payload("200", "hola"), deps)).matched, 0);
+  assert.equal((await processInstagramComments(payload("200", "kiero una ora"), deps)).sent, 1);
+  assert.deepEqual(matched, ["hora"]);
+  assert.equal(sent.length, 2);
+});
+
+test("una clave explícita gana a una inferida dentro del mismo alcance", () => {
+  const hora = { ...base, id: "hora", keywords: ["hora"] };
+  const cita = { ...base, id: "cita", keywords: ["cita"] };
+  const config = { enabled: true, hourlyLimit: 10, campaigns: [hora, cita] };
+  assert.equal(pickCampaign("necesito una cita", ["10"], config)?.campaign.id, "cita");
+  assert.equal(pickCampaign("agndaar", ["10"], config)?.campaign.id, "hora");
+  const scoped = { ...config, campaigns: [{ ...hora, mediaIds: ["10"] }, cita] };
+  assert.equal(pickCampaign("necesito una cita", ["10"], scoped)?.campaign.id, "hora");
 });

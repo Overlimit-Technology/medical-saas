@@ -351,3 +351,4 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 ## CRM · Comentarios de Instagram · 2026-12-06
 
 - Comentarios de Instagram se integran sobre el webhook y MetaConnection existentes, sin Redis ni worker (OpenReply adaptado, MIT).
+- La vista previa y el webhook comparten reglas locales para solicitudes de hora, incluidas faltas habituales y palabras juntas. La actividad registra la clave de la campaña que coincidió.

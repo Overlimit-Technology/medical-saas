@@ -1,3 +1,5 @@
+import { isBookingKeyword, requestsBooking } from "./bookingComments";
+
 /**
  * Respuestas a comentarios de Instagram (adaptado de OpenReply, MIT, github.com/diwennee/openreply).
  * Alguien comenta una palabra clave en una publicación y la sede le responde por DM privado
@@ -69,26 +71,52 @@ export function cleanForMatch(text: string): string {
   return foldLatinDiacritics(stripped).toLowerCase();
 }
 
-function escapeRegex(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const STANDALONE_KEYWORDS = new Set(["info", "informacion", "precio", "precios", "valor", "valores", "promo", "promocion", "descuento", "contacto"]);
+
+/** Enter, comas, líneas y listas reconocibles sin separador. Una frase libre se conserva entera. */
+export function parseKeywordInput(value: string): string[] {
+  return value.split(/[,;\r\n]+/).flatMap((part) => {
+    const phrase = part.trim();
+    if (!phrase) return [];
+    const words = phrase.split(/\s+/);
+    const canSplit = words.length > 1 && words.every((token) => {
+      const word = cleanForMatch(token);
+      return isBookingKeyword(word) || STANDALONE_KEYWORDS.has(word);
+    });
+    if (canSplit && !/^(?:agendar|reservar) (?:hora|cita|turno)s?$/.test(cleanForMatch(phrase))) return words;
+    return [phrase];
+  });
 }
 
-/** Devuelve la primera palabra clave que aparece en el texto, o null. */
-export function matchKeyword(text: string, keywords: string[], wholeWord: boolean): string | null {
-  const body = cleanForMatch(text ?? "");
-  if (!body) return null;
-  for (const keyword of keywords) {
-    const word = cleanForMatch(keyword);
-    if (!word) continue;
-    if (wholeWord) {
-      // Lookarounds Unicode en vez de \b, que no funciona con letras acentuadas.
-      const re = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegex(word)}(?![\\p{L}\\p{N}])`, "u");
-      if (re.test(body)) return keyword;
-    } else if (body.includes(word)) {
-      return keyword;
+/** Reutiliza el comentario normalizado cuando compiten varias campañas por la misma publicación. */
+function keywordMatcher(text: string) {
+  const body = cleanForMatch(text);
+  let booking: boolean | undefined;
+  return (keywords: string[], wholeWord: boolean) => {
+    if (!body) return null;
+    let bookingKeyword: string | null = null;
+    for (const keyword of keywords) {
+      const word = cleanForMatch(keyword);
+      if (!word) continue;
+      const appointment = isBookingKeyword(word);
+      if (appointment) {
+        booking ??= text.split(/[.!?;,\n]+|\bpero\b/i).some((clause) => requestsBooking(cleanForMatch(clause)));
+        if (!booking) continue;
+        bookingKeyword ??= keyword;
+      }
+      // Se conserva el término configurado, con preferencia por una coincidencia explícita.
+      // Los términos de agenda siempre tienen límites: «hora» dentro de «ahora» no pide una cita.
+      const directlyMatches = wholeWord || appointment
+        ? (" " + body + " ").includes(" " + word + " ")
+        : body.includes(word);
+      if (directlyMatches) return { keyword, direct: true };
     }
-  }
-  return null;
+    return bookingKeyword ? { keyword: bookingKeyword, direct: false } : null;
+  };
+}
+
+export function matchKeyword(text: string, keywords: string[], wholeWord: boolean): string | null {
+  return keywordMatcher(text ?? "")(keywords, wholeWord)?.keyword ?? null;
 }
 
 /**
@@ -105,9 +133,16 @@ export function pickCampaign(
   const active = config.campaigns.filter((c) => c.enabled && c.keywords.length > 0 && c.dmText.trim());
   const specific = active.filter((c) => c.mediaIds.length > 0 && c.mediaIds.some((id) => mediaIds.includes(id)));
   const general = active.filter((c) => c.mediaIds.length === 0);
-  for (const campaign of [...specific, ...general]) {
-    const keyword = matchKeyword(text, campaign.keywords, campaign.wholeWord);
-    if (keyword) return { campaign, keyword };
+  const match = keywordMatcher(text);
+  for (const campaigns of [specific, general]) {
+    let inferred: { campaign: CommentCampaign; keyword: string } | null = null;
+    for (const campaign of campaigns) {
+      const hit = match(campaign.keywords, campaign.wholeWord);
+      if (!hit) continue;
+      if (hit.direct) return { campaign, keyword: hit.keyword };
+      inferred ??= { campaign, keyword: hit.keyword };
+    }
+    if (inferred) return inferred;
   }
   return null;
 }

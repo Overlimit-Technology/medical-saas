@@ -535,6 +535,8 @@ La base de desarrollo volvió a responder. Las migraciones de PA03, PA07, PA04, 
 - Pruebas: `npm run test:remuneraciones` (cálculo con bonos y descuentos fijos y en %, anticipos y SII, boleta que no queda negativa, regla más específica, y contra la base: la caja aplica la regla del convenio, la liquidación suma las comisiones, los ajustes, aprobar congela aunque llegue otro cobro, lo aprobado no se ajusta, reabrir y anular, el PDF sin el ajuste anulado, otro profesional no lo ve y con la boleta emitida no se reabre). Hoy pasaron las 4.
 - **Parcial / pendiente**: las devoluciones parciales no descuentan comisión; el anticipo no sale de la caja (se anota aquí); el correo sigue la plantilla de siempre (montos aprobados, sin el detalle de cada ajuste: está en el PDF); el «Exportar a Excel» del paso Revisar se quitó porque mostraba el cálculo antiguo.
 
+- CRM · Comentarios de Instagram reconoce solicitudes de hora con variantes de escritura. El editor permite probar comentarios, añadir palabras sin comas y conservar frases completas.
+
 ## Bloqueados
 
 - Comentarios de Instagram: falta en Meta el permiso `instagram_manage_comments` y suscribir el campo `comments` del webhook. La migración se comprobó sobre una copia local del esquema de `rediseno`.
