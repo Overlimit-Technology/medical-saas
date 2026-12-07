@@ -56,6 +56,10 @@ const code = (fn: () => unknown) => {
 test("clave: 32 bytes en base64 (estándar o url); cualquier otra cosa es inválida con error explícito", () => {
   assert.ok(parseClinicalKey(KEY_A));
   assert.ok(parseClinicalKey(Buffer.from(KEY_A, "base64").toString("base64url")));
+  // Sin el "=" final (se pierde al copiarla) es la misma clave; con bits de más en el último carácter, no.
+  assert.deepEqual(parseClinicalKey(KEY_A.replace(/=$/, "")), parseClinicalKey(KEY_A));
+  const noisy = KEY_A.slice(0, 42) + String.fromCharCode(KEY_A.charCodeAt(42) + 1);
+  assert.equal(parseClinicalKey(noisy), null);
   assert.equal(parseClinicalKey("corta"), null);
   assert.equal(parseClinicalKey(randomBytes(16).toString("base64")), null);
   assert.equal(parseClinicalKey(randomBytes(32).toString("hex")), null);

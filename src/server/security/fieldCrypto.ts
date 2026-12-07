@@ -48,14 +48,17 @@ export class ClinicalKeyError extends Error {
 }
 
 /**
- * 32 bytes en base64 estándar (44 caracteres con un "=") o base64url (43 sin relleno). Cualquier otra cosa es
- * inválida con un error explícito: Buffer.from(…, "base64") aceptaría basura en silencio.
+ * 32 bytes en base64 estándar (44 caracteres con un "=", o 43 si al copiarla se perdió el "=") o base64url (43 sin
+ * relleno). Cualquier otra cosa es inválida con un error explícito: Buffer.from(…, "base64") aceptaría basura en silencio.
  */
 export function parseClinicalKey(raw: string | undefined | null): Buffer | null {
   const value = (raw ?? "").trim();
-  if (!/^[A-Za-z0-9+/]{43}=$/.test(value) && !/^[A-Za-z0-9_-]{43}$/.test(value)) return null;
-  const bytes = Buffer.from(value.replace(/-/g, "+").replace(/_/g, "/"), "base64");
-  return bytes.length === 32 ? bytes : null;
+  if (!/^[A-Za-z0-9+/]{43}=?$/.test(value) && !/^[A-Za-z0-9_-]{43}$/.test(value)) return null;
+  const standard = value.replace(/-/g, "+").replace(/_/g, "/").slice(0, 43);
+  const bytes = Buffer.from(standard, "base64");
+  if (bytes.length !== 32) return null;
+  // Canónica: el último carácter no puede traer bits de más (dos textos distintos no deben dar la misma clave).
+  return bytes.toString("base64").slice(0, 43) === standard ? bytes : null;
 }
 
 /** Versión de una clave: 8 hex del SHA-256 (no sirve para reconstruirla). */
