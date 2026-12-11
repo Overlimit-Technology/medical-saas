@@ -62,7 +62,41 @@ export const ROTATION_TABLES: Table[] = [
       ).map((r) => ({ id: r.id, value: r.text })),
     update: async (id, previous, next) => (await prisma.crmScheduledMessage.updateMany({ where: { id, text: previous }, data: { text: next } })).count,
   },
+  // Columnas cifradas que se agregaron después de PS09 (PA03, PA04 y GC04). Lista fija: los nombres no vienen de afuera.
+  ...(
+    [
+      ["ClinicalRecordVersion", "diff"],
+      ["ClinicalAddendum", "text"],
+      ["PatientConsent", "signature"],
+      ["ExamOrder", "indications"],
+      ["ExamOrder", "reviewNote"],
+      ["ExamResult", "values"],
+      ["ExamResult", "notes"],
+    ] as const
+  ).map(([table, column]) => rawTable(table, column)),
 ];
+
+/** Tabla con id texto y una columna de texto cifrada, por SQL directo (actualiza con la misma condición). */
+function rawTable(table: string, column: string): Table {
+  const t = `"${table}"`;
+  const c = `"${column}"`;
+  return {
+    name: `${table}.${column}`,
+    page: async (cursor, take) =>
+      cursor
+        ? prisma.$queryRawUnsafe<Array<{ id: string; value: string }>>(
+            `select id, ${c} as value from ${t} where ${c} like 'enc:%' and id > $1 order by id asc limit $2`,
+            cursor,
+            take,
+          )
+        : prisma.$queryRawUnsafe<Array<{ id: string; value: string }>>(
+            `select id, ${c} as value from ${t} where ${c} like 'enc:%' order by id asc limit $1`,
+            take,
+          ),
+    update: async (id, previous, next) =>
+      prisma.$executeRawUnsafe(`update ${t} set ${c} = $1 where id = $2 and ${c} = $3`, next, id, previous),
+  };
+}
 
 export async function rotateClinicalKey(options: {
   apply: boolean;
