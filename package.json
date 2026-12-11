@@ -49,6 +49,7 @@
     "test:2fa": "tsx --test tests/twoFactor.test.ts",
     "test:password-reset": "tsx --test tests/passwordReset.test.ts",
     "test:imaging": "tsx --test tests/privateImaging.test.ts",
+    "test:dicom": "tsx --test tests/dicom.test.ts",
     "test:confirmaciones": "tsx --test tests/appointmentConfirmations.test.ts",
     "test:autogestion": "tsx --test tests/selfService.test.ts",
     "test:lista-espera": "tsx --test tests/waitlist.test.ts",
@@ -76,6 +77,11 @@
     "test:remuneraciones": "tsx --test tests/payroll.test.ts"
   },
   "dependencies": {
+    "@cornerstonejs/core": "^5.29.5",
+    "@cornerstonejs/dicom-image-loader": "^5.29.5",
+    "@cornerstonejs/metadata": "^5.29.5",
+    "@cornerstonejs/tools": "^5.29.5",
+    "@cornerstonejs/utils": "^5.29.5",
     "@prisma/adapter-pg": "^7.1.0",
     "@prisma/client": "^7.1.0",
     "@react-email/components": "^1.0.12",
@@ -98,6 +104,8 @@
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.9.0",
     "date-fns": "^4.1.0",
+    "dicom-parser": "^1.8.21",
+    "fflate": "^0.8.4",
     "grapesjs": "^0.22.16",
     "grapesjs-blocks-basic": "^1.0.2",
     "grapesjs-preset-newsletter": "^1.0.2",

@@ -82,6 +82,7 @@ export default function ImagingGallery({
                   <p className="truncate text-sm font-semibold text-ink">{s.studyName}</p>
                   <p className="truncate text-xs text-ink-3">
                     {chileShortDate(s.studiedAt)} · {KIND_LABEL[s.kind ?? "XRAY"]}
+                    {s.dicom ? ` · ${s.dicom.modalities.join(", ") || "—"} · ${s.dicom.seriesCount} ${s.dicom.seriesCount === 1 ? "serie" : "series"} · ${s.dicom.instanceCount} imágenes` : ""}
                     {s.zone ? ` · ${s.zone}` : ""}
                   </p>
                 </div>

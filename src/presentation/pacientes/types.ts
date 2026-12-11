@@ -70,6 +70,9 @@ export type ImagingStudy = {
   kind?: string;
   zone?: string | null;
   treatmentPlanId?: string | null;
+  /** PA18: estudio DICOM de la fila (se abre en el visor) y su resumen. */
+  imagingStudyId?: string | null;
+  dicom?: { modalities: string[]; seriesCount: number; instanceCount: number; status: string } | null;
 };
 
 export type Me = { role: string | null; permissions: string[]; isSuperAdmin: boolean };

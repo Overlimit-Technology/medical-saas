@@ -46,8 +46,22 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       orderBy: { studiedAt: "desc" },
     });
 
+    // PA18: resumen de los estudios DICOM (modalidad, series e imágenes) para la lista.
+    const studyIds = items.map((i) => i.imagingStudyId).filter((x): x is string => Boolean(x));
+    const studies = studyIds.length
+      ? await prisma.imagingStudy.findMany({
+          where: { id: { in: studyIds }, clinicId: session.clinicId, deletedAt: null },
+          select: { id: true, modalities: true, seriesCount: true, instanceCount: true, status: true },
+        })
+      : [];
+    const studyById = new Map(studies.map((s) => [s.id, s]));
+
     // PA14: nunca se entrega la dirección real del archivo; solo la ruta autenticada que lo sirve.
     const shape = (item: (typeof items)[number], restricted: boolean) => ({
+      imagingStudyId: item.imagingStudyId,
+      dicom: item.imagingStudyId && studyById.get(item.imagingStudyId)
+        ? (({ modalities, seriesCount, instanceCount, status }) => ({ modalities, seriesCount, instanceCount, status }))(studyById.get(item.imagingStudyId)!)
+        : null,
       id: item.id,
       studyName: item.studyName,
       doctorName: item.doctorName,

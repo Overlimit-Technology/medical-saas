@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import ImageViewerOverlay from "@/presentation/common/ImageViewerOverlay";
+import DicomImportPanel from "./imaging/dicom/DicomImportPanel";
+import type { ViewerStudy } from "./imaging/dicom/DicomViewer";
+import { useFeature } from "@/presentation/plans/PlanGate";
 import SentMessagesCard from "@/presentation/pacientes/SentMessagesCard";
 import PatientAgreementsCard from "@/presentation/agreements/PatientAgreementsCard";
 import { StorageUsageBar } from "@/presentation/storage/StorageUsageBar";
@@ -27,6 +31,7 @@ import {
   Phone,
   Trash2,
   Upload,
+  ScanLine,
   Wallet,
 } from "lucide-react";
 import {
@@ -86,6 +91,9 @@ function fileNumber(p: PatientDetail) {
   return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}-${p.id.slice(-4).toUpperCase()}`;
 }
 
+// PA18: Cornerstone solo en el navegador y solo cuando se abre un estudio.
+const DicomViewer = dynamic(() => import("./imaging/dicom/DicomViewer"), { ssr: false });
+
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { cache: "no-store" });
   const json = await res.json().catch(() => null);
@@ -112,6 +120,22 @@ export default function FichaPaciente({ id }: { id: string }) {
   const [editOpen, setEditOpen] = useState(false);
   const [charging, setCharging] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
+  // PA18: importador y visor DICOM.
+  const dicomFeature = useFeature("dicom");
+  const [dicomOpen, setDicomOpen] = useState(false);
+  const [dicomStudy, setDicomStudy] = useState<ViewerStudy | null>(null);
+  const openDicom = useCallback(async (studyId: string) => {
+    try {
+      const j = await getJson<{ study: ViewerStudy }>(`/api/imaging/dicom/studies/${studyId}`);
+      if (!j.study.series.length) {
+        toast({ tone: "info", message: "Este estudio todavía no tiene imágenes. Vuelve a importarlo." });
+        return;
+      }
+      setDicomStudy(j.study);
+    } catch {
+      toast({ tone: "error", message: "No se pudo abrir el estudio DICOM." });
+    }
+  }, [toast]);
   const [viewing, setViewing] = useState<ImagingStudy | null>(null);
   const [zoomed, setZoomed] = useState(false);
   const closeZoom = useCallback(() => setZoomed(false), []);
@@ -552,6 +576,7 @@ export default function FichaPaciente({ id }: { id: string }) {
               <CardHeader title="Documentos" description="Estudios de imagen, documentos emitidos y el resumen del paciente en PDF." />
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="secondary" icon={FileDown} loading={pdfBusy} onClick={() => void downloadPdf()}>Resumen PDF</Button>
+                {can.edit && dicomFeature.allowed ? <Button size="sm" variant="secondary" icon={ScanLine} onClick={() => setDicomOpen(true)}>Importar estudio DICOM</Button> : null}
                 {can.edit ? <Button size="sm" icon={Upload} onClick={() => setUploadOpen(true)}>Subir estudio</Button> : null}
               </div>
             </div>
@@ -573,7 +598,7 @@ export default function FichaPaciente({ id }: { id: string }) {
                     <Lock className="h-4 w-4 shrink-0" aria-hidden /> Ves la lista de estudios. La imagen y la observación las ve el equipo clínico.
                   </p>
                 ) : null}
-                <ImagingGallery items={studies.data.items} restricted={studies.data.restricted} onOpen={setViewing} onCompare={() => setComparing(true)} />
+                <ImagingGallery items={studies.data.items} restricted={studies.data.restricted} onOpen={(s) => (s.imagingStudyId ? void openDicom(s.imagingStudyId) : setViewing(s))} onCompare={() => setComparing(true)} />
               </>
             )}
             <PatientDocuments
@@ -629,6 +654,17 @@ export default function FichaPaciente({ id }: { id: string }) {
           void loadStudies();
         }}
       />
+      <DicomImportPanel
+        open={dicomOpen}
+        patient={{ id: p.id, run: p.run ?? null, firstName: p.firstName, lastName: p.lastName, secondLastName: p.secondLastName ?? null, birthDate: p.birthDate ?? null, gender: p.gender ?? null }}
+        freeBytes={storage && storage.limitBytes > 0 ? Math.max(0, storage.limitBytes - storage.usedBytes - storage.reservedBytes) : null}
+        onClose={() => setDicomOpen(false)}
+        onDone={() => {
+          toast({ tone: "success", message: "Estudio DICOM guardado en la ficha." });
+          void loadStudies();
+        }}
+      />
+      {dicomStudy ? <DicomViewer study={dicomStudy} onClose={() => setDicomStudy(null)} /> : null}
       <BeforeAfterOverlay open={comparing} items={studies.status === "ready" ? studies.data.items : []} onClose={closeCompare} />
       <SidePanel open={Boolean(viewing)} onClose={() => { setZoomed(false); setViewing(null); }} title={viewing?.studyName ?? "Estudio"} description={viewing ? `${chileShortDate(viewing.studiedAt)} · ${viewing.doctorName}` : undefined} width={640}>
         {viewing ? (

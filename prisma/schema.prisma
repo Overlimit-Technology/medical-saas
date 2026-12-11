@@ -478,7 +478,7 @@ model ClinicSettings {
   requestKey                         String?   @unique
   // Respuestas automáticas de la bandeja: { keywords: [{keyword, reply}], afterHours: {enabled, from, to, reply} }.
   autoReplies                        Json?
-  instagramCommentReplies Json?
+  instagramCommentReplies            Json?
   bookingEnabled                     Boolean   @default(false)
   bookingSlotMinutes                 Int       @default(30)
   // Sobrecupos en la agenda: citas extra encima de horas ya tomadas
@@ -1237,6 +1237,8 @@ model PatientImaging {
   treatmentPlanId String?
   appointmentId   String?
   clinicalVisitId String?
+  /// PA18: el estudio DICOM que representa esta fila de la lista (kind DICOM).
+  imagingStudyId  String?  @unique
 
   clinic  Clinic  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
@@ -1247,6 +1249,83 @@ model PatientImaging {
 
 /// PS04 · Cada archivo guardado por la sede (imágenes, DICOM, documentos, adjuntos, firmas). El uso de la sede es la
 /// suma de los RESERVED vigentes y los COMMITTED; un DELETED (archivo borrado del almacenamiento) ya no cuenta.
+/// PA18 · Estudio DICOM importado a la ficha (uno por StudyInstanceUID y sede).
+model ImagingStudy {
+  id                  String    @id @default(cuid())
+  clinicId            String
+  patientId           String
+  appointmentId       String?
+  clinicalVisitId     String?
+  studyInstanceUid    String
+  accessionNumber     String?
+  modalities          String[]  @default([])
+  description         String?
+  studyDate           DateTime?
+  /// FOLDER, ZIP, DRAG_DROP o FILES.
+  source              String
+  /// UPLOADING, READY, PARTIAL o FAILED.
+  status              String    @default("UPLOADING")
+  seriesCount         Int       @default(0)
+  instanceCount       Int       @default(0)
+  sizeBytes           BigInt    @default(0)
+  /// Nombre, ID, nacimiento y sexo del encabezado, cifrados con la clave clínica (JSON).
+  dicomPatientEnc     String?
+  institution         String?
+  matchScore          Int?
+  matchConfirmedById  String?
+  matchConfirmedAt    DateTime?
+  matchOverrideReason String?
+  uploadedById        String
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  deletedAt           DateTime?
+
+  series ImagingSeries[]
+
+  @@unique([clinicId, studyInstanceUid])
+  @@index([clinicId, patientId, studyDate])
+}
+
+/// PA18 · Serie de un estudio DICOM.
+model ImagingSeries {
+  id                String   @id @default(cuid())
+  studyId           String
+  seriesInstanceUid String
+  modality          String?
+  description       String?
+  bodyPart          String?
+  seriesNumber      Int?
+  instanceCount     Int      @default(0)
+  createdAt         DateTime @default(now())
+
+  study     ImagingStudy      @relation(fields: [studyId], references: [id], onDelete: Cascade)
+  instances ImagingInstance[]
+
+  @@unique([studyId, seriesInstanceUid])
+}
+
+/// PA18 · Una imagen (archivo DICOM) de una serie, guardada privada.
+model ImagingInstance {
+  id                String   @id @default(cuid())
+  seriesId          String
+  sopInstanceUid    String
+  sopClassUid       String?
+  transferSyntaxUid String?
+  instanceNumber    Int?
+  rows              Int?
+  columns           Int?
+  frames            Int      @default(1)
+  storageKey        String
+  storageProvider   String
+  sizeBytes         Int
+  uploadedAt        DateTime @default(now())
+
+  series ImagingSeries @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+
+  @@unique([seriesId, sopInstanceUid])
+  @@index([seriesId, instanceNumber])
+}
+
 model StoredFile {
   id              String    @id @default(cuid())
   clinicId        String

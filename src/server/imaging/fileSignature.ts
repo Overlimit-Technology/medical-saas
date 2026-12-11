@@ -10,7 +10,7 @@ export const HEIC_MESSAGE =
   "Las fotos HEIC del iPhone no se pueden subir todavía. En el iPhone, ve a Ajustes › Cámara › Formatos y elige «Más compatible», o compártela como JPG.";
 export const UNSUPPORTED_MESSAGE = "Solo se pueden subir imágenes JPG, PNG o WebP, o documentos PDF.";
 export const DICOM_MESSAGE =
-  "Los estudios DICOM todavía no se pueden subir aquí. Mientras tanto, súbelo como PDF o imagen exportada desde el equipo.";
+  "Los estudios DICOM se suben con «Importar estudio DICOM», que verifica al paciente y arma las series.";
 export const DICOM_CODE = "DICOM_USE_IMPORTER";
 export const TOO_BIG_MESSAGE = "El archivo pesa más de 25 MB. Reduce su tamaño e inténtalo de nuevo.";
 

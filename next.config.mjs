@@ -35,6 +35,16 @@ const RENAMES = [
 ];
 
 const nextConfig = {
+  // PA18 · Cornerstone3D (visor DICOM): los decodificadores WASM son módulos de Emscripten que mencionan `fs` y
+  // `path` solo para Node; en el navegador no se usan. Los .wasm se sirven como archivos del propio dominio.
+  webpack(config, { isServer }) {
+    if (!isServer) {
+      config.resolve.fallback = { ...(config.resolve.fallback ?? {}), fs: false, path: false, crypto: false };
+    }
+    config.experiments = { ...(config.experiments ?? {}), asyncWebAssembly: true, topLevelAwait: true };
+    config.module.rules.push({ test: /\.wasm$/, type: "asset/resource" });
+    return config;
+  },
   async redirects() {
     return RENAMES.flatMap(([from, to]) => [
       { source: from, destination: to, permanent: false },

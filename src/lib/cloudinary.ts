@@ -243,3 +243,35 @@ export async function deleteDashboardAsset(clinicId: string, publicId: string, r
   if (!publicId.startsWith(`medigest/dashboard/${clinicId}/`)) throw new Error("Archivo no válido.");
   await cloudinary.uploader.destroy(publicId, { resource_type: resourceType, invalidate: true });
 }
+
+/**
+ * PA18 · Firma de UNA subida directa del navegador de una instancia DICOM: recurso `raw`, privado
+ * (`type: "authenticated"`), con la ruta fija que eligió el servidor y sin sobrescribir. Vence en 1 hora
+ * (Cloudinary rechaza firmas con más de 1 hora).
+ */
+export function signDicomUpload(publicId: string) {
+  ensureCloudinaryConfig();
+  const timestamp = Math.round(Date.now() / 1000);
+  const params = { overwrite: "false", public_id: publicId, timestamp, type: "authenticated" };
+  const signature = cloudinary.utils.api_sign_request(params, process.env.CLOUDINARY_API_SECRET!);
+  return {
+    url: `https://api.cloudinary.com/v1_1/${process.env.CLOUDINARY_CLOUD_NAME!.trim()}/raw/upload`,
+    fields: { ...params, timestamp: String(timestamp), signature, api_key: process.env.CLOUDINARY_API_KEY!.trim() },
+  };
+}
+
+/** URL de descarga firmada (5 minutos) de una instancia DICOM privada. Solo la usa el servidor. */
+export function dicomDownloadUrl(publicId: string) {
+  ensureCloudinaryConfig();
+  return cloudinary.utils.private_download_url(publicId, "", {
+    type: "authenticated",
+    resource_type: "raw",
+    expires_at: Math.floor(Date.now() / 1000) + 300,
+  });
+}
+
+export async function deleteDicomAsset(publicId: string) {
+  ensureCloudinaryConfig();
+  const result = (await cloudinary.uploader.destroy(publicId, { type: "authenticated", resource_type: "raw", invalidate: true })) as { result?: string };
+  if (result?.result !== "ok" && result?.result !== "not found") throw new Error("Cloudinary no confirmó el borrado.");
+}
