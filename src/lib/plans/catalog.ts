@@ -282,7 +282,16 @@ export function lowestPlanWith(key: string): PlanKey | null {
 export type AiModuleKey = "notes" | "summary" | "crm_agent" | "contact_center" | "reports" | "controller";
 export const AI_MODULES: Record<
   AiModuleKey,
-  { key: AiModuleKey; label: string; priceUsd: number; unit: "profesional" | "centro" | "sede"; plans: PlanKey[]; basicTrial: string | null }
+  {
+    key: AiModuleKey;
+    label: string;
+    priceUsd: number;
+    unit: "profesional" | "centro" | "sede";
+    plans: PlanKey[];
+    basicTrial: string | null;
+    /** Sin función todavía: se muestra «Próximamente» y no se puede activar (auditoría 8-12, PS13/IA02). */
+    soon?: true;
+  }
 > = {
   notes: {
     key: "notes",
@@ -299,11 +308,12 @@ export const AI_MODULES: Record<
     unit: "profesional",
     plans: ["basic", "pro", "enterprise"],
     basicTrial: "5 resúmenes al mes",
+    soon: true,
   },
   crm_agent: { key: "crm_agent", label: "Agente IA del CRM", priceUsd: 49, unit: "centro", plans: ["pro", "enterprise"], basicTrial: null },
-  contact_center: { key: "contact_center", label: "Contact Center IA", priceUsd: 99, unit: "sede", plans: ["pro", "enterprise"], basicTrial: null },
-  reports: { key: "reports", label: "Reportes IA", priceUsd: 15, unit: "centro", plans: ["pro", "enterprise"], basicTrial: null },
-  controller: { key: "controller", label: "Contralor IA", priceUsd: 29, unit: "centro", plans: ["enterprise"], basicTrial: null },
+  contact_center: { key: "contact_center", label: "Contact Center IA", priceUsd: 99, unit: "sede", plans: ["pro", "enterprise"], basicTrial: null, soon: true },
+  reports: { key: "reports", label: "Reportes IA", priceUsd: 15, unit: "centro", plans: ["pro", "enterprise"], basicTrial: null, soon: true },
+  controller: { key: "controller", label: "Contralor IA", priceUsd: 29, unit: "centro", plans: ["enterprise"], basicTrial: null, soon: true },
 };
 export const AI_MODULE_KEYS = Object.keys(AI_MODULES) as AiModuleKey[];
 

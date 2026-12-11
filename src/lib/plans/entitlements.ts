@@ -73,7 +73,7 @@ export function computeEntitlements(sub: SubscriptionInput, now = new Date()): E
   const aiModules = {} as Entitlements["aiModules"];
   for (const key of AI_MODULE_KEYS) {
     const def = AI_MODULES[key];
-    const available = sub.grandfathered || def.plans.includes(sub.planKey);
+    const available = !def.soon && (sub.grandfathered || def.plans.includes(sub.planKey));
     const legacy = Boolean(sub.legacyClinicalAi) && (key === "notes" || key === "summary");
     const quantity = Math.max(0, Math.floor(sub.aiModules[key] ?? 0));
     aiModules[key] = {

@@ -33,14 +33,19 @@ test("un valor alterado no se descifra", () => {
 });
 
 test("cada especialidad trae sus tarjetas de fabrica", () => {
-  const by = (s: string) => DEFAULT_ATTENTION_TYPES.filter((t) => t.specialty === s).map((t) => t.name);
+  // Cada especialidad suma al final la «Atención libre» (sin plantilla).
+  const by = (s: string) => {
+    const names = DEFAULT_ATTENTION_TYPES.filter((t) => t.specialty === s).map((t) => t.name);
+    assert.equal(names.at(-1), "Atención libre");
+    return names.slice(0, -1);
+  };
   assert.deepEqual(by("kinesiologia"), ["Evaluación inicial", "Sesión / gimnasio", "Reevaluación"]);
   assert.deepEqual(by("nutricion"), ["Primera consulta", "Control"]);
   assert.deepEqual(by("psicologia"), ["Primera entrevista", "Seguimiento", "Cierre / alta"]);
   assert.deepEqual(by("medicina"), ["Primera vez", "Control", "Revisión de exámenes"]);
   assert.deepEqual(by("matroneria"), ["Ingreso prenatal", "Control prenatal", "Posparto"]);
   assert.deepEqual(by("terapia-ocupacional"), ["Evaluación inicial", "Intervención", "Reevaluación de metas"]);
-  assert.deepEqual(by("dermo"), ["Evaluación", "Procedimiento", "Control con fotos"]);
+  assert.deepEqual(by("dermo"), ["Evaluación", "Procedimiento", "Control con fotos", "Tratamiento estético por sesiones"]);
 });
 
 test("claves unicas y campos con id estable para mostrar el valor anterior", () => {

@@ -726,13 +726,13 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
 ];
 
 /**
- * Atencion libre: para cualquier especialidad, sin bloques propios. Solo motivo, nota en texto
- * libre y cierre. Es la opcion "libre" que se ofrece junto a primera visita y seguimiento.
+ * Atención libre: para cualquier especialidad, sin bloques propios. Solo motivo, nota en texto
+ * libre y cierre. Es la opción «libre» que se ofrece junto a primera visita y seguimiento.
  */
 const FREE_ATTENTION_TYPES: AttentionTypeDef[] = (Object.keys(SPECIALTY_LABEL) as SpecialtyKey[]).map((specialty) => ({
   key: `${specialty}.libre`,
   specialty,
-  name: "Atencion libre",
+  name: "Atención libre",
   description: "Sin plantilla: motivo y nota con tus palabras.",
   kind: "other",
   noteFormat: "free",

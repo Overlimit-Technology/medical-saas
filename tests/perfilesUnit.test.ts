@@ -9,7 +9,7 @@ test("Contador: sin acceso clínico, sin agenda ni pacientes; Inicio de finanzas
   assert.equal(p.homeVariant, "finanzas");
   for (const forbidden of ["CLINICAL_VISITS", "AGENDA", "PATIENTS", "SEGUIMIENTO"]) assert.equal(p.permissions.includes(forbidden as never), false, forbidden);
   for (const needed of ["CAJA", "LIQUIDACIONES", "REPORTES", "TAREAS"]) assert.equal(p.permissions.includes(needed as never), true, needed);
-  assert.deepEqual(previewMenu(p).map((m) => m.key), ["inicio", "caja", "tareas", "chat", "reportes", "liquidaciones"]);
+  assert.deepEqual(previewMenu(p).map((m) => m.key), ["inicio", "caja", "eventos", "tareas", "chat", "reportes", "liquidaciones"]);
 });
 
 test("pedir información clínica sin atender pacientes: aviso y sin ficha clínica (mínimo legal)", () => {

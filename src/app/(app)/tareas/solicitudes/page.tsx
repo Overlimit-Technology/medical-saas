@@ -3,6 +3,7 @@ import { requireClinicSession } from "@/server/auth/requireSession";
 import { hasPermission } from "@/lib/permissions";
 import { TaskRequestService } from "@/server/crm/TaskRequestService";
 import Solicitudes from "@/presentation/tareas/Solicitudes";
+import { configuredAppOrigin } from "@/server/http/trustedOrigin";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function SolicitudesPage() {
     TaskRequestService.list(scope, "APPROVED", 10),
     TaskRequestService.list(scope, "REJECTED", 10),
   ]);
-  const origin = process.env.APP_PUBLIC_URL ?? "";
+  const origin = configuredAppOrigin() ?? "";
   return <Solicitudes publicPath={`/solicitud/${key}`} origin={origin} pending={pending.map(toRow)} approved={approved.map(toRow)} rejected={rejected.map(toRow)} />;
 }
 

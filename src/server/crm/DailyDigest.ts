@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { addDaysToDateString, chileDateString, chileLocalToDate } from "@/lib/chileTime";
 import { sendEmail } from "@/server/notifications/email";
+import { configuredAppOrigin } from "@/server/http/trustedOrigin";
 
 /**
  * Resumen diario por correo (D-185): una vez al día, después de las 8:00 de Chile, cada persona activa
@@ -11,14 +12,7 @@ export async function runDailyDigest(now = new Date()) {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" }).format(now));
   if (hour < 8) return { clinics: 0, sent: 0 };
   const today = chileDateString(now);
-  const origin = (() => {
-    const url = process.env.APP_PUBLIC_URL?.trim() || process.env.NEXT_PUBLIC_APP_URL?.trim();
-    try {
-      return url ? new URL(url).origin : "";
-    } catch {
-      return "";
-    }
-  })();
+  const origin = configuredAppOrigin() ?? "";
   const clinics = await prisma.clinicSettings.findMany({
     where: { crmDailyDigest: true, OR: [{ crmDigestSentOn: null }, { crmDigestSentOn: { not: today } }], clinic: { isActive: true } },
     select: { clinicId: true, clinic: { select: { name: true } } },

@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { addDaysToDateString, chileDateString, chileStartOfDay } from "@/lib/chileTime";
+import { configuredAppOrigin } from "@/server/http/trustedOrigin";
 
 /**
  * PA02 · Enlace firmado del recordatorio: un paciente, una sede y un día (todas sus citas de ese día).
@@ -45,8 +46,12 @@ export function readActionToken(token: string, now = Date.now()): ActionLinkPayl
   }
 }
 
+/** Origen para los enlaces de correos y mensajes. `localhost` solo en desarrollo: en producción nunca. */
 export function publicAppUrl() {
-  return (process.env.APP_PUBLIC_URL?.trim() || process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000").replace(/\/$/, "");
+  const origin = configuredAppOrigin();
+  if (origin) return origin;
+  if (process.env.NODE_ENV === "production") throw new Error("Falta APP_PUBLIC_URL: no se pueden armar enlaces públicos.");
+  return "http://localhost:3000";
 }
 
 export const actionLinkUrl = (token: string) => `${publicAppUrl()}/cita/${token}`;

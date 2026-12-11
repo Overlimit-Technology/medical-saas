@@ -14,6 +14,7 @@ import { EventError } from "@/server/events/EventsService";
 import { bulkProvider, maxRecipients, pauseMs, sendBulkEmail } from "@/server/mass/bulkMailer";
 import { unsubscribeToken } from "@/server/mass/unsubscribe";
 import { FlowEngine } from "@/server/crm/flows/FlowEngine";
+import { configuredAppOrigin } from "@/server/http/trustedOrigin";
 
 /**
  * Campañas de correo (D-178), como las de un CRM de marketing: un diseño por bloques, una audiencia
@@ -43,12 +44,7 @@ const audit = (event: string, s: { userId: string; clinicId: string }, detail: s
   AuditService.log(event, s.userId, `clinic=${s.clinicId} ${detail}`).catch((e) => console.error("[audit]", e));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const envOrigin = () => {
-  const url = process.env.APP_PUBLIC_URL?.trim() || process.env.NEXT_PUBLIC_APP_URL?.trim();
-  try {
-    return url ? new URL(url).origin : null;
-  } catch {
-    return null;
-  }
+  return configuredAppOrigin();
 };
 
 type Row = Prisma.CrmEmailCampaignGetPayload<object>;

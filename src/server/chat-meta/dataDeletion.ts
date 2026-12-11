@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
+import { configuredAppOrigin } from "@/server/http/trustedOrigin";
 
 // "Data Deletion Request Callback" de Meta: cuando una persona quita la app desde su cuenta de Facebook,
 // Meta hace POST con `signed_request=<firma>.<payload>` (ambos en base64url). La firma es HMAC-SHA256
@@ -66,8 +67,8 @@ export async function findDeletionRequest(code: string) {
 
 // Base publica para armar la URL de estado que se devuelve a Meta.
 export function publicBaseUrl(req: Request) {
-  const configured = process.env.APP_PUBLIC_URL?.trim() || process.env.NEXT_PUBLIC_APP_URL?.trim();
-  if (configured) return configured.replace(/\/+$/, "");
+  const configured = configuredAppOrigin();
+  if (configured) return configured;
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "localhost";
   const proto = req.headers.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   return `${proto}://${host}`;

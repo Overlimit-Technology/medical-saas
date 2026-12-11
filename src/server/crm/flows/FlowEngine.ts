@@ -26,6 +26,7 @@ import { unsubscribeToken } from "@/server/mass/unsubscribe";
 import { designSchema, fillVars, renderEmail, renderText, type EmailDesign } from "@/lib/crm/emailDesign";
 import { clinicVars, designKeys, personVars } from "@/server/crm/emailVars";
 import { libraryItem } from "@/lib/crm/emailLibrary";
+import { configuredAppOrigin } from "@/server/http/trustedOrigin";
 
 /**
  * Motor de flujos del CRM (fase 3, D-172; lienzo con ramas, D-177).
@@ -77,12 +78,7 @@ export function graphOf(flow: { graph: Prisma.JsonValue | null; steps: Prisma.Js
 const nextOf = (g: FlowGraph, from: string, port: Port) => g.edges.find((e) => e.source === from && e.port === port)?.target ?? null;
 
 const appOrigin = () => {
-  const url = process.env.APP_PUBLIC_URL?.trim() || process.env.NEXT_PUBLIC_APP_URL?.trim();
-  try {
-    return url ? new URL(url).origin : null;
-  } catch {
-    return null;
-  }
+  return configuredAppOrigin();
 };
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string);

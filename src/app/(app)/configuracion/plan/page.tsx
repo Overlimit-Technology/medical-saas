@@ -117,11 +117,13 @@ export default async function PlanPage() {
                 <div>
                   <p className="text-[14px] font-semibold text-slate-900">{def.label}</p>
                   <p className={zs.small}>
-                    US$ {def.priceUsd} al mes por {def.unit}
-                    {!m.available ? ` · desde ${PLANS[def.plans[0]].name}` : ""}
+                    {def.soon ? "Todavía no está disponible." : `US$ ${def.priceUsd} al mes por ${def.unit}`}
+                    {!m.available && !def.soon ? ` · desde ${PLANS[def.plans[0]].name}` : ""}
                   </p>
                 </div>
-                {m.active ? (
+                {def.soon ? (
+                  <StatusPill tone="info">Próximamente</StatusPill>
+                ) : m.active ? (
                   <StatusPill tone="ok">{def.unit === "centro" ? "Activo" : `Activo · ${m.quantity}`}</StatusPill>
                 ) : m.trial ? (
                   <StatusPill tone="info">Prueba: {m.trial}</StatusPill>

@@ -1,0 +1,49 @@
+# Calidad en cada push y pull request (auditoría 8-12, F-110): tipos, lint y pruebas que no necesitan base.
+# El build lo hace Vercel en cada despliegue (vista previa y producción), por eso no se repite aquí.
+# Las pruebas que usan Postgres (npm run test:<módulo>) se corren a mano contra una base local.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - rediseno
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # prisma.config.ts exige una URL para `prisma generate` (postinstall). Ninguna prueba de aquí se conecta.
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test:unit

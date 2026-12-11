@@ -7,6 +7,7 @@ import { EventError } from "@/server/events/EventsService";
 import { bulkProvider, maxRecipients, pauseMs, sendBulkEmail, type BulkProvider } from "./bulkMailer";
 import { buildMassEmail } from "./emailTemplate";
 import { unsubscribeToken } from "./unsubscribe";
+import { configuredAppOrigin } from "@/server/http/trustedOrigin";
 
 /**
  * Envíos masivos de un evento o una promoción por correo. Solo administración, solo si la sede
@@ -152,7 +153,7 @@ export class MassSendService {
     const schedule = input.steps?.map((step) => ({ ...step, scheduledAt: new Date(step.sendAt) }));
     if (schedule) {
       const now = Date.now();
-      if (!process.env.CRON_SECRET || !process.env.APP_PUBLIC_URL) throw new EventError("La programación de campañas aún no está habilitada.");
+      if (!process.env.CRON_SECRET || !configuredAppOrigin()) throw new EventError("La programación de campañas aún no está habilitada.");
       if (schedule.some((step, i) => {
         const time = step.scheduledAt.getTime();
         return !Number.isFinite(time) || time <= now || time > now + 90 * 86_400_000 ||

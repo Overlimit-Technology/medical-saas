@@ -16,6 +16,7 @@
     "db:clinic-seed": "tsx prisma/clinic-seed.ts",
     "seed:test": "node scripts/seed-test-data.mjs",
     "seed:test:accounts": "node scripts/seed-test-data.mjs --accounts-only",
+    "test:unit": "tsx --test tests/autoReplies.test.ts tests/billingMetrics.test.ts tests/clinicalRecord.test.ts tests/clinicalSnapshot.test.ts tests/crmFlows.test.ts tests/crmMessaging.test.ts tests/dashboardCalc.test.ts tests/dashboardPeriod.test.ts tests/dicom.test.ts tests/googleReviews.test.ts tests/instagramComments.test.ts tests/metaTechProvider.test.ts tests/navigation.test.ts tests/perfilesUnit.test.ts tests/permissionActions.test.ts tests/recepcionUnit.test.ts tests/requireRole.test.ts tests/tareasUnit.test.ts tests/webChat.test.ts tests/emails.test.tsx tests/plans.test.ts tests/attentionSchema.test.ts",
     "test:emails": "tsx --test tests/emails.test.tsx",
     "emails:preview": "tsx scripts/emails-preview.tsx",
     "test:billing": "tsx --test tests/billingMetrics.test.ts",

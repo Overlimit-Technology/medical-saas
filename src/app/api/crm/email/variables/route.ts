@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { eventErrorResponse } from "@/server/events/http";
 import { dateVars, eventVarDefs, promoVarDefs, STATIC_VARS, type VarDef } from "@/lib/crm/emailVariables";
+import { configuredAppOrigin } from "@/server/http/trustedOrigin";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,7 @@ export async function GET(req: Request) {
       ...promos.flatMap((p) => promoVarDefs(p)),
     ];
 
-    const origin = (process.env.APP_PUBLIC_URL?.trim() || process.env.NEXT_PUBLIC_APP_URL?.trim() || new URL(req.url).origin).replace(/\/$/, "");
+    const origin = configuredAppOrigin() ?? new URL(req.url).origin;
     const s = clinic?.settings;
     const links: Array<{ label: string; url: string; group: string }> = [];
     if (s?.bookingEnabled && s.bookingKey) links.push({ label: "Reserva online", url: `${origin}/reservar/${encodeURIComponent(s.bookingKey)}`, group: "La clínica" });

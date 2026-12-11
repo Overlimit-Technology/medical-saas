@@ -7,6 +7,7 @@ import { MetaChatService } from "@/server/chat-meta/MetaChatService";
 import { isCrmDemoMode } from "@/server/chat-meta/crmMode";
 import { assertCronAuth } from "@/server/cron/cronAuth";
 import { runJob } from "@/server/cron/JobRunner";
+import { configuredAppOrigin } from "@/server/http/trustedOrigin";
 
 export const dynamic = "force-dynamic";
 
@@ -77,9 +78,8 @@ async function processScheduled() {
     if (delivered) sent += 1;
     else failed += 1;
   }
-  const appUrl = process.env.APP_PUBLIC_URL;
-  if (appUrl) {
-    const origin = new URL(appUrl).origin;
+  const origin = configuredAppOrigin();
+  if (origin) {
     const batches = await prisma.massSend.findMany({
       where: { status: "SENDING", scheduledAt: { lte: now } },
       select: {

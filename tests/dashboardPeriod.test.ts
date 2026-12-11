@@ -92,7 +92,7 @@ test("el diseño por defecto es valido, respeta los minimos y nada se pisa", asy
   const { choca } = await import("../src/lib/dashboard/pack");
   assert.ok(layoutSchema.safeParse(DEFAULT_LAYOUT).success);
   for (const w of DEFAULT_LAYOUT.widgets) {
-    assert.deepEqual(normalizeWidget(w), w, `${w.id} no cumple los minimos`);
+    assert.deepEqual(normalizeWidget(w), { ...w, filters: w.filters ?? null }, `${w.id} no cumple los minimos`);
     assert.ok(w.x != null && w.y != null, `${w.id} no tiene casilla`);
   }
   const items = DEFAULT_LAYOUT.widgets.map((w) => ({ id: w.id, x: w.x!, y: w.y!, w: w.w, h: w.h }));

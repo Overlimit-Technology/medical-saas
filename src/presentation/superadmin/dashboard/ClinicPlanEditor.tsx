@@ -158,8 +158,14 @@ export default function ClinicPlanEditor({ clinicId, onSaved }: { clinicId: stri
           <p className="text-xs font-semibold text-ink-2">Módulos de IA (cantidad; 0 = no contratado)</p>
           <div className="grid grid-cols-2 gap-3">
             {AI_MODULE_KEYS.map((k: AiModuleKey) => (
-              <Field key={k} label={`${AI_MODULES[k].label} · por ${AI_MODULES[k].unit}`}>
-                <input className={inputClass} inputMode="numeric" value={ai[k] ?? "0"} onChange={(e) => setAi({ ...ai, [k]: e.target.value })} />
+              <Field key={k} label={`${AI_MODULES[k].label} · ${AI_MODULES[k].soon ? "próximamente" : `por ${AI_MODULES[k].unit}`}`}>
+                <input
+                  className={inputClass}
+                  inputMode="numeric"
+                  value={ai[k] ?? "0"}
+                  disabled={AI_MODULES[k].soon}
+                  onChange={(e) => setAi({ ...ai, [k]: e.target.value })}
+                />
               </Field>
             ))}
           </div>
