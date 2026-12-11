@@ -26,34 +26,40 @@ jobs:
         env:
           BASE: ${{ vars.CRON_BASE_URL }}
           SECRET: ${{ secrets.CRON_SECRET }}
-        run: curl -fsS --max-time 120 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/crm-scheduled" -o /dev/null -w "%{http_code}\n"
+        run: |
+          curl -fsS --max-time 120 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/crm-scheduled" -o /dev/null -w "%{http_code}\n"
       - name: crm-flows
         if: ${{ always() }}
         env:
           BASE: ${{ vars.CRON_BASE_URL }}
           SECRET: ${{ secrets.CRON_SECRET }}
-        run: curl -fsS --max-time 240 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/crm-flows" -o /dev/null -w "%{http_code}\n"
+        run: |
+          curl -fsS --max-time 240 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/crm-flows" -o /dev/null -w "%{http_code}\n"
       - name: messaging-queue
         if: ${{ always() }}
         env:
           BASE: ${{ vars.CRON_BASE_URL }}
           SECRET: ${{ secrets.CRON_SECRET }}
-        run: curl -fsS --max-time 120 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/messaging-queue" -o /dev/null -w "%{http_code}\n"
+        run: |
+          curl -fsS --max-time 120 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/messaging-queue" -o /dev/null -w "%{http_code}\n"
       - name: appointment-reminders-hourly
         if: ${{ always() }}
         env:
           BASE: ${{ vars.CRON_BASE_URL }}
           SECRET: ${{ secrets.CRON_SECRET }}
-        run: curl -fsS --max-time 120 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/appointment-reminders?only=hourly" -o /dev/null -w "%{http_code}\n"
+        run: |
+          curl -fsS --max-time 120 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/appointment-reminders?only=hourly" -o /dev/null -w "%{http_code}\n"
       - name: waitlist
         if: ${{ always() }}
         env:
           BASE: ${{ vars.CRON_BASE_URL }}
           SECRET: ${{ secrets.CRON_SECRET }}
-        run: curl -fsS --max-time 120 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/waitlist" -o /dev/null -w "%{http_code}\n"
+        run: |
+          curl -fsS --max-time 120 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/waitlist" -o /dev/null -w "%{http_code}\n"
       - name: appointment-automations
         if: ${{ always() }}
         env:
           BASE: ${{ vars.CRON_BASE_URL }}
           SECRET: ${{ secrets.CRON_SECRET }}
-        run: curl -fsS --max-time 120 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/appointment-automations" -o /dev/null -w "%{http_code}\n"
+        run: |
+          curl -fsS --max-time 120 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/appointment-automations" -o /dev/null -w "%{http_code}\n"
