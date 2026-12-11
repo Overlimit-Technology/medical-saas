@@ -30,6 +30,8 @@ const JOB_LABEL: Record<string, string> = {
   "messaging-queue": "Mensajes en espera por horas de silencio",
   "appointment-reminders-hourly": "Recordatorios «N horas antes»",
   "waitlist": "Lista de espera: vencer ofertas y ofrecer al siguiente grupo",
+  "appointment-automations": "Tareas automáticas de citas",
+  "payables-due": "Avisos de cuentas por pagar",
 };
 
 function formatChileDateTime(value: string) {
