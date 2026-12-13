@@ -63,7 +63,16 @@ export const PLANS: Record<
 
 /** `true` incluida, `false` no incluida, texto = incluida con ese alcance. */
 type Availability = boolean | string;
-export type FeatureRow = { key: string; label: string; module: string; basic: Availability; pro: Availability; enterprise: Availability };
+export type FeatureRow = {
+  key: string;
+  label: string;
+  module: string;
+  basic: Availability;
+  pro: Availability;
+  enterprise: Availability;
+  /** Sin función todavía: se muestra «Próximamente» (auditoría 8-12, P1 #6). Al construirla se quita y `tests/catalogHonesty.test.ts` pide dónde está. */
+  soon?: true;
+};
 
 const GP = "Gestión de Pacientes";
 const GC = "Gestión Clínica";
@@ -102,11 +111,11 @@ export const FEATURES: FeatureRow[] = [
     enterprise: "También desde el celular",
   },
   { key: "resources", label: "Gestión de recursos", module: GP, basic: "Hasta 5 boxes", pro: "Boxes ilimitados", enterprise: "Boxes ilimitados" },
-  { key: "esignature", label: "Firma electrónica", module: GP, basic: false, pro: true, enterprise: true },
-  { key: "telemedicine", label: "Telemedicina", module: GP, basic: false, pro: true, enterprise: true },
+  { key: "esignature", label: "Firma electrónica", module: GP, basic: false, pro: true, enterprise: true, soon: true },
+  { key: "telemedicine", label: "Telemedicina", module: GP, basic: false, pro: true, enterprise: true, soon: true },
   { key: "waitlist", label: "Lista de espera", module: GP, basic: false, pro: true, enterprise: true },
   { key: "group_sessions", label: "Citas grupales y por turnos", module: GP, basic: false, pro: true, enterprise: true },
-  { key: "aesthetic_face", label: "Ficha estética facial", module: GP, basic: false, pro: true, enterprise: true },
+  { key: "aesthetic_face", label: "Ficha estética facial", module: GP, basic: false, pro: true, enterprise: true, soon: true },
   { key: "dicom", label: "Visor de imágenes DICOM", module: GP, basic: false, pro: true, enterprise: true },
   { key: "patient_portal", label: "Portal del paciente", module: GP, basic: false, pro: false, enterprise: true },
   {
@@ -156,11 +165,12 @@ export const FEATURES: FeatureRow[] = [
     basic: "1 bodega · 50 productos",
     pro: "3 bodegas · 500 productos",
     enterprise: "Ilimitado, con lotes y vencimientos",
+    soon: true,
   },
   { key: "agreements", label: "Convenios", module: GC, basic: false, pro: true, enterprise: true },
   { key: "equipment", label: "Equipos médicos y mantenciones", module: GC, basic: false, pro: true, enterprise: true },
-  { key: "adverse_events", label: "Registro de eventos adversos", module: GC, basic: false, pro: false, enterprise: true },
-  { key: "rem_report", label: "Reporte REM del Minsal", module: GC, basic: false, pro: false, enterprise: true },
+  { key: "adverse_events", label: "Registro de eventos adversos", module: GC, basic: false, pro: false, enterprise: true, soon: true },
+  { key: "rem_report", label: "Reporte REM del Minsal", module: GC, basic: false, pro: false, enterprise: true, soon: true },
   {
     key: "cash",
     label: "Recaudación y cajas",
@@ -169,7 +179,7 @@ export const FEATURES: FeatureRow[] = [
     pro: "Caja por usuario y turno, con arqueo guiado",
     enterprise: "Caja por usuario y turno, con arqueo guiado",
   },
-  { key: "receipts", label: "Emisión de boletas", module: OP, basic: "Hasta 150 al mes", pro: "Sin tope", enterprise: "Sin tope" },
+  { key: "receipts", label: "Emisión de boletas", module: OP, basic: "Hasta 150 al mes", pro: "Sin tope", enterprise: "Sin tope", soon: true },
   {
     key: "cash_flow",
     label: "Flujo de caja automático",
@@ -191,11 +201,11 @@ export const FEATURES: FeatureRow[] = [
     enterprise: "Ilimitadas",
   },
   { key: "email_templates", label: "Plantillas de correo", module: OP, basic: "Con tu logo", pro: "Editables", enterprise: "Editables" },
-  { key: "invoicing_integrations", label: "Integración con facturadores", module: OP, basic: false, pro: true, enterprise: true },
+  { key: "invoicing_integrations", label: "Integración con facturadores", module: OP, basic: false, pro: true, enterprise: true, soon: true },
   { key: "branches", label: "Gestión de sucursales", module: OP, basic: "1 sede", pro: "2 sedes · +$49 c/u extra", enterprise: "Ilimitadas" },
   { key: "performance_panel", label: "Panel de desempeño", module: FR, basic: false, pro: false, enterprise: true },
   { key: "custom_dashboards", label: "Paneles a medida", module: OP, basic: false, pro: false, enterprise: true },
-  { key: "app_connections", label: "Conexión con otras apps", module: OP, basic: false, pro: false, enterprise: true },
+  { key: "app_connections", label: "Conexión con otras apps", module: OP, basic: false, pro: false, enterprise: true, soon: true },
   {
     key: "booking_campaigns",
     label: "Campañas de agendamiento",
@@ -220,7 +230,7 @@ export const FEATURES: FeatureRow[] = [
     pro: "Resultados por profesional",
     enterprise: "Resultados por profesional",
   },
-  { key: "social_networks", label: "Redes sociales de la clínica", module: FR, basic: false, pro: true, enterprise: true },
+  { key: "social_networks", label: "Redes sociales de la clínica", module: FR, basic: false, pro: true, enterprise: true, soon: true },
   { key: "landing_pages", label: "Landing pages y formularios", module: FR, basic: false, pro: true, enterprise: true },
   { key: "lead_to_patient", label: "Lead a paciente en un clic", module: CRM, basic: true, pro: true, enterprise: true },
   {
@@ -258,12 +268,13 @@ export const FEATURES: FeatureRow[] = [
     basic: "1 medio de pago",
     pro: "Todos los medios de pago",
     enterprise: "Todos los medios de pago",
+    soon: true,
   },
-  { key: "google_calendar", label: "Google Calendar", module: CO, basic: "De Zensya a Google", pro: "En ambos sentidos", enterprise: "En ambos sentidos" },
-  { key: "imed", label: "Licencias y bonos con IMED", module: CO, basic: false, pro: true, enterprise: true },
-  { key: "recemed", label: "Recetas con Recemed", module: CO, basic: false, pro: true, enterprise: true },
+  { key: "google_calendar", label: "Google Calendar", module: CO, basic: "De Zensya a Google", pro: "En ambos sentidos", enterprise: "En ambos sentidos", soon: true },
+  { key: "imed", label: "Licencias y bonos con IMED", module: CO, basic: false, pro: true, enterprise: true, soon: true },
+  { key: "recemed", label: "Recetas con Recemed", module: CO, basic: false, pro: true, enterprise: true, soon: true },
   { key: "fhir", label: "Interoperabilidad HL7 FHIR", module: CO, basic: false, pro: false, enterprise: true },
-  { key: "api_webhooks", label: "API y webhooks", module: CO, basic: false, pro: false, enterprise: true },
+  { key: "api_webhooks", label: "API y webhooks", module: CO, basic: false, pro: false, enterprise: true, soon: true },
   { key: "ai_booking_assistant", label: "Asistente de reserva IA", module: IA, basic: "30 conversaciones al mes", pro: true, enterprise: true },
   { key: "ai_suggested_replies", label: "Respuestas sugeridas IA", module: IA, basic: "50 al mes", pro: true, enterprise: true },
   { key: "ai_lead_score", label: "Puntaje de leads IA", module: IA, basic: false, pro: true, enterprise: true },

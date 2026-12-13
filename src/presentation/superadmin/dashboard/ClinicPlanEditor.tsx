@@ -188,7 +188,7 @@ export default function ClinicPlanEditor({ clinicId, onSaved }: { clinicId: stri
           <ul className="space-y-1 text-sm">
             {Object.entries(features).map(([k, on]) => (
               <li key={k} className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-1.5">
-                <span className="text-ink">{FEATURES.find((f) => f.key === k)?.label ?? k}</span>
+                <span className="text-ink">{FEATURES.find((f) => f.key === k)?.label ?? k}{FEATURES.find((f) => f.key === k)?.soon ? " · próximamente" : ""}</span>
                 <span className="flex items-center gap-2">
                   <select
                     className={inputClass}
@@ -220,6 +220,7 @@ export default function ClinicPlanEditor({ clinicId, onSaved }: { clinicId: stri
               {FEATURES.filter((f) => !(f.key in features)).map((f) => (
                 <option key={f.key} value={f.key}>
                   {f.label}
+                  {f.soon ? " (próximamente)" : ""}
                 </option>
               ))}
             </select>

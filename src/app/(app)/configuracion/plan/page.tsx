@@ -162,9 +162,16 @@ export default async function PlanPage() {
                 <tbody>
                   {FEATURES.filter((f) => f.module === mod).map((f) => (
                     <tr key={f.key} className="border-t border-slate-100 align-top">
-                      <td className="py-1.5 pr-3 text-slate-900">{f.label}</td>
+                      <td className="py-1.5 pr-3 text-slate-900">
+                        {f.label}
+                        {f.soon ? (
+                          <span className="ml-2 align-middle">
+                            <StatusPill tone="info">Próximamente</StatusPill>
+                          </span>
+                        ) : null}
+                      </td>
                       {PLAN_KEYS.map((p) => (
-                        <td key={p} className={`py-1.5 pr-3 ${p === current ? "font-semibold text-slate-900" : "text-slate-600"}`}>
+                        <td key={p} className={`py-1.5 pr-3 ${f.soon ? "text-slate-400" : p === current ? "font-semibold text-slate-900" : "text-slate-600"}`}>
                           {cell(f[p])}
                         </td>
                       ))}
