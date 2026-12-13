@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import ImageViewerOverlay from "@/presentation/common/ImageViewerOverlay";
 import DicomImportPanel from "./imaging/dicom/DicomImportPanel";
+import { PatientExportCard } from "./PatientExportCard";
 import type { ViewerStudy } from "./imaging/dicom/DicomViewer";
 import { useFeature } from "@/presentation/plans/PlanGate";
 import SentMessagesCard from "@/presentation/pacientes/SentMessagesCard";
@@ -456,6 +457,7 @@ export default function FichaPaciente({ id }: { id: string }) {
               </Card>
             ) : null}
             {can.edit || can.caja ? <PatientAgreementsCard patientId={p.id} canEdit={can.edit || can.caja} /> : null}
+            {me?.role === "ADMIN" ? <PatientExportCard patientId={p.id} patientName={`${p.firstName} ${p.lastName}`.trim()} /> : null}
             {can.edit ? (
               <Card>
                 <div className="flex flex-wrap items-center justify-between gap-3">

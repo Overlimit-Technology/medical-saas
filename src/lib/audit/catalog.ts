@@ -28,6 +28,7 @@ export const ACTION_LABEL: Record<string, string> = {
   record_viewed: "Abrió una ficha clínica",
   record_saved: "Guardó en una ficha clínica",
   export: "Exportó datos",
+  export_denied: "Exportación rechazada (PIN o contraseña)",
   settings_changed: "Cambió la configuración",
   permissions_changed: "Cambió permisos",
   profile_changed: "Cambió un perfil o cargo",
