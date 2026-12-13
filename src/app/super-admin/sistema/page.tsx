@@ -6,6 +6,8 @@ import { clinicalCryptoHealth } from "@/server/security/clinicalCanary";
 import ClinicalCryptoCard from "@/presentation/superadmin/ClinicalCryptoCard";
 import ReadinessCard from "@/presentation/superadmin/ReadinessCard";
 import { loadReadiness } from "@/server/system/loadReadiness";
+import ErrorEventsCard from "@/presentation/superadmin/ErrorEventsCard";
+import { listErrorEvents } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +19,8 @@ export default async function SuperAdminSistemaPage() {
 
   const [runs, crypto] = await Promise.all([recentJobRuns(60), clinicalCryptoHealth()]);
   const readiness = await loadReadiness(crypto);
+  // Si la tabla todavía no existe (migración pendiente), la tarjeta sale vacía en vez de romper la página.
+  const errors = await listErrorEvents().catch(() => []);
   return (
     <SuperAdminSystem
       runs={runs.map((r) => ({
@@ -26,6 +30,7 @@ export default async function SuperAdminSistemaPage() {
       }))}
     >
       <ReadinessCard groups={readiness} />
+      <ErrorEventsCard events={errors} />
       <ClinicalCryptoCard health={crypto} />
     </SuperAdminSystem>
   );

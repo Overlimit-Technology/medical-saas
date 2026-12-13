@@ -3139,6 +3139,27 @@ model RateLimitHit {
   @@index([expiresAt])
 }
 
+/// P1 #9: errores inesperados agrupados por huella (Super-admin › Sistema). El mensaje y el stack van limpios
+/// (sin RUT, correos, teléfonos, ids ni textos entre comillas): nunca datos de pacientes.
+model ErrorEvent {
+  id          String    @id @default(cuid())
+  fingerprint String    @unique
+  // api | client | cron | server
+  source      String
+  name        String
+  message     String
+  stack       String?
+  route       String?
+  status      Int?
+  clinicId    String?
+  count       Int       @default(1)
+  firstSeenAt DateTime  @default(now())
+  lastSeenAt  DateTime  @default(now())
+  resolvedAt  DateTime?
+
+  @@index([lastSeenAt])
+}
+
 /// PS08: enlace de un solo uso para restablecer la contraseña del equipo. Solo se guarda el hash del token.
 model PasswordResetToken {
   id        String    @id @default(cuid())

@@ -7,6 +7,8 @@ import { ClinicalConflictError } from "@/server/clinical/ClinicalVersions";
 import { prisma } from "@/lib/prisma";
 import { ClinicalLockedError } from "@/server/clinical/clinicalPin";
 import { ClinicalKeyError } from "@/server/security/fieldCrypto";
+import { classifyUnexpected } from "@/server/monitoring/scrub";
+import { currentRoute, reportError } from "@/server/monitoring/errorMonitor";
 import { ClinicalAccessService, type ClinicalAccessEntry } from "@/server/clinical/ClinicalAccessService";
 
 const EDIT_LOG_WINDOW_MS = 5 * 60 * 1000;
@@ -22,6 +24,12 @@ export function clinicalError(error: unknown, fallback: string) {
   // PA03: otra persona editó el registro desde la versión que tenía la pantalla.
   if (error instanceof ClinicalConflictError) {
     return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: 409 });
+  }
+  const unexpected = classifyUnexpected(error);
+  if (unexpected && !unexpected.report) return NextResponse.json({ ok: false, error: unexpected.message }, { status: unexpected.status });
+  if (unexpected?.report) {
+    void reportError(error, { source: "api", route: currentRoute() ?? fallback, status: 500 });
+    return NextResponse.json({ ok: false, error: `${fallback} Ya quedó registrado para revisarlo.` }, { status: 500 });
   }
   const message = error instanceof Error ? error.message : fallback;
   const lower = message.toLowerCase();

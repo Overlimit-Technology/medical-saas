@@ -39,6 +39,7 @@ export const ENV_RULES: { title: string; rules: EnvRule[] }[] = [
       { name: "CLOUDINARY_API_SECRET", label: "Almacenamiento privado (Cloudinary)", level: "fail", why: "no se pueden subir imágenes, documentos ni estudios DICOM" },
       { name: "MONGODB_URI", label: "Chat del equipo (Mongo)", level: "warn", why: "el chat interno no funciona" },
       { name: "META_ACCESS_TOKEN", label: "WhatsApp e Instagram (Meta)", level: "warn", why: "solo se usan las conexiones guardadas por sede" },
+      { name: "ERROR_ALERT_EMAIL", label: "Aviso de errores por correo", level: "warn", why: "los errores nuevos solo se ven en esta página" },
     ],
   },
 ];

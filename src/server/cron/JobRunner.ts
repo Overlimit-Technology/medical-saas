@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
+import { reportError } from "@/server/monitoring/errorMonitor";
 import type { Prisma } from "@prisma/client";
 
 /**
@@ -82,6 +83,7 @@ export async function runJob<T extends JobOutcome>(
     return { status, runId: run.id, result };
   } catch (err) {
     const error = safeErrorMessage(err);
+    await reportError(err, { source: "cron", route: name });
     await prisma.jobRun
       .update({ where: { id: run.id }, data: { status: "FAILED", finishedAt: new Date(), error } })
       .catch(() => undefined);
