@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { renderManualEmail } from "@/emails/render";
 import { deliverEmail } from "@/server/notifications/mailer";
+import { isRateLimitedShared } from "@/server/rateLimit/sharedRateLimit";
 
 export const dynamic = "force-dynamic";
 
@@ -17,21 +18,9 @@ const bodySchema = z
     message: "Se requieren: to, subject y (text o html)",
   });
 
-// Limite por usuario: esta ruta usa la cuenta de correo de la plataforma.
-const WINDOW_MS = 60_000;
-const MAX_PER_WINDOW = 10;
-const hits = new Map<string, number[]>();
-
+// Límite por usuario: esta ruta usa la cuenta de correo de la plataforma. Compartido entre instancias.
 function isRateLimited(userId: string) {
-  const now = Date.now();
-  const recent = (hits.get(userId) ?? []).filter((time) => now - time < WINDOW_MS);
-  if (recent.length >= MAX_PER_WINDOW) {
-    hits.set(userId, recent);
-    return true;
-  }
-  recent.push(now);
-  hits.set(userId, recent);
-  return false;
+  return isRateLimitedShared(`email-send:${userId}`, 60_000, 10);
 }
 
 /**
@@ -43,7 +32,7 @@ export async function POST(req: Request) {
     const session = await requireClinicSession();
     requireRole(session.role, ["ADMIN"]);
 
-    if (isRateLimited(session.userId)) {
+    if (await isRateLimited(session.userId)) {
       return NextResponse.json({ message: "Demasiadas solicitudes", error: "Espera un minuto." }, { status: 429 });
     }
 

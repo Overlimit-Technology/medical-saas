@@ -12,7 +12,7 @@ function sessionExpired() {
 /** GET ?after=ISO -> mensajes del visitante y respuestas de la clínica (el visitante consulta cada pocos segundos). */
 export async function GET(req: Request, { params }: { params: { key: string } }) {
   try {
-    if (isPublicRateLimited(req, "read")) return limited();
+    if (await isPublicRateLimited(req, "read")) return limited();
     const { config, visitor } = await visitorOf(req, params.key);
     if (!config) return unavailable();
     if (!visitor) return sessionExpired();
@@ -27,7 +27,7 @@ export async function GET(req: Request, { params }: { params: { key: string } })
 /** POST { text } -> mensaje del visitante; entra a la bandeja de Mensajes como canal «Sitio web». */
 export async function POST(req: Request, { params }: { params: { key: string } }) {
   try {
-    if (isPublicRateLimited(req, "webchatSend")) return limited();
+    if (await isPublicRateLimited(req, "webchatSend")) return limited();
     const { config, visitor } = await visitorOf(req, params.key);
     if (!config) return unavailable();
     if (!visitor) return sessionExpired();

@@ -16,7 +16,7 @@ const bodySchema = z.object({
 /** Paso 2 de recuperar la contrasena: valida el codigo, guarda la nueva e inicia la sesion. */
 export async function POST(req: Request, { params }: { params: { slug: string } }) {
   try {
-    if (isPublicRateLimited(req, "portalAuth")) return tooMany();
+    if (await isPublicRateLimited(req, "portalAuth")) return tooMany();
     const clinic = await requirePortalClinic(params.slug);
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return invalid(parsed.error.issues[0]?.message);

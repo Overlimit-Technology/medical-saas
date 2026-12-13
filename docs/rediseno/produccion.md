@@ -33,3 +33,4 @@ La fuente de verdad en vivo es **Super-admin › Sistema › Producción lista**
 
 - Feriados: `npx tsx scripts/sync-holidays.ts --year=AAAA` (simulación) y `--apply`. Cargados 2026 (18) y 2027 (19) el 11-12.
 - Clave clínica: `CryptoCanary` tiene su fila (verificada el 11-12).
+- Migraciones de `rediseno` que faltan en producción antes de pasar a main (las dos solo agregan tablas o columnas): `20261211120000_dicom_studies` y `20261212120000_rate_limit_hits`. Sin la segunda el límite de solicitudes sigue funcionando, pero en memoria.

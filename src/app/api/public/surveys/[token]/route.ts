@@ -17,7 +17,7 @@ const STATUS: Record<SurveyError["code"], number> = { not_found: 404, not_attend
 
 /** POST /api/public/surveys/:token -> guarda la respuesta del paciente (una sola vez). */
 export async function POST(req: Request, { params }: { params: { token: string } }) {
-  if (isPublicRateLimited(req, "book")) {
+  if (await isPublicRateLimited(req, "book")) {
     return NextResponse.json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }, { status: 429 });
   }
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));

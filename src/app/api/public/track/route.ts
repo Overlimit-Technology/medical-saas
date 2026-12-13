@@ -20,7 +20,7 @@ const bodySchema = z.object({
  * previa, como WhatsApp, no cuentan). No guarda datos personales: el id del navegador va cifrado.
  */
 export async function POST(req: Request) {
-  if (isPublicRateLimited(req, "read")) return new NextResponse(null, { status: 204 });
+  if (await isPublicRateLimited(req, "read")) return new NextResponse(null, { status: 204 });
   try {
     const raw = await req.text();
     const body = bodySchema.parse(JSON.parse(raw));

@@ -11,7 +11,7 @@ const bodySchema = z.object({ current: z.string().min(1).max(120), next: z.strin
 
 export async function POST(req: Request, { params }: { params: { slug: string } }) {
   try {
-    if (isPublicRateLimited(req, "portalAuth")) return tooMany();
+    if (await isPublicRateLimited(req, "portalAuth")) return tooMany();
     const ctx = await requirePortalApi(params.slug);
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return invalid("La nueva contrasena debe tener al menos 8 caracteres.");

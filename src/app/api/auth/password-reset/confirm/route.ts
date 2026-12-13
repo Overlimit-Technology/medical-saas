@@ -19,7 +19,7 @@ const schema = z
  * La persona entra después con su contraseña nueva desde /login (no se abre sesión aquí).
  */
 export async function POST(req: Request) {
-  if (isPublicRateLimited(req, "staffReset")) {
+  if (await isPublicRateLimited(req, "staffReset")) {
     return NextResponse.json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }, { status: 429 });
   }
   const parsed = schema.safeParse(await req.json().catch(() => null));

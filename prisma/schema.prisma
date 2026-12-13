@@ -3127,6 +3127,18 @@ model LoginAttempt {
   @@index([ip, createdAt])
 }
 
+/// P1 #8: contador compartido del límite de solicitudes (ventana fija). La clave va como HMAC: no guarda IPs
+/// ni ids en claro. Las filas vencidas se borran solas desde el limitador.
+model RateLimitHit {
+  key         String
+  windowStart DateTime
+  count       Int      @default(1)
+  expiresAt   DateTime
+
+  @@id([key, windowStart])
+  @@index([expiresAt])
+}
+
 /// PS08: enlace de un solo uso para restablecer la contraseña del equipo. Solo se guarda el hash del token.
 model PasswordResetToken {
   id        String    @id @default(cuid())

@@ -9,7 +9,7 @@ const schema = z.object({ action: z.enum(["accept", "decline"]) });
 
 /** PA16 · El paciente toma o rechaza la hora ofrecida desde la lista de espera (sin sesión: el enlace basta). */
 export async function POST(req: Request, { params }: { params: { token: string } }) {
-  if (isPublicRateLimited(req, "selfService")) return NextResponse.json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }, { status: 429 });
+  if (await isPublicRateLimited(req, "selfService")) return NextResponse.json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }, { status: 429 });
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
   try {

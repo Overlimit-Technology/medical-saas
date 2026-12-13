@@ -17,7 +17,7 @@ export async function GET(req: Request) {
  * la página de baja y para la baja en un clic de los clientes de correo (List-Unsubscribe-Post).
  */
 export async function POST(req: Request) {
-  if (isPublicRateLimited(req, "read")) {
+  if (await isPublicRateLimited(req, "read")) {
     return NextResponse.json({ ok: false, error: "Demasiados intentos. Espera un momento." }, { status: 429 });
   }
   const fromQuery = new URL(req.url).searchParams.get("token");

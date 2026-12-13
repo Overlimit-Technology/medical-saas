@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     // PS03: puntaje de leads con IA desde Pro.
     await requireFeature(session.clinicId, "ai_lead_score");
 
-    if (isAiRateLimited(session.userId)) {
+    if (await isAiRateLimited(session.userId)) {
       return NextResponse.json(
         { ok: false, error: "Demasiadas solicitudes. Espera un minuto." },
         { status: 429 }

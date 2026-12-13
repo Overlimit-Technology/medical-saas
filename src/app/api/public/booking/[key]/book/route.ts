@@ -37,7 +37,7 @@ const bodySchema = z.object({
 
 export async function POST(req: Request, { params }: { params: { key: string } }) {
   try {
-    if (isPublicRateLimited(req, "book")) {
+    if (await isPublicRateLimited(req, "book")) {
       return NextResponse.json(
         { ok: false, error: "Demasiados intentos. Espera unos minutos o llama a la clinica." },
         { status: 429 }

@@ -40,7 +40,7 @@ function consumeDaily(clinicId: string) {
  */
 export async function POST(req: Request, { params }: { params: { key: string } }) {
   try {
-    if (isPublicRateLimited(req, "assistant")) {
+    if (await isPublicRateLimited(req, "assistant")) {
       return NextResponse.json(
         { ok: false, error: "Demasiadas consultas. Espera un minuto o elige la hora manualmente." },
         { status: 429 }

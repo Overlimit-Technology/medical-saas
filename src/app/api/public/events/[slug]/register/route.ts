@@ -27,7 +27,7 @@ const bodySchema = z.object({
 /** POST /api/public/events/:slug/register -> inscripción (o lista de espera si no quedan cupos y lo pide). */
 export async function POST(req: Request, { params }: { params: { slug: string } }) {
   try {
-    if (isPublicRateLimited(req, "book")) {
+    if (await isPublicRateLimited(req, "book")) {
       return NextResponse.json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }, { status: 429 });
     }
     const body = await req.json().catch(() => null);

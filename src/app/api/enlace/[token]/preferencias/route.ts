@@ -7,7 +7,7 @@ const schema = z.object({ communications: z.boolean() });
 
 /** PUT /api/portal/[token]/preferencias {communications} -> el paciente acepta o retira su consentimiento. */
 export async function PUT(req: Request, { params }: { params: { token: string } }) {
-  if (isPublicRateLimited(req, "book")) return NextResponse.json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }, { status: 429 });
+  if (await isPublicRateLimited(req, "book")) return NextResponse.json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }, { status: 429 });
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
   try {

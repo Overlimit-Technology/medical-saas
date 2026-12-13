@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /** PA15 · GET /api/enlace/[token]/citas/[id]/horas?from=YYYY-MM-DD&doctorId= → horas libres para mover la cita. */
 export async function GET(req: Request, { params }: { params: { token: string; id: string } }) {
-  if (isPublicRateLimited(req, "read")) return NextResponse.json({ ok: false, error: "Demasiadas consultas. Espera un momento." }, { status: 429 });
+  if (await isPublicRateLimited(req, "read")) return NextResponse.json({ ok: false, error: "Demasiadas consultas. Espera un momento." }, { status: 429 });
   const url = new URL(req.url);
   const from = url.searchParams.get("from") ?? undefined;
   if (from && !/^\d{4}-\d{2}-\d{2}$/.test(from)) return NextResponse.json({ ok: false, error: "Fecha inválida." }, { status: 400 });

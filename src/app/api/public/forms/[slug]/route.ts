@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /** POST /api/public/forms/[slug] -> envío público de un formulario de captación. */
 export async function POST(req: Request, { params }: { params: { slug: string } }) {
-  if (isPublicRateLimited(req, "book")) {
+  if (await isPublicRateLimited(req, "book")) {
     return NextResponse.json({ ok: false, error: "Recibimos varios envíos seguidos. Espera unos minutos e inténtalo de nuevo." }, { status: 429 });
   }
   try {

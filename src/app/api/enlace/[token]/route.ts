@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 /** GET /api/portal/[token] -> resumen del paciente (citas, pagos, preferencias). Público con enlace personal. */
 export async function GET(req: Request, { params }: { params: { token: string } }) {
-  if (isPublicRateLimited(req, "read")) return NextResponse.json({ ok: false, error: "Demasiadas solicitudes. Espera un minuto." }, { status: 429 });
+  if (await isPublicRateLimited(req, "read")) return NextResponse.json({ ok: false, error: "Demasiadas solicitudes. Espera un minuto." }, { status: 429 });
   try {
     return NextResponse.json({ ok: true, data: await PortalLinkService.summary(params.token) });
   } catch (error) {

@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     const session = await requireClinicSession();
     requireRole(session.role, ["ADMIN", "SECRETARY"]);
 
-    if (isAiRateLimited(session.userId)) {
+    if (await isAiRateLimited(session.userId)) {
       return NextResponse.json(
         { ok: false, error: "Demasiadas solicitudes. Espera un minuto." },
         { status: 429 }

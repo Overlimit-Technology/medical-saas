@@ -1,6 +1,7 @@
-// Limite en memoria por IP y tipo de accion. Sirve para frenar abuso basico en un solo servidor.
-// En produccion con varias instancias conviene un almacen compartido (por ejemplo Redis).
-const buckets = new Map<string, number[]>();
+import { isRateLimitedShared } from "@/server/rateLimit/sharedRateLimit";
+
+// Límite por IP y tipo de acción para las rutas públicas. El contador es compartido entre instancias
+// (Postgres, ver sharedRateLimit.ts); si la base no responde cae a memoria.
 
 const LIMITS = {
   read: { windowMs: 60_000, max: 60 },
@@ -25,26 +26,7 @@ export function clientIp(req: Request) {
   return req.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
-export function isPublicRateLimited(req: Request, action: PublicAction) {
+export function isPublicRateLimited(req: Request, action: PublicAction): Promise<boolean> {
   const { windowMs, max } = LIMITS[action];
-  const key = `${action}:${clientIp(req)}`;
-  const now = Date.now();
-  const recent = (buckets.get(key) ?? []).filter((time) => now - time < windowMs);
-
-  if (recent.length >= max) {
-    buckets.set(key, recent);
-    return true;
-  }
-
-  recent.push(now);
-  buckets.set(key, recent);
-
-  // Evita que el mapa crezca sin limite.
-  if (buckets.size > 5000) {
-    buckets.forEach((times, bucketKey) => {
-      if (times.every((time) => now - time > 10 * 60_000)) buckets.delete(bucketKey);
-    });
-  }
-
-  return false;
+  return isRateLimitedShared(`${action}:${clientIp(req)}`, windowMs, max);
 }
