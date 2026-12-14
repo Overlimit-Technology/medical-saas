@@ -28,17 +28,25 @@ function getMongoDbName() {
 }
 
 async function connectMongoClient() {
-  const client = new MongoClient(getMongoUri());
+  // 5 s para elegir servidor: si Mongo no responde, el chat falla rápido en vez de colgar 30 s.
+  const client = new MongoClient(getMongoUri(), { serverSelectionTimeoutMS: 5_000 });
   await client.connect();
   return client;
 }
 
 export async function getMongoClient() {
   if (!globalForMongo.mongoClientPromise) {
-    globalForMongo.mongoClientPromise = connectMongoClient().then((client) => {
-      globalForMongo.mongoClient = client;
-      return client;
-    });
+    globalForMongo.mongoClientPromise = connectMongoClient().then(
+      (client) => {
+        globalForMongo.mongoClient = client;
+        return client;
+      },
+      (error) => {
+        // Un fallo de conexión no queda en caché: la próxima solicitud vuelve a intentar.
+        globalForMongo.mongoClientPromise = undefined;
+        throw error;
+      },
+    );
   }
 
   return globalForMongo.mongoClientPromise;

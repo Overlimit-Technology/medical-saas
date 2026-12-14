@@ -24,6 +24,21 @@ export type ChatMessage = {
   attachmentName?: string;
   attachmentType?: string;
   attachmentSize?: number;
+  /** Solo en grupos: nombre de quien escribe y avisos automáticos (entró, salió…). */
+  senderName?: string;
+  system?: boolean;
+};
+
+/** F-032 · Grupo del chat del equipo. */
+export type ChatGroup = {
+  id: string;
+  name: string;
+  memberIds: string[];
+  memberNames: string[];
+  canManage: boolean;
+  lastMessageAt: string | null;
+  lastMessageText: string | null;
+  unread: number;
 };
 
 export type ChatAttachment = {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChatRepositoryHttp } from "@/data/chat/ChatRepository";
-import type { ChatMessage, Contact, ContactRole } from "@/domain/chat/entities/Chat";
+import type { ChatGroup, ChatMessage, Contact, ContactRole } from "@/domain/chat/entities/Chat";
 import {
   GetChatContactsUseCase,
   GetChatMessagesUseCase,
@@ -10,7 +10,25 @@ import {
   UploadChatAttachmentUseCase,
 } from "@/domain/chat/usecases/ChatUseCases";
 
-export type { ChatMessage, Contact, ContactRole };
+export type { ChatGroup, ChatMessage, Contact, ContactRole };
+
+/** Los grupos se seleccionan con el prefijo «g:» para no chocar con los id de contactos. */
+export const GROUP_PREFIX = "g:";
+
+export function initialsOf(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+}
+
+async function jsonOrThrow<T>(res: Response | null, fallback: string): Promise<T> {
+  const j = await res?.json().catch(() => null);
+  if (!res?.ok || !j?.ok) throw new Error(j?.error ?? fallback);
+  return j as T;
+}
 
 export const ROLE_LABELS: Record<ContactRole, string> = {
   ADMIN: "Administrador",
@@ -129,6 +147,7 @@ export function formatContactActivity(lastMessageAt: string | null, isOnline: bo
 
 export function useChatViewModel() {
   const [contacts, setContacts] = useState<Contact[]>([]);
+  const [groups, setGroups] = useState<ChatGroup[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [clinicLabel, setClinicLabel] = useState("Sede actual");
@@ -145,6 +164,8 @@ export function useChatViewModel() {
   const dragCounterRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  /** Conversación que se pidió por última vez: una respuesta lenta de otra no pisa la actual. */
+  const currentRequestRef = useRef<string | null>(null);
 
   const { getChatContactsUseCase, getChatMessagesUseCase, uploadChatAttachmentUseCase, sendChatMessageUseCase } =
     useMemo(() => {
@@ -165,6 +186,7 @@ export function useChatViewModel() {
         setContacts(sortContactsByRecency(result.contacts));
         setClinicLabel(result.clinicLabel);
         setSelectedId((current) => {
+          if (current?.startsWith(GROUP_PREFIX)) return current;
           if (current && result.contacts.some((contact) => contact.id === current)) {
             return current;
           }
@@ -181,15 +203,29 @@ export function useChatViewModel() {
     [getChatContactsUseCase]
   );
 
+  const loadGroups = useCallback(async () => {
+    const res = await fetch("/api/chat/groups", { cache: "no-store" }).catch(() => null);
+    const j = await res?.json().catch(() => null);
+    if (res?.ok && j?.ok) setGroups(j.items);
+  }, []);
+
   const loadMessages = useCallback(
     async (contactId: string, showLoader = false) => {
+      currentRequestRef.current = contactId;
       if (!contactId) {
         setMessages([]);
         return;
       }
       if (showLoader) setMessagesLoading(true);
+      const stale = () => currentRequestRef.current !== contactId;
       try {
-        const result = await getChatMessagesUseCase.execute(contactId);
+        const result = contactId.startsWith(GROUP_PREFIX)
+          ? await fetch(`/api/chat/groups/${contactId.slice(GROUP_PREFIX.length)}/messages`, { cache: "no-store" })
+              .catch(() => null)
+              .then((res) => jsonOrThrow<{ currentUserId: string; items: ChatMessage[] }>(res, "No se pudieron cargar los mensajes."))
+              .then((j) => ({ currentUserId: j.currentUserId, messages: j.items }))
+          : await getChatMessagesUseCase.execute(contactId);
+        if (stale()) return;
         setCurrentUserId(result.currentUserId);
         setMessages(
           [...result.messages].sort(
@@ -198,10 +234,11 @@ export function useChatViewModel() {
           )
         );
       } catch (loadError) {
+        if (stale()) return;
         setError(loadError instanceof Error ? loadError.message : "No se pudieron cargar los mensajes.");
         setMessages([]);
       } finally {
-        if (showLoader) setMessagesLoading(false);
+        if (showLoader && !stale()) setMessagesLoading(false);
       }
     },
     [getChatMessagesUseCase]
@@ -210,7 +247,8 @@ export function useChatViewModel() {
   useEffect(() => {
     setError(null);
     void loadContacts(true);
-  }, [loadContacts]);
+    void loadGroups();
+  }, [loadContacts, loadGroups]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -224,10 +262,11 @@ export function useChatViewModel() {
   useEffect(() => {
     const intervalId = window.setInterval(() => {
       void loadContacts(false);
+      void loadGroups();
       if (selectedId) void loadMessages(selectedId, false);
     }, 3000);
     return () => window.clearInterval(intervalId);
-  }, [loadContacts, loadMessages, selectedId]);
+  }, [loadContacts, loadGroups, loadMessages, selectedId]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ block: "end" });
@@ -249,10 +288,57 @@ export function useChatViewModel() {
     });
   }, [contacts, search]);
 
-  const selectedContact =
-    filteredContacts.find((contact) => contact.id === selectedId) ??
-    contacts.find((contact) => contact.id === selectedId) ??
-    null;
+  const filteredGroups = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return groups;
+    return groups.filter((g) => [g.name, ...g.memberNames].join(" ").toLowerCase().includes(query));
+  }, [groups, search]);
+
+  const selectedGroup = selectedId?.startsWith(GROUP_PREFIX) ? groups.find((g) => GROUP_PREFIX + g.id === selectedId) ?? null : null;
+
+  const selectedContact = selectedId?.startsWith(GROUP_PREFIX)
+    ? null
+    : filteredContacts.find((contact) => contact.id === selectedId) ??
+      contacts.find((contact) => contact.id === selectedId) ??
+      null;
+
+  /** F-032 · Crear, cambiar o salir de un grupo. Devuelve un error legible o null. */
+  const saveGroup = useCallback(
+    async (input: { id?: string; name: string; memberIds: string[] }) => {
+      try {
+        const res = await fetch(input.id ? `/api/chat/groups/${input.id}` : "/api/chat/groups", {
+          method: input.id ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: input.name, memberIds: input.memberIds }),
+        }).catch(() => null);
+        const j = await jsonOrThrow<{ id?: string }>(res, "No se pudo guardar el grupo.");
+        await loadGroups();
+        setSelectedId(GROUP_PREFIX + (input.id ?? j.id));
+        return null;
+      } catch (e) {
+        return e instanceof Error ? e.message : "No se pudo guardar el grupo.";
+      }
+    },
+    [loadGroups]
+  );
+
+  const leaveGroup = useCallback(
+    async (id: string, archive = false) => {
+      try {
+        const res = await fetch(archive ? `/api/chat/groups/${id}` : `/api/chat/groups/${id}/salir`, {
+          method: archive ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: archive ? JSON.stringify({ archive: true }) : undefined,
+        }).catch(() => null);
+        await jsonOrThrow(res, "No se pudo completar.");
+        setSelectedId(contacts[0]?.id ?? null);
+        await loadGroups();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "No se pudo completar.");
+      }
+    },
+    [contacts, loadGroups]
+  );
 
   const processFile = useCallback((file: File) => {
     setError(null);
@@ -347,7 +433,7 @@ export function useChatViewModel() {
   const onlineCount = contacts.filter((contact) => contact.isOnline).length;
 
   const handleSendMessage = async () => {
-    if (!selectedContact) return;
+    if (!selectedContact && !selectedGroup) return;
     const text = draft.trim();
     if (!text && !selectedFile) return;
 
@@ -358,6 +444,20 @@ export function useChatViewModel() {
         ? await uploadChatAttachmentUseCase.execute(selectedFile)
         : undefined;
 
+      if (selectedGroup) {
+        const res = await fetch(`/api/chat/groups/${selectedGroup.id}/messages`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, attachment }),
+        }).catch(() => null);
+        const j = await jsonOrThrow<{ item: ChatMessage }>(res, "No se pudo enviar el mensaje.");
+        setMessages((current) => [...current, j.item]);
+        setDraft("");
+        clearSelectedFile();
+        void loadGroups();
+        return;
+      }
+      if (!selectedContact) return;
       const message = await sendChatMessageUseCase.execute({
         recipientId: selectedContact.id,
         text,
@@ -401,6 +501,9 @@ export function useChatViewModel() {
       contacts,
       filteredContacts,
       selectedContact,
+      groups,
+      filteredGroups,
+      selectedGroup,
       search,
       clinicLabel,
       loading,
@@ -418,6 +521,8 @@ export function useChatViewModel() {
     actions: {
       setSelectedId,
       setSearch,
+      saveGroup,
+      leaveGroup,
       setDraft,
       handleSendMessage,
       handleFileSelect,

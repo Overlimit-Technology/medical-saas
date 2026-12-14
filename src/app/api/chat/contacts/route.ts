@@ -3,6 +3,7 @@ import { apiError } from "@/server/http/apiError";
 import { prisma } from "@/lib/prisma";
 import { getMongoDb } from "@/lib/mongodb";
 import { requireClinicSession } from "@/server/auth/requireSession";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
 const ONLINE_WINDOW_MINUTES = 10;
@@ -77,7 +78,11 @@ export async function GET() {
             lastMessageAt: 1,
           })
           .toArray();
-      })(),
+      })().catch(async (error) => {
+        // Si Mongo (chats 1 a 1) no responde, igual se listan las personas y funcionan los grupos.
+        await reportError(error, { source: "api", route: "GET /api/chat/contacts", status: 200 });
+        return [] as ConversationSnapshot[];
+      }),
     ]);
 
     const conversationMap = new Map<

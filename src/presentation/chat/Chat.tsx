@@ -1,5 +1,9 @@
 "use client";
 
+import { useState } from "react";
+import { Archive, LogOut, Pencil, Plus, Users } from "lucide-react";
+import { useConfirm } from "@/presentation/common/dialogs";
+import GroupDialog from "./GroupDialog";
 import {
   useChatViewModel,
   getDisplayName,
@@ -11,6 +15,9 @@ import {
   formatMessageTime,
   formatMessageDayLabel,
   formatContactActivity,
+  initialsOf,
+  GROUP_PREFIX,
+  type ChatGroup,
   type Contact,
 } from "./ChatViewModel";
 
@@ -83,8 +90,29 @@ function ContactAvatar({
 
 /* ── Main component ── */
 
+function GroupAvatar({ name, className = "h-12 w-12 rounded-[18px] text-sm" }: { name: string; className?: string }) {
+  return (
+    <div className={`flex items-center justify-center bg-[linear-gradient(135deg,#ede9fe,#f5f3ff)] font-semibold text-[#6d28d9] ${className}`} aria-hidden>
+      {initialsOf(name) || <Users className="h-5 w-5" />}
+    </div>
+  );
+}
+
 export default function Chat() {
   const { state, actions, refs } = useChatViewModel();
+  const confirm = useConfirm();
+  const [groupDialog, setGroupDialog] = useState<{ open: boolean; group: ChatGroup | null }>({ open: false, group: null });
+  const group = state.selectedGroup;
+  const active = Boolean(state.selectedContact || group);
+
+  const leave = async (g: ChatGroup) => {
+    const yes = await confirm({ title: `¿Salir de «${g.name}»?`, message: "Dejarás de ver sus mensajes. Para volver, alguien que lo administre debe agregarte.", confirmLabel: "Salir", tone: "danger" });
+    if (yes) await actions.leaveGroup(g.id);
+  };
+  const archive = async (g: ChatGroup) => {
+    const yes = await confirm({ title: `¿Archivar «${g.name}»?`, message: "El grupo desaparece para todos sus integrantes. Los mensajes no se borran.", confirmLabel: "Archivar", tone: "danger" });
+    if (yes) await actions.leaveGroup(g.id, true);
+  };
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
@@ -144,6 +172,55 @@ export default function Chat() {
                 ))}
               </div>
             )}
+
+            <div className="mb-2 flex items-center justify-between px-2 pt-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-3">Grupos</p>
+              <button
+                type="button"
+                onClick={() => setGroupDialog({ open: true, group: null })}
+                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-accent-strong hover:bg-accent-soft"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden />
+                Nuevo grupo
+              </button>
+            </div>
+            <div className="mb-3 space-y-1.5">
+              {state.filteredGroups.map((g) => {
+                const selected = g.id === group?.id;
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => actions.setSelectedId(GROUP_PREFIX + g.id)}
+                    className={`w-full rounded-[20px] border px-3 py-3 text-left transition ${
+                      selected ? "border-line bg-surface-2 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.4)]" : "border-transparent bg-transparent hover:border-line hover:bg-surface-2"
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <GroupAvatar name={g.name} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-ink">{g.name}</p>
+                            <p className="mt-0.5 truncate text-[13px] text-ink-2">{g.memberIds.length} personas</p>
+                          </div>
+                          {g.unread ? (
+                            <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-on-accent" aria-label={`${g.unread} sin leer`}>
+                              {g.unread > 99 ? "99+" : g.unread}
+                            </span>
+                          ) : (
+                            <span className="shrink-0 text-[11px] text-ink-3">{formatContactActivity(g.lastMessageAt, false)}</span>
+                          )}
+                        </div>
+                        <p className="mt-2 truncate text-[13px] text-ink-2">{g.lastMessageText ?? "Sin mensajes"}</p>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+              {!state.filteredGroups.length ? <p className="px-2 text-xs text-ink-3">{state.search ? "Ningún grupo coincide." : "Crea uno para hablar con varias personas a la vez."}</p> : null}
+            </div>
+            <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wide text-ink-3">Personas</p>
 
             {!state.loading && state.filteredContacts.length === 0 && (
               <div className="rounded-[28px] border border-dashed border-line bg-surface-2 px-4 py-10 text-center">
@@ -213,12 +290,12 @@ export default function Chat() {
         {/* ── Messages panel ── */}
         <section
           className="relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(246,248,252,0.96))]"
-          onDragEnter={state.selectedContact ? actions.handleDragEnter : undefined}
-          onDragLeave={state.selectedContact ? actions.handleDragLeave : undefined}
-          onDragOver={state.selectedContact ? actions.handleDragOver : undefined}
-          onDrop={state.selectedContact ? actions.handleDrop : undefined}
+          onDragEnter={active ? actions.handleDragEnter : undefined}
+          onDragLeave={active ? actions.handleDragLeave : undefined}
+          onDragOver={active ? actions.handleDragOver : undefined}
+          onDrop={active ? actions.handleDrop : undefined}
         >
-          {state.dragging && state.selectedContact && (
+          {state.dragging && active && (
             <div className="absolute inset-0 z-50 flex items-center justify-center rounded-[32px] border-2 border-dashed border-accent bg-accent-soft backdrop-blur-sm">
               <div className="text-center">
                 <PaperclipIcon className="mx-auto h-10 w-10 text-accent-strong" />
@@ -228,9 +305,38 @@ export default function Chat() {
             </div>
           )}
 
-          {state.selectedContact ? (
+          {active ? (
             <>
               <div className="border-b border-line px-4 py-3">
+                {group ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <GroupAvatar name={group.name} className="h-12 w-12 rounded-full text-sm" />
+                      <div className="min-w-0">
+                        <h2 className="truncate text-lg font-semibold tracking-tight text-ink sm:text-xl">{group.name}</h2>
+                        <p className="mt-1 line-clamp-1 text-[13px] text-ink-2">{group.memberNames.join(", ")}</p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {group.canManage ? (
+                        <button type="button" onClick={() => setGroupDialog({ open: true, group })} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-2">
+                          <Pencil className="h-3.5 w-3.5" aria-hidden />
+                          Editar
+                        </button>
+                      ) : null}
+                      <button type="button" onClick={() => void leave(group)} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-2">
+                        <LogOut className="h-3.5 w-3.5" aria-hidden />
+                        Salir
+                      </button>
+                      {group.canManage ? (
+                        <button type="button" onClick={() => void archive(group)} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-medium text-danger hover:bg-danger-soft">
+                          <Archive className="h-3.5 w-3.5" aria-hidden />
+                          Archivar
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : state.selectedContact ? (
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex min-w-0 items-center gap-3">
                     <ContactAvatar
@@ -256,6 +362,7 @@ export default function Chat() {
                     </div>
                   </div>
                 </div>
+                ) : null}
               </div>
 
               <div className="flex min-h-0 flex-1 flex-col">
@@ -269,7 +376,7 @@ export default function Chat() {
 
                     {!state.messagesLoading && state.messages.length === 0 && (
                       <div className="rounded-[28px] border border-dashed border-line bg-surface px-4 py-10 text-center text-sm text-ink-2">
-                        Aun no hay mensajes con este usuario.
+                        {group ? "Aún no hay mensajes en este grupo." : "Aun no hay mensajes con este usuario."}
                       </div>
                     )}
 
@@ -280,6 +387,23 @@ export default function Chat() {
                         !previousMessage ||
                         new Date(previousMessage.createdAt).toDateString() !==
                           new Date(message.createdAt).toDateString();
+
+                      if (message.system) {
+                        return (
+                          <div key={message.id} className="space-y-3.5">
+                            {showDayDivider && (
+                              <div className="flex items-center gap-3 py-2">
+                                <div className="h-px flex-1 bg-line" />
+                                <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-2">{formatMessageDayLabel(message.createdAt)}</span>
+                                <div className="h-px flex-1 bg-line" />
+                              </div>
+                            )}
+                            <p className="text-center text-xs text-ink-3">
+                              {message.text} · {formatMessageTime(message.createdAt)}
+                            </p>
+                          </div>
+                        );
+                      }
 
                       return (
                         <div key={message.id} className="space-y-3.5">
@@ -296,14 +420,18 @@ export default function Chat() {
                           <div className={`flex gap-3 ${own ? "justify-end" : "justify-start"}`}>
                             {!own && (
                               <div className="pt-1">
-                                <ContactAvatar
-                                  contact={state.selectedContact!}
-                                  className="h-10 w-10 rounded-full text-xs"
-                                />
+                                {group ? (
+                                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[linear-gradient(135deg,#dbeafe,#eff6ff)] text-xs font-semibold text-accent-strong" aria-hidden>
+                                    {initialsOf(message.senderName ?? "")}
+                                  </div>
+                                ) : (
+                                  <ContactAvatar contact={state.selectedContact!} className="h-10 w-10 rounded-full text-xs" />
+                                )}
                               </div>
                             )}
 
                             <div className={`flex max-w-[86%] flex-col ${own ? "items-end" : "items-start"}`}>
+                              {group && !own ? <p className="mb-1 px-1 text-xs font-medium text-ink-2">{message.senderName}</p> : null}
                               <div
                                 className={`rounded-[22px] border px-4 py-2.5 shadow-[0_20px_40px_-34px_rgba(15,23,42,0.35)] ${
                                   own
@@ -423,7 +551,7 @@ export default function Chat() {
                       onChange={(e) => actions.setDraft(e.target.value)}
                       onPaste={actions.handlePaste}
                       rows={1}
-                      placeholder={`Escribe un mensaje para ${state.selectedContact.firstName || "este contacto"}...`}
+                      placeholder={group ? `Escribe un mensaje para ${group.name}...` : `Escribe un mensaje para ${state.selectedContact?.firstName || "este contacto"}...`}
                       className="min-h-[56px] flex-1 resize-none rounded-[20px] border border-line bg-surface-2 px-3.5 py-3 text-sm text-ink outline-none transition focus:border-line focus:bg-surface"
                     />
                     <button
@@ -454,6 +582,13 @@ export default function Chat() {
           )}
         </section>
       </div>
+      <GroupDialog
+        open={groupDialog.open}
+        group={groupDialog.group}
+        contacts={state.contacts}
+        onClose={() => setGroupDialog({ open: false, group: null })}
+        onSave={actions.saveGroup}
+      />
     </div>
   );
 }

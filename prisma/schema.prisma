@@ -423,6 +423,7 @@ model Clinic {
   resourceMaintenances   ResourceMaintenance[]
   apiKeys                ApiKey[]
   webhookEndpoints       WebhookEndpoint[]
+  teamChatGroups         TeamChatGroup[]
 }
 
 model ClinicSettings {
@@ -4190,4 +4191,52 @@ model WebhookDelivery {
 
   @@index([status, nextAttemptAt])
   @@index([endpointId, createdAt])
+}
+
+// F-032 · Grupos en el chat del equipo (los chats 1 a 1 siguen en MongoDB). Texto cifrado en reposo.
+model TeamChatGroup {
+  id            String    @id @default(cuid())
+  clinicId      String
+  name          String
+  createdById   String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  lastMessageAt DateTime?
+  archivedAt    DateTime?
+
+  clinic   Clinic                 @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  members  TeamChatGroupMember[]
+  messages TeamChatGroupMessage[]
+
+  @@index([clinicId, archivedAt])
+}
+
+model TeamChatGroupMember {
+  groupId    String
+  userId     String
+  joinedAt   DateTime @default(now())
+  lastReadAt DateTime @default(now())
+
+  group TeamChatGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@index([userId])
+}
+
+model TeamChatGroupMessage {
+  id             String   @id @default(cuid())
+  groupId        String
+  senderId       String
+  // "system" = aviso automático (alguien entró, salió, se cambió el nombre).
+  kind           String   @default("text")
+  textEnc        String
+  attachmentUrl  String?
+  attachmentName String?
+  attachmentType String?
+  attachmentSize Int?
+  createdAt      DateTime @default(now())
+
+  group TeamChatGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, createdAt])
 }
