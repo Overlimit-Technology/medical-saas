@@ -2,15 +2,14 @@ import { notFound, redirect } from "next/navigation";
 import { CalendarPlus, ClipboardList, Wallet } from "lucide-react";
 import ZensyaLogo from "@/presentation/portal/ZensyaLogo";
 import { resolvePortalClinic } from "@/server/portal/PortalAuthService";
-import { readPortalSession } from "@/server/portal/portalSession";
+import { hasValidPortalSession } from "@/server/portal/PortalService";
 
 export const dynamic = "force-dynamic";
 
 export default async function PortalAccessLayout({ children, params }: { children: React.ReactNode; params: { slug: string } }) {
   const clinic = await resolvePortalClinic(params.slug);
   if (!clinic) notFound();
-  const session = await readPortalSession();
-  if (session && session.clinicId === clinic.clinicId) redirect(`/portal/${params.slug}`);
+  if (await hasValidPortalSession(params.slug)) redirect(`/portal/${params.slug}`);
 
   const perks = [
     { icon: CalendarPlus, text: "Reserva, confirma o cancela tus horas" },

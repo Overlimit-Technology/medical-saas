@@ -1,5 +1,7 @@
 import { FileText, ScanLine } from "lucide-react";
 import PortalDocumentButton from "@/presentation/portal/PortalDocumentButton";
+import PortalConsents from "@/presentation/portal/PortalConsents";
+import { ConsentRequestService } from "@/server/consents/ConsentRequestService";
 import ZensyaLogo from "@/presentation/portal/ZensyaLogo";
 import { capFirst, shortDate } from "@/presentation/portal/format";
 import { PortalService, requirePortalPage } from "@/server/portal/PortalService";
@@ -10,7 +12,11 @@ export const dynamic = "force-dynamic";
 
 export default async function PortalDocumentos({ params }: { params: { slug: string } }) {
   const ctx = await requirePortalPage(params.slug);
-  const [docs, issued] = await Promise.all([PortalService.documents(ctx), PatientDocumentsService.portalList(ctx.clinic.clinicId, ctx.patient.id)]);
+  const [docs, issued, pendingConsents] = await Promise.all([
+    PortalService.documents(ctx),
+    PatientDocumentsService.portalList(ctx.clinic.clinicId, ctx.patient.id),
+    ConsentRequestService.portalPending(ctx.clinic.clinicId, ctx.patient.id),
+  ]);
 
   return (
     <section className="view" aria-label="Documentos">
@@ -20,9 +26,15 @@ export default async function PortalDocumentos({ params }: { params: { slug: str
           <h1>
             Tus exámenes, <span className="accent">siempre a mano</span>
           </h1>
-          <p className="lead">Imágenes y exámenes que la clínica registró en tu ficha.</p>
+          <p className="lead">Consentimientos por firmar, documentos emitidos e imágenes y exámenes de tu ficha.</p>
         </div>
       </div>
+
+      <PortalConsents
+        slug={params.slug}
+        clinicName={ctx.clinic.name}
+        pending={pendingConsents.map((c) => ({ id: c.id, title: c.title, expiresAt: c.expiresAt.toISOString() }))}
+      />
 
       {issued.length ? (
         <div className="card">

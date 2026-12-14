@@ -29,6 +29,8 @@ type Props = {
   initials: string;
   pendingAppointments: number;
   pendingPayments: number;
+  /** F-019: consentimientos por firmar (se firman en Documentos). */
+  pendingConsents?: number;
   children: React.ReactNode;
 };
 
@@ -75,7 +77,7 @@ export default function PortalShell(props: Props) {
       items: [
         { seg: "tratamiento", label: "Mi tratamiento", icon: Activity },
         { seg: "historial", label: "Historial clínico", icon: ClipboardList },
-        { seg: "documentos", label: "Documentos", icon: FolderOpen },
+        { seg: "documentos", label: "Documentos", icon: FolderOpen, count: props.pendingConsents },
       ],
     },
     { label: "Trámites", items: [{ seg: "pagos", label: "Pagos", icon: Wallet, count: props.pendingPayments }] },

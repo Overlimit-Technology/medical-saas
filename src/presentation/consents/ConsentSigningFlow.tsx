@@ -124,8 +124,12 @@ function SignaturePad({ onChange }: { onChange: (dataUrl: string | null) => void
  * PA04 · Pasos para firmar un consentimiento: verificar la identidad, leer el texto, indicar quién firma, firmar y
  * aceptar. Lo usan la página del enlace (celular) y la tableta en recepción.
  */
-export default function ConsentSigningFlow({ token, info, onDone }: { token: string; info: ConsentPublicInfo; onDone?: () => void }) {
-  const [step, setStep] = useState<"verify" | "sign" | "done">("verify");
+/**
+ * Flujo de firma. Con `token` (enlace o tableta) primero verifica la identidad; con `portalUrl` (F-019, portal del
+ * paciente con sesión iniciada) carga el texto directamente y firma en esa misma dirección.
+ */
+export default function ConsentSigningFlow({ token, portalUrl, info, onDone }: { token?: string; portalUrl?: string; info: ConsentPublicInfo; onDone?: () => void }) {
+  const [step, setStep] = useState<"verify" | "loading" | "sign" | "done">(portalUrl ? "loading" : "verify");
   const [answer, setAnswer] = useState("");
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [firstName, setFirstName] = useState("");
@@ -135,7 +139,28 @@ export default function ConsentSigningFlow({ token, info, onDone }: { token: str
   const [accept, setAccept] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const base = `/api/public/consents/${encodeURIComponent(token)}`;
+  const base = `/api/public/consents/${encodeURIComponent(token ?? "")}`;
+
+  useEffect(() => {
+    if (!portalUrl) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(portalUrl, { cache: "no-store" });
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No pudimos abrir el consentimiento.");
+        if (cancelled) return;
+        setBlocks(json.blocks);
+        setFirstName(json.patientFirstName);
+        setStep("sign");
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "No pudimos abrir el consentimiento.");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [portalUrl]);
 
   const verify = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -160,7 +185,8 @@ export default function ConsentSigningFlow({ token, info, onDone }: { token: str
     setBusy(true);
     setError(null);
     try {
-      await post(`${base}/sign`, { answer, signerName, relation, signature, accept: true });
+      if (portalUrl) await post(portalUrl, { signerName, relation, signature, accept: true });
+      else await post(`${base}/sign`, { answer, signerName, relation, signature, accept: true });
       setStep("done");
       onDone?.();
     } catch (err) {
@@ -191,7 +217,9 @@ export default function ConsentSigningFlow({ token, info, onDone }: { token: str
         </p>
       ) : null}
 
-      {step === "verify" ? (
+      {step === "loading" ? (
+        error ? null : <p className="text-[15px] text-ink-2">Cargando el consentimiento…</p>
+      ) : step === "verify" ? (
         <form onSubmit={verify} className="flex flex-col gap-4">
           <p className="flex items-start gap-2 text-[15px] text-ink-2">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-accent-strong" aria-hidden />

@@ -17,6 +17,7 @@ export default async function PortalPanelLayout({ children, params }: { children
       initials={`${patient.firstName.charAt(0)}${patient.lastName.charAt(0)}`.toUpperCase()}
       pendingAppointments={badges.pendingAppointments}
       pendingPayments={badges.pendingPayments}
+      pendingConsents={badges.pendingConsents}
     >
       {children}
     </PortalShell>

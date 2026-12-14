@@ -83,6 +83,109 @@ async function checkIdentity(req: { id: string; patientId: string; clinicId: str
   throw new ConsentError(`El dato no coincide con la ficha. Te quedan ${left} intento${left === 1 ? "" : "s"}.`, 403);
 }
 
+/** Datos de la firma (sin la verificación de identidad, que hace quien llama). */
+type SignInput = { signerName: string; relation: SignerRelation; signature: string; accept: boolean; ip?: string | null; userAgent?: string | null };
+type LoadedRequest = Awaited<ReturnType<typeof findByToken>>;
+
+/**
+ * Firma un pedido ya cargado y con la identidad ya verificada (enlace: fecha de nacimiento o RUT; portal: sesión del
+ * paciente). Lo marca firmado una sola vez (dos envíos a la vez: solo uno gana), guarda el consentimiento con la copia
+ * del texto, la firma cifrada, IP, navegador y hora, y archiva el PDF en Documentos.
+ */
+async function signLoaded(req: LoadedRequest, input: SignInput, via: "link" | "portal") {
+  const where = via === "portal" ? "desde el portal del paciente" : req.channel === "KIOSK" ? "en recepción" : "a distancia";
+  const signerName = input.signerName.trim().replace(/\s+/g, " ");
+  if (!input.accept) throw new ConsentError("Debes marcar que leíste y aceptas el consentimiento.", 400);
+  if (signerName.length < 3 || signerName.length > 120) throw new ConsentError("Escribe tu nombre completo.", 400);
+  if (!SIGNER_RELATIONS.some((r) => r.value === input.relation)) throw new ConsentError("Indica quién firma.", 400);
+  if (!isSignatureDataUrl(input.signature)) throw new ConsentError("Dibuja tu firma en el recuadro.", 400);
+
+  const claimed = await prisma.consentRequest.updateMany({ where: { id: req.id, status: "PENDING" }, data: { status: "SIGNED", signedAt: new Date() } });
+  if (claimed.count !== 1) throw new ConsentError("Este consentimiento ya fue firmado. Gracias.", 410);
+
+  const blocks = req.textSnapshot as unknown as Block[];
+  const relationLabel = SIGNER_RELATIONS.find((r) => r.value === input.relation)?.label ?? "";
+  const now = new Date();
+  const consent = await prisma.patientConsent.create({
+    data: {
+      clinicId: req.clinicId,
+      patientId: req.patientId,
+      scope: "PROCEDURE",
+      textSnapshot: blocksToText(req.title, blocks),
+      signerName,
+      signature: encryptField(input.signature),
+      recordedById: req.createdById,
+      grantedAt: now,
+      templateId: req.templateId,
+      templateVersion: req.templateVersion,
+      requestId: req.id,
+      signerRelation: input.relation,
+      ip: input.ip?.slice(0, 64) ?? null,
+      userAgent: input.userAgent?.slice(0, 300) ?? null,
+    },
+  });
+
+  // PDF archivado (si falla, el consentimiento ya quedó guardado; se informa en el registro).
+  let documentId: string | null = null;
+  try {
+    const ctx = await documentContext({ clinicId: req.clinicId, patientId: req.patientId, actor: { userId: req.createdById, role: "SECRETARY" }, includeLogo: true });
+    const png = Buffer.from(input.signature.slice(input.signature.indexOf(",") + 1), "base64");
+    const pdf = renderDocumentPdf({
+      letterhead: ctx.letterhead,
+      title: req.title,
+      blocks,
+      signer: {
+        name: signerName,
+        detail: `${relationLabel} · Firmado el ${formatChile(now, "short")}${input.ip ? ` · IP ${input.ip}` : ""} · ${where}`,
+        signature: png,
+      },
+      issuedLabel: `Versión ${req.templateVersion} de la plantilla`,
+    });
+    const doc = await savePatientDocument({
+      clinicId: req.clinicId,
+      patientId: req.patientId,
+      pdf,
+      title: `${req.title} (firmado)`,
+      templateId: req.templateId,
+      templateVersion: req.templateVersion,
+      templateType: "CONSENT",
+      status: "SIGNED",
+      appointmentId: req.appointmentId,
+      actor: { userId: req.createdById, role: "SECRETARY" },
+      signedAt: now,
+    });
+    documentId = doc.id;
+    await prisma.patientConsent.update({ where: { id: consent.id }, data: { documentId } });
+    // F-019: firmado en el portal, el paciente ve su copia ahí mismo (por enlace o tableta, la clínica decide).
+    if (via === "portal") await prisma.patientDocument.update({ where: { id: doc.id }, data: { portalVisible: true } });
+  } catch (error) {
+    console.error("[consentimiento] no se pudo archivar el PDF:", error instanceof Error ? error.message : error);
+  }
+  await prisma.consentRequest.update({ where: { id: req.id }, data: { consentId: consent.id, documentId } });
+  await AuditService.record({
+    clinicId: req.clinicId,
+    actorId: req.createdById,
+    actorName: signerName,
+    module: "ficha",
+    action: "consent_signed",
+    entityType: "patient",
+    entityId: req.patientId,
+    summary: `${signerName} (${relationLabel.toLowerCase()}) firmó «${req.title}» ${where}`,
+    security: true,
+  });
+  return { consentId: consent.id, documentId };
+}
+
+/** Pedido pendiente y vigente del propio paciente (portal). Otro paciente o sede: «no encontrado». */
+async function findOwnedPending(clinicId: string, patientId: string, requestId: string) {
+  const req = await prisma.consentRequest.findFirst({ where: { id: requestId, clinicId, patientId } });
+  if (!req) throw new ConsentError("No encontramos ese consentimiento.", 404);
+  if (req.status === "SIGNED") throw new ConsentError("Este consentimiento ya fue firmado. Gracias.", 410);
+  if (req.status !== "PENDING") throw new ConsentError("Este consentimiento ya no está disponible para firmar. Pide uno nuevo a la clínica.", 410);
+  if (req.expiresAt.getTime() < Date.now()) throw new ConsentError("Este pedido de firma venció. Pide uno nuevo a la clínica.", 410);
+  return req;
+}
+
 export const ConsentRequestService = {
   requirementsFor,
 
@@ -247,88 +350,34 @@ export const ConsentRequestService = {
    * Firma: vuelve a verificar, marca el pedido como firmado una sola vez (dos envíos a la vez: solo uno gana), guarda el
    * consentimiento con la copia del texto, la firma cifrada, IP, navegador y hora, y archiva el PDF en Documentos.
    */
-  async sign(token: string, input: { answer: string; signerName: string; relation: SignerRelation; signature: string; accept: boolean; ip?: string | null; userAgent?: string | null }) {
+  async sign(token: string, input: SignInput & { answer: string }) {
     await ensureClinicalKeyReady();
     const req = await findByToken(token);
     await checkIdentity(req, input.answer);
-    const signerName = input.signerName.trim().replace(/\s+/g, " ");
-    if (!input.accept) throw new ConsentError("Debes marcar que leíste y aceptas el consentimiento.", 400);
-    if (signerName.length < 3 || signerName.length > 120) throw new ConsentError("Escribe tu nombre completo.", 400);
-    if (!SIGNER_RELATIONS.some((r) => r.value === input.relation)) throw new ConsentError("Indica quién firma.", 400);
-    if (!isSignatureDataUrl(input.signature)) throw new ConsentError("Dibuja tu firma en el recuadro.", 400);
+    return signLoaded(req, input, "link");
+  },
 
-    const claimed = await prisma.consentRequest.updateMany({ where: { id: req.id, status: "PENDING" }, data: { status: "SIGNED", signedAt: new Date() } });
-    if (claimed.count !== 1) throw new ConsentError("Este consentimiento ya fue firmado. Gracias.", 410);
-
-    const blocks = req.textSnapshot as unknown as Block[];
-    const relationLabel = SIGNER_RELATIONS.find((r) => r.value === input.relation)?.label ?? "";
-    const now = new Date();
-    const consent = await prisma.patientConsent.create({
-      data: {
-        clinicId: req.clinicId,
-        patientId: req.patientId,
-        scope: "PROCEDURE",
-        textSnapshot: blocksToText(req.title, blocks),
-        signerName,
-        signature: encryptField(input.signature),
-        recordedById: req.createdById,
-        grantedAt: now,
-        templateId: req.templateId,
-        templateVersion: req.templateVersion,
-        requestId: req.id,
-        signerRelation: input.relation,
-        ip: input.ip?.slice(0, 64) ?? null,
-        userAgent: input.userAgent?.slice(0, 300) ?? null,
-      },
+  /** F-019 · Pedidos de firma pendientes del paciente, para el portal. */
+  async portalPending(clinicId: string, patientId: string) {
+    return prisma.consentRequest.findMany({
+      where: { clinicId, patientId, status: "PENDING", expiresAt: { gt: new Date() } },
+      select: { id: true, title: true, expiresAt: true, createdAt: true },
+      orderBy: { createdAt: "asc" },
+      take: 20,
     });
+  },
 
-    // PDF archivado (si falla, el consentimiento ya quedó guardado; se informa en el registro).
-    let documentId: string | null = null;
-    try {
-      const ctx = await documentContext({ clinicId: req.clinicId, patientId: req.patientId, actor: { userId: req.createdById, role: "SECRETARY" }, includeLogo: true });
-      const png = Buffer.from(input.signature.slice(input.signature.indexOf(",") + 1), "base64");
-      const pdf = renderDocumentPdf({
-        letterhead: ctx.letterhead,
-        title: req.title,
-        blocks,
-        signer: {
-          name: signerName,
-          detail: `${relationLabel} · Firmado el ${formatChile(now, "short")}${input.ip ? ` · IP ${input.ip}` : ""} · ${req.channel === "KIOSK" ? "en recepción" : "a distancia"}`,
-          signature: png,
-        },
-        issuedLabel: `Versión ${req.templateVersion} de la plantilla`,
-      });
-      const doc = await savePatientDocument({
-        clinicId: req.clinicId,
-        patientId: req.patientId,
-        pdf,
-        title: `${req.title} (firmado)`,
-        templateId: req.templateId,
-        templateVersion: req.templateVersion,
-        templateType: "CONSENT",
-        status: "SIGNED",
-        appointmentId: req.appointmentId,
-        actor: { userId: req.createdById, role: "SECRETARY" },
-        signedAt: now,
-      });
-      documentId = doc.id;
-      await prisma.patientConsent.update({ where: { id: consent.id }, data: { documentId } });
-    } catch (error) {
-      console.error("[consentimiento] no se pudo archivar el PDF:", error instanceof Error ? error.message : error);
-    }
-    await prisma.consentRequest.update({ where: { id: req.id }, data: { consentId: consent.id, documentId } });
-    await AuditService.record({
-      clinicId: req.clinicId,
-      actorId: req.createdById,
-      actorName: signerName,
-      module: "ficha",
-      action: "consent_signed",
-      entityType: "patient",
-      entityId: req.patientId,
-      summary: `${signerName} (${relationLabel.toLowerCase()}) firmó «${req.title}» ${req.channel === "KIOSK" ? "en recepción" : "a distancia"}`,
-      security: true,
-    });
-    return { consentId: consent.id, documentId };
+  /** F-019 · Abre un pedido propio desde el portal: la sesión del paciente reemplaza la verificación del enlace. */
+  async portalOpen(clinicId: string, patientId: string, requestId: string) {
+    const req = await findOwnedPending(clinicId, patientId, requestId);
+    const patient = await prisma.patient.findFirst({ where: { id: patientId, clinicId }, select: { firstName: true } });
+    return { patientFirstName: patient?.firstName ?? "", title: req.title, blocks: req.textSnapshot as unknown as Block[] };
+  },
+
+  async portalSign(clinicId: string, patientId: string, requestId: string, input: SignInput) {
+    await ensureClinicalKeyReady();
+    const req = await findOwnedPending(clinicId, patientId, requestId);
+    return signLoaded(req, input, "portal");
   },
 
   /** Anula un pedido pendiente (la tableta lo hace al cancelar con PIN). */

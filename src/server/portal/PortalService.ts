@@ -65,6 +65,15 @@ export async function requirePortalPage(slug: string): Promise<PortalContext> {
   return ctx;
 }
 
+/**
+ * Para las páginas de ingreso: ¿hay una sesión que el panel aceptaría? Mira la cuenta en la base y no solo la cookie;
+ * si no, una cookie de una cuenta borrada o de una ficha desactivada mandaba del ingreso al panel y de vuelta, sin fin.
+ */
+export async function hasValidPortalSession(slug: string): Promise<boolean> {
+  const ctx = await loadContext(slug);
+  return ctx !== "no-clinic" && ctx !== "no-session";
+}
+
 /** Para rutas de API: lanza PortalError (401/404) en vez de redirigir. */
 export async function requirePortalApi(slug: string): Promise<PortalContext> {
   const ctx = await loadContext(slug);
@@ -116,13 +125,15 @@ export type PortalAppointment = {
 export class PortalService {
   /** Contadores del menu: citas por confirmar y pagos pendientes. */
   static async badges(ctx: PortalContext) {
-    const [pendingAppointments, pendingPayments] = await Promise.all([
+    const [pendingAppointments, pendingPayments, pendingConsents] = await Promise.all([
       prisma.appointment.count({
         where: { clinicId: ctx.clinic.clinicId, patientId: ctx.patient.id, status: "SCHEDULED", startAt: { gt: new Date() } },
       }),
       prisma.paymentHistory.count({ where: { status: "PENDING", patientTreatment: { patientId: ctx.patient.id } } }),
+      // F-019: consentimientos por firmar.
+      prisma.consentRequest.count({ where: { clinicId: ctx.clinic.clinicId, patientId: ctx.patient.id, status: "PENDING", expiresAt: { gt: new Date() } } }),
     ]);
-    return { pendingAppointments, pendingPayments };
+    return { pendingAppointments, pendingPayments, pendingConsents };
   }
 
   static async appointments(ctx: PortalContext): Promise<PortalAppointment[]> {
