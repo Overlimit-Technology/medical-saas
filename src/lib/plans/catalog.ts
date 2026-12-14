@@ -165,7 +165,6 @@ export const FEATURES: FeatureRow[] = [
     basic: "1 bodega · 50 productos",
     pro: "3 bodegas · 500 productos",
     enterprise: "Ilimitado, con lotes y vencimientos",
-    soon: true,
   },
   { key: "agreements", label: "Convenios", module: GC, basic: false, pro: true, enterprise: true },
   { key: "equipment", label: "Equipos médicos y mantenciones", module: GC, basic: false, pro: true, enterprise: true },

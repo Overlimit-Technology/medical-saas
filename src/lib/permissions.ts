@@ -15,6 +15,8 @@ export const USER_PERMISSIONS = [
   { key: "LIQUIDACIONES", label: "Liquidaciones" },
   { key: "REPORTES", label: "Reportes" },
   { key: "TAREAS", label: "Tareas" },
+  // F-020: bodegas, productos y movimientos de stock.
+  { key: "INVENTARIO", label: "Inventario" },
 ] as const;
 
 export type UserPermission = (typeof USER_PERMISSIONS)[number]["key"];

@@ -35,6 +35,7 @@ export const PERMISSION_HELP: Record<UserPermission, string> = {
   LIQUIDACIONES: "Calcular, revisar y cerrar el pago mensual a los profesionales; boletas.",
   REPORTES: "Ver ingresos, ocupación e inasistencias de la sede.",
   SEGUIMIENTO: "Ver el avance y los pagos de los tratamientos de los pacientes.",
+  INVENTARIO: "Ver y mover el stock de insumos y productos (entradas, salidas, conteos y traslados).",
 };
 
 /** Permisos que dan acceso a datos clínicos. */

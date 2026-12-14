@@ -35,7 +35,9 @@ export type RuleKey =
   | "ENCUESTA_BAJA"
   | "CONTROL_VENCIDO"
   | "MANTENCION_EQUIPO"
-  | "DESEMPENO_BAJA";
+  | "DESEMPENO_BAJA"
+  | "STOCK_BAJO"
+  | "INSUMO_POR_VENCER";
 
 export type RuleMeta = {
   key: RuleKey;
@@ -146,6 +148,26 @@ export const RULES: RuleMeta[] = [
     label: "Mantención de equipo",
     description:
       "Equipos y salas con «Mantención cada N días»: una semana antes de la fecha, \"Programar mantención\". Se cierra sola al registrar la mantención.",
+    audience: "El administrador",
+    defaultEnabled: true,
+    type: "OTHER",
+    requiredPermission: "ADMIN",
+  },
+  {
+    key: "STOCK_BAJO",
+    label: "Stock bajo",
+    description:
+      "Productos del Inventario con «Stock mínimo»: \"Reponer …\" cuando el total queda en el mínimo o bajo él (o se agota). Se cierra sola al registrar la entrada.",
+    audience: "El administrador",
+    defaultEnabled: true,
+    type: "OTHER",
+    requiredPermission: "ADMIN",
+  },
+  {
+    key: "INSUMO_POR_VENCER",
+    label: "Insumo por vencer",
+    description:
+      "Lotes del Inventario que vencen en 30 días o menos, o ya vencidos: \"Usar primero\" o \"Dar de baja\". Se cierra sola cuando el lote queda en 0.",
     audience: "El administrador",
     defaultEnabled: true,
     type: "OTHER",

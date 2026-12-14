@@ -40,6 +40,7 @@ export const ACTION_LABEL: Record<string, string> = {
   appointment_cancelled: "Canceló una cita",
   appointment_deleted: "Eliminó una cita",
   adverse_event_reported: "Notificó un evento adverso",
+  inventory_product_created: "Creó un producto en Inventario",
   adverse_event_updated: "Analizó o cerró un evento adverso",
   resource_maintenance: "Registró una mantención de equipo",
   api_key_created: "Creó una llave de API",

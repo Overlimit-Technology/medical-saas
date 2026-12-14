@@ -220,6 +220,7 @@ model User {
   eventsCreated           ClinicEvent[]            @relation("ClinicEventCreatedBy")
   promotionsCreated       ClinicPromotion[]        @relation("ClinicPromotionCreatedBy")
   landingPagesCreated     ClinicLandingPage[]      @relation("ClinicLandingPageCreatedBy")
+  inventoryMovements      InventoryMovement[]      @relation("InventoryMovementActor")
   massSendsCreated        MassSend[]               @relation("MassSendCreatedBy")
   campaignsCreated        ClinicCampaign[]         @relation("ClinicCampaignCreatedBy")
   // CRM fase 1: comentarios y tiempo en tareas, plantillas y listas guardadas.
@@ -403,6 +404,9 @@ model Clinic {
   events                 ClinicEvent[]
   promotions             ClinicPromotion[]
   landingPages           ClinicLandingPage[]
+  inventoryWarehouses    InventoryWarehouse[]
+  inventoryProducts      InventoryProduct[]
+  inventoryMovements     InventoryMovement[]
   massSends              MassSend[]
   campaigns              ClinicCampaign[]
   pageViews              ClinicPageView[]
@@ -898,6 +902,7 @@ model Treatment {
   patientTreatments PatientTreatment[]
   treatmentPlans    TreatmentPlanTreatment[]
   resources         TreatmentResource[]
+  supplies          TreatmentSupply[]
 
   @@unique([clinicId, name])
   @@index([clinicId])
@@ -2733,6 +2738,103 @@ model ClinicCampaign {
 
 // Visitas a las páginas públicas de eventos y promociones (y clics en su botón) para medir campañas.
 // Sin datos personales: un identificador al azar del navegador y el canal por el que llegó.
+/// F-020 · Bodega de la sede (insumos y productos). El plan limita cuántas (Básico 1, Pro 3, Enterprise sin tope).
+model InventoryWarehouse {
+  id        String   @id @default(cuid())
+  clinicId  String
+  name      String
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  clinic    Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  stocks    InventoryStock[]
+  movements InventoryMovement[]
+
+  @@unique([clinicId, name])
+}
+
+/// F-020 · Producto o insumo. La cantidad se lleva en números enteros de `unit` (unidad, caja, ml…). `minStock` dispara
+/// el aviso de stock bajo en Tareas. Con lotes (Enterprise) cada existencia tiene su lote y vencimiento.
+model InventoryProduct {
+  id        String   @id @default(cuid())
+  clinicId  String
+  name      String
+  sku       String?
+  category  String?
+  unit      String   @default("unidad")
+  minStock  Int      @default(0)
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  clinic    Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  stocks    InventoryStock[]
+  movements InventoryMovement[]
+  supplies  TreatmentSupply[]
+
+  @@unique([clinicId, name])
+  @@index([clinicId, archived])
+}
+
+/// F-020 · Existencia de un producto en una bodega (y lote, si se usan). Solo la cambia `InventoryService` junto con
+/// su movimiento, en la misma transacción. `lotCode` vacío = sin lote.
+model InventoryStock {
+  id          String    @id @default(cuid())
+  productId   String
+  warehouseId String
+  lotCode     String    @default("")
+  expiresAt   DateTime?
+  quantity    Int       @default(0)
+  updatedAt   DateTime  @updatedAt
+
+  product   InventoryProduct   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  warehouse InventoryWarehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, warehouseId, lotCode])
+  @@index([warehouseId])
+  @@index([expiresAt])
+}
+
+/// F-020 · Historial inmutable: IN (entrada o compra), OUT (salida o consumo), ADJUST (conteo físico) y TRANSFER
+/// (dos filas con el mismo `transferGroup`). `quantity` va con signo: lo que entra suma y lo que sale resta.
+model InventoryMovement {
+  id            String   @id @default(cuid())
+  clinicId      String
+  productId     String
+  warehouseId   String
+  lotCode       String   @default("")
+  kind          String
+  quantity      Int
+  unitCost      Int?
+  note          String?
+  treatmentId   String?
+  transferGroup String?
+  actorId       String
+  createdAt     DateTime @default(now())
+
+  clinic    Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  product   InventoryProduct   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  warehouse InventoryWarehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  actor     User               @relation("InventoryMovementActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([clinicId, createdAt])
+  @@index([productId, createdAt])
+}
+
+/// F-020 · Insumos que usa un tratamiento por sesión, para descontarlos de una vez.
+model TreatmentSupply {
+  id          String @id @default(cuid())
+  treatmentId String
+  productId   String
+  quantity    Int
+
+  treatment Treatment        @relation(fields: [treatmentId], references: [id], onDelete: Cascade)
+  product   InventoryProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([treatmentId, productId])
+  @@index([productId])
+}
+
 /// F-048 · Landing armada con el editor de bloques (portada, texto, beneficios, imagen, preguntas, testimonio y
 /// botón). Página pública /l/<slug> solo si está publicada y no archivada. `blocks` se valida al guardar
 /// (`src/lib/landing/landingBlocks.ts`): nunca guarda HTML.

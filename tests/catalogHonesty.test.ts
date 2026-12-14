@@ -31,6 +31,7 @@ const EVIDENCE: Record<string, string[]> = {
   labs: ["src/server/exams"],
   agreements: ["src/server/agreements"],
   equipment: ["src/server/resources"],
+  inventory: ["src/server/inventory/InventoryService.ts", "src/app/api/inventario", "src/app/(app)/inventario"],
   adverse_events: ["src/server/quality/AdverseEventsService.ts", "src/app/api/eventos-adversos", "src/app/(app)/eventos-adversos"],
   aesthetic_face: ["src/lib/clinical/faceMap.ts", "src/presentation/consultation/components/FaceMapInput.tsx"],
   api_webhooks: ["src/server/api/ApiKeyService.ts", "src/app/api/v1", "src/server/webhooks/WebhookService.ts", "src/app/(app)/configuracion/api"],

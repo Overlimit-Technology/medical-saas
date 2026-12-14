@@ -29,6 +29,7 @@ export type ModuleKey =
   | "dictado"
   | "eventos"
   | "eventosAdversos"
+  | "inventario"
   | "tareas"
   | "mensajes"
   | "interesados"
@@ -234,6 +235,16 @@ export const NAV_MODULES: NavModule[] = [
     group: "administracion",
     description: "Ingresos, atenciones, inasistencias y ocupación comparados con el período anterior",
     canAccess: (ctx) => perm(ctx, "REPORTES"),
+  },
+  {
+    key: "inventario",
+    label: "Inventario",
+    href: "/inventario",
+    icon: "Package",
+    group: "administracion",
+    description: "Stock de insumos por bodega, vencimientos y lo que usa cada tratamiento",
+    // F-020: lo administra quien tiene «Inventario»; quien atiende puede descontar los insumos de un tratamiento.
+    canAccess: (ctx) => perm(ctx, "INVENTARIO"),
   },
   {
     key: "sucursales",
@@ -501,6 +512,7 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/mis-boletas", check: (ctx) => ctx.role === "DOCTOR" },
   { prefix: "/liquidaciones", check: (ctx) => perm(ctx, "LIQUIDACIONES") },
   { prefix: "/reportes", check: (ctx) => perm(ctx, "REPORTES") },
+  { prefix: "/inventario", check: (ctx) => perm(ctx, "INVENTARIO") || perm(ctx, "CLINICAL_VISITS") },
   { prefix: "/sucursales", check: isAdmin },
   { prefix: "/equipo/perfiles", check: isAdmin },
   { prefix: "/equipo", check: (ctx) => perm(ctx, "USERS") },

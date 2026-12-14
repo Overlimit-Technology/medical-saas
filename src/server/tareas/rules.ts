@@ -5,6 +5,7 @@ import { RULES, ruleMeta, shortName, type RuleKey, type TaskTypeKey } from "@/li
 import { SURVEY_LOW_SCORE } from "@/lib/surveys";
 import { loadOverdueControls } from "@/server/seguimiento/controls";
 import { MaintenanceService } from "@/server/resources/MaintenanceService";
+import { InventoryService } from "@/server/inventory/InventoryService";
 import { getReportes } from "@/server/reportes/ReportesService";
 import { performanceAlerts, type PerformanceAlert } from "@/lib/reportes/alerts";
 
@@ -301,6 +302,34 @@ const COMPUTE: Record<RuleKey, (c: Ctx) => Promise<DesiredTask[]>> = {
       dedupeKey: `DESEMPENO:${a.key}`,
       title: `Revisar en Reportes · ${a.title}`,
       type: "FOLLOW_UP" as const,
+      dueAt: todayDue(today),
+      dueHasTime: false,
+      assignedRole: "ADMIN" as const,
+    }));
+  },
+  async STOCK_BAJO({ clinicId, today }) {
+    const { low } = await InventoryService.alerts(clinicId);
+    return low.map((p) => ({
+      // Una por producto: sigue abierta mientras siga bajo y se cierra sola al reponer.
+      dedupeKey: `STOCK:${p.id}`,
+      title: p.level === "out" ? `Reponer ${p.name} (se agotó)` : `Reponer ${p.name} (${p.total === 1 ? "queda" : "quedan"} ${p.total}, mínimo ${p.minStock})`,
+      type: "OTHER" as const,
+      dueAt: todayDue(today),
+      dueHasTime: false,
+      assignedRole: "ADMIN" as const,
+    }));
+  },
+  async INSUMO_POR_VENCER({ clinicId, today }) {
+    const { expiring } = await InventoryService.alerts(clinicId);
+    const short = (iso: string) => dayLabel(new Date(`${iso}T12:00:00-03:00`));
+    return expiring.map((l) => ({
+      // Por lote: se cierra sola cuando el lote queda en 0 (usado, trasladado o dado de baja).
+      dedupeKey: `VENCE:${l.id}:${l.lotCode}`,
+      title:
+        l.state === "expired"
+          ? `Dar de baja ${l.name}${l.lotCode ? ` lote ${l.lotCode}` : ""} (venció el ${short(l.expiresAt)}, ${l.quantity === 1 ? "queda" : "quedan"} ${l.quantity})`
+          : `Usar primero ${l.name}${l.lotCode ? ` lote ${l.lotCode}` : ""} (vence el ${short(l.expiresAt)}, ${l.quantity === 1 ? "queda" : "quedan"} ${l.quantity})`,
+      type: "OTHER" as const,
       dueAt: todayDue(today),
       dueHasTime: false,
       assignedRole: "ADMIN" as const,

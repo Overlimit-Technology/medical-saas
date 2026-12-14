@@ -688,3 +688,20 @@ La base de desarrollo volvió a responder. Las migraciones de PA03, PA07, PA04, 
 - **Sala de kinesiología documentada y con pruebas (F-104):** la decisión quedó en `decisiones.md` (D-225): es una vista del día sobre la Agenda, sin tablas ni rutas propias. Sus reglas pasaron a `src/lib/sala-kine/salaKine.ts`: quién aparece (profesión «kine» o «fisio»; si nadie la tiene, todo el equipo con aviso), los carriles, el filtro por kine y los planes sin próxima sesión. La pantalla usa ese módulo; se agregaron 5 pruebas en `tests/salaKine.test.ts`.
   - **Corrección de paso:** una sesión con llegada cuya hora ya terminó decía «esperando N min», contando desde la llegada. Ahora dice «sin cerrar (terminó hace N min)».
   - También quedó en `decisiones.md` la del editor de páginas (D-226).
+- **Inventario (F-020):** nueva sección «Inventario» (grupo Gestión) con stock por bodega, movimientos, insumos por tratamiento y bodegas. Reglas en `src/lib/inventory/inventory.ts` y servicio en `src/server/inventory/InventoryService.ts`; decisión D-227.
+  - **Movimientos:** entrada (con costo, lote y vencimiento), salida, ajuste por conteo (con motivo obligatorio) y traslado entre bodegas (conserva lote y vencimiento). Todo queda en el historial con quién y cuándo.
+  - **Lotes y vencimientos (Enterprise):** las salidas usan primero lo que vence antes y nunca lo vencido. Lo vencido se da de baja eligiendo su lote. En Básico y Pro no se piden lotes.
+  - **Insumos por tratamiento:** cada tratamiento puede tener sus insumos por sesión; «Descontar» los resta de una bodega en una sola operación, todo o nada.
+  - **Avisos en Tareas:** «Reponer X (quedan N, mínimo M)» cuando un producto llega a su mínimo o se agota, y «Usar primero X lote L» cuando un lote vence en 30 días o menos. Se cierran solos al reponer.
+  - **Permisos:** nuevo permiso «Inventario» para administrar (productos, bodegas, entradas, ajustes y traslados). Los profesionales con Visitas clínicas ven el stock y registran salidas y descuentos por tratamiento. Recepción no entra.
+  - **Topes del plan:** Básico 1 bodega y 50 productos, Pro 3 y 500, Enterprise sin tope. El catálogo ya no lo marca como «próximamente».
+  - **Migración aditiva** `20261214200000_inventory`: 5 tablas nuevas, sin tocar las existentes. Quedó en la guía de producción (ahora son 12).
+  - **Pruebas:** `tests/inventory.test.ts` (5 pruebas: nivel de stock, vencimientos, orden de salida, cantidades y lotes, topes por plan).
+  - **Verificado en local:**
+    - Con clics: se creó un producto, se registró su entrada con lote y vencimiento, y el panel mostró stock, bodega y movimiento.
+    - Por la API: salida por vencimiento, baja de un lote vencido, ajuste sin motivo o sin diferencia rechazado, traslado, bodega y producto duplicados rechazados, bodega con stock no se archiva.
+    - Descontar un tratamiento con insumos que no alcanzan no descuenta nada.
+    - Profesional: ve y registra salidas, pero no crea productos ni entradas. Recepción no entra. Otra sede no encuentra los productos.
+    - Tareas creadas y cerradas solas al reponer. En plan Básico no deja crear una segunda bodega y la entrada ignora el lote.
+    - Datos de prueba borrados.
+
