@@ -59,6 +59,7 @@ export default function Reportes() {
           <a href="/reportes/convenios" className="inline-flex h-9 items-center rounded-full border border-line bg-white/70 px-3.5 text-[13px] font-medium text-ink hover:border-accent">Convenios</a>
           <a href="/caja/gastos" className="inline-flex h-9 items-center rounded-full border border-line bg-white/70 px-3.5 text-[13px] font-medium text-ink hover:border-accent">Gastos</a>
           <a href="/caja/flujo" className="inline-flex h-9 items-center rounded-full border border-line bg-white/70 px-3.5 text-[13px] font-medium text-ink hover:border-accent">Flujo de caja</a>
+          <a href={`/api/reportes/excel?periodo=${periodo}`} download className="inline-flex h-9 items-center rounded-full border border-accent bg-white/70 px-3.5 text-[13px] font-medium text-accent-strong hover:bg-accent hover:text-on-accent">Descargar Excel</a>
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Período">
           {PERIODOS.map((x) => (
