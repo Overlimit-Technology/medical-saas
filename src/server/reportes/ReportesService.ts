@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { addDaysToDateString, weekdayOf } from "@/lib/chileTime";
 import { dayRange, todayString } from "@/server/shell/ShellService";
 import { ResourceService } from "@/server/resources/ResourceService";
+import { avgTicket, recurrenceRate, retentionRate } from "@/lib/reportes/loyalty";
 
 /**
  * Reportes del Administrador (sesión 6): cada indicador del período comparado con el período
@@ -30,6 +31,15 @@ function workingDays(r: Range) {
   return n;
 }
 
+async function attendedPatients(clinicId: string, r: Range) {
+  const rows = await prisma.appointment.findMany({
+    where: { clinicId, status: "COMPLETED", startAt: { gte: r.start, lt: r.end } },
+    select: { patientId: true },
+    distinct: ["patientId"],
+  });
+  return rows.map((x) => x.patientId);
+}
+
 async function metrics(clinicId: string, r: Range, boxes: number, dayMinutes: number) {
   const [payments, movements, byStatus, booked, newPatients, perDoctor] = await Promise.all([
     prisma.paymentHistory.aggregate({
@@ -49,6 +59,17 @@ async function metrics(clinicId: string, r: Range, boxes: number, dayMinutes: nu
       where: { clinicId, startAt: { gte: r.start, lt: r.end }, status: { in: ["COMPLETED", "NO_SHOW", "CANCELLED"] } },
     }),
   ]);
+  // F-044: pacientes atendidos en el rango y cuántos ya se habían atendido antes.
+  const attendedIds = await attendedPatients(clinicId, r);
+  const returning = attendedIds.length
+    ? (
+        await prisma.appointment.findMany({
+          where: { clinicId, status: "COMPLETED", startAt: { lt: r.start }, patientId: { in: attendedIds } },
+          select: { patientId: true },
+          distinct: ["patientId"],
+        })
+      ).length
+    : 0;
   const count = (s: string) => byStatus.find((x) => x.status === s)?._count._all ?? 0;
   const income = Number(payments._sum.amount ?? 0) + Number(movements.find((x) => x.type === "INCOME")?._sum.amount ?? 0);
   const expense = Number(movements.find((x) => x.type === "EXPENSE")?._sum.amount ?? 0);
@@ -66,7 +87,11 @@ async function metrics(clinicId: string, r: Range, boxes: number, dayMinutes: nu
     noShowRate: completed + noShow > 0 ? Math.round((noShow / (completed + noShow)) * 100) : null,
     occupancy: capacity > 0 ? Math.min(100, Math.round((bookedMin / capacity) * 100)) : null,
     newPatients,
+    avgTicket: avgTicket(income, completed),
+    recurrence: recurrenceRate(attendedIds.length, returning),
+    retention: null as number | null,
     perDoctor,
+    attendedIds,
   };
 }
 
@@ -88,6 +113,11 @@ export async function getReportes(clinicId: string, periodo: Periodo, now = new 
     ResourceService.occupancy(clinicId, current.start, current.end, dayMinutes * workingDays(current)),
   ]);
 
+  // F-044: retención = de los atendidos en el período anterior, cuántos volvieron en este (y lo mismo un período atrás).
+  const beforePrevious = rangeOf(addDaysToDateString(previous.from, -n), addDaysToDateString(previous.from, -1));
+  cur.retention = retentionRate(prev.attendedIds, cur.attendedIds);
+  prev.retention = retentionRate(await attendedPatients(clinicId, beforePrevious), prev.attendedIds);
+
   // Por profesional: atendidas, inasistencias y canceladas, con las atendidas del período anterior.
   const doctorIds = Array.from(new Set([...cur.perDoctor, ...prev.perDoctor].map((x) => x.doctorId)));
   const doctors = doctorIds.length
@@ -108,8 +138,9 @@ export async function getReportes(clinicId: string, periodo: Periodo, now = new 
     })
     .sort((a, b) => b.completed - a.completed);
 
-  const strip = ({ perDoctor: _p, ...rest }: typeof cur) => {
+  const strip = ({ perDoctor: _p, attendedIds: _a, ...rest }: typeof cur) => {
     void _p;
+    void _a;
     return rest;
   };
   return { periodo, current: { from: current.from, to: current.to }, previous: { from: previous.from, to: previous.to }, kpis: strip(cur), prev: strip(prev), byDoctor, byResource, boxes };

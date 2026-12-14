@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BarChart3, CalendarX2, CircleSlash, DoorOpen, Stethoscope, UserPlus, Wallet } from "lucide-react";
+import { BarChart3, CalendarX2, CircleSlash, DoorOpen, Receipt, Repeat, Stethoscope, UserCheck, UserPlus, Wallet } from "lucide-react";
 import { Card, CardHeader, Chip, EmptyState, ErrorState, KpiCard, Skeleton, formatCLP } from "@/presentation/ui";
 import type { ReportesData } from "@/server/reportes/ReportesService";
 
@@ -83,6 +83,9 @@ export default function Reportes() {
             <KpiCard label="Inasistencias" value={k.noShow} previous={p.noShow} lowerIsBetter comparisonLabel={cmp} icon={CalendarX2} />
             <KpiCard label="Cancelaciones" value={k.cancelled} previous={p.cancelled} lowerIsBetter comparisonLabel={cmp} icon={CircleSlash} />
             <KpiCard label="Pacientes nuevos" value={k.newPatients} previous={p.newPatients} comparisonLabel={cmp} icon={UserPlus} />
+            <KpiCard label="Ticket promedio por atención" value={k.avgTicket} previous={p.avgTicket} format={formatCLP} comparisonLabel={cmp} icon={Receipt} />
+            <KpiCard label="Recurrencia (ya se había atendido)" value={k.recurrence} previous={p.recurrence} format={pct} comparisonLabel={cmp} icon={Repeat} />
+            <KpiCard label="Retención (volvió del período anterior)" value={k.retention} previous={p.retention} format={pct} comparisonLabel={cmp} icon={UserCheck} />
           </div>
 
           <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
