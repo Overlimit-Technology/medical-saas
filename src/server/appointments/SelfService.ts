@@ -8,8 +8,8 @@ import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsSe
 import { WaitlistService } from "@/server/waitlist/WaitlistService";
 
 /**
- * PA15 · Autogestión de citas: las reglas que comparten el enlace del recordatorio (`/cita/<token>`, PA02) y el
- * enlace personal (`/enlace/<token>`). El paciente puede confirmar hasta que empieza la cita, cancelar hasta
+ * PA15 · Autogestión de citas: las reglas que comparten el enlace del recordatorio (`/cita/<token>`, PA02),
+ * el enlace personal (`/enlace/<token>`) y el portal del paciente (F-015). El paciente puede confirmar hasta que empieza la cita, cancelar hasta
  * `selfServiceCancelHours` antes y cambiar de hora hasta `selfServiceRescheduleHours` antes, a una hora libre del
  * mismo profesional (u otro si la sede lo permite). El cambio usa el mismo cálculo de horas que la reserva online
  * (horario de la sede, vacaciones, eventos, boxes y choques) y se hace bajo el mismo candado por sede.
@@ -87,7 +87,7 @@ function assertAllowed(appt: { status: string; startAt: Date }, action: SelfServ
   const allowed = allowedActions(appt, rules, now);
   if (allowed[action]) return;
   if (appt.status === "CANCELLED") throw new SelfServiceError("Esta cita ya está cancelada.", 409);
-  if (!allowed.confirm) throw new SelfServiceError("Esta cita ya no se puede cambiar desde el enlace. Escríbenos o llámanos.", 409);
+  if (!allowed.confirm) throw new SelfServiceError("Esta cita ya no se puede cambiar por tu cuenta. Escríbenos o llámanos.", 409);
   throw new SelfServiceError(deadlineMessage(action === "cancel" ? "cancel" : "reschedule", rules), 400);
 }
 
@@ -128,7 +128,7 @@ export const SelfService = {
     assertAllowed(appt, "confirm", rules, now);
     if (appt.status === "CONFIRMED") return { status: "CONFIRMED" as const, changed: false, via };
     const r = await prisma.appointment.updateMany({ where: { id: appt.id, status: "SCHEDULED" }, data: { status: "CONFIRMED", confirmedAt: now, confirmedVia: via } });
-    if (!r.count) throw new SelfServiceError("La cita cambió recién. Vuelve a abrir el enlace.", 409);
+    if (!r.count) throw new SelfServiceError("La cita cambió recién. Vuelve a cargar la página.", 409);
     await AuditService.record({
       clinicId: scope.clinicId,
       actorId: null,
@@ -154,7 +154,7 @@ export const SelfService = {
       where: { id: appt.id, status: { in: [...ACTIVE] }, startAt: { gt: now } },
       data: { status: "CANCELLED", cancelledAt: now, cancelledVia: via },
     });
-    if (!r.count) throw new SelfServiceError("La cita cambió recién. Vuelve a abrir el enlace.", 409);
+    if (!r.count) throw new SelfServiceError("La cita cambió recién. Vuelve a cargar la página.", 409);
     if (appt.treatmentPlanId) await AppointmentsService.syncTreatmentPlanStatus(appt.treatmentPlanId).catch(() => undefined);
     await AuditService.record({
       clinicId: scope.clinicId,
@@ -234,7 +234,7 @@ export const SelfService = {
 
       const doctorId = rules.otherProfessional && input.doctorId ? input.doctorId : appt.doctorId;
       if (!rules.otherProfessional && input.doctorId && input.doctorId !== appt.doctorId) {
-        throw new SelfServiceError("Esta sede no permite cambiar de profesional desde el enlace.");
+        throw new SelfServiceError("Esta sede no permite cambiar de profesional por tu cuenta. Elige una hora con el mismo profesional o llama a la clínica.");
       }
       const durationMs = appt.endAt.getTime() - appt.startAt.getTime();
       const newEnd = new Date(newStart.getTime() + durationMs);
@@ -284,7 +284,7 @@ export const SelfService = {
           reminderSentAt: null,
         },
       });
-      if (!updated.count) throw new SelfServiceError("La cita cambió recién. Vuelve a abrir el enlace.", 409);
+      if (!updated.count) throw new SelfServiceError("La cita cambió recién. Vuelve a cargar la página.", 409);
       return { before: appt, doctorId, newStart, newEnd };
     }, SLOT_TRANSACTION);
 

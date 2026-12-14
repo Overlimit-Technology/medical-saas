@@ -109,6 +109,8 @@ export type PortalAppointment = {
   canChange: boolean;
   /** PA15: cancelar todavía dentro del plazo de la sede. */
   canCancel: boolean;
+  /** F-015: cambiar la hora todavía dentro del plazo de la sede. */
+  canReschedule: boolean;
 };
 
 export class PortalService {
@@ -155,17 +157,40 @@ export class PortalService {
       // PA15: confirmar hasta que empieza; cancelar dentro del plazo de la sede.
       canChange: allowedActions(row, rules, now).confirm,
       canCancel: allowedActions(row, rules, now).cancel,
+      canReschedule: allowedActions(row, rules, now).reschedule,
     }));
   }
 
   /** Confirma o cancela una cita propia con las reglas comunes de autogestión (PA15: plazos de la sede). */
-  static async changeAppointment(ctx: PortalContext, appointmentId: string, action: "confirm" | "cancel") {
+  static async changeAppointment(
+    ctx: PortalContext,
+    appointmentId: string,
+    action: "confirm" | "cancel" | "reschedule",
+    input: { newStartAt?: string; doctorId?: string | null } = {},
+    meta: { ip?: string | null; userAgent?: string | null; origin?: string } = {}
+  ): Promise<{ startAt?: string }> {
     const scope = { clinicId: ctx.clinic.clinicId, patientId: ctx.patient.id };
     try {
-      if (action === "confirm") await SelfService.confirm(scope, appointmentId, "portal");
-      else await SelfService.cancel(scope, appointmentId, "portal");
+      if (action === "confirm") await SelfService.confirm(scope, appointmentId, "portal", meta);
+      else if (action === "cancel") await SelfService.cancel(scope, appointmentId, "portal", meta);
+      else {
+        // F-015: cambiar a otra hora libre, con las mismas reglas que el enlace del recordatorio.
+        const r = await SelfService.reschedule(scope, appointmentId, { newStartAt: input.newStartAt ?? "", doctorId: input.doctorId ?? null }, "portal", meta);
+        return { startAt: r.startAt };
+      }
+      return {};
     } catch (error) {
       // El portal muestra sus errores con su propio formato.
+      if (error instanceof SelfServiceError) throw new PortalError(error.message);
+      throw error;
+    }
+  }
+
+  /** F-015: horas libres para mover una cita propia (mismo cálculo que la reserva online). */
+  static async rescheduleSlots(ctx: PortalContext, appointmentId: string, options: { fromDate?: string; doctorId?: string | null }) {
+    try {
+      return await SelfService.slots({ clinicId: ctx.clinic.clinicId, patientId: ctx.patient.id }, appointmentId, options);
+    } catch (error) {
       if (error instanceof SelfServiceError) throw new PortalError(error.message);
       throw error;
     }

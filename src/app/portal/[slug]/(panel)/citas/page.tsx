@@ -25,7 +25,7 @@ export default async function PortalCitas({ params, searchParams }: { params: { 
           <h1>
             Tus horas, <span className="accent">a la mano</span>
           </h1>
-          <p className="lead">Confirma o cancela tus citas sin llamar a la clínica.</p>
+          <p className="lead">Confirma, cambia la hora o cancela tus citas sin llamar a la clínica.</p>
         </div>
         <Link className="btn" href={`/portal/${params.slug}/reservar`}>
           <Plus size={16} />
@@ -65,7 +65,7 @@ export default async function PortalCitas({ params, searchParams }: { params: { 
       <div className="notice">
         <Info size={18} />
         <span>
-          Puedes confirmar hasta la hora de tu cita y cancelar desde aquí hasta {rules.cancelHours} {rules.cancelHours === 1 ? "hora" : "horas"} antes. Después de eso, llama a la clínica. Recuerda llegar 10 minutos antes de tu hora.
+          Puedes confirmar hasta la hora de tu cita, cambiar la hora hasta {rules.rescheduleHours} {rules.rescheduleHours === 1 ? "hora" : "horas"} antes y cancelar hasta {rules.cancelHours} {rules.cancelHours === 1 ? "hora" : "horas"} antes. Después de eso, llama a la clínica. Recuerda llegar 10 minutos antes de tu hora.
         </span>
       </div>
     </section>
