@@ -40,6 +40,8 @@ export type GroupSessionInput = {
   endAt: Date;
   capacity: number;
   notes?: string | null;
+  /** F-017: los cupos libres se ofrecen en la reserva online. */
+  onlineBooking?: boolean;
 };
 
 /** Regla pura: cupos que quedan. */
@@ -97,11 +99,50 @@ export const GroupSessionService = {
     if (!Number.isInteger(input.capacity) || input.capacity < 2 || input.capacity > MAX_CAPACITY) throw new GroupSessionError(`El cupo va de 2 a ${MAX_CAPACITY}.`);
     await assertSlotFree(input);
     const s = await prisma.groupSession.create({
-      data: { clinicId: input.clinicId, title, doctorId: input.doctorId, boxId: input.boxId, treatmentId: input.treatmentId ?? null, startAt: input.startAt, endAt: input.endAt, capacity: input.capacity, notes: input.notes?.trim() || null, createdById: actorId },
+      data: { clinicId: input.clinicId, title, doctorId: input.doctorId, boxId: input.boxId, treatmentId: input.treatmentId ?? null, startAt: input.startAt, endAt: input.endAt, capacity: input.capacity, notes: input.notes?.trim() || null, onlineBooking: input.onlineBooking === true, createdById: actorId },
     });
     await AuditService.record({ clinicId: input.clinicId, actorId, module: "agenda", action: "group_session_created", entityType: "group_session", entityId: s.id, summary: `Creó la sesión grupal «${title}» (${formatChile(input.startAt, "full")}, cupo ${input.capacity})` });
     await publish(input.clinicId, "appointments", s.id);
     return s;
+  },
+
+  /**
+   * F-017 · Sesiones con cupos para la reserva online: solo las marcadas «se puede reservar en línea», activas, que
+   * empiezan desde `leadMinutes` en adelante (como las horas sueltas) y dentro de `days`. Nunca incluye inscritos.
+   */
+  async publicList(clinicId: string, opts: { leadMinutes: number; days: number; now?: Date }) {
+    const now = opts.now ?? new Date();
+    const sessions = await prisma.groupSession.findMany({
+      where: {
+        clinicId,
+        status: "ACTIVE",
+        onlineBooking: true,
+        startAt: { gte: new Date(now.getTime() + opts.leadMinutes * 60_000), lte: new Date(now.getTime() + opts.days * 86_400_000) },
+      },
+      orderBy: { startAt: "asc" },
+      take: 60,
+      select: {
+        id: true,
+        title: true,
+        startAt: true,
+        endAt: true,
+        capacity: true,
+        doctorId: true,
+        doctor: { select: { profile: { select: { firstName: true, lastName: true } } } },
+        appointments: { where: { status: { in: [...TAKES_SEAT] } }, select: { status: true } },
+      },
+    });
+    return sessions
+      .map((s) => ({
+        id: s.id,
+        title: s.title,
+        doctorId: s.doctorId,
+        doctorName: [s.doctor.profile?.firstName ?? "", s.doctor.profile?.lastName ?? ""].join(" ").trim() || "Profesional",
+        startAt: s.startAt.toISOString(),
+        endAt: s.endAt.toISOString(),
+        seatsLeft: seatsLeft(s.capacity, s.appointments),
+      }))
+      .filter((s) => s.seatsLeft > 0);
   },
 
   /** Sesiones de la sede en un rango, con sus inscritos (para dibujar el bloque y su panel). */
@@ -130,6 +171,7 @@ export const GroupSessionService = {
       endAt: s.endAt.toISOString(),
       capacity: s.capacity,
       notes: s.notes,
+      onlineBooking: s.onlineBooking,
       seatsLeft: seatsLeft(s.capacity, s.appointments),
       participants: s.appointments.map((a) => ({
         appointmentId: a.id,
@@ -147,7 +189,7 @@ export const GroupSessionService = {
    * feriados) y luego, con la fila de la sesión bloqueada, confirma que quedó dentro del cupo: si dos se inscriben a
    * la vez, se quedan los primeros y al último se le devuelve «La sesión está llena».
    */
-  async addParticipant(clinicId: string, sessionId: string, patientId: string, actorId: string) {
+  async addParticipant(clinicId: string, sessionId: string, patientId: string, actorId: string | null, opts: { online?: boolean } = {}) {
     const s = await loadSession(clinicId, sessionId);
     if (s.status !== "ACTIVE") throw new GroupSessionError("La sesión fue cancelada.", 409);
     if (s.endAt <= new Date()) throw new GroupSessionError("La sesión ya terminó.", 409);
@@ -165,7 +207,7 @@ export const GroupSessionService = {
         boxId: s.boxId,
         startAt: s.startAt,
         endAt: s.endAt,
-        notes: `Sesión grupal: ${s.title}`,
+        notes: opts.online ? `Sesión grupal: ${s.title}. Reserva online, pendiente de confirmación por recepción.` : `Sesión grupal: ${s.title}`,
         createdBy: actorId,
         groupSessionId: s.id,
       });
@@ -190,7 +232,16 @@ export const GroupSessionService = {
     });
     if (over) throw new GroupSessionError("La sesión está llena.", 409);
 
-    await AuditService.record({ clinicId, actorId, module: "agenda", action: "group_session_joined", entityType: "appointment", entityId: appt.id, summary: `Inscribió a un paciente en la sesión grupal «${s.title}»` });
+    await AuditService.record({
+      clinicId,
+      actorId,
+      ...(opts.online ? { actorName: "Reserva online" } : {}),
+      module: "agenda",
+      action: "group_session_joined",
+      entityType: "appointment",
+      entityId: appt.id,
+      summary: opts.online ? `Un paciente tomó un cupo de la sesión grupal «${s.title}» desde la reserva online` : `Inscribió a un paciente en la sesión grupal «${s.title}»`,
+    });
     await publish(clinicId, "appointments", appt.id);
     return { appointmentId: appt.id };
   },
@@ -208,7 +259,7 @@ export const GroupSessionService = {
   async update(
     clinicId: string,
     sessionId: string,
-    input: { title?: string; capacity?: number; startAt?: Date; endAt?: Date; doctorId?: string; boxId?: string; notes?: string | null },
+    input: { title?: string; capacity?: number; startAt?: Date; endAt?: Date; doctorId?: string; boxId?: string; notes?: string | null; onlineBooking?: boolean },
     actorId: string,
   ) {
     const s = await loadSession(clinicId, sessionId);
@@ -251,6 +302,7 @@ export const GroupSessionService = {
           ...(input.title !== undefined ? { title: input.title.trim() || s.title } : {}),
           ...(input.capacity !== undefined ? { capacity: input.capacity } : {}),
           ...(input.notes !== undefined ? { notes: input.notes?.trim() || null } : {}),
+          ...(input.onlineBooking !== undefined ? { onlineBooking: input.onlineBooking } : {}),
           ...(moved ? next : {}),
         },
       }),

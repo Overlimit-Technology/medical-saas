@@ -35,6 +35,8 @@ const createSchema = z.object({
   endAt: z.string().datetime(),
   capacity: z.number().int().min(2).max(50),
   notes: z.string().max(500).nullish(),
+  // F-017: cupos libres en la reserva online.
+  onlineBooking: z.boolean().optional(),
 });
 
 /** PA17 · POST /api/group-sessions → crea una sesión grupal. */

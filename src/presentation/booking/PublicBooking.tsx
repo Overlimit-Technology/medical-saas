@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Select } from "@/presentation/ui";
-import { BellRing, CalendarCheck, Clock, MapPin, Phone, Send, Sparkles } from "lucide-react";
+import { BellRing, CalendarCheck, Clock, MapPin, Phone, Send, Sparkles, Users } from "lucide-react";
 import { isValidRun } from "@/lib/run";
 
 type Doctor = { id: string; name: string; specialty: string };
@@ -23,6 +23,8 @@ type Slot = {
   doctorName?: string;
 };
 type ChatMessage = { role: "user" | "assistant"; text: string };
+/** F-017: cupo de una sesión grupal que la sede ofrece en línea. */
+type GroupOffer = { id: string; title: string; doctorName: string; startAt: string; endAt: string; seatsLeft: number };
 type Confirmation = { when: string; doctorName: string; clinicName: string };
 
 /** Fecha de hoy en Chile (YYYY-MM-DD) y suma de días sobre ese formato. */
@@ -38,6 +40,15 @@ function formatDay(date: string) {
   return new Intl.DateTimeFormat("es-CL", { weekday: "long", day: "numeric", month: "long" }).format(
     new Date(`${date}T12:00:00`)
   );
+}
+
+/** Fecha y hora de una sesión grupal en hora de Chile («martes 15 de diciembre, 18:00 a 19:00»). */
+function groupWhen(g: GroupOffer) {
+  const tz = { timeZone: "America/Santiago" } as const;
+  const day = new Intl.DateTimeFormat("es-CL", { ...tz, weekday: "long", day: "numeric", month: "long" }).format(new Date(g.startAt));
+  const hm = (iso: string) => new Intl.DateTimeFormat("es-CL", { ...tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+  const text = `${day}, ${hm(g.startAt)} a ${hm(g.endAt)}`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function groupByDay(slots: Slot[]) {
@@ -95,6 +106,9 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
   const [waitlistOpen, setWaitlistOpen] = useState(false);
   const [wl, setWl] = useState({ from: "", to: "", pref: "any" as "any" | "morning" | "afternoon" });
   const [waitlisted, setWaitlisted] = useState<{ doctorName: string | null; clinicName: string } | null>(null);
+  // F-017: sesiones grupales con cupos.
+  const [groups, setGroups] = useState<GroupOffer[]>([]);
+  const [groupSel, setGroupSel] = useState<GroupOffer | null>(null);
 
   const doctorName = useMemo(() => new Map(doctors.map((doctor) => [doctor.id, doctor.name])), [doctors]);
 
@@ -110,6 +124,9 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
           setDoctors(json.doctors);
           setWaitlistEnabled(json.waitlist === true);
         }
+        // F-017: si falla, la página sigue funcionando con horas sueltas.
+        const g = await fetch(`${api}/grupos`).then((r) => r.json()).catch(() => null);
+        if (!cancelled && g?.ok && Array.isArray(g.sessions)) setGroups(g.sessions);
       } catch (err) {
         if (!cancelled) setLoadError(err instanceof Error ? err.message : "La reserva no esta disponible.");
       }
@@ -214,6 +231,48 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
       const json = await res.json();
       if (!json.ok) throw new Error(json.error ?? "No se pudo completar la reserva.");
       setConfirmation(json.booking);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "No se pudo completar la reserva.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const joinGroup = async () => {
+    if (!groupSel) return;
+    setFormError(null);
+    if (form.firstName.trim().length < 2 || form.lastName.trim().length < 2) {
+      setFormError("Ingresa tu nombre y apellido.");
+      return;
+    }
+    if (!isValidRun(form.run)) {
+      setFormError("El RUN no es válido. Revisa el número y el dígito verificador.");
+      return;
+    }
+    if (!form.consent) {
+      setFormError("Debes aceptar el uso de tus datos para reservar.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${api}/grupos`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: groupSel.id,
+          firstName: form.firstName,
+          lastName: form.lastName,
+          run: form.run,
+          phone: form.phone,
+          email: form.email,
+          consent: form.consent,
+          communications: form.communications,
+          website: form.website,
+        }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error ?? "No se pudo completar la reserva.");
+      setConfirmation({ when: json.booking.when, doctorName: `${json.booking.title} · ${json.booking.doctorName}`, clinicName: json.booking.clinicName });
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "No se pudo completar la reserva.");
     } finally {
@@ -413,7 +472,36 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
         </div>
       </header>
 
-      {waitlistOpen && !selected ? (
+      {groupSel ? (
+        <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-[15px] font-semibold text-ink">Confirma tus datos</h2>
+              <p className="mt-1 text-[14px] text-ink">
+                <span className="font-semibold">{groupSel.title}</span> · {groupSel.doctorName}
+              </p>
+              <p className="text-[14px] text-ink-2">{groupWhen(groupSel)}</p>
+            </div>
+            <button type="button" onClick={() => setGroupSel(null)} className="text-[13px] font-medium text-accent-strong underline underline-offset-2">
+              Elegir otra
+            </button>
+          </div>
+
+          {patientFields(`Acepto que ${clinic.name} use mis datos para gestionar esta reserva y contactarme.`)}
+
+          {formError ? <p className="mt-3 rounded-xl bg-danger-soft px-4 py-2.5 text-[13px] text-danger">{formError}</p> : null}
+
+          <button
+            type="button"
+            onClick={() => void joinGroup()}
+            disabled={submitting}
+            className="mt-4 h-12 w-full rounded-xl bg-accent text-[15px] font-semibold text-on-accent transition hover:bg-accent-strong disabled:bg-accent"
+          >
+            {submitting ? "Reservando..." : "Tomar el cupo"}
+          </button>
+          <p className="mt-2 text-center text-[12px] text-ink-2">Recepción confirmará tu cupo. No se cobra nada al reservar.</p>
+        </section>
+      ) : waitlistOpen && !selected ? (
         <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -538,6 +626,38 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
               </button>
             </div>
           </section>
+
+          {groups.length > 0 ? (
+            <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm" aria-label="Sesiones grupales">
+              <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+                <Users className="h-4 w-4 text-accent-strong" /> Sesiones grupales
+              </h2>
+              <p className="mt-1 text-[13px] text-ink-2">Talleres, clases o terapias en grupo con cupos libres.</p>
+              <ul className="mt-3 flex flex-col gap-2">
+                {groups.map((g) => (
+                  <li key={g.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGroupSel(g);
+                        setFormError(null);
+                      }}
+                      className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-left transition hover:border-accent hover:bg-accent-mist"
+                    >
+                      <span>
+                        <span className="block text-[15px] font-semibold text-ink">{g.title}</span>
+                        <span className="block text-[13px] text-ink-2">{groupWhen(g)}</span>
+                        <span className="block text-[13px] text-ink-2">{g.doctorName}</span>
+                      </span>
+                      <span className="rounded-full bg-accent-mist px-2.5 py-1 text-[12px] font-semibold text-accent-strong">
+                        {g.seatsLeft === 1 ? "Queda 1 cupo" : `Quedan ${g.seatsLeft} cupos`}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           {message ? <p className="rounded-xl bg-warning-soft px-4 py-3 text-[13px] text-warning">{message}</p> : null}
 

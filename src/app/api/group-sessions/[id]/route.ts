@@ -15,6 +15,8 @@ const patchSchema = z.object({
   doctorId: z.string().min(1).max(64).optional(),
   boxId: z.string().min(1).max(64).optional(),
   notes: z.string().max(500).nullish(),
+  // F-017: cupos libres en la reserva online.
+  onlineBooking: z.boolean().optional(),
 });
 
 /** PA17 · PATCH: nombre, cupo, hora, profesional o box (mover la sesión mueve las citas de todos). */

@@ -13,6 +13,7 @@ import MonthGrid from "./MonthGrid";
 import WaitlistPanel, { useWaitlistCount } from "./WaitlistPanel";
 import GroupSessionPanel, { GroupSessionForm } from "./GroupSessionPanel";
 import TimeGrid, { type Column } from "./TimeGrid";
+import { useConfirm } from "@/presentation/common/dialogs";
 import { addDays, chileMinutes, dateOf, labelDay, labelMonth, labelWeekday, dayNumber, mondayOf, parseHHMM, rangeFor, todayStr, toInstant } from "./time";
 import { STATUS_FILTERS, patientName, visibleState, type AgendaAppointment, type AgendaContext, type AgendaEventBlock, type AgendaGroupSession, type AgendaView, type LaneMode } from "./types";
 
@@ -25,6 +26,7 @@ const PREF_KEY = "zs-agenda-prefs";
  */
 export default function AgendaScreen() {
   const toast = useToast();
+  const confirm = useConfirm();
   const [ctx, setCtx] = useState<AgendaContext | null>(null);
   const [ctxError, setCtxError] = useState(false);
   const [view, setView] = useState<AgendaView>("dia");
@@ -271,6 +273,47 @@ export default function AgendaScreen() {
     refreshShell();
   };
 
+  /** F-017: arrastrar el bloque de una sesión grupal mueve la sesión y las citas de sus inscritos. */
+  const onMoveGroup = async (g: AgendaGroupSession, col: Column, startMin: number) => {
+    const dur = chileMinutes(g.endAt) - chileMinutes(g.startAt);
+    const body: { startAt: string; endAt: string; doctorId?: string; boxId?: string } = {
+      startAt: toInstant(col.date, startMin).toISOString(),
+      endAt: toInstant(col.date, startMin + dur).toISOString(),
+    };
+    if (col.id.startsWith("doc:")) body.doctorId = col.id.slice(4);
+    if (col.id.startsWith("box:")) body.boxId = col.id.slice(4);
+    const enrolled = g.participants.filter((p) => p.status === "SCHEDULED" || p.status === "CONFIRMED").length;
+    const hm = `${String(Math.floor(startMin / 60)).padStart(2, "0")}:${String(startMin % 60).padStart(2, "0")}`;
+    if (enrolled > 0) {
+      const yes = await confirm({
+        title: `¿Mover «${g.title}» a las ${hm}?`,
+        message: `También se mueven las citas de ${enrolled === 1 ? "1 inscrito" : `${enrolled} inscritos`} y se les vuelve a enviar el recordatorio con la hora nueva.`,
+        confirmLabel: "Mover sesión",
+      });
+      if (!yes) return;
+    }
+    const before = { startAt: g.startAt, endAt: g.endAt, doctorId: g.doctorId, boxId: g.boxId };
+    try {
+      const res = await fetch(`/api/group-sessions/${g.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? "ese horario no está disponible");
+      toast({
+        tone: "success",
+        message: `«${g.title}» movida a las ${hm}.`,
+        action: {
+          label: "Deshacer",
+          onClick: async () => {
+            await fetch(`/api/group-sessions/${g.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(before) });
+            reload();
+          },
+        },
+      });
+      reload();
+    } catch (e) {
+      toast({ tone: "error", message: `No se movió: ${e instanceof Error ? e.message : "ese horario no está disponible"}`, durationMs: 7000 });
+    }
+  };
+
   const onMove = async (a: AgendaAppointment, col: Column, startMin: number) => {
     const dur = chileMinutes(a.endAt) - chileMinutes(a.startAt);
     const targetDate = col.date;
@@ -476,6 +519,7 @@ export default function AgendaScreen() {
             columnWidth={view === "semana" ? 200 : 220}
             onOpen={(a) => setOpenId(a.id)}
             onOpenGroup={(id) => setGroupOpen(id)}
+            onMoveGroup={(g, col, start) => void onMoveGroup(g, col, start)}
             onCreate={(col, minutes) =>
               setForm({
                 open: true,

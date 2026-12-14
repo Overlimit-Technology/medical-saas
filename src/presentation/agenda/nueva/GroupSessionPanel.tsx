@@ -134,6 +134,9 @@ function GroupSessionPanelInner({
     if (ok) setEditing(false);
   };
 
+  const toggleOnline = (on: boolean) =>
+    run("online", () => send(`/api/group-sessions/${s.id}`, "PATCH", { onlineBooking: on }), on ? "Los cupos libres se ofrecen en la reserva online." : "La sesión ya no aparece en la reserva online.");
+
   const cancelSession = async () => {
     const yes = await confirm({
       title: "¿Cancelar la sesión?",
@@ -161,6 +164,18 @@ function GroupSessionPanelInner({
             <span className="font-semibold tabular-nums">{taken} de {s.capacity}</span> inscritos · {s.seatsLeft === 0 ? "sesión llena" : `quedan ${s.seatsLeft} cupos`}
           </p>
         </div>
+
+        {canEdit && !past ? (
+          <label className="flex items-start gap-2.5 rounded-xl border border-line px-4 py-3 text-sm text-ink">
+            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--accent)]" checked={s.onlineBooking} disabled={busy === "online"} onChange={(e) => void toggleOnline(e.target.checked)} />
+            <span>
+              Ofrecer los cupos en la reserva online
+              <span className="block text-xs text-ink-2">Los pacientes ven la sesión en tu página de reservas y toman un cupo con sus datos; recepción lo confirma.</span>
+            </span>
+          </label>
+        ) : s.onlineBooking ? (
+          <p className="text-xs text-ink-2">Esta sesión se ofrece en la reserva online.</p>
+        ) : null}
 
         {error ? <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p> : null}
 
@@ -275,7 +290,7 @@ export function GroupSessionForm({
   onCreated: (id: string, day: string) => void;
 }) {
   const times = useMemo(() => timeOptions(ctx), [ctx]);
-  const [f, setF] = useState({ title: "", doctorId: "", boxId: "", date: defaultDate, minutes: "", duration: "60", capacity: "6", notes: "" });
+  const [f, setF] = useState({ title: "", doctorId: "", boxId: "", date: defaultDate, minutes: "", duration: "60", capacity: "6", notes: "", online: false });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -300,6 +315,7 @@ export function GroupSessionForm({
         endAt: toInstant(f.date, start + Number(f.duration)).toISOString(),
         capacity: Number(f.capacity),
         notes: f.notes.trim() || null,
+        onlineBooking: f.online,
       });
       setF((x) => ({ ...x, title: "", notes: "" }));
       onCreated(j.id, f.date);
@@ -350,6 +366,13 @@ export function GroupSessionForm({
         <Field label="Nota" optional>
           <Textarea value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} rows={2} maxLength={500} />
         </Field>
+        <label className="flex items-start gap-2.5 text-sm text-ink">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--accent)]" checked={f.online} onChange={(e) => setF({ ...f, online: e.target.checked })} />
+          <span>
+            Ofrecer los cupos en la reserva online
+            <span className="block text-xs text-ink-2">Aparece en tu página de reservas mientras tenga cupos.</span>
+          </span>
+        </label>
         {error ? <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p> : null}
       </div>
     </SidePanel>

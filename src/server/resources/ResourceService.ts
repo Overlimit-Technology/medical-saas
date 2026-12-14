@@ -65,6 +65,33 @@ export function pickResources(
   return { ok: true, resourceIds: chosen };
 }
 
+/**
+ * F-011 · Uso máximo simultáneo de un recurso dentro de [startAt, endAt): las citas que no se solapan entre sí no
+ * suman (una de 9:00 a 10:00 y otra de 10:00 a 11:00 usan una sola unidad entre 9:30 y 10:30).
+ */
+export function peakUsage(usages: { startAt: Date; endAt: Date }[], startAt: Date, endAt: Date): number {
+  const points: [number, number][] = [];
+  for (const u of usages) {
+    const s = Math.max(u.startAt.getTime(), startAt.getTime());
+    const e = Math.min(u.endAt.getTime(), endAt.getTime());
+    if (s < e) points.push([s, 1], [e, -1]);
+  }
+  // A la misma hora, primero las que terminan: terminar a las 10:00 y empezar a las 10:00 no se solapan.
+  points.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  let cur = 0;
+  let peak = 0;
+  for (const [, d] of points) {
+    cur += d;
+    peak = Math.max(peak, cur);
+  }
+  return peak;
+}
+
+/** F-011 · ¿Queda una unidad libre? (con 1 unidad, cualquier cita que se cruce lo ocupa, como antes). */
+export function hasFreeUnit(units: number, usages: { startAt: Date; endAt: Date }[], startAt: Date, endAt: Date) {
+  return peakUsage(usages, startAt, endAt) < Math.max(1, units);
+}
+
 export class ResourceService {
   /** Crea el recurso espejo de cada Box que todavía no lo tenga y sincroniza nombre y activo. */
   static async syncBoxes(clinicId: string, db: Db = prisma) {
@@ -88,7 +115,7 @@ export class ResourceService {
     await this.syncBoxes(clinicId);
     const rows = await prisma.resource.findMany({
       where: { clinicId, isActive: true },
-      select: { id: true, name: true, kind: true, status: true, notes: true, boxId: true, _count: { select: { treatments: true } } },
+      select: { id: true, name: true, kind: true, status: true, notes: true, boxId: true, units: true, _count: { select: { treatments: true } } },
       orderBy: [{ kind: "asc" }, { name: "asc" }],
     });
     // F-029: próxima mantención de cada recurso con intervalo.
@@ -127,6 +154,8 @@ export class ResourceService {
       model?: string | null;
       serialNumber?: string | null;
       maintenanceEveryDays?: number | null;
+      /** F-011: unidades iguales (1 a 50). */
+      units?: number;
     },
     actorId: string,
   ) {
@@ -146,6 +175,11 @@ export class ResourceService {
     if (input.model !== undefined) data.model = input.model?.trim() || null;
     if (input.serialNumber !== undefined) data.serialNumber = input.serialNumber?.trim() || null;
     if (input.maintenanceEveryDays !== undefined) data.maintenanceEveryDays = input.maintenanceEveryDays;
+    if (input.units !== undefined && input.units !== cur.units) {
+      if (cur.kind === "BOX") throw new ResourceError("Un box es siempre una sola unidad.");
+      if (!Number.isInteger(input.units) || input.units < 1 || input.units > 50) throw new ResourceError("Las unidades van de 1 a 50.");
+      data.units = input.units;
+    }
     const r = await prisma.resource.update({ where: { id }, data });
     const what =
       input.status && input.status !== cur.status
@@ -245,7 +279,7 @@ export class ResourceService {
     const ids = Array.from(new Set([...explicit, ...required.flatMap((s) => s.resourceIds)]));
     if (ids.length === 0) return { ok: true, resourceIds: [] };
     const [resources, busy] = await Promise.all([
-      db.resource.findMany({ where: { id: { in: ids }, clinicId: input.clinicId }, select: { id: true, name: true, status: true, isActive: true, kind: true } }),
+      db.resource.findMany({ where: { id: { in: ids }, clinicId: input.clinicId }, select: { id: true, name: true, status: true, isActive: true, kind: true, units: true } }),
       this.busyIn(db, input.clinicId, ids, input.startAt, input.endAt, input.excludeAppointmentId),
     ]);
     const byId = new Map(resources.map((r) => [r.id, r]));
@@ -253,8 +287,11 @@ export class ResourceService {
       const r = byId.get(id);
       if (!r || !r.isActive || r.kind === "BOX") return `${r?.name ?? "Un recurso"} no está disponible en esta sede.`;
       if (r.status === "MAINTENANCE") return `${r.name} está en mantención.`;
-      const b = busy.find((x) => x.resourceId === id);
-      return b ? `${r.name} está ocupado de ${hm(b.appointment.startAt)} a ${hm(b.appointment.endAt)}.` : null;
+      const uses = busy.filter((x) => x.resourceId === id).map((x) => x.appointment);
+      if (hasFreeUnit(r.units, uses, input.startAt, input.endAt)) return null;
+      // F-011: con varias unidades, el aviso dice que están todas tomadas.
+      if (r.units > 1) return `las ${r.units} unidades de ${r.name} están ocupadas en ese horario.`;
+      return `${r.name} está ocupado de ${hm(uses[0].startAt)} a ${hm(uses[0].endAt)}.`;
     };
     for (const id of explicit) {
       const reason = why(id);

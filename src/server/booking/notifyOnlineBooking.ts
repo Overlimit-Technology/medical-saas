@@ -14,6 +14,8 @@ type NotifyInput = {
   patientEmail: string | null;
   when: string;
   origin: string;
+  /** F-017: si es un cupo de sesión grupal, su nombre (va en la alerta a recepción). */
+  groupTitle?: string;
 };
 
 /**
@@ -41,7 +43,7 @@ export async function notifyOnlineBooking(input: NotifyInput) {
         doctorId: input.doctorId,
         eventType: "APPOINTMENT_CREATED",
         title: "Nueva reserva online",
-        message: `Paciente: ${input.patientName}. Doctor: ${input.doctorName}. Fecha: ${input.when}. Reserva hecha desde la web, falta confirmarla.`,
+        message: `Paciente: ${input.patientName}. ${input.groupTitle ? `Sesión grupal: «${input.groupTitle}». ` : ""}Doctor: ${input.doctorName}. Fecha: ${input.when}. Reserva hecha desde la web, falta confirmarla.`,
         referenceType: "APPOINTMENT",
         referenceId: input.appointmentId,
         dispatchEmail: false,

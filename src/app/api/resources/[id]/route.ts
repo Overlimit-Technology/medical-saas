@@ -16,6 +16,8 @@ const patchSchema = z.object({
   model: z.string().trim().max(80).nullish(),
   serialNumber: z.string().trim().max(80).nullish(),
   maintenanceEveryDays: z.number().int().min(1).max(1825).nullable().optional(),
+  // F-011: unidades iguales del recurso.
+  units: z.number().int().min(1).max(50).optional(),
 });
 
 /** PA11 · PATCH /api/resources/[id] {name?, status?, notes?} → editar o poner en mantención. */

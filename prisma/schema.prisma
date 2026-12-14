@@ -3371,24 +3371,26 @@ model ClinicClosure {
 /// PA17 · Sesión grupal: un bloque de agenda (profesional, box, hora) con cupo para varios pacientes.
 /// Cada participante es una Appointment con groupSessionId.
 model GroupSession {
-  id           String        @id @default(cuid())
-  clinicId     String
-  title        String
-  doctorId     String
-  boxId        String
-  treatmentId  String?
-  startAt      DateTime
-  endAt        DateTime
-  capacity     Int
-  status       String        @default("ACTIVE")
-  notes        String?
-  createdById  String?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @default(now()) @updatedAt
-  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  doctor       User          @relation("GroupSessionDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
-  box          Box           @relation(fields: [boxId], references: [id], onDelete: Restrict)
-  appointments Appointment[]
+  id            String        @id @default(cuid())
+  clinicId      String
+  title         String
+  doctorId      String
+  boxId         String
+  treatmentId   String?
+  startAt       DateTime
+  endAt         DateTime
+  capacity      Int
+  /// F-017: los cupos libres se ofrecen en la reserva online.
+  onlineBooking Boolean       @default(false)
+  status        String        @default("ACTIVE")
+  notes         String?
+  createdById   String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @default(now()) @updatedAt
+  clinic        Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  doctor        User          @relation("GroupSessionDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
+  box           Box           @relation(fields: [boxId], references: [id], onDelete: Restrict)
+  appointments  Appointment[]
 
   @@index([clinicId, startAt])
 }
@@ -3411,6 +3413,8 @@ model Resource {
   model                String?
   serialNumber         String?
   maintenanceEveryDays Int?
+  /// F-011: unidades iguales del recurso (p. ej. 3 equipos de láser iguales): lo pueden usar a la vez hasta N citas.
+  units                Int      @default(1)
 
   clinic       Clinic                @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   box          Box?                  @relation(fields: [boxId], references: [id], onDelete: Cascade)

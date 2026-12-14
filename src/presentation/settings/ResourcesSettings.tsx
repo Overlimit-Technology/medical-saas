@@ -21,6 +21,8 @@ type Resource = {
   status: "ACTIVE" | "MAINTENANCE";
   notes: string | null;
   boxId: string | null;
+  /** F-011: unidades iguales (lo pueden usar a la vez tantas citas como unidades tenga). */
+  units: number;
   treatments: number;
   // F-029
   nextMaintenance: string | null;
@@ -100,6 +102,9 @@ export default function ResourcesSettings() {
       r.status === "MAINTENANCE" ? `${r.name} vuelve a estar disponible.` : `${r.name} quedó en mantención: no se puede reservar.`,
     );
 
+  const setUnits = (r: Resource, units: number) =>
+    run(r.id, () => call(`/api/resources/${r.id}`, { method: "PATCH", body: JSON.stringify({ units }) }), units === 1 ? `${r.name}: una unidad.` : `${r.name}: ${units} unidades.`);
+
   const remove = async (r: Resource) => {
     const yes = await confirm({ title: `¿Quitar «${r.name}»?`, message: r.treatments ? `Deja de pedirse en ${r.treatments} tratamiento(s).` : "Ya no se podrá reservar.", confirmLabel: "Quitar", tone: "danger" });
     if (yes) await run(r.id, () => call(`/api/resources/${r.id}`, { method: "DELETE" }), "Recurso quitado.");
@@ -125,7 +130,7 @@ export default function ResourcesSettings() {
         tag="Configuración"
         title="Recursos"
         accent="salas y equipos"
-        lead="Lo que se reserva junto con la cita. Una sala o un equipo no se puede usar en dos citas a la misma hora, y si está en mantención no se ofrece."
+        lead="Lo que se reserva junto con la cita. Una sala o un equipo no se puede usar en dos citas a la misma hora (salvo que tenga varias unidades iguales), y si está en mantención no se ofrece."
       />
 
       {error ? <Notice tone="err">{error}</Notice> : null}
@@ -147,6 +152,7 @@ export default function ResourcesSettings() {
                     </p>
                     <p className="text-xs text-ink-2">
                       {KIND_LABEL[r.kind]}
+                      {r.units > 1 ? ` · ${r.units} unidades` : ""}
                       {r.kind === "BOX" ? " · se edita en Boxes" : r.treatments ? ` · lo piden ${r.treatments} tratamiento(s)` : ""}
                       {r.nextMaintenance ? ` · próxima mantención ${shortDay(r.nextMaintenance)}` : ""}
                     </p>
@@ -154,6 +160,24 @@ export default function ResourcesSettings() {
                   </div>
                   {canEdit ? (
                     <div className="flex items-center gap-1">
+                      {r.kind !== "BOX" ? (
+                        <label className="flex items-center gap-1.5 text-xs text-ink-2">
+                          Unidades
+                          <select
+                            aria-label={`Unidades de ${r.name}`}
+                            value={r.units}
+                            disabled={busy === r.id}
+                            onChange={(e) => void setUnits(r, Number(e.target.value))}
+                            className="h-8 rounded-lg border border-line bg-surface px-1.5 text-sm text-ink"
+                          >
+                            {Array.from({ length: Math.max(20, r.units) }, (_, i) => i + 1).map((n) => (
+                              <option key={n} value={n}>
+                                {n}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ) : null}
                       <Button size="sm" variant="ghost" icon={ClipboardList} onClick={() => setSheetId(r.id)}>
                         Ficha
                       </Button>

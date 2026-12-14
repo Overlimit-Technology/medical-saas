@@ -65,6 +65,8 @@ export type AgendaGroupSession = {
   endAt: string;
   capacity: number;
   notes: string | null;
+  /** F-017: los cupos libres se ofrecen en la reserva online. */
+  onlineBooking: boolean;
   seatsLeft: number;
   participants: { appointmentId: string; patientId: string; patientName: string; status: string; paymentStatus: string; arrived: boolean }[];
 };

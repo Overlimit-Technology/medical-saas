@@ -51,6 +51,7 @@ export default function TimeGrid({
   onCreate,
   onMove,
   onOpenGroup,
+  onMoveGroup,
   columnWidth = 220,
 }: {
   columns: Column[];
@@ -65,6 +66,8 @@ export default function TimeGrid({
   onMove: (a: AgendaAppointment, col: Column, startMinutes: number) => void;
   /** PA17: abrir el panel de una sesión grupal. */
   onOpenGroup?: (id: string) => void;
+  /** F-017: arrastrar el bloque de una sesión grupal (mueve las citas de todos sus inscritos). */
+  onMoveGroup?: (g: AgendaGroupSession, col: Column, startMinutes: number) => void;
   columnWidth?: number;
 }) {
   const height = (close - open) * PPM;
@@ -158,13 +161,55 @@ export default function TimeGrid({
 
                 {groupBlocks.map(({ g, start, end }) => {
                   const taken = g.capacity - g.seatsLeft;
+                  const dragKey = `grp:${g.id}`;
+                  const dragging = drag?.id === dragKey;
+                  // F-017: se arrastra igual que una cita (de 15 en 15 min y entre columnas) mientras no haya terminado.
+                  const draggable = canEdit && Boolean(onMoveGroup) && new Date(g.endAt) > now;
                   return (
                     <button
                       key={`grp-${g.id}`}
                       type="button"
-                      onClick={() => onOpenGroup?.(g.id)}
-                      className="absolute inset-x-1 z-[1] overflow-hidden rounded-lg border border-l-4 border-violet-300 border-l-violet-600 bg-violet-50 px-2 py-1 text-left text-xs shadow-sm transition hover:shadow-pop"
-                      style={{ top: (start - open) * PPM + 1, height: Math.max(22, (end - start) * PPM - 2) }}
+                      onPointerDown={(e) => {
+                        if (!draggable || e.button !== 0) return;
+                        dragStart.current = { x: e.clientX, y: e.clientY, colIndex: ci };
+                        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                      }}
+                      onPointerMove={(e) => {
+                        const s = dragStart.current;
+                        if (!s) return;
+                        const dy = e.clientY - s.y;
+                        const dx = e.clientX - s.x;
+                        if (!drag && Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+                        setDrag({ id: dragKey, dy: Math.round(dy / (SNAP * PPM)) * SNAP * PPM, colIndex: colIndexAt(e.clientX, s.colIndex), moved: true });
+                      }}
+                      onPointerUp={() => {
+                        const s = dragStart.current;
+                        dragStart.current = null;
+                        if (drag?.moved && drag.id === dragKey && s) {
+                          justDragged.current = true;
+                          window.setTimeout(() => { justDragged.current = false; }, 0);
+                          const deltaMin = Math.round(drag.dy / PPM / SNAP) * SNAP;
+                          const target = columns[drag.colIndex] ?? col;
+                          setDrag(null);
+                          if (deltaMin !== 0 || target.id !== col.id) onMoveGroup?.(g, target, start + deltaMin);
+                          return;
+                        }
+                        setDrag(null);
+                      }}
+                      onClick={() => {
+                        if (!justDragged.current) onOpenGroup?.(g.id);
+                      }}
+                      className={cn(
+                        "absolute inset-x-1 z-[1] overflow-hidden rounded-lg border border-l-4 border-violet-300 border-l-violet-600 bg-violet-50 px-2 py-1 text-left text-xs shadow-sm transition hover:shadow-pop",
+                        draggable && "cursor-grab active:cursor-grabbing",
+                        dragging && "z-[5] scale-[1.02] shadow-pop",
+                      )}
+                      style={{
+                        top: (start - open) * PPM + 1 + (dragging ? drag.dy : 0),
+                        height: Math.max(22, (end - start) * PPM - 2),
+                        transform: dragging && drag.colIndex !== ci ? `translateX(${(drag.colIndex - ci) * columnWidth}px)` : undefined,
+                        touchAction: draggable ? "none" : undefined,
+                      }}
                       title={`Sesión grupal: ${g.title} · ${taken}/${g.capacity}`}
                       aria-label={`Sesión grupal ${g.title}, de ${hhmm(start)} a ${hhmm(end)}, ${taken} de ${g.capacity} inscritos`}
                     >

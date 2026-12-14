@@ -15,8 +15,8 @@ import {
 } from "@/lib/chileTime";
 
 const BLOCKING_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
-const MIN_LEAD_MINUTES = 120;
-const MAX_DAYS_AHEAD = 30;
+export const MIN_LEAD_MINUTES = 120;
+export const MAX_DAYS_AHEAD = 30;
 const MAX_SLOTS = 300;
 /**
  * Reservar y reagendar calculan las horas dentro de la transacción (bajo el candado por sede): son varias consultas
