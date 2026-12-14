@@ -6,6 +6,8 @@ import { isRateLimitedShared } from "@/server/rateLimit/sharedRateLimit";
 const LIMITS = {
   read: { windowMs: 60_000, max: 60 },
   book: { windowMs: 10 * 60_000, max: 5 },
+  // F-016: «Avísame si se libera» desde la reserva online.
+  waitlist: { windowMs: 10 * 60_000, max: 5 },
   assistant: { windowMs: 60_000, max: 8 },
   // Portal del paciente: ingreso, codigos por correo y verificacion.
   portalAuth: { windowMs: 10 * 60_000, max: 12 },

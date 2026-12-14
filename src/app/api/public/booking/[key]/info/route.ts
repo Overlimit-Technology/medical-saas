@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { BookingError, BookingService } from "@/server/booking/BookingService";
 import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
+import { publicWaitlistEnabled } from "@/server/booking/bookingWaitlist";
 import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export async function GET(req: Request, { params }: { params: { key: string } })
     }
 
     const clinic = await BookingService.resolveClinic(params.key);
-    const doctors = await BookingService.listDoctors(clinic.clinicId);
+    const [doctors, waitlist] = await Promise.all([BookingService.listDoctors(clinic.clinicId), publicWaitlistEnabled(clinic.clinicId)]);
 
     return NextResponse.json({
       ok: true,
@@ -26,6 +27,8 @@ export async function GET(req: Request, { params }: { params: { key: string } })
         slotMinutes: clinic.slotMinutes,
       },
       doctors,
+      // F-016: muestra «Avísame si se libera una hora» si el plan incluye la lista de espera.
+      waitlist,
     });
   } catch (error) {
     if (error instanceof BookingError) {

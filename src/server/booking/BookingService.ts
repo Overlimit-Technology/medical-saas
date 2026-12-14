@@ -274,6 +274,34 @@ export class BookingService {
    * Crea la reserva. Todo ocurre bajo un candado por sede para que dos personas
    * no puedan tomar la misma hora (la comprobacion y la creacion son atomicas).
    */
+  /**
+   * Paciente por RUN en la sede; si no existe, se crea con los datos del formulario público.
+   * Nunca reactiva ni modifica un paciente existente desde un formulario público.
+   */
+  static async findOrCreatePatient(db: Pick<typeof prisma, "patient">, clinicId: string, patient: BookingPatientInput) {
+    const runNormalized = normalizeId(patient.run);
+    const existing = await db.patient.findFirst({ where: { clinicId, runNormalized }, select: { id: true, isActive: true } });
+    if (existing && !existing.isActive) {
+      throw new BookingError("No pudimos completar la reserva con estos datos. Llama a la clinica.");
+    }
+    if (existing) return existing;
+    return db.patient.create({
+      data: {
+        clinicId,
+        firstName: patient.firstName.trim(),
+        lastName: patient.lastName.trim(),
+        run: formatRun(patient.run),
+        runNormalized,
+        phone: patient.phone.trim(),
+        email: patient.email?.trim() || null,
+        // Se le preguntó en el formulario: queda registrado lo que respondió (sí o no).
+        communicationsConsent: patient.communicationsConsent === true,
+        communicationsConsentAt: new Date(),
+      },
+      select: { id: true, isActive: true },
+    });
+  }
+
   static async book(input: {
     clinic: PublicClinic;
     doctorId: string;
@@ -294,7 +322,6 @@ export class BookingService {
     }
 
     const date = chileDateString(startAt);
-    const runNormalized = normalizeId(patient.run);
 
     const result = await prisma.$transaction(async (tx) => {
       // El resultado se castea a texto porque Prisma no sabe leer columnas de tipo void.
@@ -312,33 +339,7 @@ export class BookingService {
 
       const endAt = new Date(slot.endAt);
 
-      let existing = await tx.patient.findFirst({
-        where: { clinicId: clinic.clinicId, runNormalized },
-        select: { id: true, isActive: true },
-      });
-
-      if (existing && !existing.isActive) {
-        // No se reactiva ni se modifica un paciente existente desde un formulario publico.
-        throw new BookingError("No pudimos completar la reserva con estos datos. Llama a la clinica.");
-      }
-
-      if (!existing) {
-        existing = await tx.patient.create({
-          data: {
-            clinicId: clinic.clinicId,
-            firstName: patient.firstName.trim(),
-            lastName: patient.lastName.trim(),
-            run: formatRun(patient.run),
-            runNormalized,
-            phone: patient.phone.trim(),
-            email: patient.email?.trim() || null,
-            // Se le preguntó en el formulario: queda registrado lo que respondió (sí o no).
-            communicationsConsent: patient.communicationsConsent === true,
-            communicationsConsentAt: new Date(),
-          },
-          select: { id: true, isActive: true },
-        });
-      }
+      const existing = await BookingService.findOrCreatePatient(tx, clinic.clinicId, patient);
 
       const patientBusy = await tx.appointment.findFirst({
         where: {

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Select } from "@/presentation/ui";
-import { CalendarCheck, Clock, MapPin, Phone, Send, Sparkles } from "lucide-react";
+import { BellRing, CalendarCheck, Clock, MapPin, Phone, Send, Sparkles } from "lucide-react";
 import { isValidRun } from "@/lib/run";
 
 type Doctor = { id: string; name: string; specialty: string };
@@ -24,6 +24,14 @@ type Slot = {
 };
 type ChatMessage = { role: "user" | "assistant"; text: string };
 type Confirmation = { when: string; doctorName: string; clinicName: string };
+
+/** Fecha de hoy en Chile (YYYY-MM-DD) y suma de días sobre ese formato. */
+const chileToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" }).format(new Date());
+const plusDays = (date: string, days: number) => {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
 
 function formatDay(date: string) {
   // Se usa mediodia para que la fecha no cambie por zona horaria.
@@ -81,6 +89,12 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  // F-016: «Avísame si se libera una hora» (si el plan de la sede incluye la lista de espera).
+  const [waitlistEnabled, setWaitlistEnabled] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const [wl, setWl] = useState({ from: "", to: "", pref: "any" as "any" | "morning" | "afternoon" });
+  const [waitlisted, setWaitlisted] = useState<{ doctorName: string | null; clinicName: string } | null>(null);
 
   const doctorName = useMemo(() => new Map(doctors.map((doctor) => [doctor.id, doctor.name])), [doctors]);
 
@@ -94,6 +108,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
         if (!cancelled) {
           setClinic(json.clinic);
           setDoctors(json.doctors);
+          setWaitlistEnabled(json.waitlist === true);
         }
       } catch (err) {
         if (!cancelled) setLoadError(err instanceof Error ? err.message : "La reserva no esta disponible.");
@@ -116,6 +131,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
       if (!json.ok) throw new Error(json.error ?? "No se pudieron cargar las horas.");
       const list = (json.slots as Slot[]).slice(0, 60);
       setSlots(list);
+      setSearched(true);
       if (list.length === 0) setMessage("No hay horas disponibles en los próximos días.");
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "No se pudieron cargar las horas.");
@@ -205,6 +221,61 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
     }
   };
 
+  const openWaitlist = () => {
+    const today = chileToday();
+    setWl({ from: today, to: plusDays(today, 14), pref: "any" });
+    setFormError(null);
+    setWaitlistOpen(true);
+  };
+
+  const joinWaitlist = async () => {
+    setFormError(null);
+    if (form.firstName.trim().length < 2 || form.lastName.trim().length < 2) {
+      setFormError("Ingresa tu nombre y apellido.");
+      return;
+    }
+    if (!isValidRun(form.run)) {
+      setFormError("El RUN no es válido. Revisa el número y el dígito verificador.");
+      return;
+    }
+    if (!form.consent) {
+      setFormError("Debes aceptar el uso de tus datos para avisarte.");
+      return;
+    }
+    if (!wl.from || !wl.to || wl.to < wl.from) {
+      setFormError("Revisa las fechas: la final no puede ser anterior a la inicial.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${api}/waitlist`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          doctorId: manualDoctor,
+          fromDate: wl.from,
+          toDate: wl.to,
+          timePreference: wl.pref,
+          firstName: form.firstName,
+          lastName: form.lastName,
+          run: form.run,
+          phone: form.phone,
+          email: form.email,
+          consent: form.consent,
+          communications: form.communications,
+          website: form.website,
+        }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error ?? "No se pudo completar la solicitud.");
+      setWaitlisted(json.waitlist);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "No se pudo completar la solicitud.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const inputClass =
     "h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-[15px] text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent";
 
@@ -222,6 +293,25 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
         <p className="text-ink-2">Cargando...</p>
+      </main>
+    );
+  }
+
+  if (waitlisted) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-4 px-4 py-10">
+        <div className="rounded-3xl border border-success/30 bg-surface p-7 text-center shadow-sm">
+          <BellRing className="mx-auto h-10 w-10 text-success" />
+          <h1 className="mt-3 text-xl font-semibold text-ink">Te anotamos en la lista de espera</h1>
+          <p className="mt-2 text-[15px] text-ink">
+            {waitlisted.doctorName ? `${waitlisted.doctorName} · ` : ""}
+            {waitlisted.clinicName}
+          </p>
+          <p className="mt-4 rounded-xl bg-surface-2 p-3 text-[13px] text-ink-2">
+            Si se libera una hora que te acomode, te enviaremos un mensaje por WhatsApp o correo para que la tomes. La oferta dura poco
+            tiempo y se envía a pocas personas a la vez: responde apenas la veas.
+          </p>
+        </div>
       </main>
     );
   }
@@ -244,6 +334,60 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
       </main>
     );
   }
+
+  const patientFields = (consentText: string, emailHint = "para enviarte la confirmación") => (
+    <>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label htmlFor="bk-first" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
+              Nombre
+              <input id="bk-first" autoComplete="given-name" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className={inputClass} />
+            </label>
+            <label htmlFor="bk-last" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
+              Apellido
+              <input id="bk-last" autoComplete="family-name" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className={inputClass} />
+            </label>
+            <label htmlFor="bk-run" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
+              RUN
+              <input id="bk-run" inputMode="text" placeholder="12.345.678-5" value={form.run} onChange={(e) => setForm({ ...form, run: e.target.value })} className={inputClass} />
+            </label>
+            <label htmlFor="bk-phone" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
+              Telefono
+              <input id="bk-phone" type="tel" autoComplete="tel" placeholder="+56 9 1234 5678" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={inputClass} />
+            </label>
+            <label htmlFor="bk-email" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2 sm:col-span-2">
+              Correo (opcional, {emailHint})
+              <input id="bk-email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputClass} />
+            </label>
+          </div>
+
+          {/* Campo trampa para bots: invisible para personas. */}
+          <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+            <label htmlFor="bk-website">No completar</label>
+            <input id="bk-website" tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
+          </div>
+
+          <label htmlFor="bk-consent" className="mt-4 flex cursor-pointer items-start gap-2.5 text-[13px] text-ink-2">
+            <input
+              id="bk-consent"
+              type="checkbox"
+              checked={form.consent}
+              onChange={(e) => setForm({ ...form, consent: e.target.checked })}
+              className="mt-0.5 h-4 w-4 accent-[rgb(var(--rd-accent-strong))]"
+            />
+            {consentText}
+          </label>
+          <label htmlFor="bk-communications" className="mt-3 flex cursor-pointer items-start gap-2.5 text-[13px] text-ink-2">
+            <input
+              id="bk-communications"
+              type="checkbox"
+              checked={form.communications}
+              onChange={(e) => setForm({ ...form, communications: e.target.checked })}
+              className="mt-0.5 h-4 w-4 accent-[rgb(var(--rd-accent-strong))]"
+            />
+            <span>Quiero recibir recordatorios y novedades de {clinic.name} por correo o WhatsApp. <span className="text-ink-3">(Opcional, puedes cambiarlo cuando quieras.)</span></span>
+          </label>
+    </>
+  );
 
   const shownSlots = slots;
 
@@ -269,7 +413,56 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
         </div>
       </header>
 
-      {!selected ? (
+      {waitlistOpen && !selected ? (
+        <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+                <BellRing className="h-4 w-4 text-accent-strong" /> Avísame si se libera una hora
+              </h2>
+              <p className="mt-1 text-[13px] text-ink-2">
+                {manualDoctor ? doctorName.get(manualDoctor) ?? "Profesional" : "Con cualquier profesional"}. Te escribiremos si alguien cancela en las fechas que elijas.
+              </p>
+            </div>
+            <button type="button" onClick={() => setWaitlistOpen(false)} className="text-[13px] font-medium text-accent-strong underline underline-offset-2">
+              Volver a las horas
+            </button>
+          </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <label htmlFor="wl-from" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
+              Desde
+              <input id="wl-from" type="date" min={chileToday()} max={plusDays(chileToday(), 60)} value={wl.from} onChange={(e) => setWl({ ...wl, from: e.target.value })} className={inputClass} />
+            </label>
+            <label htmlFor="wl-to" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
+              Hasta
+              <input id="wl-to" type="date" min={wl.from || chileToday()} max={wl.from ? plusDays(wl.from, 30) : undefined} value={wl.to} onChange={(e) => setWl({ ...wl, to: e.target.value })} className={inputClass} />
+            </label>
+            <label htmlFor="wl-pref" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
+              Horario
+              <select id="wl-pref" value={wl.pref} onChange={(e) => setWl({ ...wl, pref: e.target.value as typeof wl.pref })} className={inputClass}>
+                <option value="any">Cualquier hora</option>
+                <option value="morning">En la mañana</option>
+                <option value="afternoon">En la tarde</option>
+              </select>
+            </label>
+          </div>
+
+          {patientFields(`Acepto que ${clinic.name} use mis datos para avisarme si se libera una hora y contactarme.`, "para avisarte también por correo")}
+
+          {formError ? <p className="mt-3 rounded-xl bg-danger-soft px-4 py-2.5 text-[13px] text-danger">{formError}</p> : null}
+
+          <button
+            type="button"
+            onClick={() => void joinWaitlist()}
+            disabled={submitting}
+            className="mt-4 h-12 w-full rounded-xl bg-accent text-[15px] font-semibold text-on-accent transition hover:bg-accent-strong disabled:bg-accent"
+          >
+            {submitting ? "Enviando..." : "Anotarme en la lista de espera"}
+          </button>
+          <p className="mt-2 text-center text-[12px] text-ink-2">No reserva una hora todavía: te avisamos si se libera una.</p>
+        </section>
+      ) : !selected ? (
         <>
           <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
             <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
@@ -378,6 +571,18 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
               </div>
             </section>
           ) : null}
+
+          {waitlistEnabled && searched && !slotsLoading ? (
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-dashed border-accent/60 bg-accent-mist p-5">
+              <p className="text-[14px] text-ink">
+                <span className="font-semibold">¿Ninguna hora te acomoda?</span> Te avisamos si se libera una
+                {manualDoctor ? ` con ${doctorName.get(manualDoctor) ?? "ese profesional"}` : ""}.
+              </p>
+              <button type="button" onClick={openWaitlist} className="inline-flex h-10 items-center gap-2 rounded-xl border border-accent bg-surface px-4 text-[14px] font-semibold text-accent-strong hover:bg-white">
+                <BellRing className="h-4 w-4" /> Avísame si se libera
+              </button>
+            </section>
+          ) : null}
         </>
       ) : (
         <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
@@ -398,55 +603,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
             </button>
           </div>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label htmlFor="bk-first" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
-              Nombre
-              <input id="bk-first" autoComplete="given-name" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className={inputClass} />
-            </label>
-            <label htmlFor="bk-last" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
-              Apellido
-              <input id="bk-last" autoComplete="family-name" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className={inputClass} />
-            </label>
-            <label htmlFor="bk-run" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
-              RUN
-              <input id="bk-run" inputMode="text" placeholder="12.345.678-5" value={form.run} onChange={(e) => setForm({ ...form, run: e.target.value })} className={inputClass} />
-            </label>
-            <label htmlFor="bk-phone" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
-              Telefono
-              <input id="bk-phone" type="tel" autoComplete="tel" placeholder="+56 9 1234 5678" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={inputClass} />
-            </label>
-            <label htmlFor="bk-email" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2 sm:col-span-2">
-              Correo (opcional, para enviarte la confirmacion)
-              <input id="bk-email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputClass} />
-            </label>
-          </div>
-
-          {/* Campo trampa para bots: invisible para personas. */}
-          <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
-            <label htmlFor="bk-website">No completar</label>
-            <input id="bk-website" tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
-          </div>
-
-          <label htmlFor="bk-consent" className="mt-4 flex cursor-pointer items-start gap-2.5 text-[13px] text-ink-2">
-            <input
-              id="bk-consent"
-              type="checkbox"
-              checked={form.consent}
-              onChange={(e) => setForm({ ...form, consent: e.target.checked })}
-              className="mt-0.5 h-4 w-4 accent-[rgb(var(--rd-accent-strong))]"
-            />
-            Acepto que {clinic.name} use mis datos para gestionar esta reserva y contactarme.
-          </label>
-          <label htmlFor="bk-communications" className="mt-3 flex cursor-pointer items-start gap-2.5 text-[13px] text-ink-2">
-            <input
-              id="bk-communications"
-              type="checkbox"
-              checked={form.communications}
-              onChange={(e) => setForm({ ...form, communications: e.target.checked })}
-              className="mt-0.5 h-4 w-4 accent-[rgb(var(--rd-accent-strong))]"
-            />
-            <span>Quiero recibir recordatorios y novedades de {clinic.name} por correo o WhatsApp. <span className="text-ink-3">(Opcional, puedes cambiarlo cuando quieras.)</span></span>
-          </label>
+          {patientFields(`Acepto que ${clinic.name} use mis datos para gestionar esta reserva y contactarme.`)}
 
           {formError ? <p className="mt-3 rounded-xl bg-danger-soft px-4 py-2.5 text-[13px] text-danger">{formError}</p> : null}
 
