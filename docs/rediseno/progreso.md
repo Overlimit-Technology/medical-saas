@@ -685,3 +685,6 @@ La base de desarrollo volvió a responder. Las migraciones de PA03, PA07, PA04, 
     - Imagen externa, tipo desconocido, 26 bloques y página vacía se rechazan con su mensaje. Un enlace `javascript:` muestra el error junto al botón Guardar.
     - Despublicar o archivar apaga el enlace, y no se puede publicar una página archivada.
     - Un profesional no edita la página de otro, recepción no crea páginas y otra sede no la encuentra.
+- **Sala de kinesiología documentada y con pruebas (F-104):** la decisión quedó en `decisiones.md` (D-225): es una vista del día sobre la Agenda, sin tablas ni rutas propias. Sus reglas pasaron a `src/lib/sala-kine/salaKine.ts`: quién aparece (profesión «kine» o «fisio»; si nadie la tiene, todo el equipo con aviso), los carriles, el filtro por kine y los planes sin próxima sesión. La pantalla usa ese módulo; se agregaron 5 pruebas en `tests/salaKine.test.ts`.
+  - **Corrección de paso:** una sesión con llegada cuya hora ya terminó decía «esperando N min», contando desde la llegada. Ahora dice «sin cerrar (terminó hace N min)».
+  - También quedó en `decisiones.md` la del editor de páginas (D-226).

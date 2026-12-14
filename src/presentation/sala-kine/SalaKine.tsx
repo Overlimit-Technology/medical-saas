@@ -7,6 +7,7 @@ import ChargePanel from "@/presentation/caja/ChargePanel";
 import AppointmentPanel from "@/presentation/agenda/nueva/AppointmentPanel";
 import { addDays, chileMinutes, hhmm, labelDay, toInstant, todayStr } from "@/presentation/agenda/nueva/time";
 import { doctorName, patientName, visibleState, type AgendaAppointment, type AgendaContext } from "@/presentation/agenda/nueva/types";
+import { salaBoard, salaPlans, salaRoster, sessionTiming, type SalaLane } from "@/lib/sala-kine/salaKine";
 
 type Plan = {
   id: string;
@@ -17,21 +18,11 @@ type Plan = {
   appointments: { doctorId: string; status: string }[];
 };
 
-type Lane = "llegar" | "sala" | "listas";
-
-const LANES: { key: Lane; title: string; hint: string; icon: typeof Timer }[] = [
+const LANES: { key: SalaLane; title: string; hint: string; icon: typeof Timer }[] = [
   { key: "llegar", title: "Por llegar", hint: "Agendados para hoy que aún no llegan.", icon: Timer },
   { key: "sala", title: "En sala", hint: "Llegaron: en espera o haciendo su sesión.", icon: Dumbbell },
   { key: "listas", title: "Terminadas", hint: "Sesiones atendidas o que no vinieron.", icon: UserRoundCheck },
 ];
-
-const isKine = (profession: string | null | undefined) => /kine|fisio/i.test(profession ?? "");
-
-function laneOf(a: AgendaAppointment): Lane | null {
-  if (a.status === "CANCELLED") return null;
-  if (a.status === "COMPLETED" || a.status === "NO_SHOW") return "listas";
-  return a.arrivedAt ? "sala" : "llegar";
-}
 
 /**
  * Sala de kinesiología: en una sola vista las sesiones del día (por llegar, en sala, terminadas),
@@ -93,45 +84,14 @@ export default function SalaKine() {
     return () => window.clearInterval(t);
   }, [load]);
 
-  const kines = useMemo(() => {
-    if (!ctx) return [];
-    const list = ctx.doctors.filter((d) => isKine(d.profession));
-    return list.length ? list : ctx.doctors; // sin profesión registrada: se muestran todos
-  }, [ctx]);
+  // Reglas de la sala en src/lib/sala-kine/salaKine.ts (D-225), con pruebas.
+  const roster = useMemo(() => (ctx ? salaRoster(ctx.doctors) : { kines: [], fallback: false }), [ctx]);
+  const kines = roster.kines;
   const kineIds = useMemo(() => new Set(kines.map((k) => k.id)), [kines]);
-  const noKineProfession = !!ctx && !ctx.doctors.some((d) => isKine(d.profession));
+  const noKineProfession = !!ctx && roster.fallback;
 
-  const dayItems = useMemo(
-    () =>
-      items
-        .filter((a) => kineIds.has(a.doctorId) && (!kineFilter || a.doctorId === kineFilter))
-        .sort((x, y) => x.startAt.localeCompare(y.startAt)),
-    [items, kineIds, kineFilter],
-  );
-
-  const byLane = useMemo(() => {
-    const out: Record<Lane, AgendaAppointment[]> = { llegar: [], sala: [], listas: [] };
-    for (const a of dayItems) {
-      const lane = laneOf(a);
-      if (lane) out[lane].push(a);
-    }
-    return out;
-  }, [dayItems]);
-
-  // Pacientes con plan activo y sesiones pendientes de agendar (sin próxima sesión).
-  const toSchedule = useMemo(
-    () =>
-      plans
-        .filter((p) => !kineFilter || p.appointments.some((a) => a.doctorId === kineFilter))
-        .filter((p) => p.appointments.some((a) => kineIds.has(a.doctorId)))
-        .filter((p) => !p.sessions.nextSessionAt)
-        .slice(0, 12),
-    [plans, kineFilter, kineIds],
-  );
-  const activePlans = useMemo(
-    () => plans.filter((p) => p.appointments.some((a) => kineIds.has(a.doctorId)) && (!kineFilter || p.appointments.some((a) => a.doctorId === kineFilter))),
-    [plans, kineIds, kineFilter],
-  );
+  const byLane = useMemo(() => salaBoard(items, kineIds, kineFilter).lanes, [items, kineIds, kineFilter]);
+  const { active: activePlans, toSchedule } = useMemo(() => salaPlans(plans, kineIds, kineFilter), [plans, kineIds, kineFilter]);
 
   const markArrived = async (a: AgendaAppointment) => {
     const res = await fetch(`/api/appointments/${a.id}/arrival`, {
@@ -357,9 +317,8 @@ function SessionCard({
   const end = chileMinutes(a.endAt);
   const plan = a.treatmentPlan;
   const active = a.status === "SCHEDULED" || a.status === "CONFIRMED";
-  const inSession = Boolean(a.arrivedAt) && new Date(a.startAt) <= now && new Date(a.endAt) > now && active;
-  const minsLeft = inSession ? Math.max(0, Math.round((new Date(a.endAt).getTime() - now.getTime()) / 60000)) : null;
-  const waitingMins = a.arrivedAt && active && !inSession ? Math.max(0, Math.round((now.getTime() - new Date(a.arrivedAt).getTime()) / 60000)) : null;
+  const timing = sessionTiming(a, now);
+  const inSession = timing?.kind === "in_session";
 
   return (
     <article className={cn("rounded-2xl border bg-surface p-3 shadow-sm transition hover:shadow", inSession ? "border-accent" : "border-line")}>
@@ -386,8 +345,9 @@ function SessionCard({
         )}
         <p className="mt-2 text-[11.5px] text-ink-3">
           {doctorName(a)}
-          {minsLeft !== null ? <span className="ml-1 font-semibold text-accent-strong">· quedan {minsLeft} min</span> : null}
-          {waitingMins !== null ? <span className="ml-1 font-semibold text-warning">· esperando {waitingMins} min</span> : null}
+          {timing?.kind === "in_session" ? <span className="ml-1 font-semibold text-accent-strong">· quedan {timing.minsLeft} min</span> : null}
+          {timing?.kind === "waiting" ? <span className="ml-1 font-semibold text-warning">· esperando {timing.mins} min</span> : null}
+          {timing?.kind === "unclosed" ? <span className="ml-1 font-semibold text-warning">· sin cerrar (terminó hace {timing.mins} min)</span> : null}
         </p>
       </button>
 
