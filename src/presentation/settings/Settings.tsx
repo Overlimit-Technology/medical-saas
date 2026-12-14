@@ -29,7 +29,7 @@ import {
   Plug,
   CreditCard,
   History,
-  MessageCircle, Wrench, Handshake } from "lucide-react";
+  MessageCircle, Wrench, Handshake, KeyRound } from "lucide-react";
 import { ProfileRepositoryHttp } from "@/data/profile/ProfileRepository";
 import { GetMyProfileUseCase } from "@/domain/profile/usecases/ProfileUseCases";
 import CrmTab from "./tabs/CrmTab";
@@ -278,6 +278,7 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
     { id: "team-notifications", group: "Notificaciones", title: "Mis avisos", description: "Citas, llegadas y mensajes que te llegan.", href: "/notificaciones", icon: Bell, keywords: "avisos alertas campana notificaciones" },
     { id: "crm", group: "Integraciones", title: "CRM", description: "Canales, etapas y asistente.", href: "/configuracion?vista=comunicaciones&tab=crm", icon: KanbanSquare, keywords: "leads interesados whatsapp instagram messenger agente ia etapas" },
     { id: "crm-integrations", group: "Integraciones", title: "Meta, WhatsApp, Google y correo", description: "Conecta las cuentas que traen y envían mensajes.", href: "/crm/ajustes/integraciones", icon: Plug, keywords: "meta facebook instagram whatsapp google gmail correo conectar integracion api ads anuncios" },
+    { id: "api", group: "Integraciones", title: "API y webhooks", description: "Llaves para que otros sistemas lean tus datos.", href: "/configuracion/api", icon: KeyRound, keywords: "api llave token integracion webhook desarrolladores sistema externo conectar" },
     { id: "crm-settings", group: "Integraciones", title: "Ajustes del CRM", description: "Horas de silencio, resumen diario y modo privado.", href: "/crm/ajustes", icon: SlidersHorizontal, keywords: "silencio resumen diario privado" },
     { id: "plan", group: "Facturación y plan", title: "Plan y facturación", description: "Tu plan, su estado y el valor mensual.", href: "/configuracion/plan", icon: CreditCard, keywords: "plan suscripcion pago factura cobro precio prueba" },
     {

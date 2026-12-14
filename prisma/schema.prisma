@@ -421,6 +421,7 @@ model Clinic {
   webChatVisitors        WebChatVisitor[]
   adverseEvents          AdverseEvent[]
   resourceMaintenances   ResourceMaintenance[]
+  apiKeys                ApiKey[]
 }
 
 model ClinicSettings {
@@ -4117,4 +4118,24 @@ model ResourceMaintenance {
 
   @@index([clinicId, performedAt])
   @@index([resourceId, performedAt])
+}
+
+// F-062 · Llaves de la API por sede. Solo se guarda el hash SHA-256 de la llave; se muestra una vez al crearla.
+// scopes: patients:read | appointments:read | professionals:read
+model ApiKey {
+  id          String    @id @default(cuid())
+  clinicId    String
+  name        String
+  prefix      String
+  keyHash     String    @unique
+  scopes      String[]
+  createdById String
+  createdAt   DateTime  @default(now())
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  revokedById String?
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, revokedAt])
 }

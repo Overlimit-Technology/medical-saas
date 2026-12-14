@@ -42,6 +42,9 @@ export const ACTION_LABEL: Record<string, string> = {
   adverse_event_reported: "Notificó un evento adverso",
   adverse_event_updated: "Analizó o cerró un evento adverso",
   resource_maintenance: "Registró una mantención de equipo",
+  api_key_created: "Creó una llave de API",
+  api_key_revoked: "Revocó una llave de API",
+  api_read: "Lectura por la API",
   // Pipeline (vienen de la actividad de cada interesado)
   created: "Creó un interesado",
   moved: "Movió de etapa",

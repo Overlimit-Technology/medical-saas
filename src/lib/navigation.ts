@@ -512,6 +512,7 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/configuracion/tareas", check: isAdmin },
   { prefix: "/configuracion/convenios", check: isAdmin },
   { prefix: "/configuracion/panel-recepcion", check: isAdmin },
+  { prefix: "/configuracion/api", check: isAdmin },
   { prefix: "/configuracion", check: () => true },
   { prefix: "/plantillas", check: (ctx) => isAdmin(ctx) || ctx.role === "DOCTOR" },
 ];
