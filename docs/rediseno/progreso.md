@@ -672,3 +672,16 @@ La base de desarrollo volvió a responder. Las migraciones de PA03, PA07, PA04, 
     - El bloque se arrastró de 18:00 a 17:00 con confirmación y las 2 citas se movieron.
     - Un equipo con 3 unidades: libre con 2 en uso, ocupado con 3, y con 1 unidad vuelve a ocuparse como antes.
 
+- **Editor de páginas para campañas (F-048):** en Eventos › Páginas se arma una página con bloques: portada (con imagen opcional), texto, beneficios, imagen, preguntas frecuentes, testimonio y botón. El botón lleva a la reserva online de la sede, a su WhatsApp, a llamar o a un enlace https.
+  - **Edición:** el editor muestra la vista previa en vivo. Se puede subir, bajar y quitar bloques, guardar, publicar o despublicar, y archivar. Si un botón no tiene destino (por ejemplo, la sede no tiene reserva online), la vista previa lo avisa y la página pública no lo muestra.
+  - **Página pública:** `/l/<slug>` existe solo mientras está publicada, no archivada y la sede activa. No se indexa en buscadores y trae título, descripción e imagen para compartir el enlace. Cuenta visitas y clics en botones igual que `/p` y `/e`; `?ref=instagram` (u otro canal) queda como origen y pasa a la reserva online.
+  - **Seguridad:** los bloques se validan al guardar (`src/lib/landing/landingBlocks.ts`). Todo se guarda y se dibuja como texto, nunca como HTML. Las imágenes solo pueden ser subidas por la clínica (Cloudinary) y los enlaces solo https. Al leer, un bloque dañado se omite.
+  - **Permisos:** crean páginas administración y profesionales (igual que eventos y promociones). Cada página la edita quien la creó o administración; los demás la ven sin poder cambiarla. Crear, publicar y despublicar queda en auditoría (módulo campañas).
+  - **Migración aditiva** `20261214190000_landing_pages`: tabla nueva `ClinicLandingPage` y columna opcional `ClinicPageView.landingId`. No toca datos.
+  - **Pruebas:** `tests/landingBlocks.test.ts` (6 pruebas: plantilla, texto con etiquetas, imágenes y enlaces no permitidos, límites, lectura de bloques dañados y destino de cada botón).
+  - **Verificado en local:**
+    - Se creó, editó y publicó una página con clics reales y se abrió su enlace: `<b>` se ve como texto y el botón abre el enlace en otra pestaña.
+    - Visita y clic quedaron contados con origen «instagram».
+    - Imagen externa, tipo desconocido, 26 bloques y página vacía se rechazan con su mensaje. Un enlace `javascript:` muestra el error junto al botón Guardar.
+    - Despublicar o archivar apaga el enlace, y no se puede publicar una página archivada.
+    - Un profesional no edita la página de otro, recepción no crea páginas y otra sede no la encuentra.

@@ -219,6 +219,7 @@ model User {
   eventsHosted            ClinicEvent[]            @relation("ClinicEventHost")
   eventsCreated           ClinicEvent[]            @relation("ClinicEventCreatedBy")
   promotionsCreated       ClinicPromotion[]        @relation("ClinicPromotionCreatedBy")
+  landingPagesCreated     ClinicLandingPage[]      @relation("ClinicLandingPageCreatedBy")
   massSendsCreated        MassSend[]               @relation("MassSendCreatedBy")
   campaignsCreated        ClinicCampaign[]         @relation("ClinicCampaignCreatedBy")
   // CRM fase 1: comentarios y tiempo en tareas, plantillas y listas guardadas.
@@ -401,6 +402,7 @@ model Clinic {
   whatsappTemplates      WhatsAppTemplate[]
   events                 ClinicEvent[]
   promotions             ClinicPromotion[]
+  landingPages           ClinicLandingPage[]
   massSends              MassSend[]
   campaigns              ClinicCampaign[]
   pageViews              ClinicPageView[]
@@ -2731,11 +2733,36 @@ model ClinicCampaign {
 
 // Visitas a las páginas públicas de eventos y promociones (y clics en su botón) para medir campañas.
 // Sin datos personales: un identificador al azar del navegador y el canal por el que llegó.
+/// F-048 · Landing armada con el editor de bloques (portada, texto, beneficios, imagen, preguntas, testimonio y
+/// botón). Página pública /l/<slug> solo si está publicada y no archivada. `blocks` se valida al guardar
+/// (`src/lib/landing/landingBlocks.ts`): nunca guarda HTML.
+model ClinicLandingPage {
+  id          String    @id @default(cuid())
+  clinicId    String
+  slug        String    @unique
+  title       String
+  blocks      Json      @default("[]")
+  published   Boolean   @default(false)
+  publishedAt DateTime?
+  archived    Boolean   @default(false)
+  createdById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  clinic    Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdBy User             @relation("ClinicLandingPageCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  pageViews ClinicPageView[]
+
+  @@index([clinicId, archived, createdAt])
+}
+
 model ClinicPageView {
   id          String   @id @default(cuid())
   clinicId    String
   eventId     String?
   promotionId String?
+  /// F-048: visita o clic en una landing armada con el editor.
+  landingId   String?
   // view | cta
   kind        String   @default("view")
   // whatsapp, instagram, email... (vacío = directo)
@@ -2743,12 +2770,14 @@ model ClinicPageView {
   visitorKey  String
   createdAt   DateTime @default(now())
 
-  clinic    Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  event     ClinicEvent?     @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  promotion ClinicPromotion? @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  clinic    Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  event     ClinicEvent?       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  promotion ClinicPromotion?   @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  landing   ClinicLandingPage? @relation(fields: [landingId], references: [id], onDelete: Cascade)
 
   @@index([eventId, kind])
   @@index([promotionId, kind])
+  @@index([landingId, kind])
   @@index([clinicId, createdAt])
 }
 

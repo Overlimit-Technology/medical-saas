@@ -21,7 +21,7 @@ function visitorId() {
   }
 }
 
-export function trackPublic(type: "event" | "promotion", slug: string, kind: "view" | "cta", ref: string | null) {
+export function trackPublic(type: "event" | "promotion" | "landing", slug: string, kind: "view" | "cta", ref: string | null) {
   try {
     const body = JSON.stringify({ type, slug, kind, ref, visitor: visitorId() });
     if (navigator.sendBeacon?.("/api/public/track", new Blob([body], { type: "application/json" }))) return;

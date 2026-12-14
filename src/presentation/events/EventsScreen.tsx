@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CalendarHeart, Plus, Tag } from "lucide-react";
+import Link from "next/link";
+import { CalendarHeart, LayoutTemplate, Plus, Tag } from "lucide-react";
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
 import { refreshShell } from "@/presentation/shell/useShell";
 import { Card, EmptyState, Notice, PageHead, Segmented, SkeletonRows, View, btnClass } from "@/presentation/ui/zs";
@@ -160,6 +161,10 @@ export default function EventsScreen() {
         actions={
           canCreate ? (
             <div className="flex flex-wrap gap-2">
+              {/* F-048: páginas armadas con el editor de bloques. */}
+              <Link href="/eventos/paginas" className={btnClass("quiet")}>
+                <LayoutTemplate className="h-5 w-5" /> Páginas
+              </Link>
               <button type="button" onClick={createEvent} className={btnClass("primary")}>
                 <Plus className="h-5 w-5" /> Crear evento
               </button>
