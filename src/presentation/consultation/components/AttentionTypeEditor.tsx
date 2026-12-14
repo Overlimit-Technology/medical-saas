@@ -23,6 +23,7 @@ const KIND_LABEL: Record<AttentionFieldKind, string> = {
   chips: "Etiquetas",
   mealtimes: "Tiempos de comida",
   portions: "Tabla de porciones",
+  facemap: "Mapa facial (estética)",
 };
 
 const COLORS = ["#50c9d5", "#6250d6", "#eda100", "#16a34a", "#e11d48", "#0ea5e9", "#f97316", "#64748b"];

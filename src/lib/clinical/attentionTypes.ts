@@ -16,8 +16,9 @@ import { NUTRITION_TYPES } from "./nutritionTypes";
  * chips: lista libre de etiquetas (con sugerencias en `options`), se guarda como JSON.
  * mealtimes: tiempos de comida marcados con su horario, JSON { desayuno: "08:00", ... }.
  * portions: tabla de porciones por tiempo de comida y grupo de alimentos, JSON.
+ * facemap: puntos marcados sobre un rostro de frente con producto y cantidad (F-009), JSON de `faceMap.ts`.
  */
-export type AttentionFieldKind = "text" | "longtext" | "number" | "checkbox" | "list" | "scale" | "checklist" | "date" | "chips" | "mealtimes" | "portions";
+export type AttentionFieldKind = "text" | "longtext" | "number" | "checkbox" | "list" | "scale" | "checklist" | "date" | "chips" | "mealtimes" | "portions" | "facemap";
 
 export type AttentionField = {
   id: string;
@@ -555,6 +556,31 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
           { id: "dermo.tolerance", label: "Tolerancia", kind: "scale", min: 0, max: 10, help: "0 no lo toleró, 10 sin molestias." },
           { id: "dermo.photos", label: "Fotos tomadas con consentimiento", kind: "checkbox" },
           { id: "dermo.aftercare", label: "Cuidados indicados", kind: "longtext", width: "full" },
+        ],
+      },
+    ],
+  },
+
+  {
+    key: "dermo.inyectables",
+    specialty: "dermo",
+    name: "Inyectables faciales",
+    description: "Toxina, rellenos y bioestimuladores marcados punto a punto en el rostro.",
+    kind: "procedure",
+    noteFormat: "soap",
+    durationMinutes: 45,
+    color: "#7c3aed",
+    blocks: [
+      {
+        id: "injectables",
+        title: "Mapa facial",
+        fields: [
+          { id: "dermo.facemap", label: "Puntos de aplicación", kind: "facemap", carry: true, width: "full", help: "Toca el rostro para marcar cada punto. Vista de frente: la derecha del paciente queda a tu izquierda." },
+          { id: "dermo.product", label: "Producto, marca y lote", kind: "text", carry: true, placeholder: "Ej: toxina 100 U, lote AB123, vence 05/2027" },
+          { id: "dermo.dilution", label: "Dilución o presentación", kind: "text", carry: true, placeholder: "Ej: 2,5 ml de suero" },
+          { id: "dermo.reaction", label: "Reacciones inmediatas", kind: "longtext", width: "full" },
+          { id: "dermo.photos", label: "Fotos tomadas con consentimiento", kind: "checkbox" },
+          { id: "dermo.aftercare", label: "Cuidados indicados", kind: "longtext", width: "full", placeholder: "Ej: no acostarse 4 horas, no masajear la zona, control en 15 días" },
         ],
       },
     ],

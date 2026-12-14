@@ -115,7 +115,7 @@ export const FEATURES: FeatureRow[] = [
   { key: "telemedicine", label: "Telemedicina", module: GP, basic: false, pro: true, enterprise: true, soon: true },
   { key: "waitlist", label: "Lista de espera", module: GP, basic: false, pro: true, enterprise: true },
   { key: "group_sessions", label: "Citas grupales y por turnos", module: GP, basic: false, pro: true, enterprise: true },
-  { key: "aesthetic_face", label: "Ficha estética facial", module: GP, basic: false, pro: true, enterprise: true, soon: true },
+  { key: "aesthetic_face", label: "Ficha estética facial", module: GP, basic: false, pro: true, enterprise: true },
   { key: "dicom", label: "Visor de imágenes DICOM", module: GP, basic: false, pro: true, enterprise: true },
   { key: "patient_portal", label: "Portal del paciente", module: GP, basic: false, pro: false, enterprise: true },
   {
