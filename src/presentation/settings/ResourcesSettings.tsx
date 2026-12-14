@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, Plus, Trash2, Wrench } from "lucide-react";
+import { ChevronLeft, ClipboardList, Plus, Trash2, Wrench } from "lucide-react";
 import { Badge, Button, Chip, Field, Input, Select } from "@/presentation/ui";
 import { Loading, Notice, PageHead } from "@/presentation/ui/zs";
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
+import { MaintenancePanel } from "./MaintenancePanel";
 
 /**
  * PA11 · Configuración › Recursos. Boxes (vienen de Configuración › Boxes), salas y equipos de la sede;
@@ -13,7 +14,19 @@ import { useConfirm, useToast } from "@/presentation/common/dialogs";
  * opciones («Sala 1 o Sala 2») se cubre con la que esté libre al agendar.
  */
 type Kind = "BOX" | "ROOM" | "EQUIPMENT";
-type Resource = { id: string; name: string; kind: Kind; status: "ACTIVE" | "MAINTENANCE"; notes: string | null; boxId: string | null; treatments: number };
+type Resource = {
+  id: string;
+  name: string;
+  kind: Kind;
+  status: "ACTIVE" | "MAINTENANCE";
+  notes: string | null;
+  boxId: string | null;
+  treatments: number;
+  // F-029
+  nextMaintenance: string | null;
+  maintenanceState: "ok" | "soon" | "overdue" | null;
+};
+const shortDay = (iso: string) => new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
 type Treatment = { id: string; name: string; requirements: Array<{ slot: number; options: Array<{ resourceId: string; name: string }> }> };
 
 const KIND_LABEL: Record<Kind, string> = { BOX: "Box", ROOM: "Sala", EQUIPMENT: "Equipo" };
@@ -36,6 +49,7 @@ export default function ResourcesSettings() {
   const [name, setName] = useState("");
   const [kind, setKind] = useState<"ROOM" | "EQUIPMENT">("EQUIPMENT");
   // Edición de lo que pide un tratamiento: lista de requisitos, cada uno con sus alternativas.
+  const [sheetId, setSheetId] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ treatmentId: string; rows: string[][] } | null>(null);
 
   const load = useCallback(async () => {
@@ -134,10 +148,15 @@ export default function ResourcesSettings() {
                     <p className="text-xs text-ink-2">
                       {KIND_LABEL[r.kind]}
                       {r.kind === "BOX" ? " · se edita en Boxes" : r.treatments ? ` · lo piden ${r.treatments} tratamiento(s)` : ""}
+                      {r.nextMaintenance ? ` · próxima mantención ${shortDay(r.nextMaintenance)}` : ""}
                     </p>
+                    {r.maintenanceState === "overdue" ? <Badge tone="danger">Mantención atrasada</Badge> : r.maintenanceState === "soon" ? <Badge tone="warning">Mantención esta semana</Badge> : null}
                   </div>
                   {canEdit ? (
                     <div className="flex items-center gap-1">
+                      <Button size="sm" variant="ghost" icon={ClipboardList} onClick={() => setSheetId(r.id)}>
+                        Ficha
+                      </Button>
                       <Button size="sm" variant={r.status === "MAINTENANCE" ? "secondary" : "ghost"} icon={Wrench} loading={busy === r.id} onClick={() => void toggleMaintenance(r)}>
                         {r.status === "MAINTENANCE" ? "Quitar mantención" : "En mantención"}
                       </Button>
@@ -222,6 +241,7 @@ export default function ResourcesSettings() {
           </section>
         </>
       ) : null}
+      <MaintenancePanel resourceId={sheetId} canEdit={canEdit} onClose={() => setSheetId(null)} onChanged={() => void load()} />
     </div>
   );
 }

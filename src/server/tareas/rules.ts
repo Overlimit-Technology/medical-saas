@@ -4,6 +4,7 @@ import { addDaysToDateString, chileDateString, chileLocalToDate } from "@/lib/ch
 import { RULES, ruleMeta, shortName, type RuleKey, type TaskTypeKey } from "@/lib/tasks/catalog";
 import { SURVEY_LOW_SCORE } from "@/lib/surveys";
 import { loadOverdueControls } from "@/server/seguimiento/controls";
+import { MaintenanceService } from "@/server/resources/MaintenanceService";
 import { AuditService } from "@/server/audit/AuditService";
 import { VacationsService } from "@/server/vacations/VacationsService";
 
@@ -265,6 +266,20 @@ const COMPUTE: Record<RuleKey, (c: Ctx) => Promise<DesiredTask[]>> = {
       dueAt: todayDue(today),
       dueHasTime: false,
       patientId: c.patientId,
+    }));
+  },
+
+  async MANTENCION_EQUIPO({ clinicId, today }) {
+    const rows = (await MaintenanceService.schedule(clinicId, today)).filter((r) => r.due && (r.state === "soon" || r.state === "overdue"));
+    const short = (iso: string) => dayLabel(new Date(`${iso}T12:00:00-03:00`));
+    return rows.map((r) => ({
+      // Con la fecha: al registrar la mantención cambia la próxima fecha y esta tarea se cierra sola.
+      dedupeKey: `MANTENCION:${r.id}:${r.due}`,
+      title: `${r.state === "overdue" ? "Mantención atrasada" : "Programar mantención"} de ${r.name} (${r.state === "overdue" ? "tocaba" : "toca"} el ${short(r.due!)})`,
+      type: "OTHER" as const,
+      dueAt: todayDue(r.due! < today ? today : r.due!),
+      dueHasTime: false,
+      assignedRole: "ADMIN" as const,
     }));
   },
 };

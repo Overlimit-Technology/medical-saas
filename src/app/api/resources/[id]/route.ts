@@ -11,6 +11,11 @@ const patchSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   status: z.enum(["ACTIVE", "MAINTENANCE"]).optional(),
   notes: z.string().max(300).nullish(),
+  // F-029: ficha del equipo.
+  brand: z.string().trim().max(80).nullish(),
+  model: z.string().trim().max(80).nullish(),
+  serialNumber: z.string().trim().max(80).nullish(),
+  maintenanceEveryDays: z.number().int().min(1).max(1825).nullable().optional(),
 });
 
 /** PA11 · PATCH /api/resources/[id] {name?, status?, notes?} → editar o poner en mantención. */

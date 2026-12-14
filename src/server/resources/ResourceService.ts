@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { AuditService } from "@/server/audit/AuditService";
+import { MaintenanceService } from "@/server/resources/MaintenanceService";
 
 /**
  * PA11 · Recursos reservables de la sede: boxes (un espejo por cada Box), salas y equipos.
@@ -90,7 +91,16 @@ export class ResourceService {
       select: { id: true, name: true, kind: true, status: true, notes: true, boxId: true, _count: { select: { treatments: true } } },
       orderBy: [{ kind: "asc" }, { name: "asc" }],
     });
-    return rows.map(({ _count, ...r }) => ({ ...r, kind: r.kind as ResourceKind, status: r.status as ResourceStatus, treatments: _count.treatments }));
+    // F-029: próxima mantención de cada recurso con intervalo.
+    const schedule = new Map((await MaintenanceService.schedule(clinicId)).map((x) => [x.id, x]));
+    return rows.map(({ _count, ...r }) => ({
+      ...r,
+      kind: r.kind as ResourceKind,
+      status: r.status as ResourceStatus,
+      treatments: _count.treatments,
+      nextMaintenance: schedule.get(r.id)?.due ?? null,
+      maintenanceState: schedule.get(r.id)?.state ?? null,
+    }));
   }
 
   static async create(clinicId: string, input: { name: string; kind: "ROOM" | "EQUIPMENT"; notes?: string | null }, actorId: string) {
@@ -105,7 +115,21 @@ export class ResourceService {
     return r;
   }
 
-  static async update(clinicId: string, id: string, input: { name?: string; status?: ResourceStatus; notes?: string | null }, actorId: string) {
+  static async update(
+    clinicId: string,
+    id: string,
+    input: {
+      name?: string;
+      status?: ResourceStatus;
+      notes?: string | null;
+      // F-029: ficha del equipo.
+      brand?: string | null;
+      model?: string | null;
+      serialNumber?: string | null;
+      maintenanceEveryDays?: number | null;
+    },
+    actorId: string,
+  ) {
     const cur = await prisma.resource.findFirst({ where: { id, clinicId, isActive: true } });
     if (!cur) throw new ResourceError("No encontramos ese recurso.", 404);
     const data: Prisma.ResourceUpdateInput = {};
@@ -118,6 +142,10 @@ export class ResourceService {
     }
     if (input.status !== undefined) data.status = input.status;
     if (input.notes !== undefined) data.notes = input.notes?.trim() || null;
+    if (input.brand !== undefined) data.brand = input.brand?.trim() || null;
+    if (input.model !== undefined) data.model = input.model?.trim() || null;
+    if (input.serialNumber !== undefined) data.serialNumber = input.serialNumber?.trim() || null;
+    if (input.maintenanceEveryDays !== undefined) data.maintenanceEveryDays = input.maintenanceEveryDays;
     const r = await prisma.resource.update({ where: { id }, data });
     const what =
       input.status && input.status !== cur.status

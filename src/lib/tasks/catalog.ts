@@ -33,7 +33,8 @@ export type RuleKey =
   | "VACACIONES"
   | "LIQUIDACION_LISTA"
   | "ENCUESTA_BAJA"
-  | "CONTROL_VENCIDO";
+  | "CONTROL_VENCIDO"
+  | "MANTENCION_EQUIPO";
 
 export type RuleMeta = {
   key: RuleKey;
@@ -138,6 +139,16 @@ export const RULES: RuleMeta[] = [
     defaultEnabled: true,
     type: "CALL",
     requiredPermission: "RECEPCION",
+  },
+  {
+    key: "MANTENCION_EQUIPO",
+    label: "Mantención de equipo",
+    description:
+      "Equipos y salas con «Mantención cada N días»: una semana antes de la fecha, \"Programar mantención\". Se cierra sola al registrar la mantención.",
+    audience: "El administrador",
+    defaultEnabled: true,
+    type: "OTHER",
+    requiredPermission: "ADMIN",
   },
 ];
 

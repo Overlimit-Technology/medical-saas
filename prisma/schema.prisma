@@ -420,6 +420,7 @@ model Clinic {
   webChatSettings        WebChatSettings?
   webChatVisitors        WebChatVisitor[]
   adverseEvents          AdverseEvent[]
+  resourceMaintenances   ResourceMaintenance[]
 }
 
 model ClinicSettings {
@@ -3390,21 +3391,27 @@ model GroupSession {
 /// PA11: recurso reservable de la sede. kind BOX (espejo de un Box), ROOM (sala) o EQUIPMENT (equipo).
 /// status ACTIVE | MAINTENANCE (en mantención no se reserva).
 model Resource {
-  id        String   @id @default(cuid())
-  clinicId  String
-  name      String
-  kind      String   @default("EQUIPMENT")
-  boxId     String?  @unique
-  status    String   @default("ACTIVE")
-  notes     String?
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                   String   @id @default(cuid())
+  clinicId             String
+  name                 String
+  kind                 String   @default("EQUIPMENT")
+  boxId                String?  @unique
+  status               String   @default("ACTIVE")
+  notes                String?
+  isActive             Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  // F-029 · Ficha del equipo y mantención periódica (null = sin mantención programada).
+  brand                String?
+  model                String?
+  serialNumber         String?
+  maintenanceEveryDays Int?
 
   clinic       Clinic                @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   box          Box?                  @relation(fields: [boxId], references: [id], onDelete: Cascade)
   treatments   TreatmentResource[]
   appointments AppointmentResource[]
+  maintenances ResourceMaintenance[]
 
   @@unique([clinicId, name])
   @@index([clinicId, isActive])
@@ -4090,4 +4097,24 @@ model AdverseEvent {
   @@index([clinicId, occurredAt])
   @@index([clinicId, status])
   @@index([patientId])
+}
+
+// F-029 · Mantenciones realizadas a un equipo o sala. kind: PREVENTIVA | CORRECTIVA | CALIBRACION.
+model ResourceMaintenance {
+  id          String   @id @default(cuid())
+  clinicId    String
+  resourceId  String
+  performedAt DateTime
+  kind        String   @default("PREVENTIVA")
+  provider    String?
+  cost        Int?
+  notes       String?
+  createdById String
+  createdAt   DateTime @default(now())
+
+  clinic   Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, performedAt])
+  @@index([resourceId, performedAt])
 }
