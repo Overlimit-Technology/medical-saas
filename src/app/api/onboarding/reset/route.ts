@@ -4,6 +4,7 @@ import { readMgSession } from "@/server/auth/mgSession";
 import { readMgClinic } from "@/server/clinics/mgClinic";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,7 @@ export async function POST() {
     return NextResponse.json({ ok: true, message: "Onboarding reseteado. Recarga la página." });
   } catch (e) {
     console.error("[POST /api/onboarding/reset]", e);
+    await reportError(e, { source: "api", route: "/api/onboarding/reset", status: 500 });
     return NextResponse.json({ ok: false, error: "Error interno" }, { status: 500 });
   }
 }

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requestMeta } from "@/server/audit/AuditService";
 import { INVALID_LINK_MESSAGE, PasswordResetError, confirmPasswordReset } from "@/server/auth/passwordReset";
 import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
     }
     console.error("[password-reset] Error al confirmar:", error instanceof Error ? error.message : error);
+    await reportError(error, { source: "api", route: "/api/auth/password-reset/confirm", status: 500 });
     return NextResponse.json({ ok: false, error: "No se pudo cambiar la contraseña. Inténtalo de nuevo." }, { status: 500 });
   }
 }

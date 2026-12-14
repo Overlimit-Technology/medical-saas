@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { prisma } from "@/lib/prisma";
+import { apiError } from "@/server/http/apiError";
 
 const updateSchema = z.object({
   name: z.string().min(1).max(120).optional(),
@@ -48,8 +49,7 @@ export async function GET() {
 
     return NextResponse.json({ ok: true, item: clinic });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error al cargar datos de la clinica.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(error, "Error al cargar datos de la clinica.");
   }
 }
 
@@ -76,7 +76,6 @@ export async function PUT(request: Request) {
 
     return NextResponse.json({ ok: true, item: clinic });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error al actualizar la clinica.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(error, "Error al actualizar la clinica.");
   }
 }

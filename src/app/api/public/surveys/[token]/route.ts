@@ -3,6 +3,7 @@ import { z } from "zod";
 import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
 import { SurveyError, SurveyService } from "@/server/surveys/SurveyService";
 import { SURVEY_COMMENT_MAX } from "@/lib/surveys";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export async function POST(req: Request, { params }: { params: { token: string }
   } catch (error) {
     if (error instanceof SurveyError) return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: STATUS[error.code] });
     console.error("[encuesta] no se pudo guardar", error);
+    await reportError(error, { source: "api", route: "/api/public/surveys/[token]", status: 500 });
     return NextResponse.json({ ok: false, error: "No pudimos guardar tu respuesta. Inténtalo de nuevo." }, { status: 500 });
   }
 }

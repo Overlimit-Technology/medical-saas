@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { prisma } from "@/lib/prisma";
 import { EMAIL_TEMPLATE_TYPES } from "@/domain/clinic-settings/entities/EmailTemplate";
+import { apiError } from "@/server/http/apiError";
 
 const saveSchema = z.object({
   eventType: z.enum(EMAIL_TEMPLATE_TYPES),
@@ -40,8 +41,7 @@ export async function GET() {
 
     return NextResponse.json({ ok: true, items });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error al cargar plantillas de email.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(error, "Error al cargar plantillas de email.");
   }
 }
 
@@ -91,7 +91,6 @@ export async function PUT(request: Request) {
 
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error al guardar plantilla de email.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(error, "Error al guardar plantilla de email.");
   }
 }

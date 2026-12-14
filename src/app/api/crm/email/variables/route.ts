@@ -4,6 +4,7 @@ import { requireClinicSession, requireRole } from "@/server/auth/requireSession"
 import { eventErrorResponse } from "@/server/events/http";
 import { dateVars, eventVarDefs, promoVarDefs, STATIC_VARS, type VarDef } from "@/lib/crm/emailVariables";
 import { configuredAppOrigin } from "@/server/http/trustedOrigin";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +66,7 @@ export async function GET(req: Request) {
   } catch (error) {
     if (error instanceof Error && /acceso|permiso|sesi/i.test(error.message)) return eventErrorResponse(error, "No se pudieron cargar las variables.");
     console.error("[crm/email/variables] GET falló:", error);
+    await reportError(error, { source: "api", route: "/api/crm/email/variables", status: 500 });
     return NextResponse.json({ ok: false, error: "No se pudieron cargar las variables." }, { status: 500 });
   }
 }

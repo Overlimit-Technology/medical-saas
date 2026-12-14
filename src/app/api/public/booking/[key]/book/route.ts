@@ -3,6 +3,7 @@ import { z } from "zod";
 import { BookingError, BookingService } from "@/server/booking/BookingService";
 import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
 import { notifyOnlineBooking } from "@/server/booking/notifyOnlineBooking";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
 
@@ -100,6 +101,7 @@ export async function POST(req: Request, { params }: { params: { key: string } }
       return NextResponse.json({ ok: false, error: error.message }, { status: 409 });
     }
     console.error("[booking] error inesperado al reservar:", error);
+    await reportError(error, { source: "api", route: "/api/public/booking/[key]/book", status: 500 });
     return NextResponse.json({ ok: false, error: "No se pudo completar la reserva." }, { status: 500 });
   }
 }

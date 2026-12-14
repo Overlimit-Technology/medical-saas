@@ -6,6 +6,7 @@ import { readMgSession } from "@/server/auth/mgSession";
 import { readMgClinic } from "@/server/clinics/mgClinic";
 import { prisma } from "@/lib/prisma";
 import { BOOKING_KEYS, MODULE_KEYS, PAIN_KEYS, SPECIALTY_KEYS, TEAM_KEYS, clinicTypeOf } from "@/presentation/onboarding/data";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, redirectTo: roleHome });
   } catch (e) {
     console.error("[POST /api/onboarding/complete]", e);
+    await reportError(e, { source: "api", route: "/api/onboarding/complete", status: 500 });
     return NextResponse.json({ ok: false, error: "Error interno" }, { status: 500 });
   }
 }

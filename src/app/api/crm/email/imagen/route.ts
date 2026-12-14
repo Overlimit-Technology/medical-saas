@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { deleteCampaignImage, listCampaignImages, uploadCampaignImage } from "@/lib/cloudinary";
 import { eventErrorResponse } from "@/server/events/http";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -22,6 +23,7 @@ export async function GET() {
   } catch (error) {
     if (error instanceof Error && /acceso|permiso|sesi/i.test(error.message)) return eventErrorResponse(error, "No se pudo cargar la biblioteca.");
     console.error("[crm/email/imagen] GET falló:", error);
+    await reportError(error, { source: "api", route: "/api/crm/email/imagen", status: 500 });
     return NextResponse.json({ ok: false, error: "No se pudo cargar la biblioteca de imágenes. Revisa que Cloudinary esté configurado." }, { status: 500 });
   }
 }
@@ -45,6 +47,7 @@ export async function POST(req: Request) {
   } catch (error) {
     if (error instanceof Error && /acceso|permiso|sesi/i.test(error.message)) return eventErrorResponse(error, "No se pudo subir la imagen.");
     console.error("[crm/email/imagen] POST falló:", error);
+    await reportError(error, { source: "api", route: "/api/crm/email/imagen", status: 500 });
     return NextResponse.json({ ok: false, error: "No se pudo subir la imagen. Revisa que Cloudinary esté configurado." }, { status: 500 });
   }
 }

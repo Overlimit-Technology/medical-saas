@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { prisma } from "@/lib/prisma";
+import { apiError } from "@/server/http/apiError";
 
 // Las credenciales de WhatsApp ya no se editan aqui: se conectan con Embedded Signup (/api/meta/*).
 const updateSchema = z.object({
@@ -28,8 +29,7 @@ export async function GET() {
 
     return NextResponse.json({ ok: true, item: row ?? {} });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error al cargar configuracion CRM.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(error, "Error al cargar configuracion CRM.");
   }
 }
 
@@ -57,7 +57,6 @@ export async function PUT(request: Request) {
 
     return NextResponse.json({ ok: true, item: row });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error al actualizar configuracion CRM.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(error, "Error al actualizar configuracion CRM.");
   }
 }

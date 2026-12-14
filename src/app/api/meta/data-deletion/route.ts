@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAppSecret } from "@/server/chat-meta/metaEnv";
 import { clientIp, isRateLimited } from "@/server/chat-meta/webhookGuards";
 import { parseSignedRequest, publicBaseUrl, recordDeletionRequest } from "@/server/chat-meta/dataDeletion";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ url: `${publicBaseUrl(req)}/eliminacion-de-datos?codigo=${code}`, confirmation_code: code });
   } catch (error) {
     console.error("[meta-data-deletion]", error instanceof Error ? error.message : error);
+    await reportError(error, { source: "api", route: "/api/meta/data-deletion", status: 500 });
     return NextResponse.json({ ok: false, error: "No se pudo registrar la solicitud." }, { status: 500 });
   }
 }

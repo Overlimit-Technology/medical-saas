@@ -3,6 +3,7 @@ import { z } from "zod";
 import { PortalError, PortalLinkService } from "@/server/portal/PortalLinkService";
 import { SelfServiceError } from "@/server/appointments/SelfService";
 import { clientIp, isPublicRateLimited } from "@/server/booking/publicRateLimit";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,7 @@ export async function POST(req: Request, { params }: { params: { token: string; 
     if (error instanceof SelfServiceError) return NextResponse.json({ ok: false, error: error.message }, { status: error.status });
     if (error instanceof PortalError) return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
     console.error("[portal]", error instanceof Error ? error.message : error);
+    await reportError(error, { source: "api", route: "/api/enlace/[token]/citas/[id]", status: 500 });
     return NextResponse.json({ ok: false, error: "No se pudo cambiar la cita. Llama a la clínica." }, { status: 500 });
   }
 }

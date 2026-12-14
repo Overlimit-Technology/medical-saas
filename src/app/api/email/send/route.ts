@@ -4,6 +4,8 @@ import { requireClinicSession, requireRole } from "@/server/auth/requireSession"
 import { renderManualEmail } from "@/emails/render";
 import { deliverEmail } from "@/server/notifications/mailer";
 import { isRateLimitedShared } from "@/server/rateLimit/sharedRateLimit";
+import { apiError } from "@/server/http/apiError";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
 
@@ -49,15 +51,10 @@ export async function POST(req: Request) {
     const info = await deliverEmail({ to: parsed.data.to, subject: parsed.data.subject, html: rendered.html, text: rendered.text });
     return NextResponse.json({ ok: true, message: "Correo enviado exitosamente", messageId: info.messageId });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo enviar el correo.";
-    // Sin sesion o sin rol: 401/403 en vez de 500.
-    if (message === "No autorizado." || message === "Clinica no seleccionada." || message === "Debes cambiar tu contrasena.") {
-      return NextResponse.json({ message: "No autorizado", error: message }, { status: 401 });
-    }
-    if (message === "Acceso denegado.") {
-      return NextResponse.json({ message: "Acceso denegado", error: message }, { status: 403 });
-    }
-    console.error("[EMAIL] Error al enviar correo:", message);
-    return NextResponse.json({ message: "Error al enviar correo", error: message }, { status: 500 });
+    // Sin sesión o sin permiso: 401/403 con apiError. Una falla del servidor de correo no se muestra tal cual.
+    const message = error instanceof Error ? error.message.toLowerCase() : "";
+    if (/no autorizado|acceso denegado|clinica no seleccionada|cambiar tu contrasena/.test(message)) return apiError(error, "No se pudo enviar el correo.");
+    await reportError(error, { source: "api", route: "/api/email/send", status: 500 });
+    return NextResponse.json({ ok: false, message: "Error al enviar correo", error: "No se pudo enviar el correo. Ya quedó registrado para revisarlo." }, { status: 500 });
   }
 }

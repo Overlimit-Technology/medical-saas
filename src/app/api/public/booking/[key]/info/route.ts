@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { BookingError, BookingService } from "@/server/booking/BookingService";
 import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export async function GET(req: Request, { params }: { params: { key: string } })
     if (error instanceof BookingError) {
       return NextResponse.json({ ok: false, error: error.message }, { status: 404 });
     }
+    await reportError(error, { source: "api", route: "/api/public/booking/[key]/info", status: 500 });
     return NextResponse.json({ ok: false, error: "No se pudo cargar la reserva." }, { status: 500 });
   }
 }

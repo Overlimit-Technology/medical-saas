@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAuthSession } from "@/server/auth/requireSession";
 import { getBillingMetrics } from "@/server/super-admin/billingMetrics";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ export async function GET() {
     return NextResponse.json({ ok: true, data });
   } catch (error) {
     console.error("billing-metrics", error);
+    await reportError(error, { source: "api", route: "/api/super-admin/billing-metrics", status: 500 });
     return NextResponse.json({ ok: false, error: "No se pudieron calcular las metricas." }, { status: 500 });
   }
 }

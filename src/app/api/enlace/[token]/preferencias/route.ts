@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { PortalError, PortalLinkService } from "@/server/portal/PortalLinkService";
 import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 const schema = z.object({ communications: z.boolean() });
 
@@ -15,6 +16,7 @@ export async function PUT(req: Request, { params }: { params: { token: string } 
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof PortalError) return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+    await reportError(error, { source: "api", route: "/api/enlace/[token]/preferencias", status: 500 });
     return NextResponse.json({ ok: false, error: "No se pudo guardar." }, { status: 500 });
   }
 }

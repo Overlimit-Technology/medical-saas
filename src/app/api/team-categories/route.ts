@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { prisma } from "@/lib/prisma";
+import { apiError } from "@/server/http/apiError";
 
 const createSchema = z.object({
   name: z.string().trim().min(1, "El nombre es requerido.").max(100),
@@ -24,8 +25,7 @@ export async function GET() {
 
     return NextResponse.json({ ok: true, items });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error al cargar equipos.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(error, "Error al cargar equipos.");
   }
 }
 
@@ -62,8 +62,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error al crear equipo.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(error, "Error al crear equipo.");
   }
 }
 
@@ -91,7 +90,6 @@ export async function DELETE(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error al eliminar equipo.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return apiError(error, "Error al eliminar equipo.");
   }
 }

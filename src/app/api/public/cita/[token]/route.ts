@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { clientIp, isPublicRateLimited } from "@/server/booking/publicRateLimit";
 import { AppointmentActionError, actOnAppointment, rescheduleFromLink } from "@/server/appointments/AppointmentActions";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export async function POST(req: Request, { params }: { params: { token: string }
   } catch (error) {
     if (error instanceof AppointmentActionError) return NextResponse.json({ ok: false, error: error.message }, { status: error.status });
     console.error("[cita] error", error instanceof Error ? error.message : error);
+    await reportError(error, { source: "api", route: "/api/public/cita/[token]", status: 500 });
     return NextResponse.json({ ok: false, error: "No se pudo guardar tu respuesta. Inténtalo de nuevo." }, { status: 500 });
   }
 }

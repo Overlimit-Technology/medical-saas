@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
 import { AppointmentActionError, slotsFromLink } from "@/server/appointments/AppointmentActions";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export async function GET(req: Request, { params }: { params: { token: string } 
   } catch (error) {
     if (error instanceof AppointmentActionError) return NextResponse.json({ ok: false, error: error.message }, { status: error.status });
     console.error("[cita/horas] error", error instanceof Error ? error.message : error);
+    await reportError(error, { source: "api", route: "/api/public/cita/[token]/horas", status: 500 });
     return NextResponse.json({ ok: false, error: "No se pudieron cargar las horas." }, { status: 500 });
   }
 }

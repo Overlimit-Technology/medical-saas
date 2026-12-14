@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { handleProviderResult, validWebhookSignature } from "@/server/pos/PosService";
+import { reportError } from "@/server/monitoring/errorMonitor";
 
 const schema = z.object({
   providerId: z.string().min(1).max(120),
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, duplicate: "duplicate" in result ? result.duplicate : false });
   } catch (error) {
     console.error("[pos webhook]", error);
+    await reportError(error, { source: "api", route: "/api/pos/webhook", status: 500 });
     return NextResponse.json({ ok: false, error: "Error al procesar." }, { status: 500 });
   }
 }
