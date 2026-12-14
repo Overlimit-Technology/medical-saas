@@ -3,6 +3,7 @@ import { addDaysToDateString, weekdayOf } from "@/lib/chileTime";
 import { dayRange, todayString } from "@/server/shell/ShellService";
 import { ResourceService } from "@/server/resources/ResourceService";
 import { avgTicket, recurrenceRate, retentionRate } from "@/lib/reportes/loyalty";
+import { campaignStats, type OriginRow } from "@/lib/reportes/campaigns";
 
 /**
  * Reportes del Administrador (sesión 6): cada indicador del período comparado con el período
@@ -95,6 +96,27 @@ async function metrics(clinicId: string, r: Range, boxes: number, dayMinutes: nu
   };
 }
 
+const ORIGIN_SELECT = { patientId: true, status: true, bookingCampaign: true, utmSource: true, utmMedium: true, utmCampaign: true } as const;
+const HAS_ORIGIN = [{ bookingCampaign: { not: null } }, { utmSource: { not: null } }, { utmCampaign: { not: null } }];
+
+/** F-043: reservas online con campaña o UTM, hechas en el período (por fecha de reserva), contra el período anterior. */
+async function byCampaign(clinicId: string, current: Range, previous: Range) {
+  const [cur, prev] = await Promise.all([
+    prisma.appointment.findMany({ where: { clinicId, createdAt: { gte: current.start, lt: current.end }, OR: HAS_ORIGIN }, select: ORIGIN_SELECT, orderBy: { createdAt: "asc" }, take: 5000 }),
+    prisma.appointment.findMany({ where: { clinicId, createdAt: { gte: previous.start, lt: previous.end }, OR: HAS_ORIGIN }, select: ORIGIN_SELECT, take: 5000 }),
+  ]);
+  if (!cur.length && !prev.length) return [];
+  // Pacientes nuevos: no tenían ninguna cita reservada antes del período.
+  const ids = Array.from(new Set(cur.map((r) => r.patientId)));
+  const returning = ids.length
+    ? new Set(
+        (await prisma.appointment.findMany({ where: { clinicId, patientId: { in: ids }, createdAt: { lt: current.start } }, select: { patientId: true }, distinct: ["patientId"] })).map((r) => r.patientId)
+      )
+    : new Set<string>();
+  const firstTimers = new Set(ids.filter((id) => !returning.has(id)));
+  return campaignStats(cur as OriginRow[], prev as OriginRow[], firstTimers);
+}
+
 export async function getReportes(clinicId: string, periodo: Periodo, now = new Date()) {
   const n = DAYS[periodo];
   const today = todayString(now);
@@ -106,11 +128,12 @@ export async function getReportes(clinicId: string, periodo: Periodo, now = new 
     prisma.box.count({ where: { clinicId, isActive: true } }),
   ]);
   const dayMinutes = Math.max(0, minutesOf(clinic?.closingTime, 20 * 60) - minutesOf(clinic?.openingTime, 8 * 60));
-  const [cur, prev, byResource] = await Promise.all([
+  const [cur, prev, byResource, campaigns] = await Promise.all([
     metrics(clinicId, current, boxes, dayMinutes),
     metrics(clinicId, previous, boxes, dayMinutes),
     // PA11: ocupación por box, sala y equipo en el período (misma capacidad que la ocupación de boxes).
     ResourceService.occupancy(clinicId, current.start, current.end, dayMinutes * workingDays(current)),
+    byCampaign(clinicId, current, previous),
   ]);
 
   // F-044: retención = de los atendidos en el período anterior, cuántos volvieron en este (y lo mismo un período atrás).
@@ -143,7 +166,7 @@ export async function getReportes(clinicId: string, periodo: Periodo, now = new 
     void _a;
     return rest;
   };
-  return { periodo, current: { from: current.from, to: current.to }, previous: { from: previous.from, to: previous.to }, kpis: strip(cur), prev: strip(prev), byDoctor, byResource, boxes };
+  return { periodo, current: { from: current.from, to: current.to }, previous: { from: previous.from, to: previous.to }, kpis: strip(cur), prev: strip(prev), byDoctor, byResource, byCampaign: campaigns, boxes };
 }
 
 export type ReportesData = Awaited<ReturnType<typeof getReportes>>;

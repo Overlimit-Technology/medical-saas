@@ -135,6 +135,50 @@ export default function Reportes() {
             </Card>
           </div>
 
+          <Card>
+            <CardHeader
+              title="Reservas online por campaña"
+              description="Reservas hechas en el período desde un enlace con campaña (?c=nombre) o con utm_source / utm_campaign, y en qué terminaron."
+            />
+            {data.byCampaign?.length ? (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[640px] text-sm">
+                  <thead>
+                    <tr className="border-b border-line text-left text-xs font-semibold uppercase tracking-wide text-ink-3">
+                      <th className="py-2 pr-3 font-semibold">Campaña</th>
+                      <th className="py-2 pr-3 font-semibold">Canal</th>
+                      <th className="py-2 pr-3 text-right font-semibold">Reservas</th>
+                      <th className="py-2 pr-3 text-right font-semibold">Atendidas</th>
+                      <th className="py-2 pr-3 text-right font-semibold">Inasistencias</th>
+                      <th className="py-2 pr-3 text-right font-semibold">Canceladas</th>
+                      <th className="py-2 text-right font-semibold">Pacientes nuevos</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.byCampaign.map((c) => (
+                      <tr key={c.key} className="border-b border-line/60 last:border-0">
+                        <td className="max-w-[220px] truncate py-2 pr-3 font-medium text-ink">{c.campaign}</td>
+                        <td className="max-w-[180px] truncate py-2 pr-3 text-ink-2">{c.channel}</td>
+                        <td className="py-2 pr-3 text-right tabular-nums text-ink">
+                          <strong>{c.booked}</strong> <span className="text-xs text-ink-3">(antes {c.bookedPrev})</span>
+                        </td>
+                        <td className="py-2 pr-3 text-right tabular-nums">{c.completed}</td>
+                        <td className="py-2 pr-3 text-right tabular-nums">{c.noShow}</td>
+                        <td className="py-2 pr-3 text-right tabular-nums">{c.cancelled}</td>
+                        <td className="py-2 text-right tabular-nums">{c.newPatients}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="mt-3 text-xs text-ink-3">«Pacientes nuevos»: no tenían ninguna cita antes del período; cada uno cuenta en la primera campaña por la que reservó. «Antes»: reservas de esa campaña en el período anterior.</p>
+              </div>
+            ) : (
+              <p className="mt-4 rounded-xl border border-dashed border-line px-4 py-5 text-sm text-ink-2">
+                Aún no hay reservas con campaña en este período. Para medir una campaña, comparte el enlace de reserva online con <code className="rounded bg-surface-2 px-1">?c=nombre</code> al final (por ejemplo <code className="rounded bg-surface-2 px-1">?c=instagram-octubre</code>) o con los parámetros <code className="rounded bg-surface-2 px-1">utm_source</code> y <code className="rounded bg-surface-2 px-1">utm_campaign</code> de tus anuncios.
+              </p>
+            )}
+          </Card>
+
           {data.byResource?.length ? (
             <Card>
               <CardHeader title="Ocupación por recurso" description="Boxes, salas y equipos: minutos reservados en el período sobre el horario de la sede (sin domingos)." />

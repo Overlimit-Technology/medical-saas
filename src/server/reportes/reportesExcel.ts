@@ -1,7 +1,7 @@
 import type { Sheet } from "@/lib/export/xlsx";
 import type { ReportesData } from "@/server/reportes/ReportesService";
 
-/** F-031 · Libro Excel de Reportes: resumen contra el período anterior, por profesional y por recurso. Sin datos clínicos. */
+/** F-031 · Libro Excel de Reportes: resumen contra el período anterior, por profesional, por recurso y por campaña (F-043). Sin datos clínicos. */
 
 const KIND: Record<string, string> = { BOX: "Box", ROOM: "Sala", EQUIPMENT: "Equipo" };
 const PERIODO: Record<string, string> = { semana: "Últimos 7 días", mes: "Últimos 30 días", trimestre: "Últimos 90 días" };
@@ -50,6 +50,14 @@ export function reportesWorkbook(data: ReportesData, clinicName: string): Sheet[
       rows: [
         ["Recurso", "Tipo", "Citas", "Minutos agendados", "Ocupación %"],
         ...(data.byResource ?? []).map((r) => [r.name, KIND[r.kind] ?? r.kind, r.appointments, r.bookedMinutes, r.occupancy]),
+      ],
+    },
+    {
+      name: "Por campaña",
+      widths: [30, 24, 12, 22, 12, 14, 12, 18],
+      rows: [
+        ["Campaña", "Canal", "Reservas", "Reservas período anterior", "Atendidas", "Inasistencias", "Canceladas", "Pacientes nuevos"],
+        ...(data.byCampaign ?? []).map((c) => [c.campaign, c.channel, c.booked, c.bookedPrev, c.completed, c.noShow, c.cancelled, c.newPatients]),
       ],
     },
   ];
