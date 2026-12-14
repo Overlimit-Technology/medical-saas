@@ -10,6 +10,8 @@ import type { PreviousFieldValue } from "@/domain/consultations/entities/Consult
 import { formatRelative } from "../consultation.utils";
 import { summarizeFaceMap } from "@/lib/clinical/faceMap";
 import FaceMapInput from "./FaceMapInput";
+import { summarizeOdontogram } from "@/lib/clinical/odontogram";
+import OdontogramInput from "./OdontogramInput";
 import { ui } from "../consultation.ui";
 
 type Props = {
@@ -27,7 +29,7 @@ export const parseList = (value: string): string[] => parseJsonList(value);
 /** Campos que ocupan toda la fila de la tarjeta. */
 export function isFullWidthField(field: AttentionField) {
   if (field.width === "half") return false;
-  return field.width === "full" || ["longtext", "checklist", "scale", "chips", "mealtimes", "portions", "facemap"].includes(field.kind);
+  return field.width === "full" || ["longtext", "checklist", "scale", "chips", "mealtimes", "portions", "facemap", "odontogram"].includes(field.kind);
 }
 
 const mealLabel = (key: string) => MEAL_TIMES.find((m) => m.key === key)?.label ?? key;
@@ -164,6 +166,7 @@ export function displayValue(field: AttentionField, value: string) {
       .join(" · ");
   }
   if (field.kind === "facemap") return summarizeFaceMap(value);
+  if (field.kind === "odontogram") return summarizeOdontogram(value);
   if (field.kind === "portions") {
     const table = parsePortions(value);
     return Object.entries(table)
@@ -343,6 +346,9 @@ export default function AttentionFieldInput({ field, value, previous, readOnly, 
       break;
     case "facemap":
       control = <FaceMapInput id={id} value={value} previousValue={previous?.value} readOnly={readOnly} onChange={set} />;
+      break;
+    case "odontogram":
+      control = <OdontogramInput id={id} value={value} previousValue={previous?.value} readOnly={readOnly} onChange={set} />;
       break;
     default:
       control = <input id={id} type="text" value={value} disabled={readOnly} placeholder={field.placeholder} onChange={(e) => set(e.target.value)} className={ui.input} />;

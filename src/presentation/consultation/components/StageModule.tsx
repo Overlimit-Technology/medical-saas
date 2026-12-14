@@ -45,11 +45,11 @@ const TONE: Record<string, string> = {
   high: "bg-[#fde4e4] text-[#b91c1c]",
 };
 
-/** Bloque ancho (ocupa las dos columnas): tablas, horarios, cálculos o muchos campos. */
+/** Bloque ancho (ocupa las dos columnas): tablas, horarios, cálculos, diagramas (rostro, odontograma) o muchos campos. */
 function isWideBlock(block: AttentionBlock) {
   return (
     block.fields.length >= 7 ||
-    block.fields.some((f) => f.kind === "portions" || f.kind === "mealtimes" || f.id === "body.weight")
+    block.fields.some((f) => f.kind === "portions" || f.kind === "mealtimes" || f.kind === "facemap" || f.kind === "odontogram" || f.id === "body.weight")
   );
 }
 

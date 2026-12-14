@@ -18,7 +18,7 @@ import { NUTRITION_TYPES } from "./nutritionTypes";
  * portions: tabla de porciones por tiempo de comida y grupo de alimentos, JSON.
  * facemap: puntos marcados sobre un rostro de frente con producto y cantidad (F-009), JSON de `faceMap.ts`.
  */
-export type AttentionFieldKind = "text" | "longtext" | "number" | "checkbox" | "list" | "scale" | "checklist" | "date" | "chips" | "mealtimes" | "portions" | "facemap";
+export type AttentionFieldKind = "text" | "longtext" | "number" | "checkbox" | "list" | "scale" | "checklist" | "date" | "chips" | "mealtimes" | "portions" | "facemap" | "odontogram";
 
 export type AttentionField = {
   id: string;
@@ -153,6 +153,16 @@ export function specialtyFor(professionSlug?: string | null, specialtyText?: str
 }
 
 // ---------------------------------------------------------------- campos reutilizados
+
+/** Odontograma FDI compartido por las tarjetas de odontología: mismo id para traer el estado de la última vez. */
+const odontogramField: AttentionField = {
+  id: "odo.chart",
+  label: "Odontograma",
+  kind: "odontogram",
+  carry: true,
+  width: "full",
+  help: "Elige caries, restauración, ausente u otro estado y toca la cara o la pieza. Rojo = por tratar; azul = lo que ya existe.",
+};
 
 const eva: AttentionField = { id: "pain.eva", label: "Dolor (EVA)", kind: "scale", min: 0, max: 10, carry: true, help: "0 sin dolor, 10 el peor dolor imaginable." };
 const painZone: AttentionField = { id: "pain.zone", label: "Zona del dolor", kind: "text", placeholder: "Ej: rodilla derecha, cara medial", carry: true };
@@ -586,7 +596,7 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
     ],
   },
 
-  // Odontologia (XC13). El odontograma grafico queda para despues: las piezas se anotan con numeracion FDI.
+  // Odontologia (XC13). Odontograma grafico FDI (F-103): `odo.chart` pasa de una atencion a la siguiente.
   {
     key: "odontologia.evaluacion",
     specialty: "odontologia",
@@ -614,8 +624,8 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
         title: "Piezas dentales",
         description: "Numeración FDI (11 a 48; temporales 51 a 85).",
         fields: [
-          { id: "odo.teeth", label: "Piezas con hallazgos", kind: "chips", carry: true, placeholder: "Ej: 16, 21, 36" },
-          { id: "odo.findings", label: "Hallazgos por pieza", kind: "longtext", width: "full", carry: true, placeholder: "16: caries oclusal\n21: fractura del borde incisal" },
+          { ...odontogramField },
+          { id: "odo.findings", label: "Otros hallazgos por pieza", kind: "longtext", width: "full", carry: true, placeholder: "21: fractura del borde incisal\n31: movilidad grado I" },
           { id: "odo.xrays", label: "Radiografías tomadas", kind: "checklist", options: ["Retroalveolar", "Bite-wing", "Panorámica", "Oclusal"] },
           { id: "odo.plan", label: "Plan de tratamiento por etapas", kind: "longtext", width: "full", carry: true },
         ],
@@ -645,6 +655,7 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
           { id: "odo.next", label: "Próxima etapa", kind: "text", carry: true },
         ],
       },
+      { id: "chart", title: "Odontograma", description: "Actualiza lo tratado hoy (por ejemplo, de caries a restauración).", fields: [{ ...odontogramField }] },
     ],
   },
   {
@@ -667,6 +678,7 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
           { id: "odo.plan", label: "Avance del plan", kind: "longtext", width: "full", carry: true },
         ],
       },
+      { id: "chart", title: "Odontograma", fields: [{ ...odontogramField }] },
     ],
   },
 

@@ -22,6 +22,7 @@ export const FIELD_KINDS: AttentionFieldKind[] = [
   "mealtimes",
   "portions",
   "facemap",
+  "odontogram",
 ];
 
 /** Prefijos de los campos de fábrica (y de los ya creados por la sede): conservan su id para seguir mostrando el valor anterior. */

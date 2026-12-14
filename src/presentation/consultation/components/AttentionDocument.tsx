@@ -11,6 +11,7 @@ import { NOTE_FORMATS, type AttentionTypeDef } from "@/lib/clinical/attentionTyp
 import { formatDate, formatDateTime } from "../consultation.utils";
 import { displayValue } from "./AttentionFieldInput";
 import { FaceMapDiagram } from "./FaceMapInput";
+import { OdontogramDiagram } from "./OdontogramInput";
 import { nutritionFromBlocks } from "@/lib/clinical/nutrition";
 
 type Props = {
@@ -55,7 +56,7 @@ export default function AttentionDocument({ bootstrap, attention, draft, signed,
       title: block.title,
       closure: block.placement === "closure",
       rows: block.fields
-        .map((field) => ({ label: field.label, value: displayValue(field, draft.blocks?.[field.id] ?? ""), face: field.kind === "facemap" ? draft.blocks?.[field.id] ?? "" : "" }))
+        .map((field) => ({ label: field.label, value: displayValue(field, draft.blocks?.[field.id] ?? ""), face: field.kind === "facemap" ? draft.blocks?.[field.id] ?? "" : "", teeth: field.kind === "odontogram" ? draft.blocks?.[field.id] ?? "" : "" }))
         .filter((row) => has(row.value)),
     }))
     .filter((block) => block.rows.length > 0);
@@ -80,6 +81,7 @@ export default function AttentionDocument({ bootstrap, attention, draft, signed,
             <dt className="text-slate-500">{row.label}</dt>
             <dd className="whitespace-pre-line">
               {row.face ? <FaceMapDiagram value={row.face} className="mb-1 w-36" /> : null}
+              {row.teeth ? <OdontogramDiagram value={row.teeth} className="mb-1 w-full max-w-md" /> : null}
               {row.value}
             </dd>
           </div>

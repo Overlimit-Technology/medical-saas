@@ -52,6 +52,7 @@ const KIND_LABEL: Record<AttentionFieldKind, string> = {
   mealtimes: "Tiempos de comida",
   portions: "Tabla de porciones",
   facemap: "Mapa facial (estética)",
+  odontogram: "Odontograma (dental)",
 };
 /** Los tipos especiales de nutrición se conservan si ya están, pero no se ofrecen para campos nuevos. */
 const NEW_KINDS: AttentionFieldKind[] = ["text", "longtext", "number", "checkbox", "list", "checklist", "scale", "date", "chips"];

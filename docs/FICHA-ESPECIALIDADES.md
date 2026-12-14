@@ -52,4 +52,4 @@ La migración `prisma/migrations/20261104120000_clinical_specialties` es aditiva
 
 ## Pendiente (por especialidad)
 
-Estética: listo el mapa facial de inyectables (campo `facemap`, `src/lib/clinical/faceMap.ts`). Medicina (CIE-10, alertas de interacciones), kinesiología (sala virtual, mapa corporal, ejercicios con video), nutrición (cálculos, pauta con IA, PDF), psicología (grabación con IA, PHQ-9 y GAD-7), matronería (semanas y curva de peso), terapia ocupacional (metas con checklist) y comparador de fotos.
+Estética: listo el mapa facial de inyectables (campo `facemap`, `src/lib/clinical/faceMap.ts`). Odontología: listo el odontograma FDI (campo `odontogram`, `src/lib/clinical/odontogram.ts`). Medicina (CIE-10, alertas de interacciones), kinesiología (sala virtual, mapa corporal, ejercicios con video), nutrición (cálculos, pauta con IA, PDF), psicología (grabación con IA, PHQ-9 y GAD-7), matronería (semanas y curva de peso), terapia ocupacional (metas con checklist) y comparador de fotos.
