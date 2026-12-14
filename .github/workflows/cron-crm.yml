@@ -63,3 +63,10 @@ jobs:
           SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           curl -fsS --max-time 120 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/appointment-automations" -o /dev/null -w "%{http_code}\n"
+      - name: webhooks
+        if: ${{ always() }}
+        env:
+          BASE: ${{ vars.CRON_BASE_URL }}
+          SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS --max-time 120 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/webhooks" -o /dev/null -w "%{http_code}\n"

@@ -422,6 +422,7 @@ model Clinic {
   adverseEvents          AdverseEvent[]
   resourceMaintenances   ResourceMaintenance[]
   apiKeys                ApiKey[]
+  webhookEndpoints       WebhookEndpoint[]
 }
 
 model ClinicSettings {
@@ -613,6 +614,7 @@ model Patient {
   @@unique([clinicId, runNormalized])
   @@index([clinicId, isActive])
   @@index([clinicId, lastName])
+  @@index([clinicId, updatedAt])
 }
 
 model DoctorProfile {
@@ -741,6 +743,7 @@ model Appointment {
   @@index([treatmentPlanId, startAt])
   @@index([groupSessionId])
   @@index([clinicId, arrivedAt])
+  @@index([clinicId, updatedAt])
 }
 
 model FhirLink {
@@ -4138,4 +4141,53 @@ model ApiKey {
   clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
 
   @@index([clinicId, revokedAt])
+}
+
+// F-062 · Webhooks de salida. Un escaneo periódico detecta citas y pacientes nuevos o modificados desde el
+// último corte (cursores) y crea envíos firmados con HMAC-SHA256. El secreto se guarda cifrado.
+model WebhookEndpoint {
+  id                  String    @id @default(cuid())
+  clinicId            String
+  url                 String
+  events              String[]
+  secretEnc           String
+  description         String?
+  active              Boolean   @default(true)
+  cursorAppointments  DateTime  @default(now())
+  cursorPatients      DateTime  @default(now())
+  consecutiveFailures Int       @default(0)
+  lastDeliveryAt      DateTime?
+  lastStatus          Int?
+  disabledReason      String?
+  createdById         String
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  clinic     Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
+
+  @@index([clinicId])
+  @@index([active])
+}
+
+model WebhookDelivery {
+  id             String    @id @default(cuid())
+  endpointId     String
+  clinicId       String
+  event          String
+  entityId       String?
+  payload        Json
+  // PENDING | DELIVERED | FAILED
+  status         String    @default("PENDING")
+  attempts       Int       @default(0)
+  nextAttemptAt  DateTime  @default(now())
+  responseStatus Int?
+  error          String?
+  createdAt      DateTime  @default(now())
+  deliveredAt    DateTime?
+
+  endpoint WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([endpointId, createdAt])
 }

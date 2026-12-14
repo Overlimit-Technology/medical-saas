@@ -7,6 +7,7 @@ import { Badge, Button, Field, Input } from "@/presentation/ui";
 import { Loading, Notice, PageHead } from "@/presentation/ui/zs";
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
 import { API_SCOPES } from "@/lib/api/scopes";
+import WebhooksPanel from "@/presentation/settings/WebhooksPanel";
 
 /**
  * F-062 · Configuración › API y webhooks. Llaves por sede con permisos de solo lectura. La llave se muestra
@@ -84,7 +85,7 @@ export default function ApiSettings() {
         tag="Integraciones"
         title="API"
         accent="y webhooks"
-        lead="Llaves para que otro sistema de la sede (un ERP, una planilla, un sitio web) lea pacientes, citas y profesionales. Solo lectura y nunca datos clínicos."
+        lead="Llaves para que otro sistema de la sede (un ERP, una planilla, un sitio web) lea pacientes, citas y profesionales, y avisos automáticos cuando cambian. Nunca datos clínicos."
       />
 
       {error ? <Notice tone="err">{error}</Notice> : null}
@@ -168,8 +169,10 @@ export default function ApiSettings() {
             ) : null}
           </section>
 
+          <WebhooksPanel available={available} />
+
           <section className="rounded-2xl border border-line bg-surface p-4 text-sm text-ink">
-            <h2 className="font-semibold">Cómo se usa</h2>
+            <h2 className="font-semibold">Cómo se usa la API</h2>
             <p className="mt-1 text-ink-2">Envía la llave en el encabezado Authorization. Hasta 120 solicitudes por minuto por llave; cada lectura queda en el Historial de actividades.</p>
             <pre className="mt-3 overflow-x-auto rounded-lg bg-[#0d1b2a] p-3 font-mono text-[12.5px] leading-relaxed text-white">
               {`curl -H "Authorization: Bearer zk_…" \\

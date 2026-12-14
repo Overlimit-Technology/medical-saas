@@ -45,6 +45,10 @@ export const ACTION_LABEL: Record<string, string> = {
   api_key_created: "Creó una llave de API",
   api_key_revoked: "Revocó una llave de API",
   api_read: "Lectura por la API",
+  webhook_created: "Agregó un webhook",
+  webhook_paused: "Pausó un webhook",
+  webhook_resumed: "Reactivó un webhook",
+  webhook_deleted: "Eliminó un webhook",
   // Pipeline (vienen de la actividad de cada interesado)
   created: "Creó un interesado",
   moved: "Movió de etapa",

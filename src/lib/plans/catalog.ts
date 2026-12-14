@@ -274,7 +274,7 @@ export const FEATURES: FeatureRow[] = [
   { key: "imed", label: "Licencias y bonos con IMED", module: CO, basic: false, pro: true, enterprise: true, soon: true },
   { key: "recemed", label: "Recetas con Recemed", module: CO, basic: false, pro: true, enterprise: true, soon: true },
   { key: "fhir", label: "Interoperabilidad HL7 FHIR", module: CO, basic: false, pro: false, enterprise: true },
-  { key: "api_webhooks", label: "API y webhooks", module: CO, basic: false, pro: false, enterprise: true, soon: true },
+  { key: "api_webhooks", label: "API y webhooks", module: CO, basic: false, pro: false, enterprise: true },
   { key: "ai_booking_assistant", label: "Asistente de reserva IA", module: IA, basic: "30 conversaciones al mes", pro: true, enterprise: true },
   { key: "ai_suggested_replies", label: "Respuestas sugeridas IA", module: IA, basic: "50 al mes", pro: true, enterprise: true },
   { key: "ai_lead_score", label: "Puntaje de leads IA", module: IA, basic: false, pro: true, enterprise: true },

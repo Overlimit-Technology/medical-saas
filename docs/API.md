@@ -1,4 +1,4 @@
-# API de Zensya (v1)
+# API y webhooks de Zensya (v1)
 
 API de solo lectura para que otro sistema de la sede (ERP, planilla, sitio web) lea sus datos administrativos.
 Plan Enterprise (funcionalidad `api_webhooks`). Nunca entrega datos clínicos.
@@ -28,3 +28,38 @@ Cita: `id, patientId, professionalId, boxId, startAt, endAt, status, paymentStat
 ## Errores
 
 `{ "error": { "code": "…", "message": "…" } }` con `400 invalid_request`, `401 unauthorized`, `403 forbidden | plan`, `404 not_found`, `429 rate_limited` o `500 server_error` (queda registrado en Super-admin › Sistema).
+
+## Webhooks
+
+Se configuran en la misma pantalla (máximo 5 destinos por sede). Zensya revisa cada 5 minutos qué citas y pacientes
+se crearon o cambiaron y envía un POST por registro con su **estado actual** (si un registro cambió varias veces
+entre dos revisiones llega un solo aviso).
+
+| Evento | Cuándo |
+|---|---|
+| `appointment.created` | Cita nueva |
+| `appointment.updated` | Cambió la hora, el estado, el pago u otro dato de la cita |
+| `appointment.cancelled` | La cita se anuló |
+| `patient.created` | Paciente nuevo |
+| `patient.updated` | Cambió un dato del paciente |
+
+Cuerpo: `{ "id": "<id del envío>", "type": "<evento>", "createdAt": "…", "clinicId": "…", "data": { …igual que en la API… } }`.
+
+Cabeceras: `Zensya-Event`, `Zensya-Delivery` (sirve para descartar duplicados) y `Zensya-Signature: t=<unix>,v1=<hex>`.
+
+**Verificar la firma:** calcula HMAC-SHA256 con el secreto (`whsec_…`, se muestra una vez al crear el destino) sobre
+`"<t>.<cuerpo crudo>"`, compáralo en tiempo constante con `v1` y rechaza si `t` tiene más de 5 minutos.
+
+```js
+const [, t, v1] = header.match(/^t=(\d+),v1=([0-9a-f]{64})$/);
+const ok = crypto.timingSafeEqual(crypto.createHmac("sha256", secret).update(`${t}.${rawBody}`).digest(), Buffer.from(v1, "hex"))
+  && Math.abs(Date.now() / 1000 - Number(t)) < 300;
+```
+
+Responde 2xx en menos de 10 segundos para darlo por recibido. Si no, se reintenta a 1, 5 y 30 minutos, y a 2, 6 y
+12 horas; después queda como fallido. Tras 30 fallos seguidos el destino se pausa y se avisa al administrador.
+El botón **Probar** envía un evento `ping`. Solo se aceptan direcciones `https` públicas: la IP se revisa al conectar
+(no se puede apuntar a redes internas ni con un DNS que cambie) y no se siguen redirecciones. El historial de envíos
+se guarda 30 días.
+
+El envío lo dispara `/api/cron/webhooks` desde el workflow `cron-crm` (cada 5 minutos, rama principal).
