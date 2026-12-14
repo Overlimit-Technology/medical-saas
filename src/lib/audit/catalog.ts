@@ -39,6 +39,8 @@ export const ACTION_LABEL: Record<string, string> = {
   campaign_deleted: "Eliminó una campaña",
   appointment_cancelled: "Canceló una cita",
   appointment_deleted: "Eliminó una cita",
+  adverse_event_reported: "Notificó un evento adverso",
+  adverse_event_updated: "Analizó o cerró un evento adverso",
   // Pipeline (vienen de la actividad de cada interesado)
   created: "Creó un interesado",
   moved: "Movió de etapa",

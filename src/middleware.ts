@@ -113,6 +113,7 @@ const PROTECTED_PREFIXES = [
   "/crm",
   "/interesados",
   "/eventos",
+  "/eventos-adversos",
   "/chat",
   "/mis-boletas",
   "/liquidaciones",

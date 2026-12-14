@@ -169,7 +169,7 @@ export const FEATURES: FeatureRow[] = [
   },
   { key: "agreements", label: "Convenios", module: GC, basic: false, pro: true, enterprise: true },
   { key: "equipment", label: "Equipos médicos y mantenciones", module: GC, basic: false, pro: true, enterprise: true },
-  { key: "adverse_events", label: "Registro de eventos adversos", module: GC, basic: false, pro: false, enterprise: true, soon: true },
+  { key: "adverse_events", label: "Registro de eventos adversos", module: GC, basic: false, pro: false, enterprise: true },
   { key: "rem_report", label: "Reporte REM del Minsal", module: GC, basic: false, pro: false, enterprise: true, soon: true },
   {
     key: "cash",

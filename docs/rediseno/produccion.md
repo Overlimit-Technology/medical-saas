@@ -33,5 +33,5 @@ La fuente de verdad en vivo es **Super-admin › Sistema › Producción lista**
 
 - Feriados: `npx tsx scripts/sync-holidays.ts --year=AAAA` (simulación) y `--apply`. Cargados 2026 (18) y 2027 (19) el 11-12.
 - Clave clínica: `CryptoCanary` tiene su fila (verificada el 11-12).
-- Migraciones de `rediseno` que faltan en producción antes de pasar a main (todas solo agregan tablas o columnas): `20261211120000_dicom_studies`, `20261212120000_rate_limit_hits`, `20261212130000_error_events` y `20261214120000_treatment_control_interval`. Sin la segunda el límite de solicitudes sigue funcionando, pero en memoria; sin la tercera los errores solo quedan en el log de Vercel.
+- Migraciones de `rediseno` que faltan en producción antes de pasar a main (todas solo agregan tablas o columnas): `20261211120000_dicom_studies`, `20261212120000_rate_limit_hits`, `20261212130000_error_events`, `20261214120000_treatment_control_interval` y `20261214130000_adverse_events`. Sin la segunda el límite de solicitudes sigue funcionando, pero en memoria; sin la tercera los errores solo quedan en el log de Vercel.
 - Opcional: `ERROR_ALERT_EMAIL` (Vercel) para recibir un correo cuando aparece un error nuevo.

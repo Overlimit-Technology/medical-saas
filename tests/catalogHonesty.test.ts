@@ -31,6 +31,7 @@ const EVIDENCE: Record<string, string[]> = {
   labs: ["src/server/exams"],
   agreements: ["src/server/agreements"],
   equipment: ["src/server/resources"],
+  adverse_events: ["src/server/quality/AdverseEventsService.ts", "src/app/api/eventos-adversos", "src/app/(app)/eventos-adversos"],
   cash: ["src/server/cash/CashService.ts"],
   cash_flow: ["src/server/cashflow"],
   internal_chat: ["src/server/chat"],

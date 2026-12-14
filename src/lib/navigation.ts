@@ -28,6 +28,7 @@ export type ModuleKey =
   | "atenciones"
   | "dictado"
   | "eventos"
+  | "eventosAdversos"
   | "tareas"
   | "mensajes"
   | "interesados"
@@ -180,6 +181,17 @@ export const NAV_MODULES: NavModule[] = [
     // Como el "1 Evento" de Discord: cuántos eventos vienen.
     counter: "eventsUpcoming",
     counterTone: "accent",
+    canAccess: () => true,
+  },
+  {
+    key: "eventosAdversos",
+    label: "Eventos adversos",
+    href: "/eventos-adversos",
+    matchPrefixes: ["/eventos-adversos"],
+    icon: "ShieldAlert",
+    group: "diario",
+    description: "Notificar una caída, un error de medicación u otro incidente; Administración lo analiza y lo cierra",
+    // Cualquiera del equipo notifica (acreditación); la lista completa es del Administrador.
     canAccess: () => true,
   },
   {
@@ -484,6 +496,8 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/tareas", check: (ctx) => perm(ctx, "TAREAS") },
   { prefix: "/interesados", check: (ctx) => perm(ctx, "LEADS") },
   { prefix: "/eventos", check: () => true },
+  // GC06: cualquiera notifica; la API limita qué ve cada uno.
+  { prefix: "/eventos-adversos", check: () => true },
   { prefix: "/mis-boletas", check: (ctx) => ctx.role === "DOCTOR" },
   { prefix: "/liquidaciones", check: (ctx) => perm(ctx, "LIQUIDACIONES") },
   { prefix: "/reportes", check: (ctx) => perm(ctx, "REPORTES") },

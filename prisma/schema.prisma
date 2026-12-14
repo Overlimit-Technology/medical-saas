@@ -226,6 +226,9 @@ model User {
   taskTimeEntries         TaskTimeEntry[]          @relation("TaskTimeEntryUser")
   taskTemplateSetsCreated TaskTemplateSet[]        @relation("TaskTemplateSetCreatedBy")
   crmSmartListsCreated    CrmSmartList[]           @relation("CrmSmartListCreatedBy")
+  // GC06: eventos adversos notificados y cerrados.
+  adverseEventsReported   AdverseEvent[]           @relation("AdverseEventReportedBy")
+  adverseEventsClosed     AdverseEvent[]           @relation("AdverseEventClosedBy")
 }
 
 model UserProfile {
@@ -416,6 +419,7 @@ model Clinic {
   taskRequests           TaskRequest[]
   webChatSettings        WebChatSettings?
   webChatVisitors        WebChatVisitor[]
+  adverseEvents          AdverseEvent[]
 }
 
 model ClinicSettings {
@@ -602,6 +606,7 @@ model Patient {
   eventRegistrations      ClinicEventRegistration[]
   massSendRecipients      MassSendRecipient[]
   satisfactionSurveys     SatisfactionSurvey[]
+  adverseEvents           AdverseEvent[]
 
   @@unique([clinicId, runNormalized])
   @@index([clinicId, isActive])
@@ -869,15 +874,15 @@ model InternalAlertRecipient {
 
 model Treatment {
   // Tratamientos de la sede y su precio. Cada sede tiene su propio catálogo (rediseño, sesión 4).
-  id         String  @id @default(cuid())
+  id               String  @id @default(cuid())
   // Sede dueña del tratamiento. Opcional solo para no romper filas antiguas: el traspaso las asigna.
-  clinicId   String?
+  clinicId         String?
   // Nombre del tratamiento (único dentro de la sede)
-  name       String
+  name             String
   // Precio del tratamiento
-  price      Decimal @db.Decimal(10, 2)
+  price            Decimal @db.Decimal(10, 2)
   // Codigo Fonasa MLE de 7 digitos (por ejemplo 0601024), opcional.
-  fonasaCode String?
+  fonasaCode       String?
   // CR04: cada cuántos días el paciente necesita control después de hacerse este tratamiento (null = sin control).
   controlEveryDays Int?
 
@@ -4050,4 +4055,39 @@ model InstagramCommentReply {
 
   @@index([clinicId, createdAt])
   @@index([clinicId, campaignId])
+}
+
+// GC06 · Registro de eventos adversos (acreditación en salud). Textos clínicos cifrados con fieldCrypto.
+// category: CAIDA | MEDICACION | PROCEDIMIENTO | INFECCION | IDENTIFICACION | EQUIPO | QUEMADURA | REACCION | OTRO
+// severity: SIN_DANO | LEVE | MODERADO | GRAVE | CENTINELA · status: REPORTADO | EN_ANALISIS | CERRADO
+model AdverseEvent {
+  id                String    @id @default(cuid())
+  clinicId          String
+  folio             Int
+  occurredAt        DateTime
+  category          String
+  severity          String
+  status            String    @default("REPORTADO")
+  place             String?
+  description       String
+  immediateActions  String?
+  analysis          String?
+  correctiveActions String?
+  patientId         String?
+  patientInformed   Boolean   @default(false)
+  reportedById      String
+  closedById        String?
+  closedAt          DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  clinic     Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient    Patient? @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  reportedBy User     @relation("AdverseEventReportedBy", fields: [reportedById], references: [id], onDelete: Restrict)
+  closedBy   User?    @relation("AdverseEventClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+
+  @@unique([clinicId, folio])
+  @@index([clinicId, occurredAt])
+  @@index([clinicId, status])
+  @@index([patientId])
 }
