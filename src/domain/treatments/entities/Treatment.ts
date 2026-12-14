@@ -3,4 +3,6 @@ export type Treatment = {
   name: string;
   price: number;
   fonasaCode?: string | null;
+  /** CR04: días entre controles (null = sin control). */
+  controlEveryDays?: number | null;
 };

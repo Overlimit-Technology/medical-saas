@@ -17,6 +17,8 @@ export type FormState = {
   name: string;
   price: string;
   fonasaCode: string;
+  /** CR04: control cada N días ("" = sin control). */
+  controlEveryDays: string;
 };
 
 export type FormErrors = Partial<Record<keyof FormState, string>>;
@@ -25,6 +27,7 @@ const EMPTY_FORM: FormState = {
   name: "",
   price: "",
   fonasaCode: "",
+  controlEveryDays: "",
 };
 
 function validateForm(form: FormState): FormErrors {
@@ -40,8 +43,12 @@ function validateForm(form: FormState): FormErrors {
       errors.price = "El precio debe ser mayor o igual a 0.";
     }
   }
-  if (form.fonasaCode.trim() && !/^d{7}$/.test(form.fonasaCode.trim())) {
+  if (form.fonasaCode.trim() && !/^\d{7}$/.test(form.fonasaCode.trim())) {
     errors.fonasaCode = "El código Fonasa tiene 7 números.";
+  }
+  const control = form.controlEveryDays.trim();
+  if (control && (!/^\d+$/.test(control) || Number(control) < 1 || Number(control) > 1095)) {
+    errors.controlEveryDays = "Escribe un número de días entre 1 y 1095, o déjalo vacío.";
   }
   return errors;
 }
@@ -153,6 +160,7 @@ export function useTreatmentsViewModel() {
       name: treatment.name,
       price: `${treatment.price}`,
       fonasaCode: treatment.fonasaCode ?? "",
+      controlEveryDays: treatment.controlEveryDays ? String(treatment.controlEveryDays) : "",
     });
     setErrors({});
     setApiError(null);
@@ -191,6 +199,7 @@ export function useTreatmentsViewModel() {
         name: form.name.trim(),
         price: Number(form.price),
         fonasaCode: form.fonasaCode.trim() || null,
+        controlEveryDays: form.controlEveryDays.trim() ? Number(form.controlEveryDays.trim()) : null,
       });
       const editing = Boolean(selected);
       closeModal();

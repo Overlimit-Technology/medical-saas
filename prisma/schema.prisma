@@ -878,6 +878,8 @@ model Treatment {
   price      Decimal @db.Decimal(10, 2)
   // Codigo Fonasa MLE de 7 digitos (por ejemplo 0601024), opcional.
   fonasaCode String?
+  // CR04: cada cuántos días el paciente necesita control después de hacerse este tratamiento (null = sin control).
+  controlEveryDays Int?
 
   clinic            Clinic?                  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patientTreatments PatientTreatment[]

@@ -10,6 +10,8 @@ const createTreatmentSchema = z.object({
   price: z.number().min(0),
   // Codigo Fonasa MLE: 7 digitos o vacio.
   fonasaCode: z.string().trim().regex(/^\d{7}$/).nullable().optional().or(z.literal("")),
+  // CR04: control cada N días (1 a 1095) o null.
+  controlEveryDays: z.number().int().min(1).max(1095).nullable().optional(),
 });
 
 export async function GET() {

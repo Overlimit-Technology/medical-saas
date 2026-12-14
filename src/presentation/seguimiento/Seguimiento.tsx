@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, CheckCircle2, ChevronLeft, Clock, CreditCard, X } from "lucide-react";
 import { useSeguimientoViewModel, type FilterKey } from "./SeguimientoViewModel";
+import { OverdueControlsCard } from "./OverdueControlsCard";
 import type { SeguimientoItem } from "@/domain/seguimiento/entities/SeguimientoItem";
 import {
   Card,
@@ -384,6 +385,8 @@ export default function Seguimiento() {
         <Stat label="Completados" value={state.stats.completed} icon={CheckCircle2} />
         <Stat label="Pagos pendientes" value={state.stats.pendingPayments} icon={CreditCard} />
       </div>
+
+      {state.patientIdFilter ? null : <OverdueControlsCard />}
 
       {state.loading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">

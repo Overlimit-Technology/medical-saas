@@ -5,12 +5,14 @@ type CreateTreatmentInput = {
   name: string;
   price: number;
   fonasaCode?: string | null;
+  controlEveryDays?: number | null;
 };
 
 type UpdateTreatmentInput = {
   name: string;
   price: number;
   fonasaCode?: string | null;
+  controlEveryDays?: number | null;
 };
 
 function toNumber(value: { toString(): string } | number) {
@@ -106,6 +108,7 @@ export class TreatmentsService {
           name: true,
           price: true,
           fonasaCode: true,
+          controlEveryDays: true,
         },
       });
     });
@@ -138,12 +141,14 @@ export class TreatmentsService {
               name: input.name.trim(),
               price: input.price,
               fonasaCode: input.fonasaCode || null,
+              controlEveryDays: input.controlEveryDays ?? null,
             },
             select: {
               id: true,
               name: true,
               price: true,
               fonasaCode: true,
+              controlEveryDays: true,
             },
           });
         });
@@ -183,12 +188,14 @@ export class TreatmentsService {
           name: input.name.trim(),
           price: input.price,
           ...(input.fonasaCode !== undefined ? { fonasaCode: input.fonasaCode || null } : {}),
+          ...(input.controlEveryDays !== undefined ? { controlEveryDays: input.controlEveryDays } : {}),
         },
         select: {
           id: true,
           name: true,
           price: true,
           fonasaCode: true,
+          controlEveryDays: true,
         },
       });
 

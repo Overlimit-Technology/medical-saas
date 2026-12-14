@@ -32,7 +32,8 @@ export type RuleKey =
   | "CONSENTIMIENTO_SIN_FIRMAR"
   | "VACACIONES"
   | "LIQUIDACION_LISTA"
-  | "ENCUESTA_BAJA";
+  | "ENCUESTA_BAJA"
+  | "CONTROL_VENCIDO";
 
 export type RuleMeta = {
   key: RuleKey;
@@ -127,6 +128,16 @@ export const RULES: RuleMeta[] = [
     defaultEnabled: true,
     type: "CALL",
     requiredPermission: "ADMIN",
+  },
+  {
+    key: "CONTROL_VENCIDO",
+    label: "Control vencido",
+    description:
+      "Tratamientos con «Control cada N días»: si el paciente pasó ese plazo y no tiene hora agendada, \"Llamar para control\". Se cierra sola al agendarle una hora.",
+    audience: "Recepción (quien agenda y no es profesional)",
+    defaultEnabled: true,
+    type: "CALL",
+    requiredPermission: "RECEPCION",
   },
 ];
 

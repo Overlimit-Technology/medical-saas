@@ -94,7 +94,10 @@ export default function Treatments() {
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-3">
                         <IconBox icon={Pill} size={36} />
-                        <span className="font-display font-semibold text-slate-900">{item.name}</span>
+                        <span className="flex flex-col">
+                          <span className="font-display font-semibold text-slate-900">{item.name}</span>
+                          {item.controlEveryDays ? <span className="text-[12px] text-slate-500">Control cada {item.controlEveryDays} días</span> : null}
+                        </span>
                       </div>
                     </td>
                     <td className="px-3 py-3">
@@ -193,6 +196,24 @@ export default function Treatments() {
                   <span className="text-[12.5px] text-[#c23434]">{state.errors.fonasaCode}</span>
                 ) : (
                   <span className="text-[12.5px] text-slate-500">Elige de la lista o escribe otro código del arancel MLE.</span>
+                )}
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium text-slate-900">Control cada (días)</span>
+                <input
+                  value={state.form.controlEveryDays}
+                  onChange={(e) => actions.handleFieldChange("controlEveryDays", e.target.value.replace(/\D/g, "").slice(0, 4))}
+                  inputMode="numeric"
+                  placeholder="Sin control"
+                  className={`${zs.input} tabular-nums ${state.errors.controlEveryDays ? "border-[#c23434]" : ""}`}
+                />
+                {state.errors.controlEveryDays ? (
+                  <span className="text-[12.5px] text-[#c23434]">{state.errors.controlEveryDays}</span>
+                ) : (
+                  <span className="text-[12.5px] text-slate-500">
+                    Por ejemplo 120 para toxina botulínica. Si el paciente pasa ese plazo sin hora agendada, Tareas crea «Llamar para control».
+                  </span>
                 )}
               </label>
 

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { addDaysToDateString, chileDateString, chileLocalToDate } from "@/lib/chileTime";
 import { RULES, ruleMeta, shortName, type RuleKey, type TaskTypeKey } from "@/lib/tasks/catalog";
 import { SURVEY_LOW_SCORE } from "@/lib/surveys";
+import { loadOverdueControls } from "@/server/seguimiento/controls";
 import { AuditService } from "@/server/audit/AuditService";
 import { VacationsService } from "@/server/vacations/VacationsService";
 
@@ -250,6 +251,20 @@ const COMPUTE: Record<RuleKey, (c: Ctx) => Promise<DesiredTask[]>> = {
       assignedRole: "ADMIN" as const,
       patientId: s.patient.id,
       appointmentId: s.appointmentId,
+    }));
+  },
+
+  async CONTROL_VENCIDO({ clinicId, now, today }) {
+    const rows = await loadOverdueControls(clinicId, { now, today });
+    const short = (iso: string) => dayLabel(new Date(`${iso}T12:00:00-03:00`));
+    return rows.map((c) => ({
+      // Con la fecha en la llave: si vuelve a hacerse el tratamiento, el próximo control es otra tarea.
+      dedupeKey: `CONTROL:${c.patientId}:${c.treatmentId}:${c.dueDate}`,
+      title: `Llamar para control de ${c.treatmentName} · ${shortName(c.patient)} (tocaba el ${short(c.dueDate)})`,
+      type: "CALL" as const,
+      dueAt: todayDue(today),
+      dueHasTime: false,
+      patientId: c.patientId,
     }));
   },
 };
