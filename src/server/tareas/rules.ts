@@ -5,6 +5,12 @@ import { RULES, ruleMeta, shortName, type RuleKey, type TaskTypeKey } from "@/li
 import { SURVEY_LOW_SCORE } from "@/lib/surveys";
 import { loadOverdueControls } from "@/server/seguimiento/controls";
 import { MaintenanceService } from "@/server/resources/MaintenanceService";
+import { getReportes } from "@/server/reportes/ReportesService";
+import { performanceAlerts, type PerformanceAlert } from "@/lib/reportes/alerts";
+
+// F-044: los indicadores se calculan como mucho cada 6 horas por sede (la sincronización corre cada minuto).
+const PERFORMANCE_TTL_MS = 6 * 60 * 60_000;
+const performanceCache = new Map<string, { at: number; alerts: PerformanceAlert[] }>();
 import { AuditService } from "@/server/audit/AuditService";
 import { VacationsService } from "@/server/vacations/VacationsService";
 
@@ -278,6 +284,24 @@ const COMPUTE: Record<RuleKey, (c: Ctx) => Promise<DesiredTask[]>> = {
       title: `${r.state === "overdue" ? "Mantención atrasada" : "Programar mantención"} de ${r.name} (${r.state === "overdue" ? "tocaba" : "toca"} el ${short(r.due!)})`,
       type: "OTHER" as const,
       dueAt: todayDue(r.due! < today ? today : r.due!),
+      dueHasTime: false,
+      assignedRole: "ADMIN" as const,
+    }));
+  },
+
+  async DESEMPENO_BAJA({ clinicId, now, today }) {
+    let hit = performanceCache.get(clinicId);
+    if (!hit || now.getTime() - hit.at > PERFORMANCE_TTL_MS) {
+      const r = await getReportes(clinicId, "mes", now);
+      hit = { at: now.getTime(), alerts: performanceAlerts(r.kpis, r.prev) };
+      performanceCache.set(clinicId, hit);
+    }
+    return hit.alerts.map((a) => ({
+      // Una por indicador: sigue abierta mientras siga bajo y se cierra sola cuando se recupera.
+      dedupeKey: `DESEMPENO:${a.key}`,
+      title: `Revisar en Reportes · ${a.title}`,
+      type: "FOLLOW_UP" as const,
+      dueAt: todayDue(today),
       dueHasTime: false,
       assignedRole: "ADMIN" as const,
     }));

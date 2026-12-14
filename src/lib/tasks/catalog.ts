@@ -34,7 +34,8 @@ export type RuleKey =
   | "LIQUIDACION_LISTA"
   | "ENCUESTA_BAJA"
   | "CONTROL_VENCIDO"
-  | "MANTENCION_EQUIPO";
+  | "MANTENCION_EQUIPO"
+  | "DESEMPENO_BAJA";
 
 export type RuleMeta = {
   key: RuleKey;
@@ -148,6 +149,16 @@ export const RULES: RuleMeta[] = [
     audience: "El administrador",
     defaultEnabled: true,
     type: "OTHER",
+    requiredPermission: "ADMIN",
+  },
+  {
+    key: "DESEMPENO_BAJA",
+    label: "Indicador en baja",
+    description:
+      "Si en los últimos 30 días bajan de forma notable los ingresos, las atenciones, la ocupación, la retención o el ticket promedio, o suben las inasistencias, \"Revisar en Reportes\". Se cierra sola cuando el indicador se recupera.",
+    audience: "El administrador",
+    defaultEnabled: true,
+    type: "FOLLOW_UP",
     requiredPermission: "ADMIN",
   },
 ];
