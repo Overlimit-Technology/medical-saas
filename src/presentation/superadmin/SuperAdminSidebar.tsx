@@ -17,6 +17,7 @@ import {
   Server,
   LogOut,
   Puzzle,
+  Receipt,
   Settings,
   Shield,
   Timer,
@@ -37,6 +38,7 @@ const ITEMS: NavItem[] = [
   { href: "/super-admin/roles", label: "Roles y Permisos", icon: Shield },
   { href: "/super-admin/modulos", label: "Acceso a Modulos", icon: Puzzle },
   { href: "/super-admin/trials", label: "Trials", icon: Timer },
+  { href: "/super-admin/cobranza", label: "Cobranza", icon: Receipt },
   { href: "/super-admin/recursos", label: "Recursos", icon: BookOpen },
   { href: "/super-admin/sistema", label: "Sistema", icon: Server },
 ];

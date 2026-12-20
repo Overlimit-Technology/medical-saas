@@ -1,4 +1,5 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { allowedWhileReadOnly } from "@/lib/billing/subscription";
 import { prisma } from "@/lib/prisma";
 import { readMgSession } from "@/server/auth/mgSession";
 import { readMgClinic } from "@/server/clinics/mgClinic";
@@ -72,6 +73,28 @@ async function freshUser(userId: string, sessionVersion: number | undefined) {
   return user;
 }
 
+export class SubscriptionLockedError extends Error {
+  status = 423;
+  code = "SUBSCRIPTION_READ_ONLY";
+  constructor() {
+    super("Tu cuenta está en solo lectura porque la suscripción tiene un pago atrasado. Puedes ver todo, pero no crear ni modificar. Un administrador puede pagar en Configuración › Plan; al pagar se reactiva sola.");
+    this.name = "SubscriptionLockedError";
+  }
+}
+
+function assertWritableRequest() {
+  let method: string | null = null;
+  let path = "";
+  try {
+    const h = headers();
+    method = h.get("x-zs-method");
+    path = h.get("x-zs-path") ?? "";
+  } catch {
+    return; // Fuera de un pedido (página del servidor): solo lee.
+  }
+  if (method && !allowedWhileReadOnly(method, path)) throw new SubscriptionLockedError();
+}
+
 export async function requireClinicSession(): Promise<SessionContext> {
   // La versión de sesión se revisa en freshUser (una sola consulta a la persona por pedido).
   const session = await readSessionCookie();
@@ -90,13 +113,16 @@ export async function requireClinicSession(): Promise<SessionContext> {
     // Sede y usuario se consultan en paralelo: esto corre en cada llamada a la API.
     const [current, fresh] = await Promise.all([
       session.isSuperAdmin !== true
-        ? prisma.clinic.findUnique({ where: { id: clinic.clinicId }, select: { isActive: true } })
-        : Promise.resolve({ isActive: true }),
+        ? prisma.clinic.findUnique({ where: { id: clinic.clinicId }, select: { isActive: true, billingReadOnlyAt: true } })
+        : Promise.resolve({ isActive: true, billingReadOnlyAt: null }),
       freshUser(session.userId, session.sv),
     ]);
     if (!current || !current.isActive) {
       throw new Error("La sede esta suspendida. Contacta a soporte.");
     }
+    // 3.5: suscripción impaga por 7 días = solo lectura. Se puede ver todo (fichas incluidas, por razones
+    // clínicas) y pagar, pero no crear ni cambiar. El método lo pone el middleware en cada pedido a la API.
+    if (current.billingReadOnlyAt) assertWritableRequest();
     return {
       userId: session.userId,
       role: fresh.role,

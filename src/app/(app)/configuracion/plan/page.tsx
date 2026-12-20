@@ -1,5 +1,7 @@
 import Link from "next/link";
 import WhatsAppUsageCard from "@/presentation/messaging/WhatsAppUsageCard";
+import { Suspense } from "react";
+import SubscriptionBilling from "@/presentation/billing/SubscriptionBilling";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireClinicSession } from "@/server/auth/requireSession";
@@ -20,7 +22,7 @@ const STATUS = {
   CANCELED: { label: "Cancelado", tone: "err" as const },
 };
 
-/** Plan de la sede (solo lectura). Los cambios de plan los hace el equipo de Zensya. Solo administración. */
+/** Plan de la sede, uso, cuota, tarjeta, cambio de plan e historial de cobros (3.5). Solo administración. */
 export default async function PlanPage() {
   const session = await requireClinicSession();
   if (session.role !== "ADMIN" && !session.isSuperAdmin) redirect("/sin-acceso");
@@ -61,7 +63,7 @@ export default async function PlanPage() {
       <Link href="/configuracion" className="text-[13px] font-semibold text-slate-500 hover:text-slate-900">
         ← Configuración
       </Link>
-      <PageHead tag="Facturación y plan" title="Tu" accent="plan" lead="El plan de esta sede y su estado. Para cambiarlo, escríbenos y lo ajustamos." />
+      <PageHead tag="Facturación y plan" title="Tu" accent="plan" lead="El plan de esta sede, lo que usas, tu próxima cuota y tus cobros. Puedes cambiar de plan y registrar tu tarjeta aquí." />
       <div className={`${zs.card} grid gap-5 sm:grid-cols-3`}>
         <div>
           <p className={zs.label}>Plan</p>
@@ -77,9 +79,12 @@ export default async function PlanPage() {
         </div>
         <div>
           <p className={zs.label}>Valor mensual</p>
-          <p className="mt-1 font-display text-[22px] font-bold text-slate-900">{price ?? "Por definir"}</p>
+          <p className="mt-1 font-display text-[22px] font-bold text-slate-900">{ent.grandfathered ? (price ?? "Por definir") : planPriceLabel(PLANS[current])}</p>
         </div>
       </div>
+      <Suspense fallback={null}>
+        <SubscriptionBilling />
+      </Suspense>
       <section className={zs.card} aria-labelledby="topes">
         <h2 id="topes" className="font-display text-[17px] font-bold text-slate-900">
           Uso de tu plan

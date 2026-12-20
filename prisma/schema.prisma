@@ -344,6 +344,23 @@ model Clinic {
   depositHoldMinutes    Int?
   // 3.4: tolerancia en minutos para cruzar la cartola con los pagos anotados (null = 15).
   reconcileToleranceMinutes Int?
+  // 3.5: cobro de la suscripcion a la clinica (Zensya cobra). Mismos campos que feat-superadmin, sin el modelo Plan.
+  // Dia de vencimiento de cada cobro mensual (1..28).
+  billingDay            Int?
+  // Forma de pago habitual: CARD = cargo automatico con Flow; TRANSFER = pago manual que registra el super-admin.
+  billingMethod         SubscriptionPaymentMethod?
+  suspendedAt           DateTime?
+  suspensionReason      ClinicSuspensionReason?
+  suspensionNote        String?
+  // "Activo hasta" al reactivar a mano (informativo: no suspende solo).
+  graceUntil            DateTime?
+  // Solo lectura por morosidad (7 dias despues del vencimiento). Se limpia solo al pagar.
+  billingReadOnlyAt     DateTime?
+  // Tarjeta registrada en Flow (nunca se guarda el numero: solo el cliente de Flow, la marca y los ultimos 4).
+  flowCustomerId        String?
+  cardBrand             String?
+  cardLast4             String?
+  cardRegisteredAt      DateTime?
   closingTime           String?             @default("20:00")
   isActive              Boolean             @default(true)
   // Datos comerciales (los usa el panel de facturacion del super admin).
@@ -434,6 +451,9 @@ model Clinic {
   apiKeys                ApiKey[]
   webhookEndpoints       WebhookEndpoint[]
   teamChatGroups         TeamChatGroup[]
+  subscriptionCharges    SubscriptionCharge[]
+  subscriptionPayments   SubscriptionPayment[]
+  superAdminAuditLogs    SuperAdminAuditLog[]
 }
 
 model ClinicSettings {
@@ -1921,6 +1941,9 @@ model ClinicSubscription {
   aiModules          Json     @default("{}")
   // Excepciones del super-admin: { limits: { boxes: 8 }, features: { patient_portal: true } }
   overrides          Json     @default("{}")
+  // 3.5: bajar de plan parte el proximo periodo («2027-01»). Mientras, sigue el plan actual.
+  pendingPlanKey     String?
+  pendingFrom        String?
   notes              String?
   updatedById        String?
   createdAt          DateTime @default(now())
@@ -4717,4 +4740,122 @@ model ReconciliationReview {
   reviewedById  String
   note          String?
   createdAt     DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------------------------
+// 3.5 · Cobro de la suscripcion a las clinicas (la clinica le paga a Zensya). Tomado de feat-superadmin
+// (cobranza y auditoria), sin el modelo Plan ni la medicion de IA: el catalogo en codigo manda.
+// ---------------------------------------------------------------------------------------------
+
+enum SubscriptionChargeStatus {
+  PENDING
+  PAID
+  OVERDUE
+  VOID
+}
+
+enum SubscriptionPaymentMethod {
+  TRANSFER
+  CARD
+  CASH
+  OTHER
+}
+
+enum ClinicSuspensionReason {
+  FALTA_PAGO
+  SOLICITUD_CLIENTE
+  USO_INDEBIDO
+  OTRO
+}
+
+// Cobro mensual de suscripcion. NO confundir con PaymentHistory (paciente -> clinica).
+model SubscriptionCharge {
+  id             String                   @id @default(cuid())
+  clinicId       String
+  clinic         Clinic                   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  // "YYYY-MM" en hora de Chile; un ajuste por subir de plan usa "YYYY-MM-A1", "YYYY-MM-A2"...
+  period         String
+  planName       String?
+  // Total con IVA (CLP).
+  amount         Decimal                  @db.Decimal(12, 2)
+  // 12:00 hora de Chile del dia de vencimiento
+  dueDate        DateTime
+  status         SubscriptionChargeStatus @default(PENDING)
+  paidAt         DateTime?
+  voidedAt       DateTime?
+  voidReason     String?
+  lastReminderAt DateTime?
+  reminderCount  Int                      @default(0)
+  // 3.5: MONTHLY | PRORATION | ENTRY
+  kind           String                   @default("MONTHLY")
+  netClp         Int                      @default(0)
+  ivaClp         Int                      @default(0)
+  // Desglose: [{ kind, label, netClp }]
+  lines          Json                     @default("[]")
+  // CLP (preparado para UF: el monto queda en CLP al valor del dia)
+  currency       String                   @default("CLP")
+  attemptCount   Int                      @default(0)
+  lastAttemptAt  DateTime?
+  lastError      String?
+  flowOrder      String?
+  // Punto de integracion para la factura (Flow la emite segun su configuracion)
+  invoiceRef     String?
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+  payments       SubscriptionPayment[]
+
+  @@unique([clinicId, period])
+  @@index([status, dueDate])
+  @@index([dueDate])
+}
+
+model SubscriptionPayment {
+  id                 String                    @id @default(cuid())
+  clinicId           String
+  clinic             Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  chargeId           String?
+  charge             SubscriptionCharge?       @relation(fields: [chargeId], references: [id], onDelete: SetNull)
+  amount             Decimal                   @db.Decimal(12, 2)
+  paidAt             DateTime
+  method             SubscriptionPaymentMethod
+  reference          String?
+  note               String?
+  // MANUAL | FLOW
+  source             String                    @default("MANUAL")
+  recordedByUserId   String?
+  recordedByEmail    String
+  // ENVIADO | SIMULADO | FALLIDO | null (no se pidio)
+  receiptEmailStatus String?
+  createdAt          DateTime                  @default(now())
+
+  @@index([clinicId, paidAt])
+  @@index([chargeId])
+}
+
+// Registro de toda accion del super admin sobre un cliente (o del "sistema").
+model SuperAdminAuditLog {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  // null = "sistema"
+  actorUserId String?
+  actorEmail  String
+  clinicId    String?
+  clinic      Clinic?  @relation(fields: [clinicId], references: [id], onDelete: SetNull)
+  action      String
+  summary     String
+  before      Json?
+  after       Json?
+  note        String?
+
+  @@index([clinicId, createdAt])
+  @@index([createdAt])
+}
+
+// 3.5: ajustes de cobro de la plataforma (fila unica id = "default").
+model BillingSettings {
+  id             String   @id @default("default")
+  // Primer mes de una clinica nueva (neto, + IVA). null = sin precio de entrada.
+  entryPriceClp  Int?     @default(990)
+  updatedAt      DateTime @updatedAt
+  updatedByEmail String?
 }

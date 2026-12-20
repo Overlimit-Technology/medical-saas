@@ -174,6 +174,14 @@ function roleHomePath(role: unknown, isSuperAdmin: boolean) {
 }
 
 export async function middleware(req: NextRequest) {
+  // 3.5: la API solo recibe el método y la ruta reales (no los que mande el navegador), para que
+  // requireClinicSession pueda dejar en solo lectura una cuenta con la suscripción impaga.
+  if (req.nextUrl.pathname.startsWith("/api/")) {
+    const headers = new Headers(req.headers);
+    headers.set("x-zs-method", req.method);
+    headers.set("x-zs-path", req.nextUrl.pathname);
+    return NextResponse.next({ request: { headers } });
+  }
   const portalResponse = portalSubdomainResponse(req);
   if (portalResponse) return portalResponse;
 
@@ -321,5 +329,5 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   // Todas las paginas (no API ni archivos estaticos): los subdominios de portal pueden pedir cualquier ruta.
-  matcher: ["/((?!api/|_next/|favicon\\.ico|.*\\.[a-zA-Z0-9]+$).*)"],
+  matcher: ["/((?!api/|_next/|favicon\\.ico|.*\\.[a-zA-Z0-9]+$).*)", "/api/:path*"],
 };
