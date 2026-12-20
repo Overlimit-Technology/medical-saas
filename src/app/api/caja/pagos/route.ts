@@ -1,48 +1,11 @@
 import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
-import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { requireAction } from "@/server/auth/requireAction";
 import { PagosService } from "@/server/caja/PagosService";
-import { resolveSingleClinicLabel } from "@/server/clinics/clinicDisplay";
-import { prisma } from "@/lib/prisma";
-import { sendEmail } from "@/server/notifications/email";
-import { resolveEmailTemplate } from "@/server/notifications/emailTemplates";
-import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
+import { legacyCashGone } from "@/server/caja/legacyCash";
 
-const paymentCreateSchema = z.object({
-  patientId: z.string().min(1),
-  treatmentId: z.string().min(1),
-  recordedAt: z.string().optional(),
-  performedAt: z.string().optional(),
-  status: z.enum(["PENDING", "PAID", "WAIVED"]).optional(),
-  amount: z.coerce.number().positive().optional(),
-  notes: z.string().max(250).optional().nullable(),
-});
-
-function parseDate(value?: string) {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.valueOf()) ? null : date;
-}
-
-const PAYMENT_STATUS_LABEL: Record<"PENDING" | "PAID" | "WAIVED", string> = {
-  PENDING: "Pendiente",
-  PAID: "Pagado",
-  WAIVED: "Exento",
-};
-
-function statusToLabel(status: unknown) {
-  if (status === "PENDING") return PAYMENT_STATUS_LABEL.PENDING;
-  if (status === "PAID") return PAYMENT_STATUS_LABEL.PAID;
-  if (status === "WAIVED") return PAYMENT_STATUS_LABEL.WAIVED;
-  return "Desconocido";
-}
-
-function formatClp(value: number) {
-  return `${new Intl.NumberFormat("es-CL").format(Math.round(value))} CLP`;
-}
-
+/** GET /api/caja/pagos?patientId= -> historial de pagos antiguos del paciente (solo lectura). */
 export async function GET(req: Request) {
   try {
     const session = await requireClinicSession();
@@ -61,105 +24,13 @@ export async function GET(req: Request) {
   }
 }
 
-export async function POST(req: Request) {
+/** POST /api/caja/pagos (pago de la caja diaria antigua) -> 410. Desde 1.4 los cobros se hacen en la caja por turno. */
+export async function POST() {
   try {
     const session = await requireClinicSession();
     requireAction(session, "CAJA", "create");
     requireRole(session, ["ADMIN"], "CAJA");
-
-    const body = await req.json();
-    const parsed = paymentCreateSchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
-    }
-
-    const recordedAt = parsed.data.recordedAt ? parseDate(parsed.data.recordedAt) : new Date();
-    if (!recordedAt) {
-      return NextResponse.json({ ok: false, error: "La fecha de registro es invalida." }, { status: 400 });
-    }
-
-    const performedAt = parsed.data.performedAt ? parseDate(parsed.data.performedAt) : null;
-    if (parsed.data.performedAt && !performedAt) {
-      return NextResponse.json({ ok: false, error: "La fecha de realizacion es invalida." }, { status: 400 });
-    }
-
-    const item = await PagosService.createPaymentEntry({
-      clinicId: session.clinicId,
-      patientId: parsed.data.patientId,
-      treatmentId: parsed.data.treatmentId,
-      recordedAt,
-      performedAt,
-      status: parsed.data.status,
-      amount: parsed.data.amount,
-      notes: parsed.data.notes,
-    });
-
-    let notificationWarning: string | null = null;
-    const patient = await prisma.patient.findFirst({
-      where: {
-        id: parsed.data.patientId,
-        clinicId: session.clinicId,
-        isActive: true,
-      },
-      select: {
-        firstName: true,
-        lastName: true,
-        secondLastName: true,
-        email: true,
-      },
-    });
-
-    if (patient?.email) {
-      const clinicLabel = await resolveSingleClinicLabel(session.clinicId);
-      const patientName = [patient.firstName, patient.lastName, patient.secondLastName ?? ""]
-        .join(" ")
-        .trim();
-
-      const tpl = await resolveEmailTemplate(session.clinicId, "PAYMENT_UPDATE", {
-        patientName: patientName || patient.firstName,
-        treatmentName: item.treatment.name,
-        amount: formatClp(item.amount),
-        status: statusToLabel(item.status),
-        clinicName: clinicLabel,
-      });
-
-      if (tpl.enabled) {
-        const origin = new URL(req.url).origin;
-        const sent = await sendEmail({
-          origin,
-          to: patient.email,
-          subject: tpl.subject,
-          html: tpl.body,
-        });
-        if (!sent.ok) {
-          notificationWarning = sent.error;
-        }
-      }
-    }
-
-    const patientName = patient
-      ? [patient.firstName, patient.lastName, patient.secondLastName ?? ""].join(" ").trim()
-      : "Paciente no disponible";
-    let internalAlertWarning: string | null = null;
-
-    try {
-      const alert = await InternalAlertsService.createAndDispatch({
-        origin: new URL(req.url).origin,
-        clinicId: session.clinicId,
-        actorUserId: session.userId,
-        actorRole: session.role,
-        eventType: item.status === "PENDING" ? "PAYMENT_PENDING" : "CUSTOM",
-        title: item.status === "PENDING" ? "Cobro/Pago pendiente" : "Actualizacion de cobro/pago",
-        message: `Paciente: ${patientName}. Tratamiento: ${item.treatment.name}. Estado: ${statusToLabel(item.status)}. Monto: ${formatClp(item.amount)}.`,
-        referenceType: "PAYMENT_HISTORY",
-        referenceId: item.id,
-      });
-      internalAlertWarning = alert.warning;
-    } catch (error) {
-      internalAlertWarning = error instanceof Error ? error.message : "No se pudo generar la alerta interna.";
-    }
-
-    return NextResponse.json({ ok: true, item, notificationWarning, internalAlertWarning }, { status: 201 });
+    return legacyCashGone();
   } catch (error) {
     return apiError(error, "No se pudo registrar el historial de pago.");
   }

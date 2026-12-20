@@ -1,23 +1,15 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { requireAction } from "@/server/auth/requireAction";
 import { AppointmentsService } from "@/server/appointments/AppointmentsService";
-import { publish } from "@/server/realtime/bus";
+import { legacyCashGone } from "@/server/caja/legacyCash";
 
 /**
  * Cobro de una cita desde la Caja (QA sesión 10). Solo pide el permiso CAJA (o Administrador),
  * no AGENDA: así el perfil Contador puede cobrar. Devuelve únicamente lo necesario para cobrar
  * (nombre del paciente, profesional, box, estado de pago y tratamientos), nada clínico.
  */
-const chargeSchema = z.object({
-  paymentStatus: z.enum(["PAID", "PENDING"]),
-  paymentTreatmentId: z.string().min(1),
-  paymentAmount: z.coerce.number().positive(),
-  paymentMethod: z.enum(["CASH", "DEBIT", "CREDIT", "TRANSFER", "OTHER"]).optional().nullable(),
-  paymentNotes: z.string().max(250).optional().nullable(),
-});
 
 type Item = NonNullable<Awaited<ReturnType<typeof AppointmentsService.getById>>>;
 
@@ -50,25 +42,15 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   }
 }
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+/** POST: cobro de la cita en el modelo antiguo -> 410. Desde 1.4 la cita se cobra en la caja por turno (/api/caja/ventas). */
+export async function POST(_req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
     requireAction(session, "CAJA", "edit");
     requireRole(session, ["ADMIN"], "CAJA");
-    const parsed = chargeSchema.safeParse(await req.json().catch(() => ({})));
-    if (!parsed.success) return NextResponse.json({ ok: false, error: "Revisa el tratamiento y el monto." }, { status: 400 });
     const exists = await AppointmentsService.getById({ id: params.id, clinicId: session.clinicId });
     if (!exists) return NextResponse.json({ ok: false, error: "Cita no encontrada." }, { status: 404 });
-    const item = await AppointmentsService.updatePayment(params.id, {
-      clinicId: session.clinicId,
-      treatmentId: parsed.data.paymentTreatmentId,
-      status: parsed.data.paymentStatus,
-      amount: parsed.data.paymentAmount,
-      method: parsed.data.paymentMethod,
-      notes: parsed.data.paymentNotes ?? null,
-    });
-    await publish(session.clinicId, "cash");
-    return NextResponse.json({ ok: true, item: toCharge(item) });
+    return legacyCashGone();
   } catch (error) {
     return apiError(error, "No se pudo registrar el cobro.");
   }

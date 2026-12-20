@@ -2,7 +2,7 @@
 
 import { DateField } from "@/presentation/ui/DateField";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Ban, Banknote, Download, Lock, MonitorSmartphone, Plus, Printer, Receipt, RotateCcw, Unlock, Wallet } from "lucide-react";
+import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Ban, Banknote, Download, History, Lock, MonitorSmartphone, Plus, Printer, Receipt, RotateCcw, Unlock, Wallet } from "lucide-react";
 import { Button, Field, Input, Select, SidePanel, Textarea, formatCLP } from "@/presentation/ui";
 import { EmptyState, Loading, Notice, PageHead, Segmented, Stat, StatusPill, View, btnClass, zs } from "@/presentation/ui/zs";
 import { toast } from "@/presentation/ui/toast";
@@ -142,6 +142,7 @@ export default function CajaTurno() {
             <button type="button" className={btnClass("navy")} onClick={() => setPanel("close")}><Lock className="h-4 w-4" />Cerrar caja</button>
             {catalog?.isAdmin ? <a className={btnClass("quiet")} href="/caja/gastos"><Receipt className="h-4 w-4" />Gastos</a> : null}
             {catalog?.isAdmin ? <a className={btnClass("quiet")} href="/caja/flujo"><Wallet className="h-4 w-4" />Flujo</a> : null}
+            <a className={btnClass("quiet")} href="/caja/historial"><History className="h-4 w-4" />Historial anterior</a>
           </>
         }
       />
@@ -287,7 +288,7 @@ function OpenShift({ overview, onOpened }: { overview: Overview; onOpened: () =>
   };
   return (
     <View label="Caja">
-      <PageHead title="Caja" accent="cerrada" lead="Para cobrar o registrar egresos, abre la caja con el efectivo con el que partes." />
+      <PageHead title="Caja" accent="cerrada" lead="Para cobrar o registrar egresos, abre la caja con el efectivo con el que partes." actions={<a className={btnClass("quiet")} href="/caja/historial"><History className="h-4 w-4" />Historial anterior</a>} />
       <div className={`${zs.card} max-w-xl`}>
         <div className="flex flex-col gap-5">
           <div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-accent/25 to-accent-2/25 text-accent-deep"><Unlock className="h-5 w-5" /></span><div><b className="block font-display text-lg font-bold text-slate-900">Abrir caja</b><span className="text-sm text-slate-500">Queda a tu nombre hasta que la cierres o la traspases.</span></div></div>

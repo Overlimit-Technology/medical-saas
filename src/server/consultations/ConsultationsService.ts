@@ -517,18 +517,9 @@ export class ConsultationsService {
       }
     }
 
-    let chargeRegistered = false;
-    if (chargeRequest) {
-      await AppointmentsService.updatePayment(appointment.id, {
-        clinicId: scope.clinicId,
-        treatmentId: chargeRequest.treatmentId,
-        status: chargeRequest.status,
-        amount: chargeRequest.amount,
-        notes: chargeRequest.notes ?? null,
-        performedAt: appointment.startAt,
-      });
-      chargeRegistered = true;
-    }
+    // 1.4: el cobro ya no se escribe en la caja antigua (PaymentHistory). La cita queda por cobrar y se cobra en Caja.
+    const chargeRegistered = false;
+    if (chargeRequest) warnings.push("El cobro no se guardó aquí: regístralo en Caja, donde la cita aparece por cobrar.");
 
     const closedAt = new Date();
     const nextStatus = input.outcome === "NO_SHOW" ? "NO_SHOW" : "COMPLETED";
@@ -539,9 +530,6 @@ export class ConsultationsService {
       const usesDiagnosis = snapshot ? Boolean(snapshot.classicStages) : true;
       if (usesDiagnosis && !input.draft.sections?.diagnosis?.trim()) {
         warnings.push("La atencion quedo cerrada sin diagnostico registrado.");
-      }
-      if (chargeRequest?.status === "PENDING") {
-        warnings.push("El cobro quedo pendiente y no suma a la caja del dia.");
       }
     }
 

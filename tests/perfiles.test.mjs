@@ -134,7 +134,7 @@ test("QA sesión 10: el Contador abre el cobro de una cita desde Caja, sin datos
   // Sigue sin poder abrir la cita completa (agenda) ni sus fichas.
   assert.equal((await api(CONTADOR, `/api/appointments/${CITA}`)).status, 403);
   // Datos inválidos: no cobra nada.
-  assert.equal((await api(CONTADOR, `/api/caja/citas/${CITA}`, { method: "POST", json: { paymentStatus: "PAID" } })).status, 400);
+  assert.equal((await api(CONTADOR, `/api/caja/citas/${CITA}`, { method: "POST", json: { paymentStatus: "PAID" } })).status, 410, "1.4: el cobro antiguo quedó cerrado");
   // Otra sede no ve la cita.
   assert.equal((await api([ADMIN, "MediGest Norte"], `/api/caja/citas/${CITA}`)).status, 404);
 });

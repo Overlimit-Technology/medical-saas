@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { legacyCashGone } from "@/server/caja/legacyCash";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
@@ -173,21 +174,10 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       parsed.data.paymentAmount !== undefined ||
       parsed.data.paymentNotes !== undefined;
 
-    if (
-      hasPaymentChanges &&
-      (
-        parsed.data.paymentStatus === undefined ||
-        parsed.data.paymentTreatmentId === undefined ||
-        parsed.data.paymentAmount === undefined
-      )
-    ) {
-      return NextResponse.json(
-        { ok: false, error: "Para actualizar el cobro debes enviar estado, tratamiento y monto." },
-        { status: 400 }
-      );
-    }
+    // 1.4: el cobro de la cita ya no se escribe en el modelo antiguo; se cobra en la caja por turno.
+    if (hasPaymentChanges) return legacyCashGone();
 
-    let item: Awaited<ReturnType<typeof AppointmentsService.updatePayment>> | null = null;
+    let item: Awaited<ReturnType<typeof AppointmentsService.update>> | null = null;
 
     if (hasAppointmentChanges) {
       try {
@@ -223,17 +213,6 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
         }
         throw error;
       }
-    }
-
-    if (hasPaymentChanges) {
-      item = await AppointmentsService.updatePayment(params.id, {
-        clinicId: session.clinicId,
-        treatmentId: parsed.data.paymentTreatmentId!,
-        status: parsed.data.paymentStatus!,
-        amount: parsed.data.paymentAmount!,
-        method: parsed.data.paymentMethod,
-        notes: parsed.data.paymentNotes ?? null,
-      });
     }
 
     if (!item) {

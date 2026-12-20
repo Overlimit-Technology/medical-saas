@@ -31,7 +31,7 @@ export function FinanceHome({ f, pendingCount }: { f: Finance; pendingCount: num
           <CardHeader title="Exportaciones" description="Para la contabilidad." />
           <ul className="mt-3 flex flex-col gap-2 text-sm">
             <li><Button size="sm" variant="secondary" icon={Download} onClick={() => window.location.assign("/liquidaciones")}>Liquidaciones a Excel</Button></li>
-            <li><Button size="sm" variant="secondary" icon={Wallet} onClick={() => window.location.assign("/caja")}>Caja por día (historial)</Button></li>
+            <li><Button size="sm" variant="secondary" icon={Wallet} onClick={() => window.location.assign("/caja/historial")}>Caja por día (historial anterior)</Button></li>
             <li><Button size="sm" variant="secondary" icon={TrendingUp} onClick={() => window.location.assign("/reportes")}>Reportes del período</Button></li>
           </ul>
         </Card>
