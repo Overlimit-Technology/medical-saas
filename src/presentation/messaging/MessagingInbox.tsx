@@ -148,7 +148,8 @@ export default function MessagingInbox({ replyTargetMinutes, headerTools }: { re
     void loadCard(selectedId);
   }, [selectedId, loadMessages, loadCard]);
 
-  // Actualizacion periodica (solo con la pestana visible).
+  // Actualizacion periodica (solo con la pestana visible). 2.1 (d): SSE no es simple en funciones sin estado
+  // (Vercel) y Mongo sin change streams, asi que se mantiene la consulta; al volver a la pestana se pone al dia de inmediato.
   useEffect(() => {
     const tick = window.setInterval(() => setNow(Date.now()), 30_000);
     const list = window.setInterval(() => {
@@ -158,10 +159,17 @@ export default function MessagingInbox({ replyTargetMinutes, headerTools }: { re
       const id = selectedRef.current;
       if (id && document.visibilityState === "visible") void loadMessages(id);
     }, CHAT_POLL_MS);
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      void loadSnapshot();
+      if (selectedRef.current) void loadMessages(selectedRef.current);
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.clearInterval(tick);
       window.clearInterval(list);
       window.clearInterval(chat);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [loadSnapshot, loadMessages]);
 
