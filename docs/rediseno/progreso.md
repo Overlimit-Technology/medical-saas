@@ -705,3 +705,31 @@ La base de desarrollo volvió a responder. Las migraciones de PA03, PA07, PA04, 
     - Tareas creadas y cerradas solas al reponer. En plan Básico no deja crear una segunda bodega y la entrada ignora el lote.
     - Datos de prueba borrados.
 
+
+## Funciones parciales sin IA · Fase 1: arreglos rápidos · 2026-12-20
+
+Encargo del 19-12-2026 («completar las funciones parciales de Zensya, sin IA»). Rama `rediseno`, sin push.
+
+| Tarea | Estado | Qué quedó |
+|---|---|---|
+| 1.1 Conversión de Captación | ✅ | Las vistas se cuentan aparte (`POST /api/public/forms/[slug]/view`), también embebidas, una por visitante, formulario y día (tabla `CrmFormView`, id anónimo en el navegador). Un envío cuenta como vista. La tasa usa `conversionRate` y nunca pasa de 100 %. El panel dice «vistas únicas». |
+| 1.2 Dinero de Inicio | ✅ | Ingresos, pendientes, ticket promedio, ingresos por tratamiento y profesional, y entradas, salidas y neto de caja leen `SalePayment`, `Refund`, `CashEntry` y `Sale`. El histórico antiguo (`PaymentHistory`, `CashMovement`) solo se suma antes del primer turno de la sede, así no se cuenta dos veces. |
+| 1.3 Widgets «Próximamente» | ✅ | 19 métricas nuevas con definición escrita (lista de espera, autogestión, sesiones grupales, NPS por profesional, reseñas, consentimientos, centros de costo, proyección, arqueo, convenios, inventario, laboratorio, eventos adversos, mantenciones, automatizaciones, tiempo de respuesta y mensajes de Meta). Sin Mongo, el widget dice «Sin datos». Quedan 10 «Próximamente». |
+| 1.4 Caja antigua | ✅ | `/caja/historial` es solo lectura y se enlaza desde `/caja` como «Historial anterior». Los POST viejos responden 410. El botón de Inicio lleva al historial. El cierre de consulta ya no escribe cobros. |
+| 1.5 Detalle de cita antiguo | ✅ | Las fichas de la cita se ven en el panel de la Agenda (`/agenda?cita=<id>&ver=fichas`) o en la ficha del paciente filtrada por cita. `/appointments/[id]` redirige. Nombre del profesional único (`professionalName`). |
+| 1.6 Maqueta `/legacy-access` | ✅ | Borrada. Sin `LEGACY_SOFTWARE_URL`, la cuenta antigua entra a la plataforma nueva y queda una advertencia en el registro. Se mantienen el campo y el interruptor del super-admin. |
+| 1.7 Catálogo honesto | ✅ | Agente IA del CRM pasa a «Próximamente» (no se puede activar, ni por excepción). La receta dice «Receta en PDF». Cada función disponible declara en `at` su pantalla o endpoint, y el test verifica que exista su `page.tsx` o `route.ts`. |
+| 1.8 Variables | ✅ | `.env.example` documenta las variables que lee el código, agrupadas y sin valores. `tests/envExample.test.ts` falla si aparece una nueva sin documentar. |
+
+**Pendiente o con riesgo (anotado a propósito):**
+- `CashService` sigue escribiendo el pago en la cita (`AppointmentsService.updatePayment` → `PaymentHistory`) al cobrar una venta con cita. Se deja porque otras pantallas leen ese estado; las métricas lo evitan con el corte del primer turno. Moverlo pide revisar quién lee `Appointment.paymentStatus`.
+- Código muerto de la caja antigua en `src/domain` y `src/data` (`CajaRepository`, `updateAppointmentPayment`): no lo llama nadie (lo verifica `tests/legacyCash.test.ts`), se puede borrar después.
+- Migración `20261220090000_crm_form_unique_views` escrita pero **no aplicada** (base compartida con producción). Aplicarla con `prisma migrate deploy` en el despliegue.
+- `tests/perfiles.test.mjs` y `tests/securityAccess.test.mjs` se ajustaron (410 y sin `/legacy-access`), pero necesitan servidor y base: no se corrieron aquí.
+- No se corrió `npm run build`.
+
+**Cómo probar:**
+- `npm run test:unit` (348 pruebas; con `DATABASE_URL` definida aunque no haya conexión), `npm run lint`, `npx tsc --noEmit` (con `NODE_OPTIONS=--max-old-space-size=8192`).
+- Captación: abrir `/f/<slug>?embed=1` tres veces desde el mismo navegador y enviar: el panel muestra 1 vista única y la tasa no pasa de 100 %.
+- Caja: cobrar en `/caja` y ver el monto en los widgets de dinero de Inicio del mismo día.
+- `/appointments/<id>` lleva a la Agenda con las fichas abiertas.
