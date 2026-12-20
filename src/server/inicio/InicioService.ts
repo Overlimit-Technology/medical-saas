@@ -6,6 +6,8 @@ import { hasPermission } from "@/lib/permissions";
 import { VacationsService } from "@/server/vacations/VacationsService";
 import { TareasService } from "@/server/tareas/TareasService";
 import { cashTotal, dayRange, pendingChargesToday, todayString, type ShellSession } from "@/server/shell/ShellService";
+import { loadMoneyRows } from "@/server/cash/moneyRowsService";
+import { sumRows } from "@/lib/cash/moneyRows";
 
 /**
  * Datos del Inicio de cada rol (arquitectura.md, sección 4). Solo datos reales de la sede activa:
@@ -79,24 +81,10 @@ async function onlineBookingsToConfirm(clinicId: string, now: Date) {
   return rows.map(serializeAppointment);
 }
 
-/** Cobrado neto (pagos pagados + ingresos − egresos) entre dos días de Chile, inclusive. */
+/** Cobrado neto (cobrado + ingresos manuales − egresos) entre dos días de Chile, inclusive. Caja por turno y antigua sin duplicar (1.2). */
 async function sumPaidFor(clinicId: string, fromStr: string, toStrInclusive: string) {
-  const from = dayRange(fromStr).start;
-  const to = dayRange(toStrInclusive).end;
-  const [payments, movements] = await Promise.all([
-    prisma.paymentHistory.aggregate({
-      _sum: { amount: true },
-      where: { status: "PAID", recordedAt: { gte: from, lt: to }, patientTreatment: { patient: { clinicId: clinicId } } },
-    }),
-    prisma.cashMovement.groupBy({
-      by: ["type"],
-      _sum: { amount: true },
-      where: { clinicId: clinicId, recordedAt: { gte: from, lt: to } },
-    }),
-  ]);
-  const income = movements.find((x) => x.type === "INCOME")?._sum.amount ?? 0;
-  const expense = movements.find((x) => x.type === "EXPENSE")?._sum.amount ?? 0;
-  return Number(payments._sum.amount ?? 0) + Number(income) - Number(expense);
+  const rows = await loadMoneyRows(clinicId, dayRange(fromStr).start, dayRange(toStrInclusive).end);
+  return sumRows(rows.collected) + sumRows(rows.manualIn) - sumRows(rows.cashOut);
 }
 
 /** Mes anterior a `today` ("AAAA-MM") y su nombre. */

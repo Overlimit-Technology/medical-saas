@@ -8,6 +8,8 @@ import { addDaysToDateString, chileDateString, chileLocalToDate, formatChileTime
 import { METRIC_BY_ID, isTool, type BreakdownItem, type ListRow, type MetricResult, type SeriesPoint } from "@/lib/dashboard/catalog";
 import { bucketIndex, type PeriodRange } from "@/lib/dashboard/period";
 import { VacationsService } from "@/server/vacations/VacationsService";
+import { firstShiftAt, loadMoneyRows } from "@/server/cash/moneyRowsService";
+import type { MoneyRow } from "@/lib/cash/moneyRows";
 import { stageProbabilities, stageKindOf } from "@/presentation/interesados/leadInsights";
 
 /** Filtros de un widget personalizado (la sede se resuelve antes: llega como clinicId). */
@@ -230,32 +232,40 @@ export class DashboardMetrics {
     );
   }
 
-  private payments(w: Which) {
-    return this.load(`payments:${w}`, () =>
-      prisma.paymentHistory.findMany({
-        where: {
-          recordedAt: { gte: this.win[w].from, lt: this.win[w].to },
-          patientTreatment: { patient: { clinicId: this.clinicId } },
-          ...(this.filters.doctorId ? { appointment: { doctorId: this.filters.doctorId } } : {}),
-        },
-        select: {
-          recordedAt: true,
-          status: true,
-          amount: true,
-          patientTreatment: { select: { treatment: { select: { name: true } } } },
-          appointment: { select: { doctorId: true } },
-        },
-      })
-    );
+  /**
+   * Dinero (1.2): caja por turno desde el primer turno de la sede y caja antigua antes de ese corte, sin
+   * contar dos veces. Definiciones en src/lib/cash/moneyRows.ts. El filtro de profesional se aplica por fila.
+   */
+  private money(w: Which) {
+    return this.load(`money:${w}`, async () => {
+      const cutoff = await this.load("cashCutoff", () => firstShiftAt(this.clinicId));
+      const rows = await loadMoneyRows(this.clinicId, this.win[w].from, this.win[w].to, cutoff);
+      const doctorId = this.filters.doctorId;
+      if (!doctorId) return rows;
+      const only = (list: MoneyRow[]) => list.filter((r) => r.doctorId === doctorId);
+      return { ...rows, collected: only(rows.collected), pending: only(rows.pending) };
+    });
   }
 
-  private cash(w: Which) {
-    return this.load(`cash:${w}`, () =>
-      prisma.cashMovement.findMany({
-        where: { clinicId: this.clinicId, recordedAt: { gte: this.win[w].from, lt: this.win[w].to } },
-        select: { type: true, amount: true, recordedAt: true },
-      })
-    );
+  private collected(w: Which) {
+    return this.money(w).then((m) => m.collected);
+  }
+
+  private pendingMoney(w: Which) {
+    return this.money(w).then((m) => m.pending);
+  }
+
+  private cashIn(w: Which) {
+    return this.money(w).then((m) => m.cashIn);
+  }
+
+  private cashOut(w: Which) {
+    return this.money(w).then((m) => m.cashOut);
+  }
+
+  /** Ingresos y egresos de caja juntos (egresos en negativo), para el saldo. */
+  private cashNet(w: Which) {
+    return this.money(w).then((m) => [...m.cashIn, ...m.cashOut.map((r) => ({ ...r, amount: -r.amount }))]);
   }
 
   private leads(w: Which) {
@@ -535,20 +545,20 @@ export class DashboardMetrics {
 
       // Finanzas
       case "revenue":
-        return this.countTrend(this.payments, (p) => p.recordedAt, (p) => p.status === "PAID", (p) => num(p.amount));
+        return this.countTrend(this.collected, (p) => p.at, () => true, (p) => p.amount);
       case "pending_payments":
-        return this.countTrend(this.payments, (p) => p.recordedAt, (p) => p.status === "PENDING", (p) => num(p.amount));
+        return this.countTrend(this.pendingMoney, (p) => p.at, () => true, (p) => p.amount);
       case "avg_ticket":
-        return this.avgTrend(this.payments, (p) => p.recordedAt, (p) => p.status === "PAID", (p) => num(p.amount));
+        return this.avgTrend(this.collected, (p) => p.at, (p) => p.amount > 0, (p) => p.amount);
       case "revenue_by_treatment": {
-        const paid = (await this.payments("cur")).filter((p) => p.status === "PAID");
-        return breakdown(Array.from(tally(paid, (p) => p.patientTreatment.treatment.name, (p) => num(p.amount)), ([label, value]) => ({ label, value })));
+        const paid = await this.collected("cur");
+        return breakdown(Array.from(tally(paid, (p) => (p.amount > 0 ? p.treatment ?? "Sin detalle" : null), (p) => p.amount), ([label, value]) => ({ label, value })));
       }
       case "revenue_by_doctor": {
-        const paid = (await this.payments("cur")).filter((p) => p.status === "PAID");
-        const names = await this.userNames(paid.flatMap((p) => (p.appointment ? [p.appointment.doctorId] : [])));
-        const sums = tally(paid, (p) => p.appointment?.doctorId ?? "", (p) => num(p.amount));
-        return breakdown(Array.from(sums, ([k, v]) => ({ label: k ? names.get(k) ?? "Profesional" : "Sin cita asociada", value: v })));
+        const paid = (await this.collected("cur")).filter((p) => p.amount > 0);
+        const names = await this.userNames(paid.flatMap((p) => (p.doctorId ? [p.doctorId] : [])));
+        const sums = tally(paid, (p) => p.doctorId ?? "", (p) => p.amount);
+        return breakdown(Array.from(sums, ([k, v]) => ({ label: k ? names.get(k) ?? "Profesional" : "Sin profesional asociado", value: v })));
       }
       case "payment_status": {
         const counts = tally((await this.appointments("cur")).filter(notCancelled), (a) => a.paymentStatus);
@@ -558,11 +568,11 @@ export class DashboardMetrics {
         );
       }
       case "cash_income":
-        return this.countTrend(this.cash, (c) => c.recordedAt, (c) => c.type === "INCOME", (c) => num(c.amount));
+        return this.countTrend(this.cashIn, (c) => c.at, () => true, (c) => c.amount);
       case "cash_expense":
-        return this.countTrend(this.cash, (c) => c.recordedAt, (c) => c.type === "EXPENSE", (c) => num(c.amount));
+        return this.countTrend(this.cashOut, (c) => c.at, () => true, (c) => c.amount);
       case "cash_net":
-        return this.countTrend(this.cash, (c) => c.recordedAt, () => true, (c) => (c.type === "INCOME" ? 1 : -1) * num(c.amount));
+        return this.countTrend(this.cashNet, (c) => c.at, () => true, (c) => c.amount);
       case "payouts":
         return this.countTrend(
           this.invoices,

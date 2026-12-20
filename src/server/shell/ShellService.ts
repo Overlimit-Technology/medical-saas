@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { addDaysToDateString, chileDateString, chileLocalToDate } from "@/lib/chileTime";
 import { canUseCaja, type AccessContext } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
-import { PagosService } from "@/server/caja/PagosService";
+import { loadMoneyRows } from "@/server/cash/moneyRowsService";
+import { sumRows } from "@/lib/cash/moneyRows";
 import { VacationsService } from "@/server/vacations/VacationsService";
 import { TareasService } from "@/server/tareas/TareasService";
 import { EventsService } from "@/server/events/EventsService";
@@ -50,14 +51,13 @@ export async function pendingChargesToday(clinicId: string, now = new Date()) {
   });
 }
 
-/** Total cobrado en caja (pagos pagados + ingresos − egresos) de un día. */
+/** Total cobrado en caja (cobrado + ingresos manuales − egresos) de un día. Caja por turno y antigua sin duplicar (1.2). */
 export async function cashTotal(clinicId: string, dateStr: string) {
   const { start, end } = dayRange(dateStr);
-  const data = await PagosService.getDailyCashSummary(clinicId, start, end);
-  const paid = data.items.filter((i) => i.status === "PAID");
-  const income = paid.filter((i) => i.amount > 0).reduce((s, i) => s + i.amount, 0);
-  const expense = paid.filter((i) => i.amount < 0).reduce((s, i) => s + Math.abs(i.amount), 0);
-  return { income, expense, net: income - expense, paidCount: data.summary.paidCount };
+  const rows = await loadMoneyRows(clinicId, start, end);
+  const income = sumRows(rows.collected) + sumRows(rows.manualIn);
+  const expense = sumRows(rows.cashOut);
+  return { income, expense, net: income - expense, paidCount: rows.paidCount };
 }
 
 export async function getShellSummary(session: ShellSession, now = new Date()) {
