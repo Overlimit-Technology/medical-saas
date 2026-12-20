@@ -54,7 +54,7 @@ test("el Agente IA del CRM no se vende (IA en pausa) y la receta no promete vade
   assert.equal(AI_MODULES.crm_agent.soon, true);
   const rx = FEATURES.find((f) => f.key === "prescriptions");
   assert.ok(rx);
-  for (const v of [rx.label, rx.basic, rx.pro, rx.enterprise]) assert.doesNotMatch(String(v), /vademécum/i);
+  for (const v of [rx.label, rx.esencial, rx.consulta, rx.plus, rx.total]) assert.doesNotMatch(String(v), /vademécum/i);
 });
 
 test("el verificador detecta una ruta inexistente", () => {

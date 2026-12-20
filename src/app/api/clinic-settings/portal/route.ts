@@ -63,7 +63,7 @@ export async function PATCH(req: Request) {
     const parsed = patchSchema.safeParse(await req.json());
     if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
     const { enabled, slug } = parsed.data;
-    // PS03: activar el portal del paciente es de Enterprise (apagarlo siempre se puede).
+    // PS03: activar el portal del paciente es de Total (apagarlo siempre se puede).
     if (enabled === true) {
       try {
         await requireFeature(session.clinicId, "patient_portal");

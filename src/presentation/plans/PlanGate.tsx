@@ -2,7 +2,7 @@
 
 /**
  * PS03 · Plan de la sede en la interfaz: `usePlan()`, `useFeature(key)` y `<PlanGate>`, que muestra una tarjeta
- * amable «Disponible en Pro» cuando la funcionalidad no está en el plan. El servidor vuelve a revisar todo
+ * amable «Disponible en Plus» cuando la funcionalidad no está en el plan. El servidor vuelve a revisar todo
  * (`requireFeature`); si el plan no se puede cargar, la interfaz no esconde nada.
  */
 import { useEffect, useState } from "react";

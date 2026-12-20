@@ -605,16 +605,16 @@ export const CRM_EXTRA_RULE = (metric: MetricDef) => metric.group !== "equipo" |
 // Funciones del mapa de Miro que todavia no tienen datos en el sistema
 // ---------------------------------------------------------------------------
 
-export type UpcomingMetric = { label: string; group: MetricGroup; needs: string; plan: "Basic" | "Pro" | "Enterprise" | "Add-on" };
+export type UpcomingMetric = { label: string; group: MetricGroup; needs: string; plan: "Esencial" | "Consulta" | "Plus" | "Total" | "Add-on" };
 
 export const UPCOMING: UpcomingMetric[] = [
-  { label: "Atenciones por telemedicina", group: "agenda", needs: "Telemedicina", plan: "Pro" },
-  { label: "Boletas electrónicas del SII emitidas", group: "finanzas", needs: "Boleta al cobrar", plan: "Pro" },
-  { label: "Pagos en línea y links de pago", group: "finanzas", needs: "Pagos en línea", plan: "Pro" },
-  { label: "Facturas y notas de crédito", group: "finanzas", needs: "Integración con facturadores", plan: "Pro" },
-  { label: "Ejercicios asignados y cumplidos", group: "tratamientos", needs: "Tabla de ejercicios", plan: "Pro" },
-  { label: "Recetas emitidas", group: "clinico", needs: "Recetas con vademécum", plan: "Pro" },
-  { label: "Reporte REM del Minsal", group: "clinico", needs: "Exportación REM", plan: "Enterprise" },
+  { label: "Atenciones por telemedicina", group: "agenda", needs: "Telemedicina", plan: "Plus" },
+  { label: "Boletas electrónicas del SII emitidas", group: "finanzas", needs: "Boleta al cobrar", plan: "Plus" },
+  { label: "Pagos en línea y links de pago", group: "finanzas", needs: "Pagos en línea", plan: "Plus" },
+  { label: "Facturas y notas de crédito", group: "finanzas", needs: "Integración con facturadores", plan: "Plus" },
+  { label: "Ejercicios asignados y cumplidos", group: "tratamientos", needs: "Tabla de ejercicios", plan: "Plus" },
+  { label: "Recetas emitidas", group: "clinico", needs: "Recetas con vademécum", plan: "Plus" },
+  { label: "Reporte REM del Minsal", group: "clinico", needs: "Exportación REM", plan: "Total" },
   { label: "Notas IA y resúmenes clínicos usados", group: "clinico", needs: "Registro de uso de la IA", plan: "Add-on" },
   { label: "Conversaciones del Contact Center IA", group: "crm", needs: "Contact Center IA", plan: "Add-on" },
   { label: "Pendientes detectados por el Contralor IA", group: "equipo", needs: "Contralor IA", plan: "Add-on" },

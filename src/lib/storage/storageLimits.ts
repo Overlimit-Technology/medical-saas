@@ -16,9 +16,18 @@ export const CATEGORY_LABEL: Record<StorageCategory, string> = {
 };
 
 const GB = 1024 ** 3;
-export const PLAN_LIMITS: Record<string, number> = { basic: 10 * GB, pro: 100 * GB, enterprise: 1024 * GB };
-/** Sin plan reconocido ni tope propio: el del plan Basic. */
-export const DEFAULT_LIMIT_BYTES = PLAN_LIMITS.basic;
+/** Planes 2027 y sus nombres antiguos (basic = Consulta, pro = Plus, enterprise = Total). */
+export const PLAN_LIMITS: Record<string, number> = {
+  esencial: 5 * GB,
+  consulta: 10 * GB,
+  plus: 100 * GB,
+  total: 1024 * GB,
+  basic: 10 * GB,
+  pro: 100 * GB,
+  enterprise: 1024 * GB,
+};
+/** Sin plan reconocido ni tope propio: el del plan Consulta. */
+export const DEFAULT_LIMIT_BYTES = PLAN_LIMITS.consulta;
 
 /** Tope de la sede: su ajuste propio (super-admin) o el de su plan por nombre («Pro», «Plan Enterprise»…). */
 export function limitForClinic(input: { storageLimitBytes?: bigint | number | null; planName?: string | null }): number {
@@ -27,7 +36,7 @@ export function limitForClinic(input: { storageLimitBytes?: bigint | number | nu
     if (Number.isFinite(n) && n > 0) return n;
   }
   const plan = (input.planName ?? "").toLowerCase();
-  for (const key of ["enterprise", "pro", "basic"]) if (new RegExp(`\\b${key}\\b`).test(plan)) return PLAN_LIMITS[key];
+  for (const key of ["total", "plus", "consulta", "esencial", "enterprise", "pro", "basic"]) if (new RegExp(`\\b${key}\\b`).test(plan)) return PLAN_LIMITS[key];
   return DEFAULT_LIMIT_BYTES;
 }
 

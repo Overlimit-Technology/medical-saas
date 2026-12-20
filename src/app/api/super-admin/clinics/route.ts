@@ -117,8 +117,8 @@ export async function POST(req: Request) {
         },
         select: { id: true, name: true },
       });
-      // PS03: la sede nueva parte con su plan (Basic si no se indicó otro); no es «grandfathered».
-      await tx.clinicSubscription.create({ data: { clinicId: clinic.id, planKey: planKeyFromName(d.planName) ?? "basic", updatedById: g.actor.userId } });
+      // PS03: la sede nueva parte con su plan (Consulta si no se indicó otro); no es «grandfathered».
+      await tx.clinicSubscription.create({ data: { clinicId: clinic.id, planKey: planKeyFromName(d.planName) ?? "consulta", updatedById: g.actor.userId } });
       const user = await tx.user.create({
         data: {
           email: d.admin.email,

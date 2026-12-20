@@ -4,8 +4,20 @@
  * es cambiar este archivo (con su prueba), no una tabla.
  */
 
-export type PlanKey = "basic" | "pro" | "enterprise";
-export const PLAN_KEYS: PlanKey[] = ["basic", "pro", "enterprise"];
+export type PlanKey = "esencial" | "consulta" | "plus" | "total";
+export const PLAN_KEYS: PlanKey[] = ["esencial", "consulta", "plus", "total"];
+
+/** Llaves anteriores a los planes 2027. Se siguen leyendo: basic → consulta, pro → plus, enterprise → total. */
+export type LegacyPlanKey = "basic" | "pro" | "enterprise";
+export const LEGACY_PLAN_KEYS: Record<LegacyPlanKey, PlanKey> = { basic: "consulta", pro: "plus", enterprise: "total" };
+
+/** Llave guardada (nueva o antigua) → llave 2027. `null` si no se reconoce. */
+export function normalizePlanKey(raw: string | null | undefined): PlanKey | null {
+  const key = (raw ?? "").trim().toLowerCase();
+  if ((PLAN_KEYS as string[]).includes(key)) return key as PlanKey;
+  if (key in LEGACY_PLAN_KEYS) return LEGACY_PLAN_KEYS[key as LegacyPlanKey];
+  return null;
+}
 
 /** `null` = ilimitado. */
 export type PlanLimits = {
@@ -20,35 +32,79 @@ export type PlanLimits = {
 
 const GB = 1024 ** 3;
 
-export const PLANS: Record<
-  PlanKey,
-  { key: PlanKey; name: string; priceUsd: number; annualPriceUsd: number; extraProfessionalUsd: number; extraSiteUsd: number | null; limits: PlanLimits }
-> = {
-  basic: {
-    key: "basic",
-    name: "Basic",
-    priceUsd: 59,
-    annualPriceUsd: 47,
-    extraProfessionalUsd: 12,
-    extraSiteUsd: null,
+/** Precios netos en CLP, al mes. Todos se cobran «+ IVA». */
+export const IVA_RATE = 0.19;
+/** Mensaje de WhatsApp por sobre el cupo del plan (fase 2.4). */
+export const WHATSAPP_EXTRA_MESSAGE_CLP = 35;
+/** Instagram o Messenger en los planes donde no vienen incluidos, por canal. */
+export const PAID_CHANNEL_CLP = 5_000;
+/** Esencial no admite más profesionales que esto: hay que pasarse a Consulta. */
+export const ESENCIAL_MAX_PROFESSIONALS = 5;
+
+export type PlanDef = {
+  key: PlanKey;
+  name: string;
+  /** Precio mensual neto en CLP (+ IVA). */
+  priceClp: number;
+  /** `false` mientras el precio esté «por confirmar». */
+  priceConfirmed: boolean;
+  /** Profesional adicional por sobre los incluidos (solo Esencial); `null` = no se venden sueltos. */
+  extraProfessionalClp: number | null;
+  /** Mensajes de WhatsApp incluidos al mes. WhatsApp viene en todos los planes. */
+  whatsappIncluded: number;
+  /** Instagram y Messenger: precio por canal al mes, o `null` si vienen incluidos. */
+  paidChannelClp: number | null;
+  limits: PlanLimits;
+};
+
+export const PLANS: Record<PlanKey, PlanDef> = {
+  esencial: {
+    key: "esencial",
+    name: "Esencial",
+    priceClp: 10_000,
+    priceConfirmed: true,
+    // Por confirmar: $5.000 por profesional extra, hasta 5 en total.
+    extraProfessionalClp: 5_000,
+    whatsappIncluded: 100,
+    paidChannelClp: PAID_CHANNEL_CLP,
+    limits: {
+      professionalsIncluded: 1,
+      professionalsMax: ESENCIAL_MAX_PROFESSIONALS,
+      supportUsers: 1,
+      sites: 1,
+      boxes: 2,
+      receiptsPerMonth: 150,
+      storageBytes: 5 * GB,
+    },
+  },
+  consulta: {
+    key: "consulta",
+    name: "Consulta",
+    priceClp: 59_000,
+    priceConfirmed: false,
+    extraProfessionalClp: null,
+    whatsappIncluded: 300,
+    paidChannelClp: PAID_CHANNEL_CLP,
     limits: { professionalsIncluded: 7, professionalsMax: 20, supportUsers: 3, sites: 1, boxes: 5, receiptsPerMonth: 150, storageBytes: 10 * GB },
   },
-  pro: {
-    key: "pro",
-    name: "Pro",
-    priceUsd: 149,
-    annualPriceUsd: 119,
-    extraProfessionalUsd: 8,
-    extraSiteUsd: 49,
+  plus: {
+    key: "plus",
+    name: "Plus",
+    priceClp: 119_000,
+    priceConfirmed: true,
+    extraProfessionalClp: null,
+    whatsappIncluded: 1_000,
+    paidChannelClp: null,
     limits: { professionalsIncluded: 15, professionalsMax: null, supportUsers: null, sites: 2, boxes: null, receiptsPerMonth: null, storageBytes: 100 * GB },
   },
-  enterprise: {
-    key: "enterprise",
-    name: "Enterprise",
-    priceUsd: 259,
-    annualPriceUsd: 207,
-    extraProfessionalUsd: 6,
-    extraSiteUsd: null,
+  total: {
+    key: "total",
+    name: "Total",
+    priceClp: 219_000,
+    priceConfirmed: true,
+    extraProfessionalClp: null,
+    whatsappIncluded: 2_000,
+    paidChannelClp: null,
     limits: {
       professionalsIncluded: 30,
       professionalsMax: null,
@@ -67,9 +123,11 @@ export type FeatureRow = {
   key: string;
   label: string;
   module: string;
-  basic: Availability;
-  pro: Availability;
-  enterprise: Availability;
+  /** Si falta en la tabla, Esencial tiene lo mismo que Consulta (cambian el equipo y los cupos). */
+  esencial: Availability;
+  consulta: Availability;
+  plus: Availability;
+  total: Availability;
   /**
    * Pantallas («/agenda») o endpoints («/api/appointments») que la implementan.
    * Obligatorio sin «soon»: `tests/catalogHonesty.test.ts` verifica que exista su page.tsx o route.ts.
@@ -89,205 +147,206 @@ const IA = "Novedades IA";
 const PRO_TEL = "Sin marca, con botón para Instagram y WhatsApp";
 
 /** Matriz de funcionalidades por plan, tal como se publica. */
-export const FEATURES: FeatureRow[] = [
-  { key: "agenda", at: ["/agenda", "/api/appointments"], label: "Agenda médica", module: GP, basic: true, pro: true, enterprise: true },
-  { key: "online_booking", at: ["/reservar/[key]", "/api/public/booking/[key]/book"], label: "Agendamiento online", module: GP, basic: "1 link con la marca Zensya", pro: PRO_TEL, enterprise: PRO_TEL },
-  { key: "confirmations", at: ["/cita/[token]", "/api/cron/appointment-reminders"], label: "Confirmaciones de citas", module: GP, basic: "Por correo", pro: "Correo y WhatsApp", enterprise: "Correo y WhatsApp" },
+const FEATURE_TABLE: Array<Omit<FeatureRow, "esencial"> & { esencial?: Availability }> = [
+  { key: "agenda", at: ["/agenda", "/api/appointments"], label: "Agenda médica", module: GP, consulta: true, plus: true, total: true },
+  { key: "online_booking", at: ["/reservar/[key]", "/api/public/booking/[key]/book"], label: "Agendamiento online", module: GP, consulta: "1 link con la marca Zensya", plus: PRO_TEL, total: PRO_TEL },
+  { key: "confirmations", at: ["/cita/[token]", "/api/cron/appointment-reminders"], label: "Confirmaciones de citas", module: GP, consulta: "Por correo", plus: "Correo y WhatsApp", total: "Correo y WhatsApp" },
   {
     key: "self_service", at: ["/enlace/[token]", "/api/enlace/[token]"],
     label: "Autogestión de citas",
     module: GP,
-    basic: "Confirmar y cancelar",
-    pro: "Confirmar, cancelar y reagendar",
-    enterprise: "Confirmar, cancelar y reagendar",
+    consulta: "Confirmar y cancelar",
+    plus: "Confirmar, cancelar y reagendar",
+    total: "Confirmar, cancelar y reagendar",
   },
-  { key: "waiting_room", at: ["/api/appointments/[id]/arrival", "/api/recepcion/panel"], label: "Llegada y sala de espera", module: GP, basic: true, pro: true, enterprise: true },
-  { key: "guided_visit", at: ["/atenciones/[appointmentId]", "/api/consultations/[appointmentId]/start"], label: "Consulta guiada", module: GP, basic: true, pro: true, enterprise: true },
-  { key: "clinical_record", at: ["/pacientes/[id]", "/api/patients/[id]/clinical-history"], label: "Ficha clínica", module: GP, basic: true, pro: true, enterprise: true },
-  { key: "patient_images", at: ["/api/patients/[id]/imaging", "/api/imaging/upload"], label: "Imágenes del paciente", module: GP, basic: "10 GB", pro: "100 GB", enterprise: "1 TB" },
-  { key: "prescriptions", at: ["/plantillas", "/api/patients/[id]/documents"], label: "Recetas", module: GP, basic: "Receta en PDF", pro: "Receta en PDF", enterprise: "Receta en PDF" },
-  { key: "documents", at: ["/plantillas", "/api/patients/[id]/documents"], label: "Documentos personalizables", module: GP, basic: "3 plantillas", pro: "Ilimitados", enterprise: "Ilimitados" },
+  { key: "waiting_room", at: ["/api/appointments/[id]/arrival", "/api/recepcion/panel"], label: "Llegada y sala de espera", module: GP, consulta: true, plus: true, total: true },
+  { key: "guided_visit", at: ["/atenciones/[appointmentId]", "/api/consultations/[appointmentId]/start"], label: "Consulta guiada", module: GP, consulta: true, plus: true, total: true },
+  { key: "clinical_record", at: ["/pacientes/[id]", "/api/patients/[id]/clinical-history"], label: "Ficha clínica", module: GP, consulta: true, plus: true, total: true },
+  { key: "patient_images", at: ["/api/patients/[id]/imaging", "/api/imaging/upload"], label: "Imágenes del paciente", module: GP, consulta: "10 GB", plus: "100 GB", total: "1 TB" },
+  { key: "prescriptions", at: ["/plantillas", "/api/patients/[id]/documents"], label: "Recetas", module: GP, consulta: "Receta en PDF", plus: "Receta en PDF", total: "Receta en PDF" },
+  { key: "documents", at: ["/plantillas", "/api/patients/[id]/documents"], label: "Documentos personalizables", module: GP, consulta: "3 plantillas", plus: "Ilimitados", total: "Ilimitados" },
   {
     key: "consents", at: ["/firmar/[token]", "/api/consent-requests"],
     label: "Consentimientos informados",
     module: GP,
-    basic: "En el box · 3 modelos",
-    pro: "También desde el celular",
-    enterprise: "También desde el celular",
+    consulta: "En el box · 3 modelos",
+    plus: "También desde el celular",
+    total: "También desde el celular",
   },
-  { key: "resources", at: ["/configuracion/recursos", "/api/resources"], label: "Gestión de recursos", module: GP, basic: "Hasta 5 boxes", pro: "Boxes ilimitados", enterprise: "Boxes ilimitados" },
-  { key: "esignature", label: "Firma electrónica", module: GP, basic: false, pro: true, enterprise: true, soon: true },
-  { key: "telemedicine", label: "Telemedicina", module: GP, basic: false, pro: true, enterprise: true, soon: true },
-  { key: "waitlist", at: ["/lista-espera/[token]", "/api/waitlist"], label: "Lista de espera", module: GP, basic: false, pro: true, enterprise: true },
-  { key: "group_sessions", at: ["/agenda", "/api/group-sessions"], label: "Citas grupales y por turnos", module: GP, basic: false, pro: true, enterprise: true },
-  { key: "aesthetic_face", at: ["/atenciones/[appointmentId]"], label: "Ficha estética facial", module: GP, basic: false, pro: true, enterprise: true },
-  { key: "dicom", at: ["/pacientes/[id]", "/api/imaging/dicom/studies"], label: "Visor de imágenes DICOM", module: GP, basic: false, pro: true, enterprise: true },
-  { key: "patient_portal", at: ["/portal/[slug]", "/api/portal/[slug]/perfil"], label: "Portal del paciente", module: GP, basic: false, pro: false, enterprise: true },
+  { key: "resources", at: ["/configuracion/recursos", "/api/resources"], label: "Gestión de recursos", module: GP, consulta: "Hasta 5 boxes", plus: "Boxes ilimitados", total: "Boxes ilimitados" },
+  { key: "esignature", label: "Firma electrónica", module: GP, consulta: false, plus: true, total: true, soon: true },
+  { key: "telemedicine", label: "Telemedicina", module: GP, consulta: false, plus: true, total: true, soon: true },
+  { key: "waitlist", at: ["/lista-espera/[token]", "/api/waitlist"], label: "Lista de espera", module: GP, consulta: false, plus: true, total: true },
+  { key: "group_sessions", at: ["/agenda", "/api/group-sessions"], label: "Citas grupales y por turnos", module: GP, consulta: false, plus: true, total: true },
+  { key: "aesthetic_face", at: ["/atenciones/[appointmentId]"], label: "Ficha estética facial", module: GP, consulta: false, plus: true, total: true },
+  { key: "dicom", at: ["/pacientes/[id]", "/api/imaging/dicom/studies"], label: "Visor de imágenes DICOM", module: GP, consulta: false, plus: true, total: true },
+  { key: "patient_portal", at: ["/portal/[slug]", "/api/portal/[slug]/perfil"], label: "Portal del paciente", module: GP, consulta: false, plus: false, total: true },
   {
     key: "treatments", at: ["/configuracion/tratamientos", "/api/treatment-plans", "/presupuesto/[token]"],
     label: "Tratamientos y presupuestos",
     module: GC,
-    basic: "Catálogo con precios",
-    pro: "Planes por etapas y presupuesto en PDF",
-    enterprise: "Planes por etapas y presupuesto en PDF",
+    consulta: "Catálogo con precios",
+    plus: "Planes por etapas y presupuesto en PDF",
+    total: "Planes por etapas y presupuesto en PDF",
   },
   {
     key: "payments_expenses", at: ["/caja/gastos", "/api/expenses"],
     label: "Pagos y gastos",
     module: GC,
-    basic: "Ingresos y egresos",
-    pro: "Centros de costo y cuentas por pagar",
-    enterprise: "Centros de costo y cuentas por pagar",
+    consulta: "Ingresos y egresos",
+    plus: "Centros de costo y cuentas por pagar",
+    total: "Centros de costo y cuentas por pagar",
   },
   {
     key: "payroll", at: ["/liquidaciones", "/api/payroll"],
     label: "Remuneraciones",
     module: GC,
-    basic: "1 porcentaje fijo por profesional",
-    pro: "Completas: descuentos, bonos y exportación",
-    enterprise: "Completas: descuentos, bonos y exportación",
+    consulta: "1 porcentaje fijo por profesional",
+    plus: "Completas: descuentos, bonos y exportación",
+    total: "Completas: descuentos, bonos y exportación",
   },
   {
     key: "fee_receipts", at: ["/mis-boletas", "/api/professional-payouts/invoices"],
     label: "Boletas de honorarios",
     module: GC,
-    basic: "Registro de boletas",
-    pro: "Liquidación automática con retención",
-    enterprise: "Liquidación automática con retención",
+    consulta: "Registro de boletas",
+    plus: "Liquidación automática con retención",
+    total: "Liquidación automática con retención",
   },
   {
     key: "labs", at: ["/api/exam-orders/catalog", "/api/patients/[id]/exam-orders"],
     label: "Laboratorios y exámenes",
     module: GC,
-    basic: "Orden de exámenes en PDF",
-    pro: "Resultados dentro de la ficha",
-    enterprise: "Resultados dentro de la ficha",
+    consulta: "Orden de exámenes en PDF",
+    plus: "Resultados dentro de la ficha",
+    total: "Resultados dentro de la ficha",
   },
   {
     key: "inventory", at: ["/inventario", "/api/inventario"],
     label: "Inventario",
     module: GC,
-    basic: "1 bodega · 50 productos",
-    pro: "3 bodegas · 500 productos",
-    enterprise: "Ilimitado, con lotes y vencimientos",
+    consulta: "1 bodega · 50 productos",
+    plus: "3 bodegas · 500 productos",
+    total: "Ilimitado, con lotes y vencimientos",
   },
-  { key: "agreements", at: ["/configuracion/convenios", "/api/agreements"], label: "Convenios", module: GC, basic: false, pro: true, enterprise: true },
-  { key: "equipment", at: ["/configuracion/recursos", "/api/resources/[id]/mantenciones"], label: "Equipos médicos y mantenciones", module: GC, basic: false, pro: true, enterprise: true },
-  { key: "adverse_events", at: ["/eventos-adversos", "/api/eventos-adversos"], label: "Registro de eventos adversos", module: GC, basic: false, pro: false, enterprise: true },
-  { key: "rem_report", label: "Reporte REM del Minsal", module: GC, basic: false, pro: false, enterprise: true, soon: true },
+  { key: "agreements", at: ["/configuracion/convenios", "/api/agreements"], label: "Convenios", module: GC, consulta: false, plus: true, total: true },
+  { key: "equipment", at: ["/configuracion/recursos", "/api/resources/[id]/mantenciones"], label: "Equipos médicos y mantenciones", module: GC, consulta: false, plus: true, total: true },
+  { key: "adverse_events", at: ["/eventos-adversos", "/api/eventos-adversos"], label: "Registro de eventos adversos", module: GC, consulta: false, plus: false, total: true },
+  { key: "rem_report", label: "Reporte REM del Minsal", module: GC, consulta: false, plus: false, total: true, soon: true },
   {
     key: "cash", at: ["/caja", "/api/caja/turno"],
     label: "Recaudación y cajas",
     module: OP,
-    basic: "Caja diaria con cierre",
-    pro: "Caja por usuario y turno, con arqueo guiado",
-    enterprise: "Caja por usuario y turno, con arqueo guiado",
+    consulta: "Caja diaria con cierre",
+    plus: "Caja por usuario y turno, con arqueo guiado",
+    total: "Caja por usuario y turno, con arqueo guiado",
   },
-  { key: "receipts", label: "Emisión de boletas", module: OP, basic: "Hasta 150 al mes", pro: "Sin tope", enterprise: "Sin tope", soon: true },
+  { key: "receipts", label: "Emisión de boletas", module: OP, consulta: "Hasta 150 al mes", plus: "Sin tope", total: "Sin tope", soon: true },
   {
     key: "cash_flow", at: ["/caja/flujo", "/api/cashflow"],
     label: "Flujo de caja automático",
     module: OP,
-    basic: "Saldo del día y del mes",
-    pro: "Proyección a 30 días y gráficos",
-    enterprise: "Proyección, comparación entre periodos y exportación",
+    consulta: "Saldo del día y del mes",
+    plus: "Proyección a 30 días y gráficos",
+    total: "Proyección, comparación entre periodos y exportación",
   },
-  { key: "internal_chat", at: ["/chat", "/api/chat/messages"], label: "Chat interno", module: OP, basic: true, pro: true, enterprise: true },
-  { key: "internal_alerts", at: ["/notificaciones", "/api/internal-alerts"], label: "Alertas internas", module: OP, basic: true, pro: true, enterprise: true },
-  { key: "vacations", at: ["/vacaciones", "/api/vacations/team"], label: "Vacaciones del equipo", module: OP, basic: true, pro: true, enterprise: true },
-  { key: "reports", at: ["/reportes", "/api/reportes"], label: "Reportes", module: OP, basic: "3 meses de historial", pro: "12 meses de historial", enterprise: "Historial completo" },
+  { key: "internal_chat", at: ["/chat", "/api/chat/messages"], label: "Chat interno", module: OP, consulta: true, plus: true, total: true },
+  { key: "internal_alerts", at: ["/notificaciones", "/api/internal-alerts"], label: "Alertas internas", module: OP, consulta: true, plus: true, total: true },
+  { key: "vacations", at: ["/vacaciones", "/api/vacations/team"], label: "Vacaciones del equipo", module: OP, consulta: true, plus: true, total: true },
+  { key: "reports", at: ["/reportes", "/api/reportes"], label: "Reportes", module: OP, consulta: "3 meses de historial", plus: "12 meses de historial", total: "Historial completo" },
   {
     key: "appointment_tasks", at: ["/tareas/automatizaciones", "/api/cron/appointment-automations"],
     label: "Tareas automáticas de citas",
     module: OP,
-    basic: "2 listas: recordatorio y confirmación",
-    pro: "10 propias",
-    enterprise: "Ilimitadas",
+    consulta: "2 listas: recordatorio y confirmación",
+    plus: "10 propias",
+    total: "Ilimitadas",
   },
-  { key: "email_templates", at: ["/api/clinic-settings/email-templates"], label: "Plantillas de correo", module: OP, basic: "Con tu logo", pro: "Editables", enterprise: "Editables" },
-  { key: "invoicing_integrations", label: "Integración con facturadores", module: OP, basic: false, pro: true, enterprise: true, soon: true },
-  { key: "branches", at: ["/sucursales", "/api/sucursales"], label: "Gestión de sucursales", module: OP, basic: "1 sede", pro: "2 sedes · +$49 c/u extra", enterprise: "Ilimitadas" },
-  { key: "performance_panel", at: ["/inicio", "/api/dashboard/widgets"], label: "Panel de desempeño", module: FR, basic: false, pro: false, enterprise: true },
-  { key: "custom_dashboards", at: ["/inicio", "/api/dashboard/layout"], label: "Paneles a medida", module: OP, basic: false, pro: false, enterprise: true },
-  { key: "app_connections", label: "Conexión con otras apps", module: OP, basic: false, pro: false, enterprise: true, soon: true },
+  { key: "email_templates", at: ["/api/clinic-settings/email-templates"], label: "Plantillas de correo", module: OP, consulta: "Con tu logo", plus: "Editables", total: "Editables" },
+  { key: "invoicing_integrations", label: "Integración con facturadores", module: OP, consulta: false, plus: true, total: true, soon: true },
+  { key: "branches", at: ["/sucursales", "/api/sucursales"], label: "Gestión de sucursales", module: OP, consulta: "1 sede", plus: "2 sedes · +$49 c/u extra", total: "Ilimitadas" },
+  { key: "performance_panel", at: ["/inicio", "/api/dashboard/widgets"], label: "Panel de desempeño", module: FR, consulta: false, plus: false, total: true },
+  { key: "custom_dashboards", at: ["/inicio", "/api/dashboard/layout"], label: "Paneles a medida", module: OP, consulta: false, plus: false, total: true },
+  { key: "app_connections", label: "Conexión con otras apps", module: OP, consulta: false, plus: false, total: true, soon: true },
   {
     key: "booking_campaigns", at: ["/crm/campanas", "/api/campaigns"],
     label: "Campañas de agendamiento",
     module: FR,
-    basic: "Origen de cada paciente",
-    pro: "Medición por campaña",
-    enterprise: "Medición por campaña",
+    consulta: "Origen de cada paciente",
+    plus: "Medición por campaña",
+    total: "Medición por campaña",
   },
   {
     key: "email_marketing", at: ["/crm/campanas/correo/[id]", "/api/crm/email"],
     label: "Email marketing y promociones",
     module: FR,
-    basic: "200 correos al mes",
-    pro: "1.000 correos al mes",
-    enterprise: "10.000 correos al mes",
+    consulta: "200 correos al mes",
+    plus: "1.000 correos al mes",
+    total: "10.000 correos al mes",
   },
   {
     key: "surveys", at: ["/encuesta/[token]", "/api/cron/satisfaction-surveys"],
     label: "Encuestas de satisfacción",
     module: FR,
-    basic: "Encuesta NPS",
-    pro: "Resultados por profesional",
-    enterprise: "Resultados por profesional",
+    consulta: "Encuesta NPS",
+    plus: "Resultados por profesional",
+    total: "Resultados por profesional",
   },
-  { key: "social_networks", label: "Redes sociales de la clínica", module: FR, basic: false, pro: true, enterprise: true, soon: true },
-  { key: "landing_pages", at: ["/crm/captacion", "/f/[slug]", "/l/[slug]"], label: "Landing pages y formularios", module: FR, basic: false, pro: true, enterprise: true },
-  { key: "lead_to_patient", at: ["/api/leads/[id]/convert"], label: "Lead a paciente en un clic", module: CRM, basic: true, pro: true, enterprise: true },
+  { key: "social_networks", label: "Redes sociales de la clínica", module: FR, consulta: false, plus: true, total: true, soon: true },
+  { key: "landing_pages", at: ["/crm/captacion", "/f/[slug]", "/l/[slug]"], label: "Landing pages y formularios", module: FR, consulta: false, plus: true, total: true },
+  { key: "lead_to_patient", at: ["/api/leads/[id]/convert"], label: "Lead a paciente en un clic", module: CRM, consulta: true, plus: true, total: true },
   {
     key: "omnichannel_inbox", at: ["/crm/conversaciones", "/api/chat-meta/conversations"],
     label: "Bandeja omnicanal",
     module: CRM,
-    basic: "Messenger",
-    pro: "WhatsApp, Instagram, Facebook, correo y chat web",
-    enterprise: "WhatsApp, Instagram, Facebook, correo y chat web",
+    consulta: "Messenger",
+    plus: "WhatsApp, Instagram, Facebook, correo y chat web",
+    total: "WhatsApp, Instagram, Facebook, correo y chat web",
   },
-  { key: "web_chat", at: ["/chat-sitio/[key]", "/api/public/webchat/[key]/start"], label: "Chat en la web de la clínica", module: CRM, basic: "Con la marca Zensya", pro: "Sin marca", enterprise: "Sin marca" },
-  { key: "pipeline", at: ["/crm/seguimiento", "/api/leads/pipeline"], label: "Pipeline de pacientes", module: CRM, basic: "Hasta 100 contactos", pro: "Completo", enterprise: "Completo" },
-  { key: "interaction_history", at: ["/crm/contactos", "/api/crm/contacts"], label: "Historial de interacciones", module: CRM, basic: "Últimos 90 días", pro: "Completo", enterprise: "Completo" },
-  { key: "crm_tasks", at: ["/tareas", "/api/tareas"], label: "Tareas y recordatorios", module: CRM, basic: "Hasta 50 tareas", pro: "Ilimitadas", enterprise: "Ilimitadas" },
+  { key: "web_chat", at: ["/chat-sitio/[key]", "/api/public/webchat/[key]/start"], label: "Chat en la web de la clínica", module: CRM, consulta: "Con la marca Zensya", plus: "Sin marca", total: "Sin marca" },
+  { key: "pipeline", at: ["/crm/seguimiento", "/api/leads/pipeline"], label: "Pipeline de pacientes", module: CRM, consulta: "Hasta 100 contactos", plus: "Completo", total: "Completo" },
+  { key: "interaction_history", at: ["/crm/contactos", "/api/crm/contacts"], label: "Historial de interacciones", module: CRM, consulta: "Últimos 90 días", plus: "Completo", total: "Completo" },
+  { key: "crm_tasks", at: ["/tareas", "/api/tareas"], label: "Tareas y recordatorios", module: CRM, consulta: "Hasta 50 tareas", plus: "Ilimitadas", total: "Ilimitadas" },
   {
     key: "treatment_followup", at: ["/seguimiento", "/api/seguimiento"],
     label: "Seguimiento de tratamientos",
     module: CRM,
-    basic: "Alerta de controles vencidos",
-    pro: "Seguimiento automático",
-    enterprise: "Seguimiento automático",
+    consulta: "Alerta de controles vencidos",
+    plus: "Seguimiento automático",
+    total: "Seguimiento automático",
   },
   {
     key: "segmentation", at: ["/crm/contactos", "/api/crm/lists"],
     label: "Segmentación",
     module: CRM,
-    basic: "Filtros simples",
-    pro: "Filtros simples",
-    enterprise: "Segmentos que se actualizan solos",
+    consulta: "Filtros simples",
+    plus: "Filtros simples",
+    total: "Segmentos que se actualizan solos",
   },
   {
     key: "online_payments",
     label: "Pagos en línea",
     module: CO,
-    basic: "1 medio de pago",
-    pro: "Todos los medios de pago",
-    enterprise: "Todos los medios de pago",
+    consulta: "1 medio de pago",
+    plus: "Todos los medios de pago",
+    total: "Todos los medios de pago",
     soon: true,
   },
-  { key: "google_calendar", label: "Google Calendar", module: CO, basic: "De Zensya a Google", pro: "En ambos sentidos", enterprise: "En ambos sentidos", soon: true },
-  { key: "imed", label: "Licencias y bonos con IMED", module: CO, basic: false, pro: true, enterprise: true, soon: true },
-  { key: "recemed", label: "Recetas con Recemed", module: CO, basic: false, pro: true, enterprise: true, soon: true },
-  { key: "fhir", at: ["/api/fhir/r4/metadata"], label: "Interoperabilidad HL7 FHIR", module: CO, basic: false, pro: false, enterprise: true },
-  { key: "api_webhooks", at: ["/configuracion/api", "/api/configuracion/webhooks", "/api/v1/patients"], label: "API y webhooks", module: CO, basic: false, pro: false, enterprise: true },
-  { key: "ai_booking_assistant", at: ["/api/public/booking/[key]/assistant"], label: "Asistente de reserva IA", module: IA, basic: "30 conversaciones al mes", pro: true, enterprise: true },
-  { key: "ai_suggested_replies", at: ["/api/ai/suggest-reply"], label: "Respuestas sugeridas IA", module: IA, basic: "50 al mes", pro: true, enterprise: true },
-  { key: "ai_lead_score", at: ["/api/ai/score-lead"], label: "Puntaje de leads IA", module: IA, basic: false, pro: true, enterprise: true },
+  { key: "google_calendar", label: "Google Calendar", module: CO, consulta: "De Zensya a Google", plus: "En ambos sentidos", total: "En ambos sentidos", soon: true },
+  { key: "imed", label: "Licencias y bonos con IMED", module: CO, consulta: false, plus: true, total: true, soon: true },
+  { key: "recemed", label: "Recetas con Recemed", module: CO, consulta: false, plus: true, total: true, soon: true },
+  { key: "fhir", at: ["/api/fhir/r4/metadata"], label: "Interoperabilidad HL7 FHIR", module: CO, consulta: false, plus: false, total: true },
+  { key: "api_webhooks", at: ["/configuracion/api", "/api/configuracion/webhooks", "/api/v1/patients"], label: "API y webhooks", module: CO, consulta: false, plus: false, total: true },
+  { key: "ai_booking_assistant", at: ["/api/public/booking/[key]/assistant"], label: "Asistente de reserva IA", module: IA, consulta: "30 conversaciones al mes", plus: true, total: true },
+  { key: "ai_suggested_replies", at: ["/api/ai/suggest-reply"], label: "Respuestas sugeridas IA", module: IA, consulta: "50 al mes", plus: true, total: true },
+  { key: "ai_lead_score", at: ["/api/ai/score-lead"], label: "Puntaje de leads IA", module: IA, consulta: false, plus: true, total: true },
 ];
+export const FEATURES: FeatureRow[] = FEATURE_TABLE.map((row) => ({ ...row, esencial: row.esencial ?? row.consulta }));
 
 export type FeatureKey = (typeof FEATURES)[number]["key"];
 export const featureRow = (key: string) => FEATURES.find((f) => f.key === key) ?? null;
 
-/** El plan más bajo que incluye una funcionalidad (para la tarjeta «Disponible en Pro»). */
+/** El plan más bajo que incluye una funcionalidad (para la tarjeta «Disponible en Plus»). */
 export function lowestPlanWith(key: string): PlanKey | null {
   const row = featureRow(key);
   if (!row) return null;
@@ -300,10 +359,10 @@ export const AI_MODULES: Record<
   {
     key: AiModuleKey;
     label: string;
-    priceUsd: number;
     unit: "profesional" | "centro" | "sede";
     plans: PlanKey[];
-    basicTrial: string | null;
+    /** Prueba gratis en los planes de entrada (Esencial y Consulta). */
+    entryTrial: string | null;
     /** Pantallas o endpoints que lo implementan (obligatorio sin «soon»). */
     at?: string[];
     /** Sin función todavía: se muestra «Próximamente» y no se puede activar (auditoría 8-12, PS13/IA02). */
@@ -313,32 +372,38 @@ export const AI_MODULES: Record<
   notes: {
     key: "notes",
     label: "Notas clínicas IA",
-    priceUsd: 15,
     unit: "profesional",
-    plans: ["basic", "pro", "enterprise"],
-    basicTrial: "10 dictados al mes",
+    plans: ["esencial", "consulta", "plus", "total"],
+    entryTrial: "10 dictados al mes",
     at: ["/dictado", "/api/ai/voice-draft"],
   },
   summary: {
     key: "summary",
     label: "Resumen clínico IA",
-    priceUsd: 9,
     unit: "profesional",
-    plans: ["basic", "pro", "enterprise"],
-    basicTrial: "5 resúmenes al mes",
+    plans: ["esencial", "consulta", "plus", "total"],
+    entryTrial: "5 resúmenes al mes",
     soon: true,
   },
   // Pausado: la IA se retomará más adelante (19-12-2026). No se vende ni se puede activar.
-  crm_agent: { key: "crm_agent", label: "Agente IA del CRM", priceUsd: 49, unit: "centro", plans: ["pro", "enterprise"], basicTrial: null, soon: true },
-  contact_center: { key: "contact_center", label: "Contact Center IA", priceUsd: 99, unit: "sede", plans: ["pro", "enterprise"], basicTrial: null, soon: true },
-  reports: { key: "reports", label: "Reportes IA", priceUsd: 15, unit: "centro", plans: ["pro", "enterprise"], basicTrial: null, soon: true },
-  controller: { key: "controller", label: "Contralor IA", priceUsd: 29, unit: "centro", plans: ["enterprise"], basicTrial: null, soon: true },
+  crm_agent: { key: "crm_agent", label: "Agente IA del CRM", unit: "centro", plans: ["plus", "total"], entryTrial: null, soon: true },
+  contact_center: { key: "contact_center", label: "Contact Center IA", unit: "sede", plans: ["plus", "total"], entryTrial: null, soon: true },
+  reports: { key: "reports", label: "Reportes IA", unit: "centro", plans: ["plus", "total"], entryTrial: null, soon: true },
+  controller: { key: "controller", label: "Contralor IA", unit: "centro", plans: ["total"], entryTrial: null, soon: true },
 };
 export const AI_MODULE_KEYS = Object.keys(AI_MODULES) as AiModuleKey[];
 
-/** Plan a partir del nombre libre que guardaba el super-admin («Pro», «Plan Enterprise»…). */
+/** Plan a partir del nombre libre que guardaba el super-admin («Pro», «Plan Enterprise», «Plus»…). */
 export function planKeyFromName(name: string | null | undefined): PlanKey | null {
   const n = (name ?? "").toLowerCase();
-  for (const key of ["enterprise", "pro", "basic"] as PlanKey[]) if (new RegExp(`\\b${key}\\b`).test(n)) return key;
+  for (const key of ["total", "plus", "consulta", "esencial", "enterprise", "pro", "basic"]) {
+    if (new RegExp(`\\b${key}\\b`).test(n)) return normalizePlanKey(key);
+  }
   return null;
+}
+
+/** «$59.000 + IVA», con «(por confirmar)» si el precio aún no está cerrado. */
+export function planPriceLabel(plan: PlanDef): string {
+  const amount = "$" + String(plan.priceClp).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${amount} + IVA${plan.priceConfirmed ? "" : " (por confirmar)"}`;
 }

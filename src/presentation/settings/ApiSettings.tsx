@@ -93,7 +93,7 @@ export default function ApiSettings() {
 
       {items ? (
         <>
-          {!available ? <Notice>La API está disponible desde el plan Enterprise. Revisa tu plan en Configuración › Plan.</Notice> : null}
+          {!available ? <Notice>La API está disponible desde el plan Total. Revisa tu plan en Configuración › Plan.</Notice> : null}
 
           {created ? (
             <section className="rounded-2xl border border-accent bg-accent/[0.06] p-4">

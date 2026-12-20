@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AI_MODULES, AI_MODULE_KEYS, FEATURES, PLANS, PLAN_KEYS, type AiModuleKey, type PlanKey } from "@/lib/plans/catalog";
+import { AI_MODULES, AI_MODULE_KEYS, FEATURES, PLANS, PLAN_KEYS, normalizePlanKey, planPriceLabel, type AiModuleKey, type PlanKey } from "@/lib/plans/catalog";
 import type { Entitlements } from "@/lib/plans/entitlements";
 import { api } from "./format";
 import { Field, btnGhost, btnPrimary, inputClass } from "./ui";
@@ -37,7 +37,7 @@ export default function ClinicPlanEditor({ clinicId, onSaved }: { clinicId: stri
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [plan, setPlan] = useState<PlanKey>("basic");
+  const [plan, setPlan] = useState<PlanKey>("consulta");
   const [grandfathered, setGrandfathered] = useState(false);
   const [extraPros, setExtraPros] = useState("0");
   const [extraSites, setExtraSites] = useState("0");
@@ -50,7 +50,7 @@ export default function ClinicPlanEditor({ clinicId, onSaved }: { clinicId: stri
   const apply = (v: View) => {
     setView(v);
     const s = v.subscription;
-    setPlan(((s?.planKey ?? v.entitlements.planKey) as PlanKey) || "basic");
+    setPlan(normalizePlanKey(s?.planKey ?? v.entitlements.planKey) ?? "consulta");
     setGrandfathered(s ? s.grandfathered : v.entitlements.grandfathered);
     setExtraPros(String(s?.extraProfessionals ?? 0));
     setExtraSites(String(s?.extraSites ?? 0));
@@ -138,7 +138,7 @@ export default function ClinicPlanEditor({ clinicId, onSaved }: { clinicId: stri
               <select className={inputClass} value={plan} onChange={(e) => setPlan(e.target.value as PlanKey)}>
                 {PLAN_KEYS.map((k) => (
                   <option key={k} value={k}>
-                    {PLANS[k].name} (US$ {PLANS[k].priceUsd})
+                    {PLANS[k].name} ({planPriceLabel(PLANS[k])})
                   </option>
                 ))}
               </select>

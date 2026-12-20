@@ -184,7 +184,7 @@ export async function POST(req: Request) {
     );
     const clinicLabels = await resolveClinicLabels(clinicIds);
     await ensureRutAvailable(parsed.data.rut);
-    // PS03: tope de profesionales (Basic, 20) y de usuarios de apoyo (Basic, 3) en cada sede elegida.
+    // PS03: tope de profesionales (Esencial 5, Consulta 20) y de usuarios de apoyo (Esencial 1, Consulta 3) en cada sede elegida.
     await assertCanAddMember(clinicIds, parsed.data.role);
     const requestedPermissions = normalizePermissions(parsed.data.permissions);
     // Dar permisos es tarea del Administrador (decisiones.md D-28). Quien crea con USERS sin ser

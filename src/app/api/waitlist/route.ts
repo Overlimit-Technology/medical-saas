@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     const session = await requireClinicSession();
     requireAction(session, "AGENDA", "create");
     requireRole(session, ["ADMIN"], ["AGENDA"]);
-    // PS03: lista de espera desde Pro.
+    // PS03: lista de espera desde Plus.
     await requireFeature(session.clinicId, "waitlist");
     const parsed = addSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });

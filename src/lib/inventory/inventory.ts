@@ -15,9 +15,10 @@ export class InventoryError extends Error {
 
 /** Lo que promete el catálogo de planes («1 bodega · 50 productos», «3 bodegas · 500 productos», «Ilimitado, con lotes y vencimientos»). */
 export const INVENTORY_LIMITS: Record<PlanKey, { warehouses: number | null; products: number | null; lots: boolean }> = {
-  basic: { warehouses: 1, products: 50, lots: false },
-  pro: { warehouses: 3, products: 500, lots: false },
-  enterprise: { warehouses: null, products: null, lots: true },
+  esencial: { warehouses: 1, products: 50, lots: false },
+  consulta: { warehouses: 1, products: 50, lots: false },
+  plus: { warehouses: 3, products: 500, lots: false },
+  total: { warehouses: null, products: null, lots: true },
 };
 
 export const MOVEMENT_KINDS = ["IN", "OUT", "ADJUST", "TRANSFER"] as const;

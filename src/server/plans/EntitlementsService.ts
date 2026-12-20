@@ -4,7 +4,7 @@
  * usuarios de apoyo y boxes; el de almacenamiento lo revisa PS04 y el de boletas, OP08 cuando exista.
  */
 import { prisma } from "@/lib/prisma";
-import { PLANS, featureRow, lowestPlanWith, planKeyFromName, type AiModuleKey, type PlanKey } from "@/lib/plans/catalog";
+import { PLANS, featureRow, lowestPlanWith, normalizePlanKey, planKeyFromName, type AiModuleKey, type PlanKey } from "@/lib/plans/catalog";
 import { checkLimit, computeEntitlements, hasFeature, type Entitlements, type SubscriptionInput } from "@/lib/plans/entitlements";
 import { limitForClinic } from "@/lib/storage/storageLimits";
 
@@ -37,7 +37,8 @@ export async function loadSubscription(clinicId: string): Promise<SubscriptionIn
   });
   if (!clinic) throw new PlanLimitError("Sede no encontrada.", 404, "PLAN_FEATURE");
   const sub = await prisma.clinicSubscription.findUnique({ where: { clinicId } }).catch(() => null);
-  const planKey: PlanKey = (sub?.planKey && sub.planKey in PLANS ? (sub.planKey as PlanKey) : null) ?? planKeyFromName(clinic.planName) ?? "enterprise";
+  // Lee llaves 2027 y antiguas (basic, pro, enterprise) mientras corre la migración de datos.
+  const planKey: PlanKey = normalizePlanKey(sub?.planKey) ?? planKeyFromName(clinic.planName) ?? "total";
   const overrides = asObject(sub?.overrides);
   const ai = asObject(sub?.aiModules);
   return {

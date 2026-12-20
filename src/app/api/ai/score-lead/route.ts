@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["ADMIN", "SECRETARY"]);
-    // PS03: puntaje de leads con IA desde Pro.
+    // PS03: puntaje de leads con IA desde Plus.
     await requireFeature(session.clinicId, "ai_lead_score");
 
     if (await isAiRateLimited(session.userId)) {

@@ -5,7 +5,7 @@ import { requireClinicSession } from "@/server/auth/requireSession";
 import { PageHead, StatusPill, View, zs } from "@/presentation/ui/zs";
 import { StorageService } from "@/server/storage/StorageService";
 import { StorageUsageBar } from "@/presentation/storage/StorageUsageBar";
-import { AI_MODULES, AI_MODULE_KEYS, FEATURES, PLANS, PLAN_KEYS, type PlanKey } from "@/lib/plans/catalog";
+import { AI_MODULES, AI_MODULE_KEYS, FEATURES, PLANS, PLAN_KEYS, planPriceLabel, type PlanKey } from "@/lib/plans/catalog";
 import { extraProfessionalsNeeded } from "@/lib/plans/entitlements";
 import { getEntitlements, planUsage } from "@/server/plans/EntitlementsService";
 
@@ -46,7 +46,7 @@ export default async function PlanPage() {
   ];
   const cell = (v: boolean | string) => (v === false ? "—" : v === true ? "✓" : v);
   const modules = Array.from(new Set(FEATURES.map((f) => f.module)));
-  const current: PlanKey = ent.grandfathered ? "enterprise" : ent.planKey;
+  const current: PlanKey = ent.grandfathered ? "total" : ent.planKey;
   const status = STATUS[clinic?.billingStatus ?? "TRIAL"];
   const price = clinic?.monthlyPrice
     ? new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(Number(clinic.monthlyPrice))
@@ -117,7 +117,7 @@ export default async function PlanPage() {
                 <div>
                   <p className="text-[14px] font-semibold text-slate-900">{def.label}</p>
                   <p className={zs.small}>
-                    {def.soon ? "Todavía no está disponible." : `US$ ${def.priceUsd} al mes por ${def.unit}`}
+                    {def.soon ? "Todavía no está disponible." : `Se cobra por ${def.unit}; pide el precio a Zensya`}
                     {!m.available && !def.soon ? ` · desde ${PLANS[def.plans[0]].name}` : ""}
                   </p>
                 </div>
@@ -140,8 +140,8 @@ export default async function PlanPage() {
           Qué incluye cada plan
         </h2>
         <p className={`${zs.small} mb-3 mt-1`}>
-          Basic US$ {PLANS.basic.priceUsd}, Pro US$ {PLANS.pro.priceUsd} y Enterprise desde US$ {PLANS.enterprise.priceUsd} al mes, más IVA (20 % menos con pago
-          anual).
+          {PLAN_KEYS.map((p) => `${PLANS[p].name} ${planPriceLabel(PLANS[p])}`).join(" · ")} al mes. WhatsApp viene en todos los planes; Instagram y
+          Messenger cuestan $5.000 + IVA por canal al mes en Esencial y Consulta, y vienen incluidos en Plus y Total.
         </p>
         {modules.map((mod) => (
           <details key={mod} className="border-t border-slate-200/70 py-2">

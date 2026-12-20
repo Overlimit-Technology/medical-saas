@@ -50,12 +50,12 @@ test("F-020: cantidades y lotes", () => {
 });
 
 test("F-020: topes por plan como promete el catálogo", () => {
-  assert.deepEqual(INVENTORY_LIMITS.basic, { warehouses: 1, products: 50, lots: false });
-  assert.deepEqual(INVENTORY_LIMITS.pro, { warehouses: 3, products: 500, lots: false });
-  assert.deepEqual(INVENTORY_LIMITS.enterprise, { warehouses: null, products: null, lots: true });
-  assert.doesNotThrow(() => assertWithinLimit("products", "basic", 49));
-  assert.throws(() => assertWithinLimit("products", "basic", 50), /hasta 50 productos/);
-  assert.throws(() => assertWithinLimit("warehouses", "basic", 1), /hasta 1 bodega\./);
-  assert.throws(() => assertWithinLimit("warehouses", "pro", 3), /hasta 3 bodegas/);
-  assert.doesNotThrow(() => assertWithinLimit("warehouses", "enterprise", 999));
+  assert.deepEqual(INVENTORY_LIMITS.consulta, { warehouses: 1, products: 50, lots: false });
+  assert.deepEqual(INVENTORY_LIMITS.plus, { warehouses: 3, products: 500, lots: false });
+  assert.deepEqual(INVENTORY_LIMITS.total, { warehouses: null, products: null, lots: true });
+  assert.doesNotThrow(() => assertWithinLimit("products", "consulta", 49));
+  assert.throws(() => assertWithinLimit("products", "consulta", 50), /hasta 50 productos/);
+  assert.throws(() => assertWithinLimit("warehouses", "consulta", 1), /hasta 1 bodega\./);
+  assert.throws(() => assertWithinLimit("warehouses", "plus", 3), /hasta 3 bodegas/);
+  assert.doesNotThrow(() => assertWithinLimit("warehouses", "total", 999));
 });

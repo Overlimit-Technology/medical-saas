@@ -1,16 +1,28 @@
-// PS03: planes. Unitarias del catálogo (matriz publicada: 65 funcionalidades, 43/57/65 incluidas), del cálculo de
-// lo permitido (adicionales, excepciones, «grandfathered», prueba, módulos de IA) y de los topes; contra la base:
-// una sede de prueba en Basic llega al tope de boxes, no puede usar lista de espera y una excepción lo cambia.
+// PS03 y planes 2027: unitarias del catálogo (matriz publicada: 65 funcionalidades, 43/43/57/65 incluidas en
+// Esencial, Consulta, Plus y Total), precios en CLP, lectura de llaves antiguas, cálculo de lo permitido (adicionales,
+// excepciones, «grandfathered», prueba, módulos de IA) y topes; contra la base: una sede de prueba en Consulta llega
+// al tope de boxes, no puede usar lista de espera y una excepción lo cambia.
 // Borra la sede de prueba al final.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { prisma } from "../src/lib/prisma";
-import { AI_MODULES, FEATURES, PLANS, PLAN_KEYS, lowestPlanWith, planKeyFromName } from "../src/lib/plans/catalog";
+import {
+  AI_MODULES,
+  FEATURES,
+  PLANS,
+  PLAN_KEYS,
+  WHATSAPP_EXTRA_MESSAGE_CLP,
+  lowestPlanWith,
+  normalizePlanKey,
+  planKeyFromName,
+  planPriceLabel,
+  type PlanKey,
+} from "../src/lib/plans/catalog";
 import { checkLimit, computeEntitlements, extraProfessionalsNeeded, hasFeature, type SubscriptionInput } from "../src/lib/plans/entitlements";
 
 const GB = 1024 ** 3;
 const base = (over: Partial<SubscriptionInput> = {}): SubscriptionInput => ({
-  planKey: "basic",
+  planKey: "consulta",
   grandfathered: false,
   extraProfessionals: 0,
   extraSites: 0,
@@ -25,27 +37,68 @@ const base = (over: Partial<SubscriptionInput> = {}): SubscriptionInput => ({
 test("catálogo: la matriz publicada", () => {
   assert.equal(FEATURES.length, 65);
   assert.equal(new Set(FEATURES.map((f) => f.key)).size, 65, "claves únicas");
-  const count = (p: "basic" | "pro" | "enterprise") => FEATURES.filter((f) => f[p] !== false).length;
-  assert.equal(count("basic"), 43);
-  assert.equal(count("pro"), 57);
-  assert.equal(count("enterprise"), 65);
+  const count = (p: PlanKey) => FEATURES.filter((f) => f[p] !== false).length;
+  assert.equal(count("esencial"), 43);
+  assert.equal(count("consulta"), 43);
+  assert.equal(count("plus"), 57);
+  assert.equal(count("total"), 65);
   // Un plan superior nunca pierde algo del inferior.
   for (const f of FEATURES) {
-    if (f.basic !== false) assert.notEqual(f.pro, false, f.key);
-    if (f.pro !== false) assert.notEqual(f.enterprise, false, f.key);
+    if (f.esencial !== false) assert.notEqual(f.consulta, false, f.key);
+    if (f.consulta !== false) assert.notEqual(f.plus, false, f.key);
+    if (f.plus !== false) assert.notEqual(f.total, false, f.key);
   }
-  assert.equal(PLANS.basic.limits.boxes, 5);
-  assert.equal(PLANS.basic.limits.professionalsMax, 20);
-  assert.equal(PLANS.pro.limits.sites, 2);
-  assert.equal(PLANS.enterprise.limits.storageBytes, 1024 * GB);
-  assert.equal(lowestPlanWith("waitlist"), "pro");
-  assert.equal(lowestPlanWith("patient_portal"), "enterprise");
-  assert.equal(lowestPlanWith("agenda"), "basic");
-  assert.deepEqual(AI_MODULES.controller.plans, ["enterprise"]);
-  assert.equal(planKeyFromName("Plan Enterprise"), "enterprise");
-  assert.equal(planKeyFromName("pro anual"), "pro");
+  assert.equal(PLANS.consulta.limits.boxes, 5);
+  assert.equal(PLANS.consulta.limits.professionalsMax, 20);
+  assert.equal(PLANS.plus.limits.sites, 2);
+  assert.equal(PLANS.total.limits.storageBytes, 1024 * GB);
+  assert.equal(lowestPlanWith("waitlist"), "plus");
+  assert.equal(lowestPlanWith("patient_portal"), "total");
+  assert.equal(lowestPlanWith("agenda"), "esencial");
+  assert.deepEqual(AI_MODULES.controller.plans, ["total"]);
+  assert.equal(planKeyFromName("Plan Enterprise"), "total");
+  assert.equal(planKeyFromName("pro anual"), "plus");
+  assert.equal(planKeyFromName("Plan Esencial"), "esencial");
   assert.equal(planKeyFromName("Profesional"), null);
-  assert.equal(PLAN_KEYS.length, 3);
+  assert.deepEqual(PLAN_KEYS, ["esencial", "consulta", "plus", "total"]);
+});
+
+test("planes 2027: precios en CLP, cupos de WhatsApp y canales", () => {
+  assert.deepEqual(
+    PLAN_KEYS.map((k) => [PLANS[k].name, PLANS[k].priceClp, PLANS[k].whatsappIncluded, PLANS[k].paidChannelClp]),
+    [
+      ["Esencial", 10_000, 100, 5_000],
+      ["Consulta", 59_000, 300, 5_000],
+      ["Plus", 119_000, 1_000, null],
+      ["Total", 219_000, 2_000, null],
+    ],
+  );
+  assert.equal(planPriceLabel(PLANS.plus), "$119.000 + IVA");
+  assert.equal(planPriceLabel(PLANS.consulta), "$59.000 + IVA (por confirmar)");
+  assert.equal(WHATSAPP_EXTRA_MESSAGE_CLP, 35);
+  assert.deepEqual([PLANS.esencial.limits.professionalsIncluded, PLANS.esencial.limits.supportUsers, PLANS.esencial.limits.professionalsMax], [1, 1, 5]);
+  assert.equal(PLANS.esencial.extraProfessionalClp, 5_000);
+  // Ninguna pantalla vuelve a ver precios en dólares.
+  assert.equal("priceUsd" in PLANS.plus, false);
+});
+
+test("llaves antiguas: se leen como su plan 2027", () => {
+  assert.equal(normalizePlanKey("basic"), "consulta");
+  assert.equal(normalizePlanKey("pro"), "plus");
+  assert.equal(normalizePlanKey("enterprise"), "total");
+  assert.equal(normalizePlanKey("plus"), "plus");
+  assert.equal(normalizePlanKey(" Total "), "total");
+  assert.equal(normalizePlanKey("gold"), null);
+  assert.equal(normalizePlanKey(null), null);
+});
+
+test("Esencial: más de 5 profesionales no se permite y pide pasarse a Consulta", () => {
+  const e = computeEntitlements(base({ planKey: "esencial", extraProfessionals: 3 }));
+  assert.equal(e.limits.professionalsIncluded, 4);
+  assert.equal(checkLimit(e, "professionalsMax", 4).ok, true);
+  const full = checkLimit(e, "professionalsMax", 5);
+  assert.equal(full.ok, false);
+  assert.match(full.message!, /Pásate a Consulta/);
 });
 
 test("lo permitido: plan, adicionales y excepciones", () => {
@@ -55,7 +108,7 @@ test("lo permitido: plan, adicionales y excepciones", () => {
   assert.equal(basic.features.online_booking, "1 link con la marca Zensya");
   assert.equal(basic.limits.storageBytes, 10 * GB);
 
-  const pro = computeEntitlements(base({ planKey: "pro", extraSites: 2, extraProfessionals: 3 }));
+  const pro = computeEntitlements(base({ planKey: "plus", extraSites: 2, extraProfessionals: 3 }));
   assert.equal(pro.limits.sites, 4);
   assert.equal(pro.limits.professionalsIncluded, 18);
   assert.equal(pro.limits.boxes, null);
@@ -77,8 +130,8 @@ test("lo permitido: plan, adicionales y excepciones", () => {
 });
 
 test("sede anterior a los planes: conserva todo", () => {
-  const g = computeEntitlements(base({ planKey: "basic", grandfathered: true, legacyClinicalAi: true }));
-  assert.equal(g.planName, "Basic");
+  const g = computeEntitlements(base({ planKey: "consulta", grandfathered: true, legacyClinicalAi: true }));
+  assert.equal(g.planName, "Consulta");
   assert.equal(g.grandfathered, true);
   assert.equal(g.limits.boxes, null);
   assert.equal(hasFeature(g, "patient_portal"), true);
@@ -95,7 +148,7 @@ test("módulos de IA y prueba", () => {
   assert.equal(b.aiModules.notes.active, true);
   assert.equal(b.aiModules.notes.quantity, 4);
   assert.equal(b.aiModules.summary.trial, "5 resúmenes al mes");
-  assert.equal(b.aiModules.crm_agent.available, false, "el agente del CRM no se vende en Basic");
+  assert.equal(b.aiModules.crm_agent.available, false, "el agente del CRM no se vende (IA en pausa)");
   assert.equal(b.aiModules.crm_agent.active, false);
   const now = new Date("2026-12-05T12:00:00Z");
   const t = computeEntitlements(base({ billingStatus: "TRIAL", trialEndsAt: new Date("2026-12-08T12:00:00Z") }), now);
@@ -113,7 +166,7 @@ test("topes: bloquea al llegar y conserva lo que sobra al bajar de plan", () => 
   const over = checkLimit(e, "boxes", 9);
   assert.deepEqual([over.ok, over.over], [false, true]);
   assert.equal(checkLimit(e, "supportUsers", 2, 2).ok, false, "dos a la vez pasan el tope de 3");
-  assert.equal(checkLimit(computeEntitlements(base({ planKey: "pro" })), "boxes", 500).ok, true);
+  assert.equal(checkLimit(computeEntitlements(base({ planKey: "plus" })), "boxes", 500).ok, true);
   assert.equal(extraProfessionalsNeeded(e, 9), 2);
   assert.equal(extraProfessionalsNeeded(computeEntitlements(base({ extraProfessionals: 2 })), 9), 0);
 });
@@ -129,7 +182,7 @@ before(async () => {
   if (!dbOk) return;
   const c = await prisma.clinic.create({ data: { name: `zz Prueba planes ${Date.now()}`, city: "Prueba", billingStatus: "ACTIVE", planName: "Basic" } });
   clinicId = c.id;
-  await prisma.clinicSubscription.create({ data: { clinicId, planKey: "basic" } });
+  await prisma.clinicSubscription.create({ data: { clinicId, planKey: "consulta" } });
 });
 
 after(async () => {

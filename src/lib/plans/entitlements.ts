@@ -9,7 +9,7 @@ export type LimitKey = keyof PlanLimits;
 
 export type SubscriptionInput = {
   planKey: PlanKey;
-  /** Sede anterior a los planes: conserva todo lo que tenía (Enterprise) hasta que el equipo decida. */
+  /** Sede anterior a los planes: conserva todo lo que tenía (Total, antes Enterprise) hasta que el equipo decida. */
   grandfathered: boolean;
   extraProfessionals: number;
   extraSites: number;
@@ -42,12 +42,12 @@ const DAY = 86_400_000;
 const add = (base: number | null, extra: number) => (base === null ? null : base + Math.max(0, extra));
 
 export function computeEntitlements(sub: SubscriptionInput, now = new Date()): Entitlements {
-  // La sede antigua queda con lo de Enterprise para no perder nada; el nombre de su plan se mantiene.
-  const base = sub.grandfathered ? PLANS.enterprise : PLANS[sub.planKey];
+  // La sede antigua queda con lo de Total para no perder nada; el nombre de su plan se mantiene.
+  const base = sub.grandfathered ? PLANS.total : PLANS[sub.planKey];
   const limits: PlanLimits = {
     ...base.limits,
     professionalsIncluded: add(base.limits.professionalsIncluded, sub.extraProfessionals),
-    // Los profesionales extra se cobran: el máximo solo existe en Basic (20).
+    // Los profesionales extra se cobran: el máximo existe en Esencial (5) y Consulta (20).
     professionalsMax: base.limits.professionalsMax,
     sites: add(base.limits.sites, sub.extraSites),
   };
@@ -61,13 +61,13 @@ export function computeEntitlements(sub: SubscriptionInput, now = new Date()): E
     }
   }
 
-  const planForFeatures: PlanKey = sub.grandfathered ? "enterprise" : sub.planKey;
+  const planForFeatures: PlanKey = sub.grandfathered ? "total" : sub.planKey;
   const features: Record<string, boolean | string> = {};
   for (const row of FEATURES) features[row.key] = row[planForFeatures];
   for (const [k, v] of Object.entries(sub.overrides.features ?? {})) {
     if (!(k in features)) continue;
     // Activar por excepción usa el alcance del plan más alto; quitar deja la funcionalidad fuera.
-    features[k] = v ? (features[k] === false ? FEATURES.find((f) => f.key === k)!.enterprise : features[k]) : false;
+    features[k] = v ? (features[k] === false ? FEATURES.find((f) => f.key === k)!.total : features[k]) : false;
   }
 
   const aiModules = {} as Entitlements["aiModules"];
@@ -79,7 +79,7 @@ export function computeEntitlements(sub: SubscriptionInput, now = new Date()): E
     aiModules[key] = {
       active: available && (quantity > 0 || legacy),
       quantity: legacy && quantity === 0 ? 1 : quantity,
-      trial: !sub.grandfathered && sub.planKey === "basic" && quantity === 0 ? def.basicTrial : null,
+      trial: !sub.grandfathered && (sub.planKey === "esencial" || sub.planKey === "consulta") && quantity === 0 ? def.entryTrial : null,
       available,
     };
   }
@@ -133,7 +133,9 @@ export function checkLimit(e: Entitlements, key: Exclude<LimitKey, "storageBytes
     over,
     message: ok
       ? null
-      : `Tu plan ${e.planName} permite hasta ${limit} ${limit === 1 ? label.one : label.many} (tienes ${used}). Para agregar más, revisa tu plan en Configuración › Plan.`,
+      : e.planKey === "esencial" && key === "professionalsMax" && !e.grandfathered
+        ? `El plan Esencial permite hasta ${limit} profesionales (tienes ${used}). Pásate a Consulta para sumar más.`
+        : `Tu plan ${e.planName} permite hasta ${limit} ${limit === 1 ? label.one : label.many} (tienes ${used}). Para agregar más, revisa tu plan en Configuración › Plan.`,
   };
 }
 

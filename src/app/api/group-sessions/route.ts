@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     const session = await requireClinicSession();
     requireAction(session, "AGENDA", "create");
     requireRole(session, ["ADMIN"], ["AGENDA"]);
-    // PS03: citas grupales desde Pro.
+    // PS03: citas grupales desde Plus.
     await requireFeature(session.clinicId, "group_sessions");
     const parsed = createSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
