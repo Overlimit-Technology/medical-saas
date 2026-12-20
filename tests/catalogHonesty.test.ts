@@ -1,97 +1,64 @@
 // P1 #6 · Catálogo honesto: nada se vende como disponible sin código que lo respalde.
-// Cada funcionalidad o módulo de IA sin «soon» debe tener aquí al menos una ruta o servicio que exista.
-// Al construir algo marcado «soon», se quita la marca y se agrega su evidencia; al marcar algo «soon», se quita de aquí.
+// Cada funcionalidad o módulo de IA sin «soon» declara en `at` (src/lib/plans/catalog.ts) la pantalla
+// o el endpoint que la implementa, y aquí se verifica que exista su page.tsx o route.ts.
 // Ejecutar: npm run test:catalog
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { AI_MODULES, AI_MODULE_KEYS, FEATURES } from "../src/lib/plans/catalog";
 
-const EVIDENCE: Record<string, string[]> = {
-  agenda: ["src/app/(app)/agenda", "src/server/appointments"],
-  online_booking: ["src/server/booking/BookingService.ts", "src/app/api/public/booking"],
-  confirmations: ["src/server/appointments"],
-  self_service: ["src/server/appointments/SelfService.ts", "src/app/api/enlace"],
-  waiting_room: ["src/server/recepcion"],
-  guided_visit: ["src/server/consultations/ConsultationsService.ts"],
-  clinical_record: ["src/server/clinical/ClinicalHistoryService.ts"],
-  patient_images: ["src/server/imaging"],
-  prescriptions: ["src/server/documents"],
-  documents: ["src/server/documents"],
-  consents: ["src/server/consents/ConsentRequestService.ts"],
-  resources: ["src/server/resources"],
-  waitlist: ["src/server/waitlist"],
-  group_sessions: ["src/server/group-sessions"],
-  dicom: ["src/server/imaging/DicomService.ts"],
-  patient_portal: ["src/app/api/portal"],
-  treatments: ["src/server/treatments", "src/server/treatment-plans"],
-  payments_expenses: ["src/server/expenses"],
-  payroll: ["src/server/professional-payouts"],
-  fee_receipts: ["src/app/(app)/mis-boletas"],
-  labs: ["src/server/exams"],
-  agreements: ["src/server/agreements"],
-  equipment: ["src/server/resources"],
-  inventory: ["src/server/inventory/InventoryService.ts", "src/app/api/inventario", "src/app/(app)/inventario"],
-  adverse_events: ["src/server/quality/AdverseEventsService.ts", "src/app/api/eventos-adversos", "src/app/(app)/eventos-adversos"],
-  aesthetic_face: ["src/lib/clinical/faceMap.ts", "src/presentation/consultation/components/FaceMapInput.tsx"],
-  api_webhooks: ["src/server/api/ApiKeyService.ts", "src/app/api/v1", "src/server/webhooks/WebhookService.ts", "src/app/(app)/configuracion/api"],
-  cash: ["src/server/cash/CashService.ts"],
-  cash_flow: ["src/server/cashflow"],
-  internal_chat: ["src/server/chat"],
-  internal_alerts: ["src/server/internal-alerts"],
-  vacations: ["src/server/vacations"],
-  reports: ["src/server/reportes"],
-  appointment_tasks: ["src/server/automations"],
-  email_templates: ["src/emails"],
-  branches: ["src/server/sucursales"],
-  performance_panel: ["src/server/dashboard"],
-  custom_dashboards: ["src/presentation/dashboard/custom"],
-  booking_campaigns: ["src/server/booking/BookingService.ts"],
-  email_marketing: ["src/server/campaigns"],
-  surveys: ["src/server/surveys"],
-  landing_pages: ["src/app/api/public/forms"],
-  lead_to_patient: ["src/server/leads"],
-  omnichannel_inbox: ["src/server/chat-meta"],
-  web_chat: ["src/server/webchat"],
-  pipeline: ["src/server/crm"],
-  interaction_history: ["src/server/crm"],
-  crm_tasks: ["src/server/tareas"],
-  treatment_followup: ["src/server/seguimiento"],
-  segmentation: ["src/server/crm"],
-  fhir: ["src/app/api/fhir/r4"],
-  ai_booking_assistant: ["src/server/ai"],
-  ai_suggested_replies: ["src/server/ai"],
-  ai_lead_score: ["src/lib/crm/leadScore.ts"],
-  // Módulos de IA
-  "ai:notes": ["src/app/api/ai/voice-draft/route.ts"],
-  "ai:crm_agent": ["src/server/ai"],
-};
+/** URL de cada pantalla y endpoint de src/app (sin grupos «(app)»). */
+function appRoutes(): Set<string> {
+  const routes = new Set<string>();
+  const walk = (dir: string, url: string[]) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        const seg = /^\(.*\)$/.test(entry.name) ? [] : [entry.name];
+        walk(join(dir, entry.name), [...url, ...seg]);
+      } else if (entry.name === "page.tsx" || entry.name === "route.ts") {
+        routes.add("/" + url.join("/"));
+      }
+    }
+  };
+  walk("src/app", []);
+  return routes;
+}
 
-test("cada funcionalidad disponible tiene una ruta o servicio que existe", () => {
-  const problems: string[] = [];
-  for (const f of FEATURES) {
-    if (f.soon) continue;
-    const paths = EVIDENCE[f.key];
-    if (!paths?.length) problems.push(`${f.key} (${f.label}): se vende como disponible y no tiene evidencia; márcala soon o agrega dónde está`);
-    else for (const p of paths) if (!existsSync(p)) problems.push(`${f.key}: no existe ${p}`);
-  }
-  for (const key of AI_MODULE_KEYS) {
-    const def = AI_MODULES[key];
-    if (def.soon) continue;
-    const paths = EVIDENCE[`ai:${key}`];
-    if (!paths?.length) problems.push(`ai:${key} (${def.label}): módulo de IA sin evidencia`);
-    else for (const p of paths) if (!existsSync(p)) problems.push(`ai:${key}: no existe ${p}`);
-  }
+const ROUTES = appRoutes();
+
+function problemsFor(name: string, at: string[] | undefined): string[] {
+  if (!at?.length) return [`${name}: se vende como disponible y no declara pantalla ni endpoint; márcala soon o agrega «at»`];
+  return at.filter((r) => !ROUTES.has(r)).map((r) => `${name}: no existe la pantalla o endpoint ${r}`);
+}
+
+test("cada funcionalidad disponible declara una pantalla o endpoint que existe", () => {
+  const problems = FEATURES.filter((f) => !f.soon).flatMap((f) => problemsFor(`${f.key} (${f.label})`, f.at));
   assert.deepEqual(problems, []);
 });
 
-test("la evidencia no nombra funcionalidades que ya no existen en el catálogo", () => {
-  const keys = new Set([...FEATURES.map((f) => f.key), ...AI_MODULE_KEYS.map((k) => `ai:${k}`)]);
-  const stale = Object.keys(EVIDENCE).filter((k) => !keys.has(k));
-  assert.deepEqual(stale, []);
+test("cada módulo de IA disponible declara una pantalla o endpoint que existe", () => {
+  const problems = AI_MODULE_KEYS.filter((k) => !AI_MODULES[k].soon).flatMap((k) => problemsFor(`ai:${k}`, AI_MODULES[k].at));
+  assert.deepEqual(problems, []);
 });
 
-test("lo marcado «Próximamente» no aparece como disponible en la evidencia", () => {
-  const contradictory = FEATURES.filter((f) => f.soon && EVIDENCE[f.key]).map((f) => f.key);
+test("lo marcado «Próximamente» no declara implementación", () => {
+  const contradictory = [
+    ...FEATURES.filter((f) => f.soon && f.at?.length).map((f) => f.key),
+    ...AI_MODULE_KEYS.filter((k) => AI_MODULES[k].soon && AI_MODULES[k].at?.length).map((k) => `ai:${k}`),
+  ];
   assert.deepEqual(contradictory, [], "si ya está construida, quita soon");
+});
+
+test("el Agente IA del CRM no se vende (IA en pausa) y la receta no promete vademécum", () => {
+  assert.equal(AI_MODULES.crm_agent.soon, true);
+  const rx = FEATURES.find((f) => f.key === "prescriptions");
+  assert.ok(rx);
+  for (const v of [rx.label, rx.basic, rx.pro, rx.enterprise]) assert.doesNotMatch(String(v), /vademécum/i);
+});
+
+test("el verificador detecta una ruta inexistente", () => {
+  assert.equal(problemsFor("x", ["/no-existe"]).length, 1);
+  assert.equal(problemsFor("x", undefined).length, 1);
+  assert.deepEqual(problemsFor("x", ["/agenda"]), []);
 });
