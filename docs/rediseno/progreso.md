@@ -768,3 +768,44 @@ Encargo del 19-12-2026 («completar las funciones parciales de Zensya, sin IA»)
 - `npm run test:unit` (392 pruebas, 0 fallas, con `DATABASE_URL` definida aunque no haya conexión), `npm run lint` y `npx tsc --noEmit`.
 - Pruebas nuevas: `tests/reminderButtons.test.ts`, `channelNumbers`, `whatsappQuota`, `consent`, `channelStatus` y `leadAds`. Las del Graph falso están en `tests/crmMessaging.test.ts` (puertos 4013 y 4014) y en `leadAds` (puerto 4015).
 - A mano: reservar en `/reservar/<sede>` (el enlace «leer» abre el texto vigente) y apagar WhatsApp en el portal › Mi perfil › Mis avisos. Luego revisar en Configuración › Comunicaciones › Mensajería que el aviso salga por correo con el motivo «pidió no recibir WhatsApp».
+
+## Funciones parciales sin IA · Fase 3: pagos · 2026-12-21
+
+El dinero de los pacientes va siempre directo a la cuenta de la clínica (Mercado Pago o Klap). Zensya solo cobra su propia suscripción, con su cuenta Flow.
+
+| Tarea | Estado | Qué quedó |
+|---|---|---|
+| 3.1 Capa de pagos | ✅ (`a50c2e3`) | Interfaz `PaymentProvider` (`src/server/payments/types.ts`) con cobro online, estado, webhook, devolución, cobro y cancelación en terminal y lista de terminales. Conexión por clínica y proveedor con credenciales cifradas (`PaymentConnection`, `CREDENTIALS_ENCRYPTION_KEY`). `Payment` y `PaymentEvent` son idempotentes. Un pago aprobado entra a la caja por turno («Pagos en línea», `Sale` / `SalePayment`) y a la ficha. `posProvider()` elige según la conexión de la clínica. **Mercado Pago** completo: OAuth en Configuración › Pagos, Checkout Pro, Point (órdenes en terminal), webhooks con firma y devoluciones. **Klap** preparado: interfaz completa y modo simulado; el modo real responde 501 con TODO claros hasta tener documentación y ambiente de pruebas. **Simulado** para desarrollo y tests. |
+| 3.2 Portal y abonos | ✅ (`cc68e47`) | Botón «Pagar» en cada cuenta pendiente del portal (Mercado Pago de la clínica). Abono opcional por tratamiento (monto fijo o porcentaje) en Configuración › Tratamientos, cobrado en la reserva online y en el portal. Si no se paga en N minutos (Configuración › Pagos, 30 por defecto), la hora se libera (cron `/api/cron/payments`). Al confirmarse, se registra en caja y ficha y se manda el comprobante por correo. Sin proveedor conectado sigue «Puedes pagar en recepción». |
+| 3.3 Devoluciones | ✅ (`da248f6`) | Al cancelar desde la clínica una cita con abono pagado se pregunta «¿Devolver el abono?» (solo ADMIN) y se devuelve por Mercado Pago. Caja › Pagos en línea tiene «Devolver» total o parcial (solo ADMIN), que queda como movimiento en la caja. Alerta de pago duplicado (mismo paciente, monto y deuda en menos de 10 minutos) y de abono pagado tarde sobre una cita cancelada. |
+| 3.4 Máquinas externas y cartola | ✅ (`011a4c3`) | Medio «Tarjeta en máquina externa» en Cobrar, con máquina (lista por sede) y, opcional, autorización y últimos 4 dígitos. Caja › Conciliación carga la cartola o liquidación en CSV o Excel. Trae formatos para Transbank, Getnet, BCI y Klap, y un asistente que mapea columnas y guarda el mapeo por sede. Cruza por autorización y por monto y hora (tolerancia configurable, 15 minutos por defecto). Estados: calza, solo en el banco y solo en Zensya. Cada diferencia se resuelve con «Crear pago faltante» o «Marcar revisado». Reporte por día y máquina, exportable a Excel. |
+| 3.5 Cobro de la suscripción | ✅ (`68a40b2`) | Cuota desglosada: plan, profesionales extra (Esencial), canales con costo y mensajes de WhatsApp sobre el cupo del mes anterior, más IVA. Primer mes a $990 + IVA para clínicas nuevas, configurable en Super-admin › Cobranza. Cargo automático a tarjeta con Flow (preparado para UF) y pago manual por transferencia que registra el super-admin. Morosidad: recordatorios el día del cobro, a los 3 y a los 6 días; a los 7, la cuenta pasa a solo lectura. Se puede ver todo, fichas incluidas, y pagar. Hay un aviso en todas las pantallas y la cuenta se reactiva sola al pagar. Configuración › Plan muestra la próxima cuota, la tarjeta, el cambio de plan (subir de inmediato con cobro proporcional; bajar desde el próximo cobro), el historial y los comprobantes. De `feat-superadmin` se reescribió solo la cobranza y la auditoría (`SuperAdminAuditLog`), sin el modelo `Plan` ni la medición de IA. La factura tiene su punto de integración en `src/server/billing/invoicing.ts`. |
+
+**Arreglo en esta fase** (`0ab715c`): la tabla `Payment` (3.1) tiene `patientId` y faltaba en la exportación de datos del paciente (Ley 21.719). Se detectó al correr la suite completa.
+
+**Pendiente o con riesgo:**
+- Migraciones escritas y **no aplicadas** (base compartida con producción): `20261221090000_payments_layer`, `20261221100000_booking_deposit`, `20261221110000_external_card_reconciliation` y `20261221120000_subscription_billing`, además de las de las fases 1 y 2. La de 3.5 usa `IF NOT EXISTS` por si la de `feat-superadmin` (`20261124120000`) ya se aplicó en la base; no crea `Plan` ni las tablas de IA.
+- Crons nuevos que hay que programar: `/api/cron/payments` cada 5 minutos (vence abonos y libera la hora, igual que waitlist) y `/api/cron/billing` una vez al día a las 12:00 de Chile (genera cobros, cobra la tarjeta y lleva la morosidad). **No** están en `vercel.json`; hay que agregarlos donde se programan los demás.
+- Solo lectura: se aplica en `requireClinicSession` a todo pedido a la API que no sea GET, salvo pagar, sesión, cambio de sede y avisos. Para eso el middleware ahora también corre en `/api/*`, pero solo para pasar el método y la ruta reales. No cubre las dos *server actions* del CRM (conversaciones y reputación) ni lo que hacen los pacientes: la reserva online y el portal siguen funcionando, para no perjudicarlos.
+- Una clínica en prueba (`TRIAL`) no genera cobros. El primer cobro sale el día de cobro siguiente a pasar a «Activo». El día de cobro es el que define el super-admin o, si no hay, el día del alta, con un máximo de 28.
+- Formatos de cartola: Transbank, Getnet, BCI y Klap no publican un formato oficial. Se armaron con los nombres de columna habituales y hay que validarlos con archivos reales de las clínicas. Si no calzan, el asistente de columnas sirve igual.
+- La conciliación solo cruza los pagos anotados como «Máquina externa». Las máquinas Point de Mercado Pago ya calzan solas por la API.
+- Abono: el selector de la reserva solo muestra los tratamientos con abono. Quien elige «Consulta o no estoy seguro» no paga abono.
+- No se corrió `npm run build`. Nada se probó contra Mercado Pago, Klap ni Flow reales.
+
+**Variables nuevas** (en `.env.example`): `MP_CLIENT_ID`, `MP_CLIENT_SECRET`, `MP_WEBHOOK_SECRET`, `MP_API_BASE_URL`, `MP_AUTH_BASE_URL`, `KLAP_MODE`, `PAYMENTS_ALLOW_SIMULATED`, `FLOW_API_KEY`, `FLOW_SECRET_KEY`, `FLOW_BASE_URL` y `FLOW_MODE`.
+
+**Pasos manuales (equipo Zensya):**
+- Mercado Pago: crear la aplicación de Zensya (Marketplace, OAuth) con la URL de vuelta `/api/payments/mercadopago/callback` y el webhook `/api/payments/webhook/mercadopago`. Copiar la clave secreta del webhook a `MP_WEBHOOK_SECRET`.
+- Klap: firmar el convenio y conseguir la documentación y el ambiente de pruebas. Completar los TODO de `src/server/payments/providers/klap.ts`.
+- Flow: contratar la cuenta de Zensya con cobro a clientes (suscripciones o «cargo a cliente») y emisión de documentos. Cargar `FLOW_API_KEY` y `FLOW_SECRET_KEY` y probar primero con `FLOW_BASE_URL=https://sandbox.flow.cl/api`.
+- Programar los crons `payments` y `billing`.
+- Antes de activar el cobro: definir el día de cobro y la forma de pago de cada clínica en Super-admin › Cobranza, y avisar a las clínicas la fecha del primer cobro.
+
+**Cómo probar:**
+- `npm run test:unit` (419 pruebas: 414 pasan, 0 fallan y 5 se omiten porque necesitan base; con `DATABASE_URL` definida aunque no haya conexión), `npm run lint` y `npx tsc --noEmit`.
+- Pruebas nuevas: `tests/payments.test.ts` (Mercado Pago falso, puerto 4021), `deposit`, `refunds` (puerto 4022), `reconciliation` (archivos de ejemplo en `tests/fixtures/cartolas/`) y `subscriptionBilling` (Flow falso, puerto 4031).
+- A mano, en desarrollo (todo en modo simulado):
+  - En Configuración › Pagos, conectar «Modo de prueba». Poner abono a un tratamiento, reservar en `/reservar/<sede>` y pagar en la página simulada; el pago aparece en Caja › Pagos en línea.
+  - En Caja › Conciliación, agregar la máquina «BCI», cobrar una venta con «Máquina externa» y cargar `tests/fixtures/cartolas/bci.csv`.
+  - En Configuración › Plan, registrar una tarjeta: el simulado vuelve al tiro. Luego subir de plan y revisar el cobro proporcional en el historial.
