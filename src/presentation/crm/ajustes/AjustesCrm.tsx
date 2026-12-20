@@ -6,6 +6,7 @@
  * Cada sección tiene su estado real; lo que todavía no tiene backend sale como "Próximamente" con lo que falta.
  */
 import Link from "next/link";
+import WhatsAppUsageCard from "@/presentation/messaging/WhatsAppUsageCard";
 import { useEffect, useState, type ReactNode } from "react";
 import { EyeOff, Facebook, GitBranch, Megaphone, MessageSquareText, Moon, Plug, Radio, Tags, UserCheck, type LucideIcon } from "lucide-react";
 import { useToast } from "@/presentation/common/dialogs";
@@ -111,6 +112,9 @@ function CanalesSection() {
   return (
     <div className="flex flex-col gap-5">
       <SectionHead title="Canales y números" text="Los números de WhatsApp y las páginas o cuentas por donde entran los leads." />
+      <Panel className="!p-4">
+        <WhatsAppUsageCard />
+      </Panel>
       {rows === null ? (
         <p className="text-[13px] text-slate-400">Cargando…</p>
       ) : rows.filter((c) => c.status === "CONNECTED").length === 0 ? (

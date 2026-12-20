@@ -1,4 +1,6 @@
 import { randomBytes } from "node:crypto";
+import { QUOTA_REACHED_MESSAGE } from "@/lib/messaging/whatsappQuota";
+import { WhatsAppQuota } from "@/server/messaging/whatsappQuota";
 import { ObjectId, type Collection } from "mongodb";
 import { getChatDb, inboxStoreKind, setChatDbForTests, type ChatDb, type StoreKind } from "./chatStore";
 import { getInboxDirectory } from "./inboxDirectory";
@@ -346,6 +348,13 @@ async function dispatchOutbound(input: {
   const clinicId = conversation.clinicId;
   const directory = getInboxDirectory();
 
+  // 2.4: WhatsApp real cuenta para el cupo del mes. Sin cobro por mensaje extra, se avisa antes de enviar.
+  const countsQuota = conversation.channel === "WHATSAPP" && ctx.store === "real";
+  if (countsQuota) {
+    const quota = await WhatsAppQuota.status(clinicId);
+    if (!quota.allowed) throw new InboxError(QUOTA_REACHED_MESSAGE, 402, "QUOTA_REACHED");
+  }
+
   const now = new Date();
   const senderLabel = await directory.userLabel(userId);
 
@@ -388,6 +397,7 @@ async function dispatchOutbound(input: {
       { $set: { status: "SENT" satisfies MetaMessageStatus, ...(ctx.store === "demo" ? { demoSentAt: new Date() } : {}) } }
     );
     if (externalMessageId) await reconcileIn(ctx, clinicId, externalMessageId);
+    if (countsQuota) await WhatsAppQuota.record(clinicId);
   } catch (error) {
     const reason = error instanceof Error ? error.message : "Meta rechazo el mensaje.";
     await ctx.messages.updateOne({ _id: insertedId }, { $set: { status: "FAILED" satisfies MetaMessageStatus, errorMessage: reason } });
@@ -711,6 +721,9 @@ export class MetaChatService {
       { projection: { _id: 1 } }
     );
     if (recent) return null;
+    // 2.4: la respuesta automatica por WhatsApp tambien cuenta; sin cupo ni cobro extra, no se envia.
+    const countsQuota = conversation.channel === "WHATSAPP" && ctx.store === "real";
+    if (countsQuota && !(await WhatsAppQuota.status(input.clinicId)).allowed) return null;
     const transport = await getTransport();
     const sender = await resolveSender(transport, conversation);
     const now = new Date();
@@ -735,6 +748,7 @@ export class MetaChatService {
     try {
       const externalMessageId = await sendTextVia(transport, sender, conversation.contact.externalUserId, text);
       await ctx.messages.updateOne({ _id: insertedId }, { $set: { externalMessageId, status: "SENT" satisfies MetaMessageStatus } });
+      if (countsQuota) await WhatsAppQuota.record(input.clinicId);
       await ctx.conversations.updateOne(
         { _id: conversation._id, clinicId: input.clinicId },
         { $set: { updatedAt: now, lastMessageText: text, lastMessageAt: now, lastDirection: "OUTBOUND" } }

@@ -29,6 +29,7 @@ import { answerSimulated } from "../src/server/chat-meta/assistant/simulatedAssi
 import { buildPseudonymizedTranscript, mapBack } from "../src/server/chat-meta/assistant/geminiAssistant";
 import { ASSISTANT_LIMITS, buildAssistantContext, checkAssistantLimits, chooseAssistantProvider, resetAssistantLimitsForTests } from "../src/server/chat-meta/assistant/assistantService";
 import { downloadMessagingMedia } from "../src/server/chat-meta/metaMedia";
+import { memoryQuota, setWhatsAppQuotaForTests } from "../src/server/messaging/whatsappQuota";
 import type { MetaConversationDoc, MetaMessageDoc, TeamMember } from "../src/server/chat-meta/inboxTypes";
 
 // El Graph falso es un modulo ESM (.mjs): se carga con import() dinamico.
@@ -72,8 +73,11 @@ const rows = async (db: InMemoryChatDb, name: string, filter: object = {}) =>
 
 before(() => {
   setInboxDirectoryForTests(directory);
+  // 2.4: el cupo de WhatsApp se cuenta en memoria (sin base de datos).
+  setWhatsAppQuotaForTests(memoryQuota({ included: 1000, overageEnabled: true }));
 });
 after(() => {
+  setWhatsAppQuotaForTests(null);
   setInboxDirectoryForTests(null);
   setChatDbForTests("real", null);
   setChatDbForTests("demo", null);
@@ -346,6 +350,46 @@ test("IA: limite por usuario por minuto", () => {
   assert.throws(() => checkAssistantLimits("c", "u", now + 100), /muchas preguntas/);
   assert.doesNotThrow(() => checkAssistantLimits("c", "u", now + 61_000));
   resetAssistantLimitsForTests();
+});
+
+// ---------- 2.4: cupo de WhatsApp en la bandeja ----------
+
+test("Cupo de WhatsApp: la bandeja cuenta cada envío y, sin cobro extra, avisa antes de enviar", async () => {
+  freshStores();
+  delete env.CRM_DEMO_MODE;
+  const quota = memoryQuota({ included: 2, overageEnabled: false });
+  setWhatsAppQuotaForTests(quota);
+  const sent: string[] = [];
+  const ctx: SendContext = { channel: "WHATSAPP", phoneNumberId: "2000000000000001", token: "t", connection: null };
+  setTransportForTests({
+    ...realTransport,
+    kind: "real",
+    resolveSender: async () => ctx,
+    sendText: async (_c, _to, text) => {
+      sent.push(text);
+      return `wamid.Q${sent.length}`;
+    },
+  });
+  try {
+    const saved = await MetaChatService.ingestInboundMessage({ clinicId: "clinic-demo", channel: "WHATSAPP", externalUserId: "56900000999", displayName: "Paciente Cupo", phone: "56900000999", text: "Hola", externalMessageId: "wamid.in.q1" });
+    const conversationId = saved.item.conversationId;
+    await MetaChatService.sendMessage({ clinicId: "clinic-demo", userId: "u-camila", conversationId, text: "Uno" });
+    await MetaChatService.sendMessage({ clinicId: "clinic-demo", userId: "u-camila", conversationId, text: "Dos" });
+    assert.equal((await quota.status("clinic-demo")).sent, 2);
+    await assert.rejects(
+      MetaChatService.sendMessage({ clinicId: "clinic-demo", userId: "u-camila", conversationId, text: "Tres" }),
+      (error: Error & { code?: string; status?: number }) => error.code === "QUOTA_REACHED" && error.status === 402 && /cupo/.test(error.message)
+    );
+    assert.deepEqual(sent, ["Uno", "Dos"], "el tercero no llega a Meta");
+    assert.deepEqual(quota.alerts.map((a) => a.threshold), [80, 100]);
+    // Con cobro extra, sigue enviando y queda el exceso.
+    quota.state.overageEnabled = true;
+    await MetaChatService.sendMessage({ clinicId: "clinic-demo", userId: "u-camila", conversationId, text: "Tres" });
+    assert.equal((await quota.status("clinic-demo")).overage, 1);
+  } finally {
+    setTransportForTests(null);
+    setWhatsAppQuotaForTests(memoryQuota({ included: 1000, overageEnabled: true }));
+  }
 });
 
 // ---------- 2.2: plantillas con botones, ciclo completo contra el Graph falso ----------

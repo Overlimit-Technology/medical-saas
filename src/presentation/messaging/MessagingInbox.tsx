@@ -42,6 +42,21 @@ export default function MessagingInbox({ replyTargetMinutes, headerTools }: { re
 
   const [snapshot, setSnapshot] = useState<InboxSnapshot | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // 2.4: si se llegó al cupo de WhatsApp sin cobro extra, se avisa antes de escribir.
+  const [quotaBlocked, setQuotaBlocked] = useState(false);
+  useEffect(() => {
+    const check = () =>
+      fetch("/api/messaging/whatsapp-usage", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((j: { ok?: boolean; allowed?: boolean }) => setQuotaBlocked(Boolean(j.ok && j.allowed === false)))
+        .catch(() => undefined);
+    void check();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void check();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
   const [filters, setFilters] = useState<ListFilters>(EMPTY_FILTERS);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [messages, setMessages] = useState<InboxMessage[]>([]);
@@ -498,6 +513,15 @@ export default function MessagingInbox({ replyTargetMinutes, headerTools }: { re
           />
           {selected ? (
             <ChatPane
+              notice={
+                quotaBlocked && selected.channel === "WHATSAPP" && !demo ? (
+                  <div className="alert warn" role="alert" style={{ margin: "8px 12px 0" }}>
+                    <span>
+                      <b>Cupo de WhatsApp del mes completo.</b> No se pueden enviar mensajes por WhatsApp hasta el próximo mes o hasta que Administración active el cobro por mensaje extra en Configuración › Plan.
+                    </span>
+                  </div>
+                ) : null
+              }
               conversation={selected}
               messages={messagesFor === selected.id ? messages : []}
               loading={messagesFor !== selected.id}

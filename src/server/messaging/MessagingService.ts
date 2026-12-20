@@ -9,6 +9,7 @@ import { findSendingConnection, readConnectionToken } from "@/server/chat-meta/m
 import { withRevocationCheck } from "@/server/chat-meta/connectionRevocation";
 import { catalogByKey, cleanParam, fillTemplate, type TemplateKey } from "@/server/messaging/catalog";
 import { reminderButtonPayload } from "@/lib/messaging/reminderButtons";
+import { WhatsAppQuota } from "@/server/messaging/whatsappQuota";
 import { describeBlocked, planChannels, type Channel, type RecipientFacts, type RequestedChannel } from "@/server/messaging/policy";
 
 /**
@@ -158,6 +159,8 @@ async function deliverOnce(row: { id: string }, channel: Channel, ctx: DeliverCt
       const quickReplyPayloads = cat.buttons?.length && ctx.patientId ? cat.buttons.map((b) => reminderButtonPayload(b.action, ctx.patientId!)) : undefined;
       const wamid = await deps.sendWhatsApp({ clinicId: ctx.clinicId, to: whatsappRecipient(to), name: ctx.waTemplate!.name, language: ctx.waTemplate!.language, params: ctx.params, quickReplyPayloads });
       await prisma.outboundMessage.update({ where: { id: row.id }, data: { channel, toAddress: to, templateName: ctx.waTemplate!.name, status: "SENT", sentAt: now, providerMessageId: wamid ?? undefined, error: null } });
+      // 2.4: cada mensaje aceptado por Meta cuenta para el cupo del mes.
+      await WhatsAppQuota.record(ctx.clinicId, now);
       return { ok: true as const };
     } catch (error) {
       const message = whatsappError(error);
@@ -192,7 +195,13 @@ async function processRow(rowId: string, input: SendInput, options: { ignoreQuie
     prisma.whatsAppTemplate.findUnique({ where: { clinicId_key: { clinicId: input.clinicId, key: input.template } }, select: { name: true, language: true, status: true } }),
   ]);
   const transactional = cat.transactional || input.purpose === "prueba";
-  const plan = planChannels(input.channel, recipient, transactional, { connected: Boolean(connection), templateApproved: waTemplate?.status === "APPROVED" });
+  // 2.4: sin cobro por mensaje extra, el cupo agotado saca a WhatsApp (los avisos siguen por correo).
+  const quota = connection ? await WhatsAppQuota.status(input.clinicId, deps.now()).catch(() => null) : null;
+  const plan = planChannels(input.channel, recipient, transactional, {
+    connected: Boolean(connection),
+    templateApproved: waTemplate?.status === "APPROVED",
+    quotaReached: quota ? !quota.allowed : false,
+  });
 
   if (!plan.usable.length) {
     const reason = describeBlocked(plan.blocked);

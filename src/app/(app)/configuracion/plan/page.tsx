@@ -1,4 +1,5 @@
 import Link from "next/link";
+import WhatsAppUsageCard from "@/presentation/messaging/WhatsAppUsageCard";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireClinicSession } from "@/server/auth/requireSession";
@@ -103,6 +104,15 @@ export default async function PlanPage() {
           })}
         </ul>
       </section>
+      <section className={zs.card} aria-labelledby="whatsapp-uso">
+        <h2 id="whatsapp-uso" className="font-display text-[17px] font-bold text-slate-900">
+          Mensajes de WhatsApp
+        </h2>
+        <div className="mt-3">
+          <WhatsAppUsageCard />
+        </div>
+      </section>
+
       <section className={zs.card} aria-labelledby="modulos-ia">
         <h2 id="modulos-ia" className="font-display text-[17px] font-bold text-slate-900">
           Módulos de IA

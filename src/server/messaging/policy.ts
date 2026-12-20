@@ -19,7 +19,7 @@ export type RecipientFacts = {
   channelConsent: ChannelConsent;
 };
 
-export type WhatsAppFacts = { connected: boolean; templateApproved: boolean };
+export type WhatsAppFacts = { connected: boolean; templateApproved: boolean; /** 2.4: cupo del mes agotado y sin cobro por mensaje extra. */ quotaReached?: boolean };
 
 export const SKIP_REASONS = {
   NO_EMAIL: "No tiene correo registrado.",
@@ -28,6 +28,7 @@ export const SKIP_REASONS = {
   NO_CONSENT: "No ha aceptado recibir comunicaciones.",
   WA_NOT_CONNECTED: "WhatsApp no está conectado en la sede.",
   WA_TEMPLATE: "La plantilla de WhatsApp aún no está aprobada por Meta.",
+  WA_QUOTA: "Se llegó al cupo de WhatsApp del mes y el cobro por mensaje extra está desactivado.",
 } as const;
 export type SkipCode = keyof typeof SKIP_REASONS;
 
@@ -39,6 +40,7 @@ export function channelBlock(channel: Channel, r: RecipientFacts, transactional:
   if (!r.phoneE164) return "NO_PHONE";
   if (!wa.connected) return "WA_NOT_CONNECTED";
   if (!wa.templateApproved) return "WA_TEMPLATE";
+  if (wa.quotaReached) return "WA_QUOTA";
   return null;
 }
 

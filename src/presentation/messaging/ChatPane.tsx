@@ -39,6 +39,8 @@ type Props = {
   onOpenFile: (url: string) => void;
   /** 2.1 (b): copia un adjunto recibido a los documentos del paciente vinculado. */
   onSaveToRecord?: (message: InboxMessage, index: number) => void;
+  /** 2.4: aviso sobre el envío (por ejemplo, cupo de WhatsApp completo). */
+  notice?: import("react").ReactNode;
   onError: (message: string) => void;
 };
 
@@ -420,6 +422,7 @@ export default function ChatPane(props: Props) {
           </button>
         </div>
       </header>
+      {props.notice}
 
       {isWa && windowOpen && (
         <div className="win" role="status">

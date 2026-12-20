@@ -465,6 +465,8 @@ model ClinicSettings {
   // Horas de silencio del CRM (D-185), "HH:MM" en hora de Chile: los correos de flujos esperan a que terminen.
   crmQuietStart                      String?
   crmQuietEnd                        String?
+  // 2.4: al pasar el cupo de WhatsApp del plan, seguir enviando y cobrar $35 + IVA por mensaje extra (por defecto: si).
+  whatsappOverageEnabled             Boolean   @default(true)
   // Resumen diario de tareas por correo (D-185) y el último día enviado (YYYY-MM-DD).
   crmDailyDigest                     Boolean   @default(false)
   crmDigestSentOn                    String?
@@ -4400,4 +4402,23 @@ model TeamChatGroupMessage {
   group TeamChatGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
 
   @@index([groupId, createdAt])
+}
+
+/// 2.4 · Mensajes de WhatsApp enviados por la sede en el mes (hora de Chile). Cuenta todo lo que Meta cobra:
+/// avisos automaticos y envios de la bandeja, tambien dentro de la ventana de 24 h. Sin datos de pacientes.
+model WhatsAppUsage {
+  id         String    @id @default(cuid())
+  clinicId   String
+  /// «2026-12»
+  period     String
+  sent       Int       @default(0)
+  /// Cupo del plan vigente al ultimo envio del mes. Exceso = max(0, sent - included).
+  included   Int       @default(0)
+  alert80At  DateTime?
+  alert100At DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([clinicId, period])
+  @@index([period])
 }
