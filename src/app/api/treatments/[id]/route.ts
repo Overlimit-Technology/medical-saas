@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { requireAction } from "@/server/auth/requireAction";
 import { TreatmentsService } from "@/server/treatments/TreatmentsService";
+import { normalizeDeposit } from "@/lib/payments/deposit";
 
 const updateTreatmentSchema = z.object({
   name: z.string().trim().min(1),
@@ -11,6 +12,9 @@ const updateTreatmentSchema = z.object({
   fonasaCode: z.string().trim().regex(/^\d{7}$/).nullable().optional().or(z.literal("")),
   // CR04: control cada N días (1 a 1095) o null.
   controlEveryDays: z.number().int().min(1).max(1095).nullable().optional(),
+  // 3.2: abono al reservar en línea.
+  depositMode: z.enum(["FIXED", "PERCENT"]).nullable().optional(),
+  depositValue: z.number().int().min(1).max(10_000_000).nullable().optional(),
 });
 
 export async function PUT(req: Request, { params }: { params: { id: string } }) {
@@ -24,6 +28,8 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
     if (!parsed.success) {
       return NextResponse.json({ ok: false, error: "Invalid payload" }, { status: 400 });
     }
+    const deposit = normalizeDeposit(parsed.data.depositMode, parsed.data.depositValue);
+    if (!deposit.ok) return NextResponse.json({ ok: false, error: deposit.error }, { status: 400 });
 
     const item = await TreatmentsService.update(params.id, session.clinicId, parsed.data);
     return NextResponse.json({ ok: true, item });

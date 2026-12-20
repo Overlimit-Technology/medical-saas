@@ -7,7 +7,10 @@ import type { BookingSlot, PublicDoctor } from "@/server/booking/BookingService"
 import ZensyaLogo from "./ZensyaLogo";
 import { capFirst, dateBlock, longDate } from "./format";
 
-type Props = { slug: string; doctors: PublicDoctor[]; clinicAddress: string | null };
+type DepositOptions = { holdMinutes: number; treatments: Array<{ id: string; name: string; deposit: number }> };
+type Deposit = { checkoutUrl: string; amount: number; holdMinutes: number };
+type Props = { slug: string; doctors: PublicDoctor[]; clinicAddress: string | null; deposits?: DepositOptions | null };
+const clp = (n: number) => `$${Math.round(n).toLocaleString("es-CL")}`;
 
 const initials = (name: string) =>
   name
@@ -17,7 +20,8 @@ const initials = (name: string) =>
     .map((p) => p.charAt(0).toUpperCase())
     .join("");
 
-export default function PortalBooking({ slug, doctors, clinicAddress }: Props) {
+export default function PortalBooking({ slug, doctors, clinicAddress, deposits = null }: Props) {
+  const [treatmentId, setTreatmentId] = useState("");
   const [step, setStep] = useState(0);
   const [doctorId, setDoctorId] = useState<string | null>(null);
   const [slots, setSlots] = useState<BookingSlot[] | null>(null);
@@ -25,7 +29,7 @@ export default function PortalBooking({ slug, doctors, clinicAddress }: Props) {
   const [slot, setSlot] = useState<BookingSlot | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ when: string; doctorName: string } | null>(null);
+  const [done, setDone] = useState<{ when: string; doctorName: string; deposit?: Deposit | null } | null>(null);
 
   const doctor = doctors.find((d) => d.id === doctorId) ?? null;
 
@@ -62,7 +66,7 @@ export default function PortalBooking({ slug, doctors, clinicAddress }: Props) {
       const res = await fetch(`/api/portal/${slug}/reservar`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ doctorId, startAt: slot.startAt }),
+        body: JSON.stringify({ doctorId, startAt: slot.startAt, treatmentId: treatmentId || undefined }),
       });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error);
@@ -93,6 +97,15 @@ export default function PortalBooking({ slug, doctors, clinicAddress }: Props) {
         <p className="text">
           Con {done.doctorName}. La clínica la revisará y te avisaremos cuando quede confirmada.
         </p>
+        {done.deposit ? (
+          <div className="card" style={{ textAlign: "left" }}>
+            <b>Paga el abono de {clp(done.deposit.amount)} para asegurar tu hora</b>
+            <p className="small">Tienes {done.deposit.holdMinutes} minutos. Si no se paga a tiempo, la hora se libera.</p>
+            <a className="btn" href={done.deposit.checkoutUrl} style={{ marginTop: 10 }}>
+              Pagar abono
+            </a>
+          </div>
+        ) : null}
         <div className="row" style={{ justifyContent: "center" }}>
           <Link className="btn" href={`/portal/${slug}/citas`}>
             Ver mis citas
@@ -206,6 +219,20 @@ export default function PortalBooking({ slug, doctors, clinicAddress }: Props) {
           {step === 2 && doctor && slot ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
               <h2 style={{ font: "700 20px/1.3 var(--zs-font-display)" }}>Revisa y confirma</h2>
+              {deposits ? (
+                <label className="field">
+                  <span>¿A qué vienes? (opcional)</span>
+                  <select value={treatmentId} onChange={(e) => setTreatmentId(e.target.value)}>
+                    <option value="">Consulta o no estoy seguro</option>
+                    {deposits.treatments.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} · abono {clp(t.deposit)}
+                      </option>
+                    ))}
+                  </select>
+                  {treatmentId ? <small className="small">Al reservar pagarás el abono en línea. Tienes {deposits.holdMinutes} minutos.</small> : null}
+                </label>
+              ) : null}
               <div className="appt">
                 <div className="date">
                   <small>{dateBlock(new Date(slot.startAt)).weekday}</small>

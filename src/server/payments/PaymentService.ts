@@ -21,7 +21,7 @@ export class PaymentError extends Error {
   }
 }
 
-const logEvent = async (paymentId: string | null, provider: string, type: string, payload: unknown, providerEventId?: string) => {
+export const logPaymentEvent = async (paymentId: string | null, provider: string, type: string, payload: unknown, providerEventId?: string) => {
   try {
     await prisma.paymentEvent.create({ data: { paymentId, provider, type, payload: payload as Prisma.InputJsonValue, providerEventId: providerEventId ?? null } });
     return true;
@@ -46,6 +46,8 @@ export type CreateOnlinePaymentInput = {
   idempotencyKey: string;
   createdById?: string | null;
 };
+
+const logEvent = logPaymentEvent;
 
 /** Crea (o devuelve, si la clave ya existe) un cobro en línea con el proveedor conectado de la sede. */
 export async function createOnlinePayment(input: CreateOnlinePaymentInput) {

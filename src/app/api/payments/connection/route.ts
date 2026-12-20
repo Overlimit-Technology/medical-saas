@@ -7,6 +7,7 @@ import { AuditService } from "@/server/audit/AuditService";
 import { disconnectPaymentConnection, mercadoPagoAppConfig, saveSimpleConnection, simulatedAllowed, toPublicPaymentConnection } from "@/server/payments/connections";
 import { klapMode } from "@/server/payments/providers/klap";
 import { PROVIDER_LABEL, type ProviderKey } from "@/lib/payments/rules";
+import { holdMinutes } from "@/lib/payments/deposit";
 
 export const dynamic = "force-dynamic";
 
@@ -19,11 +20,15 @@ export async function GET() {
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"]);
-    const rows = await prisma.paymentConnection.findMany({ where: { clinicId: session.clinicId }, orderBy: { createdAt: "asc" } });
+    const [rows, clinic] = await Promise.all([
+      prisma.paymentConnection.findMany({ where: { clinicId: session.clinicId }, orderBy: { createdAt: "asc" } }),
+      prisma.clinic.findUnique({ where: { id: session.clinicId }, select: { depositHoldMinutes: true } }),
+    ]);
     return NextResponse.json({
       ok: true,
       connections: rows.map(toPublicPaymentConnection),
       available: { mercadopago: Boolean(mercadoPagoAppConfig()), klap: klapMode() === "simulado", simulado: simulatedAllowed() },
+      depositHoldMinutes: holdMinutes(clinic?.depositHoldMinutes),
     });
   } catch (error) {
     return apiError(error, "No se pudieron cargar los pagos en línea.");
@@ -59,5 +64,20 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     return apiError(error, "No se pudo desconectar.");
+  }
+}
+
+/** 3.2 · Minutos para pagar el abono antes de liberar la hora. */
+export async function PATCH(req: Request) {
+  try {
+    const session = await requireClinicSession();
+    requireRole(session, ["ADMIN"]);
+    const parsed = z.object({ depositHoldMinutes: z.number().int().min(10).max(1440) }).safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return NextResponse.json({ ok: false, error: "Escribe entre 10 y 1440 minutos." }, { status: 400 });
+    await prisma.clinic.update({ where: { id: session.clinicId }, data: { depositHoldMinutes: parsed.data.depositHoldMinutes } });
+    await audit(session, "payments_settings", `Plazo para pagar el abono: ${parsed.data.depositHoldMinutes} min`, req);
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return apiError(error, "No se pudo guardar.");
   }
 }

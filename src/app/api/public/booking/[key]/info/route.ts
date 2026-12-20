@@ -3,6 +3,7 @@ import { BookingError, BookingService } from "@/server/booking/BookingService";
 import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
 import { publicWaitlistEnabled } from "@/server/booking/bookingWaitlist";
 import { reportError } from "@/server/monitoring/errorMonitor";
+import { depositOptions } from "@/server/payments/DepositService";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,11 @@ export async function GET(req: Request, { params }: { params: { key: string } })
     }
 
     const clinic = await BookingService.resolveClinic(params.key);
-    const [doctors, waitlist] = await Promise.all([BookingService.listDoctors(clinic.clinicId), publicWaitlistEnabled(clinic.clinicId)]);
+    const [doctors, waitlist, deposits] = await Promise.all([
+      BookingService.listDoctors(clinic.clinicId),
+      publicWaitlistEnabled(clinic.clinicId),
+      depositOptions(clinic.clinicId).catch(() => null),
+    ]);
 
     return NextResponse.json({
       ok: true,
@@ -29,6 +34,8 @@ export async function GET(req: Request, { params }: { params: { key: string } })
       doctors,
       // F-016: muestra «Avísame si se libera una hora» si el plan incluye la lista de espera.
       waitlist,
+      // 3.2: tratamientos con abono en línea (null si la sede no cobra en línea).
+      deposits: deposits && deposits.treatments.length ? deposits : null,
     });
   } catch (error) {
     if (error instanceof BookingError) {

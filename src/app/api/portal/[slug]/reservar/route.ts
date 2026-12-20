@@ -6,6 +6,7 @@ import { notifyOnlineBooking } from "@/server/booking/notifyOnlineBooking";
 import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
 import { requirePortalApi, type PortalContext } from "@/server/portal/PortalService";
 import { invalid, portalErrorResponse, tooMany } from "@/server/portal/apiResponse";
+import { startDeposit } from "@/server/payments/DepositService";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
   }
 }
 
-const bodySchema = z.object({ doctorId: z.string().min(1).max(60), startAt: z.string().min(10).max(40) });
+const bodySchema = z.object({ doctorId: z.string().min(1).max(60), startAt: z.string().min(10).max(40), treatmentId: z.string().min(1).max(60).optional() });
 
 export async function POST(req: Request, { params }: { params: { slug: string } }) {
   try {
@@ -78,7 +79,12 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
       origin: new URL(req.url).origin,
     });
 
-    return NextResponse.json({ ok: true, booking: { when: booking.when, doctorName: booking.doctorName } });
+    // 3.2: abono en línea del tratamiento elegido. Si falla el proveedor, se paga en recepción.
+    const deposit = parsed.data.treatmentId
+      ? await startDeposit({ clinicId: clinic.clinicId, appointmentId: booking.appointmentId, treatmentId: parsed.data.treatmentId, returnPath: `/portal/${params.slug}/citas` }).catch(() => null)
+      : null;
+
+    return NextResponse.json({ ok: true, booking: { when: booking.when, doctorName: booking.doctorName, deposit } });
   } catch (error) {
     return portalErrorResponse(error, "No pudimos reservar tu hora.");
   }

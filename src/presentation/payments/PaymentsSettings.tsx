@@ -6,7 +6,7 @@ import { PageHead, View } from "@/presentation/ui/zs";
 import { useConfirm } from "@/presentation/common/dialogs";
 
 type Conn = { provider: string; label: string; status: string; accountLabel: string | null; liveMode: boolean; connectedAt: string; lastError: string | null };
-type Data = { connections: Conn[]; available: { mercadopago: boolean; klap: boolean; simulado: boolean } };
+type Data = { connections: Conn[]; available: { mercadopago: boolean; klap: boolean; simulado: boolean }; depositHoldMinutes: number };
 
 const btn = "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-50";
 
@@ -23,6 +23,24 @@ export default function PaymentsSettings({ ok, error }: { ok: string | null; err
       .catch(() => setMessage({ tone: "err", text: "No se pudo cargar." }));
   }, []);
   useEffect(load, [load]);
+
+  const [hold, setHold] = useState("");
+  useEffect(() => {
+    if (data) setHold(String(data.depositHoldMinutes));
+  }, [data]);
+  const saveHold = async () => {
+    setBusy("hold");
+    try {
+      const res = await fetch("/api/payments/connection", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ depositHoldMinutes: Number(hold) }) });
+      const j = (await res.json()) as { ok: boolean; error?: string };
+      if (!j.ok) throw new Error(j.error ?? "No se pudo guardar.");
+      setMessage({ tone: "ok", text: "Plazo del abono guardado." });
+    } catch (e) {
+      setMessage({ tone: "err", text: e instanceof Error ? e.message : "No se pudo guardar." });
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const conn = (p: string) => data?.connections.find((c) => c.provider === p && c.status === "CONNECTED") ?? null;
 
@@ -133,6 +151,29 @@ export default function PaymentsSettings({ ok, error }: { ok: string | null; err
               })
             : null}
         </div>
+      ) : null}
+      {data ? (
+        <section className="zs-glass flex flex-col gap-2 rounded-[24px] p-5" aria-labelledby="pay-hold">
+          <h2 id="pay-hold" className="text-base font-semibold text-slate-900">
+            Abono al reservar
+          </h2>
+          <p className="text-sm text-slate-600">
+            El monto se define en cada tratamiento (Configuración › Tratamientos). Aquí eliges cuántos minutos tiene el paciente para pagarlo antes de que la hora se libere.
+          </p>
+          <div className="flex items-center gap-2">
+            <input
+              value={hold}
+              onChange={(e) => setHold(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              inputMode="numeric"
+              aria-label="Minutos para pagar el abono"
+              className="w-24 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm tabular-nums"
+            />
+            <span className="text-sm text-slate-600">minutos</span>
+            <button type="button" className={`${btn} border border-slate-200 bg-white text-slate-700`} disabled={busy !== null || !hold} onClick={() => void saveHold()}>
+              Guardar
+            </button>
+          </div>
+        </section>
       ) : null}
       <p className="text-xs text-slate-500">Sin una cuenta conectada, el portal muestra «Puedes pagar en recepción». Los pagos en línea entran solos a la caja «Pagos en línea».</p>
     </View>

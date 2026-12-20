@@ -97,6 +97,11 @@ export default function Treatments() {
                         <span className="flex flex-col">
                           <span className="font-display font-semibold text-slate-900">{item.name}</span>
                           {item.controlEveryDays ? <span className="text-[12px] text-slate-500">Control cada {item.controlEveryDays} días</span> : null}
+                          {item.depositMode && item.depositValue ? (
+                            <span className="text-[12px] text-slate-500">
+                              Abono al reservar: {item.depositMode === "PERCENT" ? `${item.depositValue} %` : formatPrice(item.depositValue)}
+                            </span>
+                          ) : null}
                         </span>
                       </div>
                     </td>
@@ -216,6 +221,39 @@ export default function Treatments() {
                   </span>
                 )}
               </label>
+
+              <fieldset className="flex flex-col gap-1.5">
+                <legend className="text-sm font-medium text-slate-900">Abono al reservar en línea</legend>
+                <div className="flex gap-2">
+                  <select
+                    value={state.form.depositMode}
+                    onChange={(e) => actions.handleFieldChange("depositMode", e.target.value)}
+                    className={`${zs.input} w-44`}
+                    aria-label="Tipo de abono"
+                  >
+                    <option value="">Sin abono</option>
+                    <option value="FIXED">Monto fijo</option>
+                    <option value="PERCENT">Porcentaje del precio</option>
+                  </select>
+                  {state.form.depositMode ? (
+                    <input
+                      value={state.form.depositValue}
+                      onChange={(e) => actions.handleFieldChange("depositValue", e.target.value.replace(/\D/g, "").slice(0, state.form.depositMode === "PERCENT" ? 3 : 8))}
+                      inputMode="numeric"
+                      placeholder={state.form.depositMode === "PERCENT" ? "Ej.: 30" : "Ej.: 10000"}
+                      aria-label={state.form.depositMode === "PERCENT" ? "Porcentaje del abono" : "Monto del abono en pesos"}
+                      className={`${zs.input} flex-1 tabular-nums ${state.errors.depositValue ? "border-[#c23434]" : ""}`}
+                    />
+                  ) : null}
+                </div>
+                {state.errors.depositValue ? (
+                  <span className="text-[12.5px] text-[#c23434]">{state.errors.depositValue}</span>
+                ) : (
+                  <span className="text-[12.5px] text-slate-500">
+                    Se cobra al reservar en línea si la clínica conectó Mercado Pago (Configuración › Pagos). Si no se paga a tiempo, la hora se libera.
+                  </span>
+                )}
+              </fieldset>
 
               {state.apiError && <Notice tone="err">{state.apiError}</Notice>}
 

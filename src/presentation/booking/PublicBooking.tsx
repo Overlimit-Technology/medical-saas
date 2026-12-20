@@ -26,7 +26,10 @@ type Slot = {
 type ChatMessage = { role: "user" | "assistant"; text: string };
 /** F-017: cupo de una sesión grupal que la sede ofrece en línea. */
 type GroupOffer = { id: string; title: string; doctorName: string; startAt: string; endAt: string; seatsLeft: number };
-type Confirmation = { when: string; doctorName: string; clinicName: string };
+type Deposit = { checkoutUrl: string; amount: number; holdMinutes: number; expiresAt: string };
+type Confirmation = { when: string; doctorName: string; clinicName: string; deposit?: Deposit | null };
+type DepositOptions = { holdMinutes: number; treatments: Array<{ id: string; name: string; deposit: number }> };
+const clp = (n: number) => `$${Math.round(n).toLocaleString("es-CL")}`;
 
 /** Fecha de hoy en Chile (YYYY-MM-DD) y suma de días sobre ese formato. */
 const chileToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" }).format(new Date());
@@ -103,6 +106,9 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   // F-016: «Avísame si se libera una hora» (si el plan de la sede incluye la lista de espera).
   const [waitlistEnabled, setWaitlistEnabled] = useState(false);
+  // 3.2: abono por tratamiento.
+  const [deposits, setDeposits] = useState<DepositOptions | null>(null);
+  const [treatmentId, setTreatmentId] = useState("");
   const [searched, setSearched] = useState(false);
   const [waitlistOpen, setWaitlistOpen] = useState(false);
   const [wl, setWl] = useState({ from: "", to: "", pref: "any" as "any" | "morning" | "afternoon" });
@@ -124,6 +130,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
           setClinic(json.clinic);
           setDoctors(json.doctors);
           setWaitlistEnabled(json.waitlist === true);
+          setDeposits(json.deposits ?? null);
         }
         // F-017: si falla, la página sigue funcionando con horas sueltas.
         const g = await fetch(`${api}/grupos`).then((r) => r.json()).catch(() => null);
@@ -225,6 +232,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
           consent: form.consent,
           communications: form.communications,
           website: form.website,
+          treatmentId: treatmentId || undefined,
           // PA01/FI01: campaña y canal de origen del enlace (?c=…&utm_source=…).
           origin: bookingOrigin(),
         }),
@@ -386,6 +394,17 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
           <p className="text-[15px] text-ink">
             {confirmation.doctorName} · {confirmation.clinicName}
           </p>
+          {confirmation.deposit ? (
+            <div className="mt-4 rounded-xl border border-accent/40 bg-surface-2 p-4 text-left">
+              <p className="text-[14px] font-semibold text-ink">Paga el abono de {clp(confirmation.deposit.amount)} para asegurar tu hora</p>
+              <p className="mt-1 text-[13px] text-ink-2">
+                Tienes {confirmation.deposit.holdMinutes} minutos. Si no se paga a tiempo, la hora se libera. El pago va directo a la clínica.
+              </p>
+              <a href={confirmation.deposit.checkoutUrl} className="mt-3 inline-flex rounded-full bg-[#50C9D5] px-5 py-2.5 text-[14px] font-semibold text-slate-900">
+                Pagar abono
+              </a>
+            </div>
+          ) : null}
           <p className="mt-4 rounded-xl bg-surface-2 p-3 text-[13px] text-ink-2">
             Recepción confirmará tu hora. Si necesitas cambiarla, llama a la clínica
             {clinic.phone ? ` al ${clinic.phone}` : ""}.
@@ -730,6 +749,23 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
               Cambiar hora
             </button>
           </div>
+
+          {deposits ? (
+            <label className="mt-4 flex flex-col gap-1.5">
+              <span className="text-[13px] font-medium text-ink">¿A qué vienes? (opcional)</span>
+              <select value={treatmentId} onChange={(e) => setTreatmentId(e.target.value)} className="rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[14px] text-ink">
+                <option value="">Consulta o no estoy seguro</option>
+                {deposits.treatments.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} · abono {clp(t.deposit)}
+                  </option>
+                ))}
+              </select>
+              {treatmentId ? (
+                <span className="text-[12.5px] text-ink-2">Al reservar pagarás el abono en línea. Tienes {deposits.holdMinutes} minutos para hacerlo.</span>
+              ) : null}
+            </label>
+          ) : null}
 
           {patientFields()}
 

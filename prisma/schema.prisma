@@ -340,6 +340,8 @@ model Clinic {
   taxId                 String?
   logo                  String?
   openingTime           String?             @default("08:00")
+  // 3.2: minutos que tiene el paciente para pagar el abono antes de que la hora se libere (null = 30).
+  depositHoldMinutes    Int?
   closingTime           String?             @default("20:00")
   isActive              Boolean             @default(true)
   // Datos comerciales (los usa el panel de facturacion del super admin).
@@ -905,6 +907,9 @@ model Treatment {
   fonasaCode       String?
   // CR04: cada cuántos días el paciente necesita control después de hacerse este tratamiento (null = sin control).
   controlEveryDays Int?
+  // 3.2: abono al reservar en línea. FIXED = monto fijo en CLP; PERCENT = porcentaje del precio. null = sin abono.
+  depositMode      String?
+  depositValue     Int?
 
   clinic            Clinic?                  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patientTreatments PatientTreatment[]
@@ -4587,6 +4592,7 @@ model Payment {
   refunds PaymentRefundRecord[]
 
   @@unique([provider, externalPaymentId])
+  @@index([purpose, status, expiresAt])
   @@index([clinicId, status])
   @@index([saleId])
   @@index([appointmentId])

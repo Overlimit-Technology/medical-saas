@@ -1,14 +1,21 @@
 import ZensyaLogo from "@/presentation/portal/ZensyaLogo";
 import { PAYMENT_STATUS, clp, shortDate } from "@/presentation/portal/format";
 import { PortalService, requirePortalPage } from "@/server/portal/PortalService";
+import PortalPayButton from "@/presentation/portal/PortalPayButton";
+import { activePaymentConnection } from "@/server/payments/connections";
 
 export const dynamic = "force-dynamic";
 
 export default async function PortalPagos({ params }: { params: { slug: string } }) {
   const ctx = await requirePortalPage(params.slug);
-  const payments = await PortalService.payments(ctx);
+  const [payments, openSales, online] = await Promise.all([
+    PortalService.payments(ctx),
+    PortalService.openSales(ctx),
+    activePaymentConnection(ctx.clinic.clinicId).catch(() => null),
+  ]);
   const pending = payments.filter((p) => p.status === "PENDING");
-  const pendingTotal = pending.reduce((sum, p) => sum + p.amount, 0);
+  const pendingTotal = pending.reduce((sum, p) => sum + p.amount, 0) + openSales.reduce((sum, s) => sum + s.balance, 0);
+  const pendingCount = pending.length + openSales.length;
   const paidTotal = payments.filter((p) => p.status === "PAID").reduce((sum, p) => sum + p.amount, 0);
 
   return (
@@ -27,13 +34,13 @@ export default async function PortalPagos({ params }: { params: { slug: string }
         <div className="card">
           <div className="card-h">
             <h2>Pendiente</h2>
-            <span className={`st ${pending.length ? "warn" : "ok"}`}>{pending.length ? `${pending.length} por pagar` : "Al día"}</span>
+            <span className={`st ${pendingCount ? "warn" : "ok"}`}>{pendingCount ? `${pendingCount} por pagar` : "Al día"}</span>
           </div>
           <b className="num" style={{ font: "700 44px/1 var(--zs-font-display)", letterSpacing: "-1.5px" }}>
             {clp(pendingTotal)}
           </b>
           <p className="small" style={{ marginTop: 10 }}>
-            Puedes pagar en recepción en tu próxima atención.
+            {online && openSales.length ? "Puedes pagar en línea aquí abajo o en recepción." : "Puedes pagar en recepción en tu próxima atención."}
           </p>
         </div>
         <div className="card">
@@ -48,6 +55,25 @@ export default async function PortalPagos({ params }: { params: { slug: string }
           </p>
         </div>
       </div>
+
+      {openSales.length ? (
+        <div className="card">
+          <div className="card-h">
+            <h2>Cuentas por pagar</h2>
+            {online ? <span className="st ok">Pago en línea</span> : null}
+          </div>
+          <div className="table">
+            {openSales.map((s) => (
+              <div className="trow" key={s.id}>
+                <span className="t-date num">{shortDate(s.date)}</span>
+                <b>{s.concept}</b>
+                <span className="t-sub num">{clp(s.balance)}</span>
+                <span className="end">{online ? <PortalPayButton slug={params.slug} saleId={s.id} /> : <span className="st warn">Pagar en recepción</span>}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       <div className="card">
         <div className="card-h">

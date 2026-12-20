@@ -6,6 +6,8 @@ type CreateTreatmentInput = {
   price: number;
   fonasaCode?: string | null;
   controlEveryDays?: number | null;
+  depositMode?: string | null;
+  depositValue?: number | null;
 };
 
 type UpdateTreatmentInput = {
@@ -13,6 +15,8 @@ type UpdateTreatmentInput = {
   price: number;
   fonasaCode?: string | null;
   controlEveryDays?: number | null;
+  depositMode?: string | null;
+  depositValue?: number | null;
 };
 
 function toNumber(value: { toString(): string } | number) {
@@ -109,6 +113,8 @@ export class TreatmentsService {
           price: true,
           fonasaCode: true,
           controlEveryDays: true,
+          depositMode: true,
+          depositValue: true,
         },
       });
     });
@@ -142,6 +148,8 @@ export class TreatmentsService {
               price: input.price,
               fonasaCode: input.fonasaCode || null,
               controlEveryDays: input.controlEveryDays ?? null,
+              depositMode: input.depositMode ?? null,
+              depositValue: input.depositMode ? input.depositValue ?? null : null,
             },
             select: {
               id: true,
@@ -149,6 +157,8 @@ export class TreatmentsService {
               price: true,
               fonasaCode: true,
               controlEveryDays: true,
+              depositMode: true,
+              depositValue: true,
             },
           });
         });
@@ -189,6 +199,7 @@ export class TreatmentsService {
           price: input.price,
           ...(input.fonasaCode !== undefined ? { fonasaCode: input.fonasaCode || null } : {}),
           ...(input.controlEveryDays !== undefined ? { controlEveryDays: input.controlEveryDays } : {}),
+          ...(input.depositMode !== undefined ? { depositMode: input.depositMode, depositValue: input.depositMode ? input.depositValue ?? null : null } : {}),
         },
         select: {
           id: true,
@@ -196,6 +207,8 @@ export class TreatmentsService {
           price: true,
           fonasaCode: true,
           controlEveryDays: true,
+          depositMode: true,
+          depositValue: true,
         },
       });
 

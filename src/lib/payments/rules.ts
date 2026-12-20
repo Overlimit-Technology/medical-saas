@@ -61,4 +61,9 @@ export function refundAmount(p: { amount: number; refundedAmount: number; status
 export const statusAfterRefund = (amount: number, refunded: number): PaymentStatus => (refunded >= amount ? "REFUNDED" : "PARTIALLY_REFUNDED");
 
 /** Clave del evento: el mismo cambio de estado de un pago no se procesa dos veces. */
+/** 3.2 · Clave de un cobro de deuda: misma cuenta, mismo saldo y misma ventana de 10 minutos = mismo cobro. */
+export function debtPaymentKey(saleId: string, balance: number, now: Date): string {
+  return `debt_${saleId}_${Math.round(balance)}_${Math.floor(now.getTime() / 600_000)}`;
+}
+
 export const paymentEventKey = (provider: string, externalPaymentId: string, status: string) => `${provider}:${externalPaymentId}:${status}`;

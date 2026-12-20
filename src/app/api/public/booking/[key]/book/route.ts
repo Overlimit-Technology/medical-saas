@@ -5,6 +5,7 @@ import { BookingError, BookingService } from "@/server/booking/BookingService";
 import { clientIp, isPublicRateLimited } from "@/server/booking/publicRateLimit";
 import { notifyOnlineBooking } from "@/server/booking/notifyOnlineBooking";
 import { reportError } from "@/server/monitoring/errorMonitor";
+import { startDeposit } from "@/server/payments/DepositService";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,8 @@ const bodySchema = z.object({
       utmCampaign: z.string().trim().max(120).optional(),
     })
     .optional(),
+  // 3.2: tratamiento elegido (opcional). Si pide abono y la sede tiene pagos en línea, se abre el cobro.
+  treatmentId: z.string().min(1).max(60).optional(),
   // Campo trampa para bots: las personas no lo ven ni lo llenan.
   website: z.string().max(0).optional(),
 });
@@ -80,6 +83,14 @@ export async function POST(req: Request, { params }: { params: { key: string } }
       console.error("[consentimiento] reserva", error instanceof Error ? error.message : error)
     );
 
+    // 3.2: abono en línea. Si falla el proveedor, la reserva sigue y se paga en recepción.
+    const deposit = parsed.data.treatmentId
+      ? await startDeposit({ clinicId: clinic.clinicId, appointmentId: booking.appointmentId, treatmentId: parsed.data.treatmentId, returnPath: `/reservar/${params.key}` }).catch((error) => {
+          console.error("[abono] reserva", error instanceof Error ? error.message : error);
+          return null;
+        })
+      : null;
+
     // Aviso a recepcion y correo al paciente: nunca bloquean la respuesta.
     void notifyOnlineBooking({
       clinicId: clinic.clinicId,
@@ -100,6 +111,7 @@ export async function POST(req: Request, { params }: { params: { key: string } }
         time: booking.time,
         doctorName: booking.doctorName,
         clinicName: booking.clinicName,
+        deposit,
       },
     });
   } catch (error) {

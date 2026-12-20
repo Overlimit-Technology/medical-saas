@@ -19,6 +19,9 @@ export type FormState = {
   fonasaCode: string;
   /** CR04: control cada N días ("" = sin control). */
   controlEveryDays: string;
+  /** 3.2: abono al reservar ("" = sin abono). */
+  depositMode: "" | "FIXED" | "PERCENT";
+  depositValue: string;
 };
 
 export type FormErrors = Partial<Record<keyof FormState, string>>;
@@ -28,6 +31,8 @@ const EMPTY_FORM: FormState = {
   price: "",
   fonasaCode: "",
   controlEveryDays: "",
+  depositMode: "",
+  depositValue: "",
 };
 
 function validateForm(form: FormState): FormErrors {
@@ -49,6 +54,11 @@ function validateForm(form: FormState): FormErrors {
   const control = form.controlEveryDays.trim();
   if (control && (!/^\d+$/.test(control) || Number(control) < 1 || Number(control) > 1095)) {
     errors.controlEveryDays = "Escribe un número de días entre 1 y 1095, o déjalo vacío.";
+  }
+  if (form.depositMode) {
+    const v = Number(form.depositValue.trim());
+    if (!form.depositValue.trim() || !Number.isInteger(v) || v <= 0) errors.depositValue = "Escribe el monto o el porcentaje del abono.";
+    else if (form.depositMode === "PERCENT" && v > 100) errors.depositValue = "El porcentaje va de 1 a 100.";
   }
   return errors;
 }
@@ -161,6 +171,8 @@ export function useTreatmentsViewModel() {
       price: `${treatment.price}`,
       fonasaCode: treatment.fonasaCode ?? "",
       controlEveryDays: treatment.controlEveryDays ? String(treatment.controlEveryDays) : "",
+      depositMode: treatment.depositMode === "FIXED" || treatment.depositMode === "PERCENT" ? treatment.depositMode : "",
+      depositValue: treatment.depositValue ? String(treatment.depositValue) : "",
     });
     setErrors({});
     setApiError(null);
@@ -200,6 +212,8 @@ export function useTreatmentsViewModel() {
         price: Number(form.price),
         fonasaCode: form.fonasaCode.trim() || null,
         controlEveryDays: form.controlEveryDays.trim() ? Number(form.controlEveryDays.trim()) : null,
+        depositMode: form.depositMode || null,
+        depositValue: form.depositMode ? Number(form.depositValue.trim()) : null,
       });
       const editing = Boolean(selected);
       closeModal();

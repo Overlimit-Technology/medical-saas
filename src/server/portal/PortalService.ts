@@ -271,6 +271,23 @@ export class PortalService {
       }));
   }
 
+  /** 3.2 · Cuentas abiertas de la caja por turno con saldo del paciente (se pueden pagar en línea). */
+  static async openSales(ctx: PortalContext) {
+    const rows = await prisma.sale.findMany({
+      where: { clinicId: ctx.clinic.clinicId, patientId: ctx.patient.id, status: { in: ["OPEN", "PARTIAL"] }, balance: { gt: 0 } },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: { id: true, number: true, balance: true, createdAt: true, items: { select: { description: true }, take: 3 } },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      number: row.number,
+      balance: row.balance,
+      date: row.createdAt,
+      concept: row.items.map((i) => i.description).filter(Boolean).join(", ") || `Cuenta N° ${row.number}`,
+    }));
+  }
+
   static async documents(ctx: PortalContext) {
     const rows = await prisma.patientImaging.findMany({
       where: { clinicId: ctx.clinic.clinicId, patientId: ctx.patient.id },
