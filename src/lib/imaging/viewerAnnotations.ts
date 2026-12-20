@@ -124,7 +124,7 @@ export function toCornerstoneAnnotation(s: StoredAnnotation, imageId: string) {
     metadata: { ...s.metadata, toolName: s.toolName, referencedImageId: imageId },
     data: {
       ...s.data,
-      handles: { activeHandleIndex: null, ...s.data.handles },
+      handles: { activeHandleIndex: null, ...s.data.handles } as { activeHandleIndex: number | null; points?: number[][]; [k: string]: unknown },
       cachedStats: {},
     },
   };
