@@ -135,7 +135,7 @@ export function stockAlertRows(products: StockProduct[], today: Date): ListRow[]
             : { label: "Vence pronto", tone: "warn" as const };
     rows.push({ id: p.id, primary: p.name, secondary: `Mínimo ${p.minStock} ${p.unit}`, meta: `${total} ${p.unit}`, status, rank: rank[kind] });
   }
-  return rows.sort((a, b) => a.rank - b.rank || a.primary.localeCompare(b.primary, "es")).map(({ rank: _rank, ...r }) => r);
+  return rows.sort((a, b) => a.rank - b.rank || a.primary.localeCompare(b.primary, "es")).map((row) => ({ id: row.id, primary: row.primary, secondary: row.secondary, meta: row.meta, status: row.status }));
 }
 
 // ---------------------------------------------------------------------------

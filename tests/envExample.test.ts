@@ -18,9 +18,9 @@ function usedVars(): Set<string> {
   const patterns = [/process\.env\.([A-Z][A-Z0-9_]+)/g, /process\.env\[["']([A-Z][A-Z0-9_]+)["']\]/g, /\b(?:intEnv|flag|readEnv|env)\(["']([A-Z][A-Z0-9_]+)["']/g];
   for (const file of [...files("src"), ...files("scripts")]) {
     const text = readFileSync(file, "utf8");
-    for (const rx of patterns) for (const m of text.matchAll(rx)) found.add(m[1]);
+    for (const rx of patterns) Array.from(text.matchAll(rx)).forEach((m) => found.add(m[1]));
   }
-  for (const k of IGNORED) found.delete(k);
+  IGNORED.forEach((k) => found.delete(k));
   return found;
 }
 

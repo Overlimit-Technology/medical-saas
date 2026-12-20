@@ -83,8 +83,8 @@ test("sede anterior a los planes: conserva todo", () => {
   assert.equal(g.limits.boxes, null);
   assert.equal(hasFeature(g, "patient_portal"), true);
   assert.equal(g.aiModules.notes.active, true);
-  assert.equal(g.aiModules.crm_agent.available, true);
-  // Los módulos sin función (Contralor, Reportes, Contact Center, Resumen) no se activan ni por excepción.
+  // Los módulos sin función (Agente IA del CRM, Contralor, Reportes, Contact Center, Resumen) no se activan ni por excepción.
+  assert.equal(g.aiModules.crm_agent.available, false);
   assert.equal(g.aiModules.controller.available, false);
   assert.equal(g.aiModules.controller.active, false);
   assert.equal(g.aiModules.summary.active, false);

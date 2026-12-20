@@ -6,9 +6,10 @@
 export type LegacyDecision = { kind: "none" } | { kind: "redirect"; url: string } | { kind: "warn" };
 
 export function legacyDecision(
-  payload: { isSuperAdmin?: unknown; usesNewPlatform?: unknown } | null,
+  session: object | null,
   legacyUrl: string | undefined,
 ): LegacyDecision {
+  const payload = session as { isSuperAdmin?: unknown; usesNewPlatform?: unknown } | null;
   if (!payload || payload.isSuperAdmin === true || payload.usesNewPlatform !== false) return { kind: "none" };
   const url = legacyUrl?.trim();
   if (url && /^https?:\/\//.test(url)) return { kind: "redirect", url };
