@@ -1346,6 +1346,9 @@ model ImagingStudy {
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
   deletedAt           DateTime?
+  /// PA18 · Compartido con el paciente en su portal (Documentos › Imágenes). Null = no compartido (por defecto).
+  portalSharedAt      DateTime?
+  portalSharedById    String?
 
   series ImagingSeries[]
 
@@ -4932,4 +4935,41 @@ model PrescriptionFavorite {
   updatedAt DateTime @updatedAt
 
   @@unique([clinicId, doctorId, name])
+}
+
+/// PA18 · Medición o anotación guardada del visor DICOM (por estudio, serie e imagen), con autor y fecha.
+model ImagingAnnotation {
+  id         String   @id @default(cuid())
+  clinicId   String
+  studyId    String
+  seriesId   String
+  instanceId String
+  frame      Int      @default(0)
+  /// annotationUID de Cornerstone.
+  uid        String
+  toolName   String
+  /// StoredAnnotation (JSON) cifrado con la clave clínica: los textos pueden tener datos clínicos.
+  data       String
+  authorId   String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([studyId, uid])
+  @@index([clinicId, studyId])
+}
+
+/// PA18 · Imagen clave marcada en un estudio DICOM.
+model ImagingKeyImage {
+  id         String   @id @default(cuid())
+  clinicId   String
+  studyId    String
+  seriesId   String
+  instanceId String
+  frame      Int      @default(0)
+  note       String?
+  authorId   String
+  createdAt  DateTime @default(now())
+
+  @@unique([studyId, instanceId, frame])
+  @@index([clinicId, studyId])
 }
