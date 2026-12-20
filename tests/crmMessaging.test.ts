@@ -349,6 +349,37 @@ test("IA: limite por usuario por minuto", () => {
 
 // ---------- Instagram y Messenger contra el Graph falso ----------
 
+// 2.1: lo que docs/CRM-MENSAJERIA.md marcaba NO VERIFICADO, ahora contra el Graph falso: Instagram se gestiona con el
+// token de la página vinculada (la cuenta de Instagram no tiene token propio) y sus adjuntos se suben por
+// /me/message_attachments antes de enviarse por id. Falta confirmarlo contra Meta real con la sede piloto.
+test("Instagram por la página vinculada: texto y adjunto con el token de la página (Graph falso)", async () => {
+  const { FAKE_PAGES, startFakeGraph } = await loadFake();
+  const fake = await startFakeGraph({ port: 4013 });
+  env.META_GRAPH_BASE_URL = fake.url;
+  try {
+    const { exchangeCodeForToken, listUserPages } = await import("../src/server/chat-meta/metaGraph");
+    const user = await exchangeCodeForToken({ appId: fake.appId, appSecret: fake.appSecret, code: `FAKE_PAGE_CODE_ONE_${randomBytes(3).toString("hex")}` });
+    const pages = await listUserPages(user.accessToken);
+    const linked = pages.find((p: { id: string }) => p.id === FAKE_PAGES.A.id) as { accessToken: string; instagram?: { id: string } | null } | undefined;
+    assert.ok(linked, "la página con Instagram aparece en /me/accounts");
+    assert.equal(linked.instagram?.id ?? FAKE_PAGES.A.instagram.id, FAKE_PAGES.A.instagram.id);
+
+    const ig: SendContext = { channel: "INSTAGRAM", phoneNumberId: null, token: linked.accessToken, connection: null };
+    const textId = await realTransport.sendText(ig, "7100000000000009", "Hola desde Instagram");
+    assert.match(String(textId), /^m_FAKE/);
+    const media = await realTransport.sendMedia(ig, "7100000000000009", { kind: "image", bytes: Buffer.from([0xff, 0xd8, 0xff]), mimeType: "image/jpeg", filename: "indicaciones.jpg", caption: "Tus indicaciones" });
+    assert.match(String(media.externalMessageId), /^m_FAKE/);
+    assert.equal(media.mediaId, null, "Instagram no usa id de medio de WhatsApp");
+
+    const calls = fake.state().calls.map((c: { method: string; path: string }) => `${c.method} ${c.path}`);
+    assert.equal(calls.filter((c: string) => c === "POST me/message_attachments").length, 1, "el archivo se sube una vez");
+    assert.equal(calls.filter((c: string) => c === "POST me/messages").length, 3, "texto + adjunto + pie de foto (Instagram no tiene pie)");
+  } finally {
+    delete env.META_GRAPH_BASE_URL;
+    await fake.close();
+  }
+});
+
 test("Messenger e Instagram: entrada por webhook, envio por Graph, adjuntos y acuses (Graph falso)", async () => {
   const { FAKE_PAGES, messagingPayload, messagingReceiptPayload, startFakeGraph } = await loadFake();
   const fake = await startFakeGraph({ port: 4011 });

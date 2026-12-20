@@ -162,7 +162,7 @@ Nada de esto lleva valores reales en el repositorio: se cargan en Vercel > Setti
 
 ## 8. Limitaciones conocidas
 
-- Nada se probó contra Meta ni Gemini reales: solo contra el Graph falso y el proveedor simulado. El flujo de páginas de Instagram por la página vinculada y la subida de adjuntos para Instagram (`/me/message_attachments`) están marcados **NO VERIFICADO**; se validan con la primera sede piloto.
+- Nada se probó contra Meta ni Gemini reales: solo contra el Graph falso y el proveedor simulado. El envío por Instagram con el token de la página vinculada y la subida de adjuntos para Instagram (`/me/message_attachments`) quedaron **verificados contra el Graph falso** (2026-12-20, `tests/crmMessaging.test.ts`, «Instagram por la página vinculada»). Falta confirmarlos contra Meta real con la primera sede piloto.
 - Modo prototipo en memoria: los datos de ejemplo viven por proceso. En Vercel (varias instancias) usar `CRM_DEMO_STORE=mongo`. Los archivos que se adjuntan en el prototipo quedan en memoria y pueden mostrarse como "no disponible" tras reiniciar.
 - La bandeja se actualiza cada 5 s (lista) y 3 s (chat abierto); no hay tiempo real por WebSocket.
 - Límites de IA y de envío son por instancia (memoria), no distribuidos.
