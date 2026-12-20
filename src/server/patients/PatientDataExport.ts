@@ -31,6 +31,7 @@ export const EXPORT_SECTIONS = [
   { model: "ConsentAcceptance", file: "consentimientos_aceptados.json", label: "Consentimientos aceptados (versión, fecha, origen y canales)" },
   { model: "Budget", file: "presupuestos.json", label: "Presupuestos" },
   { model: "Sale", file: "ventas.json", label: "Ventas y cobros" },
+  { model: "Payment", file: "pagos_en_linea.json", label: "Pagos en línea (abonos y cuentas)" },
   { model: "PatientAgreement", file: "convenios.json", label: "Convenios" },
   { model: "AgreementReceivable", file: "convenios_cobros.json", label: "Cobros a convenios" },
   { model: "SatisfactionSurvey", file: "encuestas.json", label: "Encuestas" },
