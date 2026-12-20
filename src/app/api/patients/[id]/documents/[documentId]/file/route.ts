@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { ClinicalAccessService } from "@/server/clinical/ClinicalAccessService";
 import { PatientDocumentsService } from "@/server/documents/PatientDocumentsService";
-import { documentFail, documentSession, pdfResponse, unlockIfClinical } from "@/server/documents/documentsHttp";
+import { documentFail, documentSession, fileResponse, unlockIfClinical } from "@/server/documents/documentsHttp";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -16,7 +16,7 @@ export async function GET(req: Request, { params }: { params: { id: string; docu
     await unlockIfClinical(session, meta.clinical);
     const { row, buffer } = await PatientDocumentsService.file(session.clinicId, params.id, params.documentId, actor);
     if (row.clinical) await ClinicalAccessService.log({ clinicId: session.clinicId, patientId: params.id, userId: session.userId, action: "VIEW", resource: "patient_document", resourceId: row.id, req });
-    return pdfResponse(buffer, row.title);
+    return fileResponse(buffer, row.title, row.mimeType);
   } catch (error) {
     return documentFail(error, "No se pudo abrir el documento.");
   }

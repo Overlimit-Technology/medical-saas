@@ -53,7 +53,27 @@ function AudioAttachment({ src, duration, label }: { src: string | null; duratio
   );
 }
 
-export default function MessageBubble({ message, conversation, onOpenFile, onRetry }: { message: InboxMessage; conversation: InboxConversation; onOpenFile: (url: string) => void; onRetry?: (m: InboxMessage) => void }) {
+function SaveToRecord({ onClick, name }: { onClick: () => void; name: string }) {
+  return (
+    <button type="button" className="btn" onClick={onClick} aria-label={`Guardar ${name} en la ficha del paciente`}>
+      Guardar en ficha
+    </button>
+  );
+}
+
+export default function MessageBubble({
+  message,
+  conversation,
+  onOpenFile,
+  onSaveToRecord,
+  onRetry,
+}: {
+  message: InboxMessage;
+  conversation: InboxConversation;
+  onOpenFile: (url: string) => void;
+  onSaveToRecord?: (message: InboxMessage, index: number) => void;
+  onRetry?: (m: InboxMessage) => void;
+}) {
   if (message.direction === "SYSTEM") {
     return (
       <div className="mrow center">
@@ -65,6 +85,8 @@ export default function MessageBubble({ message, conversation, onOpenFile, onRet
   const who = out ? message.senderLabel || "Clínica" : conversation.contact.displayName;
   const text = bodyText(message);
   const status = out ? message.status : null;
+  // 2.1 (b): solo lo que envió el contacto se puede guardar en su ficha.
+  const canSave = !out && Boolean(onSaveToRecord);
 
   return (
     <div className={out ? "mrow out" : "mrow"}>
@@ -87,6 +109,7 @@ export default function MessageBubble({ message, conversation, onOpenFile, onRet
                   <button type="button" className="btn" onClick={() => onOpenFile(url)}>
                     Ver foto
                   </button>
+                  {canSave && <SaveToRecord name="la foto" onClick={() => onSaveToRecord?.(message, attachment.index)} />}
                 </span>
               </div>
             ) : (
@@ -97,7 +120,16 @@ export default function MessageBubble({ message, conversation, onOpenFile, onRet
             );
           }
           if (attachment.type === "audio") {
-            return <AudioAttachment key={attachment.index} src={url} duration={attachment.durationSec} label={`mensaje de voz de ${formatDuration(attachment.durationSec)}`} />;
+            return (
+              <div key={attachment.index} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <AudioAttachment src={url} duration={attachment.durationSec} label={`mensaje de voz de ${formatDuration(attachment.durationSec)}`} />
+                {canSave && url && (
+                  <span className="img-actions">
+                    <SaveToRecord name="el audio" onClick={() => onSaveToRecord?.(message, attachment.index)} />
+                  </span>
+                )}
+              </div>
+            );
           }
           const name = attachment.name ?? (attachment.type === "video" ? "video" : "documento");
           return (
@@ -112,6 +144,7 @@ export default function MessageBubble({ message, conversation, onOpenFile, onRet
                   <DownloadIcon />
                 </button>
               )}
+              {url && canSave && <SaveToRecord name={name} onClick={() => onSaveToRecord?.(message, attachment.index)} />}
             </div>
           );
         })}

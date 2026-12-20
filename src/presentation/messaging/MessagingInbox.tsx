@@ -301,6 +301,26 @@ export default function MessagingInbox({ replyTargetMinutes, headerTools }: { re
     }
   };
 
+  // 2.1 (b): copia un adjunto recibido a los documentos privados del paciente vinculado.
+  const onSaveToRecord = async (message: InboxMessage, index: number) => {
+    try {
+      const res = await fetch("/api/chat-meta/media/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messageId: message.id, index }),
+      });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; code?: string; error?: string; item?: { title: string } } | null;
+      if (res.ok && data?.ok) {
+        toast({ message: `Guardado en la ficha: ${data.item?.title ?? "archivo"}.`, tone: "success" });
+        return;
+      }
+      if (data?.code === "NOT_LINKED") setFichaOpen(true);
+      toast({ message: data?.error ?? "No se pudo guardar el archivo en la ficha.", tone: "error" });
+    } catch {
+      toast({ message: "No se pudo guardar el archivo en la ficha.", tone: "error" });
+    }
+  };
+
   const onSendMedia = async (file: File, caption: string) => {
     if (!selected) return false;
     try {
@@ -498,6 +518,7 @@ export default function MessagingInbox({ replyTargetMinutes, headerTools }: { re
               onSendTemplate={onSendTemplate}
               onSimulateInbound={() => void onSimulateInbound()}
               onOpenFile={(url) => window.open(url, "_blank", "noopener")}
+              onSaveToRecord={(message, index) => void onSaveToRecord(message, index)}
               onError={(message) => toast({ message, tone: "error" })}
             />
           ) : (

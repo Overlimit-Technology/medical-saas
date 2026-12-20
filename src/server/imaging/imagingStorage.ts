@@ -28,7 +28,8 @@ function localPath(storageKey: string) {
   return full;
 }
 
-export async function putImagingFile(input: { buffer: Buffer; type: ImagingFileType; clinicId: string; patientId: string }) {
+/** `type` admite también audio y documentos (2.1: adjuntos guardados desde la bandeja). */
+export async function putImagingFile(input: { buffer: Buffer; type: ImagingFileType | { mime: string; ext: string }; clinicId: string; patientId: string }) {
   const storageKey = `${imagingFolder(input.clinicId, input.patientId)}/${randomUUID().replace(/-/g, "")}`;
   const provider = imagingProvider();
   if (provider === "local") {

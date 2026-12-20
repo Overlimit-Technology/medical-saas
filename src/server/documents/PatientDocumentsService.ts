@@ -154,13 +154,15 @@ export async function savePatientDocument(input: {
   missingFields?: string[];
   actor: { userId: string; role: string };
   signedAt?: Date | null;
-  /** GC04: EXAM_ORDER | EXAM_RESULT. */
+  /** GC04: EXAM_ORDER | EXAM_RESULT. 2.1: CHAT_ATTACHMENT (guardado desde la bandeja). */
   category?: string | null;
+  /** Tipo del archivo si no es PDF (adjuntos de la bandeja: fotos, audios, documentos). */
+  fileType?: { mime: string; ext: string };
 }) {
   const reservation = await StorageService.reserve({ clinicId: input.clinicId, category: "DOCUMENT", sizeBytes: input.pdf.length, patientId: input.patientId, uploadedById: input.actor.userId });
   let stored: Awaited<ReturnType<typeof putImagingFile>>;
   try {
-    stored = await putImagingFile({ buffer: input.pdf, type: { mime: "application/pdf", ext: "pdf" }, clinicId: input.clinicId, patientId: input.patientId });
+    stored = await putImagingFile({ buffer: input.pdf, type: input.fileType ?? { mime: "application/pdf", ext: "pdf" }, clinicId: input.clinicId, patientId: input.patientId });
   } catch (error) {
     await StorageService.release(reservation);
     throw error;

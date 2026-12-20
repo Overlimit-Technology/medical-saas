@@ -1055,7 +1055,16 @@ export class MetaChatService {
     const attachment = message?.attachments?.[index];
     if (!message || !attachment || !(attachment.mediaId || attachment.url || attachment.demoAsset)) throw new Error("Adjunto no encontrado.");
     const conversation = await findConversationIn(ctx, clinicId, message.conversationId.toHexString());
-    return { attachment, channel: message.channel, metaThreadId: conversation.metaThreadId, store: ctx.store };
+    return {
+      attachment,
+      channel: message.channel,
+      metaThreadId: conversation.metaThreadId,
+      store: ctx.store,
+      direction: message.direction,
+      receivedAt: message.createdAt,
+      patientId: conversation.patientId ?? null,
+      conversationId: conversation._id.toHexString(),
+    };
   }
 
   static async findContact(clinicId: string, channel: MetaChannel, externalUserId: string, store: StoreKind = "real") {

@@ -31,6 +31,21 @@ export function documentFail(error: unknown, fallback: string) {
   return clinicalError(error, fallback);
 }
 
+/** Archivo que no es PDF (adjuntos guardados desde la bandeja): se entrega con su tipo, como descarga. */
+export function fileResponse(buffer: Buffer, name: string, mimeType: string) {
+  if (mimeType === "application/pdf") return pdfResponse(buffer, name);
+  const safe = name.replace(/[^A-Za-z0-9À-ÿ _.-]+/g, "").trim() || "archivo";
+  return new NextResponse(new Uint8Array(buffer), {
+    headers: {
+      "Content-Type": mimeType,
+      "Content-Disposition": `attachment; filename="archivo"; filename*=UTF-8''${encodeURIComponent(safe)}`,
+      "Content-Security-Policy": "sandbox; default-src 'none'",
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
 export function pdfResponse(buffer: Buffer, name: string, extra?: Record<string, string>) {
   const safe = name.replace(/[^A-Za-z0-9À-ÿ _.-]+/g, "").trim() || "documento";
   return new NextResponse(new Uint8Array(buffer), {

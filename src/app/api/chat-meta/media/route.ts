@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import { MetaChatService } from "@/server/chat-meta/MetaChatService";
 import { errorResponse, requireMetaChat } from "@/server/chat-meta/metaApi";
-import { findSendingConnection, readConnectionToken } from "@/server/chat-meta/metaConnections";
-import { MediaError, downloadMessagingMedia, downloadWhatsAppMedia, type DownloadedMedia } from "@/server/chat-meta/metaMedia";
+import { MediaError } from "@/server/chat-meta/metaMedia";
+import { downloadInboxAttachment } from "@/server/chat-meta/attachmentDownload";
 import { isRateLimited } from "@/server/chat-meta/webhookGuards";
 
 export const dynamic = "force-dynamic";
@@ -27,24 +26,7 @@ export async function GET(req: Request) {
       return NextResponse.json({ ok: false, error: "Adjunto no válido." }, { status: 400 });
     }
 
-    const found = await MetaChatService.findAttachment(session.clinicId, session.userId, params.get("messageId") ?? "", index);
-    let media: DownloadedMedia;
-    if (found.store === "demo") {
-      const { demoAsset } = await import("@/server/chat-meta/demo/demoData");
-      const asset = found.attachment.demoAsset ? demoAsset(session.clinicId, found.attachment.demoAsset) : null;
-      if (!asset) throw new MediaError("Adjunto no encontrado.", 404);
-      media = { data: Buffer.from(asset.bytes), mimeType: asset.mimeType, inline: true };
-    } else if (found.attachment.mediaId && found.channel === "WHATSAPP") {
-      const connection = await findSendingConnection(session.clinicId, found.channel, found.metaThreadId);
-      if (!connection) throw new MediaError("WhatsApp no está conectado.", 409);
-      const token = readConnectionToken(connection);
-      if (!token.ok) throw new MediaError(token.reason, 409);
-      media = await downloadWhatsAppMedia(found.attachment.mediaId, token.token);
-    } else if (found.attachment.url) {
-      media = await downloadMessagingMedia(found.attachment.url);
-    } else {
-      throw new MediaError("Este adjunto no se puede volver a abrir desde la bandeja.", 404);
-    }
+    const { found, media } = await downloadInboxAttachment(session.clinicId, session.userId, params.get("messageId") ?? "", index);
 
     const name = safeFileName(found.attachment.name, "adjunto");
     return new NextResponse(new Uint8Array(media.data), {

@@ -37,6 +37,8 @@ type Props = {
   onSendTemplate: (template: WhatsAppTemplate, params: string[]) => Promise<boolean>;
   onSimulateInbound: () => void;
   onOpenFile: (url: string) => void;
+  /** 2.1 (b): copia un adjunto recibido a los documentos del paciente vinculado. */
+  onSaveToRecord?: (message: InboxMessage, index: number) => void;
   onError: (message: string) => void;
 };
 
@@ -445,7 +447,7 @@ export default function ChatPane(props: Props) {
                   <span className="mday">{dayLabel(message.createdAt, new Date(props.now))}</span>
                 </div>
               )}
-              <MessageBubble message={message} conversation={conversation} onOpenFile={props.onOpenFile} onRetry={windowOpen ? (m) => void props.onSendText(m.text) : undefined} />
+              <MessageBubble message={message} conversation={conversation} onOpenFile={props.onOpenFile} onSaveToRecord={props.onSaveToRecord} onRetry={windowOpen ? (m) => void props.onSendText(m.text) : undefined} />
             </Fragment>
           );
         })}

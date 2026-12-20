@@ -161,19 +161,42 @@ export async function uploadImagingAsset(fileBuffer: Buffer, input: { publicId: 
   await cloudinary.uploader.upload(dataUri, {
     public_id: input.publicId,
     type: "authenticated",
-    resource_type: "image",
+    resource_type: privateResourceType(input.mimeType),
     overwrite: false,
   });
 }
 
-const FORMAT_BY_MIME: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
+const FORMAT_BY_MIME: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/heic": "heic",
+  "application/pdf": "pdf",
+  "audio/ogg": "ogg",
+  "audio/mpeg": "mp3",
+  "audio/mp4": "m4a",
+  "audio/aac": "aac",
+  "video/mp4": "mp4",
+};
+
+/**
+ * 2.1: imágenes y PDF van como "image" (como siempre); audio y video como "video"; el resto (Word, Excel) como "raw".
+ * Lo ya guardado (imágenes y PDF) no cambia.
+ */
+export function privateResourceType(mimeType: string | null | undefined): "image" | "video" | "raw" {
+  const mime = (mimeType ?? "").toLowerCase();
+  if (mime.startsWith("image/") || mime === "application/pdf") return "image";
+  if (mime.startsWith("audio/") || mime.startsWith("video/")) return "video";
+  return "raw";
+}
 
 /** URL de descarga firmada que vence en `ttlSeconds` (≤ 300). Solo la usa el servidor para traer el archivo. */
 export function privateImagingDownloadUrl(publicId: string, mimeType: string, ttlSeconds = 300) {
   ensureCloudinaryConfig();
-  return cloudinary.utils.private_download_url(publicId, FORMAT_BY_MIME[mimeType] ?? "jpg", {
+  const resourceType = privateResourceType(mimeType);
+  return cloudinary.utils.private_download_url(publicId, resourceType === "raw" ? "" : FORMAT_BY_MIME[mimeType] ?? "jpg", {
     type: "authenticated",
-    resource_type: "image",
+    resource_type: resourceType,
     expires_at: Math.floor(Date.now() / 1000) + Math.min(Math.max(ttlSeconds, 30), 300),
   });
 }
@@ -187,7 +210,7 @@ export async function downloadPrivateImaging(publicId: string, mimeType: string)
 
 export async function destroyImagingAsset(publicId: string, input: { type: "authenticated" | "upload"; mimeType?: string }) {
   ensureCloudinaryConfig();
-  const result = (await cloudinary.uploader.destroy(publicId, { type: input.type, resource_type: "image", invalidate: true })) as { result?: string };
+  const result = (await cloudinary.uploader.destroy(publicId, { type: input.type, resource_type: privateResourceType(input.mimeType), invalidate: true })) as { result?: string };
   if (result?.result !== "ok" && result?.result !== "not found") throw new Error("Cloudinary no confirmó el borrado.");
 }
 
