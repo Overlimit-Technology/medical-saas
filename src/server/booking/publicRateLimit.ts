@@ -18,6 +18,8 @@ const LIMITS = {
   // Chat del sitio web: abrir el chat y escribir.
   webchatStart: { windowMs: 10 * 60_000, max: 6 },
   webchatSend: { windowMs: 60_000, max: 20 },
+  // 1.1: aviso de vista de un formulario de captación (una por visitante y día; esto solo frena abusos).
+  formView: { windowMs: 60_000, max: 30 },
 } as const;
 
 export type PublicAction = keyof typeof LIMITS;

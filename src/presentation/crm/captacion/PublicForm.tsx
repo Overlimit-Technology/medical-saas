@@ -1,11 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { cn } from "@/presentation/ui/cn";
 
 type Field = { key: string; label: string; type: "text" | "phone" | "email" | "textarea" | "select"; required: boolean; options?: string[] };
 export type PublicFormData = { title: string; intro: string; fields: Field[]; submitLabel: string; thanks: string; clinicName: string; clinicLogo: string | null };
+
+/** 1.1 · Identificador anónimo del navegador para contar vistas únicas (no guarda nada personal). */
+function visitorId(): string {
+  const key = "zensya:visitor";
+  const make = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`);
+  for (const storage of [() => window.localStorage, () => window.sessionStorage]) {
+    try {
+      const s = storage();
+      const v = s.getItem(key) || make();
+      s.setItem(key, v);
+      return v;
+    } catch {
+      // Navegador sin almacenamiento (iframe con bloqueo): se prueba el siguiente.
+    }
+  }
+  return make();
+}
 
 const inputClass =
   "h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-[15px] text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30";
@@ -19,6 +36,17 @@ export default function PublicForm({ slug, form, source, embed }: { slug: string
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const visitor = useRef("");
+
+  useEffect(() => {
+    visitor.current = visitorId();
+    void fetch(`/api/public/forms/${encodeURIComponent(slug)}/view`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visitorId: visitor.current }),
+      keepalive: true,
+    }).catch(() => null);
+  }, [slug]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -32,7 +60,7 @@ export default function PublicForm({ slug, form, source, embed }: { slug: string
       const res = await fetch(`/api/public/forms/${encodeURIComponent(slug)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ values, privacy, consent, source, website }),
+        body: JSON.stringify({ values, privacy, consent, source, website, visitorId: visitor.current }),
       });
       const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || !data?.ok) throw new Error(data?.error || "No se pudo enviar. Inténtalo de nuevo.");

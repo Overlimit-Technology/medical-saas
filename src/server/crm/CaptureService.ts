@@ -6,6 +6,23 @@ import { chileDateString } from "@/lib/chileTime";
 import type { SessionContext } from "@/server/auth/requireSession";
 import { EventError } from "@/server/events/EventsService";
 import { FlowEngine } from "@/server/crm/flows/FlowEngine";
+import { cleanVisitorId, recordUniqueView, type FormViewStore } from "@/lib/crm/formViews";
+
+/** Contador de vistas únicas sobre la tabla `CrmFormView` (1.1). */
+const viewStore: FormViewStore = {
+  async insertOnce(formId, visitorId, day) {
+    try {
+      await prisma.crmFormView.create({ data: { formId, visitorId, day } });
+      return true;
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return false;
+      throw e;
+    }
+  },
+  async incrementViews(formId) {
+    await prisma.crmForm.update({ where: { id: formId }, data: { views: { increment: 1 } } });
+  },
+};
 
 /**
  * Captación del CRM (fase 3, D-173 y D-174): formularios públicos que crean Interesados y enlaces
@@ -143,14 +160,13 @@ export class CaptureService {
     if (!r.count) throw new EventError("No encontramos el formulario.", "NOT_FOUND");
   }
 
-  /** Lo que ve el público (sin datos internos). Suma una vista si `countView`. */
-  static async publicForm(slug: string, countView = false) {
+  /** Lo que ve el público (sin datos internos). Las vistas se cuentan aparte, con `recordView` (1.1). */
+  static async publicForm(slug: string) {
     const form = await prisma.crmForm.findUnique({
       where: { slug },
       select: { id: true, title: true, intro: true, fields: true, submitLabel: true, thanks: true, active: true, clinic: { select: { name: true, isActive: true, logo: true, settings: { select: { brandColor: true } } } } },
     });
     if (!form || !form.active || !form.clinic.isActive) return null;
-    if (countView) await prisma.crmForm.update({ where: { id: form.id }, data: { views: { increment: 1 } } }).catch(() => null);
     return {
       title: form.title,
       intro: form.intro,
@@ -163,8 +179,20 @@ export class CaptureService {
     };
   }
 
+  /**
+   * 1.1 · Vista única: un visitante anónimo por formulario y por día de Chile, venga de la página o del
+   * formulario embebido en el sitio. Devuelve `true` si sumó una vista.
+   */
+  static async recordView(slug: string, rawVisitorId: unknown) {
+    const visitorId = cleanVisitorId(rawVisitorId);
+    if (!visitorId) return false;
+    const form = await prisma.crmForm.findUnique({ where: { slug }, select: { id: true, active: true } });
+    if (!form?.active) return false;
+    return recordUniqueView(viewStore, form.id, visitorId);
+  }
+
   /** Envío público: crea el interesado (o suma una nota al que ya existe con ese teléfono o correo). */
-  static async submit(slug: string, raw: { values?: Record<string, unknown>; privacy?: unknown; consent?: unknown; source?: unknown }) {
+  static async submit(slug: string, raw: { values?: Record<string, unknown>; privacy?: unknown; consent?: unknown; source?: unknown; visitorId?: unknown }) {
     if (raw.privacy !== true) throw new EventError("Para enviar, acepta que la clínica use tus datos para contactarte.");
     const form = await prisma.crmForm.findUnique({
       where: { slug },
@@ -239,6 +267,9 @@ export class CaptureService {
       return { leadId: lead.id, created: true };
     });
     await prisma.crmForm.update({ where: { id: form.id }, data: { submissions: { increment: 1 } } });
+    // Quien envía también vio el formulario: si su vista no llegó (navegador con bloqueo), se cuenta ahora.
+    const visitorId = cleanVisitorId(raw.visitorId);
+    if (visitorId) await recordUniqueView(viewStore, form.id, visitorId).catch(() => false);
     if (created) await FlowEngine.emit(form.clinicId, { type: "lead_created", channel: "website" }, leadId);
     await FlowEngine.emit(form.clinicId, { type: "form_submitted", formId: form.id }, leadId);
     return { ok: true };

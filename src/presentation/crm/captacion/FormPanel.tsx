@@ -12,6 +12,7 @@ import { useConfirm, useToast } from "@/presentation/common/dialogs";
 import { SidePanel } from "@/presentation/ui";
 import { cn } from "@/presentation/ui/cn";
 import { btnClass } from "@/presentation/ui/zs";
+import { conversionRate } from "@/lib/crm/formViews";
 import type { FormDto } from "@/server/crm/CaptureService";
 import { crmArea, crmField, crmInput, Field, PanelTabs, Section, Switch } from "../ui";
 import Qr from "./Qr";
@@ -59,14 +60,14 @@ export default function FormPanel({ open, form, pending, columns, canManage, onC
   const [tab, setTab] = useState<Tab>(form ? "share" : "design");
   useEffect(() => setTab(form ? "share" : "design"), [form?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const conversion = form && form.views ? Math.round((form.submissions / form.views) * 100) : null;
+  const conversion = form ? conversionRate(form.submissions, form.views) : null;
   return (
     <SidePanel
       open={open}
       onClose={onClose}
       width={640}
       title={form ? form.name : "Nuevo formulario"}
-      description={form ? `${form.active ? "Activo" : "Pausado"} · ${form.views} visitas · ${form.submissions} envíos${conversion != null ? ` (${conversion}%)` : ""}` : "Cada envío entra a Interesados con su consentimiento."}
+      description={form ? `${form.active ? "Activo" : "Pausado"} · ${form.views} vistas únicas · ${form.submissions} envíos${conversion != null ? ` (${conversion}%)` : ""}` : "Cada envío entra a Interesados con su consentimiento."}
     >
       {form ? (
         <PanelTabs

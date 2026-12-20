@@ -6,6 +6,7 @@
  */
 import { useMemo, useState, type CSSProperties } from "react";
 import { FileText, Link2, Plus, QrCode } from "lucide-react";
+import { conversionRate } from "@/lib/crm/formViews";
 import type { FormDto, LinkDto } from "@/server/crm/CaptureService";
 import { cn } from "@/presentation/ui/cn";
 import { Odometer } from "@/presentation/ui/Odometer";
@@ -142,7 +143,7 @@ function labelFor(l: LinkDto, t: { forms: Option[]; events: Option[]; promotions
 }
 
 function FormCard({ form: f, onOpen }: { form: FormDto; onOpen: () => void }) {
-  const rate = f.views ? Math.round((f.submissions / f.views) * 100) : 0;
+  const rate = conversionRate(f.submissions, f.views) ?? 0;
   return (
     <button type="button" onClick={onOpen} className={cardClass}>
       <span className="flex items-start justify-between gap-3">
@@ -154,7 +155,7 @@ function FormCard({ form: f, onOpen }: { form: FormDto; onOpen: () => void }) {
       </span>
       <span className="grid grid-cols-3 gap-2 text-center">
         {[
-          ["Visitas", f.views],
+          ["Vistas únicas", f.views],
           ["Envíos", f.submissions],
           ["Conversión", `${rate}%`],
         ].map(([k, v]) => (

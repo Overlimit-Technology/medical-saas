@@ -2920,9 +2920,24 @@ model CrmForm {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  clinic     Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  viewMarks  CrmFormView[]
 
   @@index([clinicId])
+}
+
+// 1.1 · Vista única de un formulario: un visitante anónimo (id guardado en su navegador) por día de Chile.
+model CrmFormView {
+  id        String   @id @default(cuid())
+  formId    String
+  visitorId String
+  day       String
+  createdAt DateTime @default(now())
+
+  form CrmForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@unique([formId, visitorId, day])
+  @@index([formId, day])
 }
 
 // Enlace corto con QR (/q/{code}): destino editable, escaneos por día y límite de usos opcional.

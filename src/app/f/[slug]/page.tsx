@@ -17,7 +17,8 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 /** Formulario de captación público (D-173). Con `?embed=1` se muestra sin fondo, para el botón del sitio. */
 export default async function PublicFormPage({ params, searchParams }: { params: { slug: string }; searchParams: { ref?: string; embed?: string } }) {
   const embed = searchParams.embed === "1";
-  const form = await CaptureService.publicForm(params.slug, !embed).catch(() => null);
+  // Las vistas (también las embebidas) las registra el navegador, una por visitante y día (1.1).
+  const form = await CaptureService.publicForm(params.slug).catch(() => null);
   const source = typeof searchParams.ref === "string" ? searchParams.ref.slice(0, 40) : null;
   if (!form) {
     return (
