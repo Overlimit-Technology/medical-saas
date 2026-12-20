@@ -11,12 +11,22 @@ import { publish } from "@/server/realtime/bus";
 import { CashError, addPayments, myOpenShift, type CashSession } from "@/server/cash/CashService";
 import { canUseCaja } from "@/lib/navigation";
 import { POS_TIMEOUT_MS, simulatedProvider, type PosProvider, type PosResult } from "./provider";
+import { activePaymentConnection, clinicPaymentProvider } from "@/server/payments/connections";
 
-/** Proveedor activo. Hoy solo existe el simulado: el real se enchufa aquí cuando haya credenciales. */
-export function posProvider(): PosProvider {
-  return simulatedProvider((result) => handleProviderResult(result, "WEBHOOK"));
+/**
+ * 3.1 · Proveedor de máquinas según la conexión de pagos de la sede: Mercado Pago (Point) si está conectado
+ * y ofrece terminales; si no, el simulado (desarrollo y sedes sin convenio).
+ */
+export async function posProvider(clinicId: string): Promise<PosProvider> {
+  const active = await clinicPaymentProvider(clinicId).catch(() => null);
+  const terminals = active && active.connection.provider !== "simulado" ? active.provider.terminals() : null;
+  return terminals ?? simulatedProvider((result) => handleProviderResult(result, "WEBHOOK"));
 }
-export const posMode = () => (process.env.POS_PROVIDER && process.env.POS_PROVIDER !== "simulado" ? process.env.POS_PROVIDER : "simulado");
+export async function posMode(clinicId: string) {
+  const conn = await activePaymentConnection(clinicId).catch(() => null);
+  if (conn && conn.provider !== "simulado") return conn.provider;
+  return process.env.POS_PROVIDER && process.env.POS_PROVIDER !== "simulado" ? process.env.POS_PROVIDER : "simulado";
+}
 
 const log = (transactionId: string | null, source: string, payload: unknown, providerEventId?: string) =>
   prisma.posEvent.create({ data: { transactionId, source, payload: payload as Prisma.InputJsonValue, providerEventId: providerEventId ?? null } });
@@ -66,7 +76,7 @@ export async function startCharge(s: CashSession, input: { saleId: string; termi
   const request = { terminalId: terminal.providerTerminalId, amount, reference: `sale:${sale.number}`, idempotencyKey: key };
   await log(tx.id, "REQUEST", request);
   try {
-    const { providerId } = await posProvider().charge(request);
+    const { providerId } = await (await posProvider(s.clinicId)).charge(request);
     tx = await prisma.posTransaction.update({ where: { id: tx.id }, data: { providerId } });
     await log(tx.id, "RESPONSE", { providerId });
   } catch (error) {
@@ -132,7 +142,7 @@ export async function chargeStatus(s: CashSession, id: string) {
   let tx = await prisma.posTransaction.findFirst({ where: { id, clinicId: s.clinicId } });
   if (!tx) throw new CashError("Intento de cobro no encontrado.", "NOT_FOUND");
   if (tx.status === "PENDING" && tx.providerId) {
-    const remote = await posProvider().status(tx.providerId).catch(() => null);
+    const remote = await (await posProvider(s.clinicId)).status(tx.providerId).catch(() => null);
     if (remote) {
       await handleProviderResult(remote, "POLL");
     } else if (tx.expiresAt <= new Date()) {
@@ -148,6 +158,13 @@ export async function chargeStatus(s: CashSession, id: string) {
 /** Cancela la espera de un intento pendiente (la secretaria decide cambiar de medio de pago). */
 export async function cancelCharge(s: CashSession, id: string) {
   if (!canUseCaja(s)) throw new Error("Acceso denegado.");
+  // 3.1: si el proveedor permite cancelar en la máquina (Mercado Pago Point), se le avisa.
+  const pending = await prisma.posTransaction.findFirst({ where: { id, clinicId: s.clinicId, status: "PENDING" }, select: { providerId: true } });
+  const provider = pending?.providerId ? await posProvider(s.clinicId) : null;
+  if (pending?.providerId && provider && "cancel" in provider && typeof provider.cancel === "function") {
+    const res = await (provider.cancel as (id: string) => Promise<{ ok: boolean; message?: string }>)(pending.providerId).catch(() => ({ ok: false }));
+    await log(id, "RESPONSE", { cancel: res });
+  }
   const moved = await prisma.posTransaction.updateMany({ where: { id, clinicId: s.clinicId, status: "PENDING" }, data: { status: "TIMEOUT", message: "Se dejó de esperar. Si el pago se aprueba en la máquina, se registrará solo." } });
   if (moved.count) {
     await log(id, "SYSTEM", { cancelledBy: s.userId });
@@ -162,7 +179,7 @@ export async function reverseCharge(s: CashSession, id: string) {
   const tx = await prisma.posTransaction.findFirst({ where: { id, clinicId: s.clinicId } });
   if (!tx) throw new CashError("Transacción no encontrada.", "NOT_FOUND");
   if (tx.status !== "APPROVED" || !tx.providerId) throw new CashError("Solo se puede reversar un pago aprobado.", "CONFLICT");
-  const res = await posProvider().reverse(tx.providerId);
+  const res = await (await posProvider(s.clinicId)).reverse(tx.providerId);
   await log(tx.id, "RESPONSE", { reverse: res });
   if (!res.ok) throw new CashError(res.message ?? "El proveedor no permitió la reversa.", "CONFLICT");
   await prisma.$transaction(async (db) => {
@@ -191,7 +208,7 @@ export async function listTerminals(s: CashSession) {
     prisma.posUserDefault.findUnique({ where: { userId_clinicId: { userId: s.userId, clinicId: s.clinicId } } }),
   ]);
   return {
-    mode: posMode(),
+    mode: await posMode(s.clinicId),
     defaultTerminalId: mine?.terminalId ?? null,
     items: terminals.map((t) => ({ id: t.id, name: t.name, providerTerminalId: t.providerTerminalId, registerId: t.registerId, registerName: t.register?.name ?? null, lastStatus: t.lastStatus, lastSeenAt: t.lastSeenAt?.toISOString() ?? null })),
   };
@@ -224,7 +241,7 @@ export async function testTerminal(s: CashSession, id: string) {
   if (!canUseCaja(s)) throw new Error("Acceso denegado.");
   const t = await prisma.posTerminal.findFirst({ where: { id, clinicId: s.clinicId } });
   if (!t) throw new CashError("Terminal no encontrado.", "NOT_FOUND");
-  const status = await posProvider().terminalStatus(t.providerTerminalId).catch(() => "UNKNOWN" as const);
+  const status = await (await posProvider(s.clinicId)).terminalStatus(t.providerTerminalId).catch(() => "UNKNOWN" as const);
   await prisma.posTerminal.update({ where: { id: t.id }, data: { lastStatus: status, lastSeenAt: status === "ONLINE" ? new Date() : t.lastSeenAt } });
   return { status };
 }

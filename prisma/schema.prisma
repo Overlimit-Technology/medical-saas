@@ -2024,6 +2024,8 @@ model CashRegister {
   id        String   @id @default(cuid())
   clinicId  String
   name      String
+  // 3.1: MANUAL (la de recepción) u ONLINE (la caja automática donde entran los pagos en línea).
+  kind      String   @default("MANUAL")
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
 
@@ -4513,3 +4515,115 @@ model MetaLeadIntake {
 
   @@index([clinicId, createdAt])
 }
+
+// ─── 3.1 · Capa de pagos (el dinero va directo a la cuenta de la clínica) ─────────────────────
+
+/// Conexión de una sede con un proveedor de pagos. Los tokens van cifrados y nunca salen al navegador.
+model PaymentConnection {
+  id              String    @id @default(cuid())
+  clinicId        String
+  /// mercadopago | klap | simulado
+  provider        String
+  /// CONNECTED | DISCONNECTED | ERROR
+  status          String    @default("CONNECTED")
+  accountId       String?
+  accountLabel    String?
+  accessTokenEnc  String?
+  refreshTokenEnc String?
+  publicKey       String?
+  tokenExpiresAt  DateTime?
+  liveMode        Boolean   @default(true)
+  lastError       String?
+  connectedById   String?
+  connectedAt     DateTime  @default(now())
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([clinicId, provider])
+}
+
+/// Un cobro en línea o en máquina, de punta a punta. Idempotente por clave.
+model Payment {
+  id                String    @id @default(cuid())
+  clinicId          String
+  provider          String
+  connectionId      String?
+  /// ONLINE | POS
+  channel           String    @default("ONLINE")
+  /// DEBT (deuda de una venta) | DEPOSIT (abono al reservar)
+  purpose           String    @default("DEBT")
+  saleId            String?
+  appointmentId     String?
+  patientId         String?
+  amount            Int
+  currency          String    @default("CLP")
+  /// PENDING | APPROVED | REJECTED | CANCELLED | EXPIRED | REFUNDED | PARTIALLY_REFUNDED
+  status            String    @default("PENDING")
+  title             String    @default("")
+  /// Preferencia, orden o intento en el proveedor.
+  externalId        String?
+  /// Pago aprobado en el proveedor (Mercado Pago: payment id).
+  externalPaymentId String?
+  checkoutUrl       String?
+  /// A dónde vuelve el paciente después de pagar.
+  returnUrl         String?
+  idempotencyKey    String    @unique
+  refundedAmount    Int       @default(0)
+  methodDetail      String?
+  last4             String?
+  authCode          String?
+  expiresAt         DateTime?
+  approvedAt        DateTime?
+  salePaymentId     String?
+  receiptSentAt     DateTime?
+  /// 3.3: otro pago aprobado igual (mismo paciente, monto y deuda en menos de 10 minutos).
+  duplicateOfId     String?
+  duplicateReviewedAt DateTime?
+  createdById       String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  events  PaymentEvent[]
+  refunds PaymentRefundRecord[]
+
+  @@unique([provider, externalPaymentId])
+  @@index([clinicId, status])
+  @@index([saleId])
+  @@index([appointmentId])
+  @@index([clinicId, patientId, createdAt])
+}
+
+/// Bitácora de pedidos, respuestas y webhooks de pagos (sin datos de tarjeta). providerEventId evita repetir.
+model PaymentEvent {
+  id              String   @id @default(cuid())
+  paymentId       String?
+  provider        String
+  providerEventId String?  @unique
+  type            String
+  payload         Json
+  createdAt       DateTime @default(now())
+
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@index([paymentId])
+}
+
+/// Devolución total o parcial de un pago en línea, hecha en el proveedor.
+model PaymentRefundRecord {
+  id               String   @id @default(cuid())
+  clinicId         String
+  paymentId        String
+  amount           Int
+  externalRefundId String?
+  /// APPROVED | PENDING | REJECTED
+  status           String
+  reason           String
+  cashRefundId     String?
+  createdById      String
+  createdAt        DateTime @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+}
+

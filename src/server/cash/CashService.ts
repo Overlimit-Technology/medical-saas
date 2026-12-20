@@ -20,9 +20,10 @@ import { requireFeature } from "@/server/plans/EntitlementsService";
 export type CashSession = { userId: string; clinicId: string; role: string; permissions: readonly string[]; isSuperAdmin?: boolean };
 export type Authorization = { email: string; password: string } | null | undefined;
 
-export const METHODS = ["CASH", "DEBIT", "CREDIT", "TRANSFER", "BONO", "OTHER"] as const;
+// 3.1: ONLINE = pago en línea (caja automática «Pagos en línea»).
+export const METHODS = ["CASH", "DEBIT", "CREDIT", "TRANSFER", "BONO", "OTHER", "ONLINE"] as const;
 export type Method = (typeof METHODS)[number];
-export const METHOD_LABEL: Record<Method, string> = { CASH: "Efectivo", DEBIT: "Débito", CREDIT: "Crédito", TRANSFER: "Transferencia", BONO: "Bono", OTHER: "Otro" };
+export const METHOD_LABEL: Record<Method, string> = { CASH: "Efectivo", DEBIT: "Débito", CREDIT: "Crédito", TRANSFER: "Transferencia", BONO: "Bono", OTHER: "Otro", ONLINE: "Pago en línea" };
 
 /** Error con código para que la pantalla sepa pedir la autorización del Administrador. */
 export class CashError extends Error {
@@ -99,7 +100,7 @@ async function alertAdmins(s: CashSession, title: string, message: string) {
 
 export async function listRegisters(s: CashSession) {
   requireCaja(s);
-  let registers = await prisma.cashRegister.findMany({ where: { clinicId: s.clinicId, active: true }, orderBy: { createdAt: "asc" } });
+  let registers = await prisma.cashRegister.findMany({ where: { clinicId: s.clinicId, active: true, kind: "MANUAL" }, orderBy: { createdAt: "asc" } });
   if (!registers.length) {
     registers = [await prisma.cashRegister.create({ data: { clinicId: s.clinicId, name: "Caja principal" } })];
   }
@@ -122,7 +123,8 @@ export async function createRegister(s: CashSession, rawName: string) {
 
 /** Turno abierto donde opera la persona: el que tiene a cargo o, si hay una sola caja abierta, esa. */
 export async function myOpenShift(s: CashSession) {
-  const open = await prisma.cashShift.findMany({ where: { clinicId: s.clinicId, status: "OPEN" }, orderBy: { openedAt: "asc" } });
+  // La caja automática «Pagos en línea» no es de nadie: no se ofrece a las personas.
+  const open = await prisma.cashShift.findMany({ where: { clinicId: s.clinicId, status: "OPEN", register: { kind: "MANUAL" } }, orderBy: { openedAt: "asc" } });
   return open.find((o) => o.holderId === s.userId) ?? (open.length === 1 ? open[0] : null);
 }
 
@@ -136,7 +138,7 @@ export async function openShift(s: CashSession, input: { registerId: string; ope
   requireCaja(s);
   const amount = int(input.openingAmount);
   if (!Number.isFinite(amount) || amount < 0) throw new CashError("El monto inicial no es válido.");
-  const register = await prisma.cashRegister.findFirst({ where: { id: input.registerId, clinicId: s.clinicId, active: true } });
+  const register = await prisma.cashRegister.findFirst({ where: { id: input.registerId, clinicId: s.clinicId, active: true, kind: "MANUAL" } });
   if (!register) throw new CashError("Caja no encontrada.", "NOT_FOUND");
   const shift = await prisma.$transaction(async (tx) => {
     const existing = await tx.cashShift.findFirst({ where: { registerId: register.id, status: "OPEN" } });

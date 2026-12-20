@@ -42,7 +42,7 @@ type Report = {
 };
 type Tab = "cobrar" | "movimientos" | "deudas" | "presupuestos" | "reportes" | "terminales";
 
-const METHOD_LABEL: Record<string, string> = { CASH: "Efectivo", DEBIT: "Débito", CREDIT: "Crédito", TRANSFER: "Transferencia", BONO: "Bono", OTHER: "Otro" };
+const METHOD_LABEL: Record<string, string> = { CASH: "Efectivo", DEBIT: "Débito", CREDIT: "Crédito", TRANSFER: "Transferencia", BONO: "Bono", OTHER: "Otro", ONLINE: "Pago en línea" };
 const KIND_LABEL: Record<Movement["kind"], string> = { PAYMENT: "Cobro", EXPENSE: "Egreso", WITHDRAWAL: "Retiro", INCOME: "Ingreso", REFUND: "Devolución" };
 const DENOMINATIONS = [20000, 10000, 5000, 2000, 1000, 500, 100, 50, 10];
 const timeFmt = new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" });
