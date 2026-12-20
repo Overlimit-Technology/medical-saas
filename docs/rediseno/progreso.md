@@ -809,3 +809,38 @@ El dinero de los pacientes va siempre directo a la cuenta de la clínica (Mercad
   - En Configuración › Pagos, conectar «Modo de prueba». Poner abono a un tratamiento, reservar en `/reservar/<sede>` y pagar en la página simulada; el pago aparece en Caja › Pagos en línea.
   - En Caja › Conciliación, agregar la máquina «BCI», cobrar una venta con «Máquina externa» y cargar `tests/fixtures/cartolas/bci.csv`.
   - En Configuración › Plan, registrar una tarjeta: el simulado vuelve al tiro. Luego subir de plan y revisar el cobro proporcional en el historial.
+
+## Funciones parciales sin IA · Fase 4: área médica · 2026-12-22
+
+| Tarea | Estado | Qué quedó |
+|---|---|---|
+| 4.1 Receta estructurada (PA06) | ✅ (`5d5d1ae`) | **Vademécum** (`Medication`) cargado desde el archivo público del registro sanitario del ISP con `scripts/import-vademecum.ts` (CSV o Excel). Es repetible: la llave es el n.º de registro, y lo que ya no viene en el archivo completo queda «no vigente», sin borrarse. Corre en simulación por defecto; `--apply` escribe y `--parcial` no desactiva nada. La fecha del archivo se ve en la consulta. Búsqueda con autocompletado por nombre comercial o principio activo, sin importar tildes ni orden. **Receta** en la etapa «Diagnóstico y receta»: fármaco del vademécum o escrito a mano, dosis, frecuencia, duración, vía e indicaciones. Tiene «Indicaciones generales», recetas frecuentes por profesional y guardado automático del borrador (cifrado). **«Emitir receta»** genera el PDF con la plantilla PRESCRIPTION de la sede (variables nuevas `{{consulta.receta}}`, que es la tabla de medicamentos, `{{consulta.indicaciones}}` y `{{consulta.diagnostico}}`). Lleva número correlativo, se guarda en Documentos y queda en el portal del paciente. Las recetas retenidas y las recetas cheque muestran el aviso del formulario oficial y no se emiten. El catálogo de planes dice «Con vademécum». |
+| 4.2 DICOM completo (PA18) | ✅ en código, 🟡 sin revisar en el navegador (`bf66023`, `cbae5ce`, `7195de3`) | **Herramientas:** ángulo, Cobb, elipse, rectángulo y mano alzada (área, promedio, desviación y mín/máx; en HU para TC), sonda HU, flecha con texto, texto, borrar (clic sobre la medición) y deshacer (Ctrl+Z). **Mediciones guardadas** (`ImagingAnnotation`, cifradas) por estudio, serie e imagen, con autor y fecha. Se guardan solas, se ven al reabrir y en la lista «Medidas». Solo quien midió o un administrador las cambia; las de otros quedan bloqueadas. **Imágenes clave** (`ImagingKeyImage`), con estrella o con K, y su resumen. **Cine** con 5 a 30 imágenes por segundo y bucle. **Visores:** de 1 a 4, con sincronización opcional de cortes, ventana y zoom. «Comparar» abre un estudio anterior del mismo paciente con alguna modalidad en común. **MPR** axial, sagital y coronal con líneas de referencia (volúmenes de Cornerstone3D). Antes de armarlo se revisa la serie: TC o RM, al menos 10 cortes y separación pareja; si no sirve, dice por qué. **Exportar** la imagen visible en PNG o JPG, con o sin anotaciones (sin datos del paciente), y el DICOM anonimizado: nombres, RUT, fechas, institución y médicos se borran en el mismo lugar, también dentro de secuencias, y queda en la auditoría. **Compartir con el paciente:** por estudio, apagado por defecto, con registro de quién y cuándo (auditoría). El paciente lo ve en el portal, en Documentos › Imágenes, con un visor de solo lectura. **Experiencia:** pantalla completa, atajos con «?» y gestos táctiles. |
+
+**Pendiente o con riesgo:**
+- Migraciones escritas y **no aplicadas**: `20261222090000_prescriptions_vademecum` y `20261222140000_dicom_review`, más las de las fases 1 a 3. La primera crea un índice trigram solo si existe `pg_trgm`.
+- El vademécum está vacío hasta que se corra el script con el archivo del ISP. Mientras tanto, el panel dice «Vademécum sin cargar» y se puede recetar a mano.
+- **El visor no se probó en el navegador**: no hay base ni estudios de prueba en esta máquina. Se revisó con tipos, lint y pruebas de las reglas. Hay que abrir un estudio real (TC con más de 10 cortes, y una radiografía) y probar cada herramienta, MPR, comparar, exportar y el portal.
+- Gestos táctiles: el pedido era «dos dedos para ventana y nivel», pero en Cornerstone los dos dedos ya son el pellizco para el zoom. Quedó así: un dedo para la herramienta elegida (en pantallas táctiles parte en «Mover»), pellizcar para el zoom y tres dedos para ventana y nivel.
+- Anonimización: si la imagen trae el nombre escrito en los píxeles (`BurnedInAnnotation = YES`), eso no se borra y el visor lo avisa al exportar. No se exportan archivos con compresión «deflated».
+- MPR lee primero todos los cortes de la serie, porque Cornerstone necesita su geometría. En series grandes demora; se muestra el avance.
+- Las imágenes clave se marcan solo en el estudio abierto, no en los anteriores que se comparan.
+- Inicio: «Recetas emitidas» y «Pagos en línea» pasaron a métricas reales. Esta última quedó pendiente en la fase 3.
+
+**Variables nuevas:** ninguna.
+
+**Pasos manuales (equipo Zensya):**
+- Descargar el registro de productos farmacéuticos del ISP (CSV o Excel) y correr `npx tsx scripts/import-vademecum.ts <archivo> --fecha=AAAA-MM-DD`. Revisar el resumen y luego repetir con `--apply`. Conviene repetirlo cada mes.
+- Revisar en el navegador el visor DICOM y la receta con un médico.
+
+**Cómo probar:**
+- `npm run test:unit` (432 pruebas: 427 pasan, 0 fallan y 5 se omiten porque necesitan base), `npm run lint` y `npx tsc --noEmit`.
+- Pruebas nuevas: `tests/prescriptions.test.ts` (archivo de ejemplo `tests/fixtures/vademecum/isp-muestra.csv`) y `tests/dicomReview.test.ts`. Esta arma un DICOM en la prueba y revisa la anonimización, las mediciones guardadas, la autoría, el permiso de compartir y la regla del MPR.
+- A mano:
+  - Cargar el ejemplo con `npx tsx scripts/import-vademecum.ts tests/fixtures/vademecum/isp-muestra.csv --apply`.
+  - En una consulta, en «Diagnóstico y receta», buscar «amoxi» y completar dosis, frecuencia y duración. Probar que «Clonazepam» avisa del formulario oficial. Emitir la receta y revisar el PDF y el portal.
+  - En la ficha, abrir un estudio DICOM: medir, cerrar y volver a abrir; marcar una imagen clave; compartirla y verla desde el portal del paciente.
+
+### Estado del árbol tras la fase 4
+- PA06 Receta: ✅ (falta cargar el vademécum real).
+- PA18 DICOM: 🟡 completo en código; falta revisarlo en el navegador con estudios reales.
