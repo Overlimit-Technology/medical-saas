@@ -2,7 +2,7 @@
 
 import { DateField } from "@/presentation/ui/DateField";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Ban, Banknote, Download, History, Lock, MonitorSmartphone, Plus, Printer, Receipt, RotateCcw, Unlock, Wallet, Globe } from "lucide-react";
+import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Ban, Banknote, Download, History, Lock, MonitorSmartphone, Plus, Printer, Receipt, RotateCcw, Unlock, Wallet, Globe, Scale } from "lucide-react";
 import { Button, Field, Input, Select, SidePanel, Textarea, formatCLP } from "@/presentation/ui";
 import { EmptyState, Loading, Notice, PageHead, Segmented, Stat, StatusPill, View, btnClass, zs } from "@/presentation/ui/zs";
 import { toast } from "@/presentation/ui/toast";
@@ -42,7 +42,7 @@ type Report = {
 };
 type Tab = "cobrar" | "movimientos" | "deudas" | "presupuestos" | "reportes" | "terminales";
 
-const METHOD_LABEL: Record<string, string> = { CASH: "Efectivo", DEBIT: "Débito", CREDIT: "Crédito", TRANSFER: "Transferencia", BONO: "Bono", OTHER: "Otro", ONLINE: "Pago en línea" };
+const METHOD_LABEL: Record<string, string> = { CASH: "Efectivo", DEBIT: "Débito", CREDIT: "Crédito", TRANSFER: "Transferencia", BONO: "Bono", OTHER: "Otro", ONLINE: "Pago en línea", EXTERNAL_CARD: "Máquina externa" };
 const KIND_LABEL: Record<Movement["kind"], string> = { PAYMENT: "Cobro", EXPENSE: "Egreso", WITHDRAWAL: "Retiro", INCOME: "Ingreso", REFUND: "Devolución" };
 const DENOMINATIONS = [20000, 10000, 5000, 2000, 1000, 500, 100, 50, 10];
 const timeFmt = new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" });
@@ -143,6 +143,7 @@ export default function CajaTurno() {
             {catalog?.isAdmin ? <a className={btnClass("quiet")} href="/caja/gastos"><Receipt className="h-4 w-4" />Gastos</a> : null}
             {catalog?.isAdmin ? <a className={btnClass("quiet")} href="/caja/flujo"><Wallet className="h-4 w-4" />Flujo</a> : null}
             <a className={btnClass("quiet")} href="/caja/en-linea"><Globe className="h-4 w-4" />Pagos en línea</a>
+            <a className={btnClass("quiet")} href="/caja/conciliacion"><Scale className="h-4 w-4" />Conciliación</a>
             <a className={btnClass("quiet")} href="/caja/historial"><History className="h-4 w-4" />Historial anterior</a>
           </>
         }

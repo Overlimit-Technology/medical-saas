@@ -21,9 +21,10 @@ export type CashSession = { userId: string; clinicId: string; role: string; perm
 export type Authorization = { email: string; password: string } | null | undefined;
 
 // 3.1: ONLINE = pago en línea (caja automática «Pagos en línea»).
-export const METHODS = ["CASH", "DEBIT", "CREDIT", "TRANSFER", "BONO", "OTHER", "ONLINE"] as const;
+// 3.4: EXTERNAL_CARD = tarjeta en una máquina de un banco sin convenio (se cruza con la cartola).
+export const METHODS = ["CASH", "DEBIT", "CREDIT", "TRANSFER", "BONO", "OTHER", "ONLINE", "EXTERNAL_CARD"] as const;
 export type Method = (typeof METHODS)[number];
-export const METHOD_LABEL: Record<Method, string> = { CASH: "Efectivo", DEBIT: "Débito", CREDIT: "Crédito", TRANSFER: "Transferencia", BONO: "Bono", OTHER: "Otro", ONLINE: "Pago en línea" };
+export const METHOD_LABEL: Record<Method, string> = { CASH: "Efectivo", DEBIT: "Débito", CREDIT: "Crédito", TRANSFER: "Transferencia", BONO: "Bono", OTHER: "Otro", ONLINE: "Pago en línea", EXTERNAL_CARD: "Tarjeta en máquina externa" };
 
 /** Error con código para que la pantalla sepa pedir la autorización del Administrador. */
 export class CashError extends Error {
@@ -235,7 +236,7 @@ export async function closeShift(
 
 export type DiscountInput = { kind: "PERCENT" | "AMOUNT"; value: number; reason: string; presetId?: string | null };
 export type SaleItemInput = { treatmentId?: string | null; description?: string | null; quantity?: number; unitPrice?: number | null; doctorId?: string | null; discount?: DiscountInput | null; budgetItemId?: string | null };
-export type PaymentInput = { method: Method; amount: number; received?: number | null; reference?: string | null; attachmentUrl?: string | null };
+export type PaymentInput = { method: Method; amount: number; received?: number | null; reference?: string | null; attachmentUrl?: string | null; externalMachine?: string | null; authCode?: string | null; last4?: string | null };
 export type SaleInput = {
   patientId?: string | null;
   appointmentId?: string | null;
@@ -464,7 +465,11 @@ export async function addPayments(s: CashSession, input: { saleId: string; shift
     }
     const reference = p.reference?.trim().slice(0, 80) || null;
     if (p.method === "TRANSFER" && !reference) throw new CashError("En una transferencia, escribe el número de operación.");
-    return { method: p.method, amount, received, change, reference, attachmentUrl: p.attachmentUrl?.trim() || null, posTransactionId: p.posTransactionId ?? null };
+    const externalMachine = p.method === "EXTERNAL_CARD" ? p.externalMachine?.trim().slice(0, 60) || null : null;
+    if (p.method === "EXTERNAL_CARD" && !externalMachine) throw new CashError("Elige la máquina con que se cobró.");
+    const authCode = p.method === "EXTERNAL_CARD" ? p.authCode?.replace(/\s/g, "").slice(0, 20) || null : null;
+    const last4 = p.method === "EXTERNAL_CARD" ? p.last4?.replace(/\D/g, "").slice(-4) || null : null;
+    return { method: p.method, amount, received, change, reference, attachmentUrl: p.attachmentUrl?.trim() || null, posTransactionId: p.posTransactionId ?? null, externalMachine, authCode, last4 };
   });
   const paying = clean.reduce((a, p) => a + p.amount, 0);
 

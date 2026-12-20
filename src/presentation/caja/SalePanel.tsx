@@ -24,11 +24,12 @@ type Catalog = {
   treatments: Treatment[];
   presets: Array<{ id: string; name: string; kind: "PERCENT" | "AMOUNT"; value: number; reason: string }>;
   terminals: { mode: string; defaultTerminalId: string | null; items: Array<{ id: string; name: string }> };
+  externalMachines?: Array<{ id: string; name: string }>;
   doctors: Array<{ id: string; name: string }>;
 };
 type ItemRow = { key: number; treatmentId: string; description: string; quantity: string; unitPrice: string };
-type MethodKey = "CASH" | "DEBIT" | "CREDIT" | "TRANSFER" | "BONO" | "OTHER" | "POS";
-type PayRow = { key: number; method: MethodKey; amount: string; received: string; reference: string; terminalId: string };
+type MethodKey = "CASH" | "DEBIT" | "CREDIT" | "TRANSFER" | "BONO" | "OTHER" | "POS" | "EXTERNAL_CARD";
+type PayRow = { key: number; method: MethodKey; amount: string; received: string; reference: string; terminalId: string; machine?: string; authCode?: string; last4?: string };
 type PosTx = { id: string; status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED" | "TIMEOUT" | "ERROR" | "REVERSED"; message: string | null; amount: number; authCode: string | null; last4: string | null; cardType: string | null };
 type ExistingSale = { id: string; number: number; total: number; balance: number; patientName: string | null };
 type CheckoutAgreement = { id: string; name: string; kind: string; memberNumber: string | null; tariffs: TariffLike[] };
@@ -40,6 +41,7 @@ const METHODS: Array<{ id: MethodKey; label: string; icon: LucideIcon }> = [
   { id: "CREDIT", label: "Crédito", icon: CreditCard },
   { id: "TRANSFER", label: "Transferencia", icon: Landmark },
   { id: "BONO", label: "Bono", icon: Ticket },
+  { id: "EXTERNAL_CARD", label: "Máquina externa", icon: CreditCard },
 ];
 const num = (v: string) => Number(v.replace(/\./g, "").replace(/[^0-9]/g, "")) || 0;
 const uuid = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
@@ -246,6 +248,7 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
       if (p.method === "CASH" && num(p.received) > 0 && num(p.received) < num(p.amount)) return "Lo recibido en efectivo es menos que el monto.";
       if (p.method === "TRANSFER" && !p.reference.trim()) return "En la transferencia, escribe el número de operación.";
       if (p.method === "POS" && !p.terminalId) return "Elige el terminal de la máquina.";
+      if (p.method === "EXTERNAL_CARD" && !p.machine) return "Elige la máquina externa con que se cobró.";
     }
     if (pays.filter((p) => p.method === "POS").length > 1) return "Solo un pago con la máquina por cobro.";
     if (needAuth && (!auth.email.trim() || !auth.password)) return "Falta el correo y la contraseña del Administrador.";
@@ -257,7 +260,15 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
     if (problem) return setError(problem);
     setSaving(true);
     setError(null);
-    const direct = pays.filter((p) => p.method !== "POS" && num(p.amount) > 0).map((p) => ({ method: p.method, amount: num(p.amount), received: p.method === "CASH" && num(p.received) > 0 ? num(p.received) : null, reference: p.reference.trim() || null }));
+    const direct = pays
+      .filter((p) => p.method !== "POS" && num(p.amount) > 0)
+      .map((p) => ({
+        method: p.method,
+        amount: num(p.amount),
+        received: p.method === "CASH" && num(p.received) > 0 ? num(p.received) : null,
+        reference: p.reference.trim() || null,
+        ...(p.method === "EXTERNAL_CARD" ? { externalMachine: p.machine ?? null, authCode: p.authCode?.trim() || null, last4: p.last4?.trim() || null } : {}),
+      }));
     const posRow = pays.find((p) => p.method === "POS") ?? null;
     try {
       let saleId = existing?.id ?? "";
@@ -314,7 +325,7 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
   };
 
   const treatmentOptions = useMemo(() => [{ value: "", label: "Otro (escribir)" }, ...(catalog?.treatments ?? []).map((t) => ({ value: t.id, label: t.name, hint: formatCLP(t.price) }))], [catalog]);
-  const methodOptions = METHODS.filter((m) => m.id !== "POS" || (catalog?.terminals.items.length ?? 0) > 0);
+  const methodOptions = METHODS.filter((m) => (m.id !== "POS" || (catalog?.terminals.items.length ?? 0) > 0) && (m.id !== "EXTERNAL_CARD" || (catalog?.externalMachines?.length ?? 0) > 0));
   const title = existing ? `Cobro N.º ${existing.number}${existing.patientName ? ` · ${existing.patientName}` : ""}` : patient ? `Cobrar a ${patient.name}` : "Nuevo cobro";
   const posFailed = pos && pos.tx.status !== "PENDING" && pos.tx.status !== "APPROVED";
 
@@ -489,6 +500,13 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
                   {p.method === "CASH" ? <Field label="Recibido" optional><Input inputMode="numeric" value={p.received} onChange={(e) => setPay(p.key, { received: e.target.value.replace(/\D/g, "") })} placeholder="Para calcular el vuelto" /></Field> : null}
                   {p.method === "TRANSFER" || p.method === "BONO" ? <Field label={p.method === "BONO" ? "N.º de bono" : "N.º de operación"}><Input value={p.reference} onChange={(e) => setPay(p.key, { reference: e.target.value })} /></Field> : null}
                   {p.method === "POS" ? <Field label="Terminal"><Select value={p.terminalId} onChange={(v) => setPay(p.key, { terminalId: v })} options={catalog.terminals.items.map((t) => ({ value: t.id, label: t.name }))} ariaLabel="Terminal" /></Field> : null}
+                  {p.method === "EXTERNAL_CARD" ? (
+                    <>
+                      <Field label="Máquina"><Select value={p.machine ?? ""} onChange={(v) => setPay(p.key, { machine: v })} options={[{ value: "", label: "Elegir…" }, ...(catalog.externalMachines ?? []).map((m) => ({ value: m.name, label: m.name }))]} ariaLabel="Máquina externa" /></Field>
+                      <Field label="Código de autorización" optional><Input value={p.authCode ?? ""} onChange={(e) => setPay(p.key, { authCode: e.target.value.replace(/\s/g, "").slice(0, 20) })} placeholder="Del voucher" /></Field>
+                      <Field label="Últimos 4 dígitos" optional><Input inputMode="numeric" value={p.last4 ?? ""} onChange={(e) => setPay(p.key, { last4: e.target.value.replace(/\D/g, "").slice(0, 4) })} placeholder="1234" /></Field>
+                    </>
+                  ) : null}
                 </div>
                 {p.method === "CASH" && num(p.received) >= num(p.amount) && num(p.received) > 0 ? <p className="text-sm font-semibold text-[var(--ok-text)]">Vuelto: {formatCLP(num(p.received) - num(p.amount))}</p> : null}
                 {p.method === "POS" && catalog.terminals.mode === "simulado" ? <p className="text-[12.5px] text-slate-500">Máquina en modo de prueba (simulada): no se cobra de verdad.</p> : null}

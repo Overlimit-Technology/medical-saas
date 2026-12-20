@@ -1,0 +1,8 @@
+Comercio;Clínica de prueba
+Periodo;01-12-2026 al 21-12-2026
+
+Fecha Venta;Hora Venta;Tipo de Venta;N° Tarjeta;Código Autorización Venta;Monto Venta;Cuotas
+21-12-2026;10:14:05;Débito;************4242;123456;$25.000;0
+21-12-2026;11:02:40;Crédito;************1111;654321;$40.000;3
+21-12-2026;12:30:00;Débito;************9999;777888;$15.000;0
+Total;;;;;$80.000;

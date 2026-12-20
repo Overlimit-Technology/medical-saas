@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 export const authorization = z.object({ email: z.string().email(), password: z.string().min(1).max(200) }).optional().nullable();
-export const method = z.enum(["CASH", "DEBIT", "CREDIT", "TRANSFER", "BONO", "OTHER"]);
+export const method = z.enum(["CASH", "DEBIT", "CREDIT", "TRANSFER", "BONO", "OTHER", "EXTERNAL_CARD"]);
 const discount = z.object({ kind: z.enum(["PERCENT", "AMOUNT"]), value: z.coerce.number().int().positive(), reason: z.string().trim().min(1).max(200), presetId: z.string().optional().nullable() });
-export const payment = z.object({ method, amount: z.coerce.number().int().positive(), received: z.coerce.number().int().min(0).optional().nullable(), reference: z.string().max(80).optional().nullable(), attachmentUrl: z.string().url().max(500).optional().nullable() });
+export const payment = z.object({ method, amount: z.coerce.number().int().positive(), received: z.coerce.number().int().min(0).optional().nullable(), reference: z.string().max(80).optional().nullable(), attachmentUrl: z.string().url().max(500).optional().nullable(), externalMachine: z.string().trim().max(60).optional().nullable(), authCode: z.string().max(20).optional().nullable(), last4: z.string().max(19).optional().nullable() });
 
 export const saleSchema = z.object({
   patientId: z.string().min(1).optional().nullable(),

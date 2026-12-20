@@ -342,6 +342,8 @@ model Clinic {
   openingTime           String?             @default("08:00")
   // 3.2: minutos que tiene el paciente para pagar el abono antes de que la hora se libere (null = 30).
   depositHoldMinutes    Int?
+  // 3.4: tolerancia en minutos para cruzar la cartola con los pagos anotados (null = 15).
+  reconcileToleranceMinutes Int?
   closingTime           String?             @default("20:00")
   isActive              Boolean             @default(true)
   // Datos comerciales (los usa el panel de facturacion del super admin).
@@ -2202,6 +2204,10 @@ model SalePayment {
   reference        String?
   attachmentUrl    String?
   posTransactionId String?  @unique
+  // 3.4: «Tarjeta en máquina externa» (EXTERNAL_CARD): máquina de la lista de la sede y, si se anotan, autorización y últimos 4.
+  externalMachine  String?
+  authCode         String?
+  last4            String?
   status           String   @default("APPROVED") // APPROVED | VOIDED | REFUNDED
   createdById      String
   createdAt        DateTime @default(now())
@@ -4633,3 +4639,82 @@ model PaymentRefundRecord {
   @@index([paymentId])
 }
 
+
+/// 3.4 · Máquinas de tarjeta de bancos sin convenio («BCI», «Transbank», «Getnet»…), por sede.
+model ExternalCardMachine {
+  id        String   @id @default(cuid())
+  clinicId  String
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([clinicId, name])
+}
+
+/// 3.4 · Cartola o liquidación cargada en Caja › Conciliación.
+model StatementImport {
+  id          String   @id @default(cuid())
+  clinicId    String
+  machineName String
+  format      String
+  fileName    String
+  rowCount    Int
+  duplicates  Int      @default(0)
+  skipped     Int      @default(0)
+  dateFrom    String?
+  dateTo      String?
+  createdById String
+  createdAt   DateTime @default(now())
+
+  rows StatementLine[]
+
+  @@index([clinicId, createdAt])
+}
+
+/// 3.4 · Una venta de la cartola. status: BANK_ONLY | MATCHED | REVIEWED | CREATED.
+model StatementLine {
+  id            String    @id @default(cuid())
+  clinicId      String
+  importId      String
+  machineName   String
+  day           String
+  occurredAt    DateTime
+  hasTime       Boolean   @default(true)
+  amount        Int
+  authCode      String?
+  last4         String?
+  fingerprint   String
+  raw           Json
+  status        String    @default("BANK_ONLY")
+  salePaymentId String?
+  reviewedById  String?
+  reviewedAt    DateTime?
+  note          String?
+  createdAt     DateTime  @default(now())
+
+  import StatementImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, fingerprint])
+  @@index([clinicId, day])
+}
+
+/// 3.4 · Mapeo de columnas guardado por el asistente (por sede).
+model StatementMapping {
+  id        String   @id @default(cuid())
+  clinicId  String
+  name      String
+  mapping   Json
+  updatedAt DateTime @updatedAt
+
+  @@unique([clinicId, name])
+}
+
+/// 3.4 · Pago anotado en Zensya que no aparece en la cartola y alguien marcó como revisado.
+model ReconciliationReview {
+  id            String   @id @default(cuid())
+  clinicId      String
+  salePaymentId String   @unique
+  reviewedById  String
+  note          String?
+  createdAt     DateTime @default(now())
+}
