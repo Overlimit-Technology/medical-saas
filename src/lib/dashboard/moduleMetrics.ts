@@ -211,3 +211,14 @@ export function responseTimes(messages: ThreadMessage[]): Array<{ at: Date; minu
   }
   return out;
 }
+
+/** 3 · Pagos en línea del periodo por resultado (aprobados, con devolución, pendientes, rechazados o vencidos). */
+export function onlinePaymentBreakdown(statuses: string[]): BreakdownItem[] {
+  const count = (keys: string[]) => statuses.filter((s) => keys.includes(s)).length;
+  return [
+    { label: "Aprobados", color: "#50c9d5", value: count(["APPROVED"]) },
+    { label: "Con devolución", color: "#e8a020", value: count(["REFUNDED", "PARTIALLY_REFUNDED"]) },
+    { label: "Pendientes", color: "#c3ced6", value: count(["PENDING"]) },
+    { label: "Rechazados o vencidos", color: "#e5484d", value: count(["REJECTED", "CANCELLED", "EXPIRED"]) },
+  ];
+}

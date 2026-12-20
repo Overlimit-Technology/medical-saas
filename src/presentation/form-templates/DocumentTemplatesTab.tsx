@@ -13,7 +13,7 @@ type Version = { version: number; name: string; createdAt: string; author: strin
 const STARTERS: Partial<Record<DocumentTemplateType, string>> = {
   ORDER:
     "<p>Paciente: {{paciente.nombre}} · RUT {{paciente.rut}} · {{paciente.edad}}</p><p>Solicito los siguientes exámenes:</p><ul><li><p></p></li></ul><p>Diagnóstico o motivo:</p><p></p>",
-  PRESCRIPTION: "<p>Paciente: {{paciente.nombre}} · RUT {{paciente.rut}} · {{paciente.edad}}</p><h3>Indicaciones</h3><ol><li><p></p></li></ol>",
+  PRESCRIPTION: "<p>Paciente: {{paciente.nombre}} · RUT {{paciente.rut}} · {{paciente.edad}}</p><p>Diagnóstico: {{consulta.diagnostico}}</p><h3>Medicamentos</h3><p>{{consulta.receta}}</p><h3>Indicaciones</h3><p>{{consulta.indicaciones}}</p>",
   BUDGET:
     "<p>Paciente: {{paciente.nombre}} · RUT {{paciente.rut}}</p><p>Tratamiento: <strong>{{tratamiento.nombre}}</strong></p><p>{{tratamiento.detalle}}</p><p><strong>Total: {{tratamiento.total}}</strong></p><p>Este presupuesto es válido por 30 días desde el {{fecha}}.</p>",
   GENERIC: "<p>En {{sede.nombre}}, a {{fecha}}.</p><p></p>",

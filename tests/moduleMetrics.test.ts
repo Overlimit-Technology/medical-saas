@@ -38,6 +38,8 @@ const NEW_METRICS = [
   "automation_runs",
   "response_time",
   "meta_messages",
+  "online_payments",
+  "prescriptions_issued",
 ];
 
 test("1.3: cada widget nuevo existe, dice qué cuenta y en qué periodo", () => {
@@ -53,9 +55,9 @@ test("1.3: cada widget nuevo existe, dice qué cuenta y en qué periodo", () => 
 
 test("1.3: «Próximamente» queda solo en lo que no existe", () => {
   const labels = UPCOMING.map((u) => u.label.toLowerCase()).join(" | ");
-  for (const word of ["telemedicina", "sii", "pagos en línea", "facturas", "ejercicios", "recetas", "rem", "ia", "contact center", "contralor"]) assert.ok(labels.includes(word), `falta ${word}`);
-  assert.equal(UPCOMING.length, 10);
-  for (const gone of ["lista de espera", "reseñas", "aperturas de email", "stock", "mantenciones", "automatizaciones", "arqueo"]) assert.ok(!labels.includes(gone), `${gone} ya es métrica real`);
+  for (const word of ["telemedicina", "sii", "facturas", "ejercicios", "rem", "ia", "contact center", "contralor"]) assert.ok(labels.includes(word), `falta ${word}`);
+  assert.equal(UPCOMING.length, 8);
+  for (const gone of ["lista de espera", "reseñas", "aperturas de email", "stock", "mantenciones", "automatizaciones", "arqueo", "pagos en línea", "recetas"]) assert.ok(!labels.includes(gone), `${gone} ya es métrica real`);
   assert.ok(DOCTOR_FILTERABLE.has("waitlist_recovered"));
 });
 

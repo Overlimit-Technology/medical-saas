@@ -173,6 +173,7 @@ export const METRICS: MetricDef[] = [
   m({ id: "revenue_by_treatment", label: "Ingresos por tratamiento", group: "finanzas", unit: "money", shape: "breakdown", defaultChart: "hbar", description: "Lo cobrado, repartido por servicio." }),
   m({ id: "revenue_by_doctor", label: "Ingresos por profesional", group: "finanzas", unit: "money", shape: "breakdown", defaultChart: "hbar", description: "Lo cobrado, repartido por el profesional de cada servicio." }),
   m({ id: "payment_status", label: "Estado de pago de las citas", group: "finanzas", unit: "count", shape: "breakdown", defaultChart: "donut", description: "Citas no canceladas pagadas, pendientes o exentas." }),
+  m({ id: "online_payments", label: "Pagos en línea", group: "finanzas", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/caja/en-linea", description: "Pagos en línea creados en el periodo (abonos de reserva y cuentas pagadas desde el portal), según si se aprobaron, tuvieron devolución, siguen pendientes o se rechazaron o vencieron." }),
   m({ id: "cash_income", label: "Ingresos de caja", group: "finanzas", unit: "money", shape: "trend", defaultChart: "bar", description: "Cobros e ingresos manuales de la caja, menos devoluciones." }),
   m({ id: "cash_expense", label: "Egresos de caja", group: "finanzas", unit: "money", shape: "trend", defaultChart: "bar", higherIsBetter: false, description: "Gastos pagados desde la caja. Los retiros a banco no cuentan como gasto." }),
   m({ id: "cash_net", label: "Saldo de caja", group: "finanzas", unit: "money", shape: "trend", defaultChart: "line", description: "Ingresos menos egresos de la caja." }),
@@ -199,6 +200,7 @@ export const METRICS: MetricDef[] = [
   m({ id: "imaging", label: "Exámenes e imágenes", group: "clinico", unit: "count", shape: "trend", defaultChart: "spark", description: "Exámenes e imágenes subidos a la ficha." }),
   m({ id: "imaging_by_status", label: "Exámenes por estado", group: "clinico", unit: "count", shape: "breakdown", defaultChart: "donut", description: "Exámenes del periodo según su estado." }),
   m({ id: "lab_orders", label: "Órdenes de laboratorio", group: "clinico", unit: "count", shape: "breakdown", defaultChart: "donut", description: "Órdenes de exámenes creadas en el periodo, según si están solicitadas, enviadas, con resultado o revisadas." }),
+  m({ id: "prescriptions_issued", label: "Recetas emitidas", group: "clinico", unit: "count", shape: "trend", defaultChart: "bar", description: "Recetas estructuradas emitidas en PDF desde la consulta en el periodo (cada una con su número correlativo)." }),
   m({ id: "adverse_events", label: "Eventos adversos", group: "clinico", unit: "count", shape: "breakdown", defaultChart: "bar", href: "/eventos-adversos", higherIsBetter: false, description: "Eventos adversos ocurridos en el periodo, por gravedad." }),
 
   // CRM y comunicacion
@@ -313,6 +315,7 @@ export type WidgetFilters = { doctorId?: string | null; clinicId?: string | null
 
 /** Metricas que se pueden filtrar por profesional (las de citas y cobros de citas). */
 export const DOCTOR_FILTERABLE: ReadonlySet<string> = new Set([
+  "prescriptions_issued",
   "appointments", "appointments_completed", "attendance_rate", "no_show_rate", "cancellation_rate", "confirmation_rate",
   "appointments_by_status", "appointments_by_weekday", "appointments_by_hour", "appointments_today", "appointments_week",
   "agenda_today", "attended_patients", "revenue", "avg_ticket", "revenue_by_treatment", "pending_payments",
@@ -610,10 +613,8 @@ export type UpcomingMetric = { label: string; group: MetricGroup; needs: string;
 export const UPCOMING: UpcomingMetric[] = [
   { label: "Atenciones por telemedicina", group: "agenda", needs: "Telemedicina", plan: "Plus" },
   { label: "Boletas electrónicas del SII emitidas", group: "finanzas", needs: "Boleta al cobrar", plan: "Plus" },
-  { label: "Pagos en línea y links de pago", group: "finanzas", needs: "Pagos en línea", plan: "Plus" },
   { label: "Facturas y notas de crédito", group: "finanzas", needs: "Integración con facturadores", plan: "Plus" },
   { label: "Ejercicios asignados y cumplidos", group: "tratamientos", needs: "Tabla de ejercicios", plan: "Plus" },
-  { label: "Recetas emitidas", group: "clinico", needs: "Recetas con vademécum", plan: "Plus" },
   { label: "Reporte REM del Minsal", group: "clinico", needs: "Exportación REM", plan: "Total" },
   { label: "Notas IA y resúmenes clínicos usados", group: "clinico", needs: "Registro de uso de la IA", plan: "Add-on" },
   { label: "Conversaciones del Contact Center IA", group: "crm", needs: "Contact Center IA", plan: "Add-on" },

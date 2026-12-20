@@ -4859,3 +4859,77 @@ model BillingSettings {
   updatedAt      DateTime @updatedAt
   updatedByEmail String?
 }
+
+// ---------------------------------------------------------------------------------------------
+// 4.1 · Vademécum (registro sanitario del ISP) y receta estructurada.
+// ---------------------------------------------------------------------------------------------
+
+// Catálogo común a todas las sedes. Se carga con scripts/import-vademecum.ts desde el archivo público del ISP.
+model Medication {
+  id               String   @id @default(cuid())
+  // N.º de registro sanitario del ISP («F-12345/19»): llave de la importación repetible.
+  ispRegistry      String   @unique
+  brandName        String
+  activeIngredient String
+  form             String?
+  strength         String?
+  // DIRECTA | RECETA | RETENIDA | CHEQUE | DESCONOCIDA
+  saleCondition    String   @default("DESCONOCIDA")
+  holder           String?
+  active           Boolean  @default(true)
+  // Nombre, principio activo, forma y concentración sin tildes ni mayúsculas (búsqueda).
+  searchText       String
+  updatedAt        DateTime @updatedAt
+  createdAt        DateTime @default(now())
+
+  @@index([active])
+}
+
+// Cada carga del archivo del ISP (para mostrar «actualizado al …»).
+model MedicationCatalogImport {
+  id         String   @id @default(cuid())
+  source     String
+  // Fecha del archivo del ISP (la que declara la persona que lo descarga).
+  sourceDate DateTime?
+  rows       Int      @default(0)
+  created    Int      @default(0)
+  updated    Int      @default(0)
+  deactivated Int     @default(0)
+  importedAt DateTime @default(now())
+}
+
+model Prescription {
+  id                 String    @id @default(cuid())
+  clinicId           String
+  patientId          String
+  appointmentId      String?
+  doctorId           String
+  // DRAFT | ISSUED
+  status             String    @default("DRAFT")
+  // Correlativo por sede al emitir.
+  number             Int?
+  // Cifrado: JSON con los ítems (fármaco, dosis, frecuencia, duración, vía e indicaciones).
+  items              String
+  // Cifrado: indicaciones generales (texto libre).
+  generalIndications String?
+  documentId         String?
+  issuedAt           DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([clinicId, patientId, createdAt])
+  @@index([clinicId, appointmentId, doctorId, status])
+}
+
+// «Recetas frecuentes» de cada profesional (sin datos de pacientes).
+model PrescriptionFavorite {
+  id        String   @id @default(cuid())
+  clinicId  String
+  doctorId  String
+  name      String
+  items     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([clinicId, doctorId, name])
+}

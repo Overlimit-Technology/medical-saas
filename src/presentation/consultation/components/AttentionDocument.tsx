@@ -139,7 +139,7 @@ export default function AttentionDocument({ bootstrap, attention, draft, signed,
         )}
         {diagnosis && <Block title="Diagnóstico"><Text value={diagnosis} /></Block>}
         {section("procedures") && <Block title={CONSULTATION_SECTIONS.procedures.label}><Text value={section("procedures")} /></Block>}
-        {section("prescription") && <Block title="Receta"><Text value={section("prescription")} /></Block>}
+        {section("prescription") && <Block title="Tratamiento farmacológico"><Text value={section("prescription")} /></Block>}
         {section("indications") && <Block title="Indicaciones"><Text value={section("indications")} /></Block>}
         {moduleBlocks.filter((block) => block.closure).map(renderBlock)}
         {section("carePlan") && <Block title="Plan de tratamiento"><Text value={section("carePlan")} /></Block>}

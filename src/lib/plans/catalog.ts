@@ -163,7 +163,7 @@ const FEATURE_TABLE: Array<Omit<FeatureRow, "esencial"> & { esencial?: Availabil
   { key: "guided_visit", at: ["/atenciones/[appointmentId]", "/api/consultations/[appointmentId]/start"], label: "Consulta guiada", module: GP, consulta: true, plus: true, total: true },
   { key: "clinical_record", at: ["/pacientes/[id]", "/api/patients/[id]/clinical-history"], label: "Ficha clínica", module: GP, consulta: true, plus: true, total: true },
   { key: "patient_images", at: ["/api/patients/[id]/imaging", "/api/imaging/upload"], label: "Imágenes del paciente", module: GP, consulta: "10 GB", plus: "100 GB", total: "1 TB" },
-  { key: "prescriptions", at: ["/plantillas", "/api/patients/[id]/documents"], label: "Recetas", module: GP, consulta: "Receta en PDF", plus: "Receta en PDF", total: "Receta en PDF" },
+  { key: "prescriptions", at: ["/api/consultations/[appointmentId]/prescription/issue", "/api/vademecum"], label: "Recetas", module: GP, consulta: "Con vademécum", plus: "Con vademécum", total: "Con vademécum" },
   { key: "documents", at: ["/plantillas", "/api/patients/[id]/documents"], label: "Documentos personalizables", module: GP, consulta: "3 plantillas", plus: "Ilimitados", total: "Ilimitados" },
   {
     key: "consents", at: ["/firmar/[token]", "/api/consent-requests"],

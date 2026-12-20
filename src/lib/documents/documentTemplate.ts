@@ -21,7 +21,7 @@ export const DOCUMENT_TYPE_META: Record<DocumentTemplateType, { label: string; c
 /** Tipos que se escriben como texto con datos automáticos (los otros siguen siendo formularios por campos). */
 export const TEXT_DOCUMENT_TYPES: DocumentTemplateType[] = ["ORDER", "BUDGET", "PRESCRIPTION", "GENERIC"];
 
-export type DocumentVariable = { key: string; label: string; example: string; group: "Paciente" | "Profesional" | "Sede" | "Fechas" | "Cita" | "Tratamiento" | "Presupuesto" };
+export type DocumentVariable = { key: string; label: string; example: string; group: "Paciente" | "Profesional" | "Sede" | "Fechas" | "Cita" | "Tratamiento" | "Presupuesto" | "Consulta" };
 
 export const DOCUMENT_VARIABLES: DocumentVariable[] = [
   { key: "paciente.nombre", label: "Nombre del paciente", example: "María José Pérez Soto", group: "Paciente" },
@@ -49,6 +49,10 @@ export const DOCUMENT_VARIABLES: DocumentVariable[] = [
   { key: "presupuesto.total", label: "Total del presupuesto", example: "$480.000", group: "Presupuesto" },
   { key: "presupuesto.vigencia", label: "Válido hasta", example: "4 de enero de 2027", group: "Presupuesto" },
   { key: "presupuesto.condiciones", label: "Condiciones de pago", example: "50 % al inicio y 50 % al terminar", group: "Presupuesto" },
+  // 4.1: en la receta emitida desde la consulta se reemplaza por la tabla de medicamentos.
+  { key: "consulta.receta", label: "Receta (tabla de medicamentos)", example: "1. Paracetamol 500 mg comprimidos: 1 comprimido cada 8 horas por 5 días, vía oral.", group: "Consulta" },
+  { key: "consulta.indicaciones", label: "Indicaciones generales de la receta", example: "Reposo relativo 48 horas. Control en 7 días.", group: "Consulta" },
+  { key: "consulta.diagnostico", label: "Diagnóstico de la consulta", example: "Lumbago agudo", group: "Consulta" },
 ];
 
 const KNOWN = new Set(DOCUMENT_VARIABLES.map((v) => v.key));

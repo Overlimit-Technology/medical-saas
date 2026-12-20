@@ -19,6 +19,7 @@ import StageModule from "./components/StageModule";
 import StageNote from "./components/StageNote";
 import StageRecords from "./components/StageRecords";
 import ExamOrdersPanel from "@/presentation/exams/ExamOrdersPanel";
+import PrescriptionPanel from "@/presentation/prescriptions/PrescriptionPanel";
 import ClinicalSnapshotButton from "@/presentation/clinical/ClinicalSnapshot";
 import StageVitals from "./components/StageVitals";
 import StartGate from "./components/StartGate";
@@ -260,6 +261,8 @@ export default function ConsultationConsole({ appointmentId }: Props) {
         )}
 
         {state.stage === "diagnosis" && <StageDiagnosis draft={state.draft} readOnly={readOnly} onSectionChange={actions.setSection} />}
+
+        {state.stage === "diagnosis" && <PrescriptionPanel appointmentId={appointmentId} patientId={bootstrap.patient.id} readOnly={readOnly} />}
 
         {(state.stage === "diagnosis" || state.stage === "closure") && (
           <details className="group rounded-[22px] border border-[#dce3e8] bg-[#ffffff] px-5 py-4">

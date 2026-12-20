@@ -50,11 +50,12 @@ test("lo marcado «Próximamente» no declara implementación", () => {
   assert.deepEqual(contradictory, [], "si ya está construida, quita soon");
 });
 
-test("el Agente IA del CRM no se vende (IA en pausa) y la receta no promete vademécum", () => {
+test("el Agente IA del CRM no se vende (IA en pausa) y la receta con vademécum apunta a la emisión real (4.1)", () => {
   assert.equal(AI_MODULES.crm_agent.soon, true);
   const rx = FEATURES.find((f) => f.key === "prescriptions");
   assert.ok(rx);
-  for (const v of [rx.label, rx.esencial, rx.consulta, rx.plus, rx.total]) assert.doesNotMatch(String(v), /vademécum/i);
+  assert.match(String(rx.plus), /vademécum/i);
+  assert.ok(rx.at?.includes("/api/consultations/[appointmentId]/prescription/issue"), "la fila apunta al endpoint que emite la receta");
 });
 
 test("el verificador detecta una ruta inexistente", () => {

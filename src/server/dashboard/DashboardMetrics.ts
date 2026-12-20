@@ -10,7 +10,7 @@ import { bucketIndex, type PeriodRange } from "@/lib/dashboard/period";
 import { VacationsService } from "@/server/vacations/VacationsService";
 import { firstShiftAt, loadMoneyRows } from "@/server/cash/moneyRowsService";
 import type { MoneyRow } from "@/lib/cash/moneyRows";
-import { adverseBreakdown, automationBreakdown, consentBreakdown, examBreakdown, npsByDoctor, responseTimes, shiftRows, stockAlertRows, sumByName } from "@/lib/dashboard/moduleMetrics";
+import { adverseBreakdown, onlinePaymentBreakdown, automationBreakdown, consentBreakdown, examBreakdown, npsByDoctor, responseTimes, shiftRows, stockAlertRows, sumByName } from "@/lib/dashboard/moduleMetrics";
 import { projectionFor } from "@/server/cashflow/CashFlowService";
 import { getChatDb } from "@/server/chat-meta/chatStore";
 import { stageProbabilities, stageKindOf } from "@/presentation/interesados/leadInsights";
@@ -852,6 +852,18 @@ export class DashboardMetrics {
         const rows = await prisma.adverseEvent.findMany({ where: { clinicId: this.clinicId, occurredAt: this.between("cur") }, select: { severity: true } });
         return breakdown(adverseBreakdown(rows.map((r) => r.severity)), { keepOrder: true });
       }
+      case "online_payments": {
+        const rows = await prisma.payment.findMany({ where: { clinicId: this.clinicId, createdAt: this.between("cur") }, select: { status: true } });
+        return breakdown(onlinePaymentBreakdown(rows.map((r) => r.status)), { keepOrder: true });
+      }
+      case "prescriptions_issued":
+        return this.countTrend(
+          (w) =>
+            this.load(`prescriptions:${w}`, async () =>
+              (await prisma.prescription.findMany({ where: { clinicId: this.clinicId, status: "ISSUED", issuedAt: this.between(w), ...this.doctorWhere() }, select: { issuedAt: true } })).map((r) => ({ at: r.issuedAt! }))
+            ),
+          at
+        );
       case "maintenances":
         return this.countTrend(
           (w) => this.load(`maintenances:${w}`, async () => (await prisma.resourceMaintenance.findMany({ where: { clinicId: this.clinicId, performedAt: this.between(w) }, select: { performedAt: true } })).map((r) => ({ at: r.performedAt }))),

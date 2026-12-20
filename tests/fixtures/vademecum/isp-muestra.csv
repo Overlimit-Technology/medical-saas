@@ -1,0 +1,8 @@
+Registro;Nombre;Titular;Principio Activo;Forma Farmacéutica;Condición de Venta;Estado
+F-1234/18;PARACETAMOL COMPRIMIDOS 500 mg;Laboratorio Ejemplo S.A.;Paracetamol;Comprimido;Venta Directa;Vigente
+F-2201/20;IBUPROFENO 400 MG COMPRIMIDOS RECUBIERTOS;Farmacéutica Prueba Ltda.;Ibuprofeno;Comprimido recubierto;Receta Médica;Vigente
+F-3310/17;AMOXICILINA SUSPENSIÓN ORAL 250 mg/5 mL;Laboratorio Ejemplo S.A.;Amoxicilina (como trihidrato);Polvo para suspensión oral;Receta Médica;Vigente
+F-4410/19;CLONAZEPAM 2 mg COMPRIMIDOS;Farmacéutica Prueba Ltda.;Clonazepam;Comprimido;Receta Retenida;Vigente
+F-5510/16;MORFINA CLORHIDRATO 10 mg/mL SOLUCIÓN INYECTABLE;Laboratorio Ejemplo S.A.;Morfina clorhidrato;Solución inyectable;Receta Cheque;Vigente
+F-6610/12;DIPIRONA 300 MG COMPRIMIDOS;Laboratorio Antiguo;Metamizol sódico;Comprimido;Venta Directa;Cancelado
+;FILA SIN REGISTRO;X;X;X;X;X
