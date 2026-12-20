@@ -28,6 +28,7 @@ export const EXPORT_SECTIONS = [
   { model: "PatientDocument", file: "documentos.json", label: "Documentos emitidos" },
   { model: "PatientConsent", file: "consentimientos.json", label: "Consentimientos" },
   { model: "ConsentRequest", file: "solicitudes_consentimiento.json", label: "Solicitudes de consentimiento" },
+  { model: "ConsentAcceptance", file: "consentimientos_aceptados.json", label: "Consentimientos aceptados (versión, fecha, origen y canales)" },
   { model: "Budget", file: "presupuestos.json", label: "Presupuestos" },
   { model: "Sale", file: "ventas.json", label: "Ventas y cobros" },
   { model: "PatientAgreement", file: "convenios.json", label: "Convenios" },

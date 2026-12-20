@@ -733,3 +733,38 @@ Encargo del 19-12-2026 («completar las funciones parciales de Zensya, sin IA»)
 - Captación: abrir `/f/<slug>?embed=1` tres veces desde el mismo navegador y enviar: el panel muestra 1 vista única y la tasa no pasa de 100 %.
 - Caja: cobrar en `/caja` y ver el monto en los widgets de dinero de Inicio del mismo día.
 - `/appointments/<id>` lleva a la Agenda con las fichas abiertas.
+
+## Funciones parciales sin IA · Planes 2027 y Fase 2: Meta · 2026-12-20
+
+**Planes 2027** (`170fbe6`): `src/lib/plans/catalog.ts` usa las llaves nuevas `esencial`, `consulta`, `plus` y `total`, con precios en CLP + IVA, cupo de WhatsApp y precio de Instagram y Messenger. Las llaves antiguas (`basic`, `pro`, `enterprise`) se siguen leyendo. Las pantallas ya no muestran `priceUsd`. Los datos se migran con `scripts/migrate-plan-keys-2027.ts`, que es idempotente y **no se ha corrido**.
+
+| Tarea | Estado | Qué quedó |
+|---|---|---|
+| 2.1a Desconexión | ✅ | `account_update` y la revocación de permisos marcan la conexión como desconectada. Se avisa a administración (aviso interno y correo) y Canales muestra «Reconectar». |
+| 2.1b Guardar en ficha | ✅ | Botón en cada adjunto recibido. El archivo se copia a los documentos privados del paciente vinculado, respetando la cuota del plan. Si no hay paciente, pide vincularlo. |
+| 2.1c Chat del sitio web | ✅ | Ya estaba en la bandeja como canal «Sitio web», con asignar, posponer, archivar, notas y respuestas rápidas. Se revisó y no se cambió. |
+| 2.1d Tiempo real | ✅ | Sin SSE. La consulta sigue en pausa mientras la pestaña está oculta y se pone al día al volver. |
+| 2.1 No verificado | ✅ | Instagram por la página vinculada y la subida de adjuntos se verificaron contra el Graph falso. Falta confirmarlo con Meta real. |
+| 2.2 Plantillas | ✅ | El catálogo automático (recordatorio, confirmación, cancelación, lista de espera y enlace de pago) es UTILITY y está en español de Chile. Confirmación y recordatorio llevan los botones «Confirmar» y «Cancelar». Se probó el ciclo completo con el Graph falso: envío a aprobación, cambio de estado por webhook, envío y respuesta por botón, que confirma o cancela la cita. Se agregó la categoría AUTHENTICATION, sin plantillas. Checklist en `docs/CRM-MENSAJERIA.md` §6 bis. |
+| 2.3 Números por sede | ✅ | Varios números por sede, cada uno con nombre, y un número por defecto. La bandeja responde por el número que recibió el mensaje; los avisos salen del número por defecto de la sede de la cita. Instagram y Messenger cuestan $5.000 + IVA al mes en Esencial y Consulta, y se pide confirmar el precio al conectar. Ya no queda el «Próximamente». |
+| 2.4 Cupo de WhatsApp | ✅ | `WhatsAppUsage` registra cada mes cuántos mensajes se enviaron y cuántos incluye el plan. Cuentan los envíos automáticos y los de la bandeja. Se avisa a administración al 80 % y al 100 %. El cobro por mensaje extra viene activado: $35 + IVA cada uno sobre el cupo. Si se apaga, al llegar al cupo los avisos salen por correo y la bandeja avisa antes de enviar. Se ve en Configuración › Plan y en Ajustes del CRM. |
+| 2.5 Respaldo de correo | ✅ | Los recordatorios pasan por `MessagingService`: número por defecto, cupo y consentimiento. Configuración › Comunicaciones › Mensajería tiene «Estado del canal». Muestra el diagnóstico de hoy y, de los últimos 30 días, por qué cada aviso salió por correo: sin WhatsApp conectado, plantilla pendiente, cupo agotado, paciente sin consentimiento o falla de WhatsApp. |
+| 2.6 Consentimiento | ✅ | Una casilla obligatoria («Acepto los términos y condiciones y el consentimiento informado») que enlaza a un texto con 5 secciones, y una casilla de publicidad aparte, opcional y desmarcada. El texto parte de la plantilla de Zensya y cada sede lo edita en Configuración › Comunicaciones › Consentimiento, con versiones (solo ADMIN). Cada aceptación guarda versión, fecha, origen (reserva online, portal, recepción o Lead Ads) y canales. Está en la reserva online, la lista de espera, las sesiones grupales y recepción, donde hay que marcar «Acepta» o «No acepta». El portal tiene «Mis avisos» para apagar WhatsApp, correo, encuestas o publicidad por separado. Sin consentimiento solo sale correo transaccional. La exportación de datos del paciente incluye las aceptaciones. |
+| 2.7 Lead Ads | ✅ | El webhook procesa `leadgen` y trae el lead desde Graph con el token de la página. Se guarda una sola vez por `leadgen_id` (`MetaLeadIntake`); si falló, se puede reintentar. Si el teléfono (+56) o el correo coinciden con un contacto, se une a él con una nota. Si no, entra a la etapa y con el responsable que se eligieron para el formulario, con seguimiento para hoy. Dispara «Llega un interesado nuevo» y «Nuevo lead de Meta». La casilla de Meta queda como consentimiento de origen «Lead Ads». CRM › Ajustes › Lead Ads asigna embudo, etapa, responsable y mapeo de campos a cada formulario. |
+
+**Pendiente o con riesgo:**
+- Migraciones escritas y **no aplicadas** (base compartida con producción): `20261220120000` … `20261220220000`, además de la de la fase 1. Se aplican con `prisma migrate deploy` en el despliegue y después se corre `npx tsx scripts/migrate-plan-keys-2027.ts`.
+- El cargo de los canales pagados y de los mensajes extra queda calculado (`paidChannelsTotal`, `overageChargeClp`), pero no se cobra hasta la fase 3.5.
+- Pacientes antiguos: si tenían `communicationsConsent`, cuentan como con consentimiento (regla de transición en `hasConsent`). Los que nunca aceptaron dejan de recibir WhatsApp y encuestas, y solo reciben el correo transaccional. Conviene avisarlo a las clínicas antes de desplegar.
+- El formulario de Meta puede tener varias casillas propias. Cualquiera marcada cuenta como consentimiento, y la publicidad queda desmarcada.
+- No se corrió `npm run build`. Nada se probó contra Meta real.
+
+**Pasos manuales (equipo Zensya):**
+- Meta: enviar a aprobación las plantillas del catálogo (checklist en `docs/CRM-MENSAJERIA.md` §6 bis).
+- Meta: agregar `leads_retrieval`, `pages_manage_ads` y `pages_read_engagement` a la configuración de login de páginas y suscribir `leadgen` en el objeto Page. App Review con un video por permiso, como indica `docs/CRM-META-TECH-PROVIDER.md` §6.11. Las clínicas que ya conectaron su página deben reconectarla.
+- Confirmar los precios «por confirmar» del catálogo (Consulta $59.000 y profesional extra en Esencial).
+
+**Cómo probar:**
+- `npm run test:unit` (392 pruebas, 0 fallas, con `DATABASE_URL` definida aunque no haya conexión), `npm run lint` y `npx tsc --noEmit`.
+- Pruebas nuevas: `tests/reminderButtons.test.ts`, `channelNumbers`, `whatsappQuota`, `consent`, `channelStatus` y `leadAds`. Las del Graph falso están en `tests/crmMessaging.test.ts` (puertos 4013 y 4014) y en `leadAds` (puerto 4015).
+- A mano: reservar en `/reservar/<sede>` (el enlace «leer» abre el texto vigente) y apagar WhatsApp en el portal › Mi perfil › Mis avisos. Luego revisar en Configuración › Comunicaciones › Mensajería que el aviso salga por correo con el motivo «pidió no recibir WhatsApp».
