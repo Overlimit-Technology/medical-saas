@@ -3410,6 +3410,8 @@ model OutboundMessage {
   variables         Json      @default("[]")
   status            String    @default("QUEUED")
   skipReason        String?
+  // 2.5: por que no salio por WhatsApp un aviso que salio por correo (WA_NOT_CONNECTED, WA_TEMPLATE, WA_QUOTA, NO_WA_CONSENT, WA_FAILED...).
+  whatsappSkipCode  String?
   error             String?   @db.Text
   providerMessageId String?   @unique
   costCents         Int?

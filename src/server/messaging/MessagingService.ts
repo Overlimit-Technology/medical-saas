@@ -156,6 +156,7 @@ function whatsappError(error: unknown) {
 
 type DeliverCtx = {
   clinicId: string;
+  whatsappSkipCode?: string | null;
   patientId?: string | null;
   clinicName: string;
   recipient: Recipient;
@@ -190,10 +191,10 @@ async function deliverOnce(row: { id: string }, channel: Channel, ctx: DeliverCt
   const mail = ctx.emailOverride ? { subject: ctx.emailOverride.subject, html: ctx.emailOverride.html, text: base.text } : base;
   const res = await (ctx.emailSender ?? deps.sendEmail)({ to, ...mail });
   if (res.ok) {
-    await prisma.outboundMessage.update({ where: { id: row.id }, data: { channel, toAddress: to, status: "SENT", sentAt: now, error: null } });
+    await prisma.outboundMessage.update({ where: { id: row.id }, data: { channel, toAddress: to, whatsappSkipCode: ctx.whatsappSkipCode ?? null, status: "SENT", sentAt: now, error: null } });
     return { ok: true as const };
   }
-  await prisma.outboundMessage.update({ where: { id: row.id }, data: { channel, toAddress: to, status: "FAILED", failedAt: now, error: res.error.slice(0, 300) } });
+  await prisma.outboundMessage.update({ where: { id: row.id }, data: { channel, toAddress: to, whatsappSkipCode: ctx.whatsappSkipCode ?? null, status: "FAILED", failedAt: now, error: res.error.slice(0, 300) } });
   return { ok: false as const, error: res.error };
 }
 
@@ -237,8 +238,11 @@ async function processRow(rowId: string, input: SendInput, options: { ignoreQuie
     }
   }
 
+  // 2.5: si se pidió «auto» y WhatsApp quedó fuera, el correo guarda por qué (para «Estado del canal»).
+  const waSkip = plan.blocked.find((b) => b.channel === "whatsapp")?.code ?? null;
   const ctx: DeliverCtx = {
     clinicId: input.clinicId,
+    whatsappSkipCode: input.channel === "auto" ? waSkip : null,
     patientId: input.patientId ?? null,
     clinicName: clinic?.name ?? "Tu clínica",
     recipient,
@@ -257,8 +261,9 @@ async function processRow(rowId: string, input: SendInput, options: { ignoreQuie
     lastError = result.error;
     const next = plan.usable[i + 1];
     if (next) {
+      if (channel === "whatsapp") ctx.whatsappSkipCode = "WA_FAILED";
       const fallback = await prisma.outboundMessage.create({
-        data: { clinicId: input.clinicId, patientId: input.patientId ?? null, leadId: input.leadId ?? null, channel: next, purpose: input.purpose, templateKey: input.template, variables: params as Prisma.InputJsonValue, status: "QUEUED", fallbackFromId: currentId, createdByUserId: input.createdByUserId ?? null },
+        data: { whatsappSkipCode: channel === "whatsapp" ? "WA_FAILED" : null, clinicId: input.clinicId, patientId: input.patientId ?? null, leadId: input.leadId ?? null, channel: next, purpose: input.purpose, templateKey: input.template, variables: params as Prisma.InputJsonValue, status: "QUEUED", fallbackFromId: currentId, createdByUserId: input.createdByUserId ?? null },
       });
       currentId = fallback.id;
     }

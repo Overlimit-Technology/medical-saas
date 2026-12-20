@@ -29,6 +29,7 @@ type Snapshot = {
   selfService: { cancelHours: number; rescheduleHours: number; otherProfessional: boolean };
   templates: Template[];
   stats: Array<{ channel: string; status: string; count: number }>;
+  channelStatus?: { blockers: string[]; quota: { label: string; allowed: boolean } | null; fallbacks: Array<{ code: string; label: string; count: number }> };
 };
 
 const STATUS: Record<string, { label: string; tone: string }> = {
@@ -179,10 +180,37 @@ export default function MessagingTab() {
         ) : null}
         <p className="mt-4 flex items-start gap-2 text-xs text-slate-500">
           <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden />
-          Los avisos de citas y documentos salen salvo que la persona haya dicho que no a ese canal. Las encuestas solo a quien aceptó comunicaciones.
+          Los avisos de citas y documentos salen a quien aceptó el consentimiento, salvo que haya apagado ese canal. Sin consentimiento solo recibe correos necesarios para su atención. La publicidad solo a quien la aceptó aparte.
           {data.quietHours ? ` Entre las ${data.quietHours.start} y las ${data.quietHours.end} no se envía nada: queda en espera.` : ""}
         </p>
       </section>
+
+      {data.channelStatus ? (
+        <section className="zs-glass rounded-[24px] p-5" aria-labelledby="estado-canal">
+          <h2 id="estado-canal" className="text-base font-semibold text-slate-900">Estado del canal</h2>
+          <p className="mt-0.5 text-sm text-slate-600">Por qué un aviso salió por correo en vez de WhatsApp.</p>
+          {data.channelStatus.blockers.length ? (
+            <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              Hoy los avisos salen por correo: <b>{data.channelStatus.blockers.join(", ")}</b>.
+            </p>
+          ) : (
+            <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">WhatsApp está listo: los avisos salen por WhatsApp y, si no se puede, por correo.</p>
+          )}
+          {data.channelStatus.quota ? <p className="mt-2 text-sm text-slate-600">WhatsApp: {data.channelStatus.quota.label}.</p> : null}
+          {data.channelStatus.fallbacks.length ? (
+            <ul className="mt-3 space-y-1 text-sm text-slate-700">
+              {data.channelStatus.fallbacks.map((f) => (
+                <li key={f.code} className="flex justify-between gap-3 rounded-lg bg-white/70 px-3 py-1.5">
+                  <span>Por correo: {f.label}</span>
+                  <span className="tabular-nums font-medium">{f.count.toLocaleString("es-CL")}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-slate-500">En los últimos 30 días ningún aviso tuvo que salir por correo en vez de WhatsApp.</p>
+          )}
+        </section>
+      ) : null}
 
       <section className="zs-glass rounded-[24px] p-5" aria-labelledby="rem-title">
         <div className="flex gap-3">

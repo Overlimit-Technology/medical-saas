@@ -6,12 +6,16 @@ import { prisma } from "@/lib/prisma";
 import { AuditService } from "@/server/audit/AuditService";
 import { TEMPLATE_CATALOG } from "@/server/messaging/catalog";
 import { ensureCatalog, refreshQuality, submitTemplate, syncTemplateStatuses } from "@/server/messaging/templates";
+import { WhatsAppQuota } from "@/server/messaging/whatsappQuota";
+import { currentBlockers, summarizeFallbacks } from "@/lib/messaging/channelStatus";
+import { usageLabel } from "@/lib/messaging/whatsappQuota";
 
 export const dynamic = "force-dynamic";
 
 /** PS12 · Configuración › Comunicaciones › Mensajería (solo Administración). */
 async function snapshot(clinicId: string) {
-  const [connection, templates, settings, last30] = await Promise.all([
+  const since = new Date(Date.now() - 30 * 86_400_000);
+  const [connection, templates, settings, last30, fallbacks, quota] = await Promise.all([
     prisma.metaConnection.findFirst({
       where: { clinicId, channel: "WHATSAPP", status: { in: ["CONNECTED", "ERROR", "PENDING"] } },
       orderBy: { createdAt: "asc" },
@@ -19,8 +23,12 @@ async function snapshot(clinicId: string) {
     }),
     ensureCatalog(clinicId),
     prisma.clinicSettings.findUnique({ where: { clinicId }, select: { crmQuietStart: true, crmQuietEnd: true, reminderHoursBefore: true, selfServiceCancelHours: true, selfServiceRescheduleHours: true, allowRescheduleToOtherProfessional: true } }),
-    prisma.outboundMessage.groupBy({ by: ["channel", "status"], where: { clinicId, createdAt: { gte: new Date(Date.now() - 30 * 86_400_000) } }, _count: { _all: true } }),
+    prisma.outboundMessage.groupBy({ by: ["channel", "status"], where: { clinicId, createdAt: { gte: since } }, _count: { _all: true } }),
+    // 2.5: avisos que salieron por correo y por qué no por WhatsApp.
+    prisma.outboundMessage.groupBy({ by: ["whatsappSkipCode"], where: { clinicId, channel: "email", createdAt: { gte: since }, whatsappSkipCode: { not: null } }, _count: { _all: true } }),
+    WhatsAppQuota.status(clinicId).catch(() => null),
   ]);
+  const reminder = templates.find((t) => t.key === "recordatorio_cita");
   return {
     connection,
     reminderHoursBefore: settings?.reminderHoursBefore ?? 24,
@@ -45,6 +53,11 @@ async function snapshot(clinicId: string) {
       };
     }),
     stats: last30.map((r) => ({ channel: r.channel, status: r.status, count: r._count._all })),
+    channelStatus: {
+      blockers: currentBlockers({ connected: connection?.status === "CONNECTED", reminderTemplateStatus: reminder?.status ?? null, quotaAllowed: quota?.allowed ?? true }),
+      quota: quota ? { label: usageLabel(quota.sent, quota.included), allowed: quota.allowed } : null,
+      fallbacks: summarizeFallbacks(fallbacks.map((f) => ({ code: f.whatsappSkipCode, count: f._count._all }))),
+    },
   };
 }
 
