@@ -71,7 +71,6 @@ for (const [email, path, label] of [
   [SECRETARIA, "/mis-boletas", "boletas del profesional"],
   [DOCTOR, "/clinic-dashboard", "panel de la sede"],
   [DOCTOR, "/vacaciones", "vacaciones del equipo"],
-  [SECRETARIA, "/legacy-access", "pantalla del software antiguo"],
 ]) {
   test(`A-N1: ${email.split("@")[0]} no entra por URL a ${label} (${path})`, async () => {
     const final = await landing(email, path);

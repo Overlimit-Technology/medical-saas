@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { legacyDecision } from "@/lib/auth/legacyAccess";
 import type { NextRequest } from "next/server";
 import { canAccessRoute, homePathFor } from "@/lib/navigation";
 
@@ -133,7 +134,6 @@ const APP_ROUTES = ["/", "/login", "/cambiar-clave", "/configurar-2fa", "/elegir
 function isAppRoute(pathname: string) {
   return (
     APP_ROUTES.includes(pathname) ||
-    pathname.startsWith("/legacy-access") ||
     PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
   );
 }
@@ -171,15 +171,6 @@ function roleHomePath(role: unknown, isSuperAdmin: boolean) {
   return homePathFor(typeof role === "string" ? role : null, isSuperAdmin);
 }
 
-function resolveLegacySoftwarePath() {
-  const legacyUrl = process.env.LEGACY_SOFTWARE_URL?.trim();
-  return legacyUrl && legacyUrl.length > 0 ? legacyUrl : "/legacy-access";
-}
-
-function shouldRedirectToLegacy(payload: SignedPayload | null) {
-  return !!payload && payload.isSuperAdmin !== true && payload.usesNewPlatform === false;
-}
-
 export async function middleware(req: NextRequest) {
   const portalResponse = portalSubdomainResponse(req);
   if (portalResponse) return portalResponse;
@@ -211,24 +202,14 @@ export async function middleware(req: NextRequest) {
   // PS06: la política exige 2FA y la persona aún no lo activa; solo puede configurarlo (después de cambiar la clave).
   const mfaSetup = hasValidSession && !mustChangePassword && sessionPayload?.mfaSetup === true;
   const pendingStep = mustChangePassword ? "/cambiar-clave" : mfaSetup ? "/configurar-2fa" : null;
-  const shouldUseLegacy = hasValidSession && shouldRedirectToLegacy(sessionPayload);
-
-  if (shouldUseLegacy && pathname !== "/legacy-access") {
-    const legacyPath = resolveLegacySoftwarePath();
-    if (/^https?:\/\//.test(legacyPath)) {
-      return NextResponse.redirect(legacyPath);
-    }
-    const url = req.nextUrl.clone();
-    url.pathname = legacyPath;
-    return NextResponse.redirect(url);
-  }
-
-  // Pantalla del software antiguo: solo para cuentas que todavía no usan la plataforma nueva.
-  if (pathname.startsWith("/legacy-access")) {
-    if (shouldUseLegacy || !hasValidSession) return shouldUseLegacy ? NextResponse.next() : NextResponse.redirect(new URL("/", req.url));
-    const url = req.nextUrl.clone();
-    url.pathname = pendingStep ?? (hasValidClinic || isSuperAdmin ? roleHome : "/elegir-sede");
-    return NextResponse.redirect(url);
+  // Cuentas que todavía usan el software antiguo: se van a él si está configurado.
+  // Sin LEGACY_SOFTWARE_URL entran normalmente a la plataforma nueva (ya no hay maqueta).
+  const legacy = legacyDecision(hasValidSession ? sessionPayload : null, process.env.LEGACY_SOFTWARE_URL);
+  if (legacy.kind === "redirect") return NextResponse.redirect(legacy.url);
+  if (legacy.kind === "warn") {
+    console.warn(
+      `[middleware] Usuario ${String(sessionPayload?.userId ?? "?")} tiene usesNewPlatform=false, pero LEGACY_SOFTWARE_URL no está configurada: entra a la plataforma nueva.`,
+    );
   }
 
   if (pathname === "/" || pathname === "/login") {

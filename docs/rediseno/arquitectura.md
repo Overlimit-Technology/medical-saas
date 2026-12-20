@@ -231,7 +231,7 @@ La auditoría encontró pantallas que cualquiera abre escribiendo la dirección.
 | `/vacaciones` | A todos se les abre la pantalla del equipo (al Profesional le dice "Acceso denegado.") | Cada persona ve "Mis vacaciones"; la parte del equipo (aprobar, cambiar límites) solo aparece con `USERS` |
 | Seguimiento (ahora pestañas de la ficha) | El Profesional ve tratamientos y pagos de toda la sede | Tratamientos: con `PATIENTS` o `CLINICAL_VISITS`. Pagos: con `CAJA` o `PATIENTS` |
 | `/equipo/[id]` → Eliminar | Visible para quien tenga `USERS`, aunque no sea Administrador | Con `USERS` se ve el equipo y se editan datos básicos; **eliminar, cambiar de rol y dar permisos** exige rol Administrador |
-| `/appointments/[id]`, `/legacy-access` | Entra cualquiera | La primera redirige al panel de cita; la segunda solo para cuentas con `usesNewPlatform = false` |
+| `/appointments/[id]` | Entra cualquiera | Redirige al panel de la cita (o a la ficha del paciente). `/legacy-access` se eliminó (1.6) |
 | `api/patients/[id]`, `api/doctors` | Devuelven correo, RUT, firma, permisos y último ingreso de cada profesional | Solo nombre, profesión y foto, salvo en Equipo |
 | Tratamientos y precios | Un solo catálogo para todas las clínicas (`Treatment` sin `clinicId`) | Catálogo por sede: `clinicId` nuevo con traspaso que copia el catálogo actual a cada sede que lo usa |
 
