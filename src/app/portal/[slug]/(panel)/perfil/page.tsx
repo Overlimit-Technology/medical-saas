@@ -1,3 +1,4 @@
+import PortalNotices from "@/presentation/portal/PortalNotices";
 import PortalProfile from "@/presentation/portal/PortalProfile";
 import { shortDate } from "@/presentation/portal/format";
 import { requirePortalPage } from "@/server/portal/PortalService";
@@ -32,6 +33,7 @@ export default async function PortalPerfil({ params }: { params: { slug: string 
           emergencyContactPhone: patient.emergencyContactPhone ?? "",
         }}
       />
+      <PortalNotices slug={params.slug} />
     </section>
   );
 }

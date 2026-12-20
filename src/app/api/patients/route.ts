@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordPatientConsent } from "@/server/consent/ConsentService";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
@@ -22,6 +23,8 @@ const patientCreateSchema = z.object({
   emergencyContactName: z.string().optional().nullable(),
   emergencyContactPhone: z.string().optional().nullable(),
   communicationsConsent: z.boolean().optional().nullable(),
+  // 2.6: respuesta al consentimiento único en recepción (se guarda con versión, fecha y origen).
+  consent: z.object({ accepted: z.boolean(), marketing: z.boolean() }).optional(),
 });
 
 export async function GET(req: Request) {
@@ -76,6 +79,16 @@ export async function POST(req: Request) {
       emergencyContactPhone: parsed.data.emergencyContactPhone,
       communicationsConsent: parsed.data.communicationsConsent,
     });
+    if (parsed.data.consent) {
+      await recordPatientConsent({
+        clinicId: session.clinicId,
+        patientId: item.id,
+        origin: "reception",
+        accepted: parsed.data.consent.accepted,
+        marketing: parsed.data.consent.accepted && parsed.data.consent.marketing,
+        recordedByUserId: session.userId,
+      });
+    }
 
     let notificationWarning: string | null = null;
     if (item.email) {

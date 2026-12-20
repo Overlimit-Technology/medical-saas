@@ -599,6 +599,12 @@ model Patient {
   communicationsConsentAt DateTime?
   // PS12: consentimiento por canal ({ email, whatsapp, sms, llamada }: true/false). Sin clave = no se ha preguntado.
   channelConsent          Json?
+  // 2.6: consentimiento unico (terminos + consentimiento informado). Version aceptada, cuando y donde. null = no consta.
+  consentVersion          Int?
+  consentAcceptedAt       DateTime?
+  consentOrigin           String?
+  // 2.6: encuestas de satisfaccion (seccion del consentimiento). false = las apago en el portal.
+  surveysConsent          Boolean?
   // CRM fase 1: etiquetas de contacto (no clínicas) para segmentar en Contactos.
   crmTags                 Json                      @default("[]")
   // Campos personalizados del CRM (D-181): { clave: valor }. Solo datos de contacto, nunca clínicos.
@@ -1152,6 +1158,10 @@ model CrmLead {
   communicationsConsentAt DateTime?
   // Consentimiento por canal ({ email, whatsapp, sms, llamada }: true/false). Sin dato = no se ha preguntado.
   channelConsent          Json?
+  // 2.6/2.7: consentimiento unico aceptado (por ejemplo en el formulario de Lead Ads).
+  consentVersion          Int?
+  consentAcceptedAt       DateTime?
+  consentOrigin           String?
   // Campos personalizados del CRM (D-181).
   customFields            Json      @default("{}")
   createdAt               DateTime  @default(now())
@@ -4421,4 +4431,40 @@ model WhatsAppUsage {
 
   @@unique([clinicId, period])
   @@index([period])
+}
+
+/// 2.6 · Texto del consentimiento de la sede, versionado. Sin filas = se usa la plantilla de Zensya (version 0).
+model ConsentTemplate {
+  id              String   @id @default(cuid())
+  clinicId        String
+  version         Int
+  /// [{ key, title, body }]: datos para la reserva y la atencion, WhatsApp, correo, encuestas y datos clinicos.
+  sections        Json
+  createdByUserId String?
+  createdAt       DateTime @default(now())
+
+  @@unique([clinicId, version])
+}
+
+/// 2.6 · Cada aceptacion o cambio del consentimiento: version, fecha, origen y canales. Nunca se edita ni se borra.
+model ConsentAcceptance {
+  id               String   @id @default(cuid())
+  clinicId         String
+  patientId        String?
+  leadId           String?
+  version          Int
+  /// booking | portal | reception | lead_ads
+  origin           String
+  accepted         Boolean
+  /// { whatsapp, email, surveys }: true/false
+  channels         Json
+  marketing        Boolean  @default(false)
+  /// false = se guardo como evidencia pero no cambio la ficha (por ejemplo, reserva publica de un paciente que ya existia).
+  applied          Boolean  @default(true)
+  recordedByUserId String?
+  ip               String?
+  createdAt        DateTime @default(now())
+
+  @@index([clinicId, patientId])
+  @@index([clinicId, leadId])
 }

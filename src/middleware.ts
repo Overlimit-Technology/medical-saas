@@ -101,6 +101,8 @@ const PROTECTED_PREFIXES = [
   "/super-admin",
   "/inicio",
   "/sin-acceso",
+  // 2.6: texto del consentimiento para recepción.
+  "/consentimiento",
   "/agenda",
   "/sala-kine",
   "/appointments",

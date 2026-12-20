@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
+import { recordPublicBookingConsent } from "@/server/consent/ConsentService";
 import { z } from "zod";
 import { BookingError, BookingService } from "@/server/booking/BookingService";
-import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
+import { clientIp, isPublicRateLimited } from "@/server/booking/publicRateLimit";
 import { notifyOnlineBooking } from "@/server/booking/notifyOnlineBooking";
 import { reportError } from "@/server/monitoring/errorMonitor";
 
@@ -73,6 +74,11 @@ export async function POST(req: Request, { params }: { params: { key: string } }
       },
       origin: parsed.data.origin,
     });
+
+    // 2.6: la casilla obligatoria queda registrada con versión, fecha y origen «reserva online». Nunca bloquea la respuesta.
+    void recordPublicBookingConsent({ clinicId: clinic.clinicId, run: parsed.data.run, marketing: parsed.data.communications === true, ip: clientIp(req) }).catch((error) =>
+      console.error("[consentimiento] reserva", error instanceof Error ? error.message : error)
+    );
 
     // Aviso a recepcion y correo al paciente: nunca bloquean la respuesta.
     void notifyOnlineBooking({

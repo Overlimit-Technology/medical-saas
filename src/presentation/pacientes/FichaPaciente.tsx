@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { CONSENT_ORIGIN_LABEL, type ConsentOrigin } from "@/lib/consent/consent";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import ImageViewerOverlay from "@/presentation/common/ImageViewerOverlay";
@@ -430,7 +431,17 @@ export default function FichaPaciente({ id }: { id: string }) {
                     ["Sexo asignado al nacer", p.gender ? ({ female: "Femenino", male: "Masculino", other: "Otro" } as Record<string, string>)[p.gender.toLowerCase()] ?? p.gender : null],
                     ["Dirección", [p.address, p.city].filter(Boolean).join(", ")],
                     ["Contacto de emergencia", [p.emergencyContactName, p.emergencyContactPhone].filter(Boolean).join(" · ")],
-                    ["Comunicaciones", p.communicationsConsent === true ? "Acepta recibir correos y WhatsApp" : p.communicationsConsent === false ? "No acepta envíos" : "No se le ha preguntado"],
+                    [
+                      "Consentimiento",
+                      p.consentAcceptedAt
+                        ? `Aceptado${p.consentVersion ? ` (versión ${p.consentVersion})` : ""} el ${new Date(String(p.consentAcceptedAt)).toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" })}${p.consentOrigin ? ` · ${CONSENT_ORIGIN_LABEL[p.consentOrigin as ConsentOrigin] ?? p.consentOrigin}` : ""}`
+                        : p.consentOrigin
+                          ? "No acepta: solo correos necesarios para su atención"
+                          : p.communicationsConsent === true
+                            ? "Aceptó comunicaciones antes del consentimiento único"
+                            : "No se le ha preguntado",
+                    ],
+                    ["Publicidad", p.communicationsConsent === true ? "Acepta novedades y promociones" : "No"],
                   ].map(([k, v]) => (
                     <div key={k as string}>
                       <dt className="text-ink-3">{k}</dt>

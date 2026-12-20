@@ -41,6 +41,7 @@ import OverbookingTab from "./tabs/OverbookingTab";
 import ClinicalAiTab from "./tabs/ClinicalAiTab";
 import MassMessagingTab from "./tabs/MassMessagingTab";
 import MessagingTab from "./tabs/MessagingTab";
+import ConsentTab from "./tabs/ConsentTab";
 import SettingsHub, { type SettingItem } from "./SettingsHub";
 import { Loading, PageHead, Segmented, View } from "@/presentation/ui/zs";
 
@@ -59,7 +60,7 @@ function enAmbito(id: string, ambito: "clinica" | "crm" | null) {
   if (ambito === "clinica") return !CRM_ONLY.has(id);
   return true;
 }
-type ComunicacionesTab = "contactabilidad" | "mensajeria" | "crm" | "reserva" | "masivos";
+type ComunicacionesTab = "contactabilidad" | "mensajeria" | "consentimiento" | "crm" | "reserva" | "masivos";
 
 export default function Settings() {
   const getMyProfileUseCase = useMemo(() => new GetMyProfileUseCase(new ProfileRepositoryHttp()), []);
@@ -137,7 +138,7 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
   const view: AdminView =
     requested === "comunicaciones" || requested === "seguridad" || requested === "agenda" || requested === "ia" ? requested : "landing";
   const [comTab, setComTab] = useState<ComunicacionesTab>(
-    (["contactabilidad", "mensajeria", "crm", "reserva", "masivos"] as const).find((t) => t === params.get("tab")) ?? "contactabilidad"
+    (["contactabilidad", "mensajeria", "consentimiento", "crm", "reserva", "masivos"] as const).find((t) => t === params.get("tab")) ?? "contactabilidad"
   );
   const s = useSettingsSummary(view === "landing");
 
@@ -186,6 +187,7 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
           items={[
             { id: "contactabilidad", label: "Avisos automáticos", icon: Mail },
             { id: "mensajeria", label: "Mensajería", icon: MessageCircle },
+            { id: "consentimiento", label: "Consentimiento", icon: ShieldCheck },
             { id: "crm", label: "CRM", icon: KanbanSquare },
             { id: "reserva", label: "Reserva online", icon: CalendarDays },
             { id: "masivos", label: "Envíos masivos", icon: Megaphone },
@@ -193,6 +195,7 @@ function AdminSettings({ storageKey }: { storageKey: string }) {
         />
         {comTab === "contactabilidad" && <EmailTab />}
         {comTab === "mensajeria" && <MessagingTab />}
+        {comTab === "consentimiento" && <ConsentTab />}
         {comTab === "crm" && <CrmTab />}
         {comTab === "reserva" && <BookingTab />}
         {comTab === "masivos" && <MassMessagingTab />}

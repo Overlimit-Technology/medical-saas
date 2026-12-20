@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordPatientConsent } from "@/server/consent/ConsentService";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
@@ -19,6 +20,8 @@ const patientUpdateSchema = z.object({
   emergencyContactName: z.string().optional().nullable(),
   emergencyContactPhone: z.string().optional().nullable(),
   communicationsConsent: z.boolean().optional().nullable(),
+  // 2.6: respuesta al consentimiento único en recepción (se guarda con versión, fecha y origen).
+  consent: z.object({ accepted: z.boolean(), marketing: z.boolean() }).optional(),
 });
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
@@ -69,6 +72,16 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     };
 
     const item = await PatientsService.update(params.id, session.clinicId, data);
+    if (parsed.data.consent) {
+      await recordPatientConsent({
+        clinicId: session.clinicId,
+        patientId: params.id,
+        origin: "reception",
+        accepted: parsed.data.consent.accepted,
+        marketing: parsed.data.consent.accepted && parsed.data.consent.marketing,
+        recordedByUserId: session.userId,
+      });
+    }
     return NextResponse.json({ ok: true, item });
   } catch (error) {
     const message = error instanceof Error ? error.message : "No se pudo actualizar el paciente.";

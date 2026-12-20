@@ -102,7 +102,9 @@ export default function PatientForm({
   const [apiError, setApiError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   // null = no se ha preguntado (no se envía nada masivo hasta que acepte).
+  // 2.6: consentimiento único (obligatorio marcar Acepta o No acepta al crear) y publicidad aparte, desmarcada.
   const [consent, setConsent] = useState<boolean | null>(null);
+  const [marketing, setMarketing] = useState(false);
   const [consentTouched, setConsentTouched] = useState(false);
 
   useEffect(() => {
@@ -111,7 +113,8 @@ export default function PatientForm({
       setErrors({});
       setApiError(null);
       setTouched(false);
-      setConsent(patient?.communicationsConsent ?? null);
+      setConsent(patient ? (patient.consentAcceptedAt ? true : patient.consentOrigin ? false : null) : null);
+      setMarketing(patient?.communicationsConsent === true);
       setConsentTouched(false);
     }
   }, [open, patient]);
@@ -128,6 +131,10 @@ export default function PatientForm({
     const found = validate(form);
     setErrors(found);
     if (Object.keys(found).length) return;
+    if (!editing && consent === null) {
+      setApiError("Marca si el paciente acepta o no el consentimiento informado. Pregúntale antes de guardar.");
+      return;
+    }
     setSaving(true);
     setApiError(null);
     const body: Record<string, string | null> = {
@@ -139,7 +146,7 @@ export default function PatientForm({
       email: orNull(form.email),
     };
     const payload: Record<string, unknown> = body;
-    if (consentTouched) payload.communicationsConsent = consent;
+    if (consent !== null && (consentTouched || !editing)) payload.consent = { accepted: consent, marketing: consent && marketing };
     if (editing) {
       Object.assign(body, {
         birthDate: orNull(form.birthDate),
@@ -241,22 +248,54 @@ export default function PatientForm({
           </>
         ) : null}
         <fieldset className="rounded-xl border border-line px-3.5 py-3">
-          <legend className="px-1 text-sm font-medium text-ink">Comunicaciones</legend>
-          <label className="flex cursor-pointer items-start gap-3 text-sm text-ink">
+          <legend className="px-1 text-sm font-medium text-ink">Consentimiento {editing ? "" : <span className="text-danger">*</span>}</legend>
+          <p className="text-xs text-ink-3">
+            Términos y condiciones y consentimiento informado: uso de datos para la reserva y la atención, avisos por WhatsApp y correo, encuestas y datos clínicos.{" "}
+            <a href="/consentimiento" target="_blank" rel="noreferrer" className="font-medium text-accent-strong underline underline-offset-2">
+              Ver el texto
+            </a>
+          </p>
+          <div className="mt-2 flex flex-wrap gap-4 text-sm text-ink" role="radiogroup" aria-label="¿Acepta el consentimiento?">
+            {([
+              [true, "Acepta"],
+              [false, "No acepta"],
+            ] as const).map(([value, label]) => (
+              <label key={label} className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="radio"
+                  name="consent-choice"
+                  className="h-4 w-4 accent-[rgb(var(--rd-accent-strong))]"
+                  checked={consent === value}
+                  onChange={() => {
+                    setConsent(value);
+                    setConsentTouched(true);
+                  }}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+          <span className="mt-1 block text-xs text-ink-3">
+            {consent === null
+              ? "Todavía no se le ha preguntado. Pregúntale y marca lo que diga (Ley 19.628 y Ley 21.719)."
+              : consent
+                ? "Recibe avisos de sus horas por WhatsApp y correo."
+                : "Solo recibirá correos necesarios para su atención (confirmaciones). Nada por WhatsApp ni publicidad."}
+          </span>
+          <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm text-ink">
             <input
               type="checkbox"
               className="mt-0.5 h-5 w-5 shrink-0 accent-[rgb(var(--rd-accent-strong))]"
-              checked={consent === true}
+              checked={consent === true && marketing}
+              disabled={consent !== true}
               onChange={(e) => {
-                setConsent(e.target.checked);
+                setMarketing(e.target.checked);
                 setConsentTouched(true);
               }}
             />
             <span>
-              Acepta recibir comunicaciones por correo o WhatsApp (presupuestos, recordatorios, novedades).
-              <span className="mt-0.5 block text-xs text-ink-3">
-                {consent === null ? "Todavía no se le ha preguntado: no recibe envíos masivos." : consent ? "Recibe envíos masivos." : "No recibe envíos masivos."} Pregúntale y marca lo que diga (Ley 19.628).
-              </span>
+              Publicidad (opcional): acepta recibir novedades y promociones.
+              <span className="mt-0.5 block text-xs text-ink-3">Es una finalidad aparte: márcala solo si lo pide expresamente.</span>
             </span>
           </label>
         </fieldset>

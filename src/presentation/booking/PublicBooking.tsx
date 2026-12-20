@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { MANDATORY_CONSENT_LABEL, marketingConsentLabel } from "@/lib/consent/consent";
 import { Select } from "@/presentation/ui";
 import { BellRing, CalendarCheck, Clock, MapPin, Phone, Send, Sparkles, Users } from "lucide-react";
 import { isValidRun } from "@/lib/run";
@@ -394,7 +395,8 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
     );
   }
 
-  const patientFields = (consentText: string, emailHint = "para enviarte la confirmación") => (
+  // 2.6: una casilla obligatoria (términos y consentimiento informado, con enlace) y publicidad aparte, desmarcada.
+  const patientFields = (emailHint = "para enviarte la confirmación") => (
     <>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <label htmlFor="bk-first" className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
@@ -433,7 +435,13 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
               onChange={(e) => setForm({ ...form, consent: e.target.checked })}
               className="mt-0.5 h-4 w-4 accent-[rgb(var(--rd-accent-strong))]"
             />
-            {consentText}
+            <span>
+              {MANDATORY_CONSENT_LABEL}{" "}
+              <a href={`/reservar/${encodeURIComponent(bookingKey)}/consentimiento`} target="_blank" rel="noreferrer" className="font-medium text-accent-strong underline underline-offset-2">
+                (leer)
+              </a>
+              .
+            </span>
           </label>
           <label htmlFor="bk-communications" className="mt-3 flex cursor-pointer items-start gap-2.5 text-[13px] text-ink-2">
             <input
@@ -443,7 +451,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
               onChange={(e) => setForm({ ...form, communications: e.target.checked })}
               className="mt-0.5 h-4 w-4 accent-[rgb(var(--rd-accent-strong))]"
             />
-            <span>Quiero recibir recordatorios y novedades de {clinic.name} por correo o WhatsApp. <span className="text-ink-3">(Opcional, puedes cambiarlo cuando quieras.)</span></span>
+            <span>{marketingConsentLabel(clinic.name)} <span className="text-ink-3">Puedes cambiarlo cuando quieras.</span></span>
           </label>
     </>
   );
@@ -487,7 +495,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
             </button>
           </div>
 
-          {patientFields(`Acepto que ${clinic.name} use mis datos para gestionar esta reserva y contactarme.`)}
+          {patientFields()}
 
           {formError ? <p className="mt-3 rounded-xl bg-danger-soft px-4 py-2.5 text-[13px] text-danger">{formError}</p> : null}
 
@@ -536,7 +544,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
             </label>
           </div>
 
-          {patientFields(`Acepto que ${clinic.name} use mis datos para avisarme si se libera una hora y contactarme.`, "para avisarte también por correo")}
+          {patientFields("para avisarte también por correo")}
 
           {formError ? <p className="mt-3 rounded-xl bg-danger-soft px-4 py-2.5 text-[13px] text-danger">{formError}</p> : null}
 
@@ -723,7 +731,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
             </button>
           </div>
 
-          {patientFields(`Acepto que ${clinic.name} use mis datos para gestionar esta reserva y contactarme.`)}
+          {patientFields()}
 
           {formError ? <p className="mt-3 rounded-xl bg-danger-soft px-4 py-2.5 text-[13px] text-danger">{formError}</p> : null}
 

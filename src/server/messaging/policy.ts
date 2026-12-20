@@ -15,9 +15,17 @@ export type RequestedChannel = Channel | "auto";
 export type RecipientFacts = {
   email: string | null;
   phoneE164: string | null;
+  /** Publicidad y novedades (casilla opcional). */
   communicationsConsent: boolean | null;
   channelConsent: ChannelConsent;
+  /** 2.6: aceptó el consentimiento único (lib/consent: hasConsent). Sin dato = registros sin esta información (se trata como aceptado). */
+  consented?: boolean;
+  /** 2.6: apagó las encuestas en «Mis avisos». */
+  surveysOff?: boolean;
 };
+
+/** 2.6: tipo de mensaje no transaccional. */
+export type MessageKind = "transactional" | "survey" | "marketing";
 
 export type WhatsAppFacts = { connected: boolean; templateApproved: boolean; /** 2.4: cupo del mes agotado y sin cobro por mensaje extra. */ quotaReached?: boolean };
 
@@ -28,15 +36,24 @@ export const SKIP_REASONS = {
   NO_CONSENT: "No ha aceptado recibir comunicaciones.",
   WA_NOT_CONNECTED: "WhatsApp no está conectado en la sede.",
   WA_TEMPLATE: "La plantilla de WhatsApp aún no está aprobada por Meta.",
+  NO_WA_CONSENT: "Paciente sin consentimiento: los avisos solo salen por correo.",
   WA_QUOTA: "Se llegó al cupo de WhatsApp del mes y el cobro por mensaje extra está desactivado.",
 } as const;
 export type SkipCode = keyof typeof SKIP_REASONS;
 
-/** ¿Se le puede escribir por este canal? null = sí; si no, el motivo. */
-export function channelBlock(channel: Channel, r: RecipientFacts, transactional: boolean, wa: WhatsAppFacts): SkipCode | null {
+/**
+ * ¿Se le puede escribir por este canal? null = sí; si no, el motivo.
+ * 2.6: sin el consentimiento único solo sale correo transaccional (nunca WhatsApp, encuestas ni publicidad).
+ * `transactional` admite el tipo: true = transaccional, false = publicidad, o el MessageKind.
+ */
+export function channelBlock(channel: Channel, r: RecipientFacts, transactional: boolean | MessageKind, wa: WhatsAppFacts): SkipCode | null {
+  const kind: MessageKind = transactional === true ? "transactional" : transactional === false ? "marketing" : transactional;
+  const consented = r.consented !== false;
   if (r.channelConsent[channel] === false) return "CHANNEL_DECLINED";
-  if (!transactional && r.communicationsConsent !== true) return "NO_CONSENT";
+  if (kind === "survey" && (!consented || r.surveysOff)) return "NO_CONSENT";
+  if (kind === "marketing" && (!consented || r.communicationsConsent !== true)) return "NO_CONSENT";
   if (channel === "email") return r.email ? null : "NO_EMAIL";
+  if (!consented) return "NO_WA_CONSENT";
   if (!r.phoneE164) return "NO_PHONE";
   if (!wa.connected) return "WA_NOT_CONNECTED";
   if (!wa.templateApproved) return "WA_TEMPLATE";
@@ -48,7 +65,7 @@ export function channelBlock(channel: Channel, r: RecipientFacts, transactional:
 export const channelOrder = (requested: RequestedChannel): Channel[] => (requested === "auto" ? ["whatsapp", "email"] : [requested]);
 
 /** Canales posibles en orden, y por qué se descartó cada uno de los otros. */
-export function planChannels(requested: RequestedChannel, r: RecipientFacts, transactional: boolean, wa: WhatsAppFacts) {
+export function planChannels(requested: RequestedChannel, r: RecipientFacts, transactional: boolean | MessageKind, wa: WhatsAppFacts) {
   const usable: Channel[] = [];
   const blocked: Array<{ channel: Channel; code: SkipCode }> = [];
   for (const ch of channelOrder(requested)) {

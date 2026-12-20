@@ -9,6 +9,7 @@ import { findSendingConnection, readConnectionToken } from "@/server/chat-meta/m
 import { withRevocationCheck } from "@/server/chat-meta/connectionRevocation";
 import { catalogByKey, cleanParam, fillTemplate, type TemplateKey } from "@/server/messaging/catalog";
 import { reminderButtonPayload } from "@/lib/messaging/reminderButtons";
+import { hasConsent } from "@/lib/consent/consent";
 import { WhatsAppQuota } from "@/server/messaging/whatsappQuota";
 import { describeBlocked, planChannels, type Channel, type RecipientFacts, type RequestedChannel } from "@/server/messaging/policy";
 
@@ -109,18 +110,34 @@ async function loadRecipient(input: SendInput): Promise<Recipient> {
   if (input.patientId) {
     const p = await prisma.patient.findFirst({
       where: { id: input.patientId, clinicId: input.clinicId },
-      select: { firstName: true, email: true, phone: true, communicationsConsent: true, channelConsent: true },
+      select: { firstName: true, email: true, phone: true, communicationsConsent: true, channelConsent: true, consentAcceptedAt: true, surveysConsent: true },
     });
     if (!p) throw new MessagingError("Paciente no encontrado.", 404);
-    return { name: p.firstName, email: p.email?.trim() || null, phoneE164: toE164(p.phone), communicationsConsent: p.communicationsConsent, channelConsent: parseChannelConsent(p.channelConsent) };
+    return {
+      name: p.firstName,
+      email: p.email?.trim() || null,
+      phoneE164: toE164(p.phone),
+      communicationsConsent: p.communicationsConsent,
+      channelConsent: parseChannelConsent(p.channelConsent),
+      // 2.6: sin consentimiento único, solo correo transaccional.
+      consented: hasConsent(p),
+      surveysOff: p.surveysConsent === false,
+    };
   }
   if (input.leadId) {
     const l = await prisma.crmLead.findFirst({
       where: { id: input.leadId, clinicId: input.clinicId },
-      select: { name: true, email: true, phone: true, communicationsConsent: true, channelConsent: true },
+      select: { name: true, email: true, phone: true, communicationsConsent: true, channelConsent: true, consentAcceptedAt: true },
     });
     if (!l) throw new MessagingError("Interesado no encontrado.", 404);
-    return { name: l.name, email: l.email?.trim() || null, phoneE164: toE164(l.phone), communicationsConsent: l.communicationsConsent, channelConsent: parseChannelConsent(l.channelConsent) };
+    return {
+      name: l.name,
+      email: l.email?.trim() || null,
+      phoneE164: toE164(l.phone),
+      communicationsConsent: l.communicationsConsent,
+      channelConsent: parseChannelConsent(l.channelConsent),
+      consented: hasConsent(l),
+    };
   }
   throw new MessagingError("Falta a quién enviar.", 400);
 }
@@ -195,9 +212,11 @@ async function processRow(rowId: string, input: SendInput, options: { ignoreQuie
     prisma.whatsAppTemplate.findUnique({ where: { clinicId_key: { clinicId: input.clinicId, key: input.template } }, select: { name: true, language: true, status: true } }),
   ]);
   const transactional = cat.transactional || input.purpose === "prueba";
+  // 2.6: la encuesta es una finalidad propia del consentimiento (no es publicidad).
+  const kind = transactional ? "transactional" : input.template === "encuesta" ? "survey" : "marketing";
   // 2.4: sin cobro por mensaje extra, el cupo agotado saca a WhatsApp (los avisos siguen por correo).
   const quota = connection ? await WhatsAppQuota.status(input.clinicId, deps.now()).catch(() => null) : null;
-  const plan = planChannels(input.channel, recipient, transactional, {
+  const plan = planChannels(input.channel, recipient, kind, {
     connected: Boolean(connection),
     templateApproved: waTemplate?.status === "APPROVED",
     quotaReached: quota ? !quota.allowed : false,

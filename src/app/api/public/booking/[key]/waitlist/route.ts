@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import { recordPublicBookingConsent } from "@/server/consent/ConsentService";
 import { z } from "zod";
 import { BookingError, BookingService } from "@/server/booking/BookingService";
 import { joinPublicWaitlist } from "@/server/booking/bookingWaitlist";
-import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
+import { clientIp, isPublicRateLimited } from "@/server/booking/publicRateLimit";
 import { reportError } from "@/server/monitoring/errorMonitor";
 
 export const dynamic = "force-dynamic";
@@ -50,6 +51,10 @@ export async function POST(req: Request, { params }: { params: { key: string } }
       timePreference: d.timePreference,
       patient: { firstName: d.firstName, lastName: d.lastName, run: d.run, phone: d.phone, email: d.email || undefined, communicationsConsent: d.communications === true },
     });
+    // 2.6: la casilla obligatoria queda registrada (origen «reserva online»). Nunca bloquea la respuesta.
+    void recordPublicBookingConsent({ clinicId: clinic.clinicId, run: d.run, marketing: d.communications === true, ip: clientIp(req) }).catch((error) =>
+      console.error("[consentimiento] reserva", error instanceof Error ? error.message : error)
+    );
     return NextResponse.json({ ok: true, waitlist: result });
   } catch (error) {
     if (error instanceof BookingError) {
