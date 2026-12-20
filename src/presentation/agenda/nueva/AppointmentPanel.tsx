@@ -44,6 +44,23 @@ export default function AppointmentPanel({
   const [detail, setDetail] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 3.3: abono pagado en línea de esta cita (se pregunta si devolverlo al cancelar).
+  const [deposit, setDeposit] = useState<{ paymentId: string; refundable: number; canRefund: boolean } | null>(null);
+  const [refundDeposit, setRefundDeposit] = useState(true);
+  useEffect(() => {
+    const apptId = appointment?.id;
+    if (mode !== "cancelar" || !apptId) return;
+    let alive = true;
+    fetch(`/api/payments/appointment/${encodeURIComponent(apptId)}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j: { ok: boolean; deposit: { paymentId: string; refundable: number } | null; canRefund: boolean }) => {
+        if (alive) setDeposit(j.ok && j.deposit ? { ...j.deposit, canRefund: j.canRefund } : null);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [mode, appointment?.id]);
   const [celebrate, setCelebrate] = useState(false);
   const [surveyUrl, setSurveyUrl] = useState<string | null>(null);
 
@@ -114,7 +131,22 @@ export default function AppointmentPanel({
       `Cita de ${patientName(a)} cancelada. La hora quedó libre.`,
       () => fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: previous }) }),
     );
-    if (ok) onClose();
+    if (!ok) return;
+    if (deposit?.canRefund && refundDeposit) {
+      setBusy("cancel");
+      const res = await fetch(`/api/payments/${encodeURIComponent(deposit.paymentId)}/refund`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: null, reason: "Cita cancelada por la clínica" }),
+      }).catch(() => null);
+      const json = res ? await res.json().catch(() => null) : null;
+      setBusy(null);
+      if (!json?.ok) {
+        setError(`La cita quedó cancelada, pero el abono no se pudo devolver: ${json?.error ?? "sin conexión"}. Puedes hacerlo desde Caja › Pagos en línea.`);
+        return;
+      }
+    }
+    onClose();
   };
 
   // Encuesta de satisfacción: enlace personal para mandarlo por WhatsApp (el correo sale solo, si aceptó comunicaciones).
@@ -184,6 +216,20 @@ export default function AppointmentPanel({
           <Field label="Detalle" optional>
             <Textarea rows={2} maxLength={200} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Ej: reagendará la próxima semana" />
           </Field>
+          {deposit ? (
+            deposit.canRefund ? (
+              <label className="flex items-start gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-sm text-ink">
+                <input type="checkbox" className="mt-0.5" checked={refundDeposit} onChange={(e) => setRefundDeposit(e.target.checked)} />
+                <span>
+                  ¿Devolver el abono? El paciente pagó <b>${deposit.refundable.toLocaleString("es-CL")}</b> en línea. Se devuelve por el mismo medio de pago.
+                </span>
+              </label>
+            ) : (
+              <p className="rounded-xl bg-surface-2 px-3 py-2.5 text-sm text-ink-2">
+                Esta cita tiene un abono pagado en línea de ${deposit.refundable.toLocaleString("es-CL")}. Pide a Administración que lo devuelva desde Caja › Pagos en línea.
+              </p>
+            )
+          ) : null}
           {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
         </div>
       ) : (

@@ -2,7 +2,7 @@
 
 import { DateField } from "@/presentation/ui/DateField";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Ban, Banknote, Download, History, Lock, MonitorSmartphone, Plus, Printer, Receipt, RotateCcw, Unlock, Wallet } from "lucide-react";
+import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Ban, Banknote, Download, History, Lock, MonitorSmartphone, Plus, Printer, Receipt, RotateCcw, Unlock, Wallet, Globe } from "lucide-react";
 import { Button, Field, Input, Select, SidePanel, Textarea, formatCLP } from "@/presentation/ui";
 import { EmptyState, Loading, Notice, PageHead, Segmented, Stat, StatusPill, View, btnClass, zs } from "@/presentation/ui/zs";
 import { toast } from "@/presentation/ui/toast";
@@ -142,6 +142,7 @@ export default function CajaTurno() {
             <button type="button" className={btnClass("navy")} onClick={() => setPanel("close")}><Lock className="h-4 w-4" />Cerrar caja</button>
             {catalog?.isAdmin ? <a className={btnClass("quiet")} href="/caja/gastos"><Receipt className="h-4 w-4" />Gastos</a> : null}
             {catalog?.isAdmin ? <a className={btnClass("quiet")} href="/caja/flujo"><Wallet className="h-4 w-4" />Flujo</a> : null}
+            <a className={btnClass("quiet")} href="/caja/en-linea"><Globe className="h-4 w-4" />Pagos en línea</a>
             <a className={btnClass("quiet")} href="/caja/historial"><History className="h-4 w-4" />Historial anterior</a>
           </>
         }

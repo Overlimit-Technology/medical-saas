@@ -61,6 +61,25 @@ export function refundAmount(p: { amount: number; refundedAmount: number; status
 export const statusAfterRefund = (amount: number, refunded: number): PaymentStatus => (refunded >= amount ? "REFUNDED" : "PARTIALLY_REFUNDED");
 
 /** Clave del evento: el mismo cambio de estado de un pago no se procesa dos veces. */
+/** 3.3 · Ventana para considerar dos pagos como duplicados. */
+export const DUPLICATE_WINDOW_MS = 10 * 60_000;
+
+type DupCandidate = { id: string; clinicId: string; patientId: string | null; amount: number; saleId: string | null; appointmentId: string | null; status: string; approvedAt: Date | null };
+
+/** 3.3 · Mismo paciente, mismo monto, misma deuda (cuenta o cita) y aprobados con menos de 10 minutos de diferencia. */
+export function isDuplicatePayment(a: DupCandidate, b: DupCandidate): boolean {
+  if (a.id === b.id || a.clinicId !== b.clinicId) return false;
+  if (!a.patientId || a.patientId !== b.patientId || a.amount !== b.amount) return false;
+  const sameDebt = (a.saleId && a.saleId === b.saleId) || (a.appointmentId && a.appointmentId === b.appointmentId);
+  if (!sameDebt) return false;
+  const ok = (s: string) => s === "APPROVED" || s === "PARTIALLY_REFUNDED";
+  if (!ok(a.status) || !ok(b.status) || !a.approvedAt || !b.approvedAt) return false;
+  return Math.abs(a.approvedAt.getTime() - b.approvedAt.getTime()) < DUPLICATE_WINDOW_MS;
+}
+
+/** 3.3 · Clave de una devolución: el mismo pedido (pago, monto ya devuelto y monto pedido) no se envía dos veces. */
+export const refundKey = (paymentId: string, alreadyRefunded: number, amount: number) => `rf_${paymentId}_${alreadyRefunded}_${amount}`;
+
 /** 3.2 · Clave de un cobro de deuda: misma cuenta, mismo saldo y misma ventana de 10 minutos = mismo cobro. */
 export function debtPaymentKey(saleId: string, balance: number, now: Date): string {
   return `debt_${saleId}_${Math.round(balance)}_${Math.floor(now.getTime() / 600_000)}`;

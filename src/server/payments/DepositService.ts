@@ -72,10 +72,10 @@ export async function sweepExpiredDeposits(now = new Date()) {
   let released = 0;
   for (const row of rows) {
     const fresh = await syncPayment(row.id).catch(() => null);
-    if (fresh && fresh.status !== "PENDING") continue;
+    if (fresh && fresh.status !== "PENDING" && fresh.status !== "EXPIRED") continue;
     const appointment = row.appointmentId ? await prisma.appointment.findUnique({ where: { id: row.appointmentId }, select: { id: true, status: true } }) : null;
     const decision = expiryDecision({ status: "PENDING", expiresAt: new Date(now.getTime() - 1) }, appointment, now);
-    const changed = await prisma.payment.updateMany({ where: { id: row.id, status: "PENDING" }, data: { status: "EXPIRED" } });
+    const changed = await prisma.payment.updateMany({ where: { id: row.id, status: { in: ["PENDING", "EXPIRED"] } }, data: { status: "EXPIRED" } });
     if (!changed.count) continue;
     expired++;
     await logPaymentEvent(row.id, row.provider, "EXPIRED", { at: now.toISOString() });

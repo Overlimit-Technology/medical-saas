@@ -146,6 +146,11 @@ export async function applyRemotePayment(provider: ProviderKey | string, clinicI
     await recordApprovedInCash(updated);
     await sendReceipt(updated.id).catch((error) => console.error("[payments] comprobante", error instanceof Error ? error.message : error));
     await AuditService.log("payments.approved", SYSTEM_USER, `payment=${updated.id} provider=${updated.provider} amount=${updated.amount} source=${source}`);
+    // 3.3: mismo paciente, monto y deuda en menos de 10 minutos = alerta en caja.
+    if (from !== "APPROVED") {
+      const { flagDuplicate } = await import("./RefundService");
+      await flagDuplicate(updated.id).catch((error) => console.error("[payments] duplicado", error instanceof Error ? error.message : error));
+    }
   }
   await publish(clinicId, "cash", updated.saleId ?? updated.id);
   return { ok: true as const, duplicate: false, payment: updated };
