@@ -144,6 +144,33 @@ Nada de esto lleva valores reales en el repositorio: se cargan en Vercel > Setti
 7. [ ] Quitar `CRM_DEMO_MODE` (o ponerla en `0`). Comprobar que la insignia "Modo prototipo" desaparece.
 8. [ ] Piloto con una sede: conectar WhatsApp, Instagram y Messenger con el botón, mandar y recibir un mensaje por canal, una foto y un PDF, enviar una plantilla fuera de 24 h.
 
+## 6 bis. Plantillas automáticas: checklist para aprobarlas en la cuenta real (2.2)
+
+Catálogo en `src/server/messaging/catalog.ts` (todas categoría **UTILITY**, idioma `es`, texto en español de Chile):
+
+| Clave | Nombre en Meta | Botones |
+|---|---|---|
+| `recordatorio_cita` | `zensya_recordatorio_cita` | «Confirmar», «Cancelar» |
+| `confirmacion_cita` | `zensya_confirmacion_cita` | «Confirmar», «Cancelar» |
+| `cita_cancelada` | `zensya_cita_cancelada` | — |
+| `oferta_lista_espera` | `zensya_oferta_lista_espera` | — |
+| `enlace_pago` | `zensya_enlace_pago` | — (se usa en la fase 3) |
+| `documento_disponible`, `firma_consentimiento`, `presupuesto_enviado`, `encuesta` | `zensya_…` | — |
+
+La categoría `AUTHENTICATION` existe en el tipo (`TemplateCategory`) y en `WhatsAppTemplate.category`, pero no hay plantillas de ese tipo todavía.
+
+Antes de enviar (por sede, desde Configuración › Avisos › Plantillas, botón «Enviar a Meta»):
+
+1. WhatsApp conectado en la sede con Embedded Signup y la WABA verificada (nombre visible aprobado).
+2. `templateProblems()` no reporta nada (lo revisa `tests/crmMessaging.test.ts`): variables `{{1}}…{{n}}` seguidas, ninguna al principio ni al final, un ejemplo por variable, a lo más 3 botones de hasta 25 caracteres.
+3. Los ejemplos no tienen datos reales de pacientes (son los del catálogo).
+4. Enviar una por una; Meta responde `PENDING`. El estado llega solo por el webhook `message_template_status_update` (suscribir ese campo en la app) o con «Actualizar estados».
+5. Si Meta la rechaza: leer `rejectedReason`, ajustar el texto en el catálogo (nunca cambiar la categoría a MARKETING) y volver a enviar con otro nombre si Meta lo exige (`_v2`).
+6. Probar con un número propio: recordatorio de prueba → apretar «Confirmar» → la cita queda confirmada y llega la respuesta «¡Listo! Confirmamos tu cita…». Repetir con «Cancelar» en una cita de prueba.
+7. Revisar la calidad del número en Ajustes después de la primera semana.
+
+Cómo funciona la respuesta por botón: el envío agrega a cada botón un payload `zc:c:<paciente>` o `zc:x:<paciente>`. El webhook lo lee (`whatsappButtonPayload`) y `handleReminderButton` confirma o cancela las citas ya recordadas y futuras de ese paciente, con las mismas reglas que el enlace (plazos, auditoría, aviso a recepción), solo si el teléfono que respondió es el del paciente. La respuesta al paciente queda en la bandeja como «Respuesta a botón de cita».
+
 ## 7. Archivos
 
 | Pieza | Archivo |

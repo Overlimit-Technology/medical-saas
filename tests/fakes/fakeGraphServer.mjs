@@ -224,6 +224,11 @@ export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "
         }
         const text = body.components?.find((c) => c.type === "BODY")?.text;
         if (!text) return graphError(res, 400, 100, null, "Body is required.");
+        // 2.2: botones de respuesta rapida (a lo mas 3, texto de hasta 25 caracteres).
+        const quick = body.components?.find((c) => c.type === "BUTTONS")?.buttons ?? [];
+        if (quick.length > 3 || quick.some((q) => q.type !== "QUICK_REPLY" || !q.text || q.text.length > 25)) {
+          return graphError(res, 400, 100, 2388040, "Invalid buttons.");
+        }
         const created = { id: `t${runId}${++state.counter}`, name: body.name, status: state.config.autoApprove ? "APPROVED" : "PENDING", category: body.category, language: body.language, components: body.components };
         list.push(created);
         return json(res, { id: created.id, status: created.status, category: created.category });
@@ -239,6 +244,12 @@ export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "
         const expected = new Set((template.components[0].text.match(/\{\{\d+\}\}/g) ?? [])).size;
         const given = wanted.components?.[0]?.parameters?.length ?? 0;
         if (expected !== given) return graphError(res, 400, 132000, null, "Number of parameters does not match the expected number of params");
+        // Cada boton de respuesta rapida enviado debe existir en la plantilla aprobada.
+        const templateButtons = template.components.find((c) => c.type === "BUTTONS")?.buttons ?? [];
+        const sentButtons = (wanted.components ?? []).filter((c) => c.type === "button");
+        if (sentButtons.some((c) => c.sub_type !== "quick_reply" || !templateButtons[Number(c.index)] || !c.parameters?.[0]?.payload)) {
+          return graphError(res, 400, 131008, null, "Button parameter mismatch.");
+        }
       }
       if (body?.type && !["text", "template", "image", "audio", "document"].includes(body.type)) return graphError(res, 400, 100, null, "Unsupported type.");
       if (["image", "audio", "document"].includes(body?.type) && !body[body.type]?.id) return graphError(res, 400, 100, null, "Media id required.");
@@ -276,7 +287,7 @@ export async function sendSignedWebhook(appUrl, payload, appSecret, extraHeaders
   });
 }
 
-export function whatsappMessagePayload({ wabaId, phoneNumberId, from, text, id, timestamp = Math.floor(Date.now() / 1000) }) {
+export function whatsappMessagePayload({ wabaId, phoneNumberId, from, text, id, timestamp = Math.floor(Date.now() / 1000), buttonPayload }) {
   return {
     object: "whatsapp_business_account",
     entry: [
@@ -289,7 +300,12 @@ export function whatsappMessagePayload({ wabaId, phoneNumberId, from, text, id, 
               messaging_product: "whatsapp",
               metadata: { display_phone_number: "56911112222", phone_number_id: phoneNumberId },
               contacts: [{ profile: { name: "Paciente Demo" }, wa_id: from }],
-              messages: [{ from, id, timestamp: String(timestamp), type: "text", text: { body: text } }],
+              // Con buttonPayload: el paciente apreto un boton de respuesta rapida de una plantilla.
+              messages: [
+                buttonPayload
+                  ? { from, id, timestamp: String(timestamp), type: "button", button: { text, payload: buttonPayload } }
+                  : { from, id, timestamp: String(timestamp), type: "text", text: { body: text } },
+              ],
             },
           },
         ],

@@ -36,6 +36,7 @@ type FakeModule = {
   FAKE_PAGES: { A: { id: string; instagram: { id: string } }; B: { id: string } };
   messagingPayload: (input: Record<string, unknown>) => Record<string, unknown>;
   messagingReceiptPayload: (input: Record<string, unknown>) => Record<string, unknown>;
+  whatsappMessagePayload: (input: Record<string, unknown>) => Record<string, unknown>;
   startFakeGraph: (input: { port: number }) => Promise<{ url: string; appId: string; appSecret: string; state: () => { calls: Array<{ method: string; path: string }> }; close: () => Promise<void> }>;
 };
 const loadFake = () => import("./fakes/fakeGraphServer.mjs" as string) as Promise<FakeModule>;
@@ -345,6 +346,78 @@ test("IA: limite por usuario por minuto", () => {
   assert.throws(() => checkAssistantLimits("c", "u", now + 100), /muchas preguntas/);
   assert.doesNotThrow(() => checkAssistantLimits("c", "u", now + 61_000));
   resetAssistantLimitsForTests();
+});
+
+// ---------- 2.2: plantillas con botones, ciclo completo contra el Graph falso ----------
+
+test("Plantillas: envío a aprobación con botones, cambio de estado por webhook, envío y respuesta por botón (Graph falso)", async () => {
+  const { whatsappMessagePayload, startFakeGraph } = await loadFake();
+  const fake = await startFakeGraph({ port: 4014 });
+  env.META_GRAPH_BASE_URL = fake.url;
+  const dbs = freshStores();
+  delete env.CRM_DEMO_MODE;
+  try {
+    const { exchangeCodeForToken, createMessageTemplate, sendWhatsAppTemplateMessage } = await import("../src/server/chat-meta/metaGraph");
+    const { catalogByKey, metaTemplateComponents, TEMPLATE_CATALOG, templateProblems } = await import("../src/server/messaging/catalog");
+    const { reminderButtonPayload } = await import("../src/lib/messaging/reminderButtons");
+
+    // Todo el catálogo cumple las reglas de Meta y es UTILITY.
+    for (const t of TEMPLATE_CATALOG) assert.deepEqual(templateProblems(t), [], t.key);
+    assert.ok(TEMPLATE_CATALOG.every((t) => t.category === "UTILITY"));
+    for (const key of ["recordatorio_cita", "confirmacion_cita", "cita_cancelada", "oferta_lista_espera", "enlace_pago"]) assert.ok(catalogByKey(key), key);
+
+    const user = await exchangeCodeForToken({ appId: fake.appId, appSecret: fake.appSecret, code: "FAKE_CODE_A" });
+    const wabaId = "1000000000000001";
+    const phoneNumberId = "2000000000000001";
+    const reminder = catalogByKey("recordatorio_cita")!;
+    assert.deepEqual(reminder.buttons?.map((b) => b.text), ["Confirmar", "Cancelar"]);
+
+    // 1) Envío a aprobación: queda PENDING y no se puede usar todavía.
+    const created = await createMessageTemplate(wabaId, user.accessToken, { name: reminder.name, category: reminder.category, language: reminder.language, components: metaTemplateComponents(reminder) });
+    assert.equal(created.status, "PENDING");
+    const payloads = reminder.buttons!.map((b) => reminderButtonPayload(b.action, "pat_0000000001"));
+    const send = () => sendWhatsAppTemplateMessage({ phoneNumberId, token: user.accessToken, to: "56900000101", name: reminder.name, language: reminder.language, bodyParameters: reminder.example, quickReplyPayloads: payloads });
+    await assert.rejects(send(), /no existe o no esta aprobada/);
+
+    // 2) Meta la aprueba y avisa por webhook: el evento se entiende.
+    await fetch(`${fake.url}/__control/approve`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: reminder.name }) });
+    const statusEvent = parseMetaWebhook({
+      object: "whatsapp_business_account",
+      entry: [{ id: wabaId, changes: [{ field: "message_template_status_update", value: { event: "APPROVED", message_template_name: reminder.name, message_template_language: "es", reason: "NONE" } }] }],
+    });
+    assert.deepEqual(statusEvent.templateEvents.map((e) => [e.name, e.event]), [[reminder.name, "APPROVED"]]);
+
+    // 3) Uso: se envía con las variables y los dos botones.
+    assert.match(String(await send()), /^wamid\.FAKE/);
+
+    // 4) El paciente aprieta «Confirmar»: el webhook trae el payload y se atiende como botón (sin respuesta automática extra).
+    const seen: Array<{ payload: string; fromPhone: string | null }> = [];
+    let autoReplies = 0;
+    const resolver: MetaRouteResolver = async (target) =>
+      target.kind === "WHATSAPP" && target.phoneNumberId === phoneNumberId ? { connectionId: "wa", clinicId: "clinic-demo", channel: "WHATSAPP", phoneNumberId } : null;
+    const result = await processMetaWebhook(
+      whatsappMessagePayload({ wabaId, phoneNumberId, from: "56900000101", text: "Confirmar", id: "wamid.btn1", buttonPayload: payloads[0] }),
+      resolver,
+      async () => {},
+      async () => {
+        autoReplies += 1;
+      },
+      undefined,
+      undefined,
+      async (input) => {
+        seen.push({ payload: input.payload, fromPhone: input.fromPhone });
+        return true;
+      }
+    );
+    assert.equal(result.ingested, 1);
+    assert.deepEqual(seen, [{ payload: "zc:c:pat_0000000001", fromPhone: "56900000101" }]);
+    assert.equal(autoReplies, 0, "el botón de cita no dispara además la respuesta automática");
+    const saved = (await rows(dbs.real, "meta_chat_messages", { externalMessageId: "wamid.btn1" }))[0] as { text: string };
+    assert.equal(saved.text, "Confirmar", "el botón queda en la bandeja como texto");
+  } finally {
+    delete env.META_GRAPH_BASE_URL;
+    await fake.close();
+  }
 });
 
 // ---------- Instagram y Messenger contra el Graph falso ----------

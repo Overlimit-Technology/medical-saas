@@ -207,7 +207,7 @@ export async function listMessageTemplates(wabaId: string, token: string) {
 export async function createMessageTemplate(
   wabaId: string,
   token: string,
-  body: { name: string; category: "UTILITY" | "MARKETING"; language: string; components: Array<Record<string, unknown>> }
+  body: { name: string; category: "UTILITY" | "MARKETING" | "AUTHENTICATION"; language: string; components: Array<Record<string, unknown>> }
 ) {
   const data = await graphRequest<{ id?: string; status?: string; category?: string }>(`${wabaId}/message_templates`, {
     token,
@@ -226,7 +226,14 @@ export async function sendWhatsAppTemplateMessage(input: {
   name: string;
   language: string;
   bodyParameters: string[];
+  /** 2.2: payload de cada botón de respuesta rápida, en orden (vuelve en el webhook cuando el paciente lo aprieta). */
+  quickReplyPayloads?: string[];
 }) {
+  const components: Array<Record<string, unknown>> = [];
+  if (input.bodyParameters.length) components.push({ type: "body", parameters: input.bodyParameters.map((text) => ({ type: "text", text })) });
+  (input.quickReplyPayloads ?? []).forEach((payload, index) =>
+    components.push({ type: "button", sub_type: "quick_reply", index: String(index), parameters: [{ type: "payload", payload }] })
+  );
   const data = await graphRequest<{ messages?: Array<{ id?: string }> }>(`${input.phoneNumberId}/messages`, {
     token: input.token,
     method: "POST",
@@ -238,9 +245,7 @@ export async function sendWhatsAppTemplateMessage(input: {
       template: {
         name: input.name,
         language: { code: input.language },
-        ...(input.bodyParameters.length
-          ? { components: [{ type: "body", parameters: input.bodyParameters.map((text) => ({ type: "text", text })) }] }
-          : {}),
+        ...(components.length ? { components } : {}),
       },
     },
   });

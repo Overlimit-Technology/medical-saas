@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { createMessageTemplate, graphRequest, listMessageTemplates } from "@/server/chat-meta/metaGraph";
 import { findConnectionForTemplates, readConnectionToken } from "@/server/chat-meta/metaConnections";
-import { TEMPLATE_CATALOG, catalogByKey, catalogByName } from "@/server/messaging/catalog";
+import { TEMPLATE_CATALOG, catalogByKey, catalogByName, metaTemplateComponents, templateProblems } from "@/server/messaging/catalog";
 
 /** PS12 · Plantillas de utilidad por sede, su estado en Meta y la calidad del número. */
 
@@ -28,7 +28,7 @@ export async function ensureCatalog(clinicId: string) {
   const missing = TEMPLATE_CATALOG.filter((t) => !have.has(t.key));
   if (missing.length) {
     await prisma.whatsAppTemplate.createMany({
-      data: missing.map((t) => ({ clinicId, key: t.key, name: t.name, body: t.body, variableCount: t.variables.length })),
+      data: missing.map((t) => ({ clinicId, key: t.key, name: t.name, body: t.body, category: t.category, language: t.language, variableCount: t.variables.length })),
       skipDuplicates: true,
     });
   }
@@ -67,16 +67,19 @@ export async function submitTemplate(clinicId: string, key: string) {
   await ensureCatalog(clinicId);
   const row = await prisma.whatsAppTemplate.findUnique({ where: { clinicId_key: { clinicId, key } } });
   if (row && ["APPROVED", "PENDING"].includes(row.status)) throw new MessagingSetupError("Esta plantilla ya está enviada a Meta.", 409);
+  const problems = templateProblems(cat);
+  if (problems.length) throw new MessagingSetupError(`La plantilla no cumple las reglas de Meta: ${problems.join(", ")}.`, 400);
   const { token, wabaId } = await templateConnection(clinicId);
   const created = await createMessageTemplate(wabaId, token, {
     name: cat.name,
-    category: "UTILITY",
-    language: row?.language ?? "es",
-    components: [{ type: "BODY", text: cat.body, example: { body_text: [cat.example] } }],
+    category: cat.category,
+    language: row?.language ?? cat.language,
+    components: metaTemplateComponents(cat),
   });
   return prisma.whatsAppTemplate.update({
     where: { clinicId_key: { clinicId, key } },
-    data: { status: normStatus(created.status), metaTemplateId: created.id, submittedAt: new Date(), statusAt: new Date(), rejectedReason: null },
+    // El texto enviado queda guardado: si el catálogo cambia después, se sabe qué aprobó Meta.
+    data: { status: normStatus(created.status), metaTemplateId: created.id, body: cat.body, category: cat.category, submittedAt: new Date(), statusAt: new Date(), rejectedReason: null },
   });
 }
 

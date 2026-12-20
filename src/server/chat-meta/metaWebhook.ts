@@ -30,6 +30,8 @@ export type InboundMetaEvent = {
   occurredAt: Date | undefined;
   metaAccountId: string | null;
   metaThreadId: string | null;
+  /** 2.2: payload del botón de respuesta rápida que apretó el contacto (WhatsApp). */
+  buttonPayload?: string | null;
   // Solo el mensaje (no el lote completo del webhook, que puede traer otros contactos).
   raw: Record<string, unknown>;
 };
@@ -92,6 +94,14 @@ export function signMetaBody(rawBody: string, secret: string) {
 function withCaption(label: string, caption: unknown) {
   const text = asString(caption);
   return text ? `${label} ${text}` : label;
+}
+
+// 2.2: botón de plantilla (`button.payload`) o botón interactivo (`interactive.button_reply.id`).
+export function whatsappButtonPayload(message: Json): string | null {
+  const type = asString(message.type);
+  if (type === "button") return asString(asRecord(message.button)?.payload);
+  if (type === "interactive") return asString(asRecord(asRecord(message.interactive)?.button_reply)?.id);
+  return null;
 }
 
 // Los mensajes no textuales se guardan como una etiqueta legible en la bandeja.
@@ -250,6 +260,7 @@ function parseWhatsApp(payload: Json) {
           occurredAt: Number.isFinite(timestamp) && timestamp > 0 ? new Date(timestamp * 1000) : undefined,
           metaAccountId: displayPhone,
           metaThreadId: phoneNumberId,
+          buttonPayload: whatsappButtonPayload(message),
           raw: message,
         });
       }

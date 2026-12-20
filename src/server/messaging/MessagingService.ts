@@ -8,6 +8,7 @@ import { MetaGraphError, sendWhatsAppTemplateMessage } from "@/server/chat-meta/
 import { findSendingConnection, readConnectionToken } from "@/server/chat-meta/metaConnections";
 import { withRevocationCheck } from "@/server/chat-meta/connectionRevocation";
 import { catalogByKey, cleanParam, fillTemplate, type TemplateKey } from "@/server/messaging/catalog";
+import { reminderButtonPayload } from "@/lib/messaging/reminderButtons";
 import { describeBlocked, planChannels, type Channel, type RecipientFacts, type RequestedChannel } from "@/server/messaging/policy";
 
 /**
@@ -50,7 +51,7 @@ export class MessagingError extends Error {
 
 type Deps = {
   sendEmail: (input: { to: string; subject: string; text: string; html: string }) => Promise<{ ok: true; messageId?: string } | { ok: false; error: string }>;
-  sendWhatsApp: (input: { clinicId: string; to: string; name: string; language: string; params: string[] }) => Promise<string | null>;
+  sendWhatsApp: (input: { clinicId: string; to: string; name: string; language: string; params: string[]; quickReplyPayloads?: string[] }) => Promise<string | null>;
   now: () => Date;
 };
 
@@ -64,7 +65,7 @@ const realDeps: Deps = {
     const phoneNumberId = connection.phoneNumberId;
     // 2.1: si Meta rechaza el token, la conexión queda desconectada y se avisa a administración.
     return withRevocationCheck(connection.id, () =>
-      sendWhatsAppTemplateMessage({ phoneNumberId, token: token.token, to: input.to, name: input.name, language: input.language, bodyParameters: input.params })
+      sendWhatsAppTemplateMessage({ phoneNumberId, token: token.token, to: input.to, name: input.name, language: input.language, bodyParameters: input.params, quickReplyPayloads: input.quickReplyPayloads })
     );
   },
   now: () => new Date(),
@@ -136,6 +137,7 @@ function whatsappError(error: unknown) {
 
 type DeliverCtx = {
   clinicId: string;
+  patientId?: string | null;
   clinicName: string;
   recipient: Recipient;
   templateKey: TemplateKey;
@@ -151,7 +153,9 @@ async function deliverOnce(row: { id: string }, channel: Channel, ctx: DeliverCt
   if (channel === "whatsapp") {
     const to = ctx.recipient.phoneE164!;
     try {
-      const wamid = await deps.sendWhatsApp({ clinicId: ctx.clinicId, to: whatsappRecipient(to), name: ctx.waTemplate!.name, language: ctx.waTemplate!.language, params: ctx.params });
+      // 2.2: los botones Confirmar/Cancelar llevan el paciente; la respuesta vuelve por el webhook.
+      const quickReplyPayloads = cat.buttons?.length && ctx.patientId ? cat.buttons.map((b) => reminderButtonPayload(b.action, ctx.patientId!)) : undefined;
+      const wamid = await deps.sendWhatsApp({ clinicId: ctx.clinicId, to: whatsappRecipient(to), name: ctx.waTemplate!.name, language: ctx.waTemplate!.language, params: ctx.params, quickReplyPayloads });
       await prisma.outboundMessage.update({ where: { id: row.id }, data: { channel, toAddress: to, templateName: ctx.waTemplate!.name, status: "SENT", sentAt: now, providerMessageId: wamid ?? undefined, error: null } });
       return { ok: true as const };
     } catch (error) {
@@ -206,6 +210,7 @@ async function processRow(rowId: string, input: SendInput, options: { ignoreQuie
 
   const ctx: DeliverCtx = {
     clinicId: input.clinicId,
+    patientId: input.patientId ?? null,
     clinicName: clinic?.name ?? "Tu clínica",
     recipient,
     templateKey: input.template,

@@ -699,12 +699,14 @@ export class MetaChatService {
    * Respuesta automática (bloque 1): sale como mensaje de sistema, sin usuario que la envíe y sin tomar la
    * conversación. Máximo una cada 10 minutos por conversación para no entrar en bucles.
    */
-  static async sendAutoReply(input: { clinicId: string; conversationId: string; text: string }) {
+  static async sendAutoReply(input: { clinicId: string; conversationId: string; text: string; senderLabel?: string }) {
     const text = input.text.trim().slice(0, 4096);
     if (!text) return null;
+    // 2.2: la respuesta a un botón de cita usa otra etiqueta y no tiene el límite de 10 minutos (cada botón tiene respuesta).
+    const label = input.senderLabel ?? "Respuesta automática";
     const ctx = await inbox();
     const conversation = await findConversationIn(ctx, input.clinicId, input.conversationId);
-    const recent = await ctx.messages.findOne(
+    const recent = label !== "Respuesta automática" ? null : await ctx.messages.findOne(
       { clinicId: input.clinicId, conversationId: conversation._id, senderLabel: "Respuesta automática", createdAt: { $gt: new Date(Date.now() - 10 * 60_000) } },
       { projection: { _id: 1 } }
     );
@@ -719,7 +721,7 @@ export class MetaChatService {
       direction: "OUTBOUND",
       senderType: "SYSTEM",
       senderUserId: null,
-      senderLabel: "Respuesta automática",
+      senderLabel: label,
       text,
       status: "QUEUED",
       errorMessage: null,
