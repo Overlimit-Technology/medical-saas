@@ -2,6 +2,7 @@
 
 import type { ClinicalRecord } from "./ClinicalRecordsViewModel";
 import { exportRecordPdf } from "./exportRecordPdf";
+import { professionalName } from "@/lib/people/professionalName";
 
 type Props = {
   records: ClinicalRecord[];
@@ -18,9 +19,7 @@ export default function ClinicalRecordsList({ records, patientName, clinicLogo, 
   }
 
   const handleExportPdf = async (record: ClinicalRecord) => {
-    const doctorName = record.doctor.profile
-      ? `${record.doctor.profile.firstName} ${record.doctor.profile.lastName}`
-      : "Doctor";
+    const doctorName = professionalName(record.doctor);
 
     const sortedValues = [...record.values].sort((a, b) => a.field.position - b.field.position);
 
@@ -43,9 +42,7 @@ export default function ClinicalRecordsList({ records, patientName, clinicLogo, 
   return (
     <div className="space-y-3">
       {records.map((record, idx) => {
-        const doctorName = record.doctor.profile
-          ? `${record.doctor.profile.firstName} ${record.doctor.profile.lastName}`
-          : "Doctor";
+        const doctorName = professionalName(record.doctor);
 
         return (
           <div

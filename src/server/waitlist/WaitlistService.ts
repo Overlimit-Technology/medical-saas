@@ -7,6 +7,7 @@ import { publish } from "@/server/realtime/bus";
 import { BookingService, SLOT_TRANSACTION } from "@/server/booking/BookingService";
 import { MessagingService } from "@/server/messaging/MessagingService";
 import { publicAppUrl } from "@/server/appointments/actionLink";
+import { professionalName } from "@/lib/people/professionalName";
 
 /**
  * PA16 · Lista de espera de citas.
@@ -303,7 +304,7 @@ export const WaitlistService = {
       state,
       clinic: { name: clinic?.name ?? "", phone: clinic?.phone ?? null, address: clinic?.address ?? null },
       patientFirstName: patient?.firstName ?? "",
-      doctorName: [doctor?.profile?.firstName ?? "", doctor?.profile?.lastName ?? ""].join(" ").trim() || "Profesional",
+      doctorName: professionalName(doctor),
       startAt: offer.startAt.toISOString(),
       endAt: offer.endAt.toISOString(),
       expiresAt: offer.expiresAt.toISOString(),

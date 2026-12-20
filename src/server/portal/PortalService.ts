@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { PortalError, resolvePortalClinic, type PortalClinic } from "./PortalAuthService";
 import { readPortalSession } from "./portalSession";
 import { SelfService, SelfServiceError, allowedActions, selfServiceRules } from "@/server/appointments/SelfService";
+import { professionalName } from "@/lib/people/professionalName";
 
 // Horas antes de la cita en que el paciente todavia puede cancelar o confirmar desde el portal.
 /** @deprecated PA15: el plazo es de cada sede (`selfServiceRules`). Se mantiene para enlaces antiguos. */
@@ -93,7 +94,7 @@ type DoctorRow = {
 };
 
 function doctorName(doctor: DoctorRow) {
-  return `${doctor.profile?.firstName ?? ""} ${doctor.profile?.lastName ?? ""}`.trim() || "Profesional";
+  return professionalName(doctor);
 }
 
 function doctorSpecialty(doctor: DoctorRow) {

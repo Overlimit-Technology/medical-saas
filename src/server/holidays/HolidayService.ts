@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { addDaysToDateString, chileDateString, chileLocalToDate } from "@/lib/chileTime";
 import { AuditService } from "@/server/audit/AuditService";
+import { professionalName } from "@/lib/people/professionalName";
 
 /**
  * PA01 · Días cerrados de una sede: feriados de Chile (nacionales y de su región), menos los que la sede marca como
@@ -154,7 +155,7 @@ export const HolidayService = {
       id: a.id,
       startAt: a.startAt.toISOString(),
       patientName: `${a.patient.firstName} ${a.patient.lastName}`.trim(),
-      doctorName: [a.doctor?.profile?.firstName ?? "", a.doctor?.profile?.lastName ?? ""].join(" ").trim(),
+      doctorName: professionalName(a.doctor),
     }));
   },
 

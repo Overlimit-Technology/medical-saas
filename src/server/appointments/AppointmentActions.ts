@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { addDaysToDateString, chileStartOfDay } from "@/lib/chileTime";
 import { readActionToken, type ActionLinkPayload } from "@/server/appointments/actionLink";
 import { SelfService, SelfServiceError, allowedActions, selfServiceRules, VIA_LABEL } from "@/server/appointments/SelfService";
+import { professionalName } from "@/lib/people/professionalName";
 
 /**
  * PA02 · Lo que el paciente puede hacer desde el enlace del recordatorio: ver sus citas de ese día, confirmarlas,
@@ -70,7 +71,7 @@ export async function loadActionPage(token: string, now = new Date()) {
         endAt: a.endAt.toISOString(),
         status: a.status,
         confirmedVia: a.confirmedVia,
-        doctorName: [a.doctor.profile?.firstName ?? "", a.doctor.profile?.lastName ?? ""].join(" ").trim() || "Profesional",
+        doctorName: professionalName(a.doctor),
         canAct: allowed.confirm,
         canCancel: allowed.cancel,
         canReschedule: allowed.reschedule,

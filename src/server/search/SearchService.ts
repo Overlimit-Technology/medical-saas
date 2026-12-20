@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { professionalName } from "@/lib/people/professionalName";
 import { hasPermission } from "@/lib/permissions";
 import type { ShellSession } from "@/server/shell/ShellService";
 
@@ -77,7 +78,7 @@ export async function globalSearch(session: ShellSession, rawQuery: string) {
             id: true,
             startAt: true,
             patient: { select: { firstName: true, lastName: true } },
-            doctor: { select: { profile: { select: { firstName: true, lastName: true } } } },
+            doctor: { select: { email: true, name: true, profile: { select: { firstName: true, lastName: true } } } },
           },
         })
       : Promise.resolve([]),
@@ -110,8 +111,9 @@ export async function globalSearch(session: ShellSession, rawQuery: string) {
       id: a.id,
       startAt: a.startAt.toISOString(),
       patientName: `${a.patient.firstName} ${a.patient.lastName}`.trim(),
-      doctorName: a.doctor.profile ? `${a.doctor.profile.firstName} ${a.doctor.profile.lastName}`.trim() : "",
-      href: `/appointments/${a.id}`,
+      doctorName: professionalName(a.doctor, ""),
+      // Solo quien tiene Agenda recibe citas en la búsqueda: se abren en el panel de la Agenda (1.5).
+      href: `/agenda?cita=${a.id}`,
     })),
     leads: leads.map((l) => ({ id: l.id, name: l.name, channel: l.channel, href: `/crm/interesados?lead=${encodeURIComponent(l.id)}` })),
   };

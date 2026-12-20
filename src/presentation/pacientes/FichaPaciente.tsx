@@ -80,12 +80,13 @@ import {
   type PaymentItem,
   type TreatmentPlanItem,
 } from "./types";
+import AppointmentRecords from "@/presentation/clinical-records/AppointmentRecords";
+import { professionalName } from "@/lib/people/professionalName";
 
 type Tab = "resumen" | "citas" | "tratamientos" | "pagos" | "documentos" | "clinica";
 type Load<T> = { status: "idle" | "loading" | "error" | "ready"; data: T };
 
-const doctorLabel = (a: FichaAppointment) =>
-  a.doctor?.profile ? `${a.doctor.profile.firstName} ${a.doctor.profile.lastName}`.trim() : a.doctor?.email ?? "Profesional";
+const doctorLabel = (a: FichaAppointment) => professionalName(a.doctor);
 
 function fileNumber(p: PatientDetail) {
   const d = new Date(p.createdAt);
@@ -114,6 +115,8 @@ export default function FichaPaciente({ id }: { id: string }) {
   const [me, setMe] = useState<(Me & { name: string; actions?: unknown }) | null>(null);
   const [patient, setPatient] = useState<Load<PatientDetail | null>>({ status: "loading", data: null });
   const [tab, setTab] = useState<Tab>("resumen");
+  // 1.5: historia clínica filtrada por una cita (?tab=clinica&cita=ID), para quien no tiene Agenda.
+  const [citaFilter, setCitaFilter] = useState<string | null>(null);
   const [treatments, setTreatments] = useState<Load<PatientTreatmentItem[]>>({ status: "idle", data: [] });
   const [plans, setPlans] = useState<Load<TreatmentPlanItem[]>>({ status: "idle", data: [] });
   const [payments, setPayments] = useState<Load<PaymentItem[]>>({ status: "idle", data: [] });
@@ -226,8 +229,10 @@ export default function FichaPaciente({ id }: { id: string }) {
       .catch(() => undefined);
     void loadPatient();
     void loadTreatments();
-    const t = new URLSearchParams(window.location.search).get("tab") as Tab | null;
+    const search = new URLSearchParams(window.location.search);
+    const t = search.get("tab") as Tab | null;
     if (t) setTab(t);
+    if (t === "clinica" && search.get("cita")) setCitaFilter(search.get("cita"));
   }, [loadPatient, loadTreatments]);
 
   // Cargar cada pestaña la primera vez que se abre.
@@ -241,7 +246,13 @@ export default function FichaPaciente({ id }: { id: string }) {
 
   const changeTab = (t: Tab) => {
     setTab(t);
+    setCitaFilter(null);
     window.history.replaceState(null, "", t === "resumen" ? `/pacientes/${id}` : `/pacientes/${id}?tab=${t}`);
+  };
+  const changeTabWithCita = (t: Tab, citaId: string) => {
+    setTab(t);
+    setCitaFilter(citaId);
+    window.history.replaceState(null, "", `/pacientes/${id}?tab=${t}&cita=${encodeURIComponent(citaId)}`);
   };
 
   const now = new Date();
@@ -255,7 +266,11 @@ export default function FichaPaciente({ id }: { id: string }) {
     (a) => a.paymentStatus === "PENDING" && a.status !== "CANCELLED" && a.status !== "NO_SHOW" && (a.status === "COMPLETED" || new Date(a.startAt) <= now),
   );
 
-  const openAppointment = (a: FichaAppointment) => router.push(can.agenda ? `/agenda?cita=${a.id}` : `/appointments/${a.id}`);
+  // 1.5: con Agenda, la cita se abre en su panel; sin Agenda, en la historia clínica filtrada por esa cita.
+  const openAppointment = (a: FichaAppointment) => {
+    if (can.agenda) router.push(`/agenda?cita=${a.id}`);
+    else if (can.clinical) changeTabWithCita("clinica", a.id);
+  };
 
   const removePatient = async () => {
     if (!p) return;
@@ -618,9 +633,30 @@ export default function FichaPaciente({ id }: { id: string }) {
         ) : null}
 
         {tab === "clinica" && can.clinical ? (
-          <Card>
-            <HistoriaClinica patientId={p.id} patientName={fullName(p)} />
-          </Card>
+          citaFilter ? (
+            <Card>
+              <AppointmentRecords
+                appointmentId={citaFilter}
+                patientId={p.id}
+                patientName={fullName(p)}
+                doctorName={(() => {
+                  const cita = appts.find((x) => x.id === citaFilter);
+                  return cita ? doctorLabel(cita) : "Profesional";
+                })()}
+                title={(() => {
+                  const cita = appts.find((x) => x.id === citaFilter);
+                  return cita ? `Fichas de la cita del ${new Date(cita.startAt).toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Santiago" })}` : "Fichas de esta cita";
+                })()}
+              />
+              <button type="button" onClick={() => changeTab("clinica")} className="mt-4 text-sm font-medium text-accent-strong hover:underline">
+                Ver toda la historia clínica
+              </button>
+            </Card>
+          ) : (
+            <Card>
+              <HistoriaClinica patientId={p.id} patientName={fullName(p)} />
+            </Card>
+          )
         ) : null}
       </div>
 

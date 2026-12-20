@@ -7,6 +7,7 @@ import { EventsService } from "@/server/events/EventsService";
 import { HolidayService } from "@/server/holidays/HolidayService";
 import { ResourceService } from "@/server/resources/ResourceService";
 import { AppointmentAutomationService } from "@/server/automations/AppointmentAutomationService";
+import { professionalName } from "@/lib/people/professionalName";
 
 const CONFLICT_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
 // Estados que cuentan para el tope diario de sobrecupos (las anuladas liberan el cupo).
@@ -657,9 +658,7 @@ export class AppointmentsService {
       // QA sesión 10: decir con qué choca (profesional o box) y a qué hora.
       const hm = new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" });
       const range = `de ${hm.format(resourceConflict.startAt)} a ${hm.format(resourceConflict.endAt)}`;
-      const doctor = resourceConflict.doctor.profile
-        ? `${resourceConflict.doctor.profile.firstName} ${resourceConflict.doctor.profile.lastName}`.trim()
-        : "El profesional";
+      const doctor = professionalName(resourceConflict.doctor, "El profesional");
       const detail =
         resourceConflict.doctorId === input.doctorId
           ? `${doctor} ya tiene una cita ${range}.`

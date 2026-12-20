@@ -3,6 +3,7 @@
 import { useDoctorDetailViewModel } from "./DoctorDetailViewModel";
 import { ProfessionSelect } from "./ProfessionSelect";
 import AccountSecurityCard from "./AccountSecurityCard";
+import { professionalName } from "@/lib/people/professionalName";
 
 function ReadOnlyField({ label, value }: { label: string; value: string }) {
   return (
@@ -223,7 +224,7 @@ export default function DoctorDetail({ userId }: { userId: string }) {
 
       <AccountSecurityCard
         userId={userId}
-        name={`${doctor.profile?.firstName ?? ""} ${doctor.profile?.lastName ?? ""}`.trim() || doctor.email}
+        name={professionalName(doctor)}
       />
 
       <div className="rounded-2xl border border-danger/30 bg-surface px-6 pb-6 pt-5 shadow-sm">

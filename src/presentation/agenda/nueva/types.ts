@@ -1,3 +1,4 @@
+import { professionalName } from "@/lib/people/professionalName";
 import type { BadgeTone } from "@/presentation/ui";
 
 export type AgendaStatus = "SCHEDULED" | "CONFIRMED" | "COMPLETED" | "NO_SHOW" | "CANCELLED";
@@ -115,5 +116,4 @@ export function visibleState(a: AgendaAppointment, now: Date): VisibleState {
 }
 
 export const patientName = (a: Pick<AgendaAppointment, "patient">) => `${a.patient.firstName} ${a.patient.lastName}`.trim();
-export const doctorName = (a: Pick<AgendaAppointment, "doctor">) =>
-  a.doctor.profile ? `${a.doctor.profile.firstName} ${a.doctor.profile.lastName}`.trim() : a.doctor.email;
+export const doctorName = (a: Pick<AgendaAppointment, "doctor">) => professionalName(a.doctor);

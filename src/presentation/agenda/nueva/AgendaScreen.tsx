@@ -45,6 +45,8 @@ export default function AgendaScreen() {
   const [status, setStatus] = useState<"loading" | "error" | "ready">("loading");
   const [now, setNow] = useState(() => new Date());
   const [openId, setOpenId] = useState<string | null>(null);
+  // 1.5: /agenda?cita=ID&ver=fichas abre el panel directo en las fichas clínicas de la cita.
+  const [openFichas, setOpenFichas] = useState(false);
   const [charging, setCharging] = useState<string | null>(null);
   const [waitlistOpen, setWaitlistOpen] = useState(false);
   const [form, setForm] = useState<{ open: boolean; prefill: FormPrefill | null; editing: AgendaAppointment | null }>({ open: false, prefill: null, editing: null });
@@ -82,7 +84,10 @@ export default function AgendaScreen() {
       // Abrir una cita desde un enlace (/agenda?cita=ID) o agendar para un paciente (/agenda?paciente=ID)
       const params = new URLSearchParams(window.location.search);
       const cita = params.get("cita");
-      if (cita) setOpenId(cita);
+      if (cita) {
+        setOpenId(cita);
+        setOpenFichas(params.get("ver") === "fichas");
+      }
       const pacienteId = params.get("paciente");
       if (pacienteId && json.data.can.edit) {
         const r = await fetch(`/api/patients/${pacienteId}`, { cache: "no-store" });
@@ -543,8 +548,10 @@ export default function AgendaScreen() {
           appointment={opened}
           ctx={ctx}
           now={now}
+          initialMode={openFichas ? "fichas" : "acciones"}
           onClose={() => {
             setOpenId(null);
+            setOpenFichas(false);
             if (window.location.search.includes("cita=")) window.history.replaceState(null, "", "/agenda");
           }}
           onChanged={reload}

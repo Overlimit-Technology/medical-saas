@@ -16,6 +16,7 @@ import { resolveSingleClinicLabel } from "@/server/clinics/clinicDisplay";
 import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
 import { publish } from "@/server/realtime/bus";
 import { formatChile } from "@/lib/chileTime";
+import { professionalName } from "@/lib/people/professionalName";
 
 const appointmentUpdateSchema = z.object({
   patientId: z.string().min(1).optional(),
@@ -230,9 +231,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     const patientName = [item.patient.firstName, item.patient.lastName, item.patient.secondLastName ?? ""]
       .join(" ")
       .trim();
-    const doctorName = [item.doctor.profile?.firstName ?? "", item.doctor.profile?.lastName ?? ""]
-      .join(" ")
-      .trim() || item.doctor.email;
+    const doctorName = professionalName(item.doctor);
     const notifyRolesForAction =
       session.role === "SECRETARY"
         ? (["ADMIN", "DOCTOR"] as const)
@@ -353,9 +352,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
       const patientName = [item.patient.firstName, item.patient.lastName, item.patient.secondLastName ?? ""]
         .join(" ")
         .trim();
-      const doctorName = [item.doctor.profile?.firstName ?? "", item.doctor.profile?.lastName ?? ""]
-        .join(" ")
-        .trim() || item.doctor.email;
+      const doctorName = professionalName(item.doctor);
 
       const tpl = await resolveEmailTemplate(session.clinicId, "APPOINTMENT_CANCELLATION", {
         patientName: patientName || item.patient.firstName,
@@ -382,9 +379,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
     const patientName = [item.patient.firstName, item.patient.lastName, item.patient.secondLastName ?? ""]
       .join(" ")
       .trim();
-    const doctorName = [item.doctor.profile?.firstName ?? "", item.doctor.profile?.lastName ?? ""]
-      .join(" ")
-      .trim() || item.doctor.email;
+    const doctorName = professionalName(item.doctor);
     const internalTargetRoles =
       cancelledBy === "PATIENT"
         ? (["ADMIN", "SECRETARY", "DOCTOR"] as const)

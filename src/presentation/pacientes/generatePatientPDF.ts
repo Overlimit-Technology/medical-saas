@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import type { PatientDetail, PatientAppointment } from "@/domain/patients/entities/Patient";
 import type { PatientTreatmentItem } from "./types";
+import { professionalName } from "@/lib/people/professionalName";
 
 type ImagingStudy = {
   id: string;
@@ -253,9 +254,7 @@ export function generatePatientPDF({
     };
 
     appointments.forEach((appt, idx) => {
-      const doctor = appt.doctor?.profile
-        ? `${appt.doctor.profile.firstName} ${appt.doctor.profile.lastName}`
-        : "-";
+      const doctor = professionalName(appt.doctor, "-");
       tableRow(
         [
           appt.id.slice(-9).toUpperCase(),
@@ -368,9 +367,7 @@ export function generatePatientPDF({
     completedAppts.forEach((appt, idx) => {
       ensureSpace(28);
 
-      const doctor = appt.doctor?.profile
-        ? `${appt.doctor.profile.firstName} ${appt.doctor.profile.lastName}`
-        : "-";
+      const doctor = professionalName(appt.doctor, "-");
 
       const dateLabel = new Date(appt.startAt).toLocaleDateString("es-CL", {
         day: "2-digit",

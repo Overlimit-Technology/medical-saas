@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { prisma } from "@/lib/prisma";
+import { professionalName } from "@/lib/people/professionalName";
 
 export async function GET() {
   try {
@@ -240,9 +241,7 @@ export async function GET() {
           status: a.status,
           paymentStatus: a.paymentStatus,
           patientName: `${a.patient.firstName} ${a.patient.lastName}`,
-          doctorName: a.doctor.profile
-            ? `${a.doctor.profile.firstName} ${a.doctor.profile.lastName}`
-            : "—",
+          doctorName: professionalName(a.doctor, "—"),
           boxName: a.box.name,
         })),
       },

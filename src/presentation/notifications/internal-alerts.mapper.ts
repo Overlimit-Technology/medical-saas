@@ -96,7 +96,7 @@ function resolvePrimaryAction(alert: InternalAlert) {
   if (alert.referenceType === "APPOINTMENT" && alert.referenceId) {
     return {
       label: "Ver cita",
-      href: `/appointments/${alert.referenceId}`,
+      href: `/agenda?cita=${encodeURIComponent(alert.referenceId)}`,
     };
   }
 

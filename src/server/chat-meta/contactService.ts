@@ -7,6 +7,7 @@ import { inboxStoreKind } from "./chatStore";
 import type { DemoPatientProfile } from "./inboxTypes";
 import { MetaChatService } from "./MetaChatService";
 import { InboxError } from "./transport";
+import { professionalName } from "@/lib/people/professionalName";
 
 // Ficha lateral de la bandeja: paciente vinculado, sus citas, "Agendar cita" y busqueda para vincular.
 // En modo prototipo todo sale de los pacientes ficticios del almacen de ejemplo; en modo real, de Postgres
@@ -104,7 +105,7 @@ export async function getContactCard(session: SessionContext, conversationId: st
       id: item.id,
       startAt: item.startAt.toISOString(),
       specialty: item.doctor.doctorProfile?.specialty ?? "Consulta",
-      professional: `${item.doctor.profile?.firstName ?? ""} ${item.doctor.profile?.lastName ?? ""}`.trim() || item.doctor.email,
+      professional: professionalName(item.doctor),
       status: APPOINTMENT_STATUS[item.status] ?? item.status,
     })),
     recordUrl: can(session, "PATIENTS") ? `/patients/${patient.id}` : null,
@@ -191,7 +192,7 @@ export async function getBookingOptions(session: SessionContext): Promise<Bookin
   return {
     professionals: doctors
       .map((doctor) => {
-        const name = `${doctor.profile?.firstName ?? ""} ${doctor.profile?.lastName ?? ""}`.trim() || doctor.email;
+        const name = professionalName(doctor);
         return { id: doctor.id, label: doctor.doctorProfile?.specialty ? `${name} · ${doctor.doctorProfile.specialty}` : name };
       })
       .sort((a, b) => a.label.localeCompare(b.label, "es")),

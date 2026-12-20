@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { diffValues, recordVersion } from "@/server/clinical/ClinicalVersions";
 import { formatChile } from "@/lib/chileTime";
+import { professionalName } from "@/lib/people/professionalName";
 
 type ValueInput = {
   fieldId: string;
@@ -252,7 +253,7 @@ function resolveVariable(key: string, ctx: ResolveContext): string {
     case "patient_rut":
       return patient?.run ?? "";
     case "doctor_full_name":
-      return doctor?.profile ? `${doctor.profile.firstName} ${doctor.profile.lastName}`.trim() : "";
+      return professionalName(doctor, "");
     case "doctor_specialty":
       return "";
     case "appointment_date":

@@ -7,6 +7,7 @@ import { AppointmentsService } from "@/server/appointments/AppointmentsService";
 import { VacationsService } from "@/server/vacations/VacationsService";
 import { HolidayService } from "@/server/holidays/HolidayService";
 import { EventsService } from "@/server/events/EventsService";
+import { professionalName } from "@/lib/people/professionalName";
 
 /**
  * PA17 · Sesiones grupales. La sesión es un bloque de la agenda (profesional, box y hora) con cupo N; cada
@@ -137,7 +138,7 @@ export const GroupSessionService = {
         id: s.id,
         title: s.title,
         doctorId: s.doctorId,
-        doctorName: [s.doctor.profile?.firstName ?? "", s.doctor.profile?.lastName ?? ""].join(" ").trim() || "Profesional",
+        doctorName: professionalName(s.doctor),
         startAt: s.startAt.toISOString(),
         endAt: s.endAt.toISOString(),
         seatsLeft: seatsLeft(s.capacity, s.appointments),
@@ -164,7 +165,7 @@ export const GroupSessionService = {
       id: s.id,
       title: s.title,
       doctorId: s.doctorId,
-      doctorName: [s.doctor.profile?.firstName ?? "", s.doctor.profile?.lastName ?? ""].join(" ").trim() || "Profesional",
+      doctorName: professionalName(s.doctor),
       boxId: s.boxId,
       boxName: s.box.name,
       startAt: s.startAt.toISOString(),

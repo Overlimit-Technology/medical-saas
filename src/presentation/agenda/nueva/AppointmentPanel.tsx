@@ -7,9 +7,10 @@ import { refreshShell } from "@/presentation/shell/useShell";
 import { chileMinutes, hhmm, labelDay, dateOf } from "./time";
 import QuickStart from "./QuickStart";
 import AppointmentConsents from "@/presentation/consents/AppointmentConsents";
+import AppointmentRecords from "@/presentation/clinical-records/AppointmentRecords";
 import { doctorName, patientName, visibleState, type AgendaAppointment, type AgendaContext } from "./types";
 
-type Mode = "acciones" | "cancelar" | "iniciar";
+type Mode = "acciones" | "cancelar" | "iniciar" | "fichas";
 
 const CANCEL_REASONS = ["Lo pidió el paciente", "No pudo venir", "Lo decidió la clínica", "Error al agendar"];
 
@@ -25,7 +26,10 @@ export default function AppointmentPanel({
   onChanged,
   onCharge,
   onEdit,
+  initialMode = "acciones",
 }: {
+  /** 1.5: con `?cita=<id>&ver=fichas` el panel abre directo en las fichas de la cita. */
+  initialMode?: Mode;
   appointment: AgendaAppointment | null;
   ctx: AgendaContext;
   now: Date;
@@ -44,13 +48,13 @@ export default function AppointmentPanel({
   const [surveyUrl, setSurveyUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    setMode("acciones");
+    setMode(initialMode === "fichas" && ctx.can.clinical ? "fichas" : "acciones");
     setReason(CANCEL_REASONS[0]);
     setDetail("");
     setError(null);
     setCelebrate(false);
     setSurveyUrl(null);
-  }, [appointment?.id]);
+  }, [appointment?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!appointment) return <SidePanel open={false} onClose={onClose} title="">{null}</SidePanel>;
   const a = appointment;
@@ -164,6 +168,8 @@ export default function AppointmentPanel({
     >
       {mode === "iniciar" ? (
         <QuickStart appointmentId={a.id} onBack={() => setMode("acciones")} />
+      ) : mode === "fichas" && ctx.can.clinical ? (
+        <AppointmentRecords appointmentId={a.id} patientId={a.patientId} patientName={patientName(a)} doctorName={doctorName(a)} onBack={() => setMode("acciones")} />
       ) : mode === "cancelar" ? (
         <div className="flex flex-col gap-5">
           <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">
@@ -274,7 +280,7 @@ export default function AppointmentPanel({
               )
             ) : null}
             {ctx.can.clinical ? (
-              <Button variant="ghost" icon={FileText} fullWidth onClick={() => window.location.assign(`/appointments/${a.id}`)}>Fichas de esta cita</Button>
+              <Button variant="ghost" icon={FileText} fullWidth onClick={() => setMode("fichas")}>Fichas de esta cita</Button>
             ) : null}
             {canEdit && active && new Date(a.startAt) <= now ? (
               <Button variant="ghost" icon={UserX} loading={busy === "noshow"} fullWidth onClick={() => call("noshow", url, patch({ status: "NO_SHOW" }), `${patientName(a)} quedó como "No vino".`, () => fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: a.status }) }))}>

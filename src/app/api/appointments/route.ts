@@ -12,6 +12,7 @@ import { resolveSingleClinicLabel } from "@/server/clinics/clinicDisplay";
 import { publish } from "@/server/realtime/bus";
 import { actionLinkHtml, dayActionLink } from "@/server/appointments/actionLink";
 import { formatChile } from "@/lib/chileTime";
+import { professionalName } from "@/lib/people/professionalName";
 
 const appointmentCreateSchema = z.object({
   patientId: z.string().min(1),
@@ -169,9 +170,7 @@ export async function POST(req: Request) {
     const patientName = [item.patient.firstName, item.patient.lastName, item.patient.secondLastName ?? ""]
       .join(" ")
       .trim();
-    const doctorName = [item.doctor.profile?.firstName ?? "", item.doctor.profile?.lastName ?? ""]
-      .join(" ")
-      .trim() || item.doctor.email;
+    const doctorName = professionalName(item.doctor);
 
     const notificationWarning: string | null = null;
 

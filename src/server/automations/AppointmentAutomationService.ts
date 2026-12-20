@@ -17,6 +17,7 @@ import {
   type AutomationInput,
   type AutomationTrigger,
 } from "@/lib/automations/appointmentAutomations";
+import { professionalName } from "@/lib/people/professionalName";
 
 /**
  * OP01 · Automatizaciones de citas: «cuando pasa X con una cita → crear una tarea, enviar un mensaje o avisar
@@ -81,7 +82,7 @@ type Appt = Prisma.AppointmentGetPayload<{ select: typeof apptSelect }>;
 
 const maxDate = (a: Date, b: Date) => (a.getTime() > b.getTime() ? a : b);
 const patientShort = (a: Appt) => `${a.patient.firstName} ${a.patient.lastName.split(" ")[0] ?? ""}`.trim();
-const doctorLabel = (a: Appt) => (a.doctor.profile ? `${a.doctor.profile.firstName} ${a.doctor.profile.lastName}`.trim() : a.doctor.email);
+const doctorLabel = (a: Appt) => professionalName(a.doctor);
 
 /** Qué citas cumplen el disparador de la regla ahora (opcionalmente solo una). */
 export function candidateWhere(rule: Pick<Rule, "clinicId" | "trigger" | "offsetHours" | "activeSince">, now: Date, onlyAppointmentId?: string): Prisma.AppointmentWhereInput | null {

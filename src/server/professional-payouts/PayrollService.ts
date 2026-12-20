@@ -5,6 +5,7 @@
  * historial. Administración o quien tiene el permiso LIQUIDACIONES; todo filtra por sede.
  */
 import { prisma } from "@/lib/prisma";
+import { professionalName } from "@/lib/people/professionalName";
 import { addDaysToDateString, chileStartOfDay } from "@/lib/chileTime";
 import {
   ADJUSTMENT_KIND_LABEL,
@@ -356,7 +357,7 @@ export async function liquidationDocument(s: PayrollSession, invoiceId: string) 
     orderBy: { createdAt: "asc" },
   });
   const l = frozenOf(inv);
-  const name = `${inv.doctor.profile?.firstName ?? ""} ${inv.doctor.profile?.lastName ?? ""}`.trim() || inv.doctor.email;
+  const name = professionalName(inv.doctor);
   return {
     id: inv.id,
     month: inv.month,
