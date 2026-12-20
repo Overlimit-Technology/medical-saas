@@ -1,5 +1,7 @@
 import { FileText, ScanLine } from "lucide-react";
 import PortalDocumentButton from "@/presentation/portal/PortalDocumentButton";
+import PortalImagingButton from "@/presentation/portal/PortalImagingButton";
+import { DicomReviewService } from "@/server/imaging/DicomReviewService";
 import PortalConsents from "@/presentation/portal/PortalConsents";
 import { ConsentRequestService } from "@/server/consents/ConsentRequestService";
 import ZensyaLogo from "@/presentation/portal/ZensyaLogo";
@@ -12,10 +14,11 @@ export const dynamic = "force-dynamic";
 
 export default async function PortalDocumentos({ params }: { params: { slug: string } }) {
   const ctx = await requirePortalPage(params.slug);
-  const [docs, issued, pendingConsents] = await Promise.all([
+  const [docs, issued, pendingConsents, imaging] = await Promise.all([
     PortalService.documents(ctx),
     PatientDocumentsService.portalList(ctx.clinic.clinicId, ctx.patient.id),
     ConsentRequestService.portalPending(ctx.clinic.clinicId, ctx.patient.id),
+    DicomReviewService.portalStudies(ctx.clinic.clinicId, ctx.patient.id),
   ]);
 
   return (
@@ -52,6 +55,31 @@ export default async function PortalDocumentos({ params }: { params: { slug: str
                 </div>
                 <span className="st ok">Disponible</span>
                 <PortalDocumentButton src={`/api/portal/${params.slug}/documentos/emitidos/${doc.id}`} title={doc.title} isPdf />
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {imaging.length ? (
+        <div className="card" aria-label="Imágenes">
+          <h2 className="small" style={{ fontWeight: 700, marginBottom: 8 }}>
+            Imágenes
+          </h2>
+          <div className="rows">
+            {imaging.map((st) => (
+              <div className="lrow" key={st.id}>
+                <span className="icon">
+                  <ScanLine size={18} strokeWidth={1.8} />
+                </span>
+                <div>
+                  <b>{st.description ?? "Estudio de imágenes"}</b>
+                  <span className="small">
+                    {st.studyDate ? shortDate(new Date(st.studyDate)) : "Sin fecha"} · {st.modalities.join(", ")} · {st.instanceCount} imágenes
+                  </span>
+                </div>
+                <span className="st ok">Disponible</span>
+                <PortalImagingButton slug={params.slug} studyId={st.id} />
               </div>
             ))}
           </div>
