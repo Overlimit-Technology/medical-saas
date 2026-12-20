@@ -39,6 +39,59 @@ export const FAKE_PAGES = {
   B: { id: "4000000000000002", name: "Clinica Prueba B", instagram: null },
 };
 
+// 2.7: Lead Ads. Los ids de lead empiezan con 8 y los de formulario con 9.
+export const FAKE_LEAD_FORMS = {
+  [FAKE_PAGES.A.id]: [
+    {
+      id: "9000000000000001",
+      name: "Evaluación gratis",
+      status: "ACTIVE",
+      questions: [
+        { key: "full_name", label: "Nombre completo", type: "FULL_NAME" },
+        { key: "phone_number", label: "Teléfono", type: "PHONE" },
+        { key: "email", label: "Correo", type: "EMAIL" },
+        { key: "tratamiento_de_interes", label: "¿Qué tratamiento te interesa?", type: "CUSTOM" },
+      ],
+    },
+  ],
+};
+export const FAKE_LEADS = {
+  "8000000000000001": {
+    id: "8000000000000001",
+    created_time: "2026-12-20T13:00:00+0000",
+    form_id: "9000000000000001",
+    ad_id: "6100000000000001",
+    adset_id: "6200000000000001",
+    campaign_id: "6300000000000001",
+    field_data: [
+      { name: "full_name", values: ["Camila Rojas"] },
+      { name: "phone_number", values: ["+56 9 8765 4321"] },
+      { name: "email", values: ["Camila.Rojas@example.com"] },
+      { name: "tratamiento_de_interes", values: ["Ortodoncia"] },
+    ],
+    custom_disclaimer_responses: [{ checkbox_key: "acepto", is_checked: "1" }],
+  },
+  // Mismo telefono que un contacto existente, escrito distinto.
+  "8000000000000002": {
+    id: "8000000000000002",
+    created_time: "2026-12-20T14:00:00+0000",
+    form_id: "9000000000000001",
+    ad_id: "6100000000000001",
+    field_data: [
+      { name: "full_name", values: ["Pedro Soto"] },
+      { name: "phone_number", values: ["987654322"] },
+    ],
+    custom_disclaimer_responses: [],
+  },
+};
+
+export function leadgenPayload({ pageId, leadgenId, formId = "9000000000000001", adId = "6100000000000001", createdTime = Math.floor(Date.now() / 1000) }) {
+  return {
+    object: "page",
+    entry: [{ id: pageId, time: createdTime, changes: [{ field: "leadgen", value: { page_id: pageId, leadgen_id: leadgenId, form_id: formId, ad_id: adId, adgroup_id: "6200000000000001", created_time: createdTime } }] }],
+  };
+}
+
 export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "fake-app-secret" } = {}) {
   let state;
   const runId = Date.now().toString(36); // los IDs reales de Meta nunca se repiten entre ejecuciones
@@ -157,6 +210,18 @@ export function startFakeGraph({ port = 4010, appId = "123456789", appSecret = "
         if (match[1] !== page.id) return graphError(res, 400, 100, 33, "Unsupported request.");
         if (state.config.failPageSubscribe) return graphError(res, 400, 200, null, "(#200) Requires pages_manage_metadata permission");
         return json(res, { success: true });
+      }
+      // 2.7: formularios y leads de Lead Ads (requieren leads_retrieval y pages_manage_ads).
+      if ((match = path.match(/^(\d+)\/leadgen_forms$/)) && req.method === "GET") {
+        if (match[1] !== page.id) return graphError(res, 400, 100, 33, "Unsupported get request.");
+        if (state.config.failLeadsPermission) return graphError(res, 403, 200, null, "(#200) Requires leads_retrieval permission");
+        return json(res, { data: FAKE_LEAD_FORMS[page.id] ?? [] });
+      }
+      if ((match = path.match(/^(8\d+)$/)) && req.method === "GET") {
+        if (state.config.failLeadsPermission) return graphError(res, 403, 200, null, "(#200) Requires leads_retrieval permission");
+        const lead = FAKE_LEADS[match[1]];
+        if (!lead || !(FAKE_LEAD_FORMS[page.id] ?? []).some((f) => f.id === lead.form_id)) return graphError(res, 400, 100, 33, "Lead not found.");
+        return json(res, lead);
       }
       if (path === "me/message_attachments" && req.method === "POST") {
         if (!body?.multipart || !body.fields.includes("filedata")) return graphError(res, 400, 100, null, "Missing filedata.");

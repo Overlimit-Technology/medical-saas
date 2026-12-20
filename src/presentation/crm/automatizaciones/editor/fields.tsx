@@ -57,6 +57,11 @@ export function TriggerFields({ trigger: t, refs, onChange }: { trigger: FlowTri
           <OptionSelect label="Formulario" value={t.formId ?? ""} onChange={(v) => onChange({ ...t, formId: v || null })} options={refs.forms} empty="Cualquier formulario" />
         </Field>
       ) : null}
+      {t.type === "meta_lead" ? (
+        <Field label="Formulario de Meta">
+          <OptionSelect label="Formulario de Meta" value={t.formId ?? ""} onChange={(v) => onChange({ ...t, formId: v || null })} options={refs.metaForms ?? []} empty="Cualquier formulario de Meta" />
+        </Field>
+      ) : null}
       {t.type === "stage_changed" ? (
         <Field label="Etapa">
           <OptionSelect label="Etapa" value={t.columnId ?? ""} onChange={(v) => onChange({ ...t, columnId: v })} options={refs.columns} empty="Elige la etapa…" />

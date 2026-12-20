@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Bell, Clock, Columns3, FileText, Flag, GitBranch, GitMerge, Hourglass, ListTodo, LogOut, Mail, MailOpen, MessageCircle, Split, StickyNote, Tag, Tags, TimerReset, UserPlus, UserRound, Webhook, Zap, type LucideIcon } from "lucide-react";
+import { ArrowRightLeft, Bell, Clock, Columns3, FileText, Flag, GitBranch, GitMerge, Hourglass, ListTodo, LogOut, Mail, MailOpen, Megaphone, MessageCircle, Split, StickyNote, Tag, Tags, TimerReset, UserPlus, UserRound, Webhook, Zap, type LucideIcon } from "lucide-react";
 import {
   CONDITION_LABEL,
   CONDITION_NEEDS_VALUE,
@@ -12,7 +12,7 @@ import {
 } from "@/lib/crm/flows";
 
 export type Option = { id: string; label: string };
-export type Refs = { columns: Option[]; forms: Option[]; members: Option[]; flows: Option[]; campaigns: Option[]; designs: Option[] };
+export type Refs = { columns: Option[]; forms: Option[]; members: Option[]; flows: Option[]; campaigns: Option[]; designs: Option[]; metaForms?: Option[] };
 
 export const STEP_ICON: Record<StepType, LucideIcon> = {
   wait: Clock,
@@ -29,7 +29,7 @@ export const STEP_ICON: Record<StepType, LucideIcon> = {
   exit_flow: LogOut,
   webhook: Webhook,
 };
-export const TRIGGER_ICON: Record<TriggerType, LucideIcon> = { lead_created: UserPlus, form_submitted: FileText, stage_changed: Columns3, lead_idle: Hourglass, tag_added: Tag, message_received: MessageCircle, email_engaged: MailOpen };
+export const TRIGGER_ICON: Record<TriggerType, LucideIcon> = { lead_created: UserPlus, form_submitted: FileText, meta_lead: Megaphone, stage_changed: Columns3, lead_idle: Hourglass, tag_added: Tag, message_received: MessageCircle, email_engaged: MailOpen };
 export const CONDITION_ICON = GitBranch;
 export const SPLIT_ICON = Split;
 export const TRIGGER_NODE_ICON = Zap;
@@ -56,6 +56,8 @@ export function triggerSentence(t: FlowTrigger | null, refs: Refs) {
       return t.channel ? `Llega un interesado nuevo por ${name(CHANNELS, t.channel) ?? t.channel}` : "Llega un interesado nuevo";
     case "form_submitted":
       return t.formId ? `Alguien envía «${name(refs.forms, t.formId) ?? "un formulario"}»` : "Alguien envía cualquier formulario";
+    case "meta_lead":
+      return t.formId ? `Llega un lead del formulario de Meta «${name(refs.metaForms ?? [], t.formId) ?? t.formId}»` : "Llega un lead de cualquier formulario de Meta";
     case "stage_changed":
       return t.columnId ? `Un interesado entra a «${stageName(refs, t.columnId)}»` : "Un interesado entra a una etapa (sin elegir)";
     case "lead_idle":

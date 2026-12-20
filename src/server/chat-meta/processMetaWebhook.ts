@@ -9,7 +9,7 @@ import {
   type MetaRouteResolver,
 } from "./metaConnections";
 import { fetchInstagramProfile, fetchMessengerProfile, type MetaContactProfile } from "./metaGraph";
-import { parseMetaWebhook, type InboundMetaEvent, type MetaRouteTarget } from "./metaWebhook";
+import { parseLeadgen, parseMetaWebhook, type InboundMetaEvent, type MetaLeadgenEvent, type MetaRouteTarget } from "./metaWebhook";
 import { prisma } from "@/lib/prisma";
 import { dispatchAutoReply } from "./autoReplyDispatch";
 import { processInstagramComments, type CommentResult } from "./instagramComments";
@@ -73,6 +73,11 @@ const defaultButtonHandler: ButtonHandler = async (input) => {
   return true;
 };
 
+const defaultLeadgenHandler = async (events: MetaLeadgenEvent[]) => {
+  const { processLeadgenEvents } = await import("@/server/crm/leadAds/LeadAdsService");
+  return processLeadgenEvents(events);
+};
+
 export async function processMetaWebhook(
   payload: Record<string, unknown>,
   resolveRoute: MetaRouteResolver = resolveRouteFromDb,
@@ -80,7 +85,8 @@ export async function processMetaWebhook(
   autoReply: (clinicId: string, conversationId: string, text: string) => Promise<void> = dispatchAutoReply,
   comments: (payload: Record<string, unknown>) => Promise<CommentResult> = (p) => processInstagramComments(p),
   revoke: (wabaId: string, reason: string) => Promise<number> = (wabaId, reason) => revokeConnections({ wabaId }, reason),
-  buttons: ButtonHandler = defaultButtonHandler
+  buttons: ButtonHandler = defaultButtonHandler,
+  leadgen: (events: MetaLeadgenEvent[]) => Promise<Array<{ outcome: string }>> = defaultLeadgenHandler
 ): Promise<ProcessResult> {
   const { inbound, statuses, receipts, accountEvents, templateEvents, qualityEvents } = parseMetaWebhook(payload);
   const result: ProcessResult = { ingested: 0, duplicates: 0, statuses: 0, ignored: 0, failed: 0 };
@@ -239,6 +245,21 @@ export async function processMetaWebhook(
         result.failed += 1;
         console.error("[meta-webhook] error marcando la desconexión", error instanceof Error ? error.message : error);
       }
+    }
+  }
+
+  // 2.7: Lead Ads. Cada lead se guarda una vez por leadgen_id; los fallos quedan en MetaLeadIntake.
+  const leads = parseLeadgen(payload);
+  if (leads.length) {
+    const outcomes = await leadgen(leads).catch((error) => {
+      console.error("[meta-webhook] leadgen", error instanceof Error ? error.message : error);
+      return [] as Array<{ outcome: string }>;
+    });
+    for (const o of outcomes) {
+      if (o.outcome === "created" || o.outcome === "merged") result.ingested += 1;
+      else if (o.outcome === "duplicate") result.duplicates += 1;
+      else if (o.outcome === "failed") result.failed += 1;
+      else result.ignored += 1;
     }
   }
 

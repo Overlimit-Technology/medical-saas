@@ -111,6 +111,7 @@ export function getPublicEmbeddedSignupConfig() {
 
 // Messenger e Instagram: configuracion de Facebook Login for Business con permisos de paginas
 // (pages_show_list, pages_manage_metadata, pages_messaging, instagram_manage_messages...).
+// 2.7: para Lead Ads la configuracion tambien debe pedir leads_retrieval y pages_manage_ads (y pages_read_engagement).
 // Es distinta de la de Embedded Signup de WhatsApp. Si falta, esas tarjetas explican que variable falta.
 export function getPagesLoginConfigId() {
   return read("META_PAGES_LOGIN_CONFIG_ID");

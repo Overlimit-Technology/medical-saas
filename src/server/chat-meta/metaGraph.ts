@@ -376,7 +376,43 @@ export async function listUserPages(userToken: string): Promise<GraphPage[]> {
 }
 
 // Suscribe la app a los eventos de mensajeria de la pagina (Messenger y, por la pagina vinculada, Instagram).
-export const PAGE_SUBSCRIBED_FIELDS = "messages,message_deliveries,message_reads,messaging_postbacks";
+// 2.7: leadgen = formularios de Lead Ads (requiere leads_retrieval y pages_manage_ads en la configuracion de login de paginas).
+export const PAGE_SUBSCRIBED_FIELDS = "messages,message_deliveries,message_reads,messaging_postbacks,leadgen";
+
+/** 2.7 · Un lead de Lead Ads con el token de la pagina. */
+export type GraphLead = {
+  id: string;
+  created_time?: string;
+  form_id?: string;
+  ad_id?: string;
+  adset_id?: string;
+  campaign_id?: string;
+  field_data?: Array<{ name?: string; values?: string[] }>;
+  custom_disclaimer_responses?: Array<{ checkbox_key?: string; is_checked?: string | boolean }>;
+  is_organic?: boolean;
+};
+export async function fetchLeadgenLead(leadgenId: string, pageToken: string) {
+  return graphRequest<GraphLead>(leadgenId, {
+    token: pageToken,
+    query: { fields: "id,created_time,form_id,ad_id,adset_id,campaign_id,field_data,custom_disclaimer_responses,is_organic" },
+  });
+}
+
+/** 2.7 · Formularios de Lead Ads de la pagina, con sus preguntas. */
+export async function listLeadgenForms(pageId: string, pageToken: string) {
+  const data = await graphRequest<{ data?: Array<{ id?: string; name?: string; status?: string; questions?: Array<{ key?: string; label?: string; type?: string }> }> }>(
+    `${pageId}/leadgen_forms`,
+    { token: pageToken, query: { fields: "id,name,status,questions", limit: "100" } }
+  );
+  return (data.data ?? [])
+    .filter((f) => f.id && /^\d{1,32}$/.test(f.id))
+    .map((f) => ({
+      id: f.id as string,
+      name: f.name?.trim() || "Formulario sin nombre",
+      status: f.status ?? "ACTIVE",
+      questions: (f.questions ?? []).filter((q) => q.key).map((q) => ({ key: q.key as string, label: q.label?.trim() || (q.key as string), type: q.type ?? "CUSTOM" })),
+    }));
+}
 
 export async function subscribePage(pageId: string, pageToken: string) {
   const res = await graphRequest<{ success?: boolean }>(`${pageId}/subscribed_apps`, {

@@ -146,10 +146,10 @@ function CanalesSection() {
         text="Cada sede puede tener varios números con nombre (Recepción, Kine). Los avisos salen del número por defecto y la bandeja responde por el número que recibió el mensaje."
         href="/crm/ajustes/canales"
       />
-      <ComingSoon
+      <LinkRow
         title="Formularios de Lead Ads (Meta)"
-        text="Traer a Interesados lo que llena la gente en los formularios de anuncios de Facebook e Instagram."
-        need={["Suscripción de leadgen en la app de Meta", "Mapeo de cada formulario a un embudo y una etapa", "Procesar el webhook de leads en el servidor"]}
+        text="Lo que llena la gente en los anuncios de Facebook e Instagram llega a Interesados: elige embudo, etapa, responsable y dónde se guarda cada respuesta."
+        href="/crm/ajustes/lead-ads"
       />
     </div>
   );

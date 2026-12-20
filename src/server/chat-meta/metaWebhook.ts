@@ -57,6 +57,34 @@ export type MessagingReceiptEvent = {
 export type MetaAccountEvent = { wabaId: string | null; event: string };
 // PS12: cambios de estado de plantillas y de calidad del número.
 export type MetaTemplateEvent = { wabaId: string | null; name: string; language: string | null; event: string; reason: string | null };
+/** 2.7: aviso de Lead Ads (solo ids: los datos se piden a Graph con el token de la pagina). */
+export type MetaLeadgenEvent = { pageId: string; leadgenId: string; formId: string | null; adId: string | null; adgroupId: string | null; createdTime: number | null };
+
+/** 2.7: cambios `leadgen` de las paginas (object "page", entry[].changes[]). */
+export function parseLeadgen(payload: Record<string, unknown>): MetaLeadgenEvent[] {
+  if (payload.object !== "page") return [];
+  const out: MetaLeadgenEvent[] = [];
+  for (const entry of asArray(payload.entry)) {
+    for (const change of asArray(entry.changes)) {
+      if (asString(change.field) !== "leadgen") continue;
+      const value = asRecord(change.value);
+      const leadgenId = asMetaId(value?.leadgen_id);
+      const pageId = asMetaId(value?.page_id) ?? asMetaId(entry.id);
+      if (!leadgenId || !pageId) continue;
+      const created = Number(value?.created_time);
+      out.push({
+        pageId,
+        leadgenId,
+        formId: asMetaId(value?.form_id),
+        adId: asMetaId(value?.ad_id),
+        adgroupId: asMetaId(value?.adgroup_id),
+        createdTime: Number.isFinite(created) && created > 0 ? created : null,
+      });
+    }
+  }
+  return out;
+}
+
 export type MetaQualityEvent = { wabaId: string | null; displayPhoneNumber: string | null; event: string; currentLimit: string | null };
 
 type Json = Record<string, unknown>;

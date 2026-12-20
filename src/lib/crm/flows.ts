@@ -7,7 +7,7 @@ import { z } from "zod";
  * Los flujos solo tocan Interesados: nunca datos clínicos (Ley 20.584).
  */
 
-export const TRIGGER_TYPES = ["lead_created", "form_submitted", "stage_changed", "lead_idle", "tag_added", "message_received", "email_engaged"] as const;
+export const TRIGGER_TYPES = ["lead_created", "form_submitted", "meta_lead", "stage_changed", "lead_idle", "tag_added", "message_received", "email_engaged"] as const;
 export type TriggerType = (typeof TRIGGER_TYPES)[number];
 
 export const STEP_TYPES = ["wait", "task", "move", "tag", "untag", "assign", "priority", "note", "notify", "email", "enroll_flow", "exit_flow", "webhook"] as const;
@@ -19,6 +19,8 @@ const text = (max: number) => z.string().trim().max(max);
 export const triggerSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("lead_created"), channel: id.nullable().optional() }),
   z.object({ type: z.literal("form_submitted"), formId: id.nullable().optional() }),
+  // 2.7: llega un lead de un formulario de Meta (Lead Ads). formId = el formulario de Meta; vacío = cualquiera.
+  z.object({ type: z.literal("meta_lead"), formId: id.nullable().optional() }),
   z.object({ type: z.literal("stage_changed"), columnId: id.min(1, "Elige la etapa del disparador.") }),
   z.object({ type: z.literal("lead_idle"), days: z.number().int().min(1).max(90) }),
   z.object({ type: z.literal("tag_added"), tag: text(40).min(1, "Escribe la etiqueta del disparador.") }),
@@ -192,6 +194,7 @@ export type FlowStatus = "draft" | "active" | "paused";
 export const TRIGGER_LABEL: Record<TriggerType, string> = {
   lead_created: "Llega un interesado nuevo",
   form_submitted: "Alguien envía un formulario",
+  meta_lead: "Nuevo lead de Meta",
   stage_changed: "Un interesado entra a una etapa",
   lead_idle: "Un interesado lleva días sin movimiento",
   tag_added: "Se agrega una etiqueta",
@@ -278,6 +281,8 @@ export function defaultTrigger(type: TriggerType): FlowTrigger {
     case "lead_created":
       return { type, channel: null };
     case "form_submitted":
+      return { type, formId: null };
+    case "meta_lead":
       return { type, formId: null };
     case "stage_changed":
       return { type, columnId: "" };

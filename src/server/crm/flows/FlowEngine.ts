@@ -46,6 +46,7 @@ import { configuredAppOrigin } from "@/server/http/trustedOrigin";
 
 export type FlowEvent =
   | { type: "lead_created"; channel: string }
+  | { type: "meta_lead"; formId: string | null }
   | { type: "form_submitted"; formId: string }
   | { type: "stage_changed"; columnId: string }
   | { type: "tag_added"; tag: string }
@@ -57,6 +58,7 @@ const MAX_NODES_PER_PASS = 40;
 function matches(trigger: FlowTrigger, event: FlowEvent) {
   if (trigger.type !== event.type) return false;
   if (trigger.type === "lead_created" && event.type === "lead_created") return !trigger.channel || trigger.channel === event.channel;
+  if (trigger.type === "meta_lead" && event.type === "meta_lead") return !trigger.formId || trigger.formId === event.formId;
   if (trigger.type === "form_submitted" && event.type === "form_submitted") return !trigger.formId || trigger.formId === event.formId;
   if (trigger.type === "stage_changed" && event.type === "stage_changed") return trigger.columnId === event.columnId;
   if (trigger.type === "tag_added" && event.type === "tag_added") return trigger.tag.trim().toLowerCase() === event.tag.trim().toLowerCase();

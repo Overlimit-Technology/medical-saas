@@ -1134,6 +1134,13 @@ model CrmLead {
   name                    String
   company                 String    @default("")
   channel                 String
+  // 2.7: origen del contacto (meta_lead_ads, web_form, ...) y datos del anuncio de Meta que lo trajo.
+  source                  String?
+  metaLeadId              String?
+  metaFormId              String?
+  metaAdId                String?
+  metaCampaignId          String?
+  metaAdsetId             String?
   phone                   String    @default("")
   email                   String    @default("")
   sector                  String    @default("")
@@ -1183,6 +1190,7 @@ model CrmLead {
   @@index([clinicId, createdAt])
   @@index([clinicId, archived])
   @@index([clinicId, followUpDate])
+  @@index([clinicId, source])
 }
 
 model CrmLeadNote {
@@ -4469,4 +4477,39 @@ model ConsentAcceptance {
 
   @@index([clinicId, patientId])
   @@index([clinicId, leadId])
+}
+
+/// 2.7 · Configuracion de cada formulario de Lead Ads de la pagina conectada: embudo, etapa, responsable y mapeo de campos.
+model MetaLeadForm {
+  id           String   @id @default(cuid())
+  clinicId     String
+  pageId       String
+  formId       String
+  name         String   @default("")
+  columnId     String?
+  ownerUserId  String?
+  /// { "<pregunta de Meta>": "name" | "phone" | "email" | "note" | "ignore" }
+  fieldMap     Json     @default("{}")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([clinicId, formId])
+  @@index([formId])
+}
+
+/// 2.7 · Cada lead recibido de Meta, una sola vez por leadgen_id (idempotencia del webhook).
+model MetaLeadIntake {
+  id        String   @id @default(cuid())
+  leadgenId String   @unique
+  clinicId  String
+  pageId    String
+  formId    String?
+  leadId    String?
+  /// created | merged | failed
+  outcome   String   @default("created")
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([clinicId, createdAt])
 }
