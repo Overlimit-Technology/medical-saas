@@ -146,6 +146,9 @@ function Redraw({ data, children }: { data: MetricResult; children: React.ReactN
 function ChartFor({ widget, span, data, period, unit, higherIsBetter }: { widget: WidgetConfig; span: Span; data: MetricResult; period: PeriodKey; unit: MetricDef["unit"]; higherIsBetter: boolean }) {
   const def = { unit, higherIsBetter };
 
+  if (data.unavailable) {
+    return <EmptyState title="Sin datos">{data.unavailable}</EmptyState>;
+  }
   if (data.shape === "list") {
     return <ListChart rows={data.rows} empty={widget.metric === "agenda_today" ? "No hay citas para hoy" : "Nada pendiente"} />;
   }

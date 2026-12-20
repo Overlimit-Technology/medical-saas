@@ -4,12 +4,15 @@
  * metricas que comparten fuente reutilizan el resultado. Todo filtra por la sede de la sesion.
  */
 import { prisma } from "@/lib/prisma";
-import { addDaysToDateString, chileDateString, chileLocalToDate, formatChileTime, weekdayOf } from "@/lib/chileTime";
+import { addDaysToDateString, chileDateString, chileLocalToDate, formatChile, formatChileTime, weekdayOf } from "@/lib/chileTime";
 import { METRIC_BY_ID, isTool, type BreakdownItem, type ListRow, type MetricResult, type SeriesPoint } from "@/lib/dashboard/catalog";
 import { bucketIndex, type PeriodRange } from "@/lib/dashboard/period";
 import { VacationsService } from "@/server/vacations/VacationsService";
 import { firstShiftAt, loadMoneyRows } from "@/server/cash/moneyRowsService";
 import type { MoneyRow } from "@/lib/cash/moneyRows";
+import { adverseBreakdown, automationBreakdown, consentBreakdown, examBreakdown, npsByDoctor, responseTimes, shiftRows, stockAlertRows, sumByName } from "@/lib/dashboard/moduleMetrics";
+import { projectionFor } from "@/server/cashflow/CashFlowService";
+import { getChatDb } from "@/server/chat-meta/chatStore";
 import { stageProbabilities, stageKindOf } from "@/presentation/interesados/leadInsights";
 
 /** Filtros de un widget personalizado (la sede se resuelve antes: llega como clinicId). */
@@ -739,7 +742,166 @@ export class DashboardMetrics {
         };
       }
     }
+    const moduleResult = await this.moduleMetric(id);
+    if (moduleResult) return moduleResult;
     throw new Error(`Métrica desconocida: ${id}`);
+  }
+
+  /** Ventana del periodo (o del anterior) para las consultas de 1.3. */
+  private between(w: Which) {
+    return { gte: this.win[w].from, lt: this.win[w].to };
+  }
+
+  /** 1.3 · Widgets que antes eran «Próximamente». Definiciones en src/lib/dashboard/catalog.ts. */
+  private async moduleMetric(id: string): Promise<MetricResult | null> {
+    const at = <T extends { at: Date }>(x: T) => x.at;
+    switch (id) {
+      case "waitlist_recovered":
+        return this.countTrend(
+          (w) =>
+            this.load(`waitlistRecovered:${w}`, async () =>
+              (await prisma.waitlistOffer.findMany({ where: { clinicId: this.clinicId, status: "ACCEPTED", respondedAt: this.between(w), ...this.doctorWhere() }, select: { respondedAt: true } })).map((o) => ({ at: o.respondedAt! }))
+            ),
+          at
+        );
+      case "waitlist_active":
+        return { shape: "snapshot", value: await prisma.waitlistEntry.count({ where: { clinicId: this.clinicId, status: { in: ["ACTIVE", "OFFERED"] }, ...this.doctorWhere() } }) };
+      case "self_rescheduled":
+        return this.countTrend(
+          (w) =>
+            this.load(`selfRescheduled:${w}`, async () =>
+              (await prisma.appointment.findMany({ where: { clinicId: this.clinicId, rescheduledAt: this.between(w), rescheduledVia: { not: null }, ...this.doctorWhere() }, select: { rescheduledAt: true } })).map((a) => ({ at: a.rescheduledAt! }))
+            ),
+          at
+        );
+      case "confirmations_by_channel": {
+        const rows = await prisma.appointment.findMany({ where: { clinicId: this.clinicId, startAt: this.between("cur"), confirmedAt: { not: null }, ...this.doctorWhere() }, select: { confirmedVia: true } });
+        const label: Record<string, string> = { link: "Enlace del recordatorio", portal: "Portal del paciente", whatsapp: "WhatsApp", reception: "Recepción" };
+        const counts = tally(rows, (r) => r.confirmedVia ?? "reception");
+        return breakdown(Array.from(counts, ([k, v]) => ({ label: label[k] ?? "Otro", value: v })));
+      }
+      case "group_sessions":
+        return this.countTrend(
+          (w) =>
+            this.load(`groupSessions:${w}`, async () =>
+              (await prisma.groupSession.findMany({ where: { clinicId: this.clinicId, startAt: this.between(w), status: { not: "CANCELLED" }, ...this.doctorWhere() }, select: { startAt: true } })).map((g) => ({ at: g.startAt }))
+            ),
+          at
+        );
+      case "nps_by_doctor": {
+        const rows = await prisma.satisfactionSurvey.findMany({
+          where: { clinicId: this.clinicId, respondedAt: this.between("cur"), score: { not: null } },
+          select: { score: true, appointment: { select: { doctorId: true } } },
+        });
+        const data = rows.map((r) => ({ doctorId: r.appointment?.doctorId ?? null, score: r.score! }));
+        const names = await this.userNames(data.flatMap((d) => (d.doctorId ? [d.doctorId] : [])));
+        const list = npsByDoctor(data, names);
+        return { shape: "list", total: data.length, rows: list };
+      }
+      case "review_feedback":
+        return this.countTrend(
+          (w) => this.load(`reviewFeedback:${w}`, async () => (await prisma.reviewFeedback.findMany({ where: { clinicId: this.clinicId, createdAt: this.between(w) }, select: { createdAt: true } })).map((r) => ({ at: r.createdAt }))),
+          at
+        );
+      case "consents_by_status": {
+        const rows = await prisma.consentRequest.findMany({ where: { clinicId: this.clinicId, createdAt: this.between("cur") }, select: { status: true, expiresAt: true } });
+        return breakdown(consentBreakdown(rows, this.now), { keepOrder: true });
+      }
+      case "expenses_by_cost_center": {
+        const rows = await prisma.expense.findMany({
+          where: { clinicId: this.clinicId, status: { not: "VOIDED" }, date: { gte: this.range.start, lt: this.range.end } },
+          select: { amount: true, costCenter: { select: { name: true } } },
+        });
+        return breakdown(sumByName(rows, (r) => r.costCenter?.name, (r) => r.amount, "Sin centro de costo"));
+      }
+      case "cash_projection": {
+        const p = await projectionFor(this.clinicId, this.now);
+        return { shape: "snapshot", value: p.totals.net };
+      }
+      case "cash_count_by_shift": {
+        const shifts = await prisma.cashShift.findMany({
+          where: { clinicId: this.clinicId, status: "CLOSED", closedAt: this.between("cur") },
+          orderBy: { closedAt: "desc" },
+          take: 40,
+          select: { id: true, closedAt: true, expectedTotal: true, countedTotal: true, difference: true, counts: true, holderId: true, register: { select: { name: true } } },
+        });
+        const names = await this.userNames(shifts.map((x) => x.holderId));
+        const rows = shiftRows(
+          shifts.map((x) => ({ id: x.id, registerName: x.register.name, holderName: names.get(x.holderId) ?? "Responsable", closedAt: x.closedAt!, expectedTotal: x.expectedTotal, countedTotal: x.countedTotal, difference: x.difference, counts: x.counts })),
+          (d) => formatChile(d, "short")
+        );
+        return { shape: "list", total: rows.length, rows };
+      }
+      case "sales_by_agreement": {
+        const rows = await prisma.agreementReceivable.findMany({ where: { clinicId: this.clinicId, status: { not: "VOIDED" }, createdAt: this.between("cur") }, select: { amount: true, agreement: { select: { name: true } } } });
+        return breakdown(sumByName(rows, (r) => r.agreement.name, (r) => r.amount, "Convenio"));
+      }
+      case "inventory_alerts": {
+        const products = await prisma.inventoryProduct.findMany({
+          where: { clinicId: this.clinicId, archived: false },
+          select: { id: true, name: true, unit: true, minStock: true, stocks: { select: { quantity: true, expiresAt: true } } },
+        });
+        const rows = stockAlertRows(products, this.now);
+        return { shape: "list", total: rows.length, rows: rows.slice(0, 40) };
+      }
+      case "lab_orders": {
+        const rows = await prisma.examOrder.findMany({ where: { clinicId: this.clinicId, createdAt: this.between("cur"), ...this.doctorWhere() }, select: { status: true } });
+        return breakdown(examBreakdown(rows.map((r) => r.status)), { keepOrder: true });
+      }
+      case "adverse_events": {
+        const rows = await prisma.adverseEvent.findMany({ where: { clinicId: this.clinicId, occurredAt: this.between("cur") }, select: { severity: true } });
+        return breakdown(adverseBreakdown(rows.map((r) => r.severity)), { keepOrder: true });
+      }
+      case "maintenances":
+        return this.countTrend(
+          (w) => this.load(`maintenances:${w}`, async () => (await prisma.resourceMaintenance.findMany({ where: { clinicId: this.clinicId, performedAt: this.between(w) }, select: { performedAt: true } })).map((r) => ({ at: r.performedAt }))),
+          at
+        );
+      case "automation_runs": {
+        const [appointmentRuns, flowRuns] = await Promise.all([
+          prisma.automationRun.findMany({ where: { clinicId: this.clinicId, createdAt: this.between("cur") }, select: { status: true } }),
+          prisma.crmFlowRun.findMany({ where: { clinicId: this.clinicId, createdAt: this.between("cur") }, select: { status: true } }),
+        ]);
+        return breakdown(automationBreakdown(appointmentRuns.map((r) => r.status), flowRuns.map((r) => r.status)), { keepOrder: true });
+      }
+      case "response_time":
+        return this.avgTrend(
+          (w) =>
+            this.load(`responseTime:${w}`, async () => {
+              // Se miran también los 7 días anteriores, para alcanzar el mensaje que esperaba respuesta.
+              const from = new Date(this.win[w].from.getTime() - 7 * 24 * HOUR);
+              const msgs = await prisma.crmLeadMessage.findMany({
+                where: { lead: { clinicId: this.clinicId, ...this.stageWhere() }, createdAt: { gte: from, lt: this.win[w].to } },
+                select: { leadId: true, createdAt: true, direction: true },
+              });
+              const times = responseTimes(msgs.map((m) => ({ threadId: m.leadId, at: m.createdAt, direction: m.direction === "inbound" ? ("INBOUND" as const) : ("OUTBOUND" as const) })));
+              return times.filter((t) => t.at >= this.win[w].from);
+            }),
+          at,
+          () => true,
+          (t) => t.minutes
+        );
+      case "meta_messages":
+        return this.metaMessages();
+    }
+    return null;
+  }
+
+  /** Mensajes de la bandeja (MongoDB). Sin MongoDB configurado, el widget dice «Sin datos». */
+  private async metaMessages(): Promise<MetricResult> {
+    type Coll = { find(q: unknown, o?: unknown): { toArray(): Promise<Array<{ createdAt: Date }>> } };
+    const load = async (w: Which) => {
+      const db = await getChatDb("real");
+      const coll = db.collection("meta_chat_messages") as Coll;
+      const rows = await coll.find({ clinicId: this.clinicId, createdAt: { $gte: this.win[w].from, $lt: this.win[w].to } }, { projection: { createdAt: 1 } }).toArray();
+      return rows.map((r) => ({ at: new Date(r.createdAt) }));
+    };
+    try {
+      const [cur, prev] = await Promise.all([load("cur"), load("prev")]);
+      return this.countTrend((w) => Promise.resolve(w === "cur" ? cur : prev), (x) => x.at);
+    } catch {
+      return { shape: "trend", value: 0, previous: null, series: [], unavailable: "La bandeja de WhatsApp e Instagram no está conectada a su base de datos." };
+    }
   }
 
   private async agendaToday(): Promise<MetricResult> {

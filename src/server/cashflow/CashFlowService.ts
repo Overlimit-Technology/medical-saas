@@ -77,6 +77,12 @@ export async function getCashFlow(s: FlowSession, input: { from: string; to: str
 /** Proyección de los próximos 30 días (desde hoy). */
 export async function getProjection(s: FlowSession, now = new Date()) {
   requireView(s);
+  return projectionFor(s.clinicId, now);
+}
+
+/** Proyección de 30 días de una sede, sin revisar permisos (lo hace quien llama: el flujo de caja o el panel). */
+export async function projectionFor(clinicId: string, now = new Date()) {
+  const s = { clinicId };
   const today = chileDateString(now);
   const end = chileStartOfDay(addDaysToDateString(today, PROJECTION_DAYS));
   const historyFrom = chileStartOfDay(addDaysToDateString(today, -HISTORY_DAYS));

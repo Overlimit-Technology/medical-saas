@@ -146,6 +146,12 @@ export const METRICS: MetricDef[] = [
   m({ id: "arrival_delay", label: "Atraso promedio de llegada", group: "agenda", unit: "minutes", shape: "trend", defaultChart: "spark", higherIsBetter: false, description: "Minutos entre la hora de la cita y la llegada (0 si llegó antes)." }),
   m({ id: "appointments_today", label: "Citas de hoy", group: "agenda", unit: "count", shape: "snapshot", defaultChart: "kpi", href: "/agenda", description: "Citas de hoy que no se cancelaron." }),
   m({ id: "appointments_week", label: "Citas de la semana", group: "agenda", unit: "count", shape: "snapshot", defaultChart: "kpi", href: "/agenda", description: "Citas de esta semana (lunes a domingo) que no se cancelaron." }),
+  // 1.3: antes «Próximamente»
+  m({ id: "waitlist_recovered", label: "Cupos recuperados con la lista de espera", group: "agenda", unit: "count", shape: "trend", defaultChart: "spark", href: "/agenda", description: "Horas que se liberaron y que un paciente de la lista de espera aceptó en el periodo, por fecha de aceptación." }),
+  m({ id: "waitlist_active", label: "Pacientes en lista de espera", group: "agenda", unit: "count", shape: "snapshot", defaultChart: "kpi", href: "/agenda", description: "Pacientes esperando una hora hoy (activos o con una oferta enviada)." }),
+  m({ id: "self_rescheduled", label: "Citas reagendadas por el paciente", group: "agenda", unit: "count", shape: "trend", defaultChart: "spark", href: "/agenda", description: "Citas que el propio paciente cambió de hora en el periodo, desde el enlace o el portal." }),
+  m({ id: "confirmations_by_channel", label: "Confirmaciones por canal", group: "agenda", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/agenda", description: "Citas del periodo confirmadas, según por dónde confirmó: enlace, portal, WhatsApp o recepción." }),
+  m({ id: "group_sessions", label: "Sesiones grupales", group: "agenda", unit: "count", shape: "trend", defaultChart: "bar", href: "/agenda", description: "Sesiones grupales del periodo que no se cancelaron, por fecha de la sesión." }),
   m({ id: "agenda_today", label: "Agenda de hoy", group: "agenda", unit: "count", shape: "list", defaultChart: "list", href: "/agenda", description: "Citas de hoy en orden de hora, con su estado." }),
 
   // Pacientes
@@ -155,6 +161,9 @@ export const METRICS: MetricDef[] = [
   m({ id: "returning_rate", label: "Pacientes que vuelven", group: "pacientes", unit: "percent", shape: "trend", defaultChart: "ring", description: "Atendidos que ya se habían atendido antes en la sede." }),
   m({ id: "patients_by_gender", label: "Pacientes por género", group: "pacientes", unit: "count", shape: "breakdown", defaultChart: "donut", description: "Pacientes activos según el género de la ficha." }),
   m({ id: "patients_by_age", label: "Pacientes por edad", group: "pacientes", unit: "count", shape: "breakdown", defaultChart: "bar", description: "Pacientes activos por tramo de edad." }),
+  m({ id: "nps_by_doctor", label: "NPS por profesional", group: "pacientes", unit: "count", shape: "list", defaultChart: "list", href: "/reportes", description: "NPS de las encuestas respondidas en el periodo por cada profesional: % que recomienda (9-10) menos % que no (0-6)." }),
+  m({ id: "review_feedback", label: "Opiniones de la solicitud de reseñas", group: "pacientes", unit: "count", shape: "trend", defaultChart: "spark", href: "/crm/reputacion", description: "Opiniones que dejaron los pacientes al pedirles una reseña de Google, enviadas en el periodo." }),
+  m({ id: "consents_by_status", label: "Consentimientos firmados y pendientes", group: "pacientes", unit: "count", shape: "breakdown", defaultChart: "donut", description: "Consentimientos enviados en el periodo: firmados, pendientes, vencidos sin firmar y anulados." }),
   m({ id: "portal_accounts", label: "Cuentas del portal", group: "pacientes", unit: "count", shape: "trend", defaultChart: "spark", href: "/portal-paciente", description: "Pacientes que crearon su cuenta en el portal." }),
 
   // Finanzas y caja
@@ -167,6 +176,10 @@ export const METRICS: MetricDef[] = [
   m({ id: "cash_income", label: "Ingresos de caja", group: "finanzas", unit: "money", shape: "trend", defaultChart: "bar", description: "Cobros e ingresos manuales de la caja, menos devoluciones." }),
   m({ id: "cash_expense", label: "Egresos de caja", group: "finanzas", unit: "money", shape: "trend", defaultChart: "bar", higherIsBetter: false, description: "Gastos pagados desde la caja. Los retiros a banco no cuentan como gasto." }),
   m({ id: "cash_net", label: "Saldo de caja", group: "finanzas", unit: "money", shape: "trend", defaultChart: "line", description: "Ingresos menos egresos de la caja." }),
+  m({ id: "expenses_by_cost_center", label: "Gastos por centro de costo", group: "finanzas", unit: "money", shape: "breakdown", defaultChart: "hbar", href: "/caja/gastos", description: "Gastos no anulados con fecha en el periodo, sumados por centro de costo." }),
+  m({ id: "cash_projection", label: "Proyección de caja a 30 días", group: "finanzas", unit: "money", shape: "snapshot", defaultChart: "kpi", href: "/caja/flujo", description: "Lo que se espera que entre menos lo que hay que pagar en los próximos 30 días: citas por la asistencia histórica, cobros a convenios y gastos por pagar." }),
+  m({ id: "cash_count_by_shift", label: "Arqueo por caja y turno", group: "finanzas", unit: "money", shape: "list", defaultChart: "list", href: "/caja", description: "Turnos cerrados en el periodo, con lo contado frente a lo esperado y la diferencia." }),
+  m({ id: "sales_by_agreement", label: "Ventas por convenio", group: "finanzas", unit: "money", shape: "breakdown", defaultChart: "hbar", href: "/reportes/convenios", description: "Lo que pagan los convenios en los cobros del periodo (no anulados), por convenio." }),
   m({ id: "payouts", label: "Honorarios de profesionales", group: "finanzas", unit: "money", shape: "trend", defaultChart: "bar", href: "/liquidaciones", description: "Líquido a pagar en las boletas de honorarios de los meses del periodo." }),
   m({ id: "invoices_by_status", label: "Boletas de honorarios", group: "finanzas", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/liquidaciones", description: "Boletas de los meses del periodo por estado." }),
 
@@ -177,6 +190,7 @@ export const METRICS: MetricDef[] = [
   m({ id: "new_plans", label: "Planes de tratamiento nuevos", group: "tratamientos", unit: "count", shape: "trend", defaultChart: "spark", href: "/seguimiento", description: "Planes creados en el periodo." }),
   m({ id: "plans_by_status", label: "Planes por estado", group: "tratamientos", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/seguimiento", description: "Planes creados en el periodo: activos, completados y cancelados." }),
   m({ id: "active_plans", label: "Planes activos", group: "tratamientos", unit: "count", shape: "snapshot", defaultChart: "kpi", href: "/seguimiento", description: "Planes de tratamiento en curso hoy." }),
+  m({ id: "inventory_alerts", label: "Stock e inventario", group: "tratamientos", unit: "count", shape: "list", defaultChart: "list", href: "/inventario", description: "Productos agotados, bajo el mínimo o con lotes vencidos o por vencer en 30 días, hoy." }),
 
   // Atencion clinica
   m({ id: "clinical_visits", label: "Citas clínicas iniciadas", group: "clinico", unit: "count", shape: "trend", defaultChart: "line", href: "/clinical-visits", description: "Atenciones abiertas en la consulta guiada." }),
@@ -184,6 +198,8 @@ export const METRICS: MetricDef[] = [
   m({ id: "observations", label: "Mediciones registradas", group: "clinico", unit: "count", shape: "trend", defaultChart: "spark", description: "Signos vitales y otras observaciones (HL7 FHIR)." }),
   m({ id: "imaging", label: "Exámenes e imágenes", group: "clinico", unit: "count", shape: "trend", defaultChart: "spark", description: "Exámenes e imágenes subidos a la ficha." }),
   m({ id: "imaging_by_status", label: "Exámenes por estado", group: "clinico", unit: "count", shape: "breakdown", defaultChart: "donut", description: "Exámenes del periodo según su estado." }),
+  m({ id: "lab_orders", label: "Órdenes de laboratorio", group: "clinico", unit: "count", shape: "breakdown", defaultChart: "donut", description: "Órdenes de exámenes creadas en el periodo, según si están solicitadas, enviadas, con resultado o revisadas." }),
+  m({ id: "adverse_events", label: "Eventos adversos", group: "clinico", unit: "count", shape: "breakdown", defaultChart: "bar", href: "/eventos-adversos", higherIsBetter: false, description: "Eventos adversos ocurridos en el periodo, por gravedad." }),
 
   // CRM y comunicacion
   m({ id: "new_leads", label: "Leads nuevos", group: "crm", unit: "count", shape: "trend", defaultChart: "spark", href: "/crm/interesados", description: "Contactos que entraron al CRM." }),
@@ -198,6 +214,8 @@ export const METRICS: MetricDef[] = [
   m({ id: "overdue_followups", label: "Seguimientos vencidos", group: "crm", unit: "count", shape: "list", defaultChart: "list", href: "/crm/interesados", description: "Leads abiertos con la fecha de seguimiento ya pasada." }),
   m({ id: "crm_messages", label: "Mensajes del CRM", group: "crm", unit: "count", shape: "trend", defaultChart: "bar", href: "/crm/interesados", description: "Mensajes enviados y recibidos con los leads." }),
   m({ id: "messages_by_direction", label: "Mensajes recibidos y enviados", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm/interesados", description: "Cuántos mensajes llegaron y cuántos respondió el equipo." }),
+  m({ id: "response_time", label: "Tiempo de respuesta", group: "crm", unit: "minutes", shape: "trend", defaultChart: "spark", higherIsBetter: false, href: "/crm/interesados", description: "Minutos promedio entre que un lead escribe y el equipo le responde, en las respuestas del periodo." }),
+  m({ id: "meta_messages", label: "Mensajes de WhatsApp, Instagram y Messenger", group: "crm", unit: "count", shape: "trend", defaultChart: "bar", href: "/crm/conversaciones", description: "Mensajes recibidos y enviados en la bandeja de entrada del periodo." }),
 
   // Equipo y operacion
   m({ id: "professionals", label: "Profesionales activos", group: "equipo", unit: "count", shape: "snapshot", defaultChart: "kpi", href: "/usuarios", description: "Profesionales con acceso activo a la sede." }),
@@ -205,6 +223,8 @@ export const METRICS: MetricDef[] = [
   m({ id: "alerts_by_type", label: "Alertas internas por tipo", group: "equipo", unit: "count", shape: "breakdown", defaultChart: "hbar", href: "/notifications", description: "Choques, llegadas, cobros, cancelaciones y otras alertas del periodo." }),
   m({ id: "pending_tasks", label: "Tareas pendientes", group: "equipo", unit: "count", shape: "list", defaultChart: "list", href: "/tareas", description: "Tareas abiertas de la sede, las vencidas primero." }),
   m({ id: "pending_vacations", label: "Vacaciones por aprobar", group: "equipo", unit: "count", shape: "list", defaultChart: "list", href: "/vacaciones", description: "Solicitudes de vacaciones que esperan respuesta." }),
+  m({ id: "maintenances", label: "Mantenciones de equipos", group: "equipo", unit: "count", shape: "trend", defaultChart: "bar", href: "/configuracion/recursos", description: "Mantenciones de equipos y recursos realizadas en el periodo." }),
+  m({ id: "automation_runs", label: "Automatizaciones", group: "equipo", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm/automatizaciones", description: "Ejecuciones del periodo de las tareas automáticas de citas y de los flujos del CRM, por resultado." }),
 ];
 
 // Herramientas: no se calculan en el servidor, guardan su contenido en el propio widget.
@@ -247,11 +267,13 @@ export type SeriesPoint = { label: string; value: number };
 export type BreakdownItem = { label: string; value: number; color?: string };
 export type ListRow = { id: string; primary: string; secondary?: string; meta?: string; status?: { label: string; tone: "ok" | "warn" | "off" | "err" | "info" } };
 
-export type MetricResult =
+/** `unavailable`: no hay de dónde leer (por ejemplo, la bandeja sin MongoDB): el widget dice «Sin datos» con ese motivo. */
+export type MetricResult = { unavailable?: string } & (
   | { shape: "trend"; value: number; previous: number | null; series: SeriesPoint[]; previousSeries?: SeriesPoint[] }
   | { shape: "snapshot"; value: number }
   | { shape: "breakdown"; total: number; items: BreakdownItem[] }
-  | { shape: "list"; total: number; rows: ListRow[] };
+  | { shape: "list"; total: number; rows: ListRow[] }
+);
 
 // ---------------------------------------------------------------------------
 // Diseño guardado
@@ -294,10 +316,12 @@ export const DOCTOR_FILTERABLE: ReadonlySet<string> = new Set([
   "appointments", "appointments_completed", "attendance_rate", "no_show_rate", "cancellation_rate", "confirmation_rate",
   "appointments_by_status", "appointments_by_weekday", "appointments_by_hour", "appointments_today", "appointments_week",
   "agenda_today", "attended_patients", "revenue", "avg_ticket", "revenue_by_treatment", "pending_payments",
+  "waitlist_recovered", "waitlist_active", "self_rescheduled", "confirmations_by_channel", "group_sessions", "lab_orders",
 ]);
 /** Metricas que se pueden filtrar por etapa del pipeline. */
 export const STAGE_FILTERABLE: ReadonlySet<string> = new Set([
   "new_leads", "lead_conversion", "leads_by_channel", "leads_by_priority", "pipeline_value", "projected_revenue", "overdue_followups",
+  "response_time",
 ]);
 
 export const hasFilters = (f: WidgetFilters | null | undefined) => Boolean(f && (f.doctorId || f.clinicId || f.stageId));
@@ -584,33 +608,14 @@ export const CRM_EXTRA_RULE = (metric: MetricDef) => metric.group !== "equipo" |
 export type UpcomingMetric = { label: string; group: MetricGroup; needs: string; plan: "Basic" | "Pro" | "Enterprise" | "Add-on" };
 
 export const UPCOMING: UpcomingMetric[] = [
-  { label: "Lista de espera y cupos recuperados", group: "agenda", needs: "Lista de espera", plan: "Pro" },
-  { label: "Confirmaciones por WhatsApp", group: "agenda", needs: "Plantillas de WhatsApp Cloud", plan: "Pro" },
-  { label: "Citas reagendadas por el paciente", group: "agenda", needs: "Autogestión de citas", plan: "Pro" },
   { label: "Atenciones por telemedicina", group: "agenda", needs: "Telemedicina", plan: "Pro" },
-  { label: "Citas recurrentes y grupales", group: "agenda", needs: "Citas recurrentes y grupales", plan: "Pro" },
-  { label: "Satisfacción NPS por profesional", group: "pacientes", needs: "Encuestas después de la atención", plan: "Pro" },
-  { label: "Panel de reseñas de Google", group: "pacientes", needs: "Solicitud de reseñas", plan: "Pro" },
-  { label: "Consentimientos firmados y pendientes", group: "pacientes", needs: "Firma desde el celular", plan: "Pro" },
   { label: "Boletas electrónicas del SII emitidas", group: "finanzas", needs: "Boleta al cobrar", plan: "Pro" },
-  { label: "Pagos en línea y links de pago", group: "finanzas", needs: "Transbank o Mercado Pago", plan: "Pro" },
-  { label: "Gastos por centro de costo", group: "finanzas", needs: "Centros de costo", plan: "Pro" },
-  { label: "Proyección del flujo de caja a 30 días", group: "finanzas", needs: "Proyección de caja", plan: "Pro" },
-  { label: "Arqueo por caja y turno", group: "finanzas", needs: "Caja por usuario y turno", plan: "Pro" },
-  { label: "Ventas por convenio", group: "finanzas", needs: "Convenios y tarifarios", plan: "Pro" },
+  { label: "Pagos en línea y links de pago", group: "finanzas", needs: "Pagos en línea", plan: "Pro" },
   { label: "Facturas y notas de crédito", group: "finanzas", needs: "Integración con facturadores", plan: "Pro" },
-  { label: "Stock de insumos y vencimientos", group: "tratamientos", needs: "Inventario", plan: "Enterprise" },
   { label: "Ejercicios asignados y cumplidos", group: "tratamientos", needs: "Tabla de ejercicios", plan: "Pro" },
-  { label: "Órdenes y resultados de laboratorio", group: "clinico", needs: "Laboratorios integrados", plan: "Pro" },
   { label: "Recetas emitidas", group: "clinico", needs: "Recetas con vademécum", plan: "Pro" },
-  { label: "Eventos adversos", group: "clinico", needs: "Registro de eventos adversos", plan: "Enterprise" },
   { label: "Reporte REM del Minsal", group: "clinico", needs: "Exportación REM", plan: "Enterprise" },
   { label: "Notas IA y resúmenes clínicos usados", group: "clinico", needs: "Registro de uso de la IA", plan: "Add-on" },
-  { label: "Tiempo de respuesta (SLA) por canal", group: "crm", needs: "SLA de respuesta", plan: "Pro" },
-  { label: "Mensajes por WhatsApp e Instagram", group: "crm", needs: "Bandeja omnicanal", plan: "Pro" },
-  { label: "Aperturas de email marketing", group: "crm", needs: "Email marketing", plan: "Enterprise" },
   { label: "Conversaciones del Contact Center IA", group: "crm", needs: "Contact Center IA", plan: "Add-on" },
-  { label: "Mantenciones de equipos médicos", group: "equipo", needs: "Equipos y mantenciones", plan: "Pro" },
-  { label: "Ejecuciones y fallos de las automatizaciones", group: "equipo", needs: "Reglas automáticas", plan: "Enterprise" },
   { label: "Pendientes detectados por el Contralor IA", group: "equipo", needs: "Contralor IA", plan: "Add-on" },
 ];
