@@ -2489,6 +2489,10 @@ model MetaConnection {
   qualityRating      String?
   messagingLimitTier String?
   qualityCheckedAt   DateTime?
+  // 2.1: Meta cortó el acceso (socio quitado, cuenta eliminada, token revocado). La conexión queda DISCONNECTED
+  // y Ajustes muestra «Reconectar» con este motivo.
+  revokedAt          DateTime?
+  revokedReason      String?
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt
 

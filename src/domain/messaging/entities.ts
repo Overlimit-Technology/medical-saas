@@ -132,6 +132,9 @@ export type ChannelConnection = {
   lastEventAt: string | null;
   lastError: string | null;
   tokenProblem: string | null;
+  /** 2.1: Meta cortó el acceso (la conexión quedó DISCONNECTED); se muestra «Reconectar» con el motivo. */
+  revokedAt?: string | null;
+  revokedReason?: string | null;
   demoStep?: number;
 };
 

@@ -89,6 +89,9 @@ export type PublicMetaConnection = {
   hasToken: boolean;
   tokenProblem: string | null;
   tokenExpiresAt: string | null;
+  /** 2.1: Meta cortó el acceso; la interfaz muestra «Reconectar» con el motivo. */
+  revokedAt: string | null;
+  revokedReason: string | null;
 };
 
 // Vista para la interfaz: sin token ni PIN (solo si hay token y si se puede leer).
@@ -116,6 +119,8 @@ export function toPublicConnection(row: MetaConnection): PublicMetaConnection {
     hasToken: Boolean(row.accessTokenEnc),
     tokenProblem: token && !token.ok ? token.reason : null,
     tokenExpiresAt: row.tokenExpiresAt?.toISOString() ?? null,
+    revokedAt: row.revokedAt?.toISOString() ?? null,
+    revokedReason: row.revokedReason,
   };
 }
 

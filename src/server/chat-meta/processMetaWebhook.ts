@@ -13,6 +13,8 @@ import { parseMetaWebhook, type InboundMetaEvent, type MetaRouteTarget } from ".
 import { prisma } from "@/lib/prisma";
 import { dispatchAutoReply } from "./autoReplyDispatch";
 import { processInstagramComments, type CommentResult } from "./instagramComments";
+import { revocationReasonForEvent } from "@/lib/meta/revocation";
+import { revokeConnections } from "./connectionRevocation";
 
 const DEFAULT_NAMES = {
   WHATSAPP: "Contacto WhatsApp",
@@ -65,7 +67,8 @@ export async function processMetaWebhook(
   resolveRoute: MetaRouteResolver = resolveRouteFromDb,
   touch: (connectionId: string) => Promise<void> = touchConnectionEvent,
   autoReply: (clinicId: string, conversationId: string, text: string) => Promise<void> = dispatchAutoReply,
-  comments: (payload: Record<string, unknown>) => Promise<CommentResult> = (p) => processInstagramComments(p)
+  comments: (payload: Record<string, unknown>) => Promise<CommentResult> = (p) => processInstagramComments(p),
+  revoke: (wabaId: string, reason: string) => Promise<number> = (wabaId, reason) => revokeConnections({ wabaId }, reason)
 ): Promise<ProcessResult> {
   const { inbound, statuses, receipts, accountEvents, templateEvents, qualityEvents } = parseMetaWebhook(payload);
   const result: ProcessResult = { ingested: 0, duplicates: 0, statuses: 0, ignored: 0, failed: 0 };
@@ -208,6 +211,16 @@ export async function processMetaWebhook(
   for (const event of accountEvents) {
     // Sin datos personales: solo el tipo de evento y la cuenta.
     console.info("[meta-webhook] account_update", { event: event.event, wabaId: event.wabaId });
+    // 2.1: si el evento corta el acceso (socio quitado, cuenta eliminada…), la conexión queda desconectada y se avisa.
+    const reason = revocationReasonForEvent(event.event);
+    if (reason && event.wabaId) {
+      try {
+        await revoke(event.wabaId, reason);
+      } catch (error) {
+        result.failed += 1;
+        console.error("[meta-webhook] error marcando la desconexión", error instanceof Error ? error.message : error);
+      }
+    }
   }
 
   // Comentarios de Instagram -> DM privado. Nunca lanza: los fallos quedan en InstagramCommentReply.

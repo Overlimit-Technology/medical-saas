@@ -6,6 +6,7 @@ import { quietUntil } from "@/lib/quietHours";
 import { sendEmail } from "@/server/notifications/email";
 import { MetaGraphError, sendWhatsAppTemplateMessage } from "@/server/chat-meta/metaGraph";
 import { findSendingConnection, readConnectionToken } from "@/server/chat-meta/metaConnections";
+import { withRevocationCheck } from "@/server/chat-meta/connectionRevocation";
 import { catalogByKey, cleanParam, fillTemplate, type TemplateKey } from "@/server/messaging/catalog";
 import { describeBlocked, planChannels, type Channel, type RecipientFacts, type RequestedChannel } from "@/server/messaging/policy";
 
@@ -60,7 +61,11 @@ const realDeps: Deps = {
     if (!connection?.phoneNumberId) throw new MetaGraphError("WhatsApp no está conectado en la sede.", null, null, 400);
     const token = readConnectionToken(connection);
     if (!token.ok) throw new MetaGraphError(token.reason, null, null, 400);
-    return sendWhatsAppTemplateMessage({ phoneNumberId: connection.phoneNumberId, token: token.token, to: input.to, name: input.name, language: input.language, bodyParameters: input.params });
+    const phoneNumberId = connection.phoneNumberId;
+    // 2.1: si Meta rechaza el token, la conexión queda desconectada y se avisa a administración.
+    return withRevocationCheck(connection.id, () =>
+      sendWhatsAppTemplateMessage({ phoneNumberId, token: token.token, to: input.to, name: input.name, language: input.language, bodyParameters: input.params })
+    );
   },
   now: () => new Date(),
 };

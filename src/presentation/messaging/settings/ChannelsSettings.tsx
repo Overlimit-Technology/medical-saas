@@ -32,11 +32,20 @@ const WA_STEPS: Array<[string, string]> = [
 
 function pickConnection(state: ConnectionsState | null, channel: InboxChannel): ChannelConnection | null {
   const rows = (state?.connections ?? []).filter((item) => item.channel === channel);
-  return rows.find((item) => item.status === "CONNECTED") ?? rows.find((item) => item.status === "ERROR" || item.status === "PENDING") ?? null;
+  return (
+    rows.find((item) => item.status === "CONNECTED") ??
+    rows.find((item) => item.status === "ERROR" || item.status === "PENDING") ??
+    // 2.1: si Meta cortó el acceso, la tarjeta lo dice y ofrece «Reconectar».
+    rows.filter((item) => item.status === "DISCONNECTED" && item.revokedAt).sort((a, b) => (b.revokedAt ?? "").localeCompare(a.revokedAt ?? ""))[0] ??
+    null
+  );
 }
+
+const isRevoked = (connection: ChannelConnection | null) => Boolean(connection && connection.status === "DISCONNECTED" && connection.revokedAt);
 
 function uiStateOf(connection: ChannelConnection | null, busy: Busy, channel: InboxChannel): UiState {
   if (busy?.channel === channel && (busy.kind === "meta" || busy.kind === "saving")) return "conectando";
+  if (isRevoked(connection)) return "error";
   if (!connection || connection.status === "DISCONNECTED") return "sin";
   if (connection.status === "PENDING") return "conectando";
   if (connection.status === "CONNECTED") return connection.tokenProblem ? "error" : "conectado";
@@ -297,12 +306,15 @@ export default function ChannelsSettings({ isAdmin = true }: { isAdmin?: boolean
     );
 
   const errorAlert = (channel: InboxChannel, connection: ChannelConnection | null, title: string) => {
-    const message = errors[channel] ?? connection?.tokenProblem ?? connection?.lastError ?? "Meta rechazó la conexión. Vuelve a intentarlo.";
+    const revoked = isRevoked(connection);
+    const message = revoked
+      ? `${connection?.revokedReason ?? "Meta cortó el acceso."} No llegan ni salen mensajes por este canal hasta que lo reconectes.`
+      : errors[channel] ?? connection?.tokenProblem ?? connection?.lastError ?? "Meta rechazó la conexión. Vuelve a intentarlo.";
     return (
       <div className="alert err" role="alert">
         <AlertIcon />
         <span>
-          <b>{title}</b>
+          <b>{revoked ? "Se desconectó desde Meta" : title}</b>
           {message}
         </span>
       </div>
@@ -483,10 +495,10 @@ export default function ChannelsSettings({ isAdmin = true }: { isAdmin?: boolean
                       {busy?.kind === "retry" ? "Reintentando…" : "Reintentar"}
                     </button>
                   )}
-                  <button type="button" className={demo ? "btn btn-p" : "btn"} disabled={busy !== null || (!demo && !state?.embeddedSignup)} onClick={() => void connectWhatsApp()}>
-                    Volver a intentar
+                  <button type="button" className={demo || isRevoked(wa) ? "btn btn-p" : "btn"} disabled={busy !== null || (!demo && !state?.embeddedSignup)} onClick={() => void connectWhatsApp()}>
+                    {isRevoked(wa) ? "Reconectar" : "Volver a intentar"}
                   </button>
-                  {!demo && wa && (
+                  {!demo && wa && !isRevoked(wa) && (
                     <button type="button" className="btn btn-d" disabled={busy !== null} onClick={() => void disconnect("WHATSAPP", wa)}>
                       Desconectar
                     </button>

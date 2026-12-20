@@ -51,6 +51,8 @@ async function demoConnections(clinicId: string): Promise<Array<PublicMetaConnec
     hasToken: row.state === "CONNECTED",
     tokenProblem: null,
     tokenExpiresAt: null,
+    revokedAt: null,
+    revokedReason: null,
     ...DEMO_DETAILS[row.channel],
     demoStep: row.step,
   }));

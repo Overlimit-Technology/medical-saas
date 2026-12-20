@@ -1,6 +1,7 @@
 import type { MetaConnection } from "@prisma/client";
 import { isCrmDemoMode } from "./crmMode";
 import { findSendingConnection, readConnectionToken } from "./metaConnections";
+import { withRevocationCheck } from "./connectionRevocation";
 import {
   MetaGraphError,
   sendInstagramText,
@@ -71,6 +72,37 @@ function graphFailure(error: unknown, fallback: string): never {
   throw error instanceof Error ? error : new Error(fallback);
 }
 
+async function sendMediaInner(ctx: SendContext, to: string, file: OutboundFile): Promise<{ externalMessageId: string | null; mediaId: string | null }> {
+  if (ctx.channel === "WHATSAPP") {
+    if (!ctx.phoneNumberId) throw new InboxError("La conexion de WhatsApp no tiene numero.", 409, "NOT_CONNECTED");
+    const mediaId = await uploadWhatsAppMedia({ phoneNumberId: ctx.phoneNumberId, token: ctx.token, bytes: file.bytes, mimeType: file.mimeType, filename: file.filename });
+    const externalMessageId = await sendWhatsAppMedia({
+      phoneNumberId: ctx.phoneNumberId,
+      token: ctx.token,
+      to,
+      kind: file.kind,
+      mediaId,
+      caption: file.caption,
+      filename: file.filename,
+    });
+    return { externalMessageId, mediaId };
+  }
+  const attachmentId = await uploadMessagingAttachment({ token: ctx.token, kind: file.kind, bytes: file.bytes, mimeType: file.mimeType, filename: file.filename });
+  const externalMessageId = await sendMessagingAttachment({
+    token: ctx.token,
+    recipientId: to,
+    kind: file.kind,
+    attachmentId,
+    messenger: ctx.channel === "MESSENGER",
+  });
+  // Messenger e Instagram no admiten pie de foto: el texto va en un segundo mensaje.
+  if (file.caption) {
+    if (ctx.channel === "MESSENGER") await sendMessengerText({ token: ctx.token, recipientId: to, text: file.caption });
+    else await sendInstagramText({ token: ctx.token, recipientId: to, text: file.caption });
+  }
+  return { externalMessageId, mediaId: null };
+}
+
 export const realTransport: MessagingTransport = {
   kind: "real",
 
@@ -87,56 +119,33 @@ export const realTransport: MessagingTransport = {
   async sendText(ctx, to, text) {
     if (ctx.channel === "WHATSAPP") {
       if (!ctx.phoneNumberId) throw new InboxError("La conexion de WhatsApp no tiene numero.", 409, "NOT_CONNECTED");
-      return sendWhatsAppText({ phoneNumberId: ctx.phoneNumberId, token: ctx.token, to, text });
+      const phoneNumberId = ctx.phoneNumberId;
+      return withRevocationCheck(ctx.connection?.id, () => sendWhatsAppText({ phoneNumberId, token: ctx.token, to, text }));
     }
-    if (ctx.channel === "MESSENGER") return sendMessengerText({ token: ctx.token, recipientId: to, text });
-    return sendInstagramText({ token: ctx.token, recipientId: to, text });
+    if (ctx.channel === "MESSENGER") return withRevocationCheck(ctx.connection?.id, () => sendMessengerText({ token: ctx.token, recipientId: to, text }));
+    return withRevocationCheck(ctx.connection?.id, () => sendInstagramText({ token: ctx.token, recipientId: to, text }));
   },
 
   async sendTemplate(ctx, to, template, params) {
     if (ctx.channel !== "WHATSAPP" || !ctx.phoneNumberId) {
       throw new InboxError("Las plantillas solo existen en WhatsApp.", 400, "CHANNEL_NOT_SUPPORTED");
     }
-    return sendWhatsAppTemplateMessage({
-      phoneNumberId: ctx.phoneNumberId,
-      token: ctx.token,
-      to,
-      name: template.name,
-      language: template.language,
-      bodyParameters: params,
-    });
+    const phoneNumberId = ctx.phoneNumberId;
+    return withRevocationCheck(ctx.connection?.id, () =>
+      sendWhatsAppTemplateMessage({
+        phoneNumberId,
+        token: ctx.token,
+        to,
+        name: template.name,
+        language: template.language,
+        bodyParameters: params,
+      })
+    );
   },
 
   async sendMedia(ctx, to, file) {
     try {
-      if (ctx.channel === "WHATSAPP") {
-        if (!ctx.phoneNumberId) throw new InboxError("La conexion de WhatsApp no tiene numero.", 409, "NOT_CONNECTED");
-        const mediaId = await uploadWhatsAppMedia({ phoneNumberId: ctx.phoneNumberId, token: ctx.token, bytes: file.bytes, mimeType: file.mimeType, filename: file.filename });
-        const externalMessageId = await sendWhatsAppMedia({
-          phoneNumberId: ctx.phoneNumberId,
-          token: ctx.token,
-          to,
-          kind: file.kind,
-          mediaId,
-          caption: file.caption,
-          filename: file.filename,
-        });
-        return { externalMessageId, mediaId };
-      }
-      const attachmentId = await uploadMessagingAttachment({ token: ctx.token, kind: file.kind, bytes: file.bytes, mimeType: file.mimeType, filename: file.filename });
-      const externalMessageId = await sendMessagingAttachment({
-        token: ctx.token,
-        recipientId: to,
-        kind: file.kind,
-        attachmentId,
-        messenger: ctx.channel === "MESSENGER",
-      });
-      // Messenger e Instagram no admiten pie de foto: el texto va en un segundo mensaje.
-      if (file.caption) {
-        if (ctx.channel === "MESSENGER") await sendMessengerText({ token: ctx.token, recipientId: to, text: file.caption });
-        else await sendInstagramText({ token: ctx.token, recipientId: to, text: file.caption });
-      }
-      return { externalMessageId, mediaId: null };
+      return await withRevocationCheck(ctx.connection?.id, () => sendMediaInner(ctx, to, file));
     } catch (error) {
       if (error instanceof InboxError) throw error;
       return graphFailure(error, "No se pudo enviar el archivo.");
