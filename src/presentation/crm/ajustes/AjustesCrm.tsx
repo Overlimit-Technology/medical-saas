@@ -19,7 +19,7 @@ import { CRM_SETTINGS_SECTIONS, type CrmSettingsSection } from "./secciones";
 
 type Quiet = { quietStart: string | null; quietEnd: string | null; dailyDigest: boolean };
 type SectionId = CrmSettingsSection;
-type Conn = { id: string; channel: "WHATSAPP" | "INSTAGRAM" | "MESSENGER"; status: string; displayPhoneNumber: string | null; verifiedName: string | null; pageName: string | null; instagramUsername: string | null };
+type Conn = { id: string; channel: "WHATSAPP" | "INSTAGRAM" | "MESSENGER"; status: string; displayPhoneNumber: string | null; verifiedName: string | null; pageName: string | null; instagramUsername: string | null; label?: string | null; isDefault?: boolean };
 
 const SECTIONS: Array<{ id: SectionId; label: string; hint: string; icon: LucideIcon }> = [
   { id: "integraciones", label: "Integraciones", hint: "Meta, WhatsApp, Google y correo", icon: Plug },
@@ -107,7 +107,7 @@ function CanalesSection() {
       .then((j: { ok?: boolean; connections?: Conn[] }) => setRows(j.ok && j.connections ? j.connections : []))
       .catch(() => setRows([]));
   }, []);
-  const label = (c: Conn) => (c.channel === "WHATSAPP" ? c.displayPhoneNumber ?? "Sin número" : c.channel === "INSTAGRAM" ? `@${c.instagramUsername ?? "cuenta"}` : c.pageName ?? "Página");
+  const label = (c: Conn) => (c.channel === "WHATSAPP" ? [c.label, c.displayPhoneNumber ?? "Sin número"].filter(Boolean).join(" · ") + (c.isDefault ? " (por defecto)" : "") : c.channel === "INSTAGRAM" ? `@${c.instagramUsername ?? "cuenta"}` : c.pageName ?? "Página");
   return (
     <div className="flex flex-col gap-5">
       <SectionHead title="Canales y números" text="Los números de WhatsApp y las páginas o cuentas por donde entran los leads." />
@@ -137,10 +137,10 @@ function CanalesSection() {
             ))}
         </ul>
       )}
-      <ComingSoon
-        title="Asignar cada número o página a una sede"
-        text="Hoy cada sede trabaja con sus propios canales. Asignar un número a otra sede necesita que el modelo de canales tenga sede por número."
-        need={["Campo de sede en cada conexión de WhatsApp, Instagram y Messenger", "Reglas de entrada: qué número o página entra a qué sede"]}
+      <LinkRow
+        title="Números de WhatsApp de la sede"
+        text="Cada sede puede tener varios números con nombre (Recepción, Kine). Los avisos salen del número por defecto y la bandeja responde por el número que recibió el mensaje."
+        href="/crm/ajustes/canales"
       />
       <ComingSoon
         title="Formularios de Lead Ads (Meta)"

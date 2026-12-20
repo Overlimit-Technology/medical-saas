@@ -146,11 +146,16 @@ export class MessagingRepositoryHttp {
     await request("/api/meta/embedded-signup/retry", { method: "POST", body: json({ connectionId }) });
   }
 
-  async completePages(channel: "MESSENGER" | "INSTAGRAM", code: string) {
+  async completePages(channel: "MESSENGER" | "INSTAGRAM", code: string, acceptFee = false) {
     return request<Json & { needsSelection: boolean; pages: Array<{ id: string; name: string; instagramUsername: string | null }>; connection: { id: string } }>(
       "/api/meta/pages/complete",
-      { method: "POST", body: json({ channel, code }) }
+      { method: "POST", body: json({ channel, code, acceptFee }) }
     );
+  }
+
+  /** 2.3: nombre del número o número por defecto de la sede. */
+  async setConnectionPreferences(connectionId: string, input: { label?: string | null; isDefault?: true }) {
+    await request(`/api/meta/connection/${encodeURIComponent(connectionId)}`, { method: "PATCH", body: json(input) });
   }
 
   async selectPage(connectionId: string, pageId: string) {

@@ -11,6 +11,8 @@ import {
 } from "@/server/chat-meta/metaEnv";
 import { listClinicConnections, toPublicConnection, type PublicMetaConnection } from "@/server/chat-meta/metaConnections";
 import { errorResponse, requireMetaAdmin } from "@/server/chat-meta/metaApi";
+import { channelMonthlyFee } from "@/lib/meta/channelNumbers";
+import { loadSubscription } from "@/server/plans/EntitlementsService";
 
 export const dynamic = "force-dynamic";
 
@@ -87,6 +89,9 @@ export async function GET(req: Request) {
 
     const env = getMetaEnvStatus();
     const rows = await listClinicConnections(session.clinicId);
+    // 2.3: precio mensual de cada canal en el plan de la sede (0 = incluido).
+    const planKey = (await loadSubscription(session.clinicId).catch(() => null))?.planKey ?? null;
+    const channelPricing = { WHATSAPP: 0, INSTAGRAM: channelMonthlyFee(planKey, "INSTAGRAM"), MESSENGER: channelMonthlyFee(planKey, "MESSENGER") };
     const key = checkEncryptionKey();
     return NextResponse.json({
       ok: true,
@@ -102,6 +107,7 @@ export async function GET(req: Request) {
       // Solo fuera de produccion y con el Graph falso: la interfaz ofrece simular el flujo de Meta.
       testMode: isSignupTestMode(),
       activity: await activity(),
+      channelPricing,
       connections: rows.map(toPublicConnection),
     });
   } catch (error) {

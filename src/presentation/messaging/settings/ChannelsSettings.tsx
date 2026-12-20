@@ -11,6 +11,7 @@ import { useCrmTheme } from "../useCrmTheme";
 import TemplatesCard from "./TemplatesCard";
 import WebChatCard from "./WebChatCard";
 import { isFacebookOrigin, loadFacebookSdk, parseSignupEvent, type SignupEvent } from "./facebookSdk";
+import { formatCLPNet } from "@/lib/format/clp";
 
 // Configuracion > CRM > "Conectar canales": WhatsApp (Embedded Signup), Instagram y Messenger
 // (Facebook Login for Business con paginas) y Plantillas de WhatsApp. En modo prototipo los estados
@@ -33,6 +34,8 @@ const WA_STEPS: Array<[string, string]> = [
 function pickConnection(state: ConnectionsState | null, channel: InboxChannel): ChannelConnection | null {
   const rows = (state?.connections ?? []).filter((item) => item.channel === channel);
   return (
+    // 2.3: con varios números, la tarjeta muestra primero el por defecto.
+    rows.find((item) => item.status === "CONNECTED" && item.isDefault) ??
     rows.find((item) => item.status === "CONNECTED") ??
     rows.find((item) => item.status === "ERROR" || item.status === "PENDING") ??
     // 2.1: si Meta cortó el acceso, la tarjeta lo dice y ofrece «Reconectar».
@@ -61,6 +64,10 @@ export default function ChannelsSettings({ isAdmin = true }: { isAdmin?: boolean
   const [busy, setBusy] = useState<Busy>(null);
   const [errors, setErrors] = useState<Partial<Record<InboxChannel, string>>>({});
   const [askDisconnect, setAskDisconnect] = useState<InboxChannel | null>(null);
+  // 2.3: canal con costo esperando que el administrador confirme el precio.
+  const [feeAsk, setFeeAsk] = useState<"MESSENGER" | "INSTAGRAM" | null>(null);
+  const feeAccepted = useRef(false);
+  const [labels, setLabels] = useState<Record<string, string>>({});
   const [pageChoice, setPageChoice] = useState<null | { channel: "MESSENGER" | "INSTAGRAM"; connectionId: string; pages: Array<{ id: string; name: string; instagramUsername: string | null }> }>(null);
   const pending = useRef<{ code: string | null; finish: Extract<SignupEvent, { kind: "FINISH" }> | null }>({ code: null, finish: null });
   const listener = useRef<((event: MessageEvent) => void) | null>(null);
@@ -162,7 +169,7 @@ export default function ChannelsSettings({ isAdmin = true }: { isAdmin?: boolean
   const finishPages = async (channel: "MESSENGER" | "INSTAGRAM", code: string) => {
     setBusy({ channel, kind: "saving" });
     try {
-      const result = await repo.completePages(channel, code);
+      const result = await repo.completePages(channel, code, feeAccepted.current);
       if (result.needsSelection) {
         setPageChoice({ channel, connectionId: result.connection.id, pages: result.pages });
       } else {
@@ -177,9 +184,17 @@ export default function ChannelsSettings({ isAdmin = true }: { isAdmin?: boolean
     }
   };
 
-  const connectPages = async (channel: "MESSENGER" | "INSTAGRAM") => {
+  const connectPages = async (channel: "MESSENGER" | "INSTAGRAM", acceptFee = false) => {
     if (demo) return setDemo(channel, "conectando");
     if (!state?.pagesLogin) return;
+    // 2.3: en Esencial y Consulta, Instagram y Messenger tienen costo: primero se muestra el precio y se pide confirmar.
+    const fee = state.channelPricing?.[channel] ?? 0;
+    if (fee > 0 && !acceptFee) {
+      setFeeAsk(channel);
+      return;
+    }
+    setFeeAsk(null);
+    feeAccepted.current = acceptFee;
     setError(channel, null);
     setBusy({ channel, kind: "meta" });
     try {
@@ -219,6 +234,17 @@ export default function ChannelsSettings({ isAdmin = true }: { isAdmin?: boolean
     }
   };
 
+  // ---------- 2.3: varios números de WhatsApp ----------
+  const saveNumber = async (connection: ChannelConnection, input: { label?: string | null; isDefault?: true }) => {
+    try {
+      await repo.setConnectionPreferences(connection.id, input);
+      if (input.isDefault) toast({ message: `${input.label ?? connection.label ?? connection.displayPhoneNumber ?? "El número"} queda como número por defecto.`, tone: "success" });
+      await load();
+    } catch (error) {
+      toast({ message: error instanceof Error ? error.message : "No se pudo guardar el número.", tone: "error" });
+    }
+  };
+
   // ---------- Comunes ----------
   const retry = async (connection: ChannelConnection) => {
     setBusy({ channel: connection.channel, kind: "retry" });
@@ -255,6 +281,7 @@ export default function ChannelsSettings({ isAdmin = true }: { isAdmin?: boolean
   };
 
   const wa = pickConnection(state, "WHATSAPP");
+  const waNumbers = (state?.connections ?? []).filter((item) => item.channel === "WHATSAPP" && item.status === "CONNECTED");
   const ig = pickConnection(state, "INSTAGRAM");
   const fb = pickConnection(state, "MESSENGER");
   const waState = uiStateOf(wa, busy, "WHATSAPP");
@@ -330,6 +357,78 @@ export default function ChannelsSettings({ isAdmin = true }: { isAdmin?: boolean
     ) : null;
 
   const pagesUnavailable = !demo && state && (!state.configured || state.pagesLoginMissing);
+
+  // 2.3: precio del canal según el plan, y confirmación antes de abrir Meta.
+  const priceLine = (channel: "MESSENGER" | "INSTAGRAM") => {
+    if (demo || !state?.channelPricing) return null;
+    const fee = state.channelPricing[channel] ?? 0;
+    return <p className="hint">{fee > 0 ? `Cuesta ${formatCLPNet(fee)} al mes en tu plan. Se suma a tu próxima cuota.` : "Incluido en tu plan."}</p>;
+  };
+  const feeConfirm = (channel: "MESSENGER" | "INSTAGRAM") =>
+    feeAsk === channel ? (
+      <>
+        <div className="alert warn" role="alert">
+          <span>
+            <b>¿Conectar {NAMES[channel]} por {formatCLPNet(state?.channelPricing?.[channel] ?? 0)} al mes?</b>
+            El cargo se suma a la cuota de tu suscripción desde este mes y se deja de cobrar si lo desconectas. En los planes Plus y Total va incluido.
+          </span>
+        </div>
+        <div className="actions start">
+          <button type="button" className="btn" onClick={() => setFeeAsk(null)}>Cancelar</button>
+          <button type="button" className="btn btn-p" disabled={busy !== null} onClick={() => void connectPages(channel, true)}>Sí, conectar</button>
+        </div>
+      </>
+    ) : null;
+
+  const numbersBlock =
+    !demo && waNumbers.length > 0 ? (
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span className="seg-l">Números de la sede</span>
+        <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
+          Los recordatorios y avisos automáticos salen del número por defecto. En la bandeja, cada conversación se responde por el número que recibió el mensaje.
+        </p>
+        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+          {waNumbers.map((n) => {
+            const isDefault = n.isDefault || (!waNumbers.some((x) => x.isDefault) && n.id === waNumbers[0]?.id);
+            return (
+              <li key={n.id} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <span className="mono" style={{ minWidth: 140 }}>{n.displayPhoneNumber ?? "—"}</span>
+                <input
+                  aria-label={`Nombre del número ${n.displayPhoneNumber ?? ""}`}
+                  placeholder="Nombre (ej.: Recepción)"
+                  maxLength={40}
+                  disabled={!isAdmin}
+                  value={labels[n.id] ?? n.label ?? ""}
+                  onChange={(e) => setLabels((cur) => ({ ...cur, [n.id]: e.target.value }))}
+                  onBlur={() => {
+                    const next = (labels[n.id] ?? n.label ?? "").trim();
+                    if (next !== (n.label ?? "")) void saveNumber(n, { label: next || null });
+                  }}
+                  style={{ flex: 1, minWidth: 160, minHeight: 36, border: "1px solid var(--line)", borderRadius: 10, background: "var(--surface)", padding: "0 10px", color: "var(--fg)", fontSize: 13.5 }}
+                />
+                {isDefault ? (
+                  <span className="pill st-res">Por defecto</span>
+                ) : (
+                  <button type="button" className="btn" disabled={!isAdmin} onClick={() => void saveNumber(n, { isDefault: true })}>
+                    Usar por defecto
+                  </button>
+                )}
+                {waNumbers.length > 1 && (
+                  <button type="button" className="btn btn-d" disabled={!isAdmin || busy !== null} onClick={() => void disconnect("WHATSAPP", n)}>
+                    Quitar
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="actions start">
+          <button type="button" className="btn" disabled={!isAdmin || busy !== null || !state?.embeddedSignup} onClick={() => void connectWhatsApp()}>
+            Agregar otro número
+          </button>
+        </div>
+      </div>
+    ) : null;
 
   return (
     <div className="zcrm" data-theme={theme} style={{ background: "transparent" }}>
@@ -473,6 +572,7 @@ export default function ChannelsSettings({ isAdmin = true }: { isAdmin?: boolean
                     </div>
                   );
                 })()}
+                {numbersBlock}
                 {disconnectBlock(
                   "WHATSAPP",
                   wa,
@@ -538,6 +638,8 @@ export default function ChannelsSettings({ isAdmin = true }: { isAdmin?: boolean
                   <li className="step"><span className="snum" aria-hidden="true">·</span><div><b>Acceso a mensajes</b><p>En Instagram, activa “Permitir acceso a los mensajes” en Herramientas conectadas.</p></div></li>
                 </ul>
                 {pagesUnavailable && <p className="hint">Falta META_PAGES_LOGIN_CONFIG_ID en el servidor (configuración de Facebook Login for Business con permisos de páginas).</p>}
+                {priceLine("INSTAGRAM")}
+                {feeConfirm("INSTAGRAM")}
                 <button type="button" className="btn btn-p btn-l" onClick={() => void connectPages("INSTAGRAM")} disabled={!isAdmin || busy !== null || Boolean(pagesUnavailable)}>
                   Conectar con Instagram
                 </button>
@@ -607,6 +709,8 @@ export default function ChannelsSettings({ isAdmin = true }: { isAdmin?: boolean
               <>
                 <p className="muted">Conecta la página de Facebook de la clínica. Debes ser administrador de la página.</p>
                 {pagesUnavailable && <p className="hint">Falta META_PAGES_LOGIN_CONFIG_ID en el servidor (configuración de Facebook Login for Business con permisos de páginas).</p>}
+                {priceLine("MESSENGER")}
+                {feeConfirm("MESSENGER")}
                 <button type="button" className="btn btn-p btn-l" onClick={() => void connectPages("MESSENGER")} disabled={!isAdmin || busy !== null || Boolean(pagesUnavailable)}>
                   Conectar con Facebook
                 </button>

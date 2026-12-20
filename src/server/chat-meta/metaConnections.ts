@@ -1,4 +1,5 @@
 import type { MetaConnection } from "@prisma/client";
+import { cleanNumberLabel, pickDefaultNumber } from "@/lib/meta/channelNumbers";
 import { prisma } from "@/lib/prisma";
 import { SecretBoxError, decryptSecret } from "@/lib/secretBox";
 import type { MetaChannel } from "./inboxTypes";
@@ -69,6 +70,9 @@ export async function listClinicConnections(clinicId: string) {
 
 export type PublicMetaConnection = {
   id: string;
+  label?: string | null;
+  isDefault?: boolean;
+  monthlyFeeClp?: number;
   channel: MetaChannel;
   status: MetaConnection["status"];
   wabaId: string | null;
@@ -99,6 +103,9 @@ export function toPublicConnection(row: MetaConnection): PublicMetaConnection {
   const token = row.accessTokenEnc ? readConnectionToken(row) : null;
   return {
     id: row.id,
+    label: row.label,
+    isDefault: row.isDefault,
+    monthlyFeeClp: row.monthlyFeeClp,
     channel: row.channel,
     status: row.status,
     wabaId: row.wabaId,
@@ -139,13 +146,39 @@ export async function findSendingConnection(clinicId: string, channel: MetaChann
     );
     if (exact) return exact;
   }
-  return connections[0] ?? null;
+  // 2.3: sin numero de origen (aviso automatico o conversacion antigua) sale el numero por defecto de la sede.
+  return pickDefaultNumber(connections);
+}
+
+/** 2.3 · Numero de WhatsApp por defecto de la sede (avisos automaticos). */
+export async function findDefaultWhatsAppConnection(clinicId: string) {
+  return findSendingConnection(clinicId, "WHATSAPP", null);
+}
+
+/** 2.3 · Cambia el nombre de un numero o lo deja como el por defecto de la sede (desmarca los demas del mismo canal). */
+export async function setConnectionPreferences(clinicId: string, connectionId: string, input: { label?: unknown; isDefault?: boolean }) {
+  const row = await prisma.metaConnection.findFirst({ where: { id: connectionId, clinicId } });
+  if (!row) return null;
+  return prisma.$transaction(async (tx) => {
+    if (input.isDefault === true) {
+      await tx.metaConnection.updateMany({ where: { clinicId, channel: row.channel, id: { not: row.id } }, data: { isDefault: false } });
+    }
+    return tx.metaConnection.update({
+      where: { id: row.id },
+      data: {
+        ...(input.label !== undefined ? { label: cleanNumberLabel(input.label) } : {}),
+        ...(input.isDefault !== undefined ? { isDefault: input.isDefault } : {}),
+      },
+    });
+  });
 }
 
 // Conexion de WhatsApp de la sede para consultar o crear plantillas (las plantillas viven en la WABA).
 export async function findConnectionForTemplates(clinicId: string) {
-  return prisma.metaConnection.findFirst({
+  // 2.3: con varios numeros se prefiere el por defecto (las plantillas viven en su WABA).
+  const rows = await prisma.metaConnection.findMany({
     where: { clinicId, channel: "WHATSAPP", status: "CONNECTED", wabaId: { not: null } },
     orderBy: { createdAt: "asc" },
   });
+  return pickDefaultNumber(rows);
 }

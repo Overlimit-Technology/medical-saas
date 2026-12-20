@@ -58,6 +58,7 @@ type Deps = {
 const realDeps: Deps = {
   sendEmail: (input) => sendEmail({ origin: "", ...input }),
   sendWhatsApp: async (input) => {
+    // 2.3: los avisos automaticos salen del numero por defecto de la sede.
     const connection = await findSendingConnection(input.clinicId, "WHATSAPP", null);
     if (!connection?.phoneNumberId) throw new MetaGraphError("WhatsApp no está conectado en la sede.", null, null, 400);
     const token = readConnectionToken(connection);

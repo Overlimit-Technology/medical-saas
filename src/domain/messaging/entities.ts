@@ -135,6 +135,10 @@ export type ChannelConnection = {
   /** 2.1: Meta cortó el acceso (la conexión quedó DISCONNECTED); se muestra «Reconectar» con el motivo. */
   revokedAt?: string | null;
   revokedReason?: string | null;
+  /** 2.3: nombre del numero, numero por defecto y cargo mensual aceptado. */
+  label?: string | null;
+  isDefault?: boolean;
+  monthlyFeeClp?: number;
   demoStep?: number;
 };
 
@@ -150,6 +154,8 @@ export type ConnectionsState = {
   pagesLoginMissing: boolean;
   testMode: boolean;
   activity: { templateRecipients24h: number; templateRecipientLimit: number; lastInbound: Partial<Record<InboxChannel, string>> } | null;
+  /** 2.3: cargo mensual (CLP sin IVA) por canal en el plan de la sede; 0 = incluido. */
+  channelPricing?: Partial<Record<InboxChannel, number>>;
   connections: ChannelConnection[];
 };
 

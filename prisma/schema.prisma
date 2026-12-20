@@ -2493,6 +2493,13 @@ model MetaConnection {
   // y Ajustes muestra «Reconectar» con este motivo.
   revokedAt          DateTime?
   revokedReason      String?
+  // 2.3: varios numeros por sede. Nombre visible para el equipo («Recepcion», «Kine») y numero por defecto de la sede.
+  label              String?
+  isDefault          Boolean               @default(false)
+  // 2.3: canal con costo segun el plan (Instagram y Messenger en Esencial y Consulta). Se suma a la cuota (fase 3.5).
+  monthlyFeeClp      Int                   @default(0)
+  feeAcceptedAt      DateTime?
+  feeAcceptedByUserId String?
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt
 
