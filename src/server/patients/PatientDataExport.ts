@@ -23,6 +23,7 @@ export const EXPORT_SECTIONS = [
   { model: "TreatmentPlan", file: "planes.json", label: "Planes de tratamiento" },
   { model: "ExamOrder", file: "examenes_ordenes.json", label: "Órdenes de examen" },
   { model: "ExamResult", file: "examenes_resultados.json", label: "Resultados de exámenes" },
+  { model: "Prescription", file: "recetas.json", label: "Recetas" },
   { model: "PatientImaging", file: "imagenes.json", label: "Imágenes" },
   { model: "ImagingStudy", file: "estudios_dicom.json", label: "Estudios DICOM" },
   { model: "PatientDocument", file: "documentos.json", label: "Documentos emitidos" },

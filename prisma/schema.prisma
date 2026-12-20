@@ -4375,3 +4375,33 @@ model TeamChatGroupMessage {
 
   @@index([groupId, createdAt])
 }
+
+// F-006 · Recetas estructuradas (vademécum, posología y su historial). Igual que las órdenes de examen: correlativo
+// por sede, PDF en Documentos del paciente (tipo PRESCRIPTION) y contenido clínico cifrado.
+model Prescription {
+  id            String    @id @default(cuid())
+  clinicId      String
+  patientId     String
+  number        Int
+  appointmentId String?
+  // Profesional que receta (firma el PDF).
+  doctorId      String
+  // Cifrado: JSON con los medicamentos y su posología.
+  items         String
+  // Cifrado.
+  notes         String?
+  // Nombres de los medicamentos en claro y normalizados, para sugerir posologías anteriores sin descifrar todo.
+  drugKeys      String[]  @default([])
+  // retenida | cheque (si algún medicamento la exige).
+  control       String?
+  documentId    String?
+  voidedAt      DateTime?
+  voidedById    String?
+  voidReason    String?
+  createdById   String
+  createdAt     DateTime  @default(now())
+
+  @@unique([clinicId, number])
+  @@index([clinicId, patientId, createdAt])
+  @@index([clinicId, doctorId, createdAt])
+}

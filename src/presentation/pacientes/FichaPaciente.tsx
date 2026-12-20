@@ -66,6 +66,7 @@ import { WaitlistAddButton } from "@/presentation/agenda/nueva/WaitlistPanel";
 import HistoriaClinica from "./HistoriaClinica";
 import PatientBudgets from "./budgets/PatientBudgets";
 import ExamOrdersPanel from "@/presentation/exams/ExamOrdersPanel";
+import PrescriptionsPanel from "@/presentation/prescriptions/PrescriptionsPanel";
 import ClinicalSnapshotButton from "@/presentation/clinical/ClinicalSnapshot";
 import { generatePatientPDF } from "./generatePatientPDF";
 import {
@@ -612,6 +613,11 @@ export default function FichaPaciente({ id }: { id: string }) {
             {can.clinical ? (
               <div className="border-t border-line px-5 py-4">
                 <ExamOrdersPanel patientId={p.id} patientName={fullName(p)} patientRun={p.run} />
+              </div>
+            ) : null}
+            {can.clinical ? (
+              <div className="border-t border-line px-5 py-4">
+                <PrescriptionsPanel patientId={p.id} />
               </div>
             ) : null}
           </Card>

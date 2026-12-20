@@ -16,7 +16,7 @@ const EVIDENCE: Record<string, string[]> = {
   guided_visit: ["src/server/consultations/ConsultationsService.ts"],
   clinical_record: ["src/server/clinical/ClinicalHistoryService.ts"],
   patient_images: ["src/server/imaging"],
-  prescriptions: ["src/server/documents"],
+  prescriptions: ["src/server/documents", "src/server/prescriptions/PrescriptionsService.ts", "src/lib/prescriptions/vademecum.ts"],
   documents: ["src/server/documents"],
   consents: ["src/server/consents/ConsentRequestService.ts"],
   resources: ["src/server/resources"],

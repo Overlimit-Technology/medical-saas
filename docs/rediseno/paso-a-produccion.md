@@ -2,7 +2,7 @@
 
 Guía para aplicar las migraciones pendientes en la base de producción y llevar `rediseno` a `main`. Se preparó el 2026-12-14 con `rediseno` en `7bc97ea`. Si `rediseno` avanzó después, revisa el paso 1 de nuevo.
 
-**Resumen:** primero la base y después el código. Las 12 migraciones solo agregan tablas, columnas e índices: no borran ni cambian datos. El código que hoy corre en producción sigue funcionando con la base ya migrada, así que no hay una ventana en la que algo se rompa. Al revés no sirve: si el código nuevo llega antes que las tablas, las pantallas nuevas fallan.
+**Resumen:** primero la base y después el código. Las 13 migraciones solo agregan tablas, columnas e índices: no borran ni cambian datos. El código que hoy corre en producción sigue funcionando con la base ya migrada, así que no hay una ventana en la que algo se rompa. Al revés no sirve: si el código nuevo llega antes que las tablas, las pantallas nuevas fallan.
 
 Tiempo estimado: 20–30 minutos. Conviene hacerlo de noche (hora de Chile), por el paso 4.
 
@@ -37,6 +37,7 @@ Migraciones que `main` no tiene, en el orden en que se aplican:
 | 10 | `20261214180000_group_online_resource_units` | Cupos grupales online y unidades | `Resource.units` (por defecto 1) y `GroupSession.onlineBooking` (por defecto false) |
 | 11 | `20261214190000_landing_pages` | Páginas de campaña | Columna opcional `ClinicPageView.landingId` con índice y FK (vacía: instantáneo) |
 | 12 | `20261214200000_inventory` | Inventario (bodegas, productos, stock, movimientos e insumos por tratamiento) | No: solo tablas nuevas que apuntan a `Clinic`, `User` y `Treatment` |
+| 13 | `20261214210000_prescriptions` | Recetas con vademécum | No: una tabla nueva, sin claves foráneas |
 
 Sobre las columnas con valor por defecto (n.º 10): en Postgres 11 y posteriores (Neon lo es) se agregan sin reescribir la tabla.
 
@@ -72,10 +73,10 @@ $env:DATABASE_URL = "PEGA-AQUI-LA-URL-DIRECTA-DE-PRODUCCION"
 npx prisma migrate status
 ```
 
-**Lo esperado** (el texto exacto puede variar un poco): algo como «12 migrations found in prisma/migrations have not yet been applied», con exactamente los 12 nombres de la tabla de arriba. (Es el total del repositorio, 125, menos las 113 que ya están aplicadas.)
+**Lo esperado** (el texto exacto puede variar un poco): algo como «13 migrations found in prisma/migrations have not yet been applied», con exactamente los 13 nombres de la tabla de arriba. (Es el total del repositorio, 126, menos las 113 que ya están aplicadas.)
 
 **Detente y avísame si:**
-- aparece una migración distinta a esas 12 como pendiente;
+- aparece una migración distinta a esas 13 como pendiente;
 - dice que alguna migración «failed»;
 - dice que la base tiene cambios que no están en las migraciones (*drift*).
 
@@ -87,7 +88,7 @@ La n.º 8 crea dos índices en `Appointment` y `Patient` sin `CONCURRENTLY`, por
 npx prisma migrate deploy
 ```
 
-**Lo esperado:** las 12 aparecen como aplicadas y termina con «All migrations have been successfully applied».
+**Lo esperado:** las 13 aparecen como aplicadas y termina con «All migrations have been successfully applied».
 
 ```powershell
 npx prisma migrate status
