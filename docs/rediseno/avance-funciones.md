@@ -39,5 +39,7 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | F-045 Email marketing | 🟡 | ✅ | Campaña completa en local (prueba, envío, apertura, clic, baja). El modo de prueba ahora también frena Resend. En producción faltan `RESEND_*` y `APP_PUBLIC_URL`. |
 | F-096 Envíos masivos | 🟡 | ✅ | Inmediato y programado por el cron, revisados en local. En producción faltan `CRON_SECRET` y `APP_PUBLIC_URL`. |
 | F-098 Automatizaciones del CRM | 🟡 | ✅ | Pruebas nuevas del motor contra la base (5/5). Falta configurar el cron en GitHub (`CRON_BASE_URL` y el secreto). |
+| F-070 Respuestas sugeridas IA | 🟡 | ✅ | Usan profesionales, precios con abono, enlace de reserva, respuestas rápidas y el sitio web. Falta solo la clave de IA en producción. |
+| F-074 Asistente con tu web (IA12) | ❌ | ✅ | CRM › Configuración › Asistente IA lee el sitio (portada y 4 páginas, con descarga segura) y lo suma a lo que sabe la IA. |
 
 Sin cambio de estado, pero con avance del equipo: F-018 DICOM (completo en código, falta probarlo con estudios reales), F-055 bandeja y F-086 WhatsApp por sede (falta Meta real), F-097 reputación (falta la aprobación de Google).

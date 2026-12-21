@@ -542,6 +542,10 @@ model ClinicSettings {
   facebookUrl                        String?
   tiktokUrl                          String?
   websiteUrl                         String?
+  // IA12 (F-074): texto leído del sitio web de la sede para que la IA responda con sus datos. Se lee a pedido.
+  websiteKnowledge                   String?   @db.Text
+  websiteKnowledgeUrl                String?
+  websiteKnowledgeAt                 DateTime?
   createdAt                          DateTime  @default(now())
   updatedAt                          DateTime  @updatedAt
 

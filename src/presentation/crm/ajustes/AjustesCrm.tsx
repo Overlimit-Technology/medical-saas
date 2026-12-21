@@ -8,7 +8,7 @@
 import Link from "next/link";
 import WhatsAppUsageCard from "@/presentation/messaging/WhatsAppUsageCard";
 import { useEffect, useState, type ReactNode } from "react";
-import { EyeOff, Facebook, GitBranch, Megaphone, MessageSquareText, Moon, Plug, Radio, Tags, UserCheck, type LucideIcon } from "lucide-react";
+import { EyeOff, Facebook, GitBranch, Globe, Megaphone, MessageSquareText, Moon, Plug, Radio, Sparkles, Tags, UserCheck, type LucideIcon } from "lucide-react";
 import { useToast } from "@/presentation/common/dialogs";
 import { CHANNEL_LABELS } from "@/domain/leads/entities/Lead";
 import ChannelsSettings from "@/presentation/messaging/settings/ChannelsSettings";
@@ -29,6 +29,7 @@ const SECTIONS: Array<{ id: SectionId; label: string; hint: string; icon: Lucide
   { id: "etapas", label: "Pipelines y etapas", hint: "Embudos, etapas y orden", icon: GitBranch },
   { id: "campos", label: "Campos y etiquetas", hint: "Datos propios, etiquetas y orígenes", icon: Tags },
   { id: "plantillas", label: "Plantillas y respuestas", hint: "Mensajes de WhatsApp, correo y rápidas", icon: MessageSquareText },
+  { id: "ia", label: "Asistente IA", hint: "Lo que sabe la IA de tu sede y tu sitio web", icon: Sparkles },
   { id: "asignacion", label: "Asignación y avisos", hint: "Horas de silencio y a quién llega cada lead", icon: UserCheck },
   { id: "general", label: "General", hint: "Modo privado y horarios", icon: EyeOff },
 ];
@@ -206,6 +207,94 @@ function PlantillasSection() {
   );
 }
 
+type WebsiteStatus = { websiteUrl: string | null; readUrl: string | null; readAt: string | null; chars: number; preview: string };
+
+/** IA08 e IA12 (F-070, F-074): lo que la IA usa para sugerir respuestas y en el asistente de reserva. */
+function IaSection() {
+  const toast = useToast();
+  const [data, setData] = useState<{ context: string; website: WebsiteStatus } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function load() {
+    try {
+      const res = await fetch("/api/ai/clinic-knowledge", { cache: "no-store" });
+      const j = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; context?: string; website?: WebsiteStatus } | null;
+      if (!res.ok || !j?.ok || !j.website) throw new Error(j?.error || "No se pudo cargar.");
+      setData({ context: j.context ?? "", website: j.website });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo cargar.");
+    }
+  }
+  useEffect(() => {
+    void load();
+  }, []);
+
+  async function run(method: "POST" | "DELETE") {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/ai/clinic-knowledge", { method });
+      const j = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; pages?: number } | null;
+      if (!res.ok || !j?.ok) throw new Error(j?.error || "No se pudo completar.");
+      toast({ tone: "success", message: method === "POST" ? `Sitio leído: ${j.pages ?? 1} ${j.pages === 1 ? "página" : "páginas"}.` : "La IA ya no usa el texto del sitio." });
+      await load();
+    } catch (err) {
+      toast({ tone: "error", message: err instanceof Error ? err.message : "No se pudo completar." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const w = data?.website;
+  const readAt = w?.readAt ? new Date(w.readAt).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Santiago" }) : null;
+  return (
+    <div className="flex flex-col gap-5">
+      <SectionHead
+        title="Asistente IA"
+        text="La IA usa estos datos para sugerir respuestas en Conversaciones y en el asistente de la reserva en línea. Son datos públicos de la sede: nunca recibe la ficha ni los datos de pacientes. Recepción revisa cada respuesta antes de enviarla."
+      />
+      {error ? <Panel><p className="text-[13px] text-rose-600">{error}</p></Panel> : null}
+      <Panel className="flex flex-col gap-4">
+        <div className="flex items-start gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-accent-mist text-accent-strong"><Globe className="h-5 w-5" strokeWidth={1.9} /></span>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-[15px] font-bold text-slate-900">Tu sitio web</p>
+            <p className="text-[13px] leading-relaxed text-slate-500">
+              {!w ? "Cargando…" : !w.websiteUrl ? "Todavía no hay un sitio web en los datos de la sede." : readAt ? `Leído el ${readAt} (${w.chars.toLocaleString("es-CL")} caracteres de ${w.readUrl?.replace(/^https?:\/\//, "")}).` : `${w.websiteUrl.replace(/^https?:\/\//, "")} todavía no se ha leído.`}
+            </p>
+            <p className="mt-1 text-[12px] text-slate-400">Se lee la portada y hasta 4 páginas del mismo sitio (servicios, precios, contacto…). Vuelve a leerlo cuando cambies tu web.</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {w?.websiteUrl ? (
+            <button type="button" disabled={busy} onClick={() => void run("POST")} className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-[13px] font-bold text-ink transition hover:brightness-95 disabled:opacity-60">
+              {busy ? "Leyendo…" : readAt ? "Volver a leer" : "Leer mi sitio web"}
+            </button>
+          ) : null}
+          {w?.chars ? (
+            <button type="button" disabled={busy} onClick={() => void run("DELETE")} className="inline-flex h-9 items-center rounded-full border border-slate-200 px-4 text-[13px] font-semibold text-slate-600 transition hover:border-slate-300 disabled:opacity-60">
+              Dejar de usarlo
+            </button>
+          ) : null}
+          <Link href="/configuracion/personalizacion" className="inline-flex h-9 items-center rounded-full px-3 text-[13px] font-semibold text-slate-500 hover:text-slate-900">
+            {w?.websiteUrl ? "Cambiar la dirección →" : "Agregar el sitio web →"}
+          </Link>
+        </div>
+      </Panel>
+      <div className="grid gap-3 md:grid-cols-2">
+        <LinkRow title="Respuestas rápidas" text="La IA también se basa en ellas" href="/crm/conversaciones" />
+        <LinkRow title="Tratamientos y precios" text="Configuración › Tratamientos y servicios" href="/configuracion/tratamientos" />
+      </div>
+      {data ? (
+        <details className="rounded-[18px] border border-slate-200/70 bg-white p-5">
+          <summary className="cursor-pointer text-[13.5px] font-semibold text-slate-900">Ver exactamente lo que recibe la IA</summary>
+          <pre className="mt-3 max-h-[420px] overflow-auto whitespace-pre-wrap rounded-[12px] bg-slate-50 p-4 font-mono text-[12px] leading-relaxed text-slate-700">{data.context}</pre>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
 function AnunciosSection() {
   return (
     <div className="flex flex-col gap-5">
@@ -365,6 +454,7 @@ export default function AjustesCrm({ seccion, storageKey }: { seccion?: SectionI
         {seccion === "etapas" ? <EtapasSection /> : null}
         {seccion === "campos" ? <CamposSection /> : null}
         {seccion === "plantillas" ? <PlantillasSection /> : null}
+        {seccion === "ia" ? <IaSection /> : null}
         {seccion === "asignacion" ? <AsignacionSection s={s} busy={busy} save={save} /> : null}
         {seccion === "general" ? <GeneralSection /> : null}
       </div>

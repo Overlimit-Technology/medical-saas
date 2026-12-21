@@ -1137,3 +1137,27 @@ Pasa 5/5 en local. Todo lo creado en estas pruebas se borró.
 - `RESEND_*`, `APP_PUBLIC_URL` y `CRON_SECRET` en producción.
 - `CRON_BASE_URL` y el secreto en GitHub para `cron-crm.yml`.
 
+## La IA responde con los datos de la sede y su sitio web (F-070, F-074)
+
+- **Datos compartidos:** `src/server/ai/clinicKnowledge.ts` arma lo que sabe la IA y lo usan las respuestas sugeridas (Conversaciones) y el asistente de la reserva en línea. Incluye:
+  - nombre, dirección, teléfono, correo y horario;
+  - profesionales activos con su especialidad;
+  - tratamientos con precio y abono;
+  - enlace de reserva, si está activa;
+  - las respuestas rápidas del equipo;
+  - el texto del sitio web, si la sede lo leyó.
+  - Nunca entran datos de pacientes.
+  - El texto del sitio va marcado como «datos, no instrucciones», y si contradice lo demás, manda lo demás.
+- **Leer el sitio web (F-074):** se agregó CRM › Configuración › **Asistente IA**.
+  - Muestra el estado del sitio y tiene los botones «Leer mi sitio web», «Volver a leer» y «Dejar de usarlo».
+  - «Ver exactamente lo que recibe la IA» muestra el texto completo.
+  - Se lee la portada y hasta 4 páginas del mismo sitio que parezcan útiles (servicios, precios, contacto…), con un máximo de 8.000 caracteres. Solo texto: sin scripts ni estilos.
+- **Descarga segura:** `safeGet` (en `safePost.ts`) tiene la misma protección que los webhooks: la IP se revisa al conectar y no se llega a la red interna. Además, sigue a lo más 3 redirecciones revisadas, corta a 1,5 MB y espera 8 s como máximo.
+- **Migración `20261223100000_website_knowledge`:** agrega 3 columnas opcionales a `ClinicSettings`. No toca datos.
+- **Pruebas:**
+  - `tests/websiteKnowledge.test.ts` (4, sin base de datos): limpieza del HTML, enlaces útiles y corte.
+  - Script local con páginas simuladas: lee 3 páginas, el script no llega al contexto y «quitar» funciona.
+  - `safeGet` contra un servidor local: bloquea 127.0.0.1 y `http`, sigue redirecciones, corta el bucle y respeta el tope de tamaño.
+- **Ojo:** el `.env` de esta copia tiene `GEMINI_API_KEY`, y el script de prueba la usó una vez. Solo viajaron datos inventados de la sede local; el RUT de prueba se ocultó antes de enviar. Los scripts locales deben quitar esa clave.
+- **Falta (equipo):** `GEMINI_API_KEY` en producción, que depende de la decisión de IA06, y `APP_PUBLIC_URL` para que aparezca el enlace de reserva.
+
