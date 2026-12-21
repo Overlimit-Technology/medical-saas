@@ -6,6 +6,7 @@ import { prisma } from "../src/lib/prisma";
 import { cleanComment, computeStats, isValidScore, surveyState, SURVEY_COMMENT_MAX } from "../src/lib/surveys";
 import { SurveyError, SurveyService } from "../src/server/surveys/SurveyService";
 import { syncTaskRules } from "../src/server/tareas/rules";
+import { setMessagingDepsForTests } from "../src/server/messaging/MessagingService";
 
 const CENTRO = "seed_cm_clinic_centro";
 const DOCTOR = "seed_cm_usr_doc_general";
@@ -19,8 +20,8 @@ after(async () => {
 });
 
 /** Cita en una fecha antigua (no choca con la agenda real de los datos de prueba). */
-async function appointment(status: "COMPLETED" | "SCHEDULED", minute: number) {
-  const startAt = new Date(Date.UTC(2020, 0, 6, 12, minute));
+async function appointment(status: "COMPLETED" | "SCHEDULED", minute: number, day = 6) {
+  const startAt = new Date(Date.UTC(2020, 0, day, 12, minute));
   const a = await prisma.appointment.create({
     data: { clinicId: CENTRO, patientId: PACIENTE, doctorId: DOCTOR, boxId: BOX, startAt, endAt: new Date(startAt.getTime() + 20 * 60000), status },
     select: { id: true },
@@ -74,7 +75,7 @@ test("el enlace solo se crea para citas atendidas de la sede", async () => {
 });
 
 test("responder: el enlace nuevo reemplaza al anterior, se guarda una sola vez y no expone datos clínicos", async () => {
-  const id = await appointment("COMPLETED", 40);
+  const id = await appointment("COMPLETED", 40, 8);
   const first = await SurveyService.createLink({ clinicId: CENTRO, appointmentId: id, userId: DOCTOR });
   const second = await SurveyService.createLink({ clinicId: CENTRO, appointmentId: id, userId: DOCTOR });
   await assert.rejects(() => SurveyService.getPublic(first.token), (e: unknown) => e instanceof SurveyError && e.code === "not_found");
@@ -130,4 +131,67 @@ test("resumen: los comentarios solo salen cuando se piden (Administrador)", asyn
   assert.equal(without.comments, null);
   assert.ok(withComments.comments && withComments.comments.some((c) => c.comment === "Esperé mucho"));
   assert.ok(withComments.stats.responded >= 2);
+});
+
+test("envío automático: WhatsApp si la sede lo tiene, si no correo, y nada si el paciente apagó las encuestas", async () => {
+  // La ventana de envío se ubica en 2020 (fecha de las citas de prueba): no toca citas reales de los datos de prueba.
+  const sent: Array<{ via: "email" | "whatsapp"; to: string; params?: string[] }> = [];
+  setMessagingDepsForTests({
+    sendEmail: async (m) => (sent.push({ via: "email", to: m.to }), { ok: true as const, messageId: "test" }),
+    sendWhatsApp: async (m) => (sent.push({ via: "whatsapp", to: m.to, params: m.params }), "wamid.test"),
+  });
+  const before = await prisma.patient.findUniqueOrThrow({
+    where: { id: PACIENTE },
+    select: { email: true, phone: true, consentAcceptedAt: true, surveysConsent: true, channelConsent: true, isActive: true },
+  });
+  const previousTemplate = await prisma.whatsAppTemplate.findUnique({ where: { clinicId_key: { clinicId: CENTRO, key: "encuesta" } } });
+  let connectionId: string | null = null;
+  try {
+    await prisma.patient.update({
+      where: { id: PACIENTE },
+      data: { email: "encuesta.prueba@example.com", phone: "+56911112222", consentAcceptedAt: new Date("2019-01-01"), surveysConsent: null, channelConsent: {}, isActive: true },
+    });
+    const sinWhatsApp = await appointment("COMPLETED", 40, 8);
+    const now = new Date(Date.UTC(2020, 0, 8, 14, 0)); // otro día: no recoge las citas de las demás pruebas
+
+    // 1) Sin WhatsApp conectado: correo.
+    let r = await SurveyService.sendDue({ origin: "https://app.test", now, clinicId: CENTRO });
+    assert.equal(r.sent, 1);
+    assert.deepEqual(sent.map((m) => m.via), ["email"]);
+    let survey = await prisma.satisfactionSurvey.findUniqueOrThrow({ where: { appointmentId: sinWhatsApp } });
+    assert.equal(survey.channel, "EMAIL");
+
+    // 2) Con WhatsApp conectado y la plantilla aprobada: WhatsApp, con el enlace como tercer dato.
+    const conn = await prisma.metaConnection.create({ data: { clinicId: CENTRO, channel: "WHATSAPP", status: "CONNECTED", phoneNumberId: "test-phone-number" }, select: { id: true } });
+    connectionId = conn.id;
+    await prisma.whatsAppTemplate.upsert({
+      where: { clinicId_key: { clinicId: CENTRO, key: "encuesta" } },
+      create: { clinicId: CENTRO, key: "encuesta", name: "zensya_encuesta_atencion", body: "x", variableCount: 3, status: "APPROVED" },
+      update: { status: "APPROVED" },
+    });
+    const conWhatsApp = await appointment("COMPLETED", 41, 8);
+    sent.length = 0;
+    r = await SurveyService.sendDue({ origin: "https://app.test", now, clinicId: CENTRO });
+    assert.equal(r.sent, 1, "la cita que ya tenía encuesta no se vuelve a enviar");
+    assert.equal(sent[0]?.via, "whatsapp");
+    assert.match(sent[0]?.params?.[2] ?? "", /^https:\/\/app\.test\/encuesta\//);
+    survey = await prisma.satisfactionSurvey.findUniqueOrThrow({ where: { appointmentId: conWhatsApp } });
+    assert.equal(survey.channel, "WHATSAPP");
+
+    // 3) El paciente apagó las encuestas en «Mis avisos»: no sale ni queda encuesta.
+    await prisma.patient.update({ where: { id: PACIENTE }, data: { surveysConsent: false } });
+    const apagada = await appointment("COMPLETED", 42, 8);
+    sent.length = 0;
+    r = await SurveyService.sendDue({ origin: "https://app.test", now, clinicId: CENTRO });
+    assert.equal(r.sent, 0);
+    assert.equal(sent.length, 0);
+    assert.equal(await prisma.satisfactionSurvey.count({ where: { appointmentId: apagada } }), 0);
+  } finally {
+    setMessagingDepsForTests(null);
+    await prisma.patient.update({ where: { id: PACIENTE }, data: { ...before, channelConsent: before.channelConsent ?? undefined } });
+    if (connectionId) await prisma.metaConnection.delete({ where: { id: connectionId } });
+    if (previousTemplate) await prisma.whatsAppTemplate.update({ where: { id: previousTemplate.id }, data: { status: previousTemplate.status } });
+    else await prisma.whatsAppTemplate.deleteMany({ where: { clinicId: CENTRO, key: "encuesta" } });
+    await prisma.outboundMessage.deleteMany({ where: { clinicId: CENTRO, patientId: PACIENTE, purpose: "encuesta", createdAt: { gte: new Date(Date.now() - 3_600_000) } } });
+  }
 });

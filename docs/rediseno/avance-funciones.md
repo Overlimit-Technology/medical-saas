@@ -35,5 +35,6 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | F-033 Flujo de caja | 🟡 | ✅ | Los pagos en línea ya entraban por la caja; se suman los que quedaron «por aplicar». Revisar con datos reales queda para producción. |
 | F-022 Remuneraciones | 🟡 | ✅ | Recorrido completo en el navegador: sesiones, reglas, bono, aprobación, cierre con aviso (sin envío) e impresión. |
 | F-021 Pagos y gastos | 🟡 | ✅ | Revisado en el navegador: respaldo en el visor, pago, aviso de vencimiento y cron con secreto. En producción falta `CRON_SECRET`. |
+| F-046 Encuestas de satisfacción | 🟡 | ✅ | Salen por WhatsApp o correo vía `MessagingService`, con el consentimiento de encuestas (no el de publicidad). Falta la plantilla de Meta y `CRON_SECRET`. |
 
 Sin cambio de estado, pero con avance del equipo: F-018 DICOM (completo en código, falta probarlo con estudios reales), F-055 bandeja y F-086 WhatsApp por sede (falta Meta real), F-097 reputación (falta la aprobación de Google).

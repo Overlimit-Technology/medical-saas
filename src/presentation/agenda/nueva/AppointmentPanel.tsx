@@ -149,7 +149,7 @@ export default function AppointmentPanel({
     onClose();
   };
 
-  // Encuesta de satisfacción: enlace personal para mandarlo por WhatsApp (el correo sale solo, si aceptó comunicaciones).
+  // Encuesta de satisfacción: enlace personal para mandarlo a mano (el envío automático sale por WhatsApp o correo).
   const surveyMessage = (link: string) => `Hola ${a.patient.firstName}, gracias por atenderte con nosotros. ¿Nos cuentas cómo te fue? Son dos preguntas: ${link}`;
   const waPhone = (() => {
     const digits = (a.patient.phone ?? "").replace(/[^0-9]/g, "");

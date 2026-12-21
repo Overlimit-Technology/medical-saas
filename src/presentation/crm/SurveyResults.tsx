@@ -66,7 +66,7 @@ export default function SurveyResults({ data, canEdit, toggleAction }: {
             <MessageCircleHeart className="h-5 w-5 text-accent-strong" aria-hidden /> Encuesta de satisfacción
           </h2>
           <p className="text-sm text-ink-2">
-            Después de cada atención, el paciente recibe dos preguntas: una nota de 1 a 5 y un comentario. Llega por correo a quien aceptó comunicaciones, y desde la cita atendida en la Agenda se puede mandar por WhatsApp.
+            Después de cada atención, el paciente recibe dos preguntas: una nota de 1 a 5 y un comentario. Sale sola por WhatsApp si la sede lo tiene conectado (y Meta aprobó la plantilla), si no por correo. No le llega a quien apagó las encuestas. Desde la cita atendida en la Agenda también se puede copiar el enlace.
           </p>
         </div>
         {canEdit ? (

@@ -1090,3 +1090,20 @@ Pendiente (equipo):
 - Todo lo de la prueba se borró: gastos, aviso, auditoría y el PDF guardado en `.data/imaging`.
 - En producción el cron depende de `CRON_SECRET` (pendiente del equipo, igual que los demás).
 
+## Encuestas de satisfacción por WhatsApp (F-046)
+
+- El envío automático (`/api/cron/satisfaction-surveys`) ahora sale por `MessagingService` con la plantilla `encuesta`.
+  - **WhatsApp:** si la sede tiene WhatsApp conectado y Meta aprobó la plantilla.
+  - **Correo:** si no, con el texto propio de la sede, como antes.
+  - Respeta las horas de silencio, el cupo de WhatsApp y el consentimiento por canal. Cada intento queda en `OutboundMessage`.
+- **Corrección:** se exigía el consentimiento de publicidad. Ahora basta con no haber apagado las encuestas en «Mis avisos», como ya decía la política 2.6. Así llegan también a quien no aceptó publicidad.
+- **Migración `20261223090000_survey_whatsapp`:** solo agrega el valor `WHATSAPP` a `SurveyChannel`. No toca datos.
+- **Prueba nueva en `tests/encuestas.test.ts`**, contra la base y con los envíos interceptados:
+  - correo cuando no hay WhatsApp;
+  - WhatsApp con el enlace como tercer dato;
+  - nada cuando el paciente apagó las encuestas.
+  - Pasa 8/8 en local.
+- **Falta:**
+  - Que Meta apruebe la plantilla `zensya_encuesta_atencion` en cada sede.
+  - Que el equipo defina `CRON_SECRET` en producción.
+

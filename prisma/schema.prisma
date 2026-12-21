@@ -3258,6 +3258,7 @@ model CrmCustomField {
 enum SurveyChannel {
   EMAIL
   LINK
+  WHATSAPP
 }
 
 model SatisfactionSurvey {

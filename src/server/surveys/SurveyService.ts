@@ -11,7 +11,7 @@ import {
   surveyState,
 } from "@/lib/surveys";
 import { AuditService } from "@/server/audit/AuditService";
-import { sendEmail } from "@/server/notifications/email";
+import { MessagingService } from "@/server/messaging/MessagingService";
 import { resolveEmailTemplate } from "@/server/notifications/emailTemplates";
 
 /**
@@ -133,11 +133,12 @@ export class SurveyService {
   }
 
   /**
-   * Envío automático por correo (cron diario). Citas atendidas que terminaron en las últimas
-   * SURVEY_SEND_WINDOW_HOURS horas, sin encuesta, de pacientes con correo y consentimiento de
-   * comunicaciones, en sedes con la encuesta encendida y la plantilla activa.
+   * Envío automático (cron diario). Citas atendidas que terminaron en las últimas SURVEY_SEND_WINDOW_HOURS
+   * horas, sin encuesta, de pacientes con correo o teléfono que no apagaron las encuestas, en sedes con
+   * la encuesta encendida y la plantilla activa. Sale por `MessagingService`: WhatsApp si la sede lo tiene
+   * conectado y la plantilla `encuesta` aprobada, si no por correo (con el texto propio de la sede).
    */
-  static async sendDue(opts: { origin: string; now?: Date; limit?: number; clinicId?: string }) {
+  static async sendDue(opts: { origin: string; now?: Date; limit?: number; clinicId?: string; emailSender?: Parameters<typeof MessagingService.send>[0]["emailSender"] }) {
     const now = opts.now ?? new Date();
     const since = new Date(now.getTime() - SURVEY_SEND_WINDOW_HOURS * 3_600_000);
     const appointments = await prisma.appointment.findMany({
@@ -147,14 +148,19 @@ export class SurveyService {
         endAt: { gte: since, lte: now },
         satisfactionSurvey: null,
         clinic: { isActive: true, OR: [{ settings: null }, { settings: { satisfactionSurveyEnabled: true } }] },
-        patient: { isActive: true, email: { not: null }, communicationsConsent: true },
+        // 2.6: la encuesta es una finalidad propia (no publicidad): basta con no haberla apagado en «Mis avisos».
+        // El consentimiento único y el de cada canal los revisa `MessagingService` (policy.ts).
+        patient: {
+          isActive: true,
+          AND: [{ OR: [{ surveysConsent: null }, { surveysConsent: true }] }, { OR: [{ email: { not: null } }, { phone: { not: null } }] }],
+        },
       },
       select: {
         id: true,
         clinicId: true,
         startAt: true,
         patientId: true,
-        patient: { select: { email: true, firstName: true, lastName: true } },
+        patient: { select: { email: true, phone: true, firstName: true, lastName: true } },
         doctor: { select: { profile: { select: { firstName: true, lastName: true } } } },
         clinic: { select: { name: true } },
       },
@@ -166,8 +172,7 @@ export class SurveyService {
     let skipped = 0;
     const errors: string[] = [];
     for (const a of appointments) {
-      const email = a.patient.email?.trim();
-      if (!email) {
+      if (!a.patient.email?.trim() && !a.patient.phone?.trim()) {
         skipped++;
         continue;
       }
@@ -192,24 +197,44 @@ export class SurveyService {
         continue;
       }
       try {
+        const firstName = a.patient.firstName.trim().split(/\s+/)[0] ?? "";
+        const url = `${opts.origin}${SurveyService.surveyPath(token)}`;
         const tpl = await resolveEmailTemplate(
           a.clinicId,
           "SATISFACTION_SURVEY",
           {
-            patientName: a.patient.firstName.trim().split(/\s+/)[0] ?? "",
+            patientName: firstName,
             doctorName: fullName(a.doctor.profile) || "tu profesional",
             dateTime: dayLabel(a.startAt),
             clinicName: a.clinic.name,
           },
-          { clinicName: a.clinic.name, cta: { url: `${opts.origin}${SurveyService.surveyPath(token)}`, label: "Responder la encuesta" } },
+          { clinicName: a.clinic.name, cta: { url, label: "Responder la encuesta" } },
         );
         if (!tpl.enabled) {
           await prisma.satisfactionSurvey.delete({ where: { id: surveyId } });
           skipped++;
           continue;
         }
-        const result = await sendEmail({ origin: opts.origin, to: email, subject: tpl.subject, html: tpl.body, text: tpl.text });
-        if (!result.ok) throw new Error(result.error);
+        const result = await MessagingService.send({
+          clinicId: a.clinicId,
+          patientId: a.patientId,
+          channel: "auto",
+          template: "encuesta",
+          variables: [firstName, a.clinic.name, url],
+          purpose: "encuesta",
+          emailOverride: { subject: tpl.subject, html: tpl.body },
+          emailSender: opts.emailSender,
+        });
+        if (result.status === "SKIPPED") {
+          // Sin canal permitido (sin consentimiento, baja o sin datos): no queda encuesta y no se reintenta en vano.
+          await prisma.satisfactionSurvey.delete({ where: { id: surveyId } });
+          skipped++;
+          continue;
+        }
+        if (result.status === "FAILED") throw new Error(result.reason ?? "No se pudo enviar.");
+        if (result.channel === "whatsapp") {
+          await prisma.satisfactionSurvey.update({ where: { id: surveyId }, data: { channel: "WHATSAPP" } });
+        }
         sent++;
       } catch (error) {
         // Sin enviar no queda la encuesta: la próxima corrida lo vuelve a intentar.
@@ -217,7 +242,7 @@ export class SurveyService {
         errors.push(`${shortName(a.patient)}: ${error instanceof Error ? error.message : "error"}`);
       }
     }
-    if (sent) await AuditService.log("survey.email", "sistema", `enviadas=${sent}`).catch(() => undefined);
+    if (sent) await AuditService.log("survey.send", "sistema", `enviadas=${sent}`).catch(() => undefined);
     return { total: appointments.length, sent, skipped, errors };
   }
 
