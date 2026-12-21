@@ -19,6 +19,7 @@ import {
   type AutomationTrigger,
 } from "@/lib/automations/appointmentAutomations";
 import { professionalName } from "@/lib/people/professionalName";
+import { ConsentRequestService } from "@/server/consents/ConsentRequestService";
 
 /**
  * OP01 · Automatizaciones de citas: «cuando pasa X con una cita → crear una tarea, enviar un mensaje o avisar
@@ -94,6 +95,9 @@ export function candidateWhere(rule: Pick<Rule, "clinicId" | "trigger" | "offset
   switch (rule.trigger as AutomationTrigger) {
     case "created":
       return { ...base, status: { in: [...ACTIVE_STATUSES] }, createdAt: { gte: since, lte: now } };
+    case "before_start":
+      // Empieza dentro de X horas, confirmada o no (mismo cuidado con la hora de encendido que «sin confirmar»).
+      return { ...base, status: { in: [...ACTIVE_STATUSES] }, startAt: { gt: now, lte: new Date(now.getTime() + off), gte: new Date(rule.activeSince.getTime() + off) } };
     case "unconfirmed_before":
       // Empieza dentro de X horas y sigue sin confirmar; el momento «X horas antes» tiene que ser posterior a encenderla.
       return { ...base, status: "SCHEDULED", startAt: { gt: now, lte: new Date(now.getTime() + off), gte: new Date(rule.activeSince.getTime() + off) } };
@@ -209,6 +213,31 @@ async function runAction(rule: Rule, appt: Appt): Promise<{ status: "DONE" | "SK
     if (r.status === "SKIPPED") return { status: "SKIPPED", detail: `Mensaje no enviado: ${r.reason ?? "sin canal disponible"}` };
     return { status: "DONE", detail: r.status === "QUEUED" ? `Mensaje en cola (${r.channel})` : `Mensaje enviado (${r.channel})` };
   }
+  if (rule.action === "consent") {
+    // F-004 · Pide la firma a distancia de lo que exige la cita y aún no está firmado ni enviado.
+    if (!rule.createdById) throw new Error("La regla no tiene a nadie a cargo: vuelve a guardarla.");
+    const { items } = await ConsentRequestService.forAppointment(appt.clinicId, appt.id);
+    if (!items.length) return { status: "SKIPPED", detail: "La cita no pide consentimientos." };
+    const missing = items.filter((i) => i.status === "missing");
+    if (!missing.length) return { status: "SKIPPED", detail: "Los consentimientos de la cita ya están firmados o enviados." };
+    const sent: string[] = [];
+    const failed: string[] = [];
+    for (const item of missing) {
+      const r = await ConsentRequestService.create({
+        clinicId: appt.clinicId,
+        patientId: appt.patientId,
+        appointmentId: appt.id,
+        templateId: item.templateId,
+        channel: "LINK",
+        send: true,
+        actor: { userId: rule.createdById, role: "ADMIN" },
+      });
+      if (r.sent) sent.push(`«${item.title}» por ${r.sent === "whatsapp" ? "WhatsApp" : "correo"}`);
+      else failed.push(`«${item.title}»${r.sendError ? ` (${r.sendError})` : ""}`);
+    }
+    if (!sent.length) return { status: "SKIPPED", detail: `Enlace creado pero no enviado: ${failed.join(", ")}. Recepción puede copiarlo desde la cita.` };
+    return { status: "DONE", detail: `Enviado ${sent.join(", ")}${failed.length ? `; sin enviar: ${failed.join(", ")}` : ""}` };
+  }
   if (rule.action === "alert") {
     if (!rule.createdById) throw new Error("La regla no tiene a nadie a cargo: vuelve a guardarla.");
     const roles = config.roles?.length ? config.roles : ["SECRETARY"];
@@ -292,6 +321,7 @@ export class AppointmentAutomationService {
     const vars = first ? { paciente: patientShort(first), fecha: shortDate(first.startAt), hora: hm(first.startAt), profesional: doctorLabel(first) } : null;
     let example: string | null = null;
     if (vars && data.action === "task") example = `Tarea: ${fillTitle(data.config.title?.trim() || defaultTaskTitle(data.trigger), vars).slice(0, 200)}`;
+    if (vars && data.action === "consent") example = `Enlace de firma a ${vars.paciente} para los consentimientos que pida su cita del ${vars.fecha} y que aún no firme.`;
     if (vars && data.action === "alert") example = `Aviso «${data.name}»: ${vars.paciente} · ${vars.fecha} ${vars.hora} · ${vars.profesional}`;
     if (vars && data.action === "message") example = `Mensaje «${data.config.template === "cita_cancelada" ? "Cita cancelada" : "Recordatorio de cita"}» a ${vars.paciente}, si tiene canal y consentimiento.`;
     return {

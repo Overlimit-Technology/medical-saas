@@ -5,12 +5,13 @@ import { z } from "zod";
  * disparadores, acciones, validación y el texto «cuando … → …».
  */
 
-export type AutomationTrigger = "created" | "unconfirmed_before" | "cancelled" | "no_show" | "completed" | "payment_pending" | "consent_unsigned" | "consent_link_pending";
-export type AutomationAction = "task" | "message" | "alert";
+export type AutomationTrigger = "created" | "before_start" | "unconfirmed_before" | "cancelled" | "no_show" | "completed" | "payment_pending" | "consent_unsigned" | "consent_link_pending";
+export type AutomationAction = "task" | "message" | "alert" | "consent";
 
 /** offset: "before" = X horas antes de la cita; "after" = X horas después; null = al instante. */
 export const TRIGGERS: Record<AutomationTrigger, { label: string; offset: "before" | "after" | null; offsetLabel?: string; hint: string }> = {
   created: { label: "Se agenda una cita", offset: null, hint: "Al agendar desde la agenda, la reserva online o un plan." },
+  before_start: { label: "Faltan unas horas para la cita", offset: "before", offsetLabel: "horas antes de la cita", hint: "Esté o no confirmada. Sirve, por ejemplo, para enviar el consentimiento con tiempo." },
   unconfirmed_before: { label: "La cita sigue sin confirmar", offset: "before", offsetLabel: "horas antes de la cita", hint: "Cuando faltan esas horas y el paciente no ha confirmado." },
   cancelled: { label: "Se cancela una cita", offset: null, hint: "La cancele el paciente o el equipo." },
   no_show: { label: "El paciente no vino", offset: null, hint: "Al marcar la inasistencia." },
@@ -20,7 +21,13 @@ export const TRIGGERS: Record<AutomationTrigger, { label: string; offset: "befor
   consent_link_pending: { label: "Consentimiento enviado y sin firmar", offset: "after", offsetLabel: "horas después de enviarlo", hint: "El paciente recibió el enlace para firmar desde su casa y todavía no lo firma." },
 };
 
-export const ACTION_LABEL: Record<AutomationAction, string> = { task: "Crear una tarea", message: "Enviar un mensaje al paciente", alert: "Avisar al equipo" };
+export const ACTION_LABEL: Record<AutomationAction, string> = { task: "Crear una tarea", message: "Enviar un mensaje al paciente", alert: "Avisar al equipo", consent: "Enviar el consentimiento para firmar" };
+
+/**
+ * F-004 · Enviar el consentimiento solo tiene sentido antes de la cita: al agendarla o unas horas antes. Se envían los
+ * que pide la cita (tratamientos del plan y tipo de atención) y que el paciente todavía no firma ni tiene pendientes.
+ */
+export const CONSENT_TRIGGERS: AutomationTrigger[] = ["created", "before_start", "unconfirmed_before"];
 
 export const MESSAGE_TEMPLATES = {
   recordatorio_cita: "Recordatorio de cita (con enlace para confirmar, cancelar o cambiar)",
@@ -60,15 +67,17 @@ const configSchema = z.object({
 export const automationInputSchema = z
   .object({
     name: z.string().trim().min(1, "Ponle un nombre.").max(120),
-    trigger: z.enum(["created", "unconfirmed_before", "cancelled", "no_show", "completed", "payment_pending", "consent_unsigned", "consent_link_pending"]),
+    trigger: z.enum(["created", "before_start", "unconfirmed_before", "cancelled", "no_show", "completed", "payment_pending", "consent_unsigned", "consent_link_pending"]),
     offsetHours: z.number().int().min(0).max(720).default(0),
-    action: z.enum(["task", "message", "alert"]),
+    action: z.enum(["task", "message", "alert", "consent"]),
     config: configSchema.default({}),
   })
   .superRefine((v, ctx) => {
     const t = TRIGGERS[v.trigger];
     if (t.offset === null && v.offsetHours !== 0) ctx.addIssue({ code: "custom", path: ["offsetHours"], message: "Este disparador es al instante." });
-    if (v.trigger === "unconfirmed_before" && v.offsetHours < 1) ctx.addIssue({ code: "custom", path: ["offsetHours"], message: "Indica cuántas horas antes de la cita." });
+    if (v.action === "consent" && !CONSENT_TRIGGERS.includes(v.trigger))
+      ctx.addIssue({ code: "custom", path: ["action"], message: "El consentimiento se envía antes de la cita: elige «Se agenda una cita» o «Faltan unas horas para la cita»." });
+    if ((v.trigger === "unconfirmed_before" || v.trigger === "before_start") && v.offsetHours < 1) ctx.addIssue({ code: "custom", path: ["offsetHours"], message: "Indica cuántas horas antes de la cita." });
     if (v.action === "message") {
       const allowed = TEMPLATES_FOR[v.trigger] ?? [];
       if (!allowed.length) ctx.addIssue({ code: "custom", path: ["action"], message: "Para este disparador no hay un mensaje al paciente: usa una tarea o un aviso." });
@@ -83,6 +92,7 @@ const DEFAULT_TITLES: Record<AutomationTrigger, string> = {
   created: "Revisar cita nueva · {paciente} ({fecha} {hora})",
   unconfirmed_before: "Llamar para confirmar · {paciente} ({fecha} {hora})",
   cancelled: "Ofrecer otra hora · {paciente} canceló ({fecha} {hora})",
+  before_start: "Preparar la cita · {paciente} ({fecha} {hora})",
   no_show: "Llamar: no vino · {paciente} ({fecha} {hora})",
   completed: "Seguimiento · {paciente} (atendido el {fecha})",
   payment_pending: "Cobrar · {paciente} ({fecha} {hora})",
@@ -110,6 +120,7 @@ export function describeAutomation(r: { trigger: AutomationTrigger; offsetHours:
   let what: string = ACTION_LABEL[r.action] ?? r.action;
   if (r.action === "task") what = `Crear una tarea para ${ASSIGN_LABEL[r.config.assign ?? "SECRETARY"].toLowerCase()}`;
   if (r.action === "message") what = `Enviar «${r.config.template === "cita_cancelada" ? "Cita cancelada" : "Recordatorio de cita"}» al paciente`;
+  if (r.action === "consent") what = "Enviar al paciente el enlace para firmar los consentimientos que pide la cita";
   if (r.action === "alert") {
     const who = (r.config.roles ?? []).map((x) => (x === "ADMIN" ? "administración" : x === "SECRETARY" ? "recepción" : "el profesional"));
     what = `Avisar a ${who.join(" y ") || "recepción"}`;

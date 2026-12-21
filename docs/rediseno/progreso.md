@@ -1041,3 +1041,20 @@ Pendiente (equipo):
   - La página pública del consentimiento, que es la que carga el visor de la reserva, se ve sin el marco de la app. Se creó un ajuste de reserva temporal para la prueba y luego se borró.
   - `tsc`, lint y 444 pruebas en verde.
 
+## Enviar el consentimiento con una regla automática (F-004, OP01)
+
+- En Tareas › Automatizaciones hay:
+  - un disparador nuevo, **«Faltan unas horas para la cita»**: X horas antes, esté o no confirmada;
+  - una acción nueva, **«Enviar el consentimiento para firmar»**.
+- Para la cita, la regla busca los consentimientos que pide (tratamientos del plan y tipo de atención) y omite los ya firmados o con un enlace pendiente. Para el resto crea el pedido de firma a distancia y lo envía por WhatsApp o correo, igual que el botón del panel de la cita.
+- Si el paciente no tiene canal, el enlace queda en la cita para copiarlo y la ejecución queda como «omitida» con el motivo.
+- Solo se puede elegir con disparadores antes de la cita: «Se agenda una cita», «Faltan unas horas» o «Sigue sin confirmar». Con los demás, el formulario y la API lo rechazan con un mensaje claro.
+- **Pruebas:** `tests/automationTriggers.test.ts` (3 pruebas sin base).
+- **Verificado en local** con el envío reemplazado en memoria, así que no salió nada:
+  - la vista previa encuentra la cita;
+  - la regla crea un pedido y queda «Enviado … por correo»;
+  - una segunda regla igual queda omitida («ya están firmados o enviados»);
+  - en el navegador, la acción y su explicación aparecen.
+  - Todos los datos de prueba se borraron, incluida la auditoría.
+- Lo que queda de F-004 es la plantilla de Meta `firma_consentimiento`. Sin ella, WhatsApp no sale y el enlace va por correo.
+

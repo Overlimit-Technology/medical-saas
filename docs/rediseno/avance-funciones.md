@@ -26,5 +26,10 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | F-015 Autogestión de citas | 🟡 | ✅ | El recordatorio y el correo al agendar llevan «Confirmar, cancelar o cambiar la hora»; el portal tiene «Cambiar hora». Lo que la bloqueaba era F-002. |
 | F-007 Documentos personalizables | 🟡 | 🟡 | Tablas en plantillas y equivalentes legibles fuera de Latin-1. Faltan la fuente Unicode incrustada (hay que bajar una) y el envío por WhatsApp con el archivo (depende de Meta). |
 | F-109 Regla «sin pestañas nuevas» | 🟡 | ✅ | Revisados los 41 casos: lo propio abre en visor o diálogo, y las excepciones quedan anotadas en D-230. |
+| F-004 Consentimientos informados | 🟡 | ✅ | Firmar desde el portal (ya estaba) y ahora la regla de OP01 «Enviar el consentimiento para firmar». Falta solo la plantilla de Meta `firma_consentimiento`, que es de Meta. |
+| F-001 Agendamiento online | 🟡 | ✅ | Feriados por región de la sede (`HolidayService`), cupos grupales, «Avísame si se libera» y «Cualquier profesional» ya están. En producción falta que el equipo cargue los feriados (`scripts/sync-holidays.ts --apply`). |
+| F-105 `/legacy-access` | ❓ | ✅ | El equipo la eliminó (`679e472`, 20-12): sin `LEGACY_SOFTWARE_URL` se entra a la plataforma nueva. |
+| F-089 Medición y landings | ❓ | 🟡 | En `main` del sitio ya están `VITE_MARKETING_API=https://app.zensya.cl`, las pruebas A/B y las landings. Falta publicar el sitio (hoy muestra «Próximamente») y recorrerlo. |
+| F-090 Tickets de soporte | ❓ | 🟡 | El sitio tiene el formulario `/ayuda#soporte`: lo envía a un Apps Script (`docs/tickets/`) o, si no hay endpoint, abre WhatsApp o un correo. Falta definir `VITE_TICKET_ENDPOINT` y publicar el sitio. |
 
 Sin cambio de estado, pero con avance del equipo: F-018 DICOM (completo en código, falta probarlo con estudios reales), F-055 bandeja y F-086 WhatsApp por sede (falta Meta real), F-097 reputación (falta la aprobación de Google).

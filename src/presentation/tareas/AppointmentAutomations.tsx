@@ -12,6 +12,7 @@ import {
   defaultTaskTitle,
   MESSAGE_TEMPLATES,
   TEMPLATES_FOR,
+  CONSENT_TRIGGERS,
   TRIGGERS,
   type AutomationAction,
   type AutomationAssign,
@@ -63,7 +64,9 @@ function toBody(draft: Draft) {
       ? { title: draft.title.trim() || undefined, assign: draft.assign, dueHours: Number(draft.dueHours) || 0 }
       : draft.action === "message"
         ? { template: (draft.template || undefined) as AutomationTemplate | undefined }
-        : { roles: draft.roles };
+        : draft.action === "consent"
+          ? {}
+          : { roles: draft.roles };
   return { name: draft.name.trim(), trigger: draft.trigger, offsetHours: t.offset ? Number(draft.offsetHours) || 0 : 0, action: draft.action, config };
 }
 
@@ -258,7 +261,7 @@ export default function AppointmentAutomations() {
                 onChange={(v) => {
                   const t = v as AutomationTrigger;
                   const allowed = TEMPLATES_FOR[t] ?? [];
-                  setDraft({ ...draft, trigger: t, offsetHours: TRIGGERS[t].offset ? draft.offsetHours || "24" : "0", template: allowed[0] ?? "", action: draft.action === "message" && !allowed.length ? "task" : draft.action });
+                  setDraft({ ...draft, trigger: t, offsetHours: TRIGGERS[t].offset ? draft.offsetHours || "24" : "0", template: allowed[0] ?? "", action: (draft.action === "message" && !allowed.length) || (draft.action === "consent" && !CONSENT_TRIGGERS.includes(t)) ? "task" : draft.action });
                 }}
                 options={(Object.keys(TRIGGERS) as AutomationTrigger[]).map((k) => ({ value: k, label: TRIGGERS[k].label }))}
               />
@@ -274,6 +277,7 @@ export default function AppointmentAutomations() {
                 onChange={(v) => setDraft({ ...draft, action: v as AutomationAction, template: draft.template || (templates[0] ?? "") })}
                 options={(Object.keys(ACTION_LABEL) as AutomationAction[])
                   .filter((a) => a !== "message" || templates.length > 0)
+                  .filter((a) => a !== "consent" || CONSENT_TRIGGERS.includes(draft.trigger))
                   .map((a) => ({ value: a, label: ACTION_LABEL[a] }))}
               />
             </Field>
@@ -296,6 +300,11 @@ export default function AppointmentAutomations() {
               <Field label="Mensaje" hint="Sale por WhatsApp o correo según el paciente; respeta el consentimiento y las horas de silencio.">
                 <Select value={draft.template} onChange={(v) => setDraft({ ...draft, template: v as AutomationTemplate })} options={templates.map((k) => ({ value: k, label: MESSAGE_TEMPLATES[k] }))} placeholder="Elige" />
               </Field>
+            ) : null}
+            {draft.action === "consent" ? (
+              <p className="rounded-xl bg-surface-2 px-3 py-2.5 text-sm text-ink-2">
+                Envía por WhatsApp o correo el enlace para firmar los consentimientos que pide la cita (según los tratamientos de su plan y el tipo de atención, en Plantillas › Consentimiento). Se omiten los ya firmados o enviados. Si el paciente no tiene canal, el enlace queda en la cita para copiarlo.
+              </p>
             ) : null}
             {draft.action === "alert" ? (
               <fieldset>
