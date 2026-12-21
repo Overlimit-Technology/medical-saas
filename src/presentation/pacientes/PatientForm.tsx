@@ -4,6 +4,7 @@ import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useState } from "react";
 import { Button, Field, Input, Select } from "@/presentation/ui";
 import { SidePanel } from "@/presentation/ui";
+import { useAlert } from "@/presentation/common/dialogs";
 import { formatRun, isValidRun } from "@/lib/run";
 import type { PatientDetail } from "./types";
 
@@ -106,6 +107,30 @@ export default function PatientForm({
   const [consent, setConsent] = useState<boolean | null>(null);
   const [marketing, setMarketing] = useState(false);
   const [consentTouched, setConsentTouched] = useState(false);
+  const alert = useAlert();
+  // F-109: el texto vigente se lee aquí mismo (antes abría /consentimiento en otra pestaña).
+  const showConsent = async () => {
+    const res = await fetch("/api/consent").then((r) => r.json()).catch(() => null);
+    const sections = (res?.ok ? res.sections : null) as Array<{ key: string; title: string; body: string }> | null;
+    await alert({
+      title: "Términos y consentimiento informado",
+      tone: sections ? "info" : "error",
+      okLabel: "Cerrar",
+      message: sections ? (
+        <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1 text-left">
+          {res.version ? <p className="text-xs text-ink-3">Versión {res.version}</p> : null}
+          {sections.map((sec) => (
+            <section key={sec.key}>
+              <h3 className="text-sm font-semibold text-ink">{sec.title}</h3>
+              <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed text-ink-2">{sec.body}</p>
+            </section>
+          ))}
+        </div>
+      ) : (
+        "No se pudo cargar el texto. Prueba de nuevo en un momento."
+      ),
+    });
+  };
 
   useEffect(() => {
     if (open) {
@@ -251,9 +276,9 @@ export default function PatientForm({
           <legend className="px-1 text-sm font-medium text-ink">Consentimiento {editing ? "" : <span className="text-danger">*</span>}</legend>
           <p className="text-xs text-ink-3">
             Términos y condiciones y consentimiento informado: uso de datos para la reserva y la atención, avisos por WhatsApp y correo, encuestas y datos clínicos.{" "}
-            <a href="/consentimiento" target="_blank" rel="noreferrer" className="font-medium text-accent-strong underline underline-offset-2">
+            <button type="button" onClick={() => void showConsent()} className="font-medium text-accent-strong underline underline-offset-2">
               Ver el texto
-            </a>
+            </button>
           </p>
           <div className="mt-2 flex flex-wrap gap-4 text-sm text-ink" role="radiogroup" aria-label="¿Acepta el consentimiento?">
             {([

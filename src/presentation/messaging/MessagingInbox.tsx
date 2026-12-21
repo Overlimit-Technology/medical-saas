@@ -20,6 +20,7 @@ import ChatPane from "./ChatPane";
 import ContactPanel from "./ContactPanel";
 import AssistantPanel from "./AssistantPanel";
 import { useCrmTheme } from "./useCrmTheme";
+import { useFileViewer } from "@/presentation/common/useFileViewer";
 
 // Bandeja unificada (WhatsApp, Instagram, Messenger): lista | chat | ficha, con "Preguntar a la IA".
 // En celular (o con menos de 700 px de ancho) se apila: lista -> chat -> ficha. Diseno: "CRM Mensajeria Zensya" (aprobado).
@@ -38,6 +39,7 @@ export default function MessagingInbox({ replyTargetMinutes, headerTools }: { re
   const toast = useToast();
   const confirm = useConfirm();
   const prompt = usePrompt();
+  const files = useFileViewer("Archivo del chat");
   const { theme, cycle } = useCrmTheme();
 
   const [snapshot, setSnapshot] = useState<InboxSnapshot | null>(null);
@@ -549,7 +551,7 @@ export default function MessagingInbox({ replyTargetMinutes, headerTools }: { re
               onSendMedia={onSendMedia}
               onSendTemplate={onSendTemplate}
               onSimulateInbound={() => void onSimulateInbound()}
-              onOpenFile={(url) => window.open(url, "_blank", "noopener")}
+              onOpenFile={(url, mime, name) => files.open(url, mime, name)}
               onSaveToRecord={(message, index) => void onSaveToRecord(message, index)}
               onError={(message) => toast({ message, tone: "error" })}
             />
@@ -591,6 +593,7 @@ export default function MessagingInbox({ replyTargetMinutes, headerTools }: { re
           />
         )}
       </div>
+      {files.viewer}
     </div>
   );
 }

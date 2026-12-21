@@ -25,5 +25,6 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | F-002 Confirmaciones de citas | 🟡 | ✅ | Lo que faltaba ya está: botones «Confirmar» y «Cancelar» en WhatsApp (fase 2.2 del equipo), texto del correo editable por sede (`resolveEmailTemplate`), tarea si no confirma (automatización «La cita sigue sin confirmar») y enlaces sin `localhost` (`publicAppUrl` falla en producción sin `APP_PUBLIC_URL`). El cron está en `vercel.json` y `cron-crm.yml`. |
 | F-015 Autogestión de citas | 🟡 | ✅ | El recordatorio y el correo al agendar llevan «Confirmar, cancelar o cambiar la hora»; el portal tiene «Cambiar hora». Lo que la bloqueaba era F-002. |
 | F-007 Documentos personalizables | 🟡 | 🟡 | Tablas en plantillas y equivalentes legibles fuera de Latin-1. Faltan la fuente Unicode incrustada (hay que bajar una) y el envío por WhatsApp con el archivo (depende de Meta). |
+| F-109 Regla «sin pestañas nuevas» | 🟡 | ✅ | Revisados los 41 casos: lo propio abre en visor o diálogo, y las excepciones quedan anotadas en D-230. |
 
 Sin cambio de estado, pero con avance del equipo: F-018 DICOM (completo en código, falta probarlo con estudios reales), F-055 bandeja y F-086 WhatsApp por sede (falta Meta real), F-097 reputación (falta la aprobación de Google).

@@ -36,7 +36,7 @@ type Props = {
   onSendMedia: (file: File, caption: string) => Promise<boolean>;
   onSendTemplate: (template: WhatsAppTemplate, params: string[]) => Promise<boolean>;
   onSimulateInbound: () => void;
-  onOpenFile: (url: string) => void;
+  onOpenFile: (url: string, mime?: string | null, name?: string | null) => void;
   /** 2.1 (b): copia un adjunto recibido a los documentos del paciente vinculado. */
   onSaveToRecord?: (message: InboxMessage, index: number) => void;
   /** 2.4: aviso sobre el envío (por ejemplo, cupo de WhatsApp completo). */

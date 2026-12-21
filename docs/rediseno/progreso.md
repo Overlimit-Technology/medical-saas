@@ -1028,3 +1028,16 @@ Pendiente (equipo):
   - En Plantillas › Documentos › Nueva plantilla se insertó una tabla; el editor guarda `<table><tbody><tr><th><p>…`, que es lo que lee el servidor. Se cerró sin guardar.
   - Un PDF generado con esa forma de HTML, abierto y revisado: títulos de color, «Glicemia» en negrita, una celda de dos líneas, «>= 200 pg/ml · 0,5 µg» y «Stefan Capek».
 
+## Sin pestañas nuevas, revisado uno por uno (F-109, §3.1)
+
+- Se revisaron los 41 `target="_blank"` y `window.open`. Lo propio de la app ahora se abre dentro de ella:
+  - **Adjuntos** del chat del equipo y de la bandeja de mensajes, **respaldo de un gasto** y **archivos del panel personal**: visor a pantalla completa (`useFileViewer`, sobre `ImageViewerOverlay`), con Esc para cerrar y «Descargar». Lo que no se puede mostrar (Word, video…) se descarga sin salir.
+  - **Texto del consentimiento**: en la ficha del paciente, en un diálogo sobre el formulario; en la reserva online, en el visor encima del formulario, sin perder lo escrito.
+  - **«Crear paciente» desde la bandeja**: el formulario se abre ahí mismo y, al guardar, la conversación queda vinculada al paciente nuevo.
+  - **Comprobante del plan**: misma pestaña, con «Volver al plan».
+- Siguen abriéndose en otra pestaña, a propósito y anotado en D-230: sitios de terceros (WhatsApp, Google, SII), las páginas públicas que ve el paciente, el Ctrl o clic central en Usuarios y los correos de campañas.
+- **Verificado en local:**
+  - «Ver el texto» abre el diálogo con las secciones del consentimiento y Esc vuelve al formulario.
+  - La página pública del consentimiento, que es la que carga el visor de la reserva, se ve sin el marco de la app. Se creó un ajuste de reserva temporal para la prueba y luego se borró.
+  - `tsc`, lint y 444 pruebas en verde.
+

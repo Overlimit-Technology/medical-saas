@@ -70,7 +70,7 @@ export default function MessageBubble({
 }: {
   message: InboxMessage;
   conversation: InboxConversation;
-  onOpenFile: (url: string) => void;
+  onOpenFile: (url: string, mime?: string | null, name?: string | null) => void;
   onSaveToRecord?: (message: InboxMessage, index: number) => void;
   onRetry?: (m: InboxMessage) => void;
 }) {
@@ -106,7 +106,7 @@ export default function MessageBubble({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className="img-real" src={url} alt={text ? `Foto: ${text}` : `Foto enviada por ${who}`} loading="lazy" />
                 <span className="img-actions">
-                  <button type="button" className="btn" onClick={() => onOpenFile(url)}>
+                  <button type="button" className="btn" onClick={() => onOpenFile(url, attachment.mimeType || "image/jpeg", attachment.name ?? "Foto")}>
                     Ver foto
                   </button>
                   {canSave && <SaveToRecord name="la foto" onClick={() => onSaveToRecord?.(message, attachment.index)} />}
@@ -140,7 +140,7 @@ export default function MessageBubble({
                 <span className="doc-s">{[attachment.mimeType === "application/pdf" ? "PDF" : null, formatBytes(attachment.size)].filter(Boolean).join(" · ") || "Archivo"}</span>
               </span>
               {url && (
-                <button type="button" className="btn icon-b" aria-label={`Abrir ${name}`} onClick={() => onOpenFile(url)}>
+                <button type="button" className="btn icon-b" aria-label={`Abrir ${name}`} onClick={() => onOpenFile(url, attachment.mimeType, name)}>
                   <DownloadIcon />
                 </button>
               )}

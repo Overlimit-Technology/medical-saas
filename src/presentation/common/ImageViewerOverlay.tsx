@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Minus, Plus, RotateCcw, X } from "lucide-react";
+import { Download, Minus, Plus, RotateCcw, X } from "lucide-react";
 
 /**
  * PA14 · Visor de estudios dentro de la app (reemplaza abrir el archivo en otra pestaña).
@@ -15,19 +15,26 @@ export default function ImageViewerOverlay({
   title,
   mimeType,
   onClose,
+  label = "Estudio",
+  downloadName,
 }: {
   open: boolean;
   src: string | null;
   title: string;
   mimeType?: string | null;
   onClose: () => void;
+  /** Qué se está viendo, para el lector de pantalla («Estudio», «Archivo», «Respaldo»…). */
+  label?: string;
+  /** F-109: con nombre, muestra «Descargar» (reemplaza el «abrir en otra pestaña» para guardar el archivo). */
+  downloadName?: string | null;
 }) {
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [failed, setFailed] = useState(false);
   const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const isPdf = mimeType === "application/pdf";
+  // PDF y páginas HTML (p. ej. un texto público) van en un marco; lo demás se trata como imagen.
+  const isPdf = mimeType === "application/pdf" || mimeType === "text/html";
 
   const reset = useCallback(() => {
     setZoom(1);
@@ -70,7 +77,7 @@ export default function ImageViewerOverlay({
   const tool = "grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white disabled:opacity-40";
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={`Estudio: ${title}`} className="fixed inset-0 z-[9500] flex flex-col bg-slate-950/95">
+    <div role="dialog" aria-modal="true" aria-label={`${label}: ${title}`} className="fixed inset-0 z-[9500] flex flex-col bg-slate-950/95">
       <div className="flex items-center gap-2 px-4 py-3 text-white">
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</p>
         {!isPdf ? (
@@ -86,6 +93,11 @@ export default function ImageViewerOverlay({
               <RotateCcw className="h-4 w-4" aria-hidden />
             </button>
           </>
+        ) : null}
+        {downloadName ? (
+          <a href={src} download={downloadName} className={tool} aria-label={`Descargar ${downloadName}`} title="Descargar">
+            <Download className="h-4 w-4" aria-hidden />
+          </a>
         ) : null}
         <button ref={closeRef} type="button" className={tool} onClick={onClose} aria-label="Cerrar visor">
           <X className="h-4 w-4" aria-hidden />
@@ -124,7 +136,7 @@ export default function ImageViewerOverlay({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={src}
-            alt={`Imagen del estudio ${title}`}
+            alt={label === "Estudio" ? `Imagen del estudio ${title}` : title}
             draggable={false}
             onError={() => setFailed(true)}
             onDoubleClick={() => (zoom === 1 ? zoomBy(2) : reset())}

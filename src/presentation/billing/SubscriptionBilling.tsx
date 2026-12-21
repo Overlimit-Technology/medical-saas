@@ -253,7 +253,7 @@ export default function SubscriptionBilling() {
                       </button>
                     ) : null}
                     {c.payments.map((p) => (
-                      <a key={p.id} className="text-[13px] font-semibold text-accent-strong underline" href={`/configuracion/plan/comprobante/${p.id}`} target="_blank" rel="noreferrer">
+                      <a key={p.id} className="text-[13px] font-semibold text-accent-strong underline" href={`/configuracion/plan/comprobante/${p.id}`}>
                         Comprobante
                       </a>
                     ))}

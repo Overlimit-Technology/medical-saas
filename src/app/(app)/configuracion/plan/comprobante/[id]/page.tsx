@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { requireClinicSession } from "@/server/auth/requireSession";
 import { paymentReceipt } from "@/server/billing/SubscriptionBillingService";
+import Link from "next/link";
 import PrintButton from "@/presentation/billing/PrintButton";
 
 export const metadata = { title: "Comprobante de pago · Zensya" };
@@ -19,6 +20,9 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
   const lines = (Array.isArray(p.charge?.lines) ? p.charge?.lines : []) as Array<{ label: string; netClp: number }>;
   return (
     <main className="mx-auto my-8 w-full max-w-2xl rounded-3xl bg-white p-8 text-slate-900 shadow-sm print:my-0 print:shadow-none">
+      <Link href="/configuracion/plan" className="mb-4 inline-flex text-[13px] font-semibold text-accent-strong hover:underline print:hidden">
+        ← Volver al plan
+      </Link>
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="font-display text-[22px] font-bold">Comprobante de pago</p>

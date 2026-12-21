@@ -341,6 +341,7 @@ export async function listExpenses(s: ExpenseSession, f: ExpenseFilter) {
     costCenterId: r.costCenterId,
     costCenterName: r.costCenter?.name ?? null,
     hasAttachment: Boolean(r.attachmentKey),
+    attachmentMime: r.attachmentKey ? r.attachmentMime : null,
     fromCash: Boolean(r.cashEntryId),
     due: dueState(r, today),
   }));

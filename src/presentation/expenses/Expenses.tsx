@@ -35,6 +35,7 @@ import {
   type ExpenseStatus,
   type Summary,
 } from "@/lib/expenses/summary";
+import { useFileViewer } from "@/presentation/common/useFileViewer";
 
 type Item = {
   id: string;
@@ -54,6 +55,7 @@ type Item = {
   costCenterId: string | null;
   costCenterName: string | null;
   hasAttachment: boolean;
+  attachmentMime?: string | null;
   fromCash: boolean;
   due: DueState | null;
 };
@@ -126,6 +128,7 @@ const emptyExpense = (today: string) => ({
  */
 export default function Expenses({ isAdmin }: { isAdmin: boolean }) {
   const toast = useToast();
+  const files = useFileViewer("Respaldo del gasto");
   const confirm = useConfirm();
   const today = chileDateString(new Date());
   const [tab, setTab] = useState<Tab>("gastos");
@@ -531,15 +534,14 @@ export default function Expenses({ isAdmin }: { isAdmin: boolean }) {
                             </td>
                             <td className="whitespace-nowrap px-4 py-2.5 text-right">
                               {i.hasAttachment ? (
-                                <a
-                                  href={`/api/expenses/${i.id}/attachment`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
+                                <button
+                                  type="button"
+                                  onClick={() => files.open(`/api/expenses/${i.id}/attachment`, i.attachmentMime, `Respaldo · ${i.description}`)}
                                   className="mr-1 inline-grid h-8 w-8 place-items-center rounded-full text-ink-2 hover:text-ink"
                                   aria-label="Ver respaldo"
                                 >
                                   <Paperclip className="h-4 w-4" />
-                                </a>
+                                </button>
                               ) : null}
                               {isAdmin && i.status === "PENDING" ? (
                                 <Button
@@ -944,6 +946,7 @@ export default function Expenses({ isAdmin }: { isAdmin: boolean }) {
           ) : null}
         </div>
       </SidePanel>
+      {files.viewer}
     </View>
   );
 }

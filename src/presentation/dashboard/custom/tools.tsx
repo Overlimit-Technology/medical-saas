@@ -13,7 +13,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
-  ExternalLink,
   Eye,
   EyeOff,
   File as FileIcon,
@@ -212,8 +211,8 @@ function PreviewModal({ file, onClose }: { file: StoredFile; onClose: () => void
       <div role="dialog" aria-label={`Vista previa de ${file.name}`} className="zs-glass-strong zs-modal-in flex max-h-[92vh] w-[min(980px,100%)] flex-col overflow-hidden rounded-[28px]" onClick={(e) => e.stopPropagation()}>
         <header className="flex items-center gap-3 border-b border-white/70 px-5 py-3">
           <b className="min-w-0 flex-1 truncate font-display text-[15px] font-bold text-slate-900">{file.name}</b>
-          <a href={file.url} target="_blank" rel="noreferrer" className="zs-press grid h-9 w-9 place-items-center rounded-full text-slate-600 hover:bg-white hover:text-slate-900" aria-label="Abrir en otra pestaña" title="Abrir en otra pestaña">
-            <ExternalLink className="h-4 w-4" strokeWidth={1.9} />
+          <a href={file.storage === "local" ? `${file.url}?download=1` : file.url} download={file.name} className="zs-press grid h-9 w-9 place-items-center rounded-full text-slate-600 hover:bg-white hover:text-slate-900" aria-label={`Descargar ${file.name}`} title="Descargar">
+            <Download className="h-4 w-4" strokeWidth={1.9} />
           </a>
           <button type="button" onClick={onClose} className="zs-press grid h-9 w-9 place-items-center rounded-full text-slate-600 hover:bg-white hover:text-slate-900" aria-label="Cerrar vista previa">
             <X className="h-5 w-5" strokeWidth={1.9} />
@@ -616,9 +615,8 @@ export function FilesWidget({ widget, span, onUpdate, interactive }: { widget: W
           return (
             <li key={file.id} className="zs-in group/file relative flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors duration-200 hover:bg-white/70" style={{ "--i": Math.min(i, 8) } as CSSProperties}>
               <a
-                href={file.url}
-                target="_blank"
-                rel="noreferrer"
+                href={href}
+                download={file.name}
                 onClick={(e) => {
                   if (!canPreview(file)) return;
                   e.preventDefault();
@@ -652,7 +650,16 @@ export function FilesWidget({ widget, span, onUpdate, interactive }: { widget: W
                     aria-label="Nuevo nombre"
                   />
                 ) : (
-                  <a href={file.url} target="_blank" rel="noreferrer" className="block truncate text-[13px] font-medium text-slate-900 hover:text-accent-deep">
+                  <a
+                    href={href}
+                    download={file.name}
+                    onClick={(e) => {
+                      if (!canPreview(file)) return;
+                      e.preventDefault();
+                      setViewing(file);
+                    }}
+                    className="block truncate text-[13px] font-medium text-slate-900 hover:text-accent-deep"
+                  >
                     {file.name}
                   </a>
                 )}

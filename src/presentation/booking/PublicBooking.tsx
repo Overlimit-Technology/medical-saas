@@ -5,6 +5,7 @@ import { MANDATORY_CONSENT_LABEL, marketingConsentLabel } from "@/lib/consent/co
 import { Select } from "@/presentation/ui";
 import { BellRing, CalendarCheck, Clock, MapPin, Phone, Send, Sparkles, Users } from "lucide-react";
 import { isValidRun } from "@/lib/run";
+import ImageViewerOverlay from "@/presentation/common/ImageViewerOverlay";
 
 type Doctor = { id: string; name: string; specialty: string };
 type ClinicInfo = {
@@ -91,6 +92,8 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
   const [message, setMessage] = useState<string | null>(null);
 
   const [selected, setSelected] = useState<Slot | null>(null);
+  // F-109: el texto del consentimiento se lee encima del formulario (no en otra pestaña) y lo escrito no se pierde.
+  const [consentOpen, setConsentOpen] = useState(false);
   const [form, setForm] = useState({
     firstName: "",
     lastName: "",
@@ -457,9 +460,16 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
             />
             <span>
               {MANDATORY_CONSENT_LABEL}{" "}
-              <a href={`/reservar/${encodeURIComponent(bookingKey)}/consentimiento`} target="_blank" rel="noreferrer" className="font-medium text-accent-strong underline underline-offset-2">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setConsentOpen(true);
+                }}
+                className="font-medium text-accent-strong underline underline-offset-2"
+              >
                 (leer)
-              </a>
+              </button>
               .
             </span>
           </label>
@@ -785,6 +795,14 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
           </p>
         </section>
       )}
+      <ImageViewerOverlay
+        open={consentOpen}
+        src={`/reservar/${encodeURIComponent(bookingKey)}/consentimiento`}
+        title="Términos y consentimiento informado"
+        mimeType="text/html"
+        label="Documento"
+        onClose={() => setConsentOpen(false)}
+      />
     </main>
   );
 }

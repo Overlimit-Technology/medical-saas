@@ -4,6 +4,7 @@ import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useState } from "react";
 import Select from "@/presentation/common/Select";
 import { usePrompt } from "@/presentation/common/dialogs";
+import PatientForm from "@/presentation/pacientes/PatientForm";
 import {
   CHANNEL_META,
   type BookingOptions,
@@ -61,6 +62,8 @@ export default function ContactPanel(props: Props) {
   const prompt = usePrompt();
   const channel = CHANNEL_META[conversation.channel];
   const [linking, setLinking] = useState(false);
+  // F-109: el paciente se crea aquí (antes se abría Pacientes en otra pestaña) y queda vinculado a la conversación.
+  const [creatingPatient, setCreatingPatient] = useState(false);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<PatientHit[]>([]);
   const [agendaOpen, setAgendaOpen] = useState(false);
@@ -192,7 +195,7 @@ export default function ContactPanel(props: Props) {
                   onClick={() =>
                     card.demo
                       ? props.onInfo("Prototipo: aquí se crea el paciente. Usa “Vincular a paciente” para elegir uno ficticio.")
-                      : window.open("/pacientes", "_blank", "noopener")
+                      : setCreatingPatient(true)
                   }
                 >
                   Crear paciente
@@ -238,6 +241,15 @@ export default function ContactPanel(props: Props) {
             </button>
           </div>
         )}
+        <PatientForm
+          open={creatingPatient}
+          patient={null}
+          onClose={() => setCreatingPatient(false)}
+          onSaved={(patient) => {
+            setCreatingPatient(false);
+            void props.onLink(patient.id);
+          }}
+        />
       </div>
 
       <div className="fsec">

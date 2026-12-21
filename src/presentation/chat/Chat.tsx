@@ -5,6 +5,7 @@ import { Archive, LogOut, Pencil, Plus, Users } from "lucide-react";
 import { useConfirm } from "@/presentation/common/dialogs";
 import GroupDialog from "./GroupDialog";
 import { MentionComposer, withMentions } from "./MentionComposer";
+import { useFileViewer } from "@/presentation/common/useFileViewer";
 import {
   useChatViewModel,
   getDisplayName,
@@ -102,6 +103,7 @@ function GroupAvatar({ name, className = "h-12 w-12 rounded-[18px] text-sm" }: {
 export default function Chat() {
   const { state, actions, refs } = useChatViewModel();
   const confirm = useConfirm();
+  const files = useFileViewer("Archivo del chat");
   const [groupDialog, setGroupDialog] = useState<{ open: boolean; group: ChatGroup | null }>({ open: false, group: null });
   const group = state.selectedGroup;
   // Integrantes que se pueden mencionar con @ (sin uno mismo). En conversaciones de a dos no hay menciones.
@@ -444,21 +446,25 @@ export default function Chat() {
                               >
                                 <div className="space-y-2">
                                   {message.attachmentUrl && isImageType(message.attachmentType) && (
-                                    <a href={message.attachmentUrl} target="_blank" rel="noopener noreferrer">
+                                    <button
+                                      type="button"
+                                      className="block"
+                                      aria-label={`Ver ${message.attachmentName ?? "la imagen"} en grande`}
+                                      onClick={() => files.open(message.attachmentUrl!, message.attachmentType || "image/jpeg", message.attachmentName ?? "Imagen")}
+                                    >
                                       <img
                                         src={message.attachmentUrl}
                                         alt={message.attachmentName ?? "imagen"}
                                         className="max-h-64 rounded-2xl object-contain"
                                       />
-                                    </a>
+                                    </button>
                                   )}
 
                                   {message.attachmentUrl && !isImageType(message.attachmentType) && (
-                                    <a
-                                      href={message.attachmentUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm transition ${
+                                    <button
+                                      type="button"
+                                      onClick={() => files.open(message.attachmentUrl!, message.attachmentType, message.attachmentName ?? "Archivo")}
+                                      className={`flex w-full items-center gap-3 text-left rounded-2xl px-3 py-2.5 text-sm transition ${
                                         own ? "bg-white/10 hover:bg-white/20" : "bg-surface-2 hover:bg-surface-2"
                                       }`}
                                     >
@@ -477,7 +483,7 @@ export default function Chat() {
                                           </p>
                                         )}
                                       </div>
-                                    </a>
+                                    </button>
                                   )}
 
                                   {message.text && (
@@ -592,6 +598,7 @@ export default function Chat() {
         onClose={() => setGroupDialog({ open: false, group: null })}
         onSave={actions.saveGroup}
       />
+      {files.viewer}
     </div>
   );
 }
