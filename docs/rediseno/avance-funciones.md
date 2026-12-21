@@ -31,5 +31,6 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | F-105 `/legacy-access` | ❓ | ✅ | El equipo la eliminó (`679e472`, 20-12): sin `LEGACY_SOFTWARE_URL` se entra a la plataforma nueva. |
 | F-089 Medición y landings | ❓ | 🟡 | En `main` del sitio ya están `VITE_MARKETING_API=https://app.zensya.cl`, las pruebas A/B y las landings. Falta publicar el sitio (hoy muestra «Próximamente») y recorrerlo. |
 | F-090 Tickets de soporte | ❓ | 🟡 | El sitio tiene el formulario `/ayuda#soporte`: lo envía a un Apps Script (`docs/tickets/`) o, si no hay endpoint, abre WhatsApp o un correo. Falta definir `VITE_TICKET_ENDPOINT` y publicar el sitio. |
+| F-033 Flujo de caja | 🟡 | ✅ | Los pagos en línea ya entraban por la caja; se suman los que quedaron «por aplicar». Revisar con datos reales queda para producción. |
 
 Sin cambio de estado, pero con avance del equipo: F-018 DICOM (completo en código, falta probarlo con estudios reales), F-055 bandeja y F-086 WhatsApp por sede (falta Meta real), F-097 reputación (falta la aprobación de Google).

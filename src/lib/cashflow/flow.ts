@@ -3,10 +3,13 @@
  * Fechas en días de Chile (AAAA-MM-DD). Montos en pesos enteros.
  */
 
-export const FLOW_SOURCES = ["caja", "ingreso", "convenio", "devolucion", "gasto"] as const;
+export const FLOW_SOURCES = ["caja", "en_linea", "ingreso", "convenio", "devolucion", "gasto"] as const;
 export type FlowSource = (typeof FLOW_SOURCES)[number];
 export const FLOW_SOURCE_LABEL: Record<FlowSource, string> = {
   caja: "Cobros en caja",
+  // F-033: los pagos en línea aplicados ya entran en «Cobros en caja» (medio «Pago en línea»); estos llegaron sobre una
+  // cuenta ya pagada o anulada y quedan para revisar, pero el dinero sí entró.
+  en_linea: "Pagos en línea por revisar",
   ingreso: "Otros ingresos de caja",
   convenio: "Pagos de convenios",
   devolucion: "Devoluciones",

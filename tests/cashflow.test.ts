@@ -213,6 +213,18 @@ test("integración: cobro, devolución, ingreso y egreso mueven el flujo de hoy"
   assert.equal(src(next, "devolucion") - src(prev, "devolucion"), 4000);
   assert.equal(src(next, "gasto") - src(prev, "gasto"), 9000);
 
+  // F-033: un pago en línea aprobado que no se pudo aplicar a una venta entra igual (neto de lo devuelto).
+  const online = await prisma.payment.create({
+    data: { clinicId: admin.clinicId, provider: "MERCADOPAGO", amount: 7000, refundedAmount: 2000, status: "PARTIALLY_REFUNDED", approvedAt: new Date(), salePaymentId: "unapplied", idempotencyKey: `${tag}-online` },
+  });
+  try {
+    const withOnline = await F.getCashFlow(admin, { from: today, to: today, granularity: "day" });
+    assert.equal(src(withOnline, "en_linea") - src(next, "en_linea"), 5000);
+    assert.equal(withOnline.totals.income - next.totals.income, 5000);
+  } finally {
+    await prisma.payment.delete({ where: { id: online.id } });
+  }
+
   const proj = await F.getProjection(admin);
   assert.equal(proj.days.length, 30);
   assert.equal(proj.from, today);

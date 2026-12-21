@@ -1058,3 +1058,13 @@ Pendiente (equipo):
   - Todos los datos de prueba se borraron, incluida la auditoría.
 - Lo que queda de F-004 es la plantilla de Meta `firma_consentimiento`. Sin ella, WhatsApp no sale y el enlace va por correo.
 
+## Flujo de caja con los pagos en línea (F-033)
+
+- Revisado: los pagos en línea aprobados (Mercado Pago) ya entraban al flujo. Al aprobarse se registran en la caja «Pagos en línea» con el medio «Pago en línea», y sus devoluciones también aparecen.
+- Faltaba un caso: el pago que llega sobre una cuenta ya pagada o anulada queda «por aplicar» (`salePaymentId = "unapplied"`) y no pasaba por la caja, aunque el dinero sí entró.
+  - Ahora entra como **«Pagos en línea por revisar»**, neto de lo devuelto, el día en que se aprobó.
+- **Prueba:** `tests/cashflow.test.ts` suma ese caso: pago de $7.000 con $2.000 devueltos, que mueve el flujo en $5.000.
+  - Pasa 6 de 6 contra la base local, con una copia temporal que usa la sede local. La sede `seed_cm_clinic_centro` no existe en esa base, lo mismo que ya pasaba antes.
+  - No quedaron datos de prueba.
+- Queda del lado del equipo revisar con datos reales cuando haya cobros en línea en producción.
+
