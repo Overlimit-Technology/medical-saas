@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, History, Pencil, Plus, Trash2, Zap } from "lucide-react";
+import { ChevronLeft, Eye, History, Pencil, Plus, Trash2, Zap } from "lucide-react";
 import { Badge, Button, Chip, Field, Input, Select, SidePanel, cn } from "@/presentation/ui";
 import { Loading, Notice, PageHead } from "@/presentation/ui/zs";
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
@@ -36,6 +36,7 @@ type Rule = {
   runs30d: Record<string, number>;
 };
 type Run = { id: string; status: string; detail: string | null; createdAt: string; taskId: string | null; appointmentId: string | null; appointment: { startAt: string; patient: string } | null };
+type Preview = { days: number; count: number; capped: boolean; summary: string; sample: Array<{ patient: string; startAt: string; professional: string }>; example: string | null };
 type Draft = { id?: string; name: string; trigger: AutomationTrigger; offsetHours: string; action: AutomationAction; title: string; assign: AutomationAssign; dueHours: string; template: AutomationTemplate | ""; roles: Array<"ADMIN" | "SECRETARY" | "DOCTOR"> };
 
 const EMPTY: Draft = { name: "", trigger: "unconfirmed_before", offsetHours: "24", action: "task", title: "", assign: "SECRETARY", dueHours: "2", template: "", roles: ["SECRETARY"] };
@@ -52,6 +53,18 @@ async function call(url: string, init?: RequestInit) {
   const j = await res.json().catch(() => null);
   if (!res.ok || !j?.ok) throw new Error(j?.error ?? "No se pudo guardar.");
   return j;
+}
+
+/** Lo que se manda al servidor al guardar o pedir la vista previa. */
+function toBody(draft: Draft) {
+  const t = TRIGGERS[draft.trigger];
+  const config: AutomationConfig =
+    draft.action === "task"
+      ? { title: draft.title.trim() || undefined, assign: draft.assign, dueHours: Number(draft.dueHours) || 0 }
+      : draft.action === "message"
+        ? { template: (draft.template || undefined) as AutomationTemplate | undefined }
+        : { roles: draft.roles };
+  return { name: draft.name.trim(), trigger: draft.trigger, offsetHours: t.offset ? Number(draft.offsetHours) || 0 : 0, action: draft.action, config };
 }
 
 function toDraft(r: Rule): Draft {
@@ -75,7 +88,13 @@ export default function AppointmentAutomations() {
   const [rules, setRules] = useState<Rule[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraftState] = useState<Draft | null>(null);
+  const [preview, setPreview] = useState<{ data: Preview | null; error: string | null; loading: boolean } | null>(null);
+  // Cualquier cambio en la regla deja vieja la vista previa.
+  const setDraft = (d: Draft | null) => {
+    setDraftState(d);
+    setPreview(null);
+  };
   const [log, setLog] = useState<{ rule: Rule; runs: Run[] | null } | null>(null);
 
   const load = useCallback(async () => {
@@ -127,16 +146,20 @@ export default function AppointmentAutomations() {
     }
   };
 
+  const runPreview = async () => {
+    if (!draft) return;
+    setPreview({ data: null, error: null, loading: true });
+    try {
+      const j = await call("/api/automations/preview", { method: "POST", body: JSON.stringify(toBody(draft)) });
+      setPreview({ data: j.preview, error: null, loading: false });
+    } catch (e) {
+      setPreview({ data: null, error: e instanceof Error ? e.message : "No se pudo calcular la vista previa.", loading: false });
+    }
+  };
+
   const save = async () => {
     if (!draft) return;
-    const t = TRIGGERS[draft.trigger];
-    const config: AutomationConfig =
-      draft.action === "task"
-        ? { title: draft.title.trim() || undefined, assign: draft.assign, dueHours: Number(draft.dueHours) || 0 }
-        : draft.action === "message"
-          ? { template: (draft.template || undefined) as AutomationTemplate | undefined }
-          : { roles: draft.roles };
-    const body = { name: draft.name.trim(), trigger: draft.trigger, offsetHours: t.offset ? Number(draft.offsetHours) || 0 : 0, action: draft.action, config };
+    const body = toBody(draft);
     setBusy("save");
     try {
       if (draft.id) await call(`/api/automations/${draft.id}`, { method: "PATCH", body: JSON.stringify(body) });
@@ -290,6 +313,36 @@ export default function AppointmentAutomations() {
                 <p className="mt-1.5 text-xs text-ink-3">El aviso lleva el nombre corto del paciente, la hora y el profesional: nada clínico.</p>
               </fieldset>
             ) : null}
+            <section className="rounded-xl border border-line bg-surface-2/40 p-3" aria-live="polite">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium text-ink">Vista previa</p>
+                <Button size="sm" variant="ghost" icon={Eye} loading={preview?.loading} onClick={() => void runPreview()}>
+                  {preview?.data ? "Volver a calcular" : "Ver con qué citas se activaría"}
+                </Button>
+              </div>
+              {!preview ? <p className="mt-1 text-xs text-ink-3">Revisa los últimos 7 días sin guardar ni mandar nada.</p> : null}
+              {preview?.error ? <p className="mt-1 text-sm text-danger">{preview.error}</p> : null}
+              {preview?.data ? (
+                <div className="mt-2 flex flex-col gap-2 text-sm">
+                  <p className="text-ink-2">
+                    {preview.data.count === 0
+                      ? `En los últimos ${preview.data.days} días no se habría activado con ninguna cita.`
+                      : `En los últimos ${preview.data.days} días se habría activado con ${preview.data.capped ? "más de " : ""}${preview.data.count} ${preview.data.count === 1 ? "cita" : "citas"}.`}
+                  </p>
+                  {preview.data.sample.length ? (
+                    <ul className="flex flex-col gap-0.5 text-xs text-ink-2">
+                      {preview.data.sample.map((x, i) => (
+                        <li key={i}>
+                          {x.patient} · {when(x.startAt)} · {x.professional}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {preview.data.example ? <p className="rounded-lg bg-surface px-2.5 py-1.5 text-xs text-ink">{preview.data.example}</p> : null}
+                  <p className="text-xs text-ink-3">Al encenderla cuenta desde ese momento: estas citas pasadas no se tocan.</p>
+                </div>
+              ) : null}
+            </section>
           </div>
         ) : null}
       </SidePanel>

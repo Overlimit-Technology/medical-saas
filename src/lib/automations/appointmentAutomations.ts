@@ -5,7 +5,7 @@ import { z } from "zod";
  * disparadores, acciones, validación y el texto «cuando … → …».
  */
 
-export type AutomationTrigger = "created" | "unconfirmed_before" | "cancelled" | "no_show" | "completed" | "payment_pending" | "consent_unsigned";
+export type AutomationTrigger = "created" | "unconfirmed_before" | "cancelled" | "no_show" | "completed" | "payment_pending" | "consent_unsigned" | "consent_link_pending";
 export type AutomationAction = "task" | "message" | "alert";
 
 /** offset: "before" = X horas antes de la cita; "after" = X horas después; null = al instante. */
@@ -17,6 +17,7 @@ export const TRIGGERS: Record<AutomationTrigger, { label: string; offset: "befor
   completed: { label: "La cita se atendió", offset: "after", offsetLabel: "horas después de la cita (0 = al instante)", hint: "Útil para un llamado de seguimiento." },
   payment_pending: { label: "Quedó sin cobrar", offset: "after", offsetLabel: "horas después de la cita", hint: "Atendida y con el pago pendiente." },
   consent_unsigned: { label: "Consentimiento sin firmar", offset: "after", offsetLabel: "horas después de crearlo", hint: "Ficha de consentimiento de la cita sin la firma." },
+  consent_link_pending: { label: "Consentimiento enviado y sin firmar", offset: "after", offsetLabel: "horas después de enviarlo", hint: "El paciente recibió el enlace para firmar desde su casa y todavía no lo firma." },
 };
 
 export const ACTION_LABEL: Record<AutomationAction, string> = { task: "Crear una tarea", message: "Enviar un mensaje al paciente", alert: "Avisar al equipo" };
@@ -59,7 +60,7 @@ const configSchema = z.object({
 export const automationInputSchema = z
   .object({
     name: z.string().trim().min(1, "Ponle un nombre.").max(120),
-    trigger: z.enum(["created", "unconfirmed_before", "cancelled", "no_show", "completed", "payment_pending", "consent_unsigned"]),
+    trigger: z.enum(["created", "unconfirmed_before", "cancelled", "no_show", "completed", "payment_pending", "consent_unsigned", "consent_link_pending"]),
     offsetHours: z.number().int().min(0).max(720).default(0),
     action: z.enum(["task", "message", "alert"]),
     config: configSchema.default({}),
@@ -86,8 +87,18 @@ const DEFAULT_TITLES: Record<AutomationTrigger, string> = {
   completed: "Seguimiento · {paciente} (atendido el {fecha})",
   payment_pending: "Cobrar · {paciente} ({fecha} {hora})",
   consent_unsigned: "Falta la firma del consentimiento · {paciente} ({fecha})",
+  consent_link_pending: "Recordar la firma del consentimiento · {paciente} ({fecha})",
 };
 export const defaultTaskTitle = (t: AutomationTrigger) => DEFAULT_TITLES[t];
+
+/** Tipo de tarea por defecto según el disparador (la tarea de firma se ve como «Firma» en Tareas). */
+export function defaultTaskType(t: AutomationTrigger): (typeof TASK_TYPES)[number] {
+  if (t === "consent_unsigned" || t === "consent_link_pending") return "SIGNATURE";
+  if (t === "unconfirmed_before") return "CONFIRM";
+  if (t === "payment_pending") return "CHARGE";
+  if (t === "no_show" || t === "cancelled") return "CALL";
+  return "FOLLOW_UP";
+}
 
 /** Reemplaza {paciente}, {fecha}, {hora} y {profesional}. */
 export const fillTitle = (tpl: string, vars: Record<string, string>) => tpl.replace(/\{(paciente|fecha|hora|profesional)\}/g, (_m, k: string) => vars[k] ?? "");

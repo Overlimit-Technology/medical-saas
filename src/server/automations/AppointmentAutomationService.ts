@@ -9,6 +9,7 @@ import {
   ACTION_LABEL,
   automationInputSchema,
   defaultTaskTitle,
+  defaultTaskType,
   describeAutomation,
   fillTitle,
   TRIGGERS,
@@ -39,6 +40,7 @@ import { professionalName } from "@/lib/people/professionalName";
 const MAX_PER_RULE = 200;
 const LOOKBACK_MS = 7 * 86_400_000;
 const HOUR = 3_600_000;
+const PREVIEW_DAYS = 7;
 
 const ACTIVE_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
 
@@ -104,7 +106,8 @@ export function candidateWhere(rule: Pick<Rule, "clinicId" | "trigger" | "offset
     case "payment_pending":
       return { ...base, status: "COMPLETED", paymentStatus: "PENDING", endAt: { lte: new Date(now.getTime() - off), gte: maxDate(new Date(rule.activeSince.getTime() - off), new Date(now.getTime() - 30 * 86_400_000)) } };
     case "consent_unsigned":
-      return null; // se resuelve aparte (fichas de consentimiento sin firma)
+    case "consent_link_pending":
+      return null; // se resuelven aparte (fichas y enlaces de consentimiento sin firma)
     default:
       return null;
   }
@@ -130,9 +133,29 @@ async function consentCandidates(rule: Rule, now: Date, onlyAppointmentId?: stri
     .filter((id): id is string => Boolean(id));
 }
 
+/** Citas con un enlace de consentimiento enviado al paciente (firma a distancia) que sigue sin firmar tras X horas. */
+async function consentLinkCandidates(rule: Rule, now: Date, onlyAppointmentId?: string) {
+  const off = rule.offsetHours * HOUR;
+  const requests = await prisma.consentRequest.findMany({
+    where: {
+      clinicId: rule.clinicId,
+      appointmentId: onlyAppointmentId ? onlyAppointmentId : { not: null },
+      status: "PENDING",
+      // Un enlace vencido ya no se puede firmar: lo que corresponde es mandar otro, no recordar este.
+      expiresAt: { gt: now },
+      createdAt: { lte: new Date(now.getTime() - off), gte: maxDate(new Date(rule.activeSince.getTime() - off), new Date(now.getTime() - 30 * 86_400_000)) },
+    },
+    select: { appointmentId: true },
+    orderBy: { createdAt: "asc" },
+    take: MAX_PER_RULE,
+  });
+  return requests.map((r) => r.appointmentId).filter((id): id is string => Boolean(id));
+}
+
 async function candidates(rule: Rule, now: Date, onlyAppointmentId?: string): Promise<Appt[]> {
-  if (rule.trigger === "consent_unsigned") {
-    const ids = Array.from(new Set(await consentCandidates(rule, now, onlyAppointmentId)));
+  if (rule.trigger === "consent_unsigned" || rule.trigger === "consent_link_pending") {
+    const found = rule.trigger === "consent_unsigned" ? await consentCandidates(rule, now, onlyAppointmentId) : await consentLinkCandidates(rule, now, onlyAppointmentId);
+    const ids = Array.from(new Set(found));
     if (!ids.length) return [];
     return prisma.appointment.findMany({ where: { id: { in: ids }, clinicId: rule.clinicId }, select: apptSelect });
   }
@@ -151,7 +174,7 @@ async function runAction(rule: Rule, appt: Appt): Promise<{ status: "DONE" | "SK
       data: {
         clinicId: rule.clinicId,
         title,
-        type: (config.taskType ?? "FOLLOW_UP") as TaskType,
+        type: (config.taskType ?? defaultTaskType(rule.trigger as AutomationTrigger)) as TaskType,
         origin: "AUTOMATIC",
         ruleKey: `AUTO:${rule.id}`,
         dedupeKey: `AUTO:${rule.id}:${appt.id}`,
@@ -243,6 +266,42 @@ export class AppointmentAutomationService {
       summary: describeAutomation({ trigger: r.trigger as AutomationTrigger, offsetHours: r.offsetHours, action: r.action as AutomationAction, config: r.config as AutomationConfig }),
       runs30d: Object.fromEntries(counts.filter((c) => c.automationId === r.id).map((c) => [c.status, c._count._all])) as Record<string, number>,
     }));
+  }
+
+  /**
+   * Vista previa sin guardar ni actuar: con qué citas se habría activado la regla en los últimos 7 días y cómo
+   * se vería la tarea o el aviso con la primera. Solo lee; no crea registros ni manda mensajes.
+   */
+  static async preview(clinicId: string, input: AutomationInput, now = new Date()) {
+    const raw = (input ?? {}) as Partial<AutomationInput>;
+    const data = automationInputSchema.parse({ ...raw, name: raw.name?.toString().trim() || "Vista previa" });
+    const rule: Rule = {
+      id: "vista-previa",
+      clinicId,
+      name: data.name,
+      enabled: true,
+      trigger: data.trigger,
+      offsetHours: data.offsetHours,
+      action: data.action,
+      config: data.config as Prisma.JsonValue,
+      activeSince: new Date(now.getTime() - PREVIEW_DAYS * 86_400_000),
+      createdById: null,
+    };
+    const found = (await candidates(rule, now)).sort((x, y) => x.startAt.getTime() - y.startAt.getTime());
+    const first = found[0];
+    const vars = first ? { paciente: patientShort(first), fecha: shortDate(first.startAt), hora: hm(first.startAt), profesional: doctorLabel(first) } : null;
+    let example: string | null = null;
+    if (vars && data.action === "task") example = `Tarea: ${fillTitle(data.config.title?.trim() || defaultTaskTitle(data.trigger), vars).slice(0, 200)}`;
+    if (vars && data.action === "alert") example = `Aviso «${data.name}»: ${vars.paciente} · ${vars.fecha} ${vars.hora} · ${vars.profesional}`;
+    if (vars && data.action === "message") example = `Mensaje «${data.config.template === "cita_cancelada" ? "Cita cancelada" : "Recordatorio de cita"}» a ${vars.paciente}, si tiene canal y consentimiento.`;
+    return {
+      days: PREVIEW_DAYS,
+      count: found.length,
+      capped: found.length >= MAX_PER_RULE,
+      summary: describeAutomation({ trigger: data.trigger, offsetHours: data.offsetHours, action: data.action, config: data.config }),
+      sample: found.slice(0, 5).map((x) => ({ patient: patientShort(x), startAt: x.startAt.toISOString(), professional: doctorLabel(x) })),
+      example,
+    };
   }
 
   static async create(clinicId: string, input: AutomationInput, actorId: string) {

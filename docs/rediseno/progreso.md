@@ -967,3 +967,14 @@ Pendiente (equipo):
   - Contra el servicio, ya sobre los cambios del 20-12: la segunda reserva fue a «Dra. Paz» (MultiA ya tenía una); en una hora donde solo ella estaba libre también fue a ella; y una cuarta reserva en una hora llena se rechazó.
   - Datos de prueba borrados (citas, pacientes, boxes, perfiles, ajustes temporales y avisos).
 
+## Automatizaciones de citas: firma a distancia y vista previa (F-030)
+
+- **Disparador nuevo «Consentimiento enviado y sin firmar»**: X horas después de mandarle al paciente el enlace para firmar desde su casa, si sigue sin firmar, crea una tarea o avisa al equipo. Ignora los enlaces firmados, anulados o vencidos: un enlace vencido no se recuerda, se manda otro. No ofrece mensaje al paciente porque el enlace va cifrado y no se puede reenviar el mismo. El disparador que ya existía («Consentimiento sin firmar») sigue cubriendo las fichas de consentimiento de la consulta.
+- **Tipo de tarea según el disparador**: firma → «Firma», sin confirmar → «Confirmar», sin cobrar → «Cobrar», inasistencia o cancelación → «Llamar». Antes todas quedaban como «Seguimiento».
+- **Vista previa** en el panel de la regla (`POST /api/automations/preview`, solo administración): cuántas citas habría tomado en los últimos 7 días, hasta 5 de ejemplo y cómo se vería la tarea, el aviso o el mensaje con la primera. No guarda, no crea registros y no manda nada.
+- **Pruebas:** `tests/automationTriggers.test.ts` (2 pruebas, sin base).
+- **Verificado en local:**
+  - Contra la base: de 4 enlaces de una cita (50 h, 10 h, firmado y vencido), con 48 h solo cuenta el de 50 h. Dos barridos seguidos dejan una sola tarea, de tipo «Firma». La vista previa con «mensaje» se rechaza.
+  - En `/tareas/automatizaciones` como administración: el disparador aparece, «Qué hace» no ofrece mensaje y la vista previa muestra 1 cita con su tarea de ejemplo.
+  - Datos de prueba borrados.
+

@@ -1,0 +1,24 @@
+# Avance de funciones (auditoría del 8-12-2026)
+
+Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 funciones. Cuenta: ✅ = 1, 🟡 = 0,5, ❌ y ❓ = 0. «Hecha» quiere decir hecha en código y probada en local; lo que depende de una cuenta o un trámite externo queda 🟡.
+
+| Fecha | ✅ | 🟡 | ❌ | ❓ | Avance |
+|---|---|---|---|---|---|
+| 8-12 (auditoría) | 29 | 47 | 25 | 6 | 49 % |
+| 14-12 | 41 | 40 | 21 | 5 | 57 % |
+| 21-12 | 46 | 40 | 16 | 5 | 62 % |
+
+## Cambios desde el 14-12
+
+| Función | Antes | Ahora | Por qué |
+|---|---|---|---|
+| F-020 Inventario | ❌ | ✅ | `68ce725`: bodegas, lotes, movimientos, insumos por tratamiento y avisos. |
+| F-006 Recetas con vademécum | ❌ | ✅ | `ec5384c` y la fase 4.1 del equipo (`5d5d1ae`, mezcladas en `cf90c0e`). Falta cargar el vademécum real del ISP. |
+| F-019 Portal del paciente | 🟡 | ✅ | Ya tenía reagendar y firmar; suma recetas (`ec5384c`) y pagar deudas (`cc68e47`). |
+| F-057 Pagos en línea (CO01) | ❌ | 🟡 | Fase 3 del equipo con Mercado Pago. Cada clínica debe conectar su cuenta. |
+| F-076 Cobro de la suscripción (PS02) | ❌ | 🟡 | `68a40b2` con Flow. Falta la cuenta de Flow y activar la cobranza por clínica. |
+| F-079 Saldo de WhatsApp (PS05) | ❌ | 🟡 | `WhatsAppUsage`: cupo mensual, avisos al 80 % y 100 % y cobro por mensaje extra. No es un saldo prepago. |
+| F-017 Citas grupales y por turnos | 🟡 | ✅ | «Cualquier profesional» (`1f41a85`). Los cupos grupales en la reserva y arrastrar la sesión ya estaban (`7b33349`). |
+| F-030 Tareas automáticas de citas | 🟡 | ✅ | Disparador «Consentimiento enviado y sin firmar» y vista previa. El cron ya está en `cron-crm.yml`; falta que el equipo defina `CRON_SECRET` en GitHub. |
+
+Sin cambio de estado, pero con avance del equipo: F-018 DICOM (completo en código, falta probarlo con estudios reales), F-055 bandeja y F-086 WhatsApp por sede (falta Meta real), F-097 reputación (falta la aprobación de Google).
