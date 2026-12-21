@@ -709,6 +709,18 @@ export class MetaChatService {
    * Respuesta automática (bloque 1): sale como mensaje de sistema, sin usuario que la envíe y sin tomar la
    * conversación. Máximo una cada 10 minutos por conversación para no entrar en bucles.
    */
+  /** Últimos mensajes de una conversación, para respuestas del sistema (asistente del chat web). Sin control de usuario: no exponer en rutas. */
+  static async recentTurnsForSystem(clinicId: string, conversationId: string, limit = 12) {
+    const ctx = await inbox();
+    const conversation = await findConversationIn(ctx, clinicId, conversationId);
+    const rows = await ctx.messages
+      .find({ clinicId, conversationId: conversation._id, direction: { $in: ["INBOUND", "OUTBOUND"] }, status: { $ne: "FAILED" } })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .toArray();
+    return rows.reverse().map((row) => ({ direction: row.direction, senderType: row.senderType, text: row.text ?? "", createdAt: row.createdAt }));
+  }
+
   static async sendAutoReply(input: { clinicId: string; conversationId: string; text: string; senderLabel?: string }) {
     const text = input.text.trim().slice(0, 4096);
     if (!text) return null;
@@ -973,7 +985,7 @@ export class MetaChatService {
     return rows.map((row) => ({
       id: (row._id as ObjectId).toHexString(),
       from: row.direction === "INBOUND" ? ("visitor" as const) : ("clinic" as const),
-      author: row.direction === "INBOUND" ? null : row.senderType === "SYSTEM" ? "Respuesta automática" : (row.senderLabel ?? "").trim().split(/\s+/)[0] || "Equipo",
+      author: row.direction === "INBOUND" ? null : row.senderType === "SYSTEM" ? (row.senderLabel === "Asistente virtual" ? "Asistente virtual" : "Respuesta automática") : (row.senderLabel ?? "").trim().split(/\s+/)[0] || "Equipo",
       text: row.text ?? "",
       at: row.createdAt.toISOString(),
     }));

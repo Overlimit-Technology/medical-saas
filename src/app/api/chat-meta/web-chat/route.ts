@@ -11,6 +11,7 @@ const updateSchema = z.object({
   greeting: z.string().max(1000).optional(),
   color: z.string().max(20).optional(),
   allowedOrigins: z.array(z.string().max(200)).max(30).optional(),
+  aiAssistant: z.boolean().optional(),
 });
 
 function fail(error: unknown, fallback: string) {

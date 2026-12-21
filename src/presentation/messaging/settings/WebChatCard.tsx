@@ -13,6 +13,7 @@ type Settings = {
   greeting: string;
   color: string;
   allowedOrigins: string[];
+  aiAssistant: boolean;
 };
 
 async function call(method: "GET" | "PUT" | "POST", body?: unknown) {
@@ -151,6 +152,31 @@ export default function WebChatCard({ isAdmin }: { isAdmin: boolean }) {
                   />
                   <span>Uno por línea. Si lo dejas vacío, el botón funciona en cualquier sitio donde se pegue el código.</span>
                 </label>
+              </div>
+
+              <div className="mt-4 flex flex-col items-start gap-3 rounded-xl border border-line p-4">
+                <div className="min-w-0">
+                  <p className="font-medium text-ink">Asistente IA</p>
+                  <p className="text-sm text-ink-2">
+                    Contesta preguntas de precios, horarios y ubicación y muestra horas libres con el enlace para reservar. Solo usa datos
+                    públicos de la sede (los ves en CRM › Configuración › Asistente IA) y se calla en cuanto alguien del equipo responde.
+                    Sus mensajes quedan en la bandeja como «Asistente virtual».
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={settings.aiAssistant}
+                  aria-label="Asistente IA en el chat del sitio"
+                  disabled={!isAdmin || busy}
+                  onClick={() => void save({ aiAssistant: !settings.aiAssistant }, settings.aiAssistant ? "Asistente IA apagado" : "Asistente IA encendido")}
+                  className="inline-flex min-h-11 items-center gap-3 rounded-full border border-line px-4 text-sm text-ink transition hover:border-accent disabled:opacity-60"
+                >
+                  <span className={`relative h-6 w-10 rounded-full transition-colors ${settings.aiAssistant ? "bg-accent" : "bg-line"}`}>
+                    <span className={`absolute top-1 h-4 w-4 rounded-full bg-surface shadow transition-transform duration-200 ${settings.aiAssistant ? "translate-x-5" : "translate-x-1"}`} />
+                  </span>
+                  {settings.aiAssistant ? "Encendido" : "Apagado"}
+                </button>
               </div>
 
               {isAdmin && (

@@ -78,6 +78,8 @@ function pickSlots(slots: BookingSlot[]) {
 export async function runBookingAssistant(input: {
   clinic: PublicClinic;
   messages: AssistantMessage[];
+  /** false: la sede no tiene la reserva en línea activa; se responde, pero sin ofrecer horas. */
+  allowSlots?: boolean;
 }): Promise<AssistantResult> {
   const messages = input.messages
     .slice(-MAX_MESSAGES)
@@ -88,7 +90,7 @@ export async function runBookingAssistant(input: {
     .filter((message) => message.text.trim());
 
   if (!messages.some((message) => message.role === "user")) {
-    throw new Error("Escribe que necesitas.");
+    throw new Error("Escribe qué necesitas.");
   }
 
   const doctors = await BookingService.listDoctors(input.clinic.clinicId);
@@ -133,7 +135,9 @@ export async function runBookingAssistant(input: {
   let reply = result.data.reply.trim();
   let slots: AssistantSlot[] = [];
 
-  if (result.data.intent === "BOOK") {
+  if (result.data.intent === "BOOK" && input.allowSlots === false) {
+    reply = `${reply ? `${reply} ` : ""}Cuéntanos qué día y horario te acomodan y recepción te confirma la hora por aquí.`.trim();
+  } else if (result.data.intent === "BOOK") {
     const found = await BookingService.getSlots(input.clinic, {
       doctorId,
       fromDate: date ?? today,
@@ -146,15 +150,15 @@ export async function runBookingAssistant(input: {
     }));
 
     if (slots.length === 0) {
-      reply = `${reply ? `${reply} ` : ""}No encontre horas con esos filtros en los proximos dias. Prueba otro dia, otro horario u otro profesional.`.trim();
+      reply = `${reply ? `${reply} ` : ""}No encontré horas con esos filtros en los próximos días. Prueba otro día, otro horario u otro profesional.`.trim();
     }
   }
 
   if (!reply) {
     reply =
       result.data.intent === "HUMAN"
-        ? `Para esto es mejor hablar con recepcion${input.clinic.phone ? ` al ${input.clinic.phone}` : ""}.`
-        : "Cuentame que necesitas y te muestro las horas disponibles.";
+        ? `Para esto es mejor hablar con recepción${input.clinic.phone ? ` al ${input.clinic.phone}` : ""}.`
+        : "Cuéntame qué necesitas y te muestro las horas disponibles.";
   }
 
   return { reply, intent: result.data.intent, slots, filters };

@@ -82,7 +82,7 @@ export async function processMetaWebhook(
   payload: Record<string, unknown>,
   resolveRoute: MetaRouteResolver = resolveRouteFromDb,
   touch: (connectionId: string) => Promise<void> = touchConnectionEvent,
-  autoReply: (clinicId: string, conversationId: string, text: string) => Promise<void> = dispatchAutoReply,
+  autoReply: (clinicId: string, conversationId: string, text: string) => Promise<unknown> = dispatchAutoReply,
   comments: (payload: Record<string, unknown>) => Promise<CommentResult> = (p) => processInstagramComments(p),
   revoke: (wabaId: string, reason: string) => Promise<number> = (wabaId, reason) => revokeConnections({ wabaId }, reason),
   buttons: ButtonHandler = defaultButtonHandler,

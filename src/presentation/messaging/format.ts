@@ -83,6 +83,8 @@ export function firstName(name: string) {
 export function handleOf(conversation: InboxConversation) {
   if (conversation.channel === "WHATSAPP") return conversation.contact.phone ?? `+${conversation.contact.externalUserId}`;
   if (conversation.channel === "INSTAGRAM") return conversation.contact.username ? `@${conversation.contact.username}` : conversation.contact.displayName;
+  // Chat del sitio: el visitante deja correo o teléfono (en username y phone).
+  if (conversation.channel === "WEB") return conversation.contact.username ?? conversation.contact.phone ?? conversation.contact.displayName;
   return `${conversation.contact.displayName} (Messenger)`;
 }
 

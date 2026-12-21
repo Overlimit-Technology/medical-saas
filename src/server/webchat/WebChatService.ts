@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { AuditService } from "@/server/audit/AuditService";
 import { MetaChatService } from "@/server/chat-meta/MetaChatService";
 import { dispatchAutoReply } from "@/server/chat-meta/autoReplyDispatch";
+import { maybeAssistantReply } from "./webChatAssistant";
 import { WEBCHAT_LIMITS, cleanText, isHexColor, normalizeOrigins } from "@/lib/webchat/webChatRules";
 
 // Chat del sitio web de la clínica: configuración por sede y visitantes. Los mensajes viven en la bandeja
@@ -18,6 +19,7 @@ export type WebChatSettingsView = {
   greeting: string;
   color: string;
   allowedOrigins: string[];
+  aiAssistant: boolean;
   updatedAt: string;
 };
 
@@ -27,9 +29,10 @@ export type WebChatSettingsInput = {
   greeting?: string;
   color?: string;
   allowedOrigins?: string[];
+  aiAssistant?: boolean;
 };
 
-function view(row: { enabled: boolean; publicKey: string; title: string; greeting: string; color: string; allowedOrigins: unknown; updatedAt: Date }): WebChatSettingsView {
+function view(row: { enabled: boolean; publicKey: string; title: string; greeting: string; color: string; allowedOrigins: unknown; aiAssistant: boolean; updatedAt: Date }): WebChatSettingsView {
   return {
     enabled: row.enabled,
     publicKey: row.publicKey,
@@ -37,6 +40,7 @@ function view(row: { enabled: boolean; publicKey: string; title: string; greetin
     greeting: row.greeting,
     color: row.color,
     allowedOrigins: normalizeOrigins(row.allowedOrigins),
+    aiAssistant: row.aiAssistant,
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -51,11 +55,13 @@ export class WebChatError extends Error {
 export class WebChatService {
   /** Configuración de la sede; la primera vez se crea apagada con una clave nueva. */
   static async getSettings(clinicId: string): Promise<WebChatSettingsView> {
-    const row = await prisma.webChatSettings.upsert({
-      where: { clinicId },
-      create: { clinicId, publicKey: newKey() },
-      update: {},
-    });
+    // Dos pantallas abiertas a la vez pueden crearla en paralelo: si la otra ganó, se lee la suya.
+    const row = await prisma.webChatSettings
+      .upsert({ where: { clinicId }, create: { clinicId, publicKey: newKey() }, update: {} })
+      .catch(async (error: unknown) => {
+        if ((error as { code?: string })?.code !== "P2002") throw error;
+        return prisma.webChatSettings.findUniqueOrThrow({ where: { clinicId } });
+      });
     return view(row);
   }
 
@@ -78,6 +84,7 @@ export class WebChatService {
       data.color = input.color;
     }
     if (input.allowedOrigins !== undefined) data.allowedOrigins = normalizeOrigins(input.allowedOrigins);
+    if (typeof input.aiAssistant === "boolean") data.aiAssistant = input.aiAssistant;
     const row = await prisma.webChatSettings.update({ where: { clinicId }, data });
     if (typeof input.enabled === "boolean") {
       await AuditService.record({
@@ -86,6 +93,17 @@ export class WebChatService {
         module: "configuracion",
         action: input.enabled ? "webchat.enable" : "webchat.disable",
         summary: input.enabled ? "Activó el chat del sitio web" : "Apagó el chat del sitio web",
+        entityType: "WebChatSettings",
+        entityId: clinicId,
+      });
+    }
+    if (typeof input.aiAssistant === "boolean") {
+      await AuditService.record({
+        clinicId,
+        actorId: userId,
+        module: "configuracion",
+        action: input.aiAssistant ? "webchat.ai.enable" : "webchat.ai.disable",
+        summary: input.aiAssistant ? "Encendió el asistente IA del chat del sitio" : "Apagó el asistente IA del chat del sitio",
         entityType: "WebChatSettings",
         entityId: clinicId,
       });
@@ -163,9 +181,16 @@ export class WebChatService {
     if (!text) throw new WebChatError("Escribe un mensaje.", 400);
     const saved = await MetaChatService.ingestWebMessage({ clinicId, visitorId: visitor.id, displayName: visitor.displayName, email: visitor.email, phone: visitor.phone, text });
     // Las respuestas automáticas de la bandeja (palabras clave y fuera de horario) también valen para el sitio.
-    await dispatchAutoReply(clinicId, saved.conversationId, text).catch((error) =>
-      console.error("[webchat] respuesta automática", error instanceof Error ? error.message : error)
-    );
+    const autoReplied = await dispatchAutoReply(clinicId, saved.conversationId, text).catch((error) => {
+      console.error("[webchat] respuesta automática", error instanceof Error ? error.message : error);
+      return false;
+    });
+    // F-069: si no hubo respuesta automática, contesta el asistente de reservas (si la sede lo encendió).
+    if (!autoReplied) {
+      await maybeAssistantReply({ clinicId, conversationId: saved.conversationId }).catch((error) =>
+        console.error("[webchat] asistente IA", error instanceof Error ? error.message : error)
+      );
+    }
     return MetaChatService.webVisitorMessages(clinicId, visitor.id, null);
   }
 

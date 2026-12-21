@@ -4071,6 +4071,8 @@ model WebChatSettings {
   color          String   @default("#0f8f9c")
   /// Dominios donde se permite el botón (vacío = cualquiera).
   allowedOrigins Json     @default("[]")
+  /// F-069: el asistente de reservas con IA contesta mientras nadie del equipo responde. Apagado por defecto.
+  aiAssistant    Boolean  @default(false)
   updatedById    String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

@@ -16,12 +16,12 @@ export function parseAutoReplyConfig(value: unknown): AutoReplyConfig | null {
   return { keywords, afterHours };
 }
 
-/** Se llama por cada mensaje entrante nuevo. Errores no frenan la ingesta: quedan en el log. */
-export async function dispatchAutoReply(clinicId: string, conversationId: string, text: string) {
+/** Se llama por cada mensaje entrante nuevo. Errores no frenan la ingesta: quedan en el log. Devuelve true si respondió. */
+export async function dispatchAutoReply(clinicId: string, conversationId: string, text: string): Promise<boolean> {
   const settings = await prisma.clinicSettings.findUnique({ where: { clinicId }, select: { autoReplies: true } });
   const config = parseAutoReplyConfig(settings?.autoReplies);
-  if (!config) return;
+  if (!config) return false;
   const reply = pickAutoReply(text, new Date(), config);
-  if (!reply) return;
-  await MetaChatService.sendAutoReply({ clinicId, conversationId, text: reply });
+  if (!reply) return false;
+  return (await MetaChatService.sendAutoReply({ clinicId, conversationId, text: reply })) !== null;
 }

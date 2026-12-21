@@ -1161,3 +1161,29 @@ Pasa 5/5 en local. Todo lo creado en estas pruebas se borró.
 - **Ojo:** el `.env` de esta copia tiene `GEMINI_API_KEY`, y el script de prueba la usó una vez. Solo viajaron datos inventados de la sede local; el RUT de prueba se ocultó antes de enviar. Los scripts locales deben quitar esa clave.
 - **Falta (equipo):** `GEMINI_API_KEY` en producción, que depende de la decisión de IA06, y `APP_PUBLIC_URL` para que aparezca el enlace de reserva.
 
+## El asistente de reservas IA contesta en el chat del sitio (F-069) y revisión de fichas por especialidad (F-103)
+
+- **Asistente en el chat del sitio:** se enciende en CRM › Configuración › Integraciones › Chat del sitio › «Asistente IA». Viene apagado.
+  - **Qué hace:** cuando un visitante escribe y no saltó una respuesta automática, contesta con el mismo asistente de la reserva en línea. Responde precios, horarios y ubicación, muestra hasta 4 horas libres reales y pone «Reserva aquí: …». No reserva por su cuenta.
+  - **Sin reserva en línea:** si la sede no la tiene activa, responde igual, pero no ofrece horas ni enlace, y pide el horario preferido para que recepción confirme.
+  - **Cuándo se calla:** si alguien del equipo escribió en los últimos 30 minutos.
+  - **Límites:** 200 respuestas por sede al día.
+  - **En la bandeja:** sus mensajes quedan como «Asistente virtual» y el visitante los ve con ese nombre.
+  - **Código:** `src/server/webchat/webChatAssistant.ts`, `MetaChatService.recentTurnsForSystem`, y `WebChatService.postVisitorMessage` lo llama.
+- **Migración `20261223110000_webchat_ai_assistant`:** agrega `WebChatSettings.aiAssistant` (apagado por defecto). No toca datos.
+- **Arreglos de paso:**
+  - Las respuestas del asistente de la reserva ahora llevan tildes («recepción», «Cuéntame», «próximos días»).
+  - En la bandeja, una conversación del sitio mostraba «(Messenger)»; ahora muestra el correo o el teléfono del visitante.
+  - Abrir la configuración del chat en dos pantallas a la vez ya no falla (choque al crearla).
+- **Pruebas:**
+  - `tests/webChatAssistant.test.ts` (4, sin base de datos): formato de la respuesta, historial, que se calle tras una respuesta del equipo y que vuelva a los 30 minutos, apagado y sin reserva en línea.
+  - En el navegador local: encendido desde Integraciones, conversación en `/chat-sitio/…` con respuesta del asistente, la bandeja con «Asistente virtual», y tras contestar desde la bandeja el asistente ya no respondió. Datos de prueba borrados.
+- **Servidor local (`.claude/launch.json`):** ahora corre con `META_CHAT_STORE=memory` (la bandeja en memoria, nunca el Mongo remoto) y `AI_PROVIDER=mock` (no llama a Gemini).
+- **Pendiente:** contestar por WhatsApp e Instagram usa el mismo módulo, pero queda para cuando Meta esté conectado, porque se cobra por mensaje y hay que probarlo con la cuenta real.
+- **F-103 · Fichas por especialidad:** revisada la pestaña Plantillas › Fichas por especialidad con sesión de administración.
+  - Agregar un campo crea la versión 1.
+  - Si otra persona guarda encima, responde 409 («Otra persona guardó cambios…»).
+  - «Volver a la ficha de fábrica» deja las dos versiones en el historial.
+  - Datos de prueba borrados.
+  - El odontograma ya estaba (14-12). Queda solo confirmar con el equipo si faltan especialidades.
+
