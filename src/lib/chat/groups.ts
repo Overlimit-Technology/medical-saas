@@ -51,3 +51,41 @@ export function systemLine(kind: "created" | "added" | "removed" | "left" | "ren
       return `${actor} cambió el nombre a «${extra}»`;
   }
 }
+
+/** «@todos» menciona a todo el grupo. */
+export const MENTION_ALL = "todos";
+
+/**
+ * F-032 · A quién menciona un mensaje del grupo: integrantes nombrados con «@Nombre» (o «@todos»), sin quien
+ * escribe. Un nombre cuenta solo si después no sigue una letra o un número («@Ana» no menciona a «Ana María»
+ * cuando se escribió «@Ana María», y viceversa).
+ */
+export function mentionedIds(text: string, members: Array<{ id: string; name: string }>, senderId: string): string[] {
+  const others = members.filter((m) => m.id !== senderId && m.name.trim());
+  // Letras (con tildes y ñ) y números; sin el flag «u», que el compilador no acepta con este target.
+  const isWordChar = (ch: string | undefined) => Boolean(ch && (/[0-9a-z]/i.test(ch) || ch.toLowerCase() !== ch.toUpperCase()));
+  /** Posición de «@nombre» con borde de palabra a ambos lados, o -1. */
+  const find = (hay: string, name: string) => {
+    const needle = `@${name.toLowerCase()}`;
+    for (let from = 0; ; ) {
+      const at = hay.indexOf(needle, from);
+      if (at < 0) return -1;
+      if (!isWordChar(hay[at - 1]) && !isWordChar(hay[at + needle.length])) return at;
+      from = at + 1;
+    }
+  };
+  let rest = text.toLowerCase();
+  if (find(rest, MENTION_ALL) >= 0) return others.map((m) => m.id);
+  // Primero los nombres largos, y cada mención encontrada se borra del texto: así «@Ana María» no cuenta también
+  // como «@Ana» (otra persona).
+  const hits: string[] = [];
+  for (const m of [...others].sort((a, b) => b.name.length - a.name.length)) {
+    let found = false;
+    for (let at = find(rest, m.name); at >= 0; at = find(rest, m.name)) {
+      found = true;
+      rest = `${rest.slice(0, at)} ${rest.slice(at + m.name.length + 1)}`;
+    }
+    if (found) hits.push(m.id);
+  }
+  return hits;
+}

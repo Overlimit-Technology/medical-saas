@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { decryptField, encryptField } from "@/server/security/fieldCrypto";
-import { canManageGroup, cleanGroupName, GROUP_MAX_MEMBERS, isAllowedAttachmentUrl, memberDiff, systemLine } from "@/lib/chat/groups";
+import { canManageGroup, cleanGroupName, GROUP_MAX_MEMBERS, isAllowedAttachmentUrl, memberDiff, mentionedIds, systemLine } from "@/lib/chat/groups";
 
 /**
  * F-032 · Grupos del chat del equipo. Solo ven un grupo sus integrantes; el texto se guarda cifrado.
@@ -218,15 +218,36 @@ export const GroupChatService = {
       prisma.teamChatGroup.update({ where: { id: g.id }, data: { lastMessageAt: now } }),
       prisma.teamChatGroupMember.update({ where: { groupId_userId: { groupId: g.id, userId: actor.userId } }, data: { lastReadAt: now } }),
     ]);
-    const who = await names([actor.userId]);
+    const who = await names(g.members.map((x) => x.userId));
+    const senderName = who.get(actor.userId) ?? "";
+    // Menciones: aviso en la campana a cada integrante nombrado con @ (o @todos). El aviso no lleva el texto.
+    const mentions = text ? mentionedIds(text, g.members.map((x) => ({ id: x.userId, name: who.get(x.userId) ?? "" })), actor.userId) : [];
+    if (mentions.length) {
+      await prisma.internalAlert
+        .create({
+          data: {
+            clinicId: actor.clinicId,
+            createdById: actor.userId,
+            eventType: "CUSTOM",
+            title: "Te mencionaron en el chat del equipo",
+            message: `${senderName || "Alguien del equipo"} te mencionó en el grupo «${g.name.slice(0, 60)}».`,
+            referenceType: "CHAT_GROUP",
+            referenceId: g.id,
+            recipients: { create: mentions.map((userId) => ({ userId, deliveryStatus: "SKIPPED" as const, deliveryError: "Mención en el chat del equipo: solo aviso en la campana." })) },
+          },
+        })
+        // El mensaje ya quedó guardado; si el aviso falla, no se pierde el envío.
+        .catch((e) => console.error("[chat] aviso de mención", e instanceof Error ? e.message : e));
+    }
     return {
       id: m.id,
       conversationId: g.id,
       senderId: actor.userId,
-      senderName: who.get(actor.userId) ?? "",
+      senderName,
       recipientId: g.id,
       system: false,
       text,
+      mentions,
       createdAt: now.toISOString(),
       ...(input.attachment ? { attachmentUrl: input.attachment.url, attachmentName: input.attachment.fileName, attachmentType: input.attachment.fileType, attachmentSize: input.attachment.fileSize } : {}),
     };

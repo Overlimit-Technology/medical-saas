@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Archive, LogOut, Pencil, Plus, Users } from "lucide-react";
 import { useConfirm } from "@/presentation/common/dialogs";
 import GroupDialog from "./GroupDialog";
+import { MentionComposer, withMentions } from "./MentionComposer";
 import {
   useChatViewModel,
   getDisplayName,
@@ -103,6 +104,8 @@ export default function Chat() {
   const confirm = useConfirm();
   const [groupDialog, setGroupDialog] = useState<{ open: boolean; group: ChatGroup | null }>({ open: false, group: null });
   const group = state.selectedGroup;
+  // Integrantes que se pueden mencionar con @ (sin uno mismo). En conversaciones de a dos no hay menciones.
+  const mentionable = group ? group.memberIds.map((id, i) => ({ id, name: group.memberNames[i] ?? "" })).filter((m) => m.id !== state.currentUserId && m.name) : [];
   const active = Boolean(state.selectedContact || group);
 
   const leave = async (g: ChatGroup) => {
@@ -479,7 +482,7 @@ export default function Chat() {
 
                                   {message.text && (
                                     <p className="whitespace-pre-wrap break-words text-sm leading-6">
-                                      {message.text}
+                                      {group ? withMentions(message.text, group.memberNames, own) : message.text}
                                     </p>
                                   )}
                                 </div>
@@ -546,13 +549,13 @@ export default function Chat() {
                     >
                       <PaperclipIcon />
                     </button>
-                    <textarea
+                    <MentionComposer
                       value={state.draft}
-                      onChange={(e) => actions.setDraft(e.target.value)}
+                      onChange={actions.setDraft}
                       onPaste={actions.handlePaste}
-                      rows={1}
-                      placeholder={group ? `Escribe un mensaje para ${group.name}...` : `Escribe un mensaje para ${state.selectedContact?.firstName || "este contacto"}...`}
-                      className="min-h-[56px] flex-1 resize-none rounded-[20px] border border-line bg-surface-2 px-3.5 py-3 text-sm text-ink outline-none transition focus:border-line focus:bg-surface"
+                      members={mentionable}
+                      placeholder={group ? `Escribe un mensaje para ${group.name} · @ para mencionar...` : `Escribe un mensaje para ${state.selectedContact?.firstName || "este contacto"}...`}
+                      className="block min-h-[56px] resize-none rounded-[20px] border border-line bg-surface-2 px-3.5 py-3 text-sm text-ink outline-none transition focus:border-line focus:bg-surface"
                     />
                     <button
                       type="button"

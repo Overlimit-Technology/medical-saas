@@ -2,7 +2,7 @@
 // Ejecutar: npm run test:chat-grupos
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canManageGroup, cleanGroupName, isAllowedAttachmentUrl, memberDiff, systemLine } from "../src/lib/chat/groups";
+import { canManageGroup, cleanGroupName, isAllowedAttachmentUrl, memberDiff, systemLine, mentionedIds } from "../src/lib/chat/groups";
 
 test("nombre: espacios normalizados y máximo 60", () => {
   assert.equal(cleanGroupName("  Turno   tarde "), "Turno tarde");
@@ -34,4 +34,20 @@ test("adjuntos solo desde el Cloudinary de la app", () => {
 test("avisos de sistema", () => {
   assert.equal(systemLine("renamed", "Ana", "Recepción"), "Ana cambió el nombre a «Recepción»");
   assert.equal(systemLine("left", "Ana"), "Ana salió del grupo");
+});
+
+test("menciones: @Nombre con borde de palabra, nombres largos primero y @todos", () => {
+  const members = [
+    { id: "yo", name: "Paz Soto" },
+    { id: "ana", name: "Ana" },
+    { id: "anam", name: "Ana María" },
+    { id: "luis", name: "Luis Rojas" },
+  ];
+  assert.deepEqual(mentionedIds("Hola @Ana María, ¿viste?", members, "yo"), ["anam"]);
+  assert.deepEqual(mentionedIds("@Ana María y @ana revisen", members, "yo").sort(), ["ana", "anam"]);
+  assert.deepEqual(mentionedIds("@Anabel no es del grupo", members, "yo"), []);
+  assert.deepEqual(mentionedIds("correo@ana.cl no es mención", members, "yo"), []);
+  assert.deepEqual(mentionedIds("me escribo a mí @Paz Soto", members, "yo"), []);
+  assert.deepEqual(mentionedIds("@todos reunión a las 9", members, "yo").sort(), ["ana", "anam", "luis"]);
+  assert.deepEqual(mentionedIds("sin menciones", members, "yo"), []);
 });

@@ -978,3 +978,18 @@ Pendiente (equipo):
   - En `/tareas/automatizaciones` como administración: el disparador aparece, «Qué hace» no ofrece mensaje y la vista previa muestra 1 cita con su tarea de ejemplo.
   - Datos de prueba borrados.
 
+## Menciones en el chat del equipo (F-032)
+
+- En un grupo, al escribir «@» aparecen sus integrantes y «@todos». Las flechas eligen, y Enter o Tab completan. En las conversaciones de a dos no hay menciones.
+- Cada persona mencionada recibe un aviso en la campana: «Te mencionaron en el chat del equipo», con quién y en qué grupo, pero sin el texto del mensaje (que va cifrado). Si el aviso falla, el mensaje igual queda enviado.
+- La regla que detecta menciones está en `mentionedIds` (`src/lib/chat/groups.ts`):
+  - Exige borde de palabra, así que `correo@ana.cl` o «@Anabel» no mencionan a Ana.
+  - Revisa primero los nombres largos, así que «@Ana María» no avisa también a «Ana».
+  - Nunca avisa a quien escribe.
+- Las menciones se resaltan en los mensajes; en la burbuja propia van subrayadas para que se lean sobre el color.
+- Los grupos ya existían (`chatGroups`). Sigue pendiente revisar en producción el nombre de la base de Mongo (`MONGO_DB_NAME` contra `MONGODB_DB_NAME`) para las conversaciones de a dos.
+- **Pruebas:** 1 prueba nueva en `tests/chatGroups.test.ts`.
+- **Verificado en local** como administración:
+  - Grupo de prueba con la Dra. Paz: «Hola @Pa» sugirió «@Dra. Paz», el mensaje salió resaltado y quedó un solo aviso, para ella.
+  - Grupo y aviso borrados.
+
