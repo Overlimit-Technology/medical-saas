@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BarChart3, CalendarX2, CircleSlash, DoorOpen, Receipt, Repeat, Stethoscope, UserCheck, UserPlus, Wallet } from "lucide-react";
+import { BarChart3, CalendarX2, CircleSlash, DoorOpen, Receipt, Repeat, Sparkles, Stethoscope, UserCheck, UserPlus, Wallet } from "lucide-react";
+import { reportInsights, type Insight } from "@/lib/reportes/reportInsights";
 import { Card, CardHeader, Chip, EmptyState, ErrorState, KpiCard, Skeleton, formatCLP } from "@/presentation/ui";
 import type { ReportesData } from "@/server/reportes/ReportesService";
 
@@ -87,6 +88,8 @@ export default function Reportes() {
             <KpiCard label="Recurrencia (ya se había atendido)" value={k.recurrence} previous={p.recurrence} format={pct} comparisonLabel={cmp} icon={Repeat} />
             <KpiCard label="Retención (volvió del período anterior)" value={k.retention} previous={p.retention} format={pct} comparisonLabel={cmp} icon={UserCheck} />
           </div>
+
+          <ReportReading key={periodo} periodo={periodo} data={data} />
 
           <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
             <Card>
@@ -204,3 +207,76 @@ export default function Reportes() {
     </div>
   );
 }
+
+const TONE: Record<Insight["tone"], string> = {
+  warn: "border-amber-200 bg-amber-50/70",
+  good: "border-emerald-200 bg-emerald-50/70",
+  info: "border-line bg-white/70",
+};
+
+/** F-066 · Lectura del período: reglas al tiro y, a pedido, el resumen de la IA (solo cifras agregadas). */
+function ReportReading({ periodo, data }: { periodo: Periodo; data: ReportesData }) {
+  const [ai, setAi] = useState<{ summary: string | null; answer: string | null; insights: Insight[]; source: "ai" | "rules"; simulated: boolean } | null>(null);
+  const [question, setQuestion] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const insights = ai?.insights ?? reportInsights(data);
+
+  const ask = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/reportes/ia", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ periodo, question: question.trim() || null }) });
+      const j = await res.json().catch(() => null);
+      if (!res.ok || !j?.ok) throw new Error(j?.error || "No se pudo leer el período.");
+      setAi(j);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo leer el período.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader title="Lectura del período" description="Lo que más cambió y qué conviene revisar. Solo se usan cifras de la sede, nunca datos de pacientes." />
+      {ai?.summary ? <p className="mt-3 text-[14.5px] leading-relaxed text-ink">{ai.summary}</p> : null}
+      {ai?.answer ? <p className="mt-2 rounded-xl bg-accent-mist p-3 text-[14px] leading-relaxed text-ink"><b>Respuesta:</b> {ai.answer}</p> : null}
+      {insights.length ? (
+        <ul className="mt-4 grid gap-2 md:grid-cols-2">
+          {insights.map((x, i) => (
+            <li key={i} className={`rounded-xl border p-3 ${TONE[x.tone]}`}>
+              <p className="text-[14px] font-semibold text-ink">{x.title}</p>
+              <p className="text-[13px] leading-relaxed text-ink-2">{x.detail}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-[13.5px] text-ink-2">Nada fuera de lo normal: las cifras se movieron menos de lo que vale la pena destacar.</p>
+      )}
+      <form
+        className="mt-4 flex flex-wrap gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void ask();
+        }}
+      >
+        <label className="sr-only" htmlFor="report-question">Pregunta sobre el período</label>
+        <input
+          id="report-question"
+          value={question}
+          maxLength={300}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder="Pregunta algo (opcional): ¿por qué bajaron los ingresos?"
+          className="h-10 min-w-[240px] flex-1 rounded-full border border-line bg-white px-4 text-[14px] text-ink outline-none focus:border-accent"
+        />
+        <button type="submit" disabled={busy} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-accent px-4 text-[13.5px] font-semibold text-on-accent transition hover:brightness-95 disabled:opacity-60">
+          <Sparkles className="h-4 w-4" aria-hidden /> {busy ? "Leyendo…" : "Explicar con IA"}
+        </button>
+      </form>
+      {ai?.source === "rules" && ai.simulated ? <p className="mt-2 text-[12.5px] text-amber-700">La IA no está configurada en el servidor: se muestra la lectura por reglas.</p> : null}
+      {error ? <p role="alert" className="mt-2 text-[13px] text-danger">{error}</p> : null}
+    </Card>
+  );
+}
+

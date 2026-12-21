@@ -1223,3 +1223,27 @@ Pasa 5/5 en local. Todo lo creado en estas pruebas se borró.
   - Se cerró sin guardar y se borraron la orden, su PDF y el registro de auditoría.
 - **Sin probar:** la conexión automática con un laboratorio (que el laboratorio envíe el archivo solo). Para eso hace falta un laboratorio con integración; por ahora se sube el archivo que entrega el laboratorio.
 
+## Reportes con IA: «Lectura del período» (F-066)
+
+- **Dónde:** en Reportes, bajo los indicadores, hay una tarjeta nueva, «Lectura del período».
+- **Sin IA:** muestra al tiro hasta 6 hallazgos calculados con reglas, primero lo que pide atención y después lo bueno:
+  - ingresos que subieron o bajaron 10 % o más, y un neto negativo;
+  - inasistencia de 15 % o más;
+  - atenciones que cambiaron 15 % o más;
+  - ocupación de boxes bajo 40 % o sobre 85 %;
+  - pacientes nuevos que cambiaron 20 % o más;
+  - el profesional con 20 % o más de inasistencia (con al menos 5 citas);
+  - una retención que cayó 10 puntos.
+  - Si nada se movió lo suficiente, lo dice.
+- **Con IA:** «Explicar con IA» (y una pregunta opcional) agrega un resumen y la respuesta, redactados por la IA.
+  - Solo recibe cifras agregadas de la sede y los nombres de los profesionales; nunca pacientes ni datos clínicos (respeta D-213).
+  - Sin clave de IA, o si la respuesta no sirve, queda la lectura por reglas y lo avisa.
+- **Código:**
+  - `src/lib/reportes/reportInsights.ts` (reglas y texto para la IA, sin base de datos);
+  - `src/server/ai/features/reportNarrative.ts`;
+  - `POST /api/reportes/ia`: Administración con permiso de Reportes y el límite por minuto de la IA.
+- **Pruebas:**
+  - `tests/reportInsights.test.ts` (4, sin base de datos).
+  - En el navegador local, la tarjeta y el botón con la IA simulada. La base local no tiene atenciones, así que se vio el caso «nada fuera de lo normal».
+- **Falta (equipo):** `GEMINI_API_KEY` en producción para el resumen redactado.
+
