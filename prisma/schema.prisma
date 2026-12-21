@@ -4973,3 +4973,33 @@ model ImagingKeyImage {
   @@unique([studyId, instanceId, frame])
   @@index([clinicId, studyId])
 }
+
+/// XC07 · Reputación en Google por clínica: conexión OAuth a Business Profile (refresh token cifrado, nunca al
+/// navegador), respaldo con Places API (lugar elegido por nombre, «dato público») y la última sincronización.
+model GoogleReputation {
+  id               String    @id @default(cuid())
+  clinicId         String    @unique
+  /// DISCONNECTED, PENDING_LOCATION (falta elegir la ubicación), CONNECTED o ERROR.
+  status           String    @default("DISCONNECTED")
+  refreshTokenEnc  String?
+  googleEmail      String?
+  accountName      String?
+  locationName     String?
+  locationTitle    String?
+  connectedById    String?
+  connectedAt      DateTime?
+  /// Respaldo con Places API mientras Google aprueba el acceso.
+  placeId          String?
+  placeName        String?
+  /// Última lectura: business_profile o places.
+  source           String?
+  rating           Float?
+  totalReviews     Int?
+  newThisMonth     Int?
+  month            String?
+  latestReviews    Json?
+  syncedAt         DateTime?
+  lastError        String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}

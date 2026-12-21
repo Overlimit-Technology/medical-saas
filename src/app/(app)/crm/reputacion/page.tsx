@@ -1,4 +1,5 @@
-import { canSyncGoogleReviews, countGoogleReviews } from "@/server/crm/googleReviews";
+import { GoogleReputationService } from "@/server/crm/google/GoogleReputationService";
+import GoogleReputationCard from "@/presentation/crm/reputacion/GoogleReputationCard";
 import { z } from "zod";
 import { chileDateString } from "@/lib/chileTime";
 import { redirect } from "next/navigation";
@@ -68,7 +69,10 @@ async function syncReviews(month: string) {
   const session = await requireClinicSession();
   requireRole(session, ["ADMIN"]);
   if (month !== currentMonth()) throw new Error("El mes cambió. Recarga la página.");
-  return countGoogleReviews(session.clinicId, month);
+  // XC07 · Las nuevas del mes salen de la ficha conectada (o de la configuración anterior).
+  const summary = await GoogleReputationService.sync(session.clinicId);
+  if (summary.newThisMonth == null) throw new Error("Las reseñas nuevas del mes se cuentan solo con la ficha de Google conectada.");
+  return summary.newThisMonth;
 }
 
 async function toggleSurvey(enabled: boolean) {
@@ -80,7 +84,7 @@ async function toggleSurvey(enabled: boolean) {
 
 const SURVEY_PERIODS = [30, 90, 365];
 
-export default async function ReputacionPage({ searchParams }: { searchParams: { dias?: string } }) {
+export default async function ReputacionPage({ searchParams }: { searchParams: { dias?: string; ok?: string; error?: string; elegir?: string } }) {
   const session = await requireClinicSession();
   if (!hasPermission(session.role, session.permissions, "LEADS", session.isSuperAdmin)) redirect("/sin-acceso");
   const settings = await prisma.clinicSettings.findUnique({
@@ -96,6 +100,8 @@ export default async function ReputacionPage({ searchParams }: { searchParams: {
   const survey = await SurveyService.summary(session.clinicId, { days, withComments: canEdit });
   const gateKey = await ReviewGateService.ensureKey(session.clinicId);
   const feedback = canEdit ? await ReviewGateService.privateFeedback(session.clinicId) : [];
+  const google = await GoogleReputationService.overview(session.clinicId);
+  const googleCanCount = google.status === "CONNECTED" || google.legacy;
   return (
     <>
       <Reputacion
@@ -107,7 +113,14 @@ export default async function ReputacionPage({ searchParams }: { searchParams: {
         canEdit={canEdit}
         saveUrl={saveReviewUrl}
         saveGoal={saveGoal}
-        syncReviews={canEdit && canSyncGoogleReviews(session.clinicId) ? syncReviews : undefined}
+        syncReviews={canEdit && googleCanCount ? syncReviews : undefined}
+        google={
+          <GoogleReputationCard
+            initial={google}
+            canEdit={canEdit}
+            notice={{ ok: searchParams.ok === "google" ? "1" : undefined, error: searchParams.error?.slice(0, 300), choose: searchParams.elegir === "ubicacion" }}
+          />
+        }
       />
       <SurveyResults data={{ ...survey, professionals: canEdit ? survey.professionals : null }} canEdit={canEdit} toggleAction={toggleSurvey} />
     </>

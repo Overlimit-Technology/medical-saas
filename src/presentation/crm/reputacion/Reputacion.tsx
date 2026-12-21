@@ -7,7 +7,7 @@
  * La invitación pasa por la puerta de reseñas (D-186): el paciente califica primero; de 4 a 5 va a Google y de 1 a 3 queda en privado.
  * Las acciones de servidor son las mismas de la página (saveReviewUrl, saveGoal, syncReviews).
  */
-import { useState, type CSSProperties, type FormEvent } from "react";
+import { useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Copy, ExternalLink, Link2, MessageCircle, RefreshCw, Star, Target } from "lucide-react";
 import { useToast } from "@/presentation/common/dialogs";
@@ -26,7 +26,7 @@ const monthName = (month: string, withYear = true) =>
 
 export type PrivateFeedback = { id: string; score: number; comment: string; createdAt: string };
 
-export default function Reputacion({ month, history, initialUrl, gateKey, feedback, canEdit, saveUrl, saveGoal, syncReviews }: {
+export default function Reputacion({ month, history, initialUrl, gateKey, feedback, canEdit, saveUrl, saveGoal, syncReviews, google }: {
   month: string;
   history: Record<string, Entry>;
   initialUrl: string | null;
@@ -36,6 +36,8 @@ export default function Reputacion({ month, history, initialUrl, gateKey, feedba
   saveUrl: (value: string) => Promise<{ url?: string | null; error?: string }>;
   saveGoal: (month: string, goal: number, received: number) => Promise<void>;
   syncReviews?: (month: string) => Promise<number>;
+  /** XC07 · Tarjeta de Google (nota, total y últimas reseñas). */
+  google?: ReactNode;
 }) {
   const current = history[month];
   const pct = current ? Math.min(100, Math.round((current.received / current.goal) * 100)) : 0;
@@ -59,6 +61,8 @@ export default function Reputacion({ month, history, initialUrl, gateKey, feedba
           </p>
         </div>
       </header>
+
+      {google}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <GoalCard month={month} history={history} canEdit={canEdit} saveGoal={saveGoal} syncReviews={syncReviews} />

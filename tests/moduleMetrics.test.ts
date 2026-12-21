@@ -40,6 +40,7 @@ const NEW_METRICS = [
   "meta_messages",
   "online_payments",
   "prescriptions_issued",
+  "google_reviews",
 ];
 
 test("1.3: cada widget nuevo existe, dice qué cuenta y en qué periodo", () => {

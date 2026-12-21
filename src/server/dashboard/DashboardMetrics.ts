@@ -10,6 +10,8 @@ import { bucketIndex, type PeriodRange } from "@/lib/dashboard/period";
 import { VacationsService } from "@/server/vacations/VacationsService";
 import { firstShiftAt, loadMoneyRows } from "@/server/cash/moneyRowsService";
 import type { MoneyRow } from "@/lib/cash/moneyRows";
+import { GoogleReputationService } from "@/server/crm/google/GoogleReputationService";
+import { reputationWidgetRows } from "@/lib/reputation/googleReviews";
 import { adverseBreakdown, onlinePaymentBreakdown, automationBreakdown, consentBreakdown, examBreakdown, npsByDoctor, responseTimes, shiftRows, stockAlertRows, sumByName } from "@/lib/dashboard/moduleMetrics";
 import { projectionFor } from "@/server/cashflow/CashFlowService";
 import { getChatDb } from "@/server/chat-meta/chatStore";
@@ -851,6 +853,11 @@ export class DashboardMetrics {
       case "adverse_events": {
         const rows = await prisma.adverseEvent.findMany({ where: { clinicId: this.clinicId, occurredAt: this.between("cur") }, select: { severity: true } });
         return breakdown(adverseBreakdown(rows.map((r) => r.severity)), { keepOrder: true });
+      }
+      case "google_reviews": {
+        const g = await GoogleReputationService.overview(this.clinicId);
+        if (!g.summary) return { shape: "list", total: 0, rows: [], unavailable: "Conecta la ficha de Google en CRM › Reputación." };
+        return { shape: "list", total: g.summary.total ?? 0, rows: reputationWidgetRows(g.summary) };
       }
       case "online_payments": {
         const rows = await prisma.payment.findMany({ where: { clinicId: this.clinicId, createdAt: this.between("cur") }, select: { status: true } });
