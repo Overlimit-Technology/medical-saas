@@ -61,6 +61,16 @@ export async function uploadProfileImage(fileBuffer: Buffer, userId: string) {
   return result.secure_url;
 }
 
+/** Lo que se guarda de una imagen pública subida: URL, id en Cloudinary y peso real (para el espacio de la sede). */
+export type UploadedAsset = { url: string; publicId: string; bytes: number };
+const asset = (r: { secure_url: string; public_id: string; bytes?: number }): UploadedAsset => ({ url: r.secure_url, publicId: r.public_id, bytes: Number(r.bytes ?? 0) });
+
+/** Borra una imagen pública propia (logo de la sede o firma). Si ya no estaba, no falla. */
+export async function destroyPublicImage(publicId: string) {
+  ensureCloudinaryConfig();
+  await cloudinary.uploader.destroy(publicId, { resource_type: "image", invalidate: true });
+}
+
 /** Portada de un evento (Discord recomienda 800 × 320): se limita a 1600 px de ancho. */
 export async function uploadEventCover(fileBuffer: Buffer, clinicId: string, mimeType: string) {
   ensureCloudinaryConfig();
@@ -74,7 +84,7 @@ export async function uploadEventCover(fileBuffer: Buffer, clinicId: string, mim
     transformation: [{ width: 1600, crop: "limit" }],
   });
 
-  return result.secure_url;
+  return asset(result);
 }
 
 /** Imagen de un correo de campaña: se limita a 1200 px de ancho. */
@@ -90,7 +100,7 @@ export async function uploadCampaignImage(fileBuffer: Buffer, clinicId: string, 
     transformation: [{ width: 1200, crop: "limit" }],
   });
 
-  return result.secure_url;
+  return asset(result);
 }
 
 export type CampaignImage = { id: string; url: string; width: number; height: number; bytes: number; format: string; createdAt: string };
@@ -129,7 +139,7 @@ export async function uploadClinicLogo(fileBuffer: Buffer, clinicId: string, mim
     format: "png",
   });
 
-  return result.secure_url;
+  return asset(result);
 }
 
 export async function uploadDoctorSignature(fileBuffer: Buffer, userId: string, mimeType: string) {
@@ -148,7 +158,7 @@ export async function uploadDoctorSignature(fileBuffer: Buffer, userId: string, 
     format: "png",
   });
 
-  return result.secure_url;
+  return asset(result);
 }
 
 /**

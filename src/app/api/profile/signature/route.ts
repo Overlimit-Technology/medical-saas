@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
 import { requireClinicSession } from "@/server/auth/requireSession";
-import { uploadDoctorSignature } from "@/lib/cloudinary";
+import { destroyPublicImage, uploadDoctorSignature } from "@/lib/cloudinary";
+import { StorageService } from "@/server/storage/StorageService";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +41,8 @@ export async function POST(req: Request) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const signatureUrl = await uploadDoctorSignature(buffer, session.userId, file.type);
+    const uploaded = await uploadDoctorSignature(buffer, session.userId, file.type);
+    const signatureUrl = uploaded.url;
 
     // updateMany en vez de update: si el usuario aun no tiene ficha de perfil,
     // preferimos un mensaje claro antes que el P2025 crudo de Prisma.
@@ -56,6 +58,11 @@ export async function POST(req: Request) {
       );
     }
 
+    // F-078: la firma cuenta en el espacio de la sede actual; al cambiarla se libera la anterior en todas sus sedes.
+    await StorageService.recordReplacement({ clinicId: session.clinicId, category: "SIGNATURE", ownerType: "UserSignature", ownerId: session.userId, sizeBytes: uploaded.bytes || buffer.length, storageKey: uploaded.publicId, mimeType: "image/png", uploadedById: session.userId, everywhere: true }).catch((e) =>
+      console.error("[profile/signature] espacio", e instanceof Error ? e.message : e)
+    );
+
     return NextResponse.json({ ok: true, signatureUrl }, { status: 201 });
   } catch (error) {
     console.error("[profile/signature] POST fallo:", error);
@@ -67,10 +74,16 @@ export async function DELETE() {
   try {
     const session = await requireClinicSession();
 
+    const profile = await prisma.userProfile.findUnique({ where: { userId: session.userId }, select: { signatureUrl: true } });
     await prisma.userProfile.updateMany({
       where: { userId: session.userId },
       data: { signatureUrl: null },
     });
+    // F-078: quitar la firma la borra de Cloudinary y libera su espacio. Los PDF ya emitidos la llevan incrustada.
+    if (profile?.signatureUrl?.includes("res.cloudinary.com")) {
+      await destroyPublicImage(`medigest/signatures/signature-${session.userId}`).catch((e) => console.error("[profile/signature] borrar", e instanceof Error ? e.message : e));
+    }
+    await StorageService.releaseOwned({ ownerType: "UserSignature", ownerId: session.userId });
 
     return NextResponse.json({ ok: true });
   } catch (error) {

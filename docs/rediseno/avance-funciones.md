@@ -6,7 +6,7 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 |---|---|---|---|---|---|
 | 8-12 (auditoría) | 29 | 47 | 25 | 6 | 49 % |
 | 14-12 | 41 | 40 | 21 | 5 | 57 % |
-| 21-12 | 47 | 39 | 16 | 5 | 62 % |
+| 21-12 | 48 | 38 | 16 | 5 | 62 % |
 
 ## Cambios desde el 14-12
 
@@ -21,5 +21,6 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | F-017 Citas grupales y por turnos | 🟡 | ✅ | «Cualquier profesional» (`1f41a85`). Los cupos grupales en la reserva y arrastrar la sesión ya estaban (`7b33349`). |
 | F-030 Tareas automáticas de citas | 🟡 | ✅ | Disparador «Consentimiento enviado y sin firmar» y vista previa. El cron ya está en `cron-crm.yml`; falta que el equipo defina `CRON_SECRET` en GitHub. |
 | F-032 Chat interno | 🟡 | ✅ | Grupos (ya estaban) y ahora menciones con aviso en la campana. Queda una revisión de configuración en producción: `MONGO_DB_NAME` contra `MONGODB_DB_NAME`. |
+| F-078 Almacenamiento con barra de uso | 🟡 | ✅ | Cuenta firmas, logos, portadas e imágenes de campañas; revisado en el navegador. |
 
 Sin cambio de estado, pero con avance del equipo: F-018 DICOM (completo en código, falta probarlo con estudios reales), F-055 bandeja y F-086 WhatsApp por sede (falta Meta real), F-097 reputación (falta la aprobación de Google).

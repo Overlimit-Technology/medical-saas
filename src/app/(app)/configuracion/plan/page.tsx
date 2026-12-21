@@ -202,7 +202,7 @@ export default async function PlanPage() {
         <h2 id="espacio" className="font-display text-[17px] font-bold text-slate-900">
           Espacio de almacenamiento
         </h2>
-        <p className={`${zs.small} mb-4 mt-1`}>Imágenes, documentos, adjuntos y firmas guardados por esta sede. Avisamos a administración al 80 % y al 95 %.</p>
+        <p className={`${zs.small} mb-4 mt-1`}>Imágenes, documentos, adjuntos, firmas, logos y portadas guardados por esta sede. Avisamos a administración al 80 % y al 95 %.</p>
         <StorageUsageBar usage={usage} />
       </section>
       <p className={zs.small}>

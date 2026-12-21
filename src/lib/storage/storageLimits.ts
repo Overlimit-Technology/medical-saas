@@ -3,7 +3,7 @@
  * Las usan el servidor (StorageService) y las pantallas (Plan, Ficha › Documentos).
  */
 
-export const STORAGE_CATEGORIES = ["IMAGING", "DICOM", "DOCUMENT", "ATTACHMENT", "SIGNATURE", "OTHER"] as const;
+export const STORAGE_CATEGORIES = ["IMAGING", "DICOM", "DOCUMENT", "ATTACHMENT", "SIGNATURE", "MEDIA", "OTHER"] as const;
 export type StorageCategory = (typeof STORAGE_CATEGORIES)[number];
 
 export const CATEGORY_LABEL: Record<StorageCategory, string> = {
@@ -12,6 +12,7 @@ export const CATEGORY_LABEL: Record<StorageCategory, string> = {
   DOCUMENT: "Documentos",
   ATTACHMENT: "Adjuntos de la ficha",
   SIGNATURE: "Firmas",
+  MEDIA: "Logos y portadas",
   OTHER: "Otros",
 };
 

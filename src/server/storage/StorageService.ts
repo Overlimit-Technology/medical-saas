@@ -134,6 +134,57 @@ export const StorageService = {
     await db.storedFile.updateMany({ where: { clinicId, storageKey, status: "COMMITTED" }, data: owner });
   },
 
+  /**
+   * F-078 · Archivo que reemplaza al anterior del mismo dueño (logo de la sede, firma de una persona): el anterior
+   * deja de contar y el nuevo cuenta con su peso real. No bloquea por espacio lleno: son de 2 MB como máximo y
+   * cambiar el logo o la firma no debe quedar trabado (al reemplazar se libera el anterior).
+   * `everywhere`: la firma es de la persona y sirve en todas sus sedes; al cambiarla se libera en todas.
+   */
+  async recordReplacement(input: {
+    clinicId: string;
+    category: StorageCategory;
+    ownerType: string;
+    ownerId: string;
+    sizeBytes: number;
+    storageKey: string;
+    mimeType: string;
+    uploadedById?: string | null;
+    everywhere?: boolean;
+  }) {
+    const now = new Date();
+    await prisma.$transaction([
+      prisma.storedFile.updateMany({
+        where: { ...(input.everywhere ? {} : { clinicId: input.clinicId }), ownerType: input.ownerType, ownerId: input.ownerId, status: { not: "DELETED" } },
+        data: { status: "DELETED", deletedAt: now },
+      }),
+      prisma.storedFile.create({
+        data: {
+          clinicId: input.clinicId,
+          category: input.category,
+          status: "COMMITTED",
+          sizeBytes: BigInt(Math.max(1, Math.round(input.sizeBytes))),
+          storageKey: input.storageKey,
+          storageProvider: "cloudinary",
+          mimeType: input.mimeType,
+          ownerType: input.ownerType,
+          ownerId: input.ownerId,
+          uploadedById: input.uploadedById ?? null,
+          committedAt: now,
+        },
+      }),
+    ]);
+    await StorageService.checkAlerts(input.clinicId, null).catch(() => undefined);
+  },
+
+  /** El dueño quitó su archivo (logo, firma): deja de contar donde estaba. */
+  async releaseOwned(input: { clinicId?: string; ownerType: string; ownerId: string }) {
+    const where = { ...(input.clinicId ? { clinicId: input.clinicId } : {}), ownerType: input.ownerType, ownerId: input.ownerId, status: { not: "DELETED" } };
+    const clinics = await prisma.storedFile.findMany({ where, select: { clinicId: true }, distinct: ["clinicId"] });
+    await prisma.storedFile.updateMany({ where, data: { status: "DELETED", deletedAt: new Date() } });
+    // El nivel de aviso baja si se liberó espacio (así se vuelve a avisar si sube otra vez).
+    for (const c of clinics) await StorageService.checkAlerts(c.clinicId, null).catch(() => undefined);
+  },
+
   /** El archivo se borró del almacenamiento: deja de contar. */
   async markDeleted(clinicId: string, storageKey: string, db: Db = prisma) {
     await db.storedFile.updateMany({ where: { clinicId, storageKey, status: { not: "DELETED" } }, data: { status: "DELETED", deletedAt: new Date() } });

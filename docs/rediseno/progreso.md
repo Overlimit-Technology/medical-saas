@@ -993,3 +993,21 @@ Pendiente (equipo):
   - Grupo de prueba con la Dra. Paz: «Hola @Pa» sugirió «@Dra. Paz», el mensaje salió resaltado y quedó un solo aviso, para ella.
   - Grupo y aviso borrados.
 
+## Espacio de la sede: firmas, logos y portadas (F-078)
+
+- El espacio de la sede ahora cuenta también:
+  - **Logo de la sede:** categoría nueva «Logos y portadas».
+  - **Firma de cada profesional:** categoría «Firmas».
+  - **Portadas de eventos y promociones.**
+  - **Imágenes de la biblioteca de campañas.**
+- **Logo y firma** (`StorageService.recordReplacement`):
+  - Cada archivo nuevo reemplaza al anterior del mismo dueño, así que cuenta solo uno.
+  - No se bloquean con el espacio lleno: pesan 2 MB como máximo y cambiar el logo o la firma no debe quedar trabado.
+  - «Quitar» los borra de Cloudinary y libera su espacio (`releaseOwned`). Antes el archivo quedaba en Cloudinary.
+  - La firma es de la persona: al cambiarla o quitarla se libera en todas sus sedes.
+- **Portadas e imágenes de campañas:** reservan espacio antes de subir, como el resto. Con la sede llena responden 507 con el mensaje de siempre. Borrar una imagen de la biblioteca la descuenta.
+- Lo subido antes de este cambio no se cuenta hasta que se reemplaza; no hay un script de relleno.
+- Las subidas directas del panel de Inicio (`medigest/dashboard/...`) siguen sin contarse.
+- **Pruebas:** 1 prueba nueva de integración en `tests/storage.test.ts` (reemplazar, pasar el tope sin bloquear y liberar). Se corrió contra la base local y pasa. La prueba de avisos del mismo archivo falla también sin este cambio: usa un usuario de la semilla (`seed_env_admin_sede`) que esa base no tiene.
+- **Verificado en local:** en Configuración › Plan la barra muestra la categoría «Logos y portadas» con un registro de prueba de 150 KB, que después se borró. No se subió nada a Cloudinary: en esta máquina apunta a la cuenta real.
+

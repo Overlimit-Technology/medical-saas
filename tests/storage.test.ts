@@ -65,6 +65,25 @@ test("reserva, confirma y libera; sobre el tope responde 507 STORAGE_FULL", asyn
   assert.equal((await StorageService.usage(clinicId)).usedBytes, 0);
 });
 
+test("F-078: logo y firma reemplazan al anterior, no se bloquean y se liberan al quitarlos", async (t) => {
+  if (!dbOk || !clinicId) return t.skip("base no disponible");
+  const owner = `owner-${Date.now()}`;
+  await StorageService.recordReplacement({ clinicId, category: "MEDIA", ownerType: "ClinicLogo", ownerId: owner, sizeBytes: 200, storageKey: "logo-a", mimeType: "image/png" });
+  // Reemplazar: el anterior deja de contar y cuenta el nuevo con su peso.
+  await StorageService.recordReplacement({ clinicId, category: "MEDIA", ownerType: "ClinicLogo", ownerId: owner, sizeBytes: 250, storageKey: "logo-a", mimeType: "image/png" });
+  let u = await StorageService.usage(clinicId);
+  assert.equal(u.usedBytes, 250);
+  assert.equal(u.byCategory.find((c) => c.category === "MEDIA")?.count, 1);
+  // Aunque pase el tope (1.000), cambiar el logo no queda trabado; las subidas nuevas sí se bloquean.
+  await StorageService.recordReplacement({ clinicId, category: "MEDIA", ownerType: "ClinicLogo", ownerId: owner, sizeBytes: 1200, storageKey: "logo-a", mimeType: "image/png" });
+  assert.equal((await StorageService.usage(clinicId)).usedBytes, 1200);
+  await assert.rejects(StorageService.reserve({ clinicId, category: "MEDIA", sizeBytes: 10 }), (e) => e instanceof StorageFullError);
+  // Quitarlo libera el espacio.
+  await StorageService.releaseOwned({ clinicId, ownerType: "ClinicLogo", ownerId: owner });
+  u = await StorageService.usage(clinicId);
+  assert.equal(u.usedBytes, 0);
+});
+
 test("dos subidas simultáneas que juntas pasan el tope: entra una", async (t) => {
   if (!dbOk || !clinicId) return t.skip("base no disponible");
   const results = await Promise.allSettled([
