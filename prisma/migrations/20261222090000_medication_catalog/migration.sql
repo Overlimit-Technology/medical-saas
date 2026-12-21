@@ -1,4 +1,5 @@
--- 4.1 · Vademécum (ISP) y receta estructurada. Migración ADITIVA y re-ejecutable.
+-- 4.1 · Catálogo de medicamentos del ISP (complementa el vademécum base de F-006). Migración ADITIVA y re-ejecutable.
+-- La receta usa la tabla "Prescription" de 20261214210000_prescriptions.
 
 CREATE TABLE IF NOT EXISTS "Medication" (
     "id" TEXT NOT NULL,
@@ -37,34 +38,3 @@ CREATE TABLE IF NOT EXISTS "MedicationCatalogImport" (
     "importedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "MedicationCatalogImport_pkey" PRIMARY KEY ("id")
 );
-
-CREATE TABLE IF NOT EXISTS "Prescription" (
-    "id" TEXT NOT NULL,
-    "clinicId" TEXT NOT NULL,
-    "patientId" TEXT NOT NULL,
-    "appointmentId" TEXT,
-    "doctorId" TEXT NOT NULL,
-    "status" TEXT NOT NULL DEFAULT 'DRAFT',
-    "number" INTEGER,
-    "items" TEXT NOT NULL,
-    "generalIndications" TEXT,
-    "documentId" TEXT,
-    "issuedAt" TIMESTAMP(3),
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" TIMESTAMP(3) NOT NULL,
-    CONSTRAINT "Prescription_pkey" PRIMARY KEY ("id")
-);
-CREATE INDEX IF NOT EXISTS "Prescription_clinicId_patientId_createdAt_idx" ON "Prescription"("clinicId", "patientId", "createdAt");
-CREATE INDEX IF NOT EXISTS "Prescription_clinicId_appointmentId_doctorId_status_idx" ON "Prescription"("clinicId", "appointmentId", "doctorId", "status");
-
-CREATE TABLE IF NOT EXISTS "PrescriptionFavorite" (
-    "id" TEXT NOT NULL,
-    "clinicId" TEXT NOT NULL,
-    "doctorId" TEXT NOT NULL,
-    "name" TEXT NOT NULL,
-    "items" JSONB NOT NULL,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" TIMESTAMP(3) NOT NULL,
-    CONSTRAINT "PrescriptionFavorite_pkey" PRIMARY KEY ("id")
-);
-CREATE UNIQUE INDEX IF NOT EXISTS "PrescriptionFavorite_clinicId_doctorId_name_key" ON "PrescriptionFavorite"("clinicId", "doctorId", "name");

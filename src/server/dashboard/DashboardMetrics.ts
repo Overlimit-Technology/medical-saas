@@ -867,7 +867,7 @@ export class DashboardMetrics {
         return this.countTrend(
           (w) =>
             this.load(`prescriptions:${w}`, async () =>
-              (await prisma.prescription.findMany({ where: { clinicId: this.clinicId, status: "ISSUED", issuedAt: this.between(w), ...this.doctorWhere() }, select: { issuedAt: true } })).map((r) => ({ at: r.issuedAt! }))
+              (await prisma.prescription.findMany({ where: { clinicId: this.clinicId, voidedAt: null, createdAt: this.between(w), ...this.doctorWhere() }, select: { createdAt: true } })).map((r) => ({ at: r.createdAt }))
             ),
           at
         );

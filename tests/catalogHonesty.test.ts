@@ -55,7 +55,8 @@ test("el Agente IA del CRM no se vende (IA en pausa) y la receta con vademécum 
   const rx = FEATURES.find((f) => f.key === "prescriptions");
   assert.ok(rx);
   assert.match(String(rx.plus), /vademécum/i);
-  assert.ok(rx.at?.includes("/api/consultations/[appointmentId]/prescription/issue"), "la fila apunta al endpoint que emite la receta");
+  assert.ok(rx.at?.includes("/api/patients/[id]/prescriptions"), "la fila apunta al endpoint que emite la receta");
+  assert.doesNotMatch(String(rx.consulta), /vademécum/i, "en Consulta la receta se escribe a mano");
 });
 
 test("el verificador detecta una ruta inexistente", () => {

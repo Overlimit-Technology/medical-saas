@@ -98,8 +98,8 @@ export const CONSULTATION_SECTIONS: Record<ConsultationSectionKey, ConsultationS
   },
   prescription: {
     code: "prescription",
-    label: "Tratamiento farmacológico (nota)",
-    hint: "Nota libre en la ficha. La receta que se entrega al paciente se arma más abajo, en «Receta».",
+    label: "Receta",
+    hint: "Fármacos indicados con dosis, vía y duración.",
     placeholder: "Ibuprofeno 400 mg cada 8 h por 5 días, vía oral...",
     rows: 5,
   },

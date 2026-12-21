@@ -4901,41 +4901,8 @@ model MedicationCatalogImport {
   importedAt DateTime @default(now())
 }
 
-model Prescription {
-  id                 String    @id @default(cuid())
-  clinicId           String
-  patientId          String
-  appointmentId      String?
-  doctorId           String
-  // DRAFT | ISSUED
-  status             String    @default("DRAFT")
-  // Correlativo por sede al emitir.
-  number             Int?
-  // Cifrado: JSON con los ítems (fármaco, dosis, frecuencia, duración, vía e indicaciones).
-  items              String
-  // Cifrado: indicaciones generales (texto libre).
-  generalIndications String?
-  documentId         String?
-  issuedAt           DateTime?
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
-
-  @@index([clinicId, patientId, createdAt])
-  @@index([clinicId, appointmentId, doctorId, status])
-}
 
 // «Recetas frecuentes» de cada profesional (sin datos de pacientes).
-model PrescriptionFavorite {
-  id        String   @id @default(cuid())
-  clinicId  String
-  doctorId  String
-  name      String
-  items     Json
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([clinicId, doctorId, name])
-}
 
 /// PA18 · Medición o anotación guardada del visor DICOM (por estudio, serie e imagen), con autor y fecha.
 model ImagingAnnotation {
@@ -5002,4 +4969,34 @@ model GoogleReputation {
   lastError        String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
+}
+
+// F-006 · Recetas estructuradas (vademécum, posología y su historial). Igual que las órdenes de examen: correlativo
+// por sede, PDF en Documentos del paciente (tipo PRESCRIPTION) y contenido clínico cifrado.
+model Prescription {
+  id            String    @id @default(cuid())
+  clinicId      String
+  patientId     String
+  number        Int
+  appointmentId String?
+  // Profesional que receta (firma el PDF).
+  doctorId      String
+  // Cifrado: JSON con los medicamentos y su posología.
+  items         String
+  // Cifrado.
+  notes         String?
+  // Nombres de los medicamentos en claro y normalizados, para sugerir posologías anteriores sin descifrar todo.
+  drugKeys      String[]  @default([])
+  // retenida | cheque (si algún medicamento la exige).
+  control       String?
+  documentId    String?
+  voidedAt      DateTime?
+  voidedById    String?
+  voidReason    String?
+  createdById   String
+  createdAt     DateTime  @default(now())
+
+  @@unique([clinicId, number])
+  @@index([clinicId, patientId, createdAt])
+  @@index([clinicId, doctorId, createdAt])
 }

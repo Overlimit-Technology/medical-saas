@@ -18,7 +18,7 @@ import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { prisma } from "@/lib/prisma";
 import { readStatementFile } from "@/lib/reconciliation/statement";
-import { findCatalogHeader, planCatalogImport, searchTextOf, toMedicationRows, type MedicationRow, type SaleCondition } from "@/lib/prescriptions/vademecum";
+import { findCatalogHeader, planCatalogImport, searchTextOf, toMedicationRows, type MedicationRow, type SaleCondition } from "@/lib/prescriptions/ispCatalog";
 
 const BATCH = 500;
 

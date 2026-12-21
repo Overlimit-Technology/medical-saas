@@ -704,6 +704,23 @@ La base de desarrollo volvió a responder. Las migraciones de PA03, PA07, PA04, 
     - Profesional: ve y registra salidas, pero no crea productos ni entradas. Recepción no entra. Otra sede no encuentra los productos.
     - Tareas creadas y cerradas solas al reponer. En plan Básico no deja crear una segunda bodega y la entrada ignora el lote.
     - Datos de prueba borrados.
+- **Recetas con vademécum (F-006) y recetas en el portal (F-019):** sección «Recetas» en Ficha › Documentos y en la consulta (etapa de diagnóstico y cierre). Reglas en `src/lib/prescriptions/`, servicio en `src/server/prescriptions/PrescriptionsService.ts`; decisión D-228.
+  - **Armar la receta:** buscador sin tildes por nombre o grupo («amoxi», «AINE»). Al elegir un medicamento se cargan sus presentaciones y, si el profesional ya lo recetó, su última posología. Cada medicamento lleva presentación, dosis, vía, frecuencia, duración, cantidad e indicaciones.
+  - **Alergias:** las de los antecedentes se muestran arriba y se cruzan con cada medicamento por nombre y por grupo. Si chocan, aparece el aviso y hay que confirmar «Emitir igual»; queda en la auditoría.
+  - **Receta retenida o cheque:** se marca sola según el medicamento y sale en el PDF.
+  - **PDF:** tabla de medicamentos con su posología, indicaciones y firma de quien receta, con la plantilla de receta de la sede si existe. Queda en Documentos del paciente y se puede publicar en el portal al emitirla.
+  - **Historial:** cada receta con su número, profesional y medicamentos, con «Ver PDF», «Repetir» y «Anular» (con motivo; sale del portal y el PDF queda como anulado).
+  - **En la consulta:** al emitir, el texto de la receta se copia a la sección «Receta» de la atención.
+  - **Planes:** el vademécum es de Pro y Enterprise. En Básico se escribe a mano y el buscador solo sugiere lo que la sede ya recetó.
+  - **Permisos:** emite solo un profesional que atiende. Anula quien la emitió o administración. Es clínico: lo ve el personal clínico con el PIN de la ficha y cada acceso queda registrado.
+  - **Exportación de datos del paciente:** las recetas salen en `recetas.json`, descifradas.
+  - **Migración aditiva** `20261214210000_prescriptions`: una tabla nueva. Quedó en la guía de producción (ahora son 13).
+  - **Pruebas:** `tests/prescriptions.test.ts` (6 pruebas: vademécum, buscador, validación, texto, receta retenida o cheque, alergias sin falsos positivos comunes).
+  - **Verificado en local:**
+    - Con clics: buscar, agregar amoxicilina y paracetamol, completar la posología y emitir. Apareció el aviso por alergia a penicilina y se emitió confirmando. El PDF quedó correcto.
+    - Por la API: la posología anterior aparece en el buscador; sin confirmar, la alergia se rechaza; medicamento sin indicación, repetido o receta vacía se rechazan; clonazepam con morfina marca receta cheque; anular sin motivo o dos veces se rechaza, y anular la saca del portal.
+    - Administración sin perfil de profesional y recepción no recetan; otro profesional no anula; otra sede no ve las recetas; en Básico no hay vademécum.
+    - Datos de prueba borrados (recetas, PDFs y su espacio, auditoría, registros de acceso y la alergia de prueba).
 
 
 ## Funciones parciales sin IA · Fase 1: arreglos rápidos · 2026-12-20

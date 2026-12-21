@@ -201,7 +201,7 @@ export const METRICS: MetricDef[] = [
   m({ id: "imaging", label: "Exámenes e imágenes", group: "clinico", unit: "count", shape: "trend", defaultChart: "spark", description: "Exámenes e imágenes subidos a la ficha." }),
   m({ id: "imaging_by_status", label: "Exámenes por estado", group: "clinico", unit: "count", shape: "breakdown", defaultChart: "donut", description: "Exámenes del periodo según su estado." }),
   m({ id: "lab_orders", label: "Órdenes de laboratorio", group: "clinico", unit: "count", shape: "breakdown", defaultChart: "donut", description: "Órdenes de exámenes creadas en el periodo, según si están solicitadas, enviadas, con resultado o revisadas." }),
-  m({ id: "prescriptions_issued", label: "Recetas emitidas", group: "clinico", unit: "count", shape: "trend", defaultChart: "bar", description: "Recetas estructuradas emitidas en PDF desde la consulta en el periodo (cada una con su número correlativo)." }),
+  m({ id: "prescriptions_issued", label: "Recetas emitidas", group: "clinico", unit: "count", shape: "trend", defaultChart: "bar", description: "Recetas emitidas en PDF en el periodo, sin contar las anuladas (cada una con su número correlativo)." }),
   m({ id: "adverse_events", label: "Eventos adversos", group: "clinico", unit: "count", shape: "breakdown", defaultChart: "bar", href: "/eventos-adversos", higherIsBetter: false, description: "Eventos adversos ocurridos en el periodo, por gravedad." }),
 
   // CRM y comunicacion

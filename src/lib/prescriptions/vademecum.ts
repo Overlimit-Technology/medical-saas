@@ -1,167 +1,208 @@
 /**
- * 4.1 · Vademécum a partir del registro sanitario del ISP (reglas puras: lectura del archivo y búsqueda).
- * El ISP publica los productos farmacéuticos registrados (registro, nombre, titular, principio activo, forma,
- * condición de venta, estado). Los nombres de columna cambian entre versiones del archivo: se aceptan alias.
+ * F-006 · Vademécum base: principios activos de uso frecuente en atención ambulatoria en Chile, con sus
+ * presentaciones habituales y el grupo al que pertenecen (sirve para buscar y para avisar alergias por grupo).
+ *
+ * No trae dosis sugeridas a propósito: la posología la escribe el profesional, y el buscador le ofrece las que
+ * él mismo usó antes con ese medicamento. `control` marca los que en Chile se venden con receta retenida o con
+ * receta cheque (esta última exige además el formulario oficial; la receta de Zensya no la reemplaza).
  */
 
-export type SaleCondition = "DIRECTA" | "RECETA" | "RETENIDA" | "CHEQUE" | "DESCONOCIDA";
+export type DrugControl = "retenida" | "cheque";
+export type VademecumEntry = { name: string; group: string; forms: string[]; control?: DrugControl };
 
-export type MedicationRow = {
-  ispRegistry: string;
-  brandName: string;
-  activeIngredient: string;
-  form: string | null;
-  strength: string | null;
-  saleCondition: SaleCondition;
-  holder: string | null;
-  active: boolean;
-};
+const R: DrugControl = "retenida";
+const CH: DrugControl = "cheque";
 
-export const SALE_CONDITION_LABEL: Record<SaleCondition, string> = {
-  DIRECTA: "Venta directa",
-  RECETA: "Receta médica",
-  RETENIDA: "Receta retenida",
-  CHEQUE: "Receta cheque",
-  DESCONOCIDA: "Sin dato",
-};
+export const VADEMECUM: VademecumEntry[] = [
+  // Analgésicos y antiinflamatorios
+  { name: "Paracetamol", group: "Analgésicos", forms: ["comprimido 500 mg", "comprimido 1 g", "jarabe 120 mg/5 ml", "gotas 100 mg/ml", "supositorio 125 mg"] },
+  { name: "Metamizol", group: "Analgésicos", forms: ["comprimido 300 mg", "comprimido 500 mg", "gotas 500 mg/ml", "ampolla 1 g/2 ml"] },
+  { name: "Ibuprofeno", group: "AINE", forms: ["comprimido 200 mg", "comprimido 400 mg", "comprimido 600 mg", "suspensión 100 mg/5 ml", "suspensión 200 mg/5 ml"] },
+  { name: "Naproxeno", group: "AINE", forms: ["comprimido 275 mg", "comprimido 550 mg"] },
+  { name: "Ketoprofeno", group: "AINE", forms: ["cápsula 50 mg", "comprimido 100 mg", "comprimido 200 mg", "gel 2,5 %"] },
+  { name: "Diclofenaco", group: "AINE", forms: ["comprimido 50 mg", "comprimido 75 mg", "gel 1 %", "ampolla 75 mg/3 ml"] },
+  { name: "Ketorolaco", group: "AINE", forms: ["comprimido 10 mg", "comprimido sublingual 30 mg", "ampolla 30 mg/ml"] },
+  { name: "Meloxicam", group: "AINE", forms: ["comprimido 7,5 mg", "comprimido 15 mg"] },
+  { name: "Celecoxib", group: "AINE", forms: ["cápsula 100 mg", "cápsula 200 mg"] },
+  { name: "Etoricoxib", group: "AINE", forms: ["comprimido 60 mg", "comprimido 90 mg", "comprimido 120 mg"] },
+  { name: "Ácido acetilsalicílico", group: "AINE", forms: ["comprimido 100 mg", "comprimido 500 mg"] },
+  { name: "Tramadol", group: "Opioides", forms: ["gotas 100 mg/ml", "comprimido 50 mg", "comprimido de liberación prolongada 100 mg"] },
+  { name: "Paracetamol con codeína", group: "Opioides", forms: ["comprimido 500 mg/30 mg"] },
+  { name: "Morfina", group: "Opioides", forms: ["comprimido 10 mg", "comprimido 30 mg", "solución oral 2 %", "ampolla 10 mg/ml"], control: CH },
+  { name: "Oxicodona", group: "Opioides", forms: ["comprimido de liberación prolongada 10 mg", "comprimido de liberación prolongada 20 mg"], control: CH },
+  { name: "Pregabalina", group: "Neuromoduladores", forms: ["cápsula 75 mg", "cápsula 150 mg"] },
+  { name: "Gabapentina", group: "Neuromoduladores", forms: ["cápsula 300 mg", "comprimido 400 mg", "comprimido 600 mg"] },
+  { name: "Ciclobenzaprina", group: "Relajantes musculares", forms: ["comprimido 5 mg", "comprimido 10 mg"] },
+  { name: "Tiocolchicósido", group: "Relajantes musculares", forms: ["cápsula 4 mg", "ampolla 4 mg/2 ml"] },
+  { name: "Colchicina", group: "Antigotosos", forms: ["comprimido 0,5 mg", "comprimido 1 mg"] },
+  { name: "Alopurinol", group: "Antigotosos", forms: ["comprimido 100 mg", "comprimido 300 mg"] },
 
-/** Receta retenida o receta cheque: requieren el formulario oficial y no se emiten desde Zensya. */
-export const needsOfficialForm = (c: SaleCondition | string | null | undefined) => c === "RETENIDA" || c === "CHEQUE";
+  // Antibióticos y antiinfecciosos (en Chile con receta retenida)
+  { name: "Amoxicilina", group: "Penicilinas", forms: ["cápsula 500 mg", "comprimido 875 mg", "suspensión 250 mg/5 ml", "suspensión 500 mg/5 ml"], control: R },
+  { name: "Amoxicilina con ácido clavulánico", group: "Penicilinas", forms: ["comprimido 500/125 mg", "comprimido 875/125 mg", "suspensión 400/57 mg/5 ml"], control: R },
+  { name: "Penicilina benzatina", group: "Penicilinas", forms: ["frasco ampolla 1.200.000 UI"], control: R },
+  { name: "Flucloxacilina", group: "Penicilinas", forms: ["cápsula 500 mg", "suspensión 250 mg/5 ml"], control: R },
+  { name: "Cefadroxilo", group: "Cefalosporinas", forms: ["cápsula 500 mg", "comprimido 1 g", "suspensión 250 mg/5 ml", "suspensión 500 mg/5 ml"], control: R },
+  { name: "Cefuroxima", group: "Cefalosporinas", forms: ["comprimido 250 mg", "comprimido 500 mg", "suspensión 250 mg/5 ml"], control: R },
+  { name: "Cefixima", group: "Cefalosporinas", forms: ["cápsula 400 mg", "suspensión 100 mg/5 ml"], control: R },
+  { name: "Ceftriaxona", group: "Cefalosporinas", forms: ["frasco ampolla 1 g"], control: R },
+  { name: "Azitromicina", group: "Macrólidos", forms: ["comprimido 500 mg", "suspensión 200 mg/5 ml"], control: R },
+  { name: "Claritromicina", group: "Macrólidos", forms: ["comprimido 250 mg", "comprimido 500 mg", "suspensión 250 mg/5 ml"], control: R },
+  { name: "Eritromicina", group: "Macrólidos", forms: ["comprimido 500 mg", "suspensión 200 mg/5 ml"], control: R },
+  { name: "Ciprofloxacino", group: "Quinolonas", forms: ["comprimido 250 mg", "comprimido 500 mg", "gotas óticas 0,3 %", "colirio 0,3 %"], control: R },
+  { name: "Levofloxacino", group: "Quinolonas", forms: ["comprimido 500 mg", "comprimido 750 mg"], control: R },
+  { name: "Cotrimoxazol (sulfametoxazol con trimetoprima)", group: "Sulfonamidas", forms: ["comprimido 400/80 mg", "comprimido forte 800/160 mg", "suspensión 200/40 mg/5 ml"], control: R },
+  { name: "Nitrofurantoína", group: "Antibióticos urinarios", forms: ["cápsula 100 mg", "comprimido 100 mg"], control: R },
+  { name: "Fosfomicina", group: "Antibióticos urinarios", forms: ["sobre 3 g"], control: R },
+  { name: "Doxiciclina", group: "Tetraciclinas", forms: ["comprimido 100 mg"], control: R },
+  { name: "Clindamicina", group: "Lincosamidas", forms: ["cápsula 300 mg", "gel 1 %"], control: R },
+  { name: "Metronidazol", group: "Nitroimidazoles", forms: ["comprimido 500 mg", "óvulo 500 mg", "gel vaginal 0,75 %", "suspensión 125 mg/5 ml"], control: R },
+  { name: "Mupirocina", group: "Antibióticos tópicos", forms: ["ungüento 2 %"] },
+  { name: "Ácido fusídico", group: "Antibióticos tópicos", forms: ["crema 2 %"] },
+  { name: "Fluconazol", group: "Antimicóticos", forms: ["cápsula 50 mg", "cápsula 150 mg"] },
+  { name: "Clotrimazol", group: "Antimicóticos", forms: ["crema 1 %", "óvulo 500 mg", "crema vaginal 2 %"] },
+  { name: "Ketoconazol", group: "Antimicóticos", forms: ["crema 2 %", "champú 2 %"] },
+  { name: "Terbinafina", group: "Antimicóticos", forms: ["comprimido 250 mg", "crema 1 %"] },
+  { name: "Nistatina", group: "Antimicóticos", forms: ["suspensión 100.000 UI/ml"] },
+  { name: "Aciclovir", group: "Antivirales", forms: ["comprimido 200 mg", "comprimido 400 mg", "comprimido 800 mg", "crema 5 %"] },
+  { name: "Valaciclovir", group: "Antivirales", forms: ["comprimido 500 mg", "comprimido 1 g"] },
+  { name: "Oseltamivir", group: "Antivirales", forms: ["cápsula 75 mg", "cápsula 30 mg", "cápsula 45 mg"] },
+  { name: "Mebendazol", group: "Antiparasitarios", forms: ["comprimido 100 mg", "suspensión 100 mg/5 ml"] },
+  { name: "Albendazol", group: "Antiparasitarios", forms: ["comprimido 400 mg", "suspensión 400 mg/10 ml"] },
+  { name: "Ivermectina", group: "Antiparasitarios", forms: ["comprimido 6 mg", "loción 1 %"] },
+  { name: "Permetrina", group: "Antiparasitarios", forms: ["loción 5 %", "champú 1 %"] },
 
-export const normText = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9%./ ]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  // Cardiovascular y metabólico
+  { name: "Losartán", group: "Antihipertensivos (ARA II)", forms: ["comprimido 50 mg", "comprimido 100 mg"] },
+  { name: "Valsartán", group: "Antihipertensivos (ARA II)", forms: ["comprimido 80 mg", "comprimido 160 mg"] },
+  { name: "Enalapril", group: "Antihipertensivos (IECA)", forms: ["comprimido 5 mg", "comprimido 10 mg", "comprimido 20 mg"] },
+  { name: "Captopril", group: "Antihipertensivos (IECA)", forms: ["comprimido 25 mg", "comprimido 50 mg"] },
+  { name: "Amlodipino", group: "Bloqueadores de calcio", forms: ["comprimido 5 mg", "comprimido 10 mg"] },
+  { name: "Nifedipino", group: "Bloqueadores de calcio", forms: ["comprimido de liberación prolongada 20 mg", "comprimido de liberación prolongada 30 mg"] },
+  { name: "Hidroclorotiazida", group: "Diuréticos", forms: ["comprimido 25 mg", "comprimido 50 mg"] },
+  { name: "Furosemida", group: "Diuréticos", forms: ["comprimido 40 mg", "ampolla 20 mg/2 ml"] },
+  { name: "Espironolactona", group: "Diuréticos", forms: ["comprimido 25 mg", "comprimido 100 mg"] },
+  { name: "Atenolol", group: "Betabloqueadores", forms: ["comprimido 50 mg", "comprimido 100 mg"] },
+  { name: "Bisoprolol", group: "Betabloqueadores", forms: ["comprimido 2,5 mg", "comprimido 5 mg", "comprimido 10 mg"] },
+  { name: "Carvedilol", group: "Betabloqueadores", forms: ["comprimido 6,25 mg", "comprimido 12,5 mg", "comprimido 25 mg"] },
+  { name: "Propranolol", group: "Betabloqueadores", forms: ["comprimido 10 mg", "comprimido 40 mg"] },
+  { name: "Atorvastatina", group: "Hipolipemiantes", forms: ["comprimido 10 mg", "comprimido 20 mg", "comprimido 40 mg", "comprimido 80 mg"] },
+  { name: "Rosuvastatina", group: "Hipolipemiantes", forms: ["comprimido 10 mg", "comprimido 20 mg"] },
+  { name: "Clopidogrel", group: "Antiagregantes", forms: ["comprimido 75 mg"] },
+  { name: "Warfarina", group: "Anticoagulantes", forms: ["comprimido 5 mg"] },
+  { name: "Acenocumarol", group: "Anticoagulantes", forms: ["comprimido 4 mg"] },
+  { name: "Rivaroxabán", group: "Anticoagulantes", forms: ["comprimido 10 mg", "comprimido 15 mg", "comprimido 20 mg"] },
+  { name: "Metformina", group: "Antidiabéticos", forms: ["comprimido 500 mg", "comprimido 850 mg", "comprimido 1 g", "comprimido de liberación prolongada 750 mg"] },
+  { name: "Glibenclamida", group: "Antidiabéticos", forms: ["comprimido 5 mg"] },
+  { name: "Sitagliptina", group: "Antidiabéticos", forms: ["comprimido 50 mg", "comprimido 100 mg"] },
+  { name: "Empagliflozina", group: "Antidiabéticos", forms: ["comprimido 10 mg", "comprimido 25 mg"] },
+  { name: "Insulina NPH", group: "Insulinas", forms: ["frasco 100 UI/ml", "lápiz 100 UI/ml"] },
+  { name: "Insulina glargina", group: "Insulinas", forms: ["lápiz 100 UI/ml"] },
+  { name: "Levotiroxina", group: "Tiroides", forms: ["comprimido 25 mcg", "comprimido 50 mcg", "comprimido 75 mcg", "comprimido 100 mcg", "comprimido 125 mcg"] },
+  { name: "Tiamazol", group: "Tiroides", forms: ["comprimido 5 mg"] },
 
-export function classifySaleCondition(raw: string | null | undefined): SaleCondition {
-  const t = normText(raw ?? "");
-  if (!t) return "DESCONOCIDA";
-  if (t.includes("cheque")) return "CHEQUE";
-  if (t.includes("retenid")) return "RETENIDA";
-  if (t.includes("directa") || t === "vd" || t.includes("libre")) return "DIRECTA";
-  if (t.includes("receta") || t === "r" || t === "rm") return "RECETA";
-  return "DESCONOCIDA";
-}
+  // Respiratorio y alergias
+  { name: "Salbutamol", group: "Broncodilatadores", forms: ["inhalador 100 mcg/dosis", "solución para nebulizar 5 mg/ml"] },
+  { name: "Bromuro de ipratropio", group: "Broncodilatadores", forms: ["inhalador 20 mcg/dosis"] },
+  { name: "Budesonida", group: "Corticoides inhalados", forms: ["inhalador 200 mcg/dosis", "spray nasal 64 mcg/dosis", "suspensión para nebulizar 0,5 mg/2 ml"] },
+  { name: "Fluticasona", group: "Corticoides inhalados", forms: ["inhalador 125 mcg/dosis", "spray nasal 50 mcg/dosis"] },
+  { name: "Budesonida con formoterol", group: "Corticoides inhalados", forms: ["inhalador 160/4,5 mcg/dosis"] },
+  { name: "Mometasona", group: "Corticoides tópicos", forms: ["spray nasal 50 mcg/dosis", "crema 0,1 %"] },
+  { name: "Montelukast", group: "Antileucotrienos", forms: ["comprimido 10 mg", "comprimido masticable 4 mg", "comprimido masticable 5 mg"] },
+  { name: "Loratadina", group: "Antihistamínicos", forms: ["comprimido 10 mg", "jarabe 5 mg/5 ml"] },
+  { name: "Desloratadina", group: "Antihistamínicos", forms: ["comprimido 5 mg", "jarabe 2,5 mg/5 ml"] },
+  { name: "Cetirizina", group: "Antihistamínicos", forms: ["comprimido 10 mg", "gotas 10 mg/ml"] },
+  { name: "Levocetirizina", group: "Antihistamínicos", forms: ["comprimido 5 mg", "gotas 5 mg/ml"] },
+  { name: "Fexofenadina", group: "Antihistamínicos", forms: ["comprimido 120 mg", "comprimido 180 mg"] },
+  { name: "Clorfenamina", group: "Antihistamínicos", forms: ["comprimido 4 mg", "jarabe 2 mg/5 ml"] },
+  { name: "Hidroxicina", group: "Antihistamínicos", forms: ["comprimido 25 mg"] },
+  { name: "Ambroxol", group: "Mucolíticos", forms: ["jarabe 15 mg/5 ml", "jarabe 30 mg/5 ml", "comprimido 30 mg"] },
+  { name: "Acetilcisteína", group: "Mucolíticos", forms: ["sobre 200 mg", "comprimido efervescente 600 mg"] },
+  { name: "Dextrometorfano", group: "Antitusivos", forms: ["jarabe 15 mg/5 ml"] },
 
-const ALIASES: Record<keyof Omit<MedicationRow, "saleCondition" | "active"> | "saleCondition" | "status", string[]> = {
-  ispRegistry: ["registro", "n registro", "numero registro", "registro sanitario", "reg isp", "nro registro"],
-  brandName: ["nombre", "nombre producto", "producto", "nombre comercial", "denominacion"],
-  activeIngredient: ["principio activo", "principios activos", "p activo", "composicion", "dci"],
-  form: ["forma farmaceutica", "forma", "presentacion farmaceutica"],
-  strength: ["concentracion", "dosis", "potencia"],
-  holder: ["titular", "empresa", "laboratorio", "fabricante"],
-  saleCondition: ["condicion de venta", "condicion venta", "tipo de venta", "venta"],
-  status: ["estado", "estado registro", "vigencia"],
-};
+  // Corticoides
+  { name: "Prednisona", group: "Corticoides sistémicos", forms: ["comprimido 5 mg", "comprimido 20 mg", "comprimido 50 mg"] },
+  { name: "Prednisolona", group: "Corticoides sistémicos", forms: ["solución oral 15 mg/5 ml", "colirio 1 %"] },
+  { name: "Betametasona", group: "Corticoides sistémicos", forms: ["ampolla 4 mg/ml", "crema 0,05 %", "gotas 0,5 mg/ml"] },
+  { name: "Dexametasona", group: "Corticoides sistémicos", forms: ["comprimido 4 mg", "ampolla 4 mg/ml"] },
+  { name: "Hidrocortisona", group: "Corticoides tópicos", forms: ["crema 1 %", "frasco ampolla 100 mg"] },
+  { name: "Clobetasol", group: "Corticoides tópicos", forms: ["crema 0,05 %", "loción capilar 0,05 %"] },
 
-const headerKey = (h: string) => normText(h).replace(/[./]/g, " ").replace(/\s+/g, " ").trim();
+  // Digestivo
+  { name: "Omeprazol", group: "Inhibidores de la bomba de protones", forms: ["cápsula 20 mg", "cápsula 40 mg"] },
+  { name: "Esomeprazol", group: "Inhibidores de la bomba de protones", forms: ["comprimido 20 mg", "comprimido 40 mg"] },
+  { name: "Lansoprazol", group: "Inhibidores de la bomba de protones", forms: ["cápsula 15 mg", "cápsula 30 mg"] },
+  { name: "Famotidina", group: "Antiácidos", forms: ["comprimido 20 mg", "comprimido 40 mg"] },
+  { name: "Domperidona", group: "Procinéticos", forms: ["comprimido 10 mg", "suspensión 1 mg/ml"] },
+  { name: "Metoclopramida", group: "Antieméticos", forms: ["comprimido 10 mg", "gotas 4 mg/ml", "ampolla 10 mg/2 ml"] },
+  { name: "Ondansetrón", group: "Antieméticos", forms: ["comprimido 4 mg", "comprimido 8 mg", "comprimido bucodispersable 4 mg"] },
+  { name: "Trimebutina", group: "Antiespasmódicos", forms: ["comprimido 200 mg", "suspensión 24 mg/5 ml"] },
+  { name: "Butilescopolamina", group: "Antiespasmódicos", forms: ["comprimido 10 mg", "ampolla 20 mg/ml"] },
+  { name: "Loperamida", group: "Antidiarreicos", forms: ["comprimido 2 mg"] },
+  { name: "Racecadotrilo", group: "Antidiarreicos", forms: ["cápsula 100 mg", "sobre 10 mg", "sobre 30 mg"] },
+  { name: "Sales de rehidratación oral", group: "Rehidratación", forms: ["sobre 60 mEq/l", "sobre 90 mEq/l"] },
+  { name: "Polietilenglicol 3350", group: "Laxantes", forms: ["sobre 17 g"] },
+  { name: "Lactulosa", group: "Laxantes", forms: ["jarabe 65 %"] },
+  { name: "Bisacodilo", group: "Laxantes", forms: ["comprimido 5 mg", "supositorio 10 mg"] },
+  { name: "Simeticona", group: "Antiflatulentos", forms: ["comprimido 80 mg", "gotas 80 mg/ml"] },
+  { name: "Probiótico (Saccharomyces boulardii)", group: "Probióticos", forms: ["sobre 250 mg", "cápsula 250 mg"] },
 
-/** Qué columna del archivo corresponde a cada campo (o -1 si no viene). */
-export function mapColumns(headers: string[]): Record<keyof typeof ALIASES, number> {
-  const keys = headers.map(headerKey);
-  const out = {} as Record<keyof typeof ALIASES, number>;
-  for (const [field, aliases] of Object.entries(ALIASES) as Array<[keyof typeof ALIASES, string[]]>) {
-    let idx = keys.findIndex((k) => aliases.includes(k));
-    if (idx < 0) idx = keys.findIndex((k) => aliases.some((a) => k.startsWith(a)));
-    out[field] = idx;
-  }
-  return out;
-}
+  // Salud mental y neurología
+  { name: "Sertralina", group: "Antidepresivos", forms: ["comprimido 50 mg", "comprimido 100 mg"] },
+  { name: "Fluoxetina", group: "Antidepresivos", forms: ["cápsula 20 mg", "comprimido dispersable 20 mg"] },
+  { name: "Escitalopram", group: "Antidepresivos", forms: ["comprimido 10 mg", "comprimido 20 mg"] },
+  { name: "Paroxetina", group: "Antidepresivos", forms: ["comprimido 20 mg"] },
+  { name: "Venlafaxina", group: "Antidepresivos", forms: ["cápsula de liberación prolongada 75 mg", "cápsula de liberación prolongada 150 mg"] },
+  { name: "Trazodona", group: "Antidepresivos", forms: ["comprimido 50 mg", "comprimido 100 mg"] },
+  { name: "Mirtazapina", group: "Antidepresivos", forms: ["comprimido 15 mg", "comprimido 30 mg"] },
+  { name: "Amitriptilina", group: "Antidepresivos", forms: ["comprimido 25 mg"] },
+  { name: "Quetiapina", group: "Antipsicóticos", forms: ["comprimido 25 mg", "comprimido 100 mg", "comprimido 200 mg"] },
+  { name: "Risperidona", group: "Antipsicóticos", forms: ["comprimido 1 mg", "comprimido 3 mg", "solución oral 1 mg/ml"] },
+  { name: "Aripiprazol", group: "Antipsicóticos", forms: ["comprimido 10 mg", "comprimido 15 mg"] },
+  { name: "Clonazepam", group: "Benzodiazepinas", forms: ["comprimido 0,5 mg", "comprimido 2 mg", "gotas 2,5 mg/ml"], control: R },
+  { name: "Alprazolam", group: "Benzodiazepinas", forms: ["comprimido 0,25 mg", "comprimido 0,5 mg", "comprimido 1 mg"], control: R },
+  { name: "Lorazepam", group: "Benzodiazepinas", forms: ["comprimido 1 mg", "comprimido 2 mg"], control: R },
+  { name: "Diazepam", group: "Benzodiazepinas", forms: ["comprimido 5 mg", "comprimido 10 mg"], control: R },
+  { name: "Zolpidem", group: "Hipnóticos", forms: ["comprimido 10 mg"], control: R },
+  { name: "Melatonina", group: "Hipnóticos", forms: ["comprimido 3 mg"] },
+  { name: "Metilfenidato", group: "Estimulantes", forms: ["comprimido 10 mg", "comprimido de liberación prolongada 18 mg", "comprimido de liberación prolongada 36 mg"], control: CH },
+  { name: "Ácido valproico", group: "Antiepilépticos", forms: ["comprimido 250 mg", "comprimido 500 mg", "jarabe 250 mg/5 ml"] },
+  { name: "Lamotrigina", group: "Antiepilépticos", forms: ["comprimido 25 mg", "comprimido 100 mg"] },
+  { name: "Levetiracetam", group: "Antiepilépticos", forms: ["comprimido 500 mg", "comprimido 1 g", "solución oral 100 mg/ml"] },
+  { name: "Carbamazepina", group: "Antiepilépticos", forms: ["comprimido 200 mg", "comprimido de liberación prolongada 400 mg"] },
+  { name: "Topiramato", group: "Antiepilépticos", forms: ["comprimido 25 mg", "comprimido 50 mg", "comprimido 100 mg"] },
+  { name: "Sumatriptán", group: "Antimigrañosos", forms: ["comprimido 50 mg", "comprimido 100 mg"] },
 
-/** Concentración escrita dentro del nombre o del principio activo («Paracetamol 500 mg»). */
-export function extractStrength(text: string): string | null {
-  const m = /(\d+(?:[.,]\d+)?\s*(?:mg|g|mcg|µg|ug|ui|u\.i\.|ml|%)(?:\s*\/\s*\d*(?:[.,]\d+)?\s*(?:ml|g|dosis|h))?)/i.exec(text);
-  return m ? m[1].replace(/\s+/g, " ").trim() : null;
-}
+  // Urología, ginecología y otros
+  { name: "Tamsulosina", group: "Urológicos", forms: ["cápsula 0,4 mg"] },
+  { name: "Finasterida", group: "Urológicos", forms: ["comprimido 1 mg", "comprimido 5 mg"] },
+  { name: "Sildenafil", group: "Urológicos", forms: ["comprimido 50 mg", "comprimido 100 mg"] },
+  { name: "Tadalafilo", group: "Urológicos", forms: ["comprimido 5 mg", "comprimido 20 mg"] },
+  { name: "Etinilestradiol con levonorgestrel", group: "Anticonceptivos", forms: ["comprimido 0,03/0,15 mg"] },
+  { name: "Desogestrel", group: "Anticonceptivos", forms: ["comprimido 0,075 mg"] },
+  { name: "Levonorgestrel (anticoncepción de emergencia)", group: "Anticonceptivos", forms: ["comprimido 1,5 mg"] },
+  { name: "Progesterona micronizada", group: "Hormonas", forms: ["cápsula 100 mg", "cápsula 200 mg"] },
+  { name: "Ácido fólico", group: "Vitaminas y minerales", forms: ["comprimido 1 mg", "comprimido 5 mg"] },
+  { name: "Sulfato ferroso", group: "Vitaminas y minerales", forms: ["comprimido 200 mg", "gotas 125 mg/ml"] },
+  { name: "Carbonato de calcio con vitamina D", group: "Vitaminas y minerales", forms: ["comprimido 500 mg/400 UI", "comprimido 600 mg/400 UI"] },
+  { name: "Vitamina D3 (colecalciferol)", group: "Vitaminas y minerales", forms: ["gotas 400 UI/gota", "cápsula 1.000 UI", "cápsula 50.000 UI"] },
+  { name: "Vitamina B12 (cianocobalamina)", group: "Vitaminas y minerales", forms: ["comprimido 1.000 mcg", "ampolla 1.000 mcg/ml"] },
+  { name: "Magnesio", group: "Vitaminas y minerales", forms: ["comprimido 300 mg", "sobre 2,5 g"] },
 
-export function toMedicationRows(headers: string[], rows: string[][]): { rows: MedicationRow[]; skipped: number; missing: string[] } {
-  const col = mapColumns(headers);
-  const missing = (["ispRegistry", "brandName", "activeIngredient"] as const).filter((k) => col[k] < 0);
-  if (missing.length) return { rows: [], skipped: rows.length, missing };
-  const out = new Map<string, MedicationRow>();
-  let skipped = 0;
-  const cell = (r: string[], i: number) => (i >= 0 ? (r[i] ?? "").trim() : "");
-  for (const r of rows) {
-    const reg = cell(r, col.ispRegistry).toUpperCase().replace(/\s+/g, "");
-    const brand = cell(r, col.brandName);
-    const ingredient = cell(r, col.activeIngredient);
-    if (!reg || !brand) {
-      skipped++;
-      continue;
-    }
-    const status = normText(cell(r, col.status));
-    out.set(reg, {
-      ispRegistry: reg,
-      brandName: brand.slice(0, 200),
-      activeIngredient: (ingredient || brand).slice(0, 300),
-      form: cell(r, col.form) || null,
-      strength: cell(r, col.strength) || extractStrength(brand) || extractStrength(ingredient),
-      saleCondition: classifySaleCondition(cell(r, col.saleCondition)),
-      holder: cell(r, col.holder) || null,
-      // Sin columna de estado se asume vigente; «cancelado», «suspendido» o «no vigente» quedan fuera de la búsqueda.
-      active: !status || !/(cancel|suspend|no vigente|caduc|vencid)/.test(status),
-    });
-  }
-  return { rows: Array.from(out.values()), skipped, missing: [] };
-}
-
-/** Texto de búsqueda: nombre comercial, principio activo, forma y concentración, sin tildes. */
-export const searchTextOf = (m: Pick<MedicationRow, "brandName" | "activeIngredient" | "form" | "strength">) =>
-  normText([m.brandName, m.activeIngredient, m.form, m.strength].filter(Boolean).join(" "));
-
-/** Palabras de la búsqueda (todas deben aparecer, en cualquier orden). */
-export const queryTerms = (q: string) => normText(q).split(" ").filter((t) => t.length >= 2).slice(0, 5);
-
-/** Orden de resultados: primero el que empieza por la búsqueda (nombre o principio activo), luego vigentes y por nombre. */
-export function rankMedications<T extends Pick<MedicationRow, "brandName" | "activeIngredient">>(items: T[], q: string): T[] {
-  const nq = normText(q);
-  const score = (m: T) => {
-    const b = normText(m.brandName);
-    const a = normText(m.activeIngredient);
-    if (b.startsWith(nq)) return 0;
-    if (a.startsWith(nq)) return 1;
-    if (b.includes(nq) || a.includes(nq)) return 2;
-    return 3;
-  };
-  return items.slice().sort((x, y) => score(x) - score(y) || x.brandName.localeCompare(y.brandName, "es"));
-}
-
-/** Fila del encabezado: la primera que tenga registro, nombre y principio activo. */
-export function findCatalogHeader(table: string[][]): number {
-  for (let i = 0; i < Math.min(table.length, 30); i++) {
-    const c = mapColumns(table[i]);
-    if (c.ispRegistry >= 0 && c.brandName >= 0 && c.activeIngredient >= 0) return i;
-  }
-  return -1;
-}
-
-const fingerprint = (m: MedicationRow) => JSON.stringify([m.brandName, m.activeIngredient, m.form, m.strength, m.saleCondition, m.holder, m.active]);
-
-/**
- * Importación repetible: compara el archivo con lo que ya hay. Con el archivo completo (lo normal), los registros
- * que ya no vienen se marcan no vigentes (nunca se borran: una receta antigua puede apuntar a ellos).
- */
-export function planCatalogImport(
-  existing: Array<MedicationRow>,
-  incoming: MedicationRow[],
-  opts: { fullFile: boolean } = { fullFile: true },
-): { create: MedicationRow[]; update: MedicationRow[]; deactivate: string[]; unchanged: number } {
-  const byReg = new Map(existing.map((e) => [e.ispRegistry, e]));
-  const seen = new Set<string>();
-  const create: MedicationRow[] = [];
-  const update: MedicationRow[] = [];
-  let unchanged = 0;
-  for (const row of incoming) {
-    seen.add(row.ispRegistry);
-    const prev = byReg.get(row.ispRegistry);
-    if (!prev) create.push(row);
-    else if (fingerprint(prev) !== fingerprint(row)) update.push(row);
-    else unchanged++;
-  }
-  const deactivate = opts.fullFile ? existing.filter((e) => e.active && !seen.has(e.ispRegistry)).map((e) => e.ispRegistry) : [];
-  return { create, update, deactivate, unchanged };
-}
+  // Dermatología, oftalmología y otorrino
+  { name: "Isotretinoína", group: "Dermatológicos", forms: ["cápsula 10 mg", "cápsula 20 mg"] },
+  { name: "Adapaleno", group: "Dermatológicos", forms: ["gel 0,1 %"] },
+  { name: "Peróxido de benzoilo", group: "Dermatológicos", forms: ["gel 2,5 %", "gel 5 %"] },
+  { name: "Tretinoína", group: "Dermatológicos", forms: ["crema 0,025 %", "crema 0,05 %"] },
+  { name: "Minoxidil", group: "Dermatológicos", forms: ["solución 5 %", "comprimido 2,5 mg"] },
+  { name: "Hidroquinona", group: "Dermatológicos", forms: ["crema 4 %"] },
+  { name: "Lágrimas artificiales (hialuronato de sodio)", group: "Oftalmológicos", forms: ["colirio 0,1 %", "colirio 0,4 %"] },
+  { name: "Tobramicina", group: "Oftalmológicos", forms: ["colirio 0,3 %", "ungüento oftálmico 0,3 %"] },
+  { name: "Tobramicina con dexametasona", group: "Oftalmológicos", forms: ["colirio 0,3/0,1 %"] },
+  { name: "Olopatadina", group: "Oftalmológicos", forms: ["colirio 0,1 %", "colirio 0,2 %"] },
+  { name: "Timolol", group: "Oftalmológicos", forms: ["colirio 0,5 %"] },
+  { name: "Latanoprost", group: "Oftalmológicos", forms: ["colirio 0,005 %"] },
+  { name: "Cloruro de sodio (solución fisiológica nasal)", group: "Otorrinolaringológicos", forms: ["spray nasal 0,9 %", "ampolla 0,9 % 5 ml"] },
+  { name: "Oximetazolina", group: "Otorrinolaringológicos", forms: ["spray nasal 0,05 %"] },
+  { name: "Lidocaína", group: "Anestésicos locales", forms: ["gel 2 %", "crema 5 %", "spray 10 %"] },
+];

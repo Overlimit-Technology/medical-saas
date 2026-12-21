@@ -27,6 +27,7 @@ const STATUS: Record<string, { label: string; tone: "neutral" | "success" | "acc
   ISSUED: { label: "Emitido", tone: "accent" },
   SIGNED: { label: "Firmado", tone: "success" },
   SENT: { label: "Enviado", tone: "success" },
+  VOIDED: { label: "Anulado", tone: "warning" },
 };
 
 const when = (iso: string) => new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
