@@ -186,6 +186,19 @@ export default function ApiSettings() {
             </ul>
             <p className="mt-2 text-ink-2">Las listas responden <code>{"{ data, nextCursor }"}</code>: si <code>nextCursor</code> no es null, pide la página siguiente con <code>?cursor=</code>.</p>
           </section>
+
+          {/* F-042: conectar con otras apps sin programar, usando los webhooks y la API de arriba. */}
+          <section className="rounded-2xl border border-line bg-surface p-4 text-sm text-ink">
+            <h2 className="font-semibold">Conectar con otras apps (Zapier, Make, n8n)</h2>
+            <p className="mt-1 text-ink-2">Con los webhooks, cada cita o paciente nuevo puede llegar a tu planilla, tu CRM externo o tu correo, sin programar:</p>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-2">
+              <li>En Zapier crea un Zap con <b>Webhooks by Zapier › Catch Hook</b> (en Make: <b>Webhooks › Custom webhook</b>; en n8n: el nodo <b>Webhook</b>) y copia la dirección que te da.</li>
+              <li>Pégala arriba en <b>Dirección (https)</b>, elige los eventos (por ejemplo, «Cita creada») y pulsa <b>Agregar webhook</b>.</li>
+              <li>Pulsa <b>Probar</b>: la app recibe un evento <code>ping</code> y ya puedes mapear los campos (<code>data.startAt</code>, <code>data.status</code>, <code>data.patientId</code>; en pacientes, <code>data.firstName</code>, <code>data.email</code>…).</li>
+              <li>Agrega el paso siguiente: una fila en Google Sheets, un contacto en tu CRM, un aviso en Slack…</li>
+            </ol>
+            <p className="mt-2 text-ink-2">Para leer datos en vez de recibirlos (por ejemplo, la agenda de mañana), usa un paso HTTP con la llave en <code>Authorization</code>. Si la app permite un paso de código, verifica la firma <code>Zensya-Signature</code> como se explica en la documentación de la API.</p>
+          </section>
         </>
       ) : null}
     </div>

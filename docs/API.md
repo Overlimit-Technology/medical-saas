@@ -63,3 +63,17 @@ El botón **Probar** envía un evento `ping`. Solo se aceptan direcciones `https
 se guarda 30 días.
 
 El envío lo dispara `/api/cron/webhooks` desde el workflow `cron-crm` (cada 5 minutos, rama principal).
+
+## Conectar con otras apps sin programar (Zapier, Make, n8n)
+
+1. Crea el disparador de webhook en la app: en Zapier, **Webhooks by Zapier › Catch Hook**; en Make, **Webhooks › Custom webhook**; en n8n, el nodo **Webhook**. Copia la dirección `https` que te entrega.
+2. En Zensya, en **Configuración › API y webhooks**, pega esa dirección en «Dirección (https)», elige los eventos y pulsa «Agregar webhook».
+3. Pulsa **Probar**: llega un `ping` y la app ya puede mapear los campos del cuerpo (`type`, `data…`).
+4. Agrega los pasos siguientes en la app (Google Sheets, CRM externo, Slack, correo).
+
+Para consultar datos, usa un paso HTTP con `Authorization: Bearer zk_…` contra los endpoints de arriba. Si la app
+permite un paso de código, verifica `Zensya-Signature` como se indica en «Verificar la firma».
+
+No sirven destinos que respondan con una redirección (por ejemplo, una app web de Google Apps Script): el envío no
+sigue redirecciones y lo daría por fallido.
+

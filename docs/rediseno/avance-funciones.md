@@ -8,7 +8,7 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | 14-12 | 41 | 40 | 21 | 5 | 57 % |
 | 21-12 | 50 | 36 | 16 | 5 | 64 % |
 | 21-12 (noche) | 57 | 32 | 16 | 2 | 68 % |
-| 21-12 (cierre) | 67 | 25 | 13 | 2 | 74 % |
+| 21-12 (cierre) | 68 | 25 | 12 | 2 | 75 % |
 
 ## Cambios desde el 14-12
 
@@ -46,5 +46,6 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | F-073 Laboratorio del agente (IA11) | ❌ | ✅ | CRM › Configuración › Asistente IA › «Probar el asistente»: conversar como paciente y ver la respuesta real, sin guardar nada. |
 | F-023 Laboratorios y exámenes | 🟡 | ✅ | Importar el resultado en FHIR R4 (JSON) llena el formulario, con aviso si el RUN no coincide. Revisado en el navegador. |
 | F-066 Reportes IA (IA04) | ❌ | ✅ | «Lectura del período» en Reportes: hallazgos por reglas siempre, y resumen y preguntas con IA sobre cifras agregadas. Falta solo la clave de IA. |
+| F-042 Conexión con otras apps (OP13) | ❌ | ✅ | La API y los webhooks (F-062) ya permitían conectar Zapier, Make o n8n. Ahora hay una guía paso a paso en la pantalla y en `docs/API.md`. |
 
 Sin cambio de estado, pero con avance: F-069 asistente de reservas (ya contesta en el chat del sitio; WhatsApp e Instagram esperan a Meta) y F-072 agente del CRM (además deja al interesado en el CRM; falta agendar solo y los canales de Meta). Del equipo: F-018 DICOM (completo en código, falta probarlo con estudios reales), F-055 bandeja y F-086 WhatsApp por sede (falta Meta real), F-097 reputación (falta la aprobación de Google).

@@ -1247,3 +1247,16 @@ Pasa 5/5 en local. Todo lo creado en estas pruebas se borró.
   - En el navegador local, la tarjeta y el botón con la IA simulada. La base local no tiene atenciones, así que se vio el caso «nada fuera de lo normal».
 - **Falta (equipo):** `GEMINI_API_KEY` en producción para el resumen redactado.
 
+## Conectar con otras apps (F-042)
+
+- La API de lectura y los webhooks de salida ya estaban (F-062, 14-12). Faltaba explicar cómo usarlos sin programar.
+- **Guía nueva:** Configuración › API y webhooks › «Conectar con otras apps (Zapier, Make, n8n)», y la misma sección en `docs/API.md`:
+  1. Crear el disparador de webhook en la app.
+  2. Pegar su dirección, elegir los eventos y pulsar «Agregar webhook».
+  3. Pulsar «Probar» para recibir el `ping` y mapear los campos.
+  4. Seguir con Sheets, CRM, Slack o correo.
+- La guía cubre también cómo leer datos con la llave.
+- Advierte que un destino que redirige (como una app web de Apps Script) no sirve, porque el envío no sigue redirecciones.
+- Revisada en el navegador; los nombres de botones, campos y eventos son los de la pantalla.
+- Los conectores propios con Totalpack, Drive, Notion, Slack, Dropbox, Power BI o HubSpot siguen en F-087, que depende de una decisión.
+
