@@ -7,6 +7,7 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | 8-12 (auditoría) | 29 | 47 | 25 | 6 | 49 % |
 | 14-12 | 41 | 40 | 21 | 5 | 57 % |
 | 21-12 | 50 | 36 | 16 | 5 | 64 % |
+| 21-12 (noche) | 57 | 32 | 16 | 2 | 68 % |
 
 ## Cambios desde el 14-12
 
