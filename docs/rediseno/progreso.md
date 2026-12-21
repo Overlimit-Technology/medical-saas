@@ -844,3 +844,74 @@ El dinero de los pacientes va siempre directo a la cuenta de la clínica (Mercad
 ### Estado del árbol tras la fase 4
 - PA06 Receta: ✅ (falta cargar el vademécum real).
 - PA18 DICOM: 🟡 completo en código; falta revisarlo en el navegador con estudios reales.
+
+## Funciones parciales sin IA · Fase 5: reputación con Google · 2026-12-22
+
+| Tarea | Estado | Qué quedó |
+|---|---|---|
+| XC07 Conectar Google | ✅ en código, 🟡 sin probar con Google real (`66c0eaf`) | **«Conectar Google»** en CRM › Reputación, solo ADMIN. OAuth con `business.manage` (`/api/crm/google/connect` y `/callback`, cookie de estado atada a la sede). El refresh token queda **cifrado** por clínica en `GoogleReputation` (CREDENTIALS_ENCRYPTION_KEY) y nunca va al navegador. Si la cuenta tiene una sola ficha, queda elegida; si tiene varias, se muestra el selector. **«Desconectar»** revoca el permiso en Google y borra el token. Todo queda en la auditoría. **Compatibilidad:** las sedes que tenían `GOOGLE_BUSINESS_LOCATIONS` siguen funcionando hasta que conecten con el botón. |
+| XC07 Lectura y sincronización | ✅ | Nota promedio y total (los que informa Google; si no vienen, se calculan), **nuevas del mes** en hora de Chile y **últimas 10 reseñas** con autor, nota, texto original (sin la traducción automática), fecha y «Respondida» o «Sin responder». Cron diario `GET /api/cron/google-reviews` y botón «Sincronizar ahora». Si Google revoca el acceso, la conexión queda en error con «Reconectar Google» y se avisa a Administración (aviso interno y correo, una vez al mes). La meta mensual de reseñas usa el mismo conteo. |
+| XC07 Respaldo con Places API | ✅ | Con `GOOGLE_PLACES_API_KEY`, Administración busca su sede por nombre y elige la ficha pública. Se muestran la nota, el total y hasta 5 reseñas «relevantes» de Google, con la etiqueta **«Dato público»**. «Nuevas del mes» queda vacío porque Places no lo entrega (no se inventa). Si después conecta Google, manda la conexión. |
+| XC07 Pantallas | ✅ | Tarjeta «Google» en Reputación (`GoogleReputationCard.tsx`) y widget **«Reseñas de Google»** en Inicio (`google_reviews`): primero la nota y el total, luego las últimas reseñas. Sin conexión, el widget dice cómo conectar. |
+| XC07 Guía del trámite | ✅ | `docs/GOOGLE-BUSINESS-PROFILE.md`: proyecto en Google Cloud, solicitud de acceso a la API, pantalla de autorización y verificación del permiso sensible, requisitos de la política de privacidad, guion del video y qué hacer si algo falla. |
+
+**Pendiente o con riesgo:**
+- Migración `20261222180000_google_reputation` escrita y **no aplicada**, como las de las fases 1 a 4.
+- El cron `/api/cron/google-reviews` no está en `vercel.json` (tampoco los de pagos y cobranza de la fase 3). Hay que programarlo una vez al día.
+- Nada se probó con Google real: hasta que Google apruebe la API, su cuota es 0. Se probó contra el servidor falso (`tests/fakes/fakeGoogle.mjs`).
+- Mientras la app no esté verificada por Google, solo pueden conectar hasta 100 usuarios de prueba, y Google muestra «app no verificada».
+- Se borró `src/server/crm/googleReviews.ts`: su compatibilidad quedó dentro de `GoogleReputationService`.
+
+**Variables nuevas** (en `.env.example`): `GOOGLE_PLACES_API_KEY` y `GOOGLE_API_BASE_URL` (modo simulado). Se mejoró el comentario de `GOOGLE_BUSINESS_CLIENT_ID`, `GOOGLE_BUSINESS_CLIENT_SECRET` y `GOOGLE_BUSINESS_LOCATIONS`.
+
+**Pasos manuales (equipo Zensya):** el trámite completo está en `docs/GOOGLE-BUSINESS-PROFILE.md`.
+- Crear el cliente OAuth, con el redirect `<APP_URL>/api/crm/google/callback`.
+- Pedir acceso a la Business Profile API.
+- Verificar la pantalla de autorización con el video.
+- Crear la clave de Places, restringida a esa API.
+- Cuando las sedes con `GOOGLE_BUSINESS_LOCATIONS` conecten con el botón, vaciar esa variable.
+
+**Cómo probar:**
+- `npm run test:unit` (436 pruebas: 431 pasan, 0 fallan y 5 se omiten porque necesitan base), `npm run lint` y `npx tsc --noEmit`.
+- Prueba nueva `tests/googleReviews.test.ts`. Reemplaza la anterior y revisa: compatibilidad con la variable, resumen de Business Profile (mes en hora de Chile, sin duplicados, texto original), respaldo con Places, formatos, y el ciclo con el Google falso (autorización, canje, fichas, reseñas por páginas, revocación y búsqueda pública).
+- A mano: ver la sección 6 de la guía (Google falso en local).
+
+### Estado del árbol tras la fase 5
+- XC07 Reputación con Google: 🟡 completo en código; falta la aprobación de Google y probar con una ficha real.
+
+## Funciones parciales sin IA · Estado final de las 5 fases · 2026-12-22
+
+Todo está en `rediseno`, en commits pequeños y **sin push**. Pruebas, lint y tipos están en verde al cierre de cada fase.
+
+| Función | Estado | Qué falta |
+|---|---|---|
+| 1.1 Conversión de Captación | ✅ | — |
+| 1.2 Dinero de Inicio con la caja por turno | ✅ | — |
+| 1.3 Widgets «Próximamente» → métricas reales | ✅ | Quedan como «Próximamente» solo los que pidió la tarea (telemedicina, boletas SII, facturas, ejercicios, REM, uso de IA, Contact Center, Contralor). |
+| 1.4 Caja antigua en solo lectura | ✅ | — |
+| 1.5 Detalle de cita antiguo | ✅ | — |
+| 1.6 Maqueta `/legacy-access` | ✅ | — |
+| 1.7 Catálogo honesto | ✅ | — |
+| 1.8 `.env.example` completo | ✅ | — |
+| Planes 2027 en CLP | 🟡 | Confirmar los precios «por confirmar» (Consulta $59.000 y profesional extra de Esencial) y correr `scripts/migrate-plan-keys-2027.ts` después de las migraciones. |
+| CR07 Bandeja (2.1) | 🟡 | Probar con Meta real lo verificado contra el Graph falso. |
+| PS12 Plantillas y números por sede (2.2, 2.3) | 🟡 | Aprobar las plantillas en Meta (checklist en `docs/CRM-MENSAJERIA.md` §6 bis). |
+| 2.4 Cupo de WhatsApp y cobro por exceso | ✅ | — |
+| 2.5 Recordatorios con respaldo de correo | ✅ | — |
+| 2.6 Consentimiento único | ✅ | Avisar a las clínicas: quien no tiene consentimiento deja de recibir WhatsApp y encuestas. |
+| 2.7 Lead Ads | 🟡 | App Review de `leads_retrieval`, `pages_manage_ads` y `pages_read_engagement`; las páginas ya conectadas deben reconectarse. |
+| 3.1 Capa de pagos (Mercado Pago, Klap, simulado) | 🟡 | App de Mercado Pago y convenio con Klap (el adaptador de Klap tiene TODO con lo que falta). |
+| CO01 Pagos en el portal y abonos (3.2) | 🟡 | Depende de que cada clínica conecte Mercado Pago. |
+| 3.3 Devoluciones | ✅ | — |
+| 3.4 Máquinas externas y cartola | 🟡 | Validar los formatos con archivos reales de Transbank, Getnet, BCI y Klap. |
+| PS02 Cobro de la suscripción con Flow (3.5) | 🟡 | Cuenta de Flow (probar primero en sandbox); día de cobro y medio por clínica en Super-admin › Cobranza. El bloqueo por mora no cubre las dos acciones de servidor del CRM. |
+| PA06 Receta con vademécum (4.1) | ✅ | Cargar el vademécum real del ISP. |
+| PA18 DICOM completo (4.2) | 🟡 | Probar en el navegador con estudios reales. |
+| XC07 Reputación con Google (fase 5) | 🟡 | Aprobación de Google y prueba con una ficha real. |
+
+**Antes de desplegar (orden sugerido):**
+1. Aplicar las migraciones, todas aditivas: fases 1 y 2 (hasta `20261220220000`), fase 3 (`20261221090000` a `20261221120000`), fase 4 (`20261222090000`, `20261222140000`) y fase 5 (`20261222180000`).
+2. Correr `scripts/migrate-plan-keys-2027.ts`. Es idempotente.
+3. Programar los crons nuevos: `/api/cron/payments` cada 5 minutos, `/api/cron/billing` y `/api/cron/google-reviews` una vez al día.
+4. Cargar las variables nuevas en Vercel (todas descritas en `.env.example`).
+5. Correr `npm run build`, que no se corrió en esta tarea.
