@@ -5,6 +5,7 @@ import { AlertTriangle, Ban, CheckCheck, FileText, FlaskConical, Paperclip, Plus
 import { CLINICAL_LOCKED_EVENT } from "@/data/consultations/ConsultationsRepository";
 import { CLINICAL_UNLOCKED_EVENT } from "@/presentation/clinical/ClinicalLock";
 import { Badge, Button, EmptyState, Field, Input, Select, SidePanel, Textarea, usePrompt, useToast } from "@/presentation/ui";
+import { FhirImportError, formatRun, normalizeRun, parseFhirLab } from "@/lib/exams/fhirLabImport";
 
 type ResultValue = { name: string; value: string; unit: string | null; range: string | null; flag: "HIGH" | "LOW" | "ABNORMAL" | null };
 type Order = {
@@ -352,6 +353,36 @@ function ResultPanel({ order, patientId, patientName, patientRun, onClose, onDon
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fhir, setFhir] = useState<{ info: string; mismatch: string | null } | null>(null);
+
+  // F-023: el archivo FHIR se lee en el navegador y solo llena el formulario; se guarda al confirmar, como siempre.
+  const importFhir = async (f: File | null) => {
+    if (!f) return;
+    setError(null);
+    setFhir(null);
+    try {
+      if (f.size > 2 * 1024 * 1024) throw new FhirImportError("El archivo pesa más de 2 MB.");
+      let json: unknown;
+      try {
+        json = JSON.parse(await f.text());
+      } catch {
+        throw new FhirImportError("El archivo no es un JSON válido.");
+      }
+      const r = parseFhirLab(json);
+      setValues(r.values.map((v) => ({ key: seq++, name: v.name, value: v.value, unit: v.unit ?? "", range: v.range ?? "", flag: v.flag ?? "" })));
+      if (r.notes) setNotes((prev) => (prev.trim() ? `${prev.trim()}\n${r.notes}` : r.notes ?? "").slice(0, 2000));
+      setOutOfRange(r.outOfRange);
+      const date = r.issued ? new Date(r.issued) : null;
+      const when = date && !Number.isNaN(date.getTime()) ? ` del informe del ${date.toLocaleDateString("es-CL", { timeZone: "America/Santiago" })}` : "";
+      const own = normalizeRun(patientRun);
+      setFhir({
+        info: `Se leyeron ${r.values.length} ${r.values.length === 1 ? "valor" : "valores"}${when}${r.skipped ? ` (quedaron fuera ${r.skipped} por el máximo)` : ""}. Revísalos antes de guardar.`,
+        mismatch: r.patient.run && own && r.patient.run !== own ? `El archivo es de RUT ${formatRun(r.patient.run)}${r.patient.name ? ` (${r.patient.name})` : ""}, no de ${patientName}. No lo guardes si no corresponde.` : null,
+      });
+    } catch (err) {
+      setError(err instanceof FhirImportError ? err.message : "No se pudo leer el archivo FHIR.");
+    }
+  };
 
   useEffect(() => {
     if (order) {
@@ -363,6 +394,7 @@ function ResultPanel({ order, patientId, patientName, patientRun, onClose, onDon
       setOutOfRange(false);
       setConfirm(false);
       setError(null);
+      setFhir(null);
     }
   }, [order]);
 
@@ -420,6 +452,27 @@ function ResultPanel({ order, patientId, patientName, patientRun, onClose, onDon
           <Field label="PDF del resultado" optional hint="Solo PDF, hasta 15 MB.">
             <input type="file" accept="application/pdf,.pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-sm text-ink-2 file:mr-3 file:rounded-full file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-ink" />
           </Field>
+          <Field label="Archivo FHIR del laboratorio" optional hint="JSON en FHIR R4 (DiagnosticReport u Observation). Llena los valores de abajo; nada se guarda hasta que confirmes.">
+            <input
+              type="file"
+              accept=".json,application/json,application/fhir+json"
+              onChange={(e) => {
+                void importFhir(e.target.files?.[0] ?? null);
+                e.target.value = "";
+              }}
+              className="text-sm text-ink-2 file:mr-3 file:rounded-full file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-ink"
+            />
+          </Field>
+          {fhir ? (
+            <div role="status" className="flex flex-col gap-1">
+              <p className="text-ink-2">{fhir.info}</p>
+              {fhir.mismatch ? (
+                <p className="flex items-start gap-1.5 rounded-xl border border-danger/30 bg-danger-soft p-2.5 text-danger">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {fhir.mismatch}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           <div className="flex flex-col gap-2">
             <span className="font-medium text-ink-2">Valores (opcional, se guardan cifrados)</span>
             {values.map((v, k) => (

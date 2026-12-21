@@ -1205,3 +1205,21 @@ Pasa 5/5 en local. Todo lo creado en estas pruebas se borró.
   - El laboratorio se revisó en el navegador con la IA simulada.
 - **Pendiente:** que el agente agende por su cuenta. Hoy deja horas reales y el enlace, y el paciente confirma en la reserva en línea; así ninguna hora se toma sin que el paciente la confirme. Además, que responda por WhatsApp e Instagram, lo que espera a Meta.
 
+## Importar resultados de laboratorio en FHIR (F-023)
+
+- **Dónde:** en «Adjuntar resultado» de una orden de examen hay un campo nuevo, «Archivo FHIR del laboratorio» (JSON FHIR R4). Acepta un Bundle, un DiagnosticReport (con o sin `contained`) o una Observation suelta.
+- **Qué llena:** los valores del formulario (parámetro, valor, unidad, rango y marca), las observaciones (la conclusión del informe y las notas) y «Hay valores fuera de rango».
+- **Cómo lee cada valor:**
+  - Tipos de valor: cantidades con comparador, texto, conceptos, sí/no, rangos, razones y «sin dato».
+  - Componentes: por ejemplo, la presión sistólica y la diastólica salen como filas separadas.
+  - Paneles (`hasMember`): se omiten, porque sus miembros ya vienen como filas.
+  - Orden: el que trae el informe.
+  - Marca alto, bajo o alterado: se toma de `interpretation`; si no viene, se compara el número con el rango.
+- **Paciente:** si el archivo trae un RUN distinto al del paciente, aparece un aviso en rojo («El archivo es de RUT …, no de …»). La confirmación manual de que el resultado es del paciente sigue igual.
+- **Dónde se lee:** el archivo se procesa en el navegador (`src/lib/exams/fhirLabImport.ts`, sin red ni base de datos) y nada se guarda hasta «Guardar resultado», por la ruta de siempre: cifrado, con registro de acceso y aviso al profesional.
+- **Pruebas:**
+  - `tests/fhirLabImport.test.ts` (3, sin base de datos).
+  - En el navegador como doctor: orden de prueba, archivo con otro RUT, 2 valores leídos («Colesterol LDL 162,5 mg/dL < 130 Alto» y «Glucosa 92 normal») y el aviso del RUT con puntos.
+  - Se cerró sin guardar y se borraron la orden, su PDF y el registro de auditoría.
+- **Sin probar:** la conexión automática con un laboratorio (que el laboratorio envíe el archivo solo). Para eso hace falta un laboratorio con integración; por ahora se sube el archivo que entrega el laboratorio.
+
