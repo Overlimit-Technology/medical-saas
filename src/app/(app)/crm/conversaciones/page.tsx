@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
-import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { assertClinicWritable, requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import MessagingInbox from "@/presentation/messaging/MessagingInbox";
 import ReplyTargetMenu from "@/presentation/messaging/ConversationSettings";
 
@@ -12,6 +12,7 @@ async function saveTarget(value: number) {
   "use server";
   const session = await requireClinicSession();
   requireRole(session, ["ADMIN"]);
+  await assertClinicWritable(session.clinicId);
   if (!Number.isInteger(value) || value < 5 || value > 1440) throw new Error("Plazo inválido.");
   await prisma.clinicSettings.upsert({
     where: { clinicId: session.clinicId },

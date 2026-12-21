@@ -95,6 +95,15 @@ function assertWritableRequest() {
   if (method && !allowedWhileReadOnly(method, path)) throw new SubscriptionLockedError();
 }
 
+/**
+ * 3.5 · Para server actions (no pasan por el middleware de la API): si la sede está en solo lectura por un pago
+ * atrasado, no se permite escribir.
+ */
+export async function assertClinicWritable(clinicId: string) {
+  const c = await prisma.clinic.findUnique({ where: { id: clinicId }, select: { billingReadOnlyAt: true } });
+  if (c?.billingReadOnlyAt) throw new SubscriptionLockedError();
+}
+
 export async function requireClinicSession(): Promise<SessionContext> {
   // La versión de sesión se revisa en freshUser (una sola consulta a la persona por pedido).
   const session = await readSessionCookie();

@@ -5,7 +5,7 @@ import { chileDateString } from "@/lib/chileTime";
 import { redirect } from "next/navigation";
 import { hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
-import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { assertClinicWritable, requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import Reputacion from "@/presentation/crm/reputacion/Reputacion";
 import SurveyResults from "@/presentation/crm/SurveyResults";
 import { SurveyService } from "@/server/surveys/SurveyService";
@@ -29,6 +29,7 @@ async function saveReviewUrl(input: string) {
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"]);
+    await assertClinicWritable(session.clinicId);
     if (typeof input !== "string" || input.length > 2048) return { error: "Revisa el enlace." };
     const url = input.trim() ? reviewUrl(input.trim()) : null;
     await prisma.clinicSettings.upsert({
@@ -50,6 +51,7 @@ async function saveGoal(month: string, goal: number, received: number) {
   "use server";
   const session = await requireClinicSession();
   requireRole(session, ["ADMIN"]);
+  await assertClinicWritable(session.clinicId);
   if (month !== currentMonth()) throw new Error("El mes cambió. Recarga la página.");
   const value = entry.parse({ goal, received });
   await prisma.$transaction(async (tx) => {
@@ -68,6 +70,7 @@ async function syncReviews(month: string) {
   "use server";
   const session = await requireClinicSession();
   requireRole(session, ["ADMIN"]);
+  await assertClinicWritable(session.clinicId);
   if (month !== currentMonth()) throw new Error("El mes cambió. Recarga la página.");
   // XC07 · Las nuevas del mes salen de la ficha conectada (o de la configuración anterior).
   const summary = await GoogleReputationService.sync(session.clinicId);

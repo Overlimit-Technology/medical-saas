@@ -114,12 +114,16 @@ async function createCharge(input: { clinicId: string; period: string; kind: "MO
   });
 }
 
-/** Cobro del período actual de cada clínica activa cuyo día de cobro ya llegó. Idempotente por (clínica, período). */
+/**
+ * Cobro del período actual de cada clínica activa cuyo día de cobro ya llegó. Idempotente por (clínica, período).
+ * Solo entran las clínicas con día de cobro definido por el super-admin (Cobranza): así, al desplegar, las clínicas
+ * que ya existían no reciben cobros ni pasan a morosidad hasta que alguien active su cobranza a propósito.
+ */
 export async function generateCharges(now = new Date(), actor: AuditActor = SYSTEM_ACTOR) {
   const today = chileDateString(now);
   const period = today.slice(0, 7);
   const clinics = await prisma.clinic.findMany({
-    where: { isActive: true, billingStatus: { in: ["ACTIVE", "PAST_DUE"] }, canceledAt: null },
+    where: { isActive: true, billingStatus: { in: ["ACTIVE", "PAST_DUE"] }, canceledAt: null, billingDay: { not: null } },
     select: { id: true, billingDay: true, subscriptionStartedAt: true, createdAt: true, flowCustomerId: true, billingMethod: true },
   });
   let created = 0;
