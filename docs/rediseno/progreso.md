@@ -932,3 +932,26 @@ Todo está en `rediseno`, en commits pequeños y **sin push**. Pruebas, lint y t
 3. Programar los crons nuevos: `/api/cron/payments` cada 5 minutos, `/api/cron/billing` y `/api/cron/google-reviews` una vez al día.
 4. Cargar las variables nuevas en Vercel (todas descritas en `.env.example`).
 5. Correr `npm run build`, que no se corrió en esta tarea.
+
+## Paso a producción (2026-12-20)
+
+Hecho:
+- Mezcla con las recetas de Pablo (`ec5384c`, F-006): queda su modelo `Prescription`, su panel, alergias, anular y repetir. De la fase 4.1 se suman el registro del ISP como fuente extra del buscador, las variables `{{consulta.receta}}`, `{{consulta.indicaciones}}` y `{{consulta.diagnostico}}` en la plantilla de receta, y el widget «Recetas emitidas». Mi modelo de receta, las recetas frecuentes y sus rutas se quitaron. La migración `20261222090000_medication_catalog` crea solo el catálogo del ISP. Vademécum con buscador en Plus y Total.
+- Riesgos corregidos antes de publicar:
+  - La cobranza automática solo cobra a clínicas con día de cobro definido por el super-admin. Las clínicas que ya existían no reciben cobros ni pasan a morosidad hasta que alguien active su cobranza en Cobranza.
+  - Las server actions del CRM respetan la solo lectura por pago atrasado.
+  - Crons: `billing` (15:00 UTC) y `google-reviews` (10:00 UTC) en `vercel.json`; `payments` cada 5 minutos en `.github/workflows/cron-crm.yml`.
+- `npm run build` OK; `tsc`, lint y 441 pruebas (436 pasan, 5 omitidas por falta de base) en verde.
+- Base de producción (Neon `production`):
+  - Punto de restauración: rama `respaldo-pre-funciones-sin-ia-20261220`.
+  - Ensayo completo en la rama `prueba-migraciones-20261220` (migraciones + script de planes; el esquema calza con el código salvo diferencias menores ya existentes).
+  - Aplicadas las 27 migraciones pendientes (`20261211120000_dicom_studies` a `20261222180000_google_reputation`), incluidas las 13 de Pablo.
+  - `scripts/migrate-plan-keys-2027.ts --apply` corrido después del despliegue: 7 suscripciones actualizadas; una segunda pasada no cambia nada.
+- Código: `rediseno` subido y `main` adelantado a `a7f37a1`. Vercel desplegó sin errores; `/login` responde, los crons piden clave y `ErrorEvent` no registró errores.
+
+Pendiente (equipo):
+- Cargar en Vercel las variables nuevas de `.env.example` (Mercado Pago, Flow, Google, Klap). Sin ellas esas integraciones quedan apagadas y lo dicen en pantalla; no hay cobros simulados en producción.
+- Definir `CRON_BASE_URL` y `CRON_SECRET` en GitHub si aún no están, para los crons cada 5 minutos.
+- Avisar a las clínicas del cambio de consentimiento: sin consentimiento solo reciben correo transaccional.
+- El simulador POS sigue siendo el proveedor por defecto cuando la clínica no conectó un proveedor real (así era antes de esta tarea).
+- Borrar la rama de Neon `prueba-migraciones-20261220` cuando ya no haga falta.
