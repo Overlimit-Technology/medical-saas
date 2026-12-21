@@ -11,6 +11,17 @@ export function viewableInApp(mime: string | null | undefined): boolean {
   return mime.startsWith("image/") || mime === "application/pdf" || mime === "text/html";
 }
 
+const EXT: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/heic": "heic" };
+
+/** Nombre para guardar el archivo: si no trae extensión, se agrega la de su tipo («Boleta» → «Boleta.pdf»). */
+export function downloadNameFor(name: string | null | undefined, mime: string | null | undefined): string | null {
+  const base = name?.trim();
+  if (!base) return null;
+  if (/\.[a-z0-9]{2,5}$/i.test(base)) return base;
+  const ext = mime ? EXT[mime] : undefined;
+  return ext ? `${base}.${ext}` : base;
+}
+
 /** Descarga en la misma pestaña (el navegador guarda el archivo y la pantalla no cambia). */
 export function downloadFile(url: string, name?: string | null) {
   const a = document.createElement("a");
@@ -33,10 +44,10 @@ export function useFileViewer(label = "Archivo") {
   const open = useCallback((url: string, mime?: string | null, title?: string | null, downloadName?: string | null) => {
     const name = title?.trim() || "Archivo";
     if (!viewableInApp(mime)) {
-      downloadFile(url, downloadName ?? title);
+      downloadFile(url, downloadNameFor(downloadName ?? title, mime));
       return;
     }
-    setViewing({ url, mime: mime ?? null, title: name, downloadName: downloadName ?? title ?? null });
+    setViewing({ url, mime: mime ?? null, title: name, downloadName: downloadNameFor(downloadName ?? title, mime) });
   }, []);
   const close = useCallback(() => setViewing(null), []);
   const viewer = (

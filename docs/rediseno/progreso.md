@@ -1079,3 +1079,14 @@ Pendiente (equipo):
 - Todo lo de la prueba se borró: citas, cobros, liquidación, ajuste, el ajuste de sede creado al guardar los porcentajes, la auditoría y el correo de prueba.
 - No hubo cambios de código: la función estaba completa y faltaba recorrerla.
 
+## Pagos y gastos revisados en el navegador (F-021)
+
+- Recorrido en local:
+  - **Registrar un gasto con respaldo PDF:** el respaldo se abre en el visor de la app (misma pestaña). Esc lo cierra y el foco vuelve a «Ver respaldo».
+  - **Pagarlo por transferencia:** la fila pasa a «Pagado el … · Transferencia» y los totales se actualizan.
+  - **Gasto que vence en 2 días:** se avisa al registrarlo, en la campana de los 2 administradores, y el cron no lo repite.
+  - **Cron solo:** con la marca borrada, `/api/cron/payables` avisa 1 vez. Sin el secreto responde 401.
+- **Arreglo de paso:** «Descargar» en el visor ahora agrega la extensión cuando el nombre no la trae («Respaldo · Insumos.pdf»). Si el tipo es desconocido, no inventa una. Pruebas en `tests/fileViewer.test.ts`.
+- Todo lo de la prueba se borró: gastos, aviso, auditoría y el PDF guardado en `.data/imaging`.
+- En producción el cron depende de `CRON_SECRET` (pendiente del equipo, igual que los demás).
+
