@@ -20,6 +20,8 @@ export type AssistantResult = {
   intent: "BOOK" | "INFO" | "HUMAN";
   slots: AssistantSlot[];
   filters: { doctorId: string | null; date: string | null; partOfDay: "MORNING" | "AFTERNOON" | "ANY" };
+  /** true si respondió el simulador (no hay clave de IA). */
+  simulated?: boolean;
 };
 
 const modelSchema = z.object({
@@ -161,5 +163,5 @@ export async function runBookingAssistant(input: {
         : "Cuéntame qué necesitas y te muestro las horas disponibles.";
   }
 
-  return { reply, intent: result.data.intent, slots, filters };
+  return { reply, intent: result.data.intent, slots, filters, simulated: response.simulated };
 }

@@ -8,7 +8,7 @@
 import Link from "next/link";
 import WhatsAppUsageCard from "@/presentation/messaging/WhatsAppUsageCard";
 import { useEffect, useState, type ReactNode } from "react";
-import { EyeOff, Facebook, GitBranch, Globe, Megaphone, MessageSquareText, Moon, Plug, Radio, Sparkles, Tags, UserCheck, type LucideIcon } from "lucide-react";
+import { EyeOff, Facebook, FlaskConical, GitBranch, Globe, Megaphone, MessageSquareText, Moon, Plug, Radio, RotateCcw, Send, Sparkles, Tags, UserCheck, type LucideIcon } from "lucide-react";
 import { useToast } from "@/presentation/common/dialogs";
 import { CHANNEL_LABELS } from "@/domain/leads/entities/Lead";
 import ChannelsSettings from "@/presentation/messaging/settings/ChannelsSettings";
@@ -251,7 +251,7 @@ function IaSection() {
     <div className="flex flex-col gap-5">
       <SectionHead
         title="Asistente IA"
-        text="La IA usa estos datos para sugerir respuestas en Conversaciones y en el asistente de la reserva en línea. Son datos públicos de la sede: nunca recibe la ficha ni los datos de pacientes. Recepción revisa cada respuesta antes de enviarla."
+        text="La IA usa estos datos para sugerir respuestas en Conversaciones, en la reserva en línea y, si lo enciendes, en el chat del sitio. Son datos públicos de la sede: nunca recibe la ficha ni los datos de pacientes. En Conversaciones, recepción revisa cada sugerencia antes de enviarla."
       />
       {error ? <Panel><p className="text-[13px] text-rose-600">{error}</p></Panel> : null}
       <Panel className="flex flex-col gap-4">
@@ -285,6 +285,7 @@ function IaSection() {
         <LinkRow title="Respuestas rápidas" text="La IA también se basa en ellas" href="/crm/conversaciones" />
         <LinkRow title="Tratamientos y precios" text="Configuración › Tratamientos y servicios" href="/configuracion/tratamientos" />
       </div>
+      <AssistantLab />
       {data ? (
         <details className="rounded-[18px] border border-slate-200/70 bg-white p-5">
           <summary className="cursor-pointer text-[13.5px] font-semibold text-slate-900">Ver exactamente lo que recibe la IA</summary>
@@ -292,6 +293,87 @@ function IaSection() {
         </details>
       ) : null}
     </div>
+  );
+}
+
+type LabTurn = { role: "user" | "assistant"; text: string };
+
+/** F-073 · Probar el asistente como si fueras un paciente: no guarda mensajes ni escribe a nadie. */
+function AssistantLab() {
+  const [turns, setTurns] = useState<LabTurn[]>([]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  async function send() {
+    const text = draft.trim();
+    if (!text || busy) return;
+    const next = [...turns, { role: "user" as const, text }].slice(-12);
+    setTurns(next);
+    setDraft("");
+    setBusy(true);
+    try {
+      const res = await fetch("/api/ai/assistant-lab", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: next }) });
+      const j = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; text?: string; simulated?: boolean; bookingOnline?: boolean } | null;
+      if (!res.ok || !j?.ok || !j.text) throw new Error(j?.error || "El asistente no pudo responder.");
+      setTurns([...next, { role: "assistant", text: j.text }]);
+      setNote(
+        j.simulated
+          ? "Respuesta simulada: falta la clave de IA en el servidor, así que el asistente no lee lo que escribes."
+          : j.bookingOnline
+            ? null
+            : "La reserva en línea no está activa: el asistente responde, pero no ofrece horas ni enlace."
+      );
+    } catch (err) {
+      setTurns(next);
+      setNote(err instanceof Error ? err.message : "El asistente no pudo responder.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Panel className="flex flex-col gap-4">
+      <div className="flex items-start gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-accent-mist text-accent-strong"><FlaskConical className="h-5 w-5" strokeWidth={1.9} /></span>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-[15px] font-bold text-slate-900">Probar el asistente</p>
+          <p className="text-[13px] leading-relaxed text-slate-500">
+            Escribe como lo haría un paciente («¿cuánto cuesta una limpieza?», «¿tienen hora el jueves en la tarde?») y mira qué respondería en el chat del sitio. Es una prueba: no se guarda ni le llega a nadie.
+          </p>
+        </div>
+        {turns.length ? (
+          <button type="button" onClick={() => { setTurns([]); setNote(null); }} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-slate-500 hover:text-slate-900">
+            <RotateCcw className="h-4 w-4" aria-hidden /> Empezar de nuevo
+          </button>
+        ) : null}
+      </div>
+      {turns.length ? (
+        <ol className="flex max-h-[360px] flex-col gap-2 overflow-auto rounded-[14px] bg-slate-50 p-3" aria-live="polite">
+          {turns.map((t, i) => (
+            <li key={i} className={t.role === "user" ? "self-end max-w-[85%] rounded-[14px] bg-white px-3 py-2 text-[13px] text-slate-800 shadow-sm" : "self-start max-w-[85%] whitespace-pre-wrap rounded-[14px] bg-accent-mist px-3 py-2 text-[13px] text-slate-800"}>
+              {t.role === "assistant" ? <span className="mb-0.5 block text-[11px] font-semibold text-accent-strong">Asistente virtual</span> : null}
+              {t.text}
+            </li>
+          ))}
+          {busy ? <li className="self-start text-[12px] text-slate-400">El asistente está escribiendo…</li> : null}
+        </ol>
+      ) : null}
+      {note ? <p className="text-[12.5px] text-amber-700">{note}</p> : null}
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send();
+        }}
+      >
+        <label className="sr-only" htmlFor="assistant-lab-input">Mensaje de prueba</label>
+        <input id="assistant-lab-input" value={draft} maxLength={300} onChange={(e) => setDraft(e.target.value)} placeholder="Escribe como si fueras un paciente" className={crmInput} />
+        <button type="submit" disabled={busy || !draft.trim()} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[13px] font-bold text-ink transition hover:brightness-95 disabled:opacity-60">
+          <Send className="h-4 w-4" aria-hidden /> Probar
+        </button>
+      </form>
+    </Panel>
   );
 }
 

@@ -50,6 +50,8 @@ const BOOK: AssistantResult = {
 };
 
 let calls: Array<{ messages: AssistantMessage[]; allowSlots: boolean }> = [];
+let leads: Array<{ visitor: { displayName: string; email: string | null }; request: string }> = [];
+let result: AssistantResult = BOOK;
 let enabled = true;
 let bookingUrl: string | null = "https://app.zensya.cl/reservar/sol";
 let now = Date.now();
@@ -61,7 +63,11 @@ before(() => {
     loadConfig: async () => (enabled ? { clinic: CLINIC_INFO, bookingUrl } : null),
     run: async (input) => {
       calls.push({ messages: input.messages, allowSlots: input.allowSlots });
-      return BOOK;
+      return result;
+    },
+    ensureLead: async (input) => {
+      leads.push({ visitor: input.visitor, request: input.request });
+      return { id: "lead-1", created: leads.length === 1 };
     },
     now: () => now,
   });
@@ -77,6 +83,8 @@ beforeEach(() => {
   resetInboxIndexesForTests();
   resetWebChatAssistantLimitForTests();
   calls = [];
+  leads = [];
+  result = BOOK;
   enabled = true;
   bookingUrl = "https://app.zensya.cl/reservar/sol";
   now = Date.now();
@@ -134,4 +142,18 @@ test("apagado no hace nada; sin reserva en línea responde sin ofrecer horas ni 
   assert.equal(calls[0].allowSlots, false);
   const seen = await MetaChatService.webVisitorMessages(CLINIC, "v1", null);
   assert.doesNotMatch(seen[1].text, /Reserva aquí/);
+});
+
+test("si quiere una hora queda como interesado; si solo pregunta, no", async () => {
+  const visitorData = { displayName: "Ana", email: "ana@correo.cl", phone: null };
+  const saved = await visitor("¿Tienen hora el jueves?");
+  await maybeAssistantReply({ clinicId: CLINIC, conversationId: saved.conversationId, visitor: visitorData });
+  assert.equal(leads.length, 1);
+  assert.equal(leads[0].visitor.email, "ana@correo.cl");
+  assert.equal(leads[0].request, "¿Tienen hora el jueves?");
+
+  result = { reply: "Estamos en el centro.", intent: "INFO", slots: [], filters: BOOK.filters };
+  await visitor("¿Dónde quedan?");
+  await maybeAssistantReply({ clinicId: CLINIC, conversationId: saved.conversationId, visitor: visitorData });
+  assert.equal(leads.length, 1);
 });

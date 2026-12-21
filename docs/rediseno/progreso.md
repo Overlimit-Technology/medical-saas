@@ -1187,3 +1187,21 @@ Pasa 5/5 en local. Todo lo creado en estas pruebas se borró.
   - Datos de prueba borrados.
   - El odontograma ya estaba (14-12). Queda solo confirmar con el equipo si faltan especialidades.
 
+## Probar el asistente (F-073) y el asistente deja al interesado en el CRM (F-072)
+
+- **Laboratorio (F-073):** en CRM › Configuración › Asistente IA › «Probar el asistente», Administración conversa con el asistente como si fuera un paciente y ve exactamente lo que respondería en el chat del sitio: horas reales y enlace incluidos.
+  - No guarda mensajes ni escribe a nadie.
+  - Avisa si la respuesta es simulada (falta la clave de IA) o si la reserva en línea está apagada.
+  - Ruta `POST /api/ai/assistant-lab` (solo Administración, con el mismo límite por minuto de la IA).
+- **Interesado (F-072):** cuando el asistente detecta que el visitante quiere una hora, lo deja en el CRM.
+  - Si ya existe un interesado con ese correo o teléfono (últimos 8 dígitos), lo marca para seguimiento hoy y le suma la etiqueta «Chat del sitio».
+  - Si no existe, lo crea en la primera etapa del embudo principal, con canal «Sitio Web», seguimiento hoy y una nota con lo que pidió (sin RUT ni datos sensibles).
+  - No marca consentimiento de publicidad: el visitante aceptó solo que le respondan.
+  - Los flujos «Llega un interesado nuevo» lo toman como a cualquier otro.
+  - Si solo pregunta precios o la dirección, no se crea nada.
+- **Pruebas:**
+  - `tests/webChatAssistant.test.ts` suma un caso (5 en total).
+  - Contra la base local: crea el interesado con el teléfono normalizado (`+56911112222`), lo encuentra de nuevo por teléfono y por correo (sin importar mayúsculas) y, sin contacto, no hace nada. Datos borrados.
+  - El laboratorio se revisó en el navegador con la IA simulada.
+- **Pendiente:** que el agente agende por su cuenta. Hoy deja horas reales y el enlace, y el paciente confirma en la reserva en línea; así ninguna hora se toma sin que el paciente la confirme. Además, que responda por WhatsApp e Instagram, lo que espera a Meta.
+

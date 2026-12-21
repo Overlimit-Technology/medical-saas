@@ -187,7 +187,7 @@ export class WebChatService {
     });
     // F-069: si no hubo respuesta automática, contesta el asistente de reservas (si la sede lo encendió).
     if (!autoReplied) {
-      await maybeAssistantReply({ clinicId, conversationId: saved.conversationId }).catch((error) =>
+      await maybeAssistantReply({ clinicId, conversationId: saved.conversationId, visitor }).catch((error) =>
         console.error("[webchat] asistente IA", error instanceof Error ? error.message : error)
       );
     }

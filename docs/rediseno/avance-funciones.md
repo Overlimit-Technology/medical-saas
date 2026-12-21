@@ -8,7 +8,7 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | 14-12 | 41 | 40 | 21 | 5 | 57 % |
 | 21-12 | 50 | 36 | 16 | 5 | 64 % |
 | 21-12 (noche) | 57 | 32 | 16 | 2 | 68 % |
-| 21-12 (cierre) | 64 | 26 | 15 | 2 | 72 % |
+| 21-12 (cierre) | 65 | 26 | 14 | 2 | 73 % |
 
 ## Cambios desde el 14-12
 
@@ -43,5 +43,6 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | F-070 Respuestas sugeridas IA | 🟡 | ✅ | Usan profesionales, precios con abono, enlace de reserva, respuestas rápidas y el sitio web. Falta solo la clave de IA en producción. |
 | F-074 Asistente con tu web (IA12) | ❌ | ✅ | CRM › Configuración › Asistente IA lee el sitio (portada y 4 páginas, con descarga segura) y lo suma a lo que sabe la IA. |
 | F-103 Fichas por especialidad y odontograma | 🟡 | ✅ | Odontograma desde el 14-12. Ahora revisada la edición como administración: versiones, conflicto 409 y volver a fábrica. |
+| F-073 Laboratorio del agente (IA11) | ❌ | ✅ | CRM › Configuración › Asistente IA › «Probar el asistente»: conversar como paciente y ver la respuesta real, sin guardar nada. |
 
-Sin cambio de estado, pero con avance: F-069 asistente de reservas (ya contesta en el chat del sitio; WhatsApp e Instagram esperan a Meta). Del equipo: F-018 DICOM (completo en código, falta probarlo con estudios reales), F-055 bandeja y F-086 WhatsApp por sede (falta Meta real), F-097 reputación (falta la aprobación de Google).
+Sin cambio de estado, pero con avance: F-069 asistente de reservas (ya contesta en el chat del sitio; WhatsApp e Instagram esperan a Meta) y F-072 agente del CRM (además deja al interesado en el CRM; falta agendar solo y los canales de Meta). Del equipo: F-018 DICOM (completo en código, falta probarlo con estudios reales), F-055 bandeja y F-086 WhatsApp por sede (falta Meta real), F-097 reputación (falta la aprobación de Google).
