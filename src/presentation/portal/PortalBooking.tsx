@@ -31,7 +31,10 @@ export default function PortalBooking({ slug, doctors, clinicAddress, deposits =
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ when: string; doctorName: string; deposit?: Deposit | null } | null>(null);
 
-  const doctor = doctors.find((d) => d.id === doctorId) ?? null;
+  // F-017: «Cualquier profesional» (con más de uno): cada hora una vez y se asigna quien esté libre al reservar.
+  const ANY = { id: "any", name: "Cualquier profesional", specialty: "Te asignamos quien esté libre a esa hora" };
+  const options = doctors.length > 1 ? [ANY, ...doctors] : doctors;
+  const doctor = options.find((d) => d.id === doctorId) ?? null;
 
   useEffect(() => {
     if (!doctorId) return;
@@ -149,7 +152,7 @@ export default function PortalBooking({ slug, doctors, clinicAddress, deposits =
                 Elige al profesional
               </h2>
               <div className="picks">
-                {doctors.map((d) => (
+                {options.map((d) => (
                   <button
                     key={d.id}
                     type="button"

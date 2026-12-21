@@ -3,6 +3,7 @@ import { EventsService } from "@/server/events/EventsService";
 import { HolidayService } from "@/server/holidays/HolidayService";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
+import { ANY_PROFESSIONAL, mergeAnySlots, pickProfessional } from "@/lib/booking/anyProfessional";
 import { normalizeId } from "@/lib/normalize";
 import { isValidRun, formatRun } from "@/lib/run";
 import {
@@ -267,6 +268,8 @@ export class BookingService {
     clinic: PublicClinic,
     options: { doctorId?: string | null; fromDate?: string; days?: number }
   ) {
+    // F-017: «cualquier profesional» ofrece cada hora una sola vez.
+    if (options.doctorId === ANY_PROFESSIONAL) return mergeAnySlots(await this.computeSlots(prisma, clinic, { ...options, doctorId: null }));
     return this.computeSlots(prisma, clinic, options);
   }
 
@@ -327,15 +330,30 @@ export class BookingService {
       // El resultado se castea a texto porque Prisma no sabe leer columnas de tipo void.
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`booking:${clinic.clinicId}`}))::text AS locked`;
 
+      const any = input.doctorId === ANY_PROFESSIONAL;
       const slots = await this.computeSlots(tx as unknown as Db, clinic, {
-        doctorId: input.doctorId,
+        doctorId: any ? null : input.doctorId,
         fromDate: date,
         days: 1,
       });
-      const slot = slots.find((item) => item.startAt === startAt.toISOString());
-      if (!slot) {
+      const free = slots.filter((item) => item.startAt === startAt.toISOString());
+      if (!free.length) {
         throw new BookingError("Esa hora ya no esta disponible. Elige otra.");
       }
+      // F-017: con «cualquier profesional», la cita queda con quien tenga menos citas ese día entre los libres.
+      let doctorId = input.doctorId;
+      if (any) {
+        const dayStart = chileLocalToDate(date, "00:00");
+        const dayEnd = chileLocalToDate(addDaysToDateString(date, 1), "00:00");
+        const counts = await tx.appointment.groupBy({
+          by: ["doctorId"],
+          where: { clinicId: clinic.clinicId, doctorId: { in: free.map((f) => f.doctorId) }, status: { in: [...BLOCKING_STATUSES] }, startAt: { gte: dayStart, lt: dayEnd } },
+          _count: { _all: true },
+        });
+        const names = new Map((await this.listDoctors(clinic.clinicId, tx as unknown as Db)).map((d) => [d.id, d.name]));
+        doctorId = pickProfessional(free.map((f) => f.doctorId), new Map(counts.map((c) => [c.doctorId, c._count._all])), names) ?? free[0].doctorId;
+      }
+      const slot = free.find((item) => item.doctorId === doctorId) ?? free[0];
 
       const endAt = new Date(slot.endAt);
 
@@ -382,7 +400,7 @@ export class BookingService {
         data: {
           clinicId: clinic.clinicId,
           patientId: existing.id,
-          doctorId: input.doctorId,
+          doctorId: slot.doctorId,
           boxId: freeBox.id,
           startAt,
           endAt,
@@ -396,14 +414,15 @@ export class BookingService {
         select: { id: true, startAt: true },
       });
 
-      return { appointmentId: appointment.id, startAt: appointment.startAt };
+      return { appointmentId: appointment.id, startAt: appointment.startAt, doctorId: slot.doctorId };
     }, SLOT_TRANSACTION);
 
     const doctors = await this.listDoctors(clinic.clinicId);
-    const doctorName = doctors.find((d) => d.id === input.doctorId)?.name ?? "Profesional";
+    const doctorName = doctors.find((d) => d.id === result.doctorId)?.name ?? "Profesional";
 
     return {
       appointmentId: result.appointmentId,
+      doctorId: result.doctorId,
       startAt: result.startAt.toISOString(),
       when: formatChileDateTime(result.startAt),
       time: formatChileTime(result.startAt),

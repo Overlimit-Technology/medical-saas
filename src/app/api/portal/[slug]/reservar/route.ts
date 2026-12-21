@@ -71,7 +71,7 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
       clinicId: clinic.clinicId,
       clinicName: clinic.name,
       appointmentId: booking.appointmentId,
-      doctorId: parsed.data.doctorId,
+      doctorId: booking.doctorId,
       doctorName: booking.doctorName,
       patientName: `${patient.firstName} ${patient.lastName}`,
       patientEmail: patient.email,

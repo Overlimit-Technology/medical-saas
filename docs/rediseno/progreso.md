@@ -955,3 +955,15 @@ Pendiente (equipo):
 - Avisar a las clínicas del cambio de consentimiento: sin consentimiento solo reciben correo transaccional.
 - El simulador POS sigue siendo el proveedor por defecto cuando la clínica no conectó un proveedor real (así era antes de esta tarea).
 - Borrar la rama de Neon `prueba-migraciones-20261220` cuando ya no haga falta.
+
+## «Cualquier profesional» en la reserva online (F-017)
+
+- En la reserva pública y en la del portal, la opción «Cualquier profesional» muestra cada hora una sola vez (antes repetía la misma hora por cada profesional y llenaba la lista con duplicados).
+- Al reservar, la cita queda con quien esté libre a esa hora y tenga menos citas ese día; a igualdad, por nombre. La confirmación y el aviso a recepción dicen a quién se asignó. Reglas en `src/lib/booking/anyProfessional.ts`; la asignación ocurre dentro del mismo candado de la reserva, así que dos personas no pueden tomar la misma hora.
+- En el portal la opción aparece solo si la sede tiene más de un profesional.
+- **Pruebas:** `tests/anyProfessional.test.ts` (2 pruebas: horas únicas y elección por carga y nombre).
+- **Verificado en local:**
+  - Con clics en `/reservar`: horas sin duplicados y reserva asignada a «Dr. MultiA» (ambos con 0 citas).
+  - Contra el servicio, ya sobre los cambios del 20-12: la segunda reserva fue a «Dra. Paz» (MultiA ya tenía una); en una hora donde solo ella estaba libre también fue a ella; y una cuarta reserva en una hora llena se rechazó.
+  - Datos de prueba borrados (citas, pacientes, boxes, perfiles, ajustes temporales y avisos).
+

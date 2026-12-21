@@ -150,7 +150,8 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
     setSlots([]);
     try {
       const query = new URLSearchParams({ days: "7" });
-      if (doctorId) query.set("doctorId", doctorId);
+      // F-017: sin profesional elegido, cada hora sale una vez y al reservar se asigna quien esté libre.
+      query.set("doctorId", doctorId || "any");
       const res = await fetch(`${api}/slots?${query.toString()}`);
       const json = await res.json();
       if (!json.ok) throw new Error(json.error ?? "No se pudieron cargar las horas.");
@@ -640,7 +641,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
                   ariaLabel="Profesional"
                   value={manualDoctor}
                   onChange={setManualDoctor}
-                  options={[{ value: "", label: "Cualquiera" }, ...doctors.map((doctor) => ({ value: doctor.id, label: `${doctor.name} · ${doctor.specialty}` }))]}
+                  options={[{ value: "", label: "Cualquier profesional" }, ...doctors.map((doctor) => ({ value: doctor.id, label: `${doctor.name} · ${doctor.specialty}` }))]}
                 />
               </label>
               <button
@@ -708,7 +709,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
                         >
                           <span className="block text-[15px] font-semibold text-ink">{slot.time}</span>
                           <span className="block text-ink-2">
-                            {slot.doctorName ?? doctorName.get(slot.doctorId) ?? "Profesional"}
+                            {slot.doctorId === "any" ? "Cualquier profesional" : slot.doctorName ?? doctorName.get(slot.doctorId) ?? "Profesional"}
                           </span>
                         </button>
                       ))}
@@ -738,7 +739,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
               <h2 className="text-[15px] font-semibold text-ink">Confirma tus datos</h2>
               <p className="mt-1 text-[14px] capitalize text-ink">
                 {formatDay(selected.date)}, {selected.time} ·{" "}
-                {selected.doctorName ?? doctorName.get(selected.doctorId) ?? "Profesional"}
+                {selected.doctorId === "any" ? <span className="normal-case">con el profesional que esté libre (te lo confirmamos al reservar)</span> : selected.doctorName ?? doctorName.get(selected.doctorId) ?? "Profesional"}
               </p>
             </div>
             <button
