@@ -51,6 +51,10 @@ export function blocksToText(title: string, blocks: Block[]): string {
   const lines = [title, ""];
   for (const b of blocks) {
     if (b.kind === "pagebreak") continue;
+    if (b.kind === "table") {
+      for (const row of b.rows) lines.push(row.cells.map((c) => c.map((r) => r.text).join("").replace(/\s+/g, " ").trim()).join(" | "));
+      continue;
+    }
     const text = b.runs.map((r) => r.text).join("").trim();
     lines.push(b.kind === "li" ? `${b.marker} ${text}` : text);
   }

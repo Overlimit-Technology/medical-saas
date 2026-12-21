@@ -6,7 +6,7 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 |---|---|---|---|---|---|
 | 8-12 (auditoría) | 29 | 47 | 25 | 6 | 49 % |
 | 14-12 | 41 | 40 | 21 | 5 | 57 % |
-| 21-12 | 48 | 38 | 16 | 5 | 62 % |
+| 21-12 | 50 | 36 | 16 | 5 | 64 % |
 
 ## Cambios desde el 14-12
 
@@ -22,5 +22,8 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | F-030 Tareas automáticas de citas | 🟡 | ✅ | Disparador «Consentimiento enviado y sin firmar» y vista previa. El cron ya está en `cron-crm.yml`; falta que el equipo defina `CRON_SECRET` en GitHub. |
 | F-032 Chat interno | 🟡 | ✅ | Grupos (ya estaban) y ahora menciones con aviso en la campana. Queda una revisión de configuración en producción: `MONGO_DB_NAME` contra `MONGODB_DB_NAME`. |
 | F-078 Almacenamiento con barra de uso | 🟡 | ✅ | Cuenta firmas, logos, portadas e imágenes de campañas; revisado en el navegador. |
+| F-002 Confirmaciones de citas | 🟡 | ✅ | Lo que faltaba ya está: botones «Confirmar» y «Cancelar» en WhatsApp (fase 2.2 del equipo), texto del correo editable por sede (`resolveEmailTemplate`), tarea si no confirma (automatización «La cita sigue sin confirmar») y enlaces sin `localhost` (`publicAppUrl` falla en producción sin `APP_PUBLIC_URL`). El cron está en `vercel.json` y `cron-crm.yml`. |
+| F-015 Autogestión de citas | 🟡 | ✅ | El recordatorio y el correo al agendar llevan «Confirmar, cancelar o cambiar la hora»; el portal tiene «Cambiar hora». Lo que la bloqueaba era F-002. |
+| F-007 Documentos personalizables | 🟡 | 🟡 | Tablas en plantillas y equivalentes legibles fuera de Latin-1. Faltan la fuente Unicode incrustada (hay que bajar una) y el envío por WhatsApp con el archivo (depende de Meta). |
 
 Sin cambio de estado, pero con avance del equipo: F-018 DICOM (completo en código, falta probarlo con estudios reales), F-055 bandeja y F-086 WhatsApp por sede (falta Meta real), F-097 reputación (falta la aprobación de Google).

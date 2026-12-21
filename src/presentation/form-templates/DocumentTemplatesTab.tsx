@@ -223,6 +223,7 @@ export default function DocumentTemplatesTab({ role, userId }: { role: string | 
                 content={body}
                 onChange={setBody}
                 variables={variables}
+                tables
                 onReady={(api) => {
                   editorApi.current = api;
                 }}

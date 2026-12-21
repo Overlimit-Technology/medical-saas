@@ -76,10 +76,16 @@ export function unknownVariables(html: string): string[] {
 // ── Lectura del HTML del editor ──────────────────────────────────────────────────────────────────────────────────
 
 export type Run = { text: string; bold: boolean; italic: boolean; variable?: string };
+/** F-007 · Fila de una tabla: celdas con su texto (con negrita, cursiva y datos). `header` = fila de títulos. */
+export type TableRow = { header: boolean; cells: Run[][] };
 export type Block =
   | { kind: "p" | "h2" | "h3"; align: "left" | "center" | "right"; runs: Run[] }
   | { kind: "li"; align: "left" | "center" | "right"; runs: Run[]; marker: string; depth: number }
+  | { kind: "table"; rows: TableRow[] }
   | { kind: "pagebreak" };
+
+/** Texto de los bloques con texto (sin tablas ni saltos), para quien solo busca un dato. */
+export const blockRuns = (b: Block): Run[] => (b.kind === "table" ? b.rows.flatMap((r) => r.cells.flat()) : b.kind === "pagebreak" ? [] : b.runs);
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
@@ -99,8 +105,9 @@ function alignOf(tag: string): "left" | "center" | "right" {
 }
 
 /**
- * Convierte el HTML del editor (párrafos, títulos, listas, negrita, cursiva, saltos de línea, línea horizontal =
- * salto de página y etiquetas de dato) en bloques. Cualquier otra etiqueta se ignora y se conserva su texto.
+ * Convierte el HTML del editor (párrafos, títulos, listas, tablas, negrita, cursiva, saltos de línea, línea
+ * horizontal = salto de página y etiquetas de dato) en bloques. Cualquier otra etiqueta se ignora y se conserva su
+ * texto. En una tabla, cada celda junta sus párrafos con saltos de línea; una fila con celdas <th> es de títulos.
  */
 export function parseTemplateHtml(html: string): Block[] {
   const blocks: Block[] = [];
@@ -109,6 +116,8 @@ export function parseTemplateHtml(html: string): Block[] {
   let bold = 0;
   let italic = 0;
   let inVariable: string | null = null;
+  let table: Extract<Block, { kind: "table" }> | null = null;
+  let cell: Run[] | null = null;
 
   const ensure = () => {
     if (!current) {
@@ -122,6 +131,11 @@ export function parseTemplateHtml(html: string): Block[] {
   };
   const push = (text: string, variable?: string) => {
     if (!text && !variable) return;
+    if (cell) {
+      cell.push({ text, bold: bold > 0, italic: italic > 0, ...(variable ? { variable } : {}) });
+      return;
+    }
+    if (table) return; // texto suelto entre filas (espacios del HTML)
     const block = ensure();
     block.runs.push({ text, bold: bold > 0, italic: italic > 0, ...(variable ? { variable } : {}) });
   };
@@ -160,6 +174,39 @@ export function parseTemplateHtml(html: string): Block[] {
       continue;
     }
     if (inVariable !== null) continue;
+    // Tablas: <table>, <tr>, <th>/<td>; dentro de una celda los párrafos y listas son solo saltos de línea.
+    if (tag === "table") {
+      close();
+      cell = null;
+      if (closing) table = null;
+      else {
+        table = { kind: "table", rows: [] };
+        blocks.push(table);
+      }
+      continue;
+    }
+    if (table && tag === "tr") {
+      cell = null;
+      if (!closing) table.rows.push({ header: false, cells: [] });
+      continue;
+    }
+    if (table && (tag === "td" || tag === "th")) {
+      if (closing) cell = null;
+      else {
+        if (!table.rows.length) table.rows.push({ header: false, cells: [] });
+        const row = table.rows[table.rows.length - 1];
+        cell = [];
+        row.cells.push(cell);
+        if (tag === "th") row.header = row.cells.length === 1 ? true : row.header;
+        else row.header = false;
+      }
+      continue;
+    }
+    if (cell && ["p", "h1", "h2", "h3", "h4", "div", "blockquote", "li", "ul", "ol"].includes(tag)) {
+      if (!closing && cell.some((r) => r.text.trim() || r.variable)) push("\n");
+      continue;
+    }
+    if (table && !cell && !["strong", "b", "em", "i"].includes(tag)) continue;
     switch (tag) {
       case "strong":
       case "b":
@@ -220,7 +267,7 @@ export function parseTemplateHtml(html: string): Block[] {
   // Quita párrafos vacíos al final.
   while (blocks.length) {
     const last = blocks[blocks.length - 1];
-    if (last.kind !== "pagebreak" && !last.runs.some((r) => r.variable || r.text.trim())) blocks.pop();
+    if (last.kind === "table" ? !last.rows.some((r) => r.cells.length) : last.kind !== "pagebreak" && !last.runs.some((r) => r.variable || r.text.trim())) blocks.pop();
     else break;
   }
   return blocks;
@@ -229,36 +276,77 @@ export function parseTemplateHtml(html: string): Block[] {
 /** Reemplaza los datos por sus valores (texto plano). Lo que falta queda «[falta: …]» y se informa. */
 export function fillBlocks(blocks: Block[], values: Record<string, string | null | undefined>): { blocks: Block[]; missing: string[] } {
   const missing: string[] = [];
-  const out = blocks.map((b) => {
+  const fill = (r: Run): Run => {
+    if (!r.variable) return r;
+    const value = values[r.variable];
+    if (value === undefined || value === null || !String(value).trim()) {
+      if (!missing.includes(r.variable)) missing.push(r.variable);
+      return { text: `[falta: ${variableLabel(r.variable)}]`, bold: r.bold, italic: r.italic };
+    }
+    return { text: String(value), bold: r.bold, italic: r.italic };
+  };
+  const out = blocks.map((b): Block => {
     if (b.kind === "pagebreak") return b;
-    return {
-      ...b,
-      runs: b.runs.map((r) => {
-        if (!r.variable) return r;
-        const value = values[r.variable];
-        if (value === undefined || value === null || !String(value).trim()) {
-          if (!missing.includes(r.variable)) missing.push(r.variable);
-          return { text: `[falta: ${variableLabel(r.variable)}]`, bold: r.bold, italic: r.italic };
-        }
-        return { text: String(value), bold: r.bold, italic: r.italic };
-      }),
-    };
+    if (b.kind === "table") return { ...b, rows: b.rows.map((row) => ({ ...row, cells: row.cells.map((c) => c.map(fill)) })) };
+    return { ...b, runs: b.runs.map(fill) };
   });
   return { blocks: out, missing };
 }
 
+/** Equivalentes legibles para lo que la fuente del PDF no tiene. En una receta, «≥ 5 mg» no puede quedar «5 mg». */
+const PDF_REPLACEMENTS: Array<[RegExp, string]> = [
+  [/[‘’‚′`]/g, "'"],
+  [/[“”„″]/g, '"'],
+  [/[‐‑‒–—―−]/g, "-"],
+  [/[•●▪◦‣∙]/g, "·"],
+  [/…/g, "..."],
+  [/€/g, "EUR"],
+  [/[\u00a0\u2007\u202f\u2002\u2003\u2009\u200a]/g, " "],
+  [/[\u200b-\u200d\u2060\ufeff]/g, ""],
+  // Medidas y símbolos clínicos.
+  [/μ/g, "µ"],
+  [/≥/g, ">="],
+  [/≤/g, "<="],
+  [/≠/g, "distinto de"],
+  [/≈/g, "aprox."],
+  [/[→⇒➔]/g, "->"],
+  [/[←⇐]/g, "<-"],
+  [/↑/g, "(sube)"],
+  [/↓/g, "(baja)"],
+  [/[✓✔☑]/g, "(sí)"],
+  [/[✗✘☒]/g, "(no)"],
+  [/™/g, "(TM)"],
+  [/‰/g, " por mil"],
+  [/№/g, "N.º"],
+  [/ℓ/g, "l"],
+  [/ł/g, "l"],
+  [/Ł/g, "L"],
+  [/đ/g, "d"],
+  [/Đ/g, "D"],
+  [/œ/g, "oe"],
+  [/Œ/g, "OE"],
+  [/ı/g, "i"],
+  [/[⁰]/g, "º"],
+];
+
 /**
- * Las fuentes estándar del PDF usan la codificación Latin-1 (cubre ñ, tildes, ¿, ¡, ü, º). Lo que queda fuera
- * (comillas tipográficas, rayas, viñetas, emojis) se cambia por su equivalente simple para que nunca salga basura.
+ * Las fuentes estándar del PDF usan la codificación Latin-1 (cubre ñ, tildes, ¿, ¡, ü, º, ±, µ, ½). Lo que queda
+ * fuera se cambia por un equivalente legible: comillas y rayas simples, «>=» por «≥», «µ» por «μ», y las letras con
+ * otros acentos (č, ő, ș) por su letra base. Solo se borra lo que no tiene equivalente (emojis, otros alfabetos).
  */
+/** Letras griegas que se usan como símbolo («β-bloqueador», «Δ peso»): solo se cambian si están solas, no dentro de una palabra en griego. */
+const GREEK_SYMBOLS: Record<string, string> = { "α": "alfa", "β": "beta", "γ": "gamma", "δ": "delta", "Δ": "delta", "κ": "kappa", "λ": "lambda", "Ω": "ohm", "ω": "omega" };
+const isGreek = (ch: string | undefined) => Boolean(ch && ch >= "\u0370" && ch <= "\u03ff");
+
 export function pdfSafe(text: string): string {
-  return text
-    .replace(/[‘’‚′]/g, "'")
-    .replace(/[“”„″]/g, '"')
-    .replace(/[–—−]/g, "-")
-    .replace(/[•●▪]/g, "·")
-    .replace(/…/g, "...")
-    .replace(/€/g, "EUR")
-    .replace(/[   ]/g, " ")
-    .replace(/[^\n -~¡-ÿ]/g, "");
+  let out = text;
+  for (const [re, to] of PDF_REPLACEMENTS) out = out.replace(re, to);
+  out = out.replace(/[αβγδΔκλΩω]/g, (ch, at: number, all: string) => (isGreek(all[at - 1]) || isGreek(all[at + 1]) ? ch : GREEK_SYMBOLS[ch]));
+  // Letras latinas con acentos fuera de Latin-1: se separa el acento y se deja la letra (á, ñ, ü siguen intactas).
+  out = out.replace(/[^\n -~¡-ÿ]/g, (ch) => {
+    const base = ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    if (base && base !== ch && /^[\n -~¡-ÿ]+$/.test(base)) return base;
+    return "";
+  });
+  return out;
 }

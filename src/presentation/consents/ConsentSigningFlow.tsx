@@ -26,6 +26,31 @@ function ConsentText({ blocks }: { blocks: Block[] }) {
     <div className="flex flex-col gap-2 text-[15px] leading-relaxed text-ink">
       {blocks.map((b, i) => {
         if (b.kind === "pagebreak") return <hr key={i} className="my-2 border-line" />;
+        if (b.kind === "table")
+          return (
+            <div key={i} className="overflow-x-auto">
+              <table className="w-full border-collapse text-sm">
+                <tbody>
+                  {b.rows.map((row, r) => (
+                    <tr key={r} className={row.header ? "bg-surface-2 font-semibold" : ""}>
+                      {row.cells.map((c, k) => {
+                        const Cell = row.header ? "th" : "td";
+                        return (
+                          <Cell key={k} className="border border-line px-2 py-1.5 text-left align-top">
+                            {c.map((run, j) => (
+                              <span key={j} className={`${run.bold ? "font-semibold" : ""} ${run.italic ? "italic" : ""} whitespace-pre-wrap`}>
+                                {run.text}
+                              </span>
+                            ))}
+                          </Cell>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
         const runs = b.runs.map((r, j) => (
           <span key={j} className={`${r.bold ? "font-semibold" : ""} ${r.italic ? "italic" : ""} whitespace-pre-wrap`}>
             {r.text}

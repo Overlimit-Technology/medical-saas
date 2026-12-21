@@ -16,7 +16,7 @@ import {
   toMedicationRows,
 } from "../src/lib/prescriptions/ispCatalog";
 import { planHasVademecum, splitAtVariable } from "../src/lib/prescriptions/prescriptions";
-import { fillBlocks, parseTemplateHtml, unknownVariables } from "../src/lib/documents/documentTemplate";
+import { blockRuns, fillBlocks, parseTemplateHtml, unknownVariables } from "../src/lib/documents/documentTemplate";
 import { onlinePaymentBreakdown } from "../src/lib/dashboard/moduleMetrics";
 
 const sample = () => {
@@ -74,7 +74,7 @@ test("4.1 · {{consulta.receta}}: la tabla va donde está el dato; sin el dato, 
   assert.equal(split.before.length, 2, "paciente y título arriba");
   assert.equal(split.after.length, 1, "indicaciones abajo");
   const bottom = fillBlocks(split.after, { "consulta.indicaciones": "Reposo 48 horas" });
-  assert.equal(bottom.blocks[0].kind !== "pagebreak" && bottom.blocks[0].runs.map((r) => r.text).join(""), "Indicaciones: Reposo 48 horas");
+  assert.equal(blockRuns(bottom.blocks[0]).map((r) => r.text).join(""), "Indicaciones: Reposo 48 horas");
   const none = splitAtVariable(parseTemplateHtml("<p>Paciente: {{paciente.nombre}}</p>"), "consulta.receta");
   assert.deepEqual([none.found, none.before.length, none.after.length], [false, 1, 0]);
   const inline = splitAtVariable(parseTemplateHtml("<p>Receta: {{consulta.receta}}</p>"), "consulta.receta");

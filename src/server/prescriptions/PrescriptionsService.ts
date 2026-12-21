@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { formatRun } from "@/lib/run";
 import { formatChile } from "@/lib/chileTime";
-import { fillBlocks, parseTemplateHtml, type Block } from "@/lib/documents/documentTemplate";
+import { blockRuns, fillBlocks, parseTemplateHtml, type Block } from "@/lib/documents/documentTemplate";
 import {
   CONTROL_LABEL,
   DURATIONS,
@@ -119,7 +119,7 @@ async function renderPdf(input: { clinicId: string; patientId: string; appointme
   let templateHasNotes = false;
   if (template?.body) {
     const parsed = parseTemplateHtml(template.body);
-    const uses = (key: string) => parsed.some((b) => b.kind !== "pagebreak" && b.runs.some((r) => r.variable === key));
+    const uses = (key: string) => parsed.some((b) => blockRuns(b).some((r) => r.variable === key));
     templateHasNotes = uses("consulta.indicaciones");
     const diagnosis = uses("consulta.diagnostico") && input.appointmentId ? await consultationDiagnosis(input.clinicId, input.appointmentId) : null;
     const values = { ...ctx.values, "consulta.receta": prescriptionText(input.items, null), "consulta.indicaciones": input.notes, "consulta.diagnostico": diagnosis };

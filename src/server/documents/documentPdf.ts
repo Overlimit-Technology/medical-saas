@@ -1,5 +1,5 @@
 import { jsPDF } from "jspdf";
-import { pdfSafe, type Block, type Run } from "@/lib/documents/documentTemplate";
+import { pdfSafe, type Block, type Run, type TableRow } from "@/lib/documents/documentTemplate";
 
 /**
  * PA07 · Genera el PDF de un documento en el servidor: membrete (logo, nombre y datos de la sede, color de marca),
@@ -154,6 +154,58 @@ export function renderDocumentPdf(input: {
   }
   y += 4;
 
+  /**
+   * F-007 · Tabla escrita en la plantilla: columnas del mismo ancho, bordes finos y la fila de títulos con el color
+   * de la sede (se repite si la tabla sigue en otra página). Una celda va en negrita si todo su texto lo está.
+   */
+  const drawTemplateTable = (rows: TableRow[]) => {
+    const cols = Math.max(1, ...rows.map((r) => r.cells.length));
+    const colW = contentW / cols;
+    const pad = 1.6;
+    const lh = 4.4;
+    const textOf = (c: Run[]) => pdfSafe(c.map((r) => r.text).join("")).replace(/\n{3,}/g, "\n\n").trim();
+    const allBold = (c: Run[]) => c.some((r) => r.text.trim()) && c.filter((r) => r.text.trim()).every((r) => r.bold);
+    const layout = (row: TableRow) => {
+      doc.setFontSize(9.5);
+      const cells = Array.from({ length: cols }, (_, i) => {
+        const c = row.cells[i] ?? [];
+        const bold = row.header || allBold(c);
+        doc.setFont(FONT, bold ? "bold" : "normal");
+        return { bold, lines: doc.splitTextToSize(textOf(c), colW - pad * 2) as string[] };
+      });
+      return { cells, h: Math.max(1, ...cells.map((c) => c.lines.length)) * lh + 2.6 };
+    };
+    const paint = (row: TableRow, l: ReturnType<typeof layout>, shade: boolean) => {
+      if (row.header) doc.setFillColor(brand[0], brand[1], brand[2]);
+      else if (shade) doc.setFillColor(246, 246, 246);
+      if (row.header || shade) doc.rect(MARGIN, y, contentW, l.h, "F");
+      doc.setDrawColor(205, 205, 205);
+      doc.setLineWidth(0.2);
+      l.cells.forEach((c, i) => {
+        const x = MARGIN + i * colW;
+        doc.rect(x, y, colW, l.h, "S");
+        doc.setFont(FONT, c.bold ? "bold" : "normal");
+        doc.setFontSize(9.5);
+        if (row.header) doc.setTextColor(255, 255, 255);
+        else doc.setTextColor(30, 30, 30);
+        c.lines.forEach((ln, k) => doc.text(ln, x + pad, y + 4.6 + k * lh));
+      });
+      y += l.h;
+    };
+    const head = rows[0]?.header ? rows[0] : null;
+    y += 1;
+    rows.forEach((row, r) => {
+      const l = layout(row);
+      if (y + l.h > pageH - BOTTOM) {
+        newPage();
+        if (head && row !== head) paint(head, layout(head), false);
+      }
+      paint(row, l, !row.header && r % 2 === 0);
+    });
+    doc.setTextColor(30, 30, 30);
+    y += 3;
+  };
+
   // Cuerpo.
   const drawBlocks = (list: Block[]) => {
     let prevKind: string | null = null;
@@ -165,6 +217,10 @@ export function renderDocumentPdf(input: {
       }
       if (prevKind === "li" && block.kind !== "li") y += 2;
       prevKind = block.kind;
+      if (block.kind === "table") {
+        drawTemplateTable(block.rows);
+        continue;
+      }
       const size = block.kind === "h2" ? 13 : block.kind === "h3" ? 11.5 : 10.5;
       const lh = size * 0.5;
       const forceBold = block.kind === "h2" || block.kind === "h3";

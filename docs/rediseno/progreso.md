@@ -1011,3 +1011,20 @@ Pendiente (equipo):
 - **Pruebas:** 1 prueba nueva de integración en `tests/storage.test.ts` (reemplazar, pasar el tope sin bloquear y liberar). Se corrió contra la base local y pasa. La prueba de avisos del mismo archivo falla también sin este cambio: usa un usuario de la semilla (`seed_env_admin_sede`) que esa base no tiene.
 - **Verificado en local:** en Configuración › Plan la barra muestra la categoría «Logos y portadas» con un registro de prueba de 150 KB, que después se borró. No se subió nada a Cloudinary: en esta máquina apunta a la cuenta real.
 
+## Documentos: tablas en las plantillas y caracteres fuera de Latin-1 (F-007)
+
+- **Tablas en plantillas de documento** (órdenes, recetas, presupuestos, documentos libres y consentimientos):
+  - En Plantillas › Documentos, el editor tiene «Insertar tabla» (3 × 3 con fila de títulos), agregar fila o columna, quitar fila o columna y quitar la tabla. Los correos no tienen tablas: cada cliente de correo las dibuja distinto.
+  - El PDF dibuja la tabla con columnas iguales, bordes finos y la fila de títulos con el color de la sede. Si la tabla pasa de página, repite esa fila.
+  - Una celda va en negrita si todo su texto lo está, y los párrafos dentro de una celda son saltos de línea. Los datos automáticos (`{{paciente.nombre}}`…) también se completan dentro de las celdas.
+  - El consentimiento con firma a distancia muestra la tabla en pantalla, y su copia en texto guarda cada fila como «celda | celda».
+- **Caracteres fuera de Latin-1** (`pdfSafe`): antes se borraban sin aviso; en una receta, «≥ 5 mg» quedaba « 5 mg».
+  - Ahora se cambian por un equivalente legible: «≥» por «>=», «≤» por «<=», «μ» por «µ», «→» por «->», «✓» por «(sí)», y «β» o «Δ» sueltos por «beta» o «delta».
+  - Las letras con otros acentos quedan con su letra base: «Č» pasa a «C» y «Ł» a «L».
+  - Solo se omite lo que no tiene equivalente: emojis, palabras en griego, chino, etc.
+  - No se incrustó una fuente Unicode porque el proyecto no trae una (solo `noto-sans` latín de `@vercel/og`). Bajar una necesita tu permiso; queda anotado como pendiente.
+- **Pruebas:** `tests/documentTables.test.ts` (3 pruebas sin base: lectura de la tabla con datos, PDF de 2 páginas con la tabla, equivalencias de caracteres).
+- **Verificado en local:**
+  - En Plantillas › Documentos › Nueva plantilla se insertó una tabla; el editor guarda `<table><tbody><tr><th><p>…`, que es lo que lee el servidor. Se cerró sin guardar.
+  - Un PDF generado con esa forma de HTML, abierto y revisado: títulos de color, «Glicemia» en negrita, una celda de dos líneas, «>= 200 pg/ml · 0,5 µg» y «Stefan Capek».
+

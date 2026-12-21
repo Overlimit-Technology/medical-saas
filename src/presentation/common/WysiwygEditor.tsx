@@ -6,6 +6,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import Link from "@tiptap/extension-link";
 import TextAlign from "@tiptap/extension-text-align";
+import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import { useEffect, useRef, useState } from "react";
 import {
   Bold,
@@ -20,6 +21,10 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
+  Table2,
+  Rows3,
+  Columns3,
+  Trash2,
 } from "lucide-react";
 import type { EmailTemplateVariable } from "@/domain/clinic-settings/entities/EmailTemplate";
 
@@ -40,6 +45,8 @@ type WysiwygEditorProps = {
   hideVariableBar?: boolean;
   onReady?: (api: WysiwygEditorApi) => void;
   onFocus?: () => void;
+  /** F-007: permite tablas (documentos en PDF). En correos no, porque cada cliente de correo las dibuja distinto. */
+  tables?: boolean;
 };
 
 const VARIABLE_PATTERN = /\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g;
@@ -109,6 +116,7 @@ export default function WysiwygEditor({
   hideVariableBar = false,
   onReady,
   onFocus,
+  tables = false,
 }: WysiwygEditorProps) {
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -125,6 +133,7 @@ export default function WysiwygEditor({
       Link.configure({ openOnClick: false, autolink: true }),
       TextAlign.configure({ types: ["heading", "paragraph"] }),
       createVariableNode(labels),
+      ...(tables ? [Table.configure({ resizable: false }), TableRow, TableHeader, TableCell] : []),
     ],
     content: wrapVariables(content),
     immediatelyRender: false,
@@ -137,7 +146,7 @@ export default function WysiwygEditor({
     editorProps: {
       attributes: {
         class:
-          "prose prose-sm max-w-none min-h-[260px] px-5 py-4 outline-none focus:outline-none text-ink leading-relaxed [&_p]:my-1.5 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mt-3 [&_h2]:mb-1 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:mt-2 [&_h3]:mb-1 [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0 [&_a]:text-accent-strong [&_a]:underline",
+          "prose prose-sm max-w-none min-h-[260px] px-5 py-4 outline-none focus:outline-none text-ink leading-relaxed [&_p]:my-1.5 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mt-3 [&_h2]:mb-1 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:mt-2 [&_h3]:mb-1 [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0 [&_a]:text-accent-strong [&_a]:underline [&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-line [&_td]:px-2 [&_td]:py-1 [&_td]:align-top [&_th]:border [&_th]:border-line [&_th]:bg-surface-2 [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_td_p]:my-0 [&_th_p]:my-0",
       },
     },
   });
@@ -219,6 +228,35 @@ export default function WysiwygEditor({
         </ToolbarButton>
 
         <div className="mx-1 h-5 w-px bg-line" />
+
+        {tables ? (
+          <>
+            <ToolbarButton onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} active={editor.isActive("table")} title="Insertar tabla (3 × 3, con fila de títulos)">
+              <Table2 className="h-4 w-4" />
+            </ToolbarButton>
+            {/* Siempre visibles: el editor no se vuelve a dibujar al mover el cursor; fuera de una tabla no hacen nada. */}
+            {(
+              <>
+                <ToolbarButton onClick={() => editor.chain().focus().addRowAfter().run()} title="Agregar fila debajo (con el cursor en la tabla)">
+                  <Rows3 className="h-4 w-4" />
+                </ToolbarButton>
+                <ToolbarButton onClick={() => editor.chain().focus().addColumnAfter().run()} title="Agregar columna a la derecha (con el cursor en la tabla)">
+                  <Columns3 className="h-4 w-4" />
+                </ToolbarButton>
+                <ToolbarButton onClick={() => editor.chain().focus().deleteRow().run()} title="Quitar esta fila (con el cursor en la tabla)">
+                  <span className="text-[11px] font-semibold">−F</span>
+                </ToolbarButton>
+                <ToolbarButton onClick={() => editor.chain().focus().deleteColumn().run()} title="Quitar esta columna (con el cursor en la tabla)">
+                  <span className="text-[11px] font-semibold">−C</span>
+                </ToolbarButton>
+                <ToolbarButton onClick={() => editor.chain().focus().deleteTable().run()} title="Quitar la tabla (con el cursor en la tabla)">
+                  <Trash2 className="h-4 w-4" />
+                </ToolbarButton>
+              </>
+            )}
+            <div className="mx-1 h-5 w-px bg-line" />
+          </>
+        ) : null}
 
         <ToolbarButton onClick={() => setShowLinkInput((v) => !v)} active={editor.isActive("link") || showLinkInput} title="Agregar enlace">
           <Link2 className="h-4 w-4" />
