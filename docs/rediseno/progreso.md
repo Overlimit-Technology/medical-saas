@@ -1107,3 +1107,33 @@ Pendiente (equipo):
   - Que Meta apruebe la plantilla `zensya_encuesta_atencion` en cada sede.
   - Que el equipo defina `CRON_SECRET` en producción.
 
+## Correo masivo y automatizaciones del CRM revisados en local (F-045, F-096, F-098)
+
+**Arreglo de seguridad:** con `RESEND_API_KEY` cargada, los envíos masivos (`bulkMailer.ts`) salían de verdad aunque estuviera `MAIL_DRY_RUN=1`. Ahora el modo de prueba manda también ahí. La prueba `tests/bulkMailerDryRun.test.ts` falla sin el arreglo y pasa con él.
+
+**F-045 · Campañas de correo** (script contra la base local, sin envíos reales):
+- Se armó una campaña con un enlace y la audiencia «consentimiento + etiqueta», con 1 persona.
+- Se mandó la prueba al administrador y luego a la audiencia: 1 de 1.
+- Funcionan la apertura, el clic al enlace del diseño y la baja.
+- Un clic hacia una dirección ajena al diseño no redirige.
+
+**F-096 · Envíos masivos de eventos y promociones:**
+- El envío inmediato llegó a 1 de 1.
+- El programado lo tomó `/api/cron/crm-scheduled` con la clave secreta y quedó «SENT».
+- Sin la clave secreta, el cron responde 401.
+
+**F-098 · Motor de automatizaciones:** no tenía pruebas contra la base. La nueva `tests/crmFlowEngine.test.ts` (`npm run test:crm:flow-engine`) cubre:
+- Interesado nuevo: etiqueta, espera de 1 hora, y al vencer lo mueve de etapa y sube la prioridad.
+- No se reinscribe al mismo interesado y respeta el canal del disparador.
+- Una condición en el lienzo sigue por Sí o por No.
+- Un webhook a la red interna falla sin llamarse.
+- Si el interesado se vuelve paciente, el flujo se cancela.
+- En pausa no avanza.
+- «Detenidos» inscribe una sola vez.
+
+Pasa 5/5 en local. Todo lo creado en estas pruebas se borró.
+
+**Falta, todo del equipo:**
+- `RESEND_*`, `APP_PUBLIC_URL` y `CRON_SECRET` en producción.
+- `CRON_BASE_URL` y el secreto en GitHub para `cron-crm.yml`.
+

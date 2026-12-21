@@ -36,5 +36,8 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | F-022 Remuneraciones | 🟡 | ✅ | Recorrido completo en el navegador: sesiones, reglas, bono, aprobación, cierre con aviso (sin envío) e impresión. |
 | F-021 Pagos y gastos | 🟡 | ✅ | Revisado en el navegador: respaldo en el visor, pago, aviso de vencimiento y cron con secreto. En producción falta `CRON_SECRET`. |
 | F-046 Encuestas de satisfacción | 🟡 | ✅ | Salen por WhatsApp o correo vía `MessagingService`, con el consentimiento de encuestas (no el de publicidad). Falta la plantilla de Meta y `CRON_SECRET`. |
+| F-045 Email marketing | 🟡 | ✅ | Campaña completa en local (prueba, envío, apertura, clic, baja). El modo de prueba ahora también frena Resend. En producción faltan `RESEND_*` y `APP_PUBLIC_URL`. |
+| F-096 Envíos masivos | 🟡 | ✅ | Inmediato y programado por el cron, revisados en local. En producción faltan `CRON_SECRET` y `APP_PUBLIC_URL`. |
+| F-098 Automatizaciones del CRM | 🟡 | ✅ | Pruebas nuevas del motor contra la base (5/5). Falta configurar el cron en GitHub (`CRON_BASE_URL` y el secreto). |
 
 Sin cambio de estado, pero con avance del equipo: F-018 DICOM (completo en código, falta probarlo con estudios reales), F-055 bandeja y F-086 WhatsApp por sede (falta Meta real), F-097 reputación (falta la aprobación de Google).

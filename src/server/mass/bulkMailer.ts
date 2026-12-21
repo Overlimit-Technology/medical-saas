@@ -26,7 +26,8 @@ export async function sendBulkEmail(input: {
   replyTo?: string | null;
   unsubscribeUrl: string;
 }) {
-  if (input.provider === "resend") {
+  // Modo de prueba (MAIL_DRY_RUN=1): nada sale, tampoco por Resend; el correo queda en `.email-outbox/`.
+  if (input.provider === "resend" && process.env.MAIL_DRY_RUN !== "1") {
     const address = process.env.RESEND_FROM_EMAIL?.trim() || "novedades@zensya.cl";
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
