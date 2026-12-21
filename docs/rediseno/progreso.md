@@ -1068,3 +1068,14 @@ Pendiente (equipo):
   - No quedaron datos de prueba.
 - Queda del lado del equipo revisar con datos reales cuando haya cobros en línea en producción.
 
+## Remuneraciones: un mes completo en el navegador (F-022)
+
+- Recorrido completo en local con datos temporales: 3 atenciones cerradas de la Dra. Paz en diciembre, por $105.000.
+  1. **Horas:** 3 sesiones, $105.000.
+  2. **Reglas:** retención de la clínica 40 % y SII 15,25 %.
+  3. **Revisar:** base $63.000 y SII $9.608. Con un bono de $5.000, la boleta queda en $68.000, el SII en $10.370 y el líquido en $57.630.
+  4. **Aprobar:** al aprobar, los montos quedan congelados. Luego «Cerrar mes y avisar»: el correo quedó en el buzón de prueba, sin enviarse (`MAIL_DRY_RUN`), y la boleta quedó «Pendiente».
+- **Impresión:** «Liquidación (PDF)» abre en la misma pestaña con todas las líneas. Al imprimir solo sale la hoja: el menú y los botones se ocultan (`.print-target` y `.no-print`).
+- Todo lo de la prueba se borró: citas, cobros, liquidación, ajuste, el ajuste de sede creado al guardar los porcentajes, la auditoría y el correo de prueba.
+- No hubo cambios de código: la función estaba completa y faltaba recorrerla.
+
