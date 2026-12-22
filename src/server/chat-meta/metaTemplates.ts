@@ -171,7 +171,7 @@ export class TemplateError extends Error {
 async function templateConnection(clinicId: string, connection?: MetaConnection | null): Promise<TemplateConnection> {
   const row = connection ?? (await findConnectionForTemplates(clinicId));
   if (!row || !row.wabaId) {
-    throw new TemplateError("WhatsApp no esta conectado. Conectalo en Configuracion > CRM.", 409, "NOT_CONNECTED");
+    throw new TemplateError("WhatsApp no está conectado. Conéctalo en Configuración › Conectar WhatsApp e Instagram.", 409, "NOT_CONNECTED");
   }
   if (row.clinicId !== clinicId) throw new TemplateError("Conexion no encontrada.", 404, "NOT_FOUND");
   const token = readConnectionToken(row);

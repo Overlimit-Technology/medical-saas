@@ -34,13 +34,13 @@ export default function TwoFactorPolicyCard() {
     const ok = await confirm(
       value
         ? {
-            title: "¿Exigir el segundo factor a Administración?",
+            title: "¿Pedir dos pasos a Administración?",
             message:
               "Desde su próximo ingreso, cada cuenta de Administración de esta sede deberá entrar con un código de una app autenticadora. Quien no lo tenga activo tendrá que configurarlo antes de seguir.",
             confirmLabel: "Exigir 2FA",
           }
         : {
-            title: "¿Dejar de exigir el segundo factor?",
+            title: "¿Dejar de pedir dos pasos?",
             message: "Quien ya lo tiene activo lo mantiene; quien no, podrá entrar solo con su contraseña.",
             confirmLabel: "Dejar de exigir",
             tone: "danger",
@@ -73,7 +73,7 @@ export default function TwoFactorPolicyCard() {
         <div className="flex items-start gap-3">
           <KeyRound className="mt-0.5 h-5 w-5 text-accent-strong" aria-hidden />
           <div>
-            <h2 className="text-base font-semibold text-ink">Exigir segundo factor (2FA) a Administración</h2>
+            <h2 className="text-base font-semibold text-ink">Pedir dos pasos a Administración</h2>
             <p className="mt-1 max-w-[62ch] text-sm text-ink-2">
               Además de la contraseña, las cuentas de Administración entran con un código de 6 dígitos de una app autenticadora
               (Google Authenticator, Microsoft Authenticator, 1Password…). Cada persona lo activa en Mi cuenta › Seguridad.

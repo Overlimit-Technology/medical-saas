@@ -50,9 +50,10 @@ export default function RespuestasAutomaticas() {
   if (loading) return <p className="p-6 text-sm text-slate-500">Cargando…</p>;
 
   return (
-    <div className="mx-auto flex max-w-[860px] flex-col gap-2 p-4">
+    <div className="flex flex-col gap-2">
       <CrmHeader
-        title="Respuestas automáticas"
+        as="h2"
+        title="Respuestas que salen solas"
         line="Una palabra clave o el horario fuera de atención responde solo. Máximo una respuesta cada 10 minutos por conversación."
         actions={<button type="button" disabled={saving} onClick={save} className={btnClass("primary", "sm", "!h-9")}>{saving ? "Guardando…" : "Guardar"}</button>}
       />

@@ -18,7 +18,7 @@ export async function GET() {
     }
     const clinicId = session.clinicId;
 
-    const [boxes, treatments, team, vacationsPending, settings, clinic] = await Promise.all([
+    const [boxes, treatments, team, vacationsPending, settings, clinic, pricedTreatments, professionals, whatsapp, appointment] = await Promise.all([
       prisma.box.count({ where: { clinicId, isActive: true } }),
       prisma.treatment.count({ where: { clinicId } }),
       prisma.clinicMembership.count({ where: { clinicId, status: "ACTIVE" } }),
@@ -37,12 +37,19 @@ export async function GET() {
           logoBase64: true,
         },
       }),
-      prisma.clinic.findUnique({ where: { id: clinicId }, select: { logo: true } }),
+      prisma.clinic.findUnique({ where: { id: clinicId }, select: { logo: true, address: true, phone: true } }),
+      // Guía «Deja lista tu clínica».
+      prisma.treatment.count({ where: { clinicId, price: { gt: 0 } } }),
+      prisma.clinicMembership.count({ where: { clinicId, status: "ACTIVE", user: { role: "DOCTOR" } } }),
+      prisma.metaConnection.count({ where: { clinicId, channel: "WHATSAPP", status: "CONNECTED" } }),
+      prisma.appointment.findFirst({ where: { clinicId }, select: { id: true } }),
     ]);
+    const hasLogo = Boolean(clinic?.logo || settings?.logoBase64);
 
     return NextResponse.json({
       ok: true,
       summary: {
+        clinicId,
         boxes,
         treatments,
         team,
@@ -55,7 +62,17 @@ export async function GET() {
         clinicalAiEnabled: settings?.clinicalAiEnabled ?? false,
         massMessagingEnabled: settings?.massMessagingEnabled ?? false,
         brandColor: settings?.brandColor ?? null,
-        hasLogo: Boolean(clinic?.logo || settings?.logoBase64),
+        hasLogo,
+        setup: {
+          hasLogo,
+          hasContact: Boolean(clinic?.address && clinic?.phone),
+          boxes,
+          pricedTreatments,
+          professionals,
+          bookingEnabled: settings?.bookingEnabled ?? false,
+          whatsappConnected: whatsapp > 0,
+          hasAppointments: Boolean(appointment),
+        },
       },
     });
   } catch (error) {

@@ -194,7 +194,7 @@ export async function completeEmbeddedSignup(input: CompleteInput) {
       `sede=${input.clinicId} numero=${input.phoneNumberId} resultado=ERROR`
     );
     throw new MetaApiError(
-      `${graphMessage(error)} La conexion quedo en estado de error: puedes reintentar desde Configuracion > CRM.`,
+      `${graphMessage(error)} La conexión quedó con error: puedes reintentar desde Configuración › Conectar WhatsApp e Instagram.`,
       error instanceof MetaGraphError && error.retryable ? 502 : 400,
       "ACTIVATION_FAILED"
     ).withConnection(failed);

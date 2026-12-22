@@ -89,7 +89,7 @@ export default function SharedSessionsTab() {
       <section className="rounded-2xl border border-line bg-surface p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-ink">Sesiones multiples en equipos compartidos</h2>
+            <h2 className="text-base font-semibold text-ink">Varias personas en el mismo computador</h2>
             <p className="mt-1 max-w-[62ch] text-sm text-ink-2">
               Permite que varios profesionales usen el mismo computador por turnos y cambien de sesión con un clic, sin
               cerrar y abrir sesión cada vez. Esta apagado por defecto y cada equipo se activa aparte desde el menu lateral.

@@ -32,11 +32,11 @@ export async function revokeConnections(where: { id?: string; wabaId?: string },
     await notifyClinicAdmins({
       clinicId: row.clinicId,
       title: `${label} se desconectó`,
-      message: `${label}${name ? ` (${name})` : ""} dejó de estar conectado. ${reason} Mientras tanto no llegan ni salen mensajes por este canal. Entra a Ajustes del CRM › Canales y presiona «Reconectar».`,
+      message: `${label}${name ? ` (${name})` : ""} dejó de estar conectado. ${reason} Mientras tanto no llegan ni salen mensajes por este canal. Entra a Configuración › Conectar WhatsApp e Instagram y presiona «Reconectar».`,
       dedupeKey: `meta-revoked:${row.id}:${now.toISOString().slice(0, 10)}`,
       referenceType: "META_CONNECTION",
       referenceId: row.id,
-      href: "/crm/ajustes/canales",
+      href: "/configuracion/conexiones",
     });
   }
   return rows.length;

@@ -147,7 +147,7 @@ export default function MessagingTab() {
                 </p>
               ) : (
                 <p className="mt-0.5 text-sm text-slate-600">
-                  Sin conectar. Se conecta en <a className="font-medium text-accent-strong underline" href="/configuracion?vista=comunicaciones&tab=crm">CRM › Canales</a> con el registro de Meta. Mientras tanto, los avisos salen por correo.
+                  Sin conectar. Se conecta en <a className="font-medium text-accent-strong underline" href="/configuracion/conexiones">Conectar WhatsApp e Instagram</a> con el registro de Meta. Mientras tanto, los avisos salen por correo.
                 </p>
               )}
             </div>

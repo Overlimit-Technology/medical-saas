@@ -184,7 +184,7 @@ export default function ShareDialog({
               ) : (
                 <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
                   Los envíos masivos están apagados en esta sede.{" "}
-                  <Link href="/configuracion?vista=comunicaciones&tab=masivos" className="font-semibold text-accent-strong underline underline-offset-2">
+                  <Link href="/configuracion/envios-masivos" className="font-semibold text-accent-strong underline underline-offset-2">
                     Activarlos en Configuración
                   </Link>
                 </p>

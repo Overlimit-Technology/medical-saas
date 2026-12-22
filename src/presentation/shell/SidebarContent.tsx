@@ -285,7 +285,7 @@ function PersonMenu({ name, role, image, collapsed }: { name: string; role: stri
       {open ? (
         <div role="menu" className="absolute bottom-full left-0 z-[60] mb-1.5 w-60 rounded-xl border border-line bg-surface p-1 shadow-pop animate-pop">
           <a role="menuitem" href="/configuracion" className={item}><UserCircle className="h-4 w-4 text-ink-3" aria-hidden />Mi cuenta</a>
-          <a role="menuitem" href="/configuracion?tab=vacaciones" className={item}><CalendarOff className="h-4 w-4 text-ink-3" aria-hidden />Mis vacaciones</a>
+          <a role="menuitem" href="/mi-cuenta?tab=vacaciones" className={item}><CalendarOff className="h-4 w-4 text-ink-3" aria-hidden />Mis vacaciones</a>
           <a role="menuitem" href="/notificaciones" className={item}><Bell className="h-4 w-4 text-ink-3" aria-hidden />Notificaciones</a>
           <button role="menuitemcheckbox" aria-checked={dark} type="button" onClick={toggleTheme} className={item}>
             {dark ? <Sun className="h-4 w-4 text-ink-3" aria-hidden /> : <Moon className="h-4 w-4 text-ink-3" aria-hidden />}

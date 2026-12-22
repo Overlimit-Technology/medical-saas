@@ -1,5 +1,6 @@
 "use client";
 
+import SocialLinksCard from "./panels/SocialLinksCard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Building2, Check, ChevronLeft, ImagePlus, Palette, Trash2, Upload } from "lucide-react";
@@ -313,6 +314,7 @@ export default function ClinicPersonalization() {
               </Field>
             </div>
           </section>
+          <SocialLinksCard readOnly={readOnly} />
         </div>
 
         {/* Vista previa */}

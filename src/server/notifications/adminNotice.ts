@@ -10,7 +10,7 @@ export type AdminNotice = {
   dedupeKey: string;
   referenceType?: string;
   referenceId?: string;
-  /** Enlace dentro de la app para resolverlo («/crm/ajustes/canales»). */
+  /** Enlace dentro de la app para resolverlo («/configuracion/conexiones»). */
   href?: string;
   /** Además de la alerta interna, un correo a cada administrador. Por defecto sí. */
   email?: boolean;

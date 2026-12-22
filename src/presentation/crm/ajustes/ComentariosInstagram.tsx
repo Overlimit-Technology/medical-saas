@@ -253,7 +253,7 @@ export default function ComentariosInstagram() {
 
       {!data.instagram.connected ? (
         <div className="mt-3 rounded-[14px] border border-line bg-surface-2 p-3 text-[13px] text-ink-2">
-          Instagram no está conectado en esta sede. Conéctalo en <b className="text-ink">Configuración &gt; Contactabilidad &amp; CRM &gt; CRM</b> para que esto funcione.
+          Instagram no está conectado en esta sede. Conéctalo en <b className="text-ink">Configuración › Conectar WhatsApp e Instagram</b> para que esto funcione.
         </div>
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">

@@ -113,11 +113,11 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
 }
 
 /** Encabezado de pantalla del CRM: título y una línea de cifras; acciones a la derecha. */
-export function CrmHeader({ title, line, actions }: { title: string; line: ReactNode; actions?: ReactNode }) {
+export function CrmHeader({ title, line, actions, as: Title = "h1" }: { title: string; line: ReactNode; actions?: ReactNode; as?: "h1" | "h2" }) {
   return (
     <header className="zs-in flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-slate-200/80 pb-3">
       <div className="min-w-0">
-        <h1 className="font-display text-[24px] font-bold leading-tight tracking-[-0.5px] text-slate-900">{title}</h1>
+        <Title className="font-display text-[24px] font-bold leading-tight tracking-[-0.5px] text-slate-900">{title}</Title>
         <p className="mt-1 text-[13px] text-slate-500">{line}</p>
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-1.5">{actions}</div> : null}

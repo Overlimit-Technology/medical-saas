@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, Coins, Receipt, ShieldCheck, UserCircle } from "lucide-react";
+import { CalendarDays, Coins, Receipt, EyeOff, ShieldCheck, UserCircle } from "lucide-react";
 import { ProfileRepositoryHttp } from "@/data/profile/ProfileRepository";
 import { GetMyProfileUseCase } from "@/domain/profile/usecases/ProfileUseCases";
 import ProfileTab from "@/presentation/settings/tabs/ProfileTab";
@@ -14,7 +14,9 @@ const MyLiquidacionesTab = dynamic(() => import("@/presentation/settings/tabs/My
 const TwoFactorProfileCard = dynamic(() => import("@/presentation/security/TwoFactorProfileCard"), { ssr: false });
 const MisBoletas = dynamic(() => import("@/presentation/liquidaciones/MisBoletas"), { ssr: false });
 
-type Tab = "datos" | "vacaciones" | "boleta" | "liquidaciones" | "seguridad";
+const PrivateModeCard = dynamic(() => import("./PrivateModeCard"), { ssr: false });
+
+type Tab = "pantalla" | "datos" | "vacaciones" | "boleta" | "liquidaciones" | "seguridad";
 
 /**
  * Mi perfil: todo lo personal en un solo lugar (datos y foto, vacaciones, boleta de honorarios
@@ -44,6 +46,7 @@ export default function MyProfile() {
     if (role === "DOCTOR") list.push({ id: "boleta", label: "Mi boleta", icon: Receipt });
     if (role === "DOCTOR" || role === "SECRETARY") list.push({ id: "liquidaciones", label: "Liquidaciones", icon: Coins });
     list.push({ id: "seguridad", label: "Seguridad", icon: ShieldCheck });
+    if (role === "ADMIN" || role === "SECRETARY") list.push({ id: "pantalla", label: "Modo privado", icon: EyeOff });
     return list;
   }, [role]);
 
@@ -68,6 +71,7 @@ export default function MyProfile() {
           )}
           {tab === "liquidaciones" && <MyLiquidacionesTab />}
           {tab === "seguridad" && <TwoFactorProfileCard />}
+          {tab === "pantalla" && <PrivateModeCard />}
         </>
       )}
     </View>

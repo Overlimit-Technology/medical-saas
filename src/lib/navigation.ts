@@ -1,4 +1,5 @@
 import { hasPermission } from "@/lib/permissions";
+import { PANEL_SLUGS } from "@/lib/settings/catalog";
 
 /**
  * Fuente única de la navegación de Zensya (arquitectura.md, sección 10).
@@ -30,6 +31,7 @@ export type ModuleKey =
   | "eventos"
   | "eventosAdversos"
   | "inventario"
+  | "equipos"
   | "tareas"
   | "mensajes"
   | "interesados"
@@ -247,6 +249,15 @@ export const NAV_MODULES: NavModule[] = [
     canAccess: (ctx) => perm(ctx, "INVENTARIO"),
   },
   {
+    key: "equipos",
+    label: "Equipos y mantención",
+    href: "/configuracion/recursos",
+    icon: "Wrench",
+    group: "administracion",
+    description: "Máquinas y salas: ficha, próxima mantención e historial",
+    canAccess: (ctx) => perm(ctx, "BOXES"),
+  },
+  {
     key: "sucursales",
     label: "Sucursales",
     href: "/sucursales",
@@ -393,14 +404,13 @@ export const NAV_MODULES: NavModule[] = [
   },
   {
     key: "crmAjustes",
-    label: "Ajustes del CRM",
-    shortLabel: "Ajustes",
+    label: "Configuración",
     workspace: "crm",
     href: "/crm/ajustes",
     matchPrefixes: ["/crm/ajustes"],
     icon: "Settings",
     group: "diario",
-    description: "Horas de silencio, resumen diario, modo privado y accesos a la configuración del CRM",
+    description: "Todos los ajustes de la clínica y del CRM",
     canAccess: (ctx) => perm(ctx, "LEADS") && (ctx.role === "ADMIN" || ctx.isSuperAdmin === true),
   },
 ];
@@ -525,6 +535,8 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/configuracion/convenios", check: isAdmin },
   { prefix: "/configuracion/panel-recepcion", check: isAdmin },
   { prefix: "/configuracion/api", check: isAdmin },
+  // Cada ajuste de la sede con pantalla propia: solo administración.
+  ...PANEL_SLUGS.map((slug): RouteRule => ({ prefix: `/configuracion/${slug}`, check: isAdmin })),
   { prefix: "/configuracion", check: () => true },
   { prefix: "/plantillas", check: (ctx) => isAdmin(ctx) || ctx.role === "DOCTOR" },
 ];

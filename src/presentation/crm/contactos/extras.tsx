@@ -24,7 +24,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 // ─── Definir campos ──────────────────────────────────────────────────────────
-export function FieldsManager({ open, defs, onClose, onSaved }: { open: boolean; defs: FieldDef[]; onClose: () => void; onSaved: (d: FieldDef[]) => void }) {
+export function FieldsManager({ open, defs, onClose, onSaved, inline = false }: { open: boolean; defs: FieldDef[]; onClose: () => void; onSaved: (d: FieldDef[]) => void; /** En Configuración: dentro de la página, sin panel lateral. */ inline?: boolean }) {
   const toast = useToast();
   const [items, setItems] = useState<Array<FieldDef & { optionsText: string }>>([]);
   const [busy, setBusy] = useState(false);
@@ -48,24 +48,8 @@ export function FieldsManager({ open, defs, onClose, onSaved }: { open: boolean;
       setBusy(false);
     }
   }
-  return (
-    <SidePanel
-      open={open}
-      onClose={onClose}
-      width={520}
-      title="Campos personalizados"
-      description="Datos propios de tu sede para cada contacto (por ejemplo, previsión o comuna). Nunca datos de salud."
-      footer={
-        <>
-          <button type="button" className={btnClass("ghost", "sm", "!h-9")} onClick={onClose}>
-            Cancelar
-          </button>
-          <button type="button" className={btnClass("primary", "sm", "!h-9")} disabled={busy} onClick={() => void save()}>
-            {busy ? "Guardando…" : "Guardar campos"}
-          </button>
-        </>
-      }
-    >
+  const content = (
+    <>
       <ul className="flex flex-col gap-2">
         {items.map((d, i) => (
           <li key={i} className="zs-row-in rounded-[14px] border border-slate-200/80 bg-slate-50/60 p-3" style={{ "--k": i } as CSSProperties}>
@@ -98,6 +82,39 @@ export function FieldsManager({ open, defs, onClose, onSaved }: { open: boolean;
         </button>
       ) : null}
       <p className="mt-3 text-[12px] leading-relaxed text-slate-500">Si quitas un campo, sus valores guardados no se borran: vuelven a verse si lo agregas otra vez con el mismo nombre.</p>
+    </>
+  );
+  if (inline) {
+    return (
+      <div>
+        {content}
+        <div className="mt-3">
+          <button type="button" className={btnClass("primary", "sm", "!h-9")} disabled={busy} onClick={() => void save()}>
+            {busy ? "Guardando…" : "Guardar campos"}
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <SidePanel
+      open={open}
+      onClose={onClose}
+      width={520}
+      title="Campos personalizados"
+      description="Datos propios de tu sede para cada contacto (por ejemplo, previsión o comuna). Nunca datos de salud."
+      footer={
+        <>
+          <button type="button" className={btnClass("ghost", "sm", "!h-9")} onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="button" className={btnClass("primary", "sm", "!h-9")} disabled={busy} onClick={() => void save()}>
+            {busy ? "Guardando…" : "Guardar campos"}
+          </button>
+        </>
+      }
+    >
+      {content}
     </SidePanel>
   );
 }

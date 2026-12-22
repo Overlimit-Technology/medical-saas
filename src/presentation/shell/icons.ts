@@ -25,6 +25,7 @@ import {
   UsersRound,
   Wallet,
   Workflow,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 
@@ -56,6 +57,7 @@ export const MODULE_ICONS: Record<string, LucideIcon> = {
   UsersRound,
   Wallet,
   Workflow,
+  Wrench,
 };
 
 export const iconFor = (name: string): LucideIcon => MODULE_ICONS[name] ?? Home;

@@ -31,7 +31,7 @@ export const demoTransport: MessagingTransport = {
     const row = connections.find((item) => item.channel === channel);
     if (!row || row.state !== "CONNECTED") {
       throw new InboxError(
-        `${CHANNEL_LABELS[channel]} no está conectado en el prototipo. Cámbialo en Configuración > CRM > Canales.`,
+        `${CHANNEL_LABELS[channel]} no está conectado en el prototipo. Cámbialo en Configuración › Conectar WhatsApp e Instagram.`,
         409,
         "NOT_CONNECTED"
       );

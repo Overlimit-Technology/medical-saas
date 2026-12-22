@@ -27,6 +27,8 @@ type Props = {
   onSetDefault: () => Promise<ApiResult>;
   onDeletePipeline: () => Promise<ApiResult>;
   onClose: () => void;
+  /** En Configuración: se muestra en la página, no como ventana. */
+  inline?: boolean;
 };
 
 const PRESET_COLORS = [
@@ -45,7 +47,7 @@ const parseProbability = (raw: string): number | null | undefined => {
   return Number.isFinite(n) ? Math.min(100, Math.max(0, Math.round(n))) : undefined;
 };
 
-export default function ColumnEditor({ pipeline, pipelinesCount, columns, onAdd, onUpdate, onDelete, onReorder, onRenamePipeline, onSetDefault, onDeletePipeline, onClose }: Props) {
+export default function ColumnEditor({ pipeline, pipelinesCount, columns, onAdd, onUpdate, onDelete, onReorder, onRenamePipeline, onSetDefault, onDeletePipeline, onClose, inline = false }: Props) {
   const confirmDialog = useConfirm();
   const alertDialog = useAlert();
   const [pipelineName, setPipelineName] = useState(pipeline?.name ?? "");
@@ -100,25 +102,12 @@ export default function ColumnEditor({ pipeline, pipelinesCount, columns, onAdd,
     return res.ok;
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="zs-overlay-in absolute inset-0 bg-[#0d1b2a]/30 backdrop-blur-[2px]" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label="Etapas y ajustes del embudo" className="zs-modal-in relative z-10 flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden rounded-[22px] bg-white shadow-[0_30px_80px_-30px_rgba(13,27,42,.5)]">
-        <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
-          <div className="min-w-0">
-            <h2 className="font-display text-[17px] font-bold tracking-[-0.3px] text-slate-900">Etapas y ajustes</h2>
-            <p className="truncate text-[12.5px] text-slate-500">{pipeline ? `Embudo «${pipeline.name}»` : "Embudo"}</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="grid h-8 w-8 place-items-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700">
-            <X className="h-4 w-4" strokeWidth={2} />
-          </button>
-        </header>
-
+  const content = (
         <div className="flex flex-col gap-6 overflow-y-auto px-6 py-5">
           {/* Embudo */}
           {pipeline ? (
             <section className="flex flex-col gap-2">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Embudo</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{inline ? "Nombre de este proceso" : "Embudo"}</p>
               <div className="flex gap-2">
                 <input
                   value={pipelineName}
@@ -152,7 +141,7 @@ export default function ColumnEditor({ pipeline, pipelinesCount, columns, onAdd,
                     </button>
                   </>
                 )}
-                {pipelinesCount > 1 ? null : <span className="text-[12px]">Puedes crear otro desde el selector de embudos.</span>}
+                {pipelinesCount > 1 ? null : <span className="text-[12px]">{inline ? "Puedes crear otro arriba, en «Estás editando»." : "Puedes crear otro desde el selector de embudos."}</span>}
               </div>
               {error ? (
                 <p role="alert" className="text-[12.5px] text-danger">
@@ -283,6 +272,24 @@ export default function ColumnEditor({ pipeline, pipelinesCount, columns, onAdd,
             </div>
           </section>
         </div>
+  );
+  if (inline) return <div className="rounded-[22px] border border-slate-200/70 bg-white">{content}</div>;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="zs-overlay-in absolute inset-0 bg-[#0d1b2a]/30 backdrop-blur-[2px]" onClick={onClose} />
+      <div role="dialog" aria-modal="true" aria-label="Etapas y ajustes del embudo" className="zs-modal-in relative z-10 flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden rounded-[22px] bg-white shadow-[0_30px_80px_-30px_rgba(13,27,42,.5)]">
+        <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+          <div className="min-w-0">
+            <h2 className="font-display text-[17px] font-bold tracking-[-0.3px] text-slate-900">Etapas y ajustes</h2>
+            <p className="truncate text-[12.5px] text-slate-500">{pipeline ? `Embudo «${pipeline.name}»` : "Embudo"}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="grid h-8 w-8 place-items-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700">
+            <X className="h-4 w-4" strokeWidth={2} />
+          </button>
+        </header>
+
+        {content}
       </div>
     </div>
   );

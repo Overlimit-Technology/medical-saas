@@ -57,7 +57,8 @@ export default function LeadAdsSettings() {
   return (
     <div className="flex flex-col gap-5">
       <CrmHeader
-        title="Lead Ads de Meta"
+        as="h2"
+        title="Formularios de Facebook e Instagram"
         line={data?.page ? `Formularios de anuncios de la página ${data.page.name ?? data.page.id}. Cada lead llega a Interesados, se une al contacto si ya existe y dispara «Nuevo lead de Meta».` : "Formularios de anuncios de Facebook e Instagram."}
       />
       {!data ? <p className="text-sm text-slate-500">Cargando…</p> : null}

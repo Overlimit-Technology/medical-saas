@@ -74,8 +74,8 @@ export default function ClinicDashboard() {
     { id: "payouts", group: "Equipo", title: "Liquidaciones", description: "Pago mensual a cada profesional.", href: "/liquidaciones", icon: Wallet, keywords: "honorarios boletas sueldo pagos sii" },
     { id: "patients", group: "Pacientes", title: "Pacientes", description: "Fichas e historial de la sede.", href: "/patients", icon: Users, keywords: "ficha historial clientes", meta: n(modules.patients.total, "paciente", "pacientes") },
     { id: "portal", group: "Pacientes", title: "Portal del paciente", description: "Enlace para que tus pacientes reserven y vean sus citas.", href: "/portal-paciente", icon: HeartPulse, keywords: "portal enlace link reservas pacientes" },
-    { id: "comms", group: "Comunicación y seguridad", title: "Correos, CRM y reserva online", description: "Avisos automáticos, CRM y enlace de reserva.", href: "/configuracion?vista=comunicaciones", icon: Mail, keywords: "email correo whatsapp recordatorio confirmacion reserva crm plantillas" },
-    { id: "security", group: "Comunicación y seguridad", title: "Seguridad de acceso", description: "Equipos compartidos y bloqueo automático.", href: "/configuracion?vista=seguridad", icon: ShieldCheck, keywords: "sesiones contraseña pin bloqueo compartido" },
+    { id: "comms", group: "Comunicación y seguridad", title: "Correos automáticos", description: "Avisos automáticos, CRM y enlace de reserva.", href: "/configuracion/avisos", icon: Mail, keywords: "email correo whatsapp recordatorio confirmacion reserva crm plantillas" },
+    { id: "security", group: "Comunicación y seguridad", title: "Seguridad de acceso", description: "Equipos compartidos y bloqueo automático.", href: "/configuracion/computador-compartido", icon: ShieldCheck, keywords: "sesiones contraseña pin bloqueo compartido" },
   ];
 
   return (

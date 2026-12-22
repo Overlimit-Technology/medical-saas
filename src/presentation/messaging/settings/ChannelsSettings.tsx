@@ -434,14 +434,7 @@ export default function ChannelsSettings({ isAdmin = true }: { isAdmin?: boolean
     <div className="zcrm" data-theme={theme} style={{ background: "transparent" }}>
       <div className="cfg">
         <div>
-          <nav className="crumb" aria-label="Ruta">
-            <span>Configuración</span>
-            <span aria-hidden="true">/</span>
-            <span>CRM</span>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page" style={{ color: "var(--fg)", fontWeight: 600 }}>Canales de mensajería</span>
-          </nav>
-          <h1>Conectar canales</h1>
+          <h2 className="cfg-title">Tus cuentas</h2>
           <p className="lead">
             Conecta las cuentas de Meta de {demo ? "Clínica Demo" : "tu clínica"} para responder WhatsApp, Instagram y Messenger desde una sola bandeja. Cada canal se conecta una vez y lo usa todo el equipo.
           </p>

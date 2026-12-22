@@ -135,7 +135,7 @@ export async function getReportes(clinicId: string, periodo: Periodo, now = new 
     // La ocupación por recurso es un detalle: si falla, el resto del reporte se muestra igual (y queda en el registro).
     ResourceService.occupancy(clinicId, current.start, current.end, dayMinutes * workingDays(current)).catch((error) => {
       console.error("[reportes] no se pudo calcular la ocupación por recurso", error);
-      return null;
+      return [];
     }),
     byCampaign(clinicId, current, previous),
   ]);

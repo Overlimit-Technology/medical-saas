@@ -159,7 +159,7 @@ export default function WebChatCard({ isAdmin }: { isAdmin: boolean }) {
                   <p className="font-medium text-ink">Asistente IA</p>
                   <p className="text-sm text-ink-2">
                     Contesta preguntas de precios, horarios y ubicación y muestra horas libres con el enlace para reservar. Solo usa datos
-                    públicos de la sede (los ves en CRM › Configuración › Asistente IA) y se calla en cuanto alguien del equipo responde.
+                    públicos de la sede (los ves en Configuración › Asistente que sugiere respuestas) y se calla en cuanto alguien del equipo responde.
                     Sus mensajes quedan en la bandeja como «Asistente virtual».
                   </p>
                 </div>

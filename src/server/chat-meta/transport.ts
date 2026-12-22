@@ -109,7 +109,7 @@ export const realTransport: MessagingTransport = {
   async resolveSender(clinicId, channel, metaThreadId) {
     const connection = await findSendingConnection(clinicId, channel, metaThreadId);
     if (!connection) {
-      throw new InboxError(`${CHANNEL_LABELS[channel]} no esta conectado. Conectalo en Configuracion > CRM.`, 409, "NOT_CONNECTED");
+      throw new InboxError(`${CHANNEL_LABELS[channel]} no está conectado. Conéctalo en Configuración › Conectar WhatsApp e Instagram.`, 409, "NOT_CONNECTED");
     }
     const token = readConnectionToken(connection);
     if (!token.ok) throw new InboxError(`No se puede enviar por ${CHANNEL_LABELS[channel]}: ${token.reason}`, 409, "TOKEN_UNAVAILABLE");

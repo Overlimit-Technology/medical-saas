@@ -50,7 +50,7 @@ export async function ingestLeadgen(event: MetaLeadgenEvent, store: LeadAdsStore
     const formId = raw.form_id ?? event.formId;
     const config = await store.formConfig(page.clinicId, formId);
     if (config && !config.active) {
-      await store.finish(event.leadgenId, "failed", null, "Formulario desactivado en Ajustes del CRM.");
+      await store.finish(event.leadgenId, "failed", null, "Formulario desactivado en Configuración › Formularios de anuncios.");
       return { leadgenId: event.leadgenId, outcome: "ignored" };
     }
     const lead = mapLeadFields(parseFieldData(raw.field_data), config?.fieldMap ?? {});
@@ -204,7 +204,7 @@ export async function leadFormsForClinic(clinicId: string) {
     orderBy: [{ channel: "asc" }, { createdAt: "asc" }],
     select: { pageId: true, pageName: true, accessTokenEnc: true },
   });
-  if (!conn?.pageId) return { page: null, forms: [], error: "Conecta la página de Facebook en Canales para ver sus formularios." };
+  if (!conn?.pageId) return { page: null, forms: [], error: "Para ver tus formularios, primero conecta tu Facebook en Configuración › Conectar WhatsApp e Instagram." };
   const token = readConnectionToken(conn);
   if (!token.ok) return { page: { id: conn.pageId, name: conn.pageName }, forms: [], error: token.reason };
   const [remote, saved, intake] = await Promise.all([

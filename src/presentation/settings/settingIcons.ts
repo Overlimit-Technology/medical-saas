@@ -1,0 +1,5 @@
+import { Bell, Bot, CalendarDays, CalendarOff, CalendarPlus, ClipboardList, CreditCard, DoorOpen, EyeOff, FileText, GitBranch, Handshake, HeartPulse, History, IdCard, KeyRound, LayoutGrid, LayoutTemplate, LockKeyhole, Mail, Megaphone, MessageCircle, MessageSquareText, MonitorSmartphone, Moon, Palette, Pill, Plug, Receipt, Settings, ShieldCheck, Sparkles, Tags, UserCircle, UserCog, Wallet, Wrench, type LucideIcon } from "lucide-react";
+
+/** Íconos del mapa de ajustes (`src/lib/settings/catalog.ts` guarda solo el nombre). */
+export const SETTING_ICONS: Record<string, LucideIcon> = { Bell, Bot, CalendarDays, CalendarOff, CalendarPlus, ClipboardList, CreditCard, DoorOpen, EyeOff, FileText, GitBranch, Handshake, HeartPulse, History, IdCard, KeyRound, LayoutGrid, LayoutTemplate, LockKeyhole, Mail, Megaphone, MessageCircle, MessageSquareText, MonitorSmartphone, Moon, Palette, Pill, Plug, Receipt, ShieldCheck, Sparkles, Tags, UserCircle, UserCog, Wallet, Wrench };
+export const settingIcon = (name: string): LucideIcon => SETTING_ICONS[name] ?? Settings;
