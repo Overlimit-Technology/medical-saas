@@ -143,6 +143,15 @@ function Redraw({ data, children }: { data: MetricResult; children: React.ReactN
   );
 }
 
+/** Qué dice una lista vacía, cuando «Nada pendiente» no lo explica. */
+const LIST_EMPTY: Record<string, string> = {
+  agenda_today: "No hay citas para hoy",
+  supplies_running_out: "No falta nada por ahora",
+  upcoming_events: "Sin eventos en los próximos 30 días",
+  kine_room: "Nadie en sala ni por llegar",
+  patients_without_next: "Todos tienen su próxima hora",
+};
+
 function ChartFor({ widget, span, data, period, unit, higherIsBetter }: { widget: WidgetConfig; span: Span; data: MetricResult; period: PeriodKey; unit: MetricDef["unit"]; higherIsBetter: boolean }) {
   const def = { unit, higherIsBetter };
 
@@ -150,7 +159,7 @@ function ChartFor({ widget, span, data, period, unit, higherIsBetter }: { widget
     return <EmptyState title="Sin datos">{data.unavailable}</EmptyState>;
   }
   if (data.shape === "list") {
-    return <ListChart rows={data.rows} empty={widget.metric === "agenda_today" ? "No hay citas para hoy" : "Nada pendiente"} />;
+    return <ListChart rows={data.rows} empty={LIST_EMPTY[widget.metric] ?? "Nada pendiente"} />;
   }
   if (data.shape === "breakdown" && !data.items.length && widget.chart !== "kpi") {
     return <EmptyState title="Sin datos en este periodo">Prueba con un periodo más largo.</EmptyState>;
@@ -212,9 +221,11 @@ function GripDots() {
 }
 
 const titleOf = (widget: WidgetConfig, def: MetricDef | undefined) => widget.title || def?.label || "Widget";
+const LIST_WHEN: Record<string, string> = { agenda_today: "Hoy", upcoming_events: "Próximos 30 días", branch_comparison: "Últimos 30 días" };
 function subtitleOf(widget: WidgetConfig, def: MetricDef | undefined) {
+  if (widget.metric === "equipment_status") return "Ahora";
   const timeless = def?.shape === "snapshot" || def?.shape === "list";
-  return timeless ? (widget.metric === "agenda_today" ? "Hoy" : "Ahora") : widget.period ? `${PERIOD_LABEL[widget.period]} actual` : null;
+  return timeless ? (LIST_WHEN[widget.metric] ?? "Ahora") : widget.period ? `${PERIOD_LABEL[widget.period]} actual` : null;
 }
 /** En la casilla minima (3x3) no cabe el subtitulo. */
 const fitsSubtitle = (w: number, h: number) => !(w <= 3 && h <= 3);
@@ -229,6 +240,8 @@ export type WidgetCardProps = {
   period: PeriodKey;
   /** Orden en la entrada escalonada. */
   k: number;
+  /** Modo edición: aparecen el engranaje y la ×, y el contenido deja de responder. */
+  editing: boolean;
   /** En la rejilla entera el widget se arrastra y cambia de tamaño; mas angosto, solo fluye. */
   movable: boolean;
   moving?: boolean;
@@ -248,8 +261,8 @@ export type WidgetCardProps = {
 };
 
 /**
- * Un widget del panel, a la manera de Parrilla: la cabecera es el asa (se arrastra desde ahi), la × y el
- * engranaje aparecen al pasar el puntero y el tirador de la esquina cambia el tamaño. Donde va y cuanto mide
+ * Un widget del panel, a la manera de Parrilla. Solo en modo edición la cabecera es el asa (se arrastra desde
+ * ahi), aparecen la × y el engranaje y el tirador de la esquina cambia el tamaño. Donde va y cuanto mide
  * lo escribe el panel directo en el elemento; aqui solo se dibuja la tarjeta.
  */
 function WidgetCard({
@@ -259,6 +272,7 @@ function WidgetCard({
   data,
   period,
   k,
+  editing,
   movable,
   moving,
   resizing,
@@ -301,7 +315,7 @@ function WidgetCard({
         )}
       >
         <header
-          className={cx("pa-cab flex items-center gap-2.5", shortcut ? "absolute inset-x-5 top-4 z-[1] h-8 max-sm:inset-x-4" : "relative mb-3", movable && "is-movible", def?.href && !shortcut && "pr-10")}
+          className={cx("pa-cab flex items-center gap-2.5", shortcut ? "absolute inset-x-5 top-4 z-[1] h-8 max-sm:inset-x-4" : "relative mb-3", movable && "is-movible", editing ? !shortcut && "pr-[70px]" : def?.href && !shortcut && "pr-10")}
           onPointerDown={movable ? (e) => onGripDown(id, e) : undefined}
         >
           {movable ? (
@@ -322,7 +336,7 @@ function WidgetCard({
             </>
           )}
           <div className="absolute right-0 top-1/2 flex -translate-y-1/2 items-center gap-1">
-            {/* Ajustar y quitar aparecen al pasar el puntero (siempre en pantallas tactiles). */}
+            {editing ? (
             <span className="pa-ocultas flex items-center gap-0.5 rounded-full bg-white/90 p-0.5 shadow-[0_2px_8px_-2px_rgba(13,27,42,.18)] backdrop-blur-md">
               <button
                 type="button"
@@ -340,7 +354,8 @@ function WidgetCard({
                 </svg>
               </button>
             </span>
-            {def?.href && !shortcut ? (
+            ) : null}
+            {!editing && def?.href && !shortcut ? (
               <Link
                 href={def.href}
                 data-no-drag
@@ -354,7 +369,7 @@ function WidgetCard({
         </header>
 
         <div className="zs-w-body min-h-0 flex-1 overflow-hidden">
-          <WidgetBody widget={widget} span={span} data={data} period={period} onUpdate={update} interactive={!leaving} />
+          <WidgetBody widget={widget} span={span} data={data} period={period} onUpdate={update} interactive={!leaving && !editing} />
         </div>
       </div>
 

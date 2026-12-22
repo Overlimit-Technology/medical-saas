@@ -1,82 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
-import { Building2, Check, ChevronRight, ChevronsUpDown, LogOut, Search, type LucideIcon } from "lucide-react";
+import { Building2, Check, ChevronRight, ChevronsUpDown, LogOut, Search, SlidersHorizontal, type LucideIcon } from "lucide-react";
 
-import { isModuleActive, workspaceForPath, WORKSPACE_HOME, type ModuleKey, type Workspace } from "@/lib/navigation";
+import { GROUP_LABEL, GROUP_OF, MENU_GROUPS, buildMenu, type MenuGroup, type MenuLayout } from "@/lib/menu";
+import { isModuleActive, workspaceForPath, WORKSPACE_HOME, type Workspace } from "@/lib/navigation";
 import { ClinicMark } from "@/presentation/common/ClinicBrandTheme";
 import { iconFor } from "@/presentation/shell/icons";
+import { screenIcon } from "@/presentation/shell/screenIcons";
+import MenuEditor from "@/presentation/shell/MenuEditor";
 import PrivateModeBoot from "@/presentation/crm/PrivateMode";
 import type { useShell } from "@/presentation/shell/useShell";
 import SharedSessionSwitcher from "./SharedSessionSwitcher";
 import WorkspaceSwitch from "./WorkspaceSwitch";
 import { useLiquidBox } from "@/presentation/ui/motion";
-import { Skel } from "@/presentation/ui/zs";
+import { Skel, btnClass } from "@/presentation/ui/zs";
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(" ");
 
 type Shell = ReturnType<typeof useShell>;
 
-// Secciones agrupadas por lo que la persona viene a hacer, igual que el menu del portal del paciente.
-// Clínica: dia, pacientes, gestion. CRM: crmDia, crmPersonas y crmMarketing (campañas y reputación).
-type Group = "dia" | "pacientes" | "gestion" | "crmDia" | "crmPersonas" | "crmMarketing";
-
 type NavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
-  group: Group;
+  group: MenuGroup | "pinned";
   workspace: Workspace;
   active: boolean;
   badge: number;
   badgeTone: "accent" | "danger";
 };
 
-const GROUP_LABEL: Record<Group, string> = {
-  dia: "Mi día",
-  pacientes: "Pacientes",
-  gestion: "Gestión",
-  crmDia: "Hoy",
-  crmPersonas: "Personas",
-  crmMarketing: "Marketing",
-};
-
-// El menu (nombres, rutas, permisos y contadores) sale de src/lib/navigation.ts: aqui solo se decide
-// en que grupo se muestra cada modulo.
-const GROUP_OF: Record<ModuleKey, Group> = {
-  inicio: "dia",
-  agenda: "dia",
-  salaKine: "dia",
-  caja: "dia",
-  tareas: "dia",
-  chat: "dia",
-  pacientes: "pacientes",
-  atenciones: "pacientes",
-  dictado: "pacientes",
-  eventos: "pacientes",
-  eventosAdversos: "pacientes",
-  misBoletas: "gestion",
-  reportes: "gestion",
-  inventario: "gestion",
-  equipos: "gestion",
-  sucursales: "gestion",
-  liquidaciones: "gestion",
-  equipo: "gestion",
-  configuracion: "gestion",
-  crmInicio: "crmDia",
-  mensajes: "crmDia",
-  interesados: "crmPersonas",
-  contactos: "crmPersonas",
-  campanas: "crmMarketing",
-  reputacion: "crmMarketing",
-  captacion: "crmMarketing",
-  automatizaciones: "crmMarketing",
-  crmReportes: "crmDia",
-  crmAjustes: "crmMarketing",
-};
+const groupLabel = (g: NavItem["group"]) => (g === "pinned" ? "Mis accesos" : GROUP_LABEL[g]);
+const pathOf = (href: string) => href.split("?")[0];
 
 /** Última pantalla visitada de cada espacio: al volver, se retoma donde se dejó (solo esta pestaña). */
 const LAST_KEY = (ws: Workspace) => `zs-ws-last-${ws}`;
@@ -145,7 +104,11 @@ export default function Sidebar({
     setFocusOpen(false);
   }, [focusMode]);
   const isCollapsed = focusMode ? !focusOpen : collapsed;
-  const rail = isCollapsed && !mobileOpen;
+  // «Personalizar menú»: se arma aquí mismo, sin tapar la app. null = no se está editando.
+  const [draft, setDraft] = useState<MenuLayout | null>(null);
+  const [menuBusy, setMenuBusy] = useState(false);
+  const [menuError, setMenuError] = useState<string | null>(null);
+  const rail = isCollapsed && !mobileOpen && !draft;
 
   // Espacio de trabajo (Clínica · CRM): sale de la ruta; al elegir el otro, el menú cambia al tiro
   // (pendingWs) aunque la pantalla nueva tarde en cargar.
@@ -222,22 +185,31 @@ export default function Sidebar({
   const doctor = shell.profile?.role === "DOCTOR";
   const counters = shell.summary?.counters;
   const needle = query.trim().toLowerCase();
-  const allItems: NavItem[] = shell.modules.map((m) => ({
+  const toItem = (m: (typeof shell.modules)[number], group: NavItem["group"] = GROUP_OF[m.key]): NavItem => ({
     href: m.href,
     // Dentro de su propio menú, la etiqueta corta ("Inicio"); al buscar en todo, la completa.
     label: doctor && m.doctorLabel ? m.doctorLabel : !needle && m.shortLabel ? m.shortLabel : m.label,
     icon: iconFor(m.icon),
-    group: GROUP_OF[m.key] ?? "gestion",
+    group,
     workspace: m.workspace,
     active: isModuleActive(m, pathname),
     badge: m.counter ? counters?.[m.counter] ?? 0 : 0,
     badgeTone: m.counterTone ?? "accent",
-  }));
+  });
+  const allItems = shell.modules.map((m) => toItem(m));
+  const view = useMemo(() => (shell.ctx ? buildMenu(shell.ctx, shell.menu) : null), [shell.ctx, shell.menu]);
+  // Los accesos fijados se ven en los dos menús (Clínica y CRM), siempre arriba.
+  const pinnedItems: NavItem[] = (view?.pinned ?? []).map((p) =>
+    p.module
+      ? toItem(p.module, "pinned")
+      : { href: p.href, label: p.label, icon: screenIcon(p.icon), group: "pinned", workspace, active: !p.href.includes("?") && (pathname === p.href || pathname.startsWith(`${p.href}/`)), badge: 0, badgeTone: "accent" }
+  );
   // Notificaciones ya no va en el menú: está en el header, arriba a la derecha (HeaderShortcuts).
   const crmAvailable = allItems.some((i) => i.workspace === "crm");
-  const visibleItems = allItems.filter((i) => i.workspace === workspace);
+  const visibleItems = [...pinnedItems, ...(view?.sections ?? []).filter((x) => x.workspace === workspace).flatMap((x) => x.items.map((m) => toItem(m)))];
 
-  const activeHref = allItems.find((i) => i.active)?.href ?? null;
+  // La dirección más específica gana: con «Gastos» fijado, estar en Gastos no marca también Caja.
+  const activeHref = [...pinnedItems, ...allItems].filter((i) => i.active).sort((a, b) => b.href.length - a.href.length)[0]?.href ?? null;
 
   // El buscador encuentra secciones de los dos espacios (escribir "caja" desde el CRM también sirve).
   const shownItems = rail || !needle ? visibleItems : allItems.filter((item) => item.label.toLowerCase().includes(needle));
@@ -286,7 +258,7 @@ export default function Sidebar({
     // offset* y no getBoundingClientRect: no los mueve el deslizamiento de entrada de los ítems
     // (al cambiar de espacio entran con transform y la pastilla quedaría corrida).
     setPill({ top: el.offsetTop, left: el.offsetLeft, width: el.offsetWidth, height: el.offsetHeight });
-  }, [target, rail, needle, visibleItems.length, mobileOpen, workspace]);
+  }, [target, rail, needle, visibleItems.length, mobileOpen, workspace, shell.menu, draft]);
 
   // Al cambiar de seccion la pastilla se estira y se recoge; al pasar el puntero solo se desliza.
   const pill = useLiquidBox(measuredPill, hovered === null);
@@ -326,7 +298,8 @@ export default function Sidebar({
         onClick={(e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
           window.clearTimeout(hoverTimer.current);
-          setPending(item.href);
+          // Una acción sobre la pantalla actual no cambia de ruta: no hay nada que marcar como pendiente.
+          if (pathOf(item.href) !== pathname) setPending(item.href);
           setHovered(item.href);
           setTip(null);
           setQuery("");
@@ -376,7 +349,28 @@ export default function Sidebar({
 
   const clinicLabel = shell.activeClinic?.name ?? "Zensya";
   const canChangeClinic = shell.clinics.length > 1;
-  const groups = (Object.keys(GROUP_LABEL) as Group[])
+  const editMenu = () => {
+    setTip(null);
+    setQuery("");
+    setMenuError(null);
+    setDraft(shell.menu);
+  };
+  const saveDraft = async () => {
+    if (!draft) return;
+    setMenuBusy(true);
+    setMenuError(null);
+    try {
+      // Igual al inicial: no se guarda uno propio, así sigue los cambios que haga el administrador al cargo.
+      await shell.saveMenu(JSON.stringify(draft) === JSON.stringify(shell.initialMenu) ? null : draft);
+      setDraft(null);
+    } catch (e) {
+      setMenuError(e instanceof Error ? e.message : "No se pudo guardar tu menú.");
+    } finally {
+      setMenuBusy(false);
+    }
+  };
+
+  const groups = (["pinned", ...MENU_GROUPS] as const)
     .map((group) => ({ group, items: shownItems.filter((item) => item.group === group) }))
     .filter((g) => g.items.length);
   let counter = 0;
@@ -486,6 +480,28 @@ export default function Sidebar({
             </div>
           ) : null}
 
+          {draft && shell.ctx ? (
+            <>
+              <div className="relative px-4 pt-4">
+                <b className="block font-display text-[16px] font-bold text-slate-900">Personalizar menú</b>
+                <p className="mt-0.5 text-[12.5px] leading-snug text-slate-500">Solo cambia el tuyo. Ocultar algo no te quita el permiso.</p>
+              </div>
+              <div className="sidebar-scrollbar relative mt-3 min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+                <MenuEditor ctx={shell.ctx} value={draft} onChange={setDraft} workspace={workspace} />
+              </div>
+              <div className="relative flex flex-col gap-2 border-t border-white/70 px-3 pb-3 pt-3">
+                {menuError ? <p role="alert" className="px-1 text-[12.5px] leading-snug text-[#b91c1c]">{menuError}</p> : null}
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setDraft(null)} disabled={menuBusy} className={btnClass("quiet", "sm", "flex-1")}>Cancelar</button>
+                  <button type="button" onClick={() => void saveDraft()} disabled={menuBusy} className={btnClass("primary", "sm", "flex-1")}>{menuBusy ? "Guardando…" : "Listo"}</button>
+                </div>
+                <button type="button" onClick={() => setDraft(shell.initialMenu)} disabled={menuBusy} className="h-8 rounded-full text-[12.5px] font-medium text-slate-600 hover:text-slate-900">
+                  Volver al original
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
           {/* Buscador de secciones (Ctrl + K) */}
           <div className={cx("relative", crmAvailable || !shell.profile ? "mt-3" : "mt-4", rail ? "px-2" : "px-3")}>
             {rail ? (
@@ -552,7 +568,7 @@ export default function Sidebar({
                   g > 0 ? <span className={cx("mx-auto mb-1.5 h-px w-6 bg-slate-300/80", swap && "zs-ws-swap")} style={swapStyle(counter)} aria-hidden="true" /> : null
                 ) : (
                   <EnterSpan enter={swap ? "zs-ws-swap" : "zs-label-in"} className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500" style={swapStyle(counter)}>
-                    {GROUP_LABEL[group]}
+                    {groupLabel(group)}
                   </EnterSpan>
                 )}
                 {items.map((item) => renderItem(item, counter++))}
@@ -583,6 +599,14 @@ export default function Sidebar({
 
           {/* Perfil y sesion */}
           <div className={cx("relative flex flex-col gap-0.5 border-t border-white/70 pb-3 pt-3", rail ? "px-2" : "px-3")}>
+            {shell.profile ? (
+              <button type="button" onClick={editMenu} className={footerBtn} onMouseEnter={showTip("Personalizar menú")} onMouseLeave={hideTip} aria-label="Personalizar menú">
+                <span className="grid h-8 w-8 shrink-0 place-items-center">
+                  <SlidersHorizontal className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                </span>
+                {!rail && <span className="zs-label-in min-w-0 flex-1 text-left">Personalizar menú</span>}
+              </button>
+            ) : null}
             <SharedSessionSwitcher collapsed={rail} />
 
             <form action="/api/auth/logout" method="post">
@@ -593,8 +617,9 @@ export default function Sidebar({
                 {!rail && <span className="zs-label-in min-w-0 flex-1 text-left">Cerrar sesión</span>}
               </button>
             </form>
-
           </div>
+            </>
+          )}
         </div>
       </aside>
 

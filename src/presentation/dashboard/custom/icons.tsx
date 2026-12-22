@@ -35,6 +35,7 @@ const GROUP_ICON: Record<MetricGroup, { name: string; color: IconColor }> = {
   pacientes: { name: "users", color: "oscuro" },
   finanzas: { name: "wallet", color: "marino" },
   tratamientos: { name: "syringe", color: "aqua" },
+  operacion: { name: "boxes", color: "aqua" },
   clinico: { name: "stethoscope", color: "oscuro" },
   crm: { name: "messages-square", color: "turquesa" },
   equipo: { name: "briefcase-medical", color: "marino" },
@@ -54,6 +55,14 @@ const METRIC_ICON: Record<string, string> = {
   new_patients: "user-plus",
   revenue: "banknote",
   agenda_today: "calendar-clock",
+  supply_spend: "receipt",
+  equipment_status: "wrench",
+  maintenance_cost: "wrench",
+  maintenances: "wrench",
+  upcoming_events: "calendar-heart",
+  kine_room: "dumbbell",
+  patients_without_next: "phone",
+  branch_comparison: "building-2",
   files: "folder-open",
   shortcut: "mouse-pointer-click",
 };
@@ -206,7 +215,7 @@ export function IconPicker({ value, fallback, onChange }: { value: WidgetIcon | 
       <div className="flex items-center gap-3">
         <IconBadge icon={current} size="lg" />
         <div className="min-w-0 flex-1 text-[13px] text-slate-600">
-          {value ? <>Icono personalizado: <b className="font-semibold text-slate-900">{value.name}</b></> : "Icono por defecto de la métrica"}
+          {value ? <>Icono personalizado: <b className="font-semibold text-slate-900">{value.name}</b></> : "Icono original"}
         </div>
         {value ? (
           <button type="button" onClick={() => onChange(null)} className="zs-press rounded-full border border-white/80 bg-white/70 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-white">

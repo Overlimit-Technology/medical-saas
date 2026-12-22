@@ -77,6 +77,8 @@ export type NavModule = {
   description: string;
   counter?: CounterKey;
   counterTone?: "accent" | "danger";
+  /** No va en el menú; quien lo necesite lo fija con «Personalizar menú» o lo abre por su enlace. */
+  offMenu?: true;
   canAccess: (ctx: AccessContext) => boolean;
 };
 
@@ -192,8 +194,9 @@ export const NAV_MODULES: NavModule[] = [
     href: "/eventos-adversos",
     matchPrefixes: ["/eventos-adversos"],
     icon: "ShieldAlert",
-    group: "diario",
-    description: "Notificar una caída, un error de medicación u otro incidente; Administración lo analiza y lo cierra",
+    group: "administracion",
+    offMenu: true,
+    description: "Anota si un paciente se cae, reacciona mal o hay un error, para que no se repita. Lo piden algunas acreditaciones",
     // Cualquiera del equipo notifica (acreditación); la lista completa es del Administrador.
     canAccess: () => true,
   },
@@ -415,8 +418,8 @@ export const NAV_MODULES: NavModule[] = [
   },
 ];
 
-/** Módulos que el perfil no puede ocultar: sin ellos su espacio queda sin inicio. */
-const ALWAYS_VISIBLE: ReadonlySet<ModuleKey> = new Set<ModuleKey>(["inicio", "crmInicio"]);
+/** Módulos que nadie puede ocultar: sin ellos se pierde el inicio o la forma de volver a configurar. */
+export const ALWAYS_VISIBLE: ReadonlySet<ModuleKey> = new Set<ModuleKey>(["inicio", "crmInicio", "configuracion", "crmAjustes"]);
 
 /** Accesos de la barra inferior del celular por rol (arquitectura.md, sección 3). */
 const MOBILE_TABS: Record<Role, ModuleKey[]> = {
@@ -426,9 +429,9 @@ const MOBILE_TABS: Record<Role, ModuleKey[]> = {
 };
 
 export function modulesFor(ctx: AccessContext) {
-  // El perfil puede ocultar módulos del menú (nunca un Inicio); ocultar no quita el permiso.
+  // El perfil puede ocultar módulos del menú (nunca un Inicio ni Configuración); ocultar no quita el permiso.
   const hidden = ctx.hiddenModules ?? [];
-  const visible = NAV_MODULES.filter((m) => m.canAccess(ctx) && (ALWAYS_VISIBLE.has(m.key) || !hidden.includes(m.key)));
+  const visible = NAV_MODULES.filter((m) => !m.offMenu && m.canAccess(ctx) && (ALWAYS_VISIBLE.has(m.key) || !hidden.includes(m.key)));
   // El inicio del CRM aparece solo si queda alguna sección del CRM que mostrar.
   const crmSections = visible.some((m) => m.workspace === "crm" && m.key !== "crmInicio");
   return visible

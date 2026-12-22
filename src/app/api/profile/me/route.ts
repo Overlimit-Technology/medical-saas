@@ -61,7 +61,8 @@ export async function GET() {
         isSuperAdmin: true,
         permissions: true,
         image: true,
-        accessProfile: { select: { id: true, clinicId: true, name: true, homeVariant: true, hiddenModules: true } },
+        accessProfile: { select: { id: true, clinicId: true, name: true, homeVariant: true, hiddenModules: true, menuLayout: true } },
+        clinicMemberships: { where: { clinicId: session.clinicId }, select: { menuLayout: true }, take: 1 },
         profile: {
           select: {
             firstName: true,
@@ -95,7 +96,9 @@ export async function GET() {
       ok: true,
       item: {
         ...mapProfile(user),
-        accessProfile: access ? { id: access.id, name: access.name, homeVariant: access.homeVariant, hiddenModules: access.hiddenModules } : null,
+        accessProfile: access ? { id: access.id, name: access.name, homeVariant: access.homeVariant, hiddenModules: access.hiddenModules, menuLayout: access.menuLayout } : null,
+        // Menú lateral propio en esta sede (null = el inicial de su cargo).
+        menuLayout: user.clinicMemberships[0]?.menuLayout ?? null,
       },
       clinicLabel,
     });

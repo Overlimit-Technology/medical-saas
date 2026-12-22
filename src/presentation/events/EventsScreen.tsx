@@ -1,5 +1,6 @@
 "use client";
 
+import OpenFromLink from "@/presentation/shell/OpenFromLink";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -165,6 +166,7 @@ export default function EventsScreen() {
               <Link href="/eventos/paginas" className={btnClass("quiet")}>
                 <LayoutTemplate className="h-5 w-5" /> Páginas
               </Link>
+              <OpenFromLink onOpen={createEvent} />
               <button type="button" onClick={createEvent} className={btnClass("primary")}>
                 <Plus className="h-5 w-5" /> Crear evento
               </button>

@@ -361,6 +361,10 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-231 | **Una sola Configuración para la clínica y el CRM.** El mapa está en `src/lib/settings/catalog.ts` (7 categorías). Cada ajuste vive en un solo lugar y abre directo en `/configuracion/[ajuste]`: 2 clics. Los enlaces antiguos (`?vista=`, `/crm/ajustes/*`) redirigen. Se quitaron «Tus accesos» y los alfileres. |
 | D-232 | **Un box admite un solo recurso.** Si un equipo ya ocupa el box, ese recurso lo representa y `syncBoxes` no crea otro. La ocupación por recurso es un detalle: si falla, el reporte se muestra igual y el error queda en el registro. |
 | D-233 | **«Deja lista tu clínica»** se marca sola con datos reales (`/api/settings/summary`). Cerrarla se recuerda en el navegador, sin cambios en la base. |
+| D-234 | **Menú lateral de cada persona.** Se guarda en `ClinicMembership.menuLayout` (una por sede) y el inicial de cada cargo en `AccessProfile.menuLayout`. Fijar u ocultar nunca cambia permisos; Inicio y Configuración no se ocultan. Reglas en `src/lib/menu.ts`; pantallas y acciones que se pueden fijar, en `src/lib/destinations.ts`. |
+| D-235 | **Inicio con modo edición.** Mover, ajustar, añadir y quitar solo con «Editar»; se guarda con «Listo» y «Cancelar» deja todo como estaba. Volver al original borra lo guardado, así recibe mejoras futuras. Los datos se actualizan cada 5 minutos y al volver a la pestaña. |
+| D-236 | **8 widgets de operación** (`src/lib/dashboard/operationMetrics.ts`). «Insumos que se acaban» estima con las salidas de 90 días y pide al menos 14 días de historia. El gasto en insumos solo suma entradas con costo anotado. La comparación de sucursales muestra solo las sedes de quien mira. Los widgets hablan de «interesados», no de «leads». |
+| D-237 | **Las pruebas con base se corren contra una base local** (`DATABASE_URL` a 127.0.0.1): sin esa variable usan la de `.env`, que es la base `dev` compartida. |
 
 ## CRM · Comentarios de Instagram · 2026-12-06
 

@@ -31,7 +31,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <ShellContext.Provider value={shell}>
-    <div className={`${theme === "liquido" ? "bg-white" : "zs-mesh"} relative isolate flex h-[100dvh] overflow-hidden text-slate-900`}>
+    <div className={`${theme === "liquido" ? "bg-white" : "zs-mesh"} relative isolate flex h-[100dvh] overflow-clip text-slate-900`}>
       <SceneBackground />
       <Toaster />
       <MagneticButtons />

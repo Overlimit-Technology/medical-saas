@@ -6,7 +6,7 @@
  * en Parrilla: la galeria se esconde, el widget sigue al puntero y el panel marca donde va a caer.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ArrowLeft, Lock, Plus, Search, X } from "lucide-react";
+import { ArrowLeft, Plus, Search, X } from "lucide-react";
 import {
   CHART_LABEL,
   DEFAULT_SPAN,
@@ -15,7 +15,6 @@ import {
   GROUP_LABEL,
   METRICS,
   PRESETS,
-  UPCOMING,
   chartsFor,
   clampSpan,
   minSpan,
@@ -69,6 +68,9 @@ function Preview({ def, chart, span, width, height = Infinity }: { def: MetricDe
     </div>
   );
 }
+
+/** Enfoca sin desplazar la página: con autoFocus, el panel que viene subiendo la deja corrida. */
+const focusInPlace = (el: HTMLInputElement | null) => el?.focus({ preventScroll: true });
 
 /** Ancho de un elemento que puede aparecer despues (ref de callback: mide cuando se monta). */
 function useWidth<T extends HTMLElement>() {
@@ -129,7 +131,6 @@ export default function WidgetGallery({
     [group, q, allowed]
   );
   const offered = useMemo(() => GROUPS.filter((g) => METRICS.some((m) => m.group === g && allowed(m))), [allowed]);
-  const upcoming = UPCOMING.filter((u) => offered.includes(u.group) && (group === "all" || u.group === group) && (!q || normalize(`${u.label} ${u.needs}`).includes(q)));
   const groups = (group === "all" ? GROUPS : [group]).filter((g) => metrics.some((m) => m.group === g));
 
   const pick = (def: MetricDef) => {
@@ -251,9 +252,9 @@ export default function WidgetGallery({
               <label className="relative block">
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" strokeWidth={1.8} />
                 <input
-                  autoFocus
+                  ref={focusInPlace}
                   className={cx(zs.input, "rounded-full pl-11")}
-                  placeholder="Buscar: ingresos, inasistencias, leads…"
+                  placeholder="Buscar: ingresos, inasistencias, insumos…"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
@@ -314,26 +315,7 @@ export default function WidgetGallery({
                 </section>
               ))}
 
-              {!metrics.length && !upcoming.length ? <p className="py-10 text-center text-sm text-slate-500">No encontramos widgets con “{query}”.</p> : null}
-
-              {upcoming.length ? (
-                <section className="mt-2" aria-label="Próximamente">
-                  <h3 className={`${zs.label} mb-1`}>Próximamente</h3>
-                  <p className="mb-3 text-xs leading-relaxed text-slate-500">Funciones que todavía no guardan datos. Aparecerán aquí cuando estén listas.</p>
-                  <ul className="grid gap-2 sm:grid-cols-2">
-                    {upcoming.map((u) => (
-                      <li key={u.label} className="flex items-start gap-3 rounded-2xl border border-dashed border-slate-300 px-4 py-3">
-                        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" strokeWidth={1.8} />
-                        <div className="min-w-0 flex-1">
-                          <b className="block text-[13.5px] font-medium text-slate-600">{u.label}</b>
-                          <span className="text-xs text-slate-500">Necesita: {u.needs}</span>
-                        </div>
-                        <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">{u.plan}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
+              {!metrics.length ? <p className="py-10 text-center text-sm text-slate-500">No encontramos widgets con “{query}”.</p> : null}
             </div>
           </>
         )}

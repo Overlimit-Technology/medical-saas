@@ -1,5 +1,6 @@
 "use client";
 
+import OpenFromLink from "@/presentation/shell/OpenFromLink";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, UserPlus, Users } from "lucide-react";
@@ -108,6 +109,7 @@ export default function PacientesLista() {
             Toca uno para ver su ficha.
           </p>
         </div>
+        <OpenFromLink onOpen={() => setFormOpen(true)} />
         <Button icon={UserPlus} onClick={() => setFormOpen(true)}>Agregar paciente</Button>
       </header>
 

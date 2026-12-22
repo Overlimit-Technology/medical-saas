@@ -591,6 +591,8 @@ model ClinicMembership {
   receptionLayout    Json?
   // Inicio del CRM de esta persona en esta sede (mismo formato que dashboardLayout).
   crmDashboardLayout Json?
+  // Menú lateral de esta persona en esta sede: fijados, ocultos y orden. null = el inicial de su cargo. Ver src/lib/menu.ts.
+  menuLayout         Json?
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
 
@@ -1768,6 +1770,8 @@ model AccessProfile {
   homeVariant   String   @default("recepcion")
   // Módulos del menú ocultos aunque tenga el permiso (claves de src/lib/navigation.ts).
   hiddenModules String[] @default([])
+  // Menú inicial del cargo: fijados y orden (lo oculto va en hiddenModules). Cada persona puede después armar el suyo.
+  menuLayout    Json?
   // Plantilla de origen (CONTADOR, RECEPCION, COORDINADOR, MARKETING) y respuestas del asistente.
   template      String?
   answers       Json?

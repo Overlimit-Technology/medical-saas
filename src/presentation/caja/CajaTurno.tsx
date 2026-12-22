@@ -1,5 +1,6 @@
 "use client";
 
+import OpenFromLink from "@/presentation/shell/OpenFromLink";
 import { DateField } from "@/presentation/ui/DateField";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Ban, Banknote, Download, History, Lock, MonitorSmartphone, Plus, Printer, Receipt, RotateCcw, Unlock, Wallet, Globe, Scale } from "lucide-react";
@@ -115,6 +116,7 @@ export default function CajaTurno() {
 
   if (closedReport?.shift) return <CloseReport data={closedReport} onBack={() => { setClosedReport(null); void load(); }} />;
 
+  // Sin caja abierta, «Nuevo cobro» espera: al abrirla aparece el cobro.
   if (!shift) return <OpenShift overview={overview} onOpened={afterChange} />;
 
   const cash = overview.expected?.CASH ?? 0;
@@ -262,6 +264,7 @@ export default function CajaTurno() {
       {tab === "reportes" ? <Reports /> : null}
       {tab === "terminales" && catalog ? <Terminals catalog={catalog} registers={overview.registers} onChange={() => void load()} /> : null}
 
+      <OpenFromLink onOpen={() => setSale({})} />
       <SalePanel open={Boolean(sale)} prefill={sale} onClose={() => setSale(null)} onDone={afterChange} />
       <EntryPanel open={panel === "entry"} categories={catalog?.categories ?? []} cash={cash} onClose={() => setPanel(null)} onDone={afterChange} />
       <HandoverPanel open={panel === "handover"} shiftId={shift.id} cashiers={catalog?.cashiers ?? []} expectedCash={cash} onClose={() => setPanel(null)} onDone={afterChange} />

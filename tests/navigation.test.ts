@@ -41,9 +41,10 @@ test("el Administrador entra a todo lo de su sede", () => {
 
 test("alguien sin permisos solo ve el Inicio, el chat y su configuración", () => {
   // Sesión 8: Tareas exige el permiso TAREAS (el traspaso se lo dio a todos los usuarios existentes).
-  // Eventos se muestra a todos (como el "1 Evento" de Discord: cuántos vienen) y Eventos adversos también: cualquiera notifica (GC06).
-  assert.deepEqual(modulesFor(contador).map((m) => m.key), ["inicio", "eventos", "eventosAdversos", "chat"]);
-  assert.deepEqual(modulesFor({ ...contador, permissions: ["TAREAS"] }).map((m) => m.key), ["inicio", "eventos", "eventosAdversos", "tareas", "chat"]);
+  // Eventos se muestra a todos. Eventos adversos no va en el menú (se fija si la clínica lo usa), pero cualquiera puede abrirlo (GC06).
+  assert.deepEqual(modulesFor(contador).map((m) => m.key), ["inicio", "eventos", "chat"]);
+  assert.deepEqual(modulesFor({ ...contador, permissions: ["TAREAS"] }).map((m) => m.key), ["inicio", "eventos", "tareas", "chat"]);
+  assert.equal(canAccessRoute("/eventos-adversos", contador), true);
   assert.equal(canAccessRoute("/agenda", contador), false);
   assert.equal(canAccessRoute("/configuracion", contador), true);
 });

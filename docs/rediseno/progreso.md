@@ -1270,3 +1270,13 @@ Pasa 5/5 en local. Todo lo creado en estas pruebas se borró.
 - **Pruebas que ya fallaban antes de estos cambios (base local):** 1 de `plans`, 1 de `webChat`, 2 de `webChatAssistant` y 2 de `resources` (piden la clínica `seed_cm_clinic_centro`). «Un valor alterado no se descifra» falla al azar, 1 de cada 64 veces.
 - **Falta:** probar con la base compartida `dev`, que tiene 18 migraciones pendientes, y con cuentas reales de Meta.
 - **Sigue:** fase 2, menú e Inicio.
+
+## Rediseño general · fase 2 (2026-12-22)
+
+- **Menú lateral:** «Personalizar menú» fija, oculta, ordena y vuelve al original. El menú inicial de cada cargo se arma en Equipo › Perfiles y cargos. Ver D-234.
+- **Inicio:** modo edición, acceso directo a cualquier pantalla o acción, punto final del gráfico corregido y 8 widgets nuevos. Ver D-235 y D-236.
+- **Corregido al probar:** el marco de la app se corría 31 px al abrir la galería.
+- **Migración aditiva:** `20261224090000_menu_layout`. Aplicarla antes de publicar.
+- **Pruebas:** `tests/menu.test.ts` y `tests/operationMetrics.test.ts`. 491 en total; fallan las 4 que ya fallaban antes. Navegador local como administración, recepción y coordinación, y en 375 px.
+- **Falta:** recorrerlo con una cuenta de profesional y probar con la base `dev`.
+- **Sigue:** fase 3 (tareas, caja, agenda, eventos, chat e incidentes).

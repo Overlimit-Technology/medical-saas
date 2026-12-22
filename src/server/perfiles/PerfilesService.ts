@@ -2,7 +2,8 @@ import { Prisma, type UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { enforceLegalMinimum, HOME_VARIANTS, type HomeVariant } from "@/lib/profiles";
 import { normalizeActions } from "@/lib/permissions";
-import { NAV_MODULES } from "@/lib/navigation";
+import { readMenu, type MenuLayout } from "@/lib/menu";
+import { ALWAYS_VISIBLE, NAV_MODULES } from "@/lib/navigation";
 import { AuditService } from "@/server/audit/AuditService";
 
 /**
@@ -46,6 +47,8 @@ export type ProfileInput = {
   actions?: Record<string, string[]> | null;
   homeVariant: string;
   hiddenModules?: string[];
+  /** Menú inicial (accesos fijados y orden); lo oculto va en hiddenModules. Ausente = no se toca. */
+  menuLayout?: unknown;
   template?: string | null;
   answers?: Prisma.InputJsonValue | null;
 };
@@ -56,7 +59,7 @@ function clean(input: ProfileInput) {
   if (name.length > 60) throw new Error("El nombre del cargo es muy largo (máximo 60 caracteres).");
   if (input.baseRole !== "SECRETARY" && input.baseRole !== "DOCTOR") throw new Error("Rol base inválido.");
   const homeVariant = (Object.keys(HOME_VARIANTS) as HomeVariant[]).includes(input.homeVariant as HomeVariant) ? input.homeVariant : "recepcion";
-  const hidden = Array.from(new Set((input.hiddenModules ?? []).filter((k) => k !== "inicio" && k !== "crmInicio" && NAV_MODULES.some((m) => m.key === k))));
+  const hidden = Array.from(new Set((input.hiddenModules ?? []).filter((k) => NAV_MODULES.some((m) => m.key === k && !ALWAYS_VISIBLE.has(m.key)))));
   return {
     name,
     description: input.description?.trim() || null,
@@ -65,8 +68,12 @@ function clean(input: ProfileInput) {
     actions: normalizeActions(input.actions),
     homeVariant,
     hiddenModules: hidden,
+    ...(input.menuLayout === undefined ? {} : { menuLayout: menuJson(readMenu(input.menuLayout)) }),
   };
 }
+
+/** Lo oculto no se repite aquí. Sin accesos ni orden propios no se guarda nada. */
+const menuJson = (m: MenuLayout | null) => toJson(m && (m.pinned.length || m.order.length) ? { ...m, hidden: [] } : null);
 
 /** Prisma: null de verdad es DbNull (no el valor JSON null). */
 const toJson = (v: unknown) => (v ? (v as Prisma.InputJsonValue) : (Prisma.DbNull as unknown as Prisma.InputJsonValue));
@@ -99,6 +106,7 @@ export class PerfilesService {
         actions: normalizeActions(p.actions) ?? null,
         homeVariant: p.homeVariant,
         hiddenModules: p.hiddenModules,
+        menuLayout: p.menuLayout,
         template: p.template,
         // Solo las personas de esta sede (un usuario puede estar en varias).
         people: p.users.filter((u) => memberIds.has(u.id)).map((u) => ({ id: u.id, name: personName(u) })),
@@ -203,6 +211,7 @@ export class PerfilesService {
         actions: toJson(normalizeActions(src.actions)),
         homeVariant: src.homeVariant,
         hiddenModules: src.hiddenModules,
+        menuLayout: toJson(src.menuLayout),
         template: null,
         answers: src.answers ?? undefined,
         createdById: s.userId,

@@ -31,6 +31,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { MAX_FILE_BYTES, MAX_FILES_PER_WIDGET, type Span, type StoredFile, type WidgetConfig } from "@/lib/dashboard/catalog";
+import { currentHref } from "@/lib/destinations";
 import { IconBadge, iconOf } from "./icons";
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(" ");
@@ -39,25 +40,11 @@ const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(
 // Acceso directo
 // ---------------------------------------------------------------------------
 
-/** Secciones de la app a las que puede llevar un acceso directo, con su icono sugerido. */
-export const DESTINATIONS: Array<{ href: string; label: string; icon: string }> = [
-  { href: "/agenda", label: "Agenda", icon: "calendar-days" },
-  { href: "/patients", label: "Historial paciente", icon: "users" },
-  { href: "/seguimiento", label: "Seguimiento", icon: "activity" },
-  { href: "/crm", label: "CRM", icon: "kanban" },
-  { href: "/chat", label: "Mensajería interna", icon: "message-circle" },
-  { href: "/notifications", label: "Notificaciones", icon: "bell" },
-  { href: "/portal-paciente", label: "Portal paciente", icon: "heart-pulse" },
-  { href: "/treatments", label: "Tratamientos", icon: "syringe" },
-  { href: "/boxes", label: "Boxes", icon: "door-open" },
-  { href: "/liquidaciones", label: "Liquidaciones", icon: "receipt" },
-  { href: "/vacaciones", label: "Vacaciones", icon: "plane" },
-  { href: "/clinic-dashboard/clinica", label: "Mi clínica", icon: "building-2" },
-  { href: "/configuracion", label: "Configuración", icon: "settings" },
-];
+/** A dónde lleva un acceso directo que todavía no eligió destino. */
+export const DEFAULT_LINK = { href: "/agenda", label: "Agenda" };
 
 export function ShortcutWidget({ widget, span, interactive }: { widget: WidgetConfig; span: Span; interactive: boolean }) {
-  const link = widget.link ?? { href: DESTINATIONS[0].href, label: DESTINATIONS[0].label };
+  const link = widget.link ?? DEFAULT_LINK;
   const icon = iconOf(widget);
   // Mas grande que la casilla minima (3x3): icono grande y el nombre debajo.
   const big = span.w * span.h > 9;
@@ -75,7 +62,7 @@ export function ShortcutWidget({ widget, span, interactive }: { widget: WidgetCo
   );
   const className = cx("group/shortcut flex h-full gap-3 rounded-2xl", big ? "flex-col justify-end" : "items-end");
   return interactive ? (
-    <Link href={link.href} className={cx(className, "outline-none focus-visible:ring-2 focus-visible:ring-accent/60")}>
+    <Link href={currentHref(link.href)} className={cx(className, "outline-none focus-visible:ring-2 focus-visible:ring-accent/60")}>
       {body}
     </Link>
   ) : (

@@ -1,5 +1,6 @@
 "use client";
 
+import OpenFromLink from "@/presentation/shell/OpenFromLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, DoorOpen, Hourglass, Link2, UsersRound } from "lucide-react";
@@ -382,6 +383,7 @@ export default function AgendaScreen() {
             <button type="button" onClick={() => setWaitlistOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:bg-surface-2" title="Pacientes que quieren una hora antes">
               <Hourglass className="h-4 w-4" aria-hidden /> Lista de espera{waitlist.count ? ` (${waitlist.count})` : ""}
             </button>
+            <OpenFromLink onOpen={() => setForm({ open: true, prefill: { date: view === "dia" ? date : today, minutes: Math.max(openMin, Math.ceil(chileMinutes(now) / 15) * 15) }, editing: null })} />
             <Button icon={CalendarPlus} onClick={() => setForm({ open: true, prefill: { date: view === "dia" ? date : today, minutes: Math.max(openMin, Math.ceil(chileMinutes(now) / 15) * 15) }, editing: null })}>
             Agendar cita
             </Button>

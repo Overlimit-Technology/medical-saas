@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { menuSchema } from "@/lib/menu";
 
 export const profileSchema = z.object({
   name: z.string().trim().min(1).max(60),
@@ -8,6 +9,8 @@ export const profileSchema = z.object({
   actions: z.record(z.string(), z.array(z.string()).max(5)).optional().nullable(),
   homeVariant: z.string().max(30),
   hiddenModules: z.array(z.string()).max(30).optional(),
+  /** Menú inicial (accesos fijados y orden). Ausente = no se toca. */
+  menuLayout: menuSchema.optional().nullable(),
   template: z.string().max(30).optional().nullable(),
   answers: z.record(z.string(), z.unknown()).optional().nullable(),
 });

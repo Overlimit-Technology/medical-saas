@@ -57,7 +57,11 @@ function Spark({ points, className, label }: { points: SeriesPoint[]; className?
   const line = smoothPath(coords as Array<[number, number]>);
   const [lx, ly] = coords[coords.length - 1];
   return (
-    <svg className={className} viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={label}>
+    // El dibujo se estira para llenar el espacio; el punto final va aparte para que siempre sea redondo,
+    // con margen a la derecha para que no se corte.
+    <div className={className} role="img" aria-label={label}>
+      <div className="relative mr-1.5 h-[calc(100%-4px)]">
+    <svg className="absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id="zs-spark-fill" x1="0" x2="0" y1="0" y2="1">
           <stop offset="0%" stopColor={ACCENT} stopOpacity={0.22} />
@@ -68,8 +72,12 @@ function Spark({ points, className, label }: { points: SeriesPoint[]; className?
         <path d={`${line} L100,40 L0,40 Z`} fill="url(#zs-spark-fill)" />
         <path d={line} fill="none" stroke={ACCENT} strokeWidth={2.2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
       </g>
-      <circle cx={lx} cy={ly} r={2.4} fill="#fff" stroke={ACCENT} strokeWidth={2} vectorEffect="non-scaling-stroke" className="zs-pop" />
     </svg>
+        <span className="absolute" style={{ left: `${lx}%`, top: `${(ly / 40) * 100}%` }} aria-hidden="true">
+          <i className="zs-pop -ml-[4.5px] -mt-[4.5px] block h-[9px] w-[9px] rounded-full border-2 bg-white" style={{ borderColor: ACCENT }} />
+        </span>
+      </div>
+    </div>
   );
 }
 

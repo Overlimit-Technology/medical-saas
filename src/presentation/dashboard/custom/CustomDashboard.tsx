@@ -4,20 +4,22 @@
  * Vista general del admin: un panel de widgets con la mecanica y el movimiento de Parrilla
  * (Moxen · moxen.cl/recursos), en una rejilla de 12 columnas con casillas de 52 px y huecos de 10 px.
  *
+ * · Fuera se ve solo el panel. «Editar» abre el modo edición: ahí aparecen los seis puntos, el tirador, la × y el
+ *   engranaje. Nada se guarda hasta «Listo»; «Cancelar» deja todo como estaba.
  * · Un widget se arrastra por su cabecera: sigue al puntero (se levanta y se inclina un pelo), aparece la
  *   rejilla y una sombra de encaje marca donde va a caer. Los vecinos se apartan con un resorte y, al soltar,
  *   todo flota hacia arriba para no dejar huecos. Si se suelta fuera de la rejilla, rebota a su sitio.
  * · El tirador de la esquina cambia el tamaño en pasos de rejilla; el contenido se recompone con el tamaño.
  * · Desde la galeria se arrastra un widget nuevo: nace en su hueco con un resorte o, si se suelta fuera,
  *   vuelve rebotando a la galeria. Con un toque se añade al final.
- * · Restablecer lleva los widgets del diseño por defecto a su sitio con un vuelo; los que sobran se apagan.
+ * · «Volver al original» lleva los widgets del diseño por defecto a su sitio con un vuelo; los que sobran se apagan.
  * · Teclado: con el foco en el asa, las flechas mueven el widget una casilla; con el foco en el tirador, lo
  *   agrandan o lo achican; Supr lo quita.
  * · Con menos de 880 px de ancho util no hay rejilla: los widgets fluyen a media fila o fila completa, en orden.
  *
  * Las posiciones se escriben directo en el DOM (transform, width y height, con un cache para no repetirlas)
  * y las anima parrilla.css con un resorte: React solo dibuja el contenido, asi que arrastrar no vuelve a
- * dibujar los graficos. El diseño se guarda solo, por usuario y sede.
+ * dibujar los graficos. El diseño se guarda por usuario y sede.
  */
 import "./parrilla.css";
 import {
@@ -32,7 +34,8 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { Building2, ChevronLeft, ChevronRight, Plus, RefreshCw, RotateCcw } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Check, ChevronLeft, ChevronRight, Pencil, Plus, RotateCcw } from "lucide-react";
 import { chileDateString } from "@/lib/chileTime";
 import {
   CRM_EXTRA_RULE,
@@ -58,7 +61,7 @@ import type { UserPermission } from "@/lib/permissions";
 import { useCan } from "@/presentation/common/useAccess";
 import { OFFSET_MAX, OFFSET_MIN, PERIODS, PERIOD_LABEL, resolvePeriod, type PeriodKey } from "@/lib/dashboard/period";
 import { compacta, filasUsadas, narrowLayout, previa, type GridItem } from "@/lib/dashboard/pack";
-import { Loading, Notice, PageHead, Segmented, View, btnClass } from "@/presentation/ui/zs";
+import { EmptyState, Loading, Notice, PageHead, Segmented, View, btnClass } from "@/presentation/ui/zs";
 import { WidgetEditor } from "./Panels";
 import WidgetCard, { StaticFace, type WidgetData } from "./WidgetCard";
 import WidgetGallery, { type NewWidgetDrop } from "./WidgetGallery";
@@ -76,6 +79,10 @@ type Pendiente = { drop: NewWidgetDrop; x0: number; y0: number; pid: number; til
 type Fantasma = { widget: WidgetConfig; w: number; h: number; x: number; y: number };
 
 const NUEVO = "__nuevo__";
+/** Cada cuánto se actualizan los datos solos, y cuánto hay que haber estado fuera para actualizar al volver. */
+const REFRESH_MS = 5 * 60_000;
+const RETURN_MS = 60_000;
+const igual = (a: DashboardLayout, b: DashboardLayout) => JSON.stringify([a.period, a.widgets]) === JSON.stringify([b.period, b.widgets]);
 const DIRS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const cacheKey = (period: PeriodKey, offset: number) => `${period}:${offset}`;
@@ -129,9 +136,14 @@ export default function CustomDashboard({ scope = "clinica" }: { scope?: Dashboa
     },
     [scope, can]
   );
+  // El motor de la rejilla la lee por referencia: si dependiera de ella, se reiniciaría en cada cambio
+  // (y cortaría los arrastres y la salida de los widgets quitados).
+  const allowedRef = useRef(allowed);
+  allowedRef.current = allowed;
   const defaults = DEFAULT_LAYOUTS[scope];
   const api = `/api/dashboard/layout?scope=${scope}`;
   const confirm = useConfirm();
+  const router = useRouter();
   const [layout, setLayout] = useState<DashboardLayout | null>(null);
   const [clinicName, setClinicName] = useState("");
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -142,11 +154,18 @@ export default function CustomDashboard({ scope = "clinica" }: { scope?: Dashboa
   const [configId, setConfigId] = useState<string | null>(null);
   const [cache, setCache] = useState<Record<string, MetricMap>>({});
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
   const inFlight = useRef(new Set<string>());
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
   const layoutRef = useRef<DashboardLayout | null>(null);
   layoutRef.current = layout;
+  // Modo edición: `original` es el panel tal como estaba al entrar.
+  const [editing, setEditing] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const editingRef = useRef(false);
+  const original = useRef<DashboardLayout | null>(null);
+  /** Durante la edición cambió algo que no espera a «Listo» (un archivo subido): al cancelar hay que guardarlo. */
+  const contentChanged = useRef(false);
 
   // Lo que React necesita saber del arrastre: las clases de cada tarjeta.
   const [modo, setModo] = useState({ wide: true, half: true });
@@ -217,13 +236,13 @@ export default function CustomDashboard({ scope = "clinica" }: { scope?: Dashboa
 
   useEffect(() => () => clearTimeout(saveTimer.current), []);
 
-  /** Cambia el diseño y lo guarda (con una pausa, para no guardar en cada movimiento). */
+  /** Cambia el diseño. Fuera del modo edición (el periodo, un archivo) se guarda solo; al editar, espera a «Listo». */
   const change = useCallback(
     (fn: (prev: DashboardLayout) => DashboardLayout) => {
       setLayout((prev) => {
         if (!prev) return prev;
         const next = fn(prev);
-        if (next !== prev) persist(next);
+        if (next !== prev && !editingRef.current) persist(next);
         return next;
       });
     },
@@ -231,7 +250,15 @@ export default function CustomDashboard({ scope = "clinica" }: { scope?: Dashboa
   );
 
   const parche = useCallback(
-    (id: string, patch: Partial<WidgetConfig>) => change((l) => ({ ...l, widgets: l.widgets.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
+    (id: string, patch: Partial<WidgetConfig>) => {
+      const apply = (l: DashboardLayout) => ({ ...l, widgets: l.widgets.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
+      // Un archivo que terminó de subir mientras se edita no se pierde al cancelar.
+      if (editingRef.current && original.current?.widgets.some((x) => x.id === id)) {
+        original.current = apply(original.current);
+        contentChanged.current = true;
+      }
+      change(apply);
+    },
     [change]
   );
 
@@ -707,6 +734,8 @@ export default function CustomDashboard({ scope = "clinica" }: { scope?: Dashboa
       guarda(lay, { add: [{ ...widget, x: f.x, y: f.y, w: f.w, h: f.h }] });
       nace([widget.id]);
       avisa(`${nombreDe(widget)} agregado al panel.`);
+      // Un acceso directo recién puesto pregunta de inmediato a dónde lleva.
+      if (drop.metric === "shortcut") setConfigId(widget.id);
       return widget.id;
     }
     const duplica = (id: string) => {
@@ -783,21 +812,16 @@ export default function CustomDashboard({ scope = "clinica" }: { scope?: Dashboa
       avisa(`${nombreDe(w)}: ${f.w} columnas por ${f.h} filas.`);
     };
 
-    // ── restablecer: cada widget vuela a su sitio del diseño por defecto ────
-    const restablece = async () => {
-      if (!(await confirm({ title: "¿Volver al panel por defecto?", message: "Se perderán tus widgets y ajustes.", confirmLabel: "Sí, volver", tone: "danger" }))) return;
-      clearTimeout(saveTimer.current);
-      const meta = placeLayout(defaults);
+    // ── volver al original: cada widget vuela a su sitio; se guarda recién con «Listo» ────
+    const restablece = () => {
+      const meta = placeLayout({ ...defaults, widgets: defaults.widgets.filter((w) => allowedRef.current(METRIC_BY_ID.get(w.metric)!)) });
       const antes = layoutRef.current?.widgets ?? [];
       const ids = new Set(meta.widgets.map((w) => w.id));
       apaga(antes.filter((w) => !ids.has(w.id)));
       nace(meta.widgets.filter((w) => !antes.some((x) => x.id === w.id)).map((w) => w.id));
       setLayout(meta);
-      setOffset(0);
       setConfigId(null);
-      avisa("Panel restablecido.");
-      const res = await fetch(api, { method: "DELETE" }).catch(() => null);
-      setSaveState(res?.ok ? "saved" : "error");
+      avisa("Panel original. Presiona Listo para guardarlo.");
     };
 
     /** Al terminar: suelta lo que quede escuchando. */
@@ -810,7 +834,7 @@ export default function CustomDashboard({ scope = "clinica" }: { scope?: Dashboa
     };
 
     return { px, aplica, actuales, empiezaMover, empiezaTam, tileDown, teclaMover, teclaTam, agrega, duplica, actualiza, quita, restablece, limpia };
-  }, [change, api, defaults]);
+  }, [change, defaults]);
 
   useEffect(() => () => motor.limpia(), [motor]);
 
@@ -919,34 +943,128 @@ export default function CustomDashboard({ scope = "clinica" }: { scope?: Dashboa
           setCache((c) => ({ ...c, [key]: { ...c[key], ...json.data.metrics } }));
         })
         .catch((err) => {
-          setFetchError(err instanceof Error ? err.message : "No pudimos cargar los datos.");
+          setFetchError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "No pudimos cargar los datos. Revisa tu conexión.");
           const failed = Object.fromEntries(missing.map((id) => [id, { error: "No se pudo cargar." }]));
           setCache((c) => ({ ...c, [key]: { ...c[key], ...failed } }));
         })
         .finally(() => {
           missing.forEach((id) => inFlight.current.delete(`${key}|${id}`));
-          setRefreshing(false);
         });
     }
   }, [layout, cache, effective, scope]);
 
-  const refresh = () => {
-    setRefreshing(true);
+  // Los datos se actualizan solos: cada cierto tiempo y al volver a la pestaña. No mientras se edita.
+  const lastRefresh = useRef(Date.now());
+  const refresh = useCallback(() => {
+    lastRefresh.current = Date.now();
     setCache({});
-  };
+  }, []);
+  useEffect(() => {
+    const tick = (after: number) => () => {
+      if (document.visibilityState === "visible" && !editingRef.current && Date.now() - lastRefresh.current >= after) refresh();
+    };
+    const onReturn = tick(RETURN_MS);
+    const timer = setInterval(tick(REFRESH_MS - 1000), REFRESH_MS);
+    document.addEventListener("visibilitychange", onReturn);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onReturn);
+    };
+  }, [refresh]);
 
   /**
    * Mientras llegan los datos de otro periodo, el widget sigue mostrando los ultimos que tuvo: asi
    * las cifras cuentan del valor anterior al nuevo y los graficos se redibujan sin pasar por el esqueleto.
+   * Si una actualización falla, se queda con los últimos datos del mismo periodo (el aviso va arriba).
    */
-  const shown = useRef(new Map<string, WidgetData>());
+  const shown = useRef(new Map<string, { from: string; data: WidgetData }>());
   const dataFor = (w: WidgetConfig): WidgetData => {
     const e = effective(w);
-    const fresh = cache[cacheKey(e.period, e.offset) + filterKey(w.filters)]?.[w.metric];
+    const from = cacheKey(e.period, e.offset) + filterKey(w.filters);
+    const fresh = cache[from]?.[w.metric];
     const key = `${w.id}|${w.metric}`;
-    if (fresh !== undefined && !("error" in fresh)) shown.current.set(key, fresh);
-    return fresh ?? shown.current.get(key);
+    const last = shown.current.get(key);
+    if (fresh === undefined) return last?.data;
+    if ("error" in fresh) return last?.from === from ? last.data : fresh;
+    shown.current.set(key, { from, data: fresh });
+    return fresh;
   };
+
+  // -------------------------------------------------------------------------
+  // Modo edición
+  // -------------------------------------------------------------------------
+
+  const startEdit = () => {
+    if (!layout) return;
+    original.current = layout;
+    contentChanged.current = false;
+    editingRef.current = true;
+    setEditError(null);
+    setEditing(true);
+  };
+  const closeEdit = () => {
+    editingRef.current = false;
+    setEditing(false);
+    setEditError(null);
+    setGallery(false);
+    setConfigId(null);
+  };
+  const cancelEdit = () => {
+    const before = original.current;
+    closeEdit();
+    if (!before) return;
+    setSalientes([]);
+    setLayout(before);
+    if (contentChanged.current) persist(before);
+  };
+  const finishEdit = async () => {
+    const next = layoutRef.current;
+    if (!next || !original.current) return;
+    if (igual(next, original.current) && !contentChanged.current) return closeEdit();
+    clearTimeout(saveTimer.current);
+    setGallery(false);
+    setConfigId(null);
+    setFinishing(true);
+    setEditError(null);
+    // El original tal cual no se guarda como propio: así recibe las mejoras que se le hagan después.
+    const isOriginal = igual(next, placeLayout(defaults));
+    try {
+      const res = await fetch(api, isOriginal ? { method: "DELETE" } : { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next) });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) throw new Error(json?.error);
+      setSaveState("saved");
+      closeEdit();
+    } catch (e) {
+      const why = e instanceof Error && e.message && e.message !== "Failed to fetch" ? e.message : "Revisa tu conexión.";
+      setEditError(`No se pudo guardar tu Inicio. ${why} Tus cambios siguen aquí.`);
+    } finally {
+      setFinishing(false);
+    }
+  };
+
+  // Con cambios sin guardar, salir a otra pantalla pregunta primero.
+  const dirty = editing && layout !== null && original.current !== null && !igual(layout, original.current);
+  useEffect(() => {
+    if (!dirty) return;
+    const onUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    const onLink = (e: MouseEvent) => {
+      const link = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!link || link.target === "_blank" || link.origin !== window.location.origin || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const to = link.pathname + link.search;
+      void confirm({ title: "¿Salir sin guardar?", message: "Los cambios que hiciste en tu Inicio se van a perder.", confirmLabel: "Salir sin guardar", cancelLabel: "Seguir editando", tone: "danger" }).then((ok) => ok && router.push(to));
+    };
+    window.addEventListener("beforeunload", onUnload);
+    document.addEventListener("click", onLink, true);
+    return () => {
+      window.removeEventListener("beforeunload", onUnload);
+      document.removeEventListener("click", onLink, true);
+    };
+  }, [dirty, confirm, router]);
 
   // -------------------------------------------------------------------------
   // Vista
@@ -976,7 +1094,8 @@ export default function CustomDashboard({ scope = "clinica" }: { scope?: Dashboa
         data={dataFor(w)}
         period={effective(w).period}
         k={Math.min(i, 12)}
-        movable={modo.wide}
+        editing={editing && !finishing}
+        movable={modo.wide && editing && !finishing}
         moving={arrastre?.tipo === "mover" && arrastre.id === w.id}
         resizing={arrastre?.tipo === "tam" && arrastre.id === w.id}
         born={nacen.has(w.id)}
@@ -1002,32 +1121,43 @@ export default function CustomDashboard({ scope = "clinica" }: { scope?: Dashboa
         accent={scope === "crm" ? "CRM" : "general"}
         lead={
           scope === "crm"
-            ? "Lo comercial de un vistazo. Añade, quita, mueve y cambia el tamaño de cada widget; se guarda solo para ti."
-            : "Tu panel, a tu manera: arrastra cada widget por su cabecera y cambia su tamaño desde la esquina."
+            ? "Lo comercial de un vistazo. Con «Editar» lo armas a tu manera."
+            : "Tu clínica de un vistazo. Con «Editar» lo armas a tu manera."
         }
         actions={
-          <>
-            {scope === "clinica" ? (
-              <a href="/clinic-dashboard/clinica" className={btnClass("quiet", "sm")}>
-                <Building2 className="h-4 w-4" strokeWidth={1.8} />
-                Mi clínica
-              </a>
-            ) : null}
-            <button type="button" onClick={refresh} disabled={refreshing} className={btnClass("quiet", "sm")}>
-              <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.8} />
-              Actualizar
+          layout && !editing ? (
+            <button type="button" onClick={startEdit} className={btnClass("quiet", "sm")}>
+              <Pencil className="h-4 w-4" strokeWidth={1.8} />
+              Editar
             </button>
-            <button type="button" onClick={() => void motor.restablece()} className={btnClass("quiet", "sm")}>
-              <RotateCcw className="h-4 w-4" strokeWidth={1.8} />
-              Restablecer por defecto
-            </button>
-            <button type="button" onClick={() => setGallery(true)} className={btnClass("primary", "sm")}>
-              <Plus className="h-4 w-4" strokeWidth={2.2} />
-              Añadir widget
-            </button>
-          </>
+          ) : null
         }
       />
+
+      {editing ? (
+        <div role="region" aria-label="Modo edición" className="zs-glass-strong sticky top-2 z-30 flex flex-wrap items-center gap-2 rounded-[24px] px-4 py-3">
+          <div className="mr-auto min-w-0">
+            <b className="block font-display text-[15px] font-bold text-slate-900">Editando tu Inicio</b>
+            <span className="block text-[12.5px] text-slate-500">{modo.wide ? "Arrastra desde los seis puntos. La esquina cambia el tamaño." : "Agrega, quita o ajusta. Para mover, usa una pantalla más ancha."}</span>
+          </div>
+          <button type="button" onClick={() => setGallery(true)} disabled={finishing} className={btnClass("quiet", "sm")}>
+            <Plus className="h-4 w-4" strokeWidth={2.2} />
+            Añadir widget
+          </button>
+          <button type="button" onClick={motor.restablece} disabled={finishing} className={btnClass("quiet", "sm")}>
+            <RotateCcw className="h-4 w-4" strokeWidth={1.8} />
+            Volver al original
+          </button>
+          <button type="button" onClick={cancelEdit} disabled={finishing} className={btnClass("quiet", "sm")}>
+            Cancelar
+          </button>
+          <button type="button" onClick={() => void finishEdit()} disabled={finishing} className={btnClass("primary", "sm")}>
+            <Check className="h-4 w-4" strokeWidth={2.4} />
+            {finishing ? "Guardando…" : "Listo"}
+          </button>
+          {editError ? <p role="alert" className="basis-full text-[13px] text-[#b91c1c]">{editError}</p> : null}
+        </div>
+      ) : null}
 
       {/* Filtros del periodo en una sola fila, arriba de los graficos. */}
       <div className="flex flex-wrap items-center gap-3">
@@ -1083,10 +1213,21 @@ export default function CustomDashboard({ scope = "clinica" }: { scope?: Dashboa
       </div>
 
       {loadError ? <Notice tone="err">{loadError} Te mostramos el panel por defecto.</Notice> : null}
-      {fetchError ? <Notice tone="err">{fetchError}</Notice> : null}
+      {fetchError ? (
+        <Notice tone="err">
+          {fetchError}{" "}
+          <button type="button" className="font-semibold underline" onClick={() => { setFetchError(null); refresh(); }}>
+            Reintentar
+          </button>
+        </Notice>
+      ) : null}
       {!layout ? <Loading label="Cargando tu panel…" shape="cards" /> : null}
 
-      <div ref={raizRef} className="pa-escena">
+      {layout && !layout.widgets.length && !editing ? (
+        <EmptyState title="Tu Inicio está vacío">Presiona «Editar» para agregar lo que quieras ver.</EmptyState>
+      ) : null}
+
+      <div ref={raizRef} className={editing ? "pa-escena is-edita" : "pa-escena"}>
         {layout ? (
           <div ref={cajaRef} className="pa-caja">
             <svg ref={rejillaRef} className="pa-rejilla" aria-hidden="true" />

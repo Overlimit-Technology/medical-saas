@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { modulesFor, mobileTabsFor, type AccessContext } from "@/lib/navigation";
+import { profileMenu, readMenu, type MenuLayout } from "@/lib/menu";
 import { normalizePermissions } from "@/lib/permissions";
 import type { ShellSummary } from "@/server/shell/ShellService";
 
@@ -14,7 +15,9 @@ export type ShellProfile = {
   email: string;
   image: string | null;
   /** Sesión 8: perfil (cargo) de la persona en esta sede. */
-  accessProfile: { id: string; name: string; homeVariant: string; hiddenModules: string[] } | null;
+  accessProfile: { id: string; name: string; homeVariant: string; hiddenModules: string[]; menuLayout?: unknown } | null;
+  /** Menú propio en esta sede; null = el inicial de su cargo. */
+  menuLayout: MenuLayout | null;
 };
 
 export type ShellClinic = { id: string; name: string; city?: string | null };
@@ -48,6 +51,7 @@ export function useShell() {
         email: p.email,
         image: p.image ?? null,
         accessProfile: p.accessProfile ?? null,
+        menuLayout: readMenu(p.menuLayout),
       });
       setProfileError(false);
       const myJson = await my.json().catch(() => null);
@@ -88,16 +92,25 @@ export function useShell() {
     };
   }, [loadProfile, loadSummary]);
 
+  /** El menú inicial de la persona (el de su cargo) y el que usa hoy. */
+  const initialMenu = useMemo(() => profileMenu(profile?.accessProfile), [profile]);
+  const menu = profile?.menuLayout ?? initialMenu;
   const ctx: AccessContext | null = useMemo(
-    () =>
-      profile
-        ? { role: profile.role, permissions: profile.permissions, isSuperAdmin: profile.isSuperAdmin, hiddenModules: profile.accessProfile?.hiddenModules ?? [] }
-        : null,
-    [profile],
+    () => (profile ? { role: profile.role, permissions: profile.permissions, isSuperAdmin: profile.isSuperAdmin, hiddenModules: menu.hidden } : null),
+    [profile, menu],
   );
-  const modules = useMemo(() => (ctx ? modulesFor(ctx) : []), [ctx]);
+  // Todo lo que la persona puede abrir, aunque lo haya ocultado: ocultar algo del menú no quita funciones.
+  const modules = useMemo(() => (ctx ? modulesFor({ ...ctx, hiddenModules: [] }) : []), [ctx]);
   const tabs = useMemo(() => (ctx ? mobileTabsFor(ctx) : []), [ctx]);
   const activeClinic = clinics.find((c) => c.id === activeClinicId) ?? null;
+
+  /** Guarda el menú propio (null = volver al inicial). Lanza un error en palabras simples si no se pudo. */
+  const saveMenu = useCallback(async (next: MenuLayout | null) => {
+    const res = await fetch("/api/menu", next ? { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next) } : { method: "DELETE" }).catch(() => null);
+    const json = await res?.json().catch(() => null);
+    if (!res?.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo guardar tu menú. Revisa tu conexión e intenta de nuevo.");
+    setProfile((p) => (p ? { ...p, menuLayout: next } : p));
+  }, []);
 
   const changeClinic = useCallback(async (clinicId: string) => {
     const res = await fetch("/api/clinics/select", {
@@ -109,7 +122,7 @@ export function useShell() {
     window.location.assign(json?.redirectTo ?? "/inicio");
   }, []);
 
-  return { profile, profileError, retryProfile: loadProfile, clinics, activeClinic, modules, tabs, summary, ctx, changeClinic };
+  return { profile, profileError, retryProfile: loadProfile, clinics, activeClinic, modules, tabs, summary, ctx, menu, initialMenu, saveMenu, changeClinic };
 }
 
 export type Shell = ReturnType<typeof useShell>;

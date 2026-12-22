@@ -20,7 +20,7 @@ import { PERIODS, PERIOD_LABEL, type PeriodKey } from "@/lib/dashboard/period";
 import { btnClass, zs } from "@/presentation/ui/zs";
 import { CHART_ICON } from "./chartIcons";
 import { IconPicker, iconOf } from "./icons";
-import { DESTINATIONS } from "./tools";
+import { ShortcutField } from "./ShortcutField";
 import { downloadCsv, toRows } from "./format";
 import { SpanPicker } from "./WidgetGallery";
 import type { WidgetData } from "./WidgetCard";
@@ -29,6 +29,7 @@ const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(
 
 export { CHART_ICON };
 
+/** Panel lateral que no tapa ni bloquea el resto: el widget cambia a la vista mientras se ajusta. */
 function Drawer({ title, label, onClose, children, footer }: { title: ReactNode; label: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -36,8 +37,6 @@ function Drawer({ title, label, onClose, children, footer }: { title: ReactNode;
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <>
-      <div className="zs-overlay-in fixed inset-0 z-40 bg-[#0d1b2a]/30 backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
       <aside role="dialog" aria-label={label} className="zs-glass-strong zs-drawer-in fixed bottom-3 right-3 top-3 z-50 flex w-[min(460px,calc(100vw-24px))] flex-col overflow-hidden rounded-[28px]">
         <div className="flex items-start justify-between gap-3 border-b border-white/70 px-6 py-5">
           <div className="min-w-0">{title}</div>
@@ -48,7 +47,6 @@ function Drawer({ title, label, onClose, children, footer }: { title: ReactNode;
         <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
         {footer ? <div className="border-t border-white/70 px-6 py-4">{footer}</div> : null}
       </aside>
-    </>
   );
 }
 
@@ -130,7 +128,10 @@ export function WidgetEditor({
         </div>
       }
     >
-      <Field label="Métrica" hint={def?.description}>
+      {widget.chart === "shortcut" ? <ShortcutField widget={widget} onChange={onChange} /> : null}
+
+      {!isTool ? (
+      <Field label="Qué muestra" hint={def?.description}>
         <select className={zs.input} value={widget.metric} onChange={(e) => update({ metric: e.target.value, chart: METRIC_BY_ID.get(e.target.value)?.defaultChart ?? "kpi" })}>
           {GROUPS.filter((g) => METRICS.some((mm) => mm.group === g && allowed(mm))).map((g) => (
             <optgroup key={g} label={GROUP_LABEL[g]}>
@@ -143,40 +144,17 @@ export function WidgetEditor({
           ))}
         </select>
       </Field>
+      ) : null}
 
       {!isTool ? <WidgetFiltersField scope={scope} widget={widget} onChange={(filters) => update({ filters })} /> : null}
 
+      {widget.chart !== "shortcut" ? (
       <Field label="Título">
         <input className={zs.input} value={widget.title ?? ""} placeholder={def?.label} maxLength={80} onChange={(e) => onChange({ ...widget, title: e.target.value || null })} />
       </Field>
-
-      {widget.chart === "shortcut" ? (
-        <Field label="Lleva a" hint="Al cambiar de sección se propone su icono, si no elegiste uno propio.">
-          <select
-            className={zs.input}
-            value={widget.link?.href ?? DESTINATIONS[0].href}
-            onChange={(e) => {
-              const d = DESTINATIONS.find((x) => x.href === e.target.value) ?? DESTINATIONS[0];
-              onChange({ ...widget, link: { href: d.href, label: d.label }, icon: widget.icon ?? { name: d.icon, color: "turquesa", size: "lg" } });
-            }}
-          >
-            {DESTINATIONS.map((d) => (
-              <option key={d.href} value={d.href}>
-                {d.label}
-              </option>
-            ))}
-          </select>
-          <input
-            className={cx(zs.input, "mt-2")}
-            value={widget.link?.label ?? DESTINATIONS[0].label}
-            maxLength={60}
-            aria-label="Texto del acceso directo"
-            onChange={(e) => onChange({ ...widget, link: { href: widget.link?.href ?? DESTINATIONS[0].href, label: e.target.value || DESTINATIONS[0].label } })}
-          />
-        </Field>
       ) : null}
 
-      <Field label="Icono" hint="Opcional. Si no eliges uno, se usa el de la métrica.">
+      <Field label="Icono" hint={widget.chart === "shortcut" ? "Elige el dibujo y su color." : "Opcional. Si no eliges uno, se usa el de siempre."}>
         <IconPicker value={widget.icon ?? null} fallback={iconOf({ metric: widget.metric, icon: null })} onChange={(icon) => onChange({ ...widget, icon })} />
       </Field>
 
@@ -208,7 +186,7 @@ export function WidgetEditor({
 
       ) : null}
 
-      <Field label="Tamaño" hint="Elige un atajo o cualquier tamaño que quepa en la rejilla de 12 columnas. También puedes arrastrar el tirador de la esquina del widget; para moverlo, arrástralo por su cabecera.">
+      <Field label="Tamaño" hint="También puedes arrastrar la esquina del widget.">
         <SpanPicker chart={widget.chart} span={{ w: widget.w, h: widget.h }} onChange={(span) => update(span)} />
       </Field>
 

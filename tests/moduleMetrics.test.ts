@@ -1,7 +1,7 @@
 // 1.3 · Widgets de Inicio que antes eran «Próximamente»: reglas con datos semilla (sin base de datos).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { METRICS, METRIC_BY_ID, UPCOMING, DOCTOR_FILTERABLE } from "../src/lib/dashboard/catalog";
+import { METRICS, METRIC_BY_ID, DOCTOR_FILTERABLE } from "../src/lib/dashboard/catalog";
 import {
   adverseBreakdown,
   automationBreakdown,
@@ -54,11 +54,9 @@ test("1.3: cada widget nuevo existe, dice qué cuenta y en qué periodo", () => 
   assert.equal(new Set(METRICS.map((m) => m.id)).size, METRICS.length, "ids únicos");
 });
 
-test("1.3: «Próximamente» queda solo en lo que no existe", () => {
-  const labels = UPCOMING.map((u) => u.label.toLowerCase()).join(" | ");
-  for (const word of ["telemedicina", "sii", "facturas", "ejercicios", "rem", "ia", "contact center", "contralor"]) assert.ok(labels.includes(word), `falta ${word}`);
-  assert.equal(UPCOMING.length, 8);
-  for (const gone of ["lista de espera", "reseñas", "aperturas de email", "stock", "mantenciones", "automatizaciones", "arqueo", "pagos en línea", "recetas"]) assert.ok(!labels.includes(gone), `${gone} ya es métrica real`);
+test("la galería ofrece solo lo que existe: nada «Próximamente»", () => {
+  const labels = METRICS.map((m) => m.label.toLowerCase()).join(" | ");
+  for (const gone of ["telemedicina", "rem del minsal", "contact center", "contralor"]) assert.ok(!labels.includes(gone), gone);
   assert.ok(DOCTOR_FILTERABLE.has("waitlist_recovered"));
 });
 

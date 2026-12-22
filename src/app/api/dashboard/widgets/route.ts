@@ -57,7 +57,7 @@ export async function GET(req: Request) {
     };
 
     const range = resolvePeriod(periodParam as PeriodKey, offset, chileDateString(new Date()));
-    const metrics = await computeMetrics(clinicId, range, ids, new Date(), filters);
+    const metrics = await computeMetrics(clinicId, range, ids, new Date(), filters, session.userId);
 
     return NextResponse.json({
       ok: true,

@@ -4,7 +4,7 @@
  * de widgets) y el servidor (calculo y validacion), asi que aqui no hay consultas.
  *
  * Las metricas salen de los modulos que existen en el codigo. Las funciones del mapa de Miro que
- * todavia no tienen datos van en UPCOMING y se muestran como "Próximamente" en el selector.
+ * todavia no tienen datos no se ofrecen.
  */
 import { z } from "zod";
 import { compacta, placeAll } from "@/lib/dashboard/pack";
@@ -86,7 +86,7 @@ export function clampSpan(chart: ChartType, span: Span): Span {
 // Metricas
 // ---------------------------------------------------------------------------
 
-export const GROUPS = ["agenda", "pacientes", "finanzas", "tratamientos", "clinico", "crm", "equipo", "herramientas"] as const;
+export const GROUPS = ["agenda", "pacientes", "finanzas", "tratamientos", "operacion", "clinico", "crm", "equipo", "herramientas"] as const;
 export type MetricGroup = (typeof GROUPS)[number];
 
 export const GROUP_LABEL: Record<MetricGroup, string> = {
@@ -94,9 +94,10 @@ export const GROUP_LABEL: Record<MetricGroup, string> = {
   pacientes: "Pacientes",
   finanzas: "Finanzas y caja",
   tratamientos: "Tratamientos",
+  operacion: "Insumos y equipos",
   clinico: "Atención clínica",
   crm: "CRM y comunicación",
-  equipo: "Equipo y operación",
+  equipo: "Equipo y sucursales",
   herramientas: "Herramientas",
 };
 
@@ -139,7 +140,7 @@ export const METRICS: MetricDef[] = [
   m({ id: "appointments_by_status", label: "Estado de las citas", group: "agenda", unit: "count", shape: "breakdown", defaultChart: "donut", description: "Agendadas, confirmadas, completadas, canceladas e inasistencias." }),
   m({ id: "appointments_by_source", label: "Origen de las citas", group: "agenda", unit: "count", shape: "breakdown", defaultChart: "donut", description: "Reservas online frente a citas agendadas por el equipo." }),
   m({ id: "appointments_by_doctor", label: "Citas por profesional", group: "agenda", unit: "count", shape: "breakdown", defaultChart: "hbar", description: "Ocupación de cada profesional en el periodo." }),
-  m({ id: "hours_by_box", label: "Horas reservadas por box", group: "agenda", unit: "hours", shape: "breakdown", defaultChart: "hbar", href: "/boxes", description: "Uso de cada box, en horas de cita." }),
+  m({ id: "hours_by_box", label: "Horas reservadas por box", group: "agenda", unit: "hours", shape: "breakdown", defaultChart: "hbar", href: "/configuracion/boxes", description: "Uso de cada box, en horas de cita." }),
   m({ id: "appointments_by_weekday", label: "Días con más citas", group: "agenda", unit: "count", shape: "breakdown", defaultChart: "bar", description: "Citas no canceladas por día de la semana." }),
   m({ id: "appointments_by_hour", label: "Horas punta", group: "agenda", unit: "count", shape: "breakdown", defaultChart: "bar", description: "Citas no canceladas por hora de inicio." }),
   m({ id: "arrivals", label: "Llegadas a sala", group: "agenda", unit: "count", shape: "trend", defaultChart: "spark", description: "Pacientes que recepción marcó como llegados." }),
@@ -153,10 +154,12 @@ export const METRICS: MetricDef[] = [
   m({ id: "confirmations_by_channel", label: "Confirmaciones por canal", group: "agenda", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/agenda", description: "Citas del periodo confirmadas, según por dónde confirmó: enlace, portal, WhatsApp o recepción." }),
   m({ id: "group_sessions", label: "Sesiones grupales", group: "agenda", unit: "count", shape: "trend", defaultChart: "bar", href: "/agenda", description: "Sesiones grupales del periodo que no se cancelaron, por fecha de la sesión." }),
   m({ id: "agenda_today", label: "Agenda de hoy", group: "agenda", unit: "count", shape: "list", defaultChart: "list", href: "/agenda", description: "Citas de hoy en orden de hora, con su estado." }),
+  m({ id: "kine_room", label: "Sala kine ahora", group: "agenda", unit: "count", shape: "list", defaultChart: "list", href: "/sala-kine", description: "Quién está en sala, quién falta por llegar y qué sesiones quedaron sin cerrar." }),
+  m({ id: "upcoming_events", label: "Próximos eventos", group: "agenda", unit: "count", shape: "list", defaultChart: "list", href: "/eventos", description: "Eventos de los próximos 30 días con inscritos, cupos y cuántos llegaron la última vez." }),
 
   // Pacientes
-  m({ id: "new_patients", label: "Pacientes nuevos", group: "pacientes", unit: "count", shape: "trend", defaultChart: "spark", href: "/patients", description: "Fichas creadas en el periodo." }),
-  m({ id: "active_patients", label: "Pacientes activos", group: "pacientes", unit: "count", shape: "snapshot", defaultChart: "kpi", href: "/patients", description: "Pacientes con ficha activa hoy." }),
+  m({ id: "new_patients", label: "Pacientes nuevos", group: "pacientes", unit: "count", shape: "trend", defaultChart: "spark", href: "/pacientes", description: "Fichas creadas en el periodo." }),
+  m({ id: "active_patients", label: "Pacientes activos", group: "pacientes", unit: "count", shape: "snapshot", defaultChart: "kpi", href: "/pacientes", description: "Pacientes con ficha activa hoy." }),
   m({ id: "attended_patients", label: "Pacientes atendidos", group: "pacientes", unit: "count", shape: "trend", defaultChart: "line", description: "Pacientes distintos con al menos una atención completada." }),
   m({ id: "returning_rate", label: "Pacientes que vuelven", group: "pacientes", unit: "percent", shape: "trend", defaultChart: "ring", description: "Atendidos que ya se habían atendido antes en la sede." }),
   m({ id: "patients_by_gender", label: "Pacientes por género", group: "pacientes", unit: "count", shape: "breakdown", defaultChart: "donut", description: "Pacientes activos según el género de la ficha." }),
@@ -165,7 +168,7 @@ export const METRICS: MetricDef[] = [
   m({ id: "google_reviews", label: "Reseñas de Google", group: "pacientes", unit: "count", shape: "list", defaultChart: "list", href: "/crm/reputacion", description: "Nota promedio y total de reseñas de la ficha de Google de la sede, nuevas del mes y las últimas reseñas, según la última sincronización (diaria). Con el respaldo público se marca «dato público»." }),
   m({ id: "review_feedback", label: "Opiniones de la solicitud de reseñas", group: "pacientes", unit: "count", shape: "trend", defaultChart: "spark", href: "/crm/reputacion", description: "Opiniones que dejaron los pacientes al pedirles una reseña de Google, enviadas en el periodo." }),
   m({ id: "consents_by_status", label: "Consentimientos firmados y pendientes", group: "pacientes", unit: "count", shape: "breakdown", defaultChart: "donut", description: "Consentimientos enviados en el periodo: firmados, pendientes, vencidos sin firmar y anulados." }),
-  m({ id: "portal_accounts", label: "Cuentas del portal", group: "pacientes", unit: "count", shape: "trend", defaultChart: "spark", href: "/portal-paciente", description: "Pacientes que crearon su cuenta en el portal." }),
+  m({ id: "portal_accounts", label: "Cuentas del portal", group: "pacientes", unit: "count", shape: "trend", defaultChart: "spark", href: "/configuracion/portal", description: "Pacientes que crearon su cuenta en el portal." }),
 
   // Finanzas y caja
   m({ id: "revenue", label: "Ingresos cobrados", group: "finanzas", unit: "money", shape: "trend", defaultChart: "area", description: "Pagos cobrados en la caja (cualquier medio) menos devoluciones. Antes del primer turno de caja, pagos marcados como pagados." }),
@@ -186,16 +189,16 @@ export const METRICS: MetricDef[] = [
   m({ id: "invoices_by_status", label: "Boletas de honorarios", group: "finanzas", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/liquidaciones", description: "Boletas de los meses del periodo por estado." }),
 
   // Tratamientos
-  m({ id: "treatments_performed", label: "Prestaciones realizadas", group: "tratamientos", unit: "count", shape: "trend", defaultChart: "bar", href: "/treatments", description: "Tratamientos registrados a pacientes." }),
-  m({ id: "top_treatments", label: "Tratamientos más realizados", group: "tratamientos", unit: "count", shape: "breakdown", defaultChart: "hbar", href: "/treatments", description: "Los servicios que más se hicieron en el periodo." }),
+  m({ id: "treatments_performed", label: "Prestaciones realizadas", group: "tratamientos", unit: "count", shape: "trend", defaultChart: "bar", href: "/configuracion/tratamientos", description: "Tratamientos registrados a pacientes." }),
+  m({ id: "top_treatments", label: "Tratamientos más realizados", group: "tratamientos", unit: "count", shape: "breakdown", defaultChart: "hbar", href: "/configuracion/tratamientos", description: "Los servicios que más se hicieron en el periodo." }),
   m({ id: "fonasa_codes", label: "Prestaciones por código Fonasa", group: "tratamientos", unit: "count", shape: "breakdown", defaultChart: "table", description: "Prestaciones con código Fonasa MLE, agrupadas por código." }),
   m({ id: "new_plans", label: "Planes de tratamiento nuevos", group: "tratamientos", unit: "count", shape: "trend", defaultChart: "spark", href: "/seguimiento", description: "Planes creados en el periodo." }),
   m({ id: "plans_by_status", label: "Planes por estado", group: "tratamientos", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/seguimiento", description: "Planes creados en el periodo: activos, completados y cancelados." }),
   m({ id: "active_plans", label: "Planes activos", group: "tratamientos", unit: "count", shape: "snapshot", defaultChart: "kpi", href: "/seguimiento", description: "Planes de tratamiento en curso hoy." }),
-  m({ id: "inventory_alerts", label: "Stock e inventario", group: "tratamientos", unit: "count", shape: "list", defaultChart: "list", href: "/inventario", description: "Productos agotados, bajo el mínimo o con lotes vencidos o por vencer en 30 días, hoy." }),
+  m({ id: "patients_without_next", label: "Pacientes sin próxima sesión", group: "tratamientos", unit: "count", shape: "list", defaultChart: "list", href: "/seguimiento", description: "A quién llamar: tienen un tratamiento activo y ninguna hora agendada." }),
 
   // Atencion clinica
-  m({ id: "clinical_visits", label: "Citas clínicas iniciadas", group: "clinico", unit: "count", shape: "trend", defaultChart: "line", href: "/clinical-visits", description: "Atenciones abiertas en la consulta guiada." }),
+  m({ id: "clinical_visits", label: "Citas clínicas iniciadas", group: "clinico", unit: "count", shape: "trend", defaultChart: "line", description: "Atenciones abiertas en la consulta guiada." }),
   m({ id: "clinical_records", label: "Registros clínicos", group: "clinico", unit: "count", shape: "trend", defaultChart: "bar", description: "Formularios clínicos completados en la ficha." }),
   m({ id: "observations", label: "Mediciones registradas", group: "clinico", unit: "count", shape: "trend", defaultChart: "spark", description: "Signos vitales y otras observaciones (HL7 FHIR)." }),
   m({ id: "imaging", label: "Exámenes e imágenes", group: "clinico", unit: "count", shape: "trend", defaultChart: "spark", description: "Exámenes e imágenes subidos a la ficha." }),
@@ -204,29 +207,37 @@ export const METRICS: MetricDef[] = [
   m({ id: "prescriptions_issued", label: "Recetas emitidas", group: "clinico", unit: "count", shape: "trend", defaultChart: "bar", description: "Recetas emitidas en PDF en el periodo, sin contar las anuladas (cada una con su número correlativo)." }),
   m({ id: "adverse_events", label: "Eventos adversos", group: "clinico", unit: "count", shape: "breakdown", defaultChart: "bar", href: "/eventos-adversos", higherIsBetter: false, description: "Eventos adversos ocurridos en el periodo, por gravedad." }),
 
+  // Insumos y equipos
+  m({ id: "supplies_running_out", label: "Insumos que se acaban", group: "operacion", unit: "count", shape: "list", defaultChart: "list", href: "/inventario", description: "Qué falta y para cuántos días queda, según lo que se usó en los últimos 90 días." }),
+  m({ id: "supply_spend", label: "Gasto en insumos", group: "operacion", unit: "money", shape: "trend", defaultChart: "spark", higherIsBetter: false, href: "/inventario", description: "Lo que costaron las entradas de insumos del periodo. Solo cuenta las que tienen el costo anotado." }),
+  m({ id: "inventory_alerts", label: "Alertas de inventario", group: "operacion", unit: "count", shape: "list", defaultChart: "list", href: "/inventario", description: "Productos agotados, bajo el mínimo o con lotes vencidos o por vencer en 30 días, hoy." }),
+  m({ id: "equipment_status", label: "Semáforo de equipos", group: "operacion", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/configuracion/recursos", description: "Equipos con la mantención al día, por vencer en 7 días o vencida. Es una foto de hoy, no del periodo." }),
+  m({ id: "maintenance_cost", label: "Costo de mantención", group: "operacion", unit: "money", shape: "trend", defaultChart: "spark", higherIsBetter: false, href: "/configuracion/recursos", description: "Lo que costaron las mantenciones y reparaciones hechas en el periodo." }),
+  m({ id: "maintenances", label: "Mantenciones hechas", group: "operacion", unit: "count", shape: "trend", defaultChart: "bar", href: "/configuracion/recursos", description: "Mantenciones de equipos y recursos realizadas en el periodo." }),
+
   // CRM y comunicacion
-  m({ id: "new_leads", label: "Leads nuevos", group: "crm", unit: "count", shape: "trend", defaultChart: "spark", href: "/crm/interesados", description: "Contactos que entraron al CRM." }),
-  m({ id: "lead_conversion", label: "Conversión de leads", group: "crm", unit: "percent", shape: "trend", defaultChart: "ring", href: "/crm/interesados", description: "Leads del periodo que ya pasaron a paciente." }),
-  m({ id: "leads_by_channel", label: "Leads por canal", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm/interesados", description: "Por dónde llegaron los leads del periodo." }),
-  m({ id: "pipeline_by_stage", label: "Pipeline por etapa", group: "crm", unit: "count", shape: "breakdown", defaultChart: "hbar", href: "/crm/interesados", description: "Leads abiertos hoy en cada columna del CRM." }),
-  m({ id: "leads_by_temperature", label: "Leads por temperatura IA", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm/interesados", description: "Leads abiertos según la temperatura que asignó la IA." }),
-  m({ id: "pipeline_value", label: "Valor del pipeline", group: "crm", unit: "money", shape: "snapshot", defaultChart: "kpi", href: "/crm/interesados", description: "Suma del presupuesto estimado de los leads abiertos." }),
+  m({ id: "new_leads", label: "Interesados nuevos", group: "crm", unit: "count", shape: "trend", defaultChart: "spark", href: "/crm/interesados", description: "Contactos que entraron al CRM." }),
+  m({ id: "lead_conversion", label: "Interesados que se vuelven pacientes", group: "crm", unit: "percent", shape: "trend", defaultChart: "ring", href: "/crm/interesados", description: "Interesados del periodo que ya pasaron a paciente." }),
+  m({ id: "leads_by_channel", label: "Interesados por canal", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm/interesados", description: "Por dónde llegaron los interesados del periodo." }),
+  m({ id: "pipeline_by_stage", label: "Interesados por etapa", group: "crm", unit: "count", shape: "breakdown", defaultChart: "hbar", href: "/crm/interesados", description: "Interesados abiertos hoy en cada columna del CRM." }),
+  m({ id: "leads_by_temperature", label: "Interesados por temperatura IA", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm/interesados", description: "Interesados abiertos según la temperatura que asignó la IA." }),
+  m({ id: "pipeline_value", label: "Valor de ventas abiertas", group: "crm", unit: "money", shape: "snapshot", defaultChart: "kpi", href: "/crm/interesados", description: "Suma del presupuesto estimado de los interesados abiertos." }),
   m({ id: "projected_revenue", label: "Ingresos proyectados", group: "crm", unit: "money", shape: "breakdown", defaultChart: "bar", href: "/crm/interesados", description: "Cuánto vas a ganar: valor de las oportunidades abiertas ponderado por la probabilidad de su etapa, este mes y el siguiente (según su fecha de seguimiento)." }),
-  m({ id: "leads_by_priority", label: "Leads por prioridad", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm/interesados", description: "Leads abiertos según su prioridad: urgente, alta, media y baja." }),
+  m({ id: "leads_by_priority", label: "Interesados por prioridad", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm/interesados", description: "Interesados abiertos según su prioridad: urgente, alta, media y baja." }),
   m({ id: "campaign_results", label: "Resultados de campañas", group: "crm", unit: "count", shape: "list", defaultChart: "list", href: "/crm/campanas", description: "Campañas de correo activas o recientes con enviados, aperturas y clics." }),
-  m({ id: "overdue_followups", label: "Seguimientos vencidos", group: "crm", unit: "count", shape: "list", defaultChart: "list", href: "/crm/interesados", description: "Leads abiertos con la fecha de seguimiento ya pasada." }),
-  m({ id: "crm_messages", label: "Mensajes del CRM", group: "crm", unit: "count", shape: "trend", defaultChart: "bar", href: "/crm/interesados", description: "Mensajes enviados y recibidos con los leads." }),
+  m({ id: "overdue_followups", label: "Seguimientos vencidos", group: "crm", unit: "count", shape: "list", defaultChart: "list", href: "/crm/interesados", description: "Interesados abiertos con la fecha de seguimiento ya pasada." }),
+  m({ id: "crm_messages", label: "Mensajes del CRM", group: "crm", unit: "count", shape: "trend", defaultChart: "bar", href: "/crm/interesados", description: "Mensajes enviados y recibidos con los interesados." }),
   m({ id: "messages_by_direction", label: "Mensajes recibidos y enviados", group: "crm", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm/interesados", description: "Cuántos mensajes llegaron y cuántos respondió el equipo." }),
-  m({ id: "response_time", label: "Tiempo de respuesta", group: "crm", unit: "minutes", shape: "trend", defaultChart: "spark", higherIsBetter: false, href: "/crm/interesados", description: "Minutos promedio entre que un lead escribe y el equipo le responde, en las respuestas del periodo." }),
+  m({ id: "response_time", label: "Tiempo de respuesta", group: "crm", unit: "minutes", shape: "trend", defaultChart: "spark", higherIsBetter: false, href: "/crm/interesados", description: "Minutos promedio entre que un interesado escribe y el equipo le responde, en las respuestas del periodo." }),
   m({ id: "meta_messages", label: "Mensajes de WhatsApp, Instagram y Messenger", group: "crm", unit: "count", shape: "trend", defaultChart: "bar", href: "/crm/conversaciones", description: "Mensajes recibidos y enviados en la bandeja de entrada del periodo." }),
 
   // Equipo y operacion
-  m({ id: "professionals", label: "Profesionales activos", group: "equipo", unit: "count", shape: "snapshot", defaultChart: "kpi", href: "/usuarios", description: "Profesionales con acceso activo a la sede." }),
+  m({ id: "professionals", label: "Profesionales activos", group: "equipo", unit: "count", shape: "snapshot", defaultChart: "kpi", href: "/equipo", description: "Profesionales con acceso activo a la sede." }),
+  m({ id: "branch_comparison", label: "Comparación de sucursales", group: "equipo", unit: "money", shape: "list", defaultChart: "list", href: "/sucursales", description: "Ingresos y ocupación de cada sucursal en los últimos 30 días, contra los 30 anteriores." }),
   m({ id: "hours_by_doctor", label: "Horas atendidas por profesional", group: "equipo", unit: "hours", shape: "breakdown", defaultChart: "hbar", description: "Horas de citas completadas de cada profesional." }),
-  m({ id: "alerts_by_type", label: "Alertas internas por tipo", group: "equipo", unit: "count", shape: "breakdown", defaultChart: "hbar", href: "/notifications", description: "Choques, llegadas, cobros, cancelaciones y otras alertas del periodo." }),
+  m({ id: "alerts_by_type", label: "Alertas internas por tipo", group: "equipo", unit: "count", shape: "breakdown", defaultChart: "hbar", href: "/notificaciones", description: "Choques, llegadas, cobros, cancelaciones y otras alertas del periodo." }),
   m({ id: "pending_tasks", label: "Tareas pendientes", group: "equipo", unit: "count", shape: "list", defaultChart: "list", href: "/tareas", description: "Tareas abiertas de la sede, las vencidas primero." }),
   m({ id: "pending_vacations", label: "Vacaciones por aprobar", group: "equipo", unit: "count", shape: "list", defaultChart: "list", href: "/vacaciones", description: "Solicitudes de vacaciones que esperan respuesta." }),
-  m({ id: "maintenances", label: "Mantenciones de equipos", group: "equipo", unit: "count", shape: "trend", defaultChart: "bar", href: "/configuracion/recursos", description: "Mantenciones de equipos y recursos realizadas en el periodo." }),
   m({ id: "automation_runs", label: "Automatizaciones", group: "equipo", unit: "count", shape: "breakdown", defaultChart: "donut", href: "/crm/automatizaciones", description: "Ejecuciones del periodo de las tareas automáticas de citas y de los flujos del CRM, por resultado." }),
 ];
 
@@ -359,7 +370,7 @@ export type StoredFile = {
 
 export type DashboardLayout = { version: 4; period: PeriodKey; widgets: WidgetConfig[] };
 
-export const MAX_WIDGETS = 40;
+export const MAX_WIDGETS = 100;
 
 const widgetBase = {
   id: z.string().min(1).max(40),
@@ -387,7 +398,7 @@ const fileSchema = z.object({
   uploadedAt: z.string().max(40),
   pinned: z.boolean().optional(),
 });
-const linkSchema = z.object({ href: z.string().regex(/^\/[\w\-/]*$/).max(120), label: z.string().trim().min(1).max(60) });
+const linkSchema = z.object({ href: z.string().regex(/^\/(?!\/)[\w\-/]*(\?[\w\-=&]+)?$/).max(120), label: z.string().trim().min(1).max(60) });
 const idRef = z.string().regex(/^[\w-]{1,60}$/).nullable().optional();
 const filtersSchema = z.object({ doctorId: idRef, clinicId: idRef, stageId: idRef });
 
@@ -558,6 +569,10 @@ export const DEFAULT_LAYOUT: DashboardLayout = {
     w("d11", "revenue_by_treatment", "hbar", 0, 18, 12, 3),
     w("d12", "pipeline_by_stage", "hbar", 0, 21, 6, 6),
     w("d13", "cash_net", "line", 6, 21, 6, 6),
+    w("d14", "supplies_running_out", "list", 0, 27, 6, 6),
+    w("d15", "equipment_status", "donut", 6, 27, 6, 6),
+    w("d16", "patients_without_next", "list", 0, 33, 6, 6),
+    w("d17", "upcoming_events", "list", 6, 33, 6, 6),
   ],
 };
 
@@ -604,20 +619,3 @@ export const CRM_GROUP_PERMISSION: Partial<Record<MetricGroup, string | null>> =
 };
 /** En el CRM, del grupo Equipo solo van las tareas. */
 export const CRM_EXTRA_RULE = (metric: MetricDef) => metric.group !== "equipo" || metric.id === "pending_tasks";
-
-// ---------------------------------------------------------------------------
-// Funciones del mapa de Miro que todavia no tienen datos en el sistema
-// ---------------------------------------------------------------------------
-
-export type UpcomingMetric = { label: string; group: MetricGroup; needs: string; plan: "Esencial" | "Consulta" | "Plus" | "Total" | "Add-on" };
-
-export const UPCOMING: UpcomingMetric[] = [
-  { label: "Atenciones por telemedicina", group: "agenda", needs: "Telemedicina", plan: "Plus" },
-  { label: "Boletas electrónicas del SII emitidas", group: "finanzas", needs: "Boleta al cobrar", plan: "Plus" },
-  { label: "Facturas y notas de crédito", group: "finanzas", needs: "Integración con facturadores", plan: "Plus" },
-  { label: "Ejercicios asignados y cumplidos", group: "tratamientos", needs: "Tabla de ejercicios", plan: "Plus" },
-  { label: "Reporte REM del Minsal", group: "clinico", needs: "Exportación REM", plan: "Total" },
-  { label: "Notas IA y resúmenes clínicos usados", group: "clinico", needs: "Registro de uso de la IA", plan: "Add-on" },
-  { label: "Conversaciones del Contact Center IA", group: "crm", needs: "Contact Center IA", plan: "Add-on" },
-  { label: "Pendientes detectados por el Contralor IA", group: "equipo", needs: "Contralor IA", plan: "Add-on" },
-];

@@ -17,6 +17,7 @@ type Profile = {
   actions: ActionMap | null;
   homeVariant: HomeVariant;
   hiddenModules: string[];
+  menuLayout?: unknown;
   template: string | null;
   people: { id: string; name: string }[];
 };
@@ -77,7 +78,7 @@ export default function Perfiles() {
 
   const openEdit = (p: Profile) => {
     setSaveError(null);
-    setWizard({ open: true, initial: { id: p.id, name: p.name, description: p.description ?? "", baseRole: p.baseRole, permissions: p.permissions, homeVariant: p.homeVariant, hiddenModules: p.hiddenModules, template: p.template, answers: null as WizardAnswers | null } });
+    setWizard({ open: true, initial: { id: p.id, name: p.name, description: p.description ?? "", baseRole: p.baseRole, permissions: p.permissions, homeVariant: p.homeVariant, hiddenModules: p.hiddenModules, menuLayout: p.menuLayout, template: p.template, answers: null as WizardAnswers | null } });
   };
 
   const save = async (d: ProfileDraft) => {
@@ -86,7 +87,7 @@ export default function Perfiles() {
     try {
       // Al editar con el asistente se conserva la matriz de acciones actual del cargo (no se pierde al guardar).
       const actions = d.id ? profiles.find((x) => x.id === d.id)?.actions ?? null : null;
-      const body = { name: d.name, description: d.description || null, baseRole: d.baseRole, permissions: d.permissions, actions, homeVariant: d.homeVariant, hiddenModules: d.hiddenModules, template: d.template, answers: d.answers };
+      const body = { name: d.name, description: d.description || null, baseRole: d.baseRole, permissions: d.permissions, actions, homeVariant: d.homeVariant, hiddenModules: d.hiddenModules, menuLayout: d.menuLayout ?? null, template: d.template, answers: d.answers };
       if (d.id) await api(`/api/perfiles/${d.id}`, { method: "PATCH", json: body });
       else await api("/api/perfiles", { method: "POST", json: body });
       setWizard({ open: false, initial: null });

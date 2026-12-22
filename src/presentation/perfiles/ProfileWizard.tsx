@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Info, ShieldAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, Info, ShieldAlert } from "lucide-react";
 import { Button, Field, Input, Select, SidePanel, Stepper, cn, type Step } from "@/presentation/ui";
 import { USER_PERMISSIONS, type UserPermission } from "@/lib/permissions";
 import {
@@ -10,16 +10,14 @@ import {
   CLINICAL_GRANTED_NOTICE,
   HOME_VARIANTS,
   PERMISSION_HELP,
-  accessibleModules,
   enforceLegalMinimum,
-  previewMenu,
   proposeProfile,
   type BaseRole,
   type HomeVariant,
   type WizardAnswers,
 } from "@/lib/profiles";
-import { iconFor } from "@/presentation/shell/icons";
-import { NAV_MODULES } from "@/lib/navigation";
+import { profileMenu } from "@/lib/menu";
+import MenuEditor from "@/presentation/shell/MenuEditor";
 
 export type ProfileDraft = {
   id?: string;
@@ -29,6 +27,8 @@ export type ProfileDraft = {
   permissions: UserPermission[];
   homeVariant: HomeVariant;
   hiddenModules: string[];
+  /** Menú inicial: accesos fijados y orden. */
+  menuLayout?: unknown;
   template: string | null;
   answers: WizardAnswers | null;
 };
@@ -143,7 +143,7 @@ export default function ProfileWizard({
       onClose={onClose}
       title={initial?.id ? `Editar perfil · ${initial.name}` : "Nuevo perfil"}
       description="Responde con lo que hace la persona en su día. Al final ves cómo le quedará Zensya y puedes cambiar todo."
-      width={760}
+      width={820}
       footer={
         <>
           <Button variant="ghost" icon={ArrowLeft} disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>Atrás</Button>
@@ -248,8 +248,8 @@ export default function ProfileWizard({
 }
 
 function Preview({ draft, onChange }: { draft: ProfileDraft; onChange: (d: ProfileDraft) => void }) {
-  const menu = useMemo(() => previewMenu(draft), [draft]);
-  const accessible = useMemo(() => accessibleModules(draft), [draft]);
+  const menu = useMemo(() => profileMenu(draft), [draft]);
+  const ctx = useMemo(() => ({ role: draft.baseRole, permissions: draft.permissions }), [draft.baseRole, draft.permissions]);
   const clinical = draft.permissions.includes("CLINICAL_VISITS");
   const update = (patch: Partial<ProfileDraft>) => {
     const next = { ...draft, ...patch };
@@ -258,11 +258,8 @@ function Preview({ draft, onChange }: { draft: ProfileDraft; onChange: (d: Profi
   };
   const togglePerm = (p: UserPermission) =>
     update({ permissions: draft.permissions.includes(p) ? draft.permissions.filter((x) => x !== p) : [...draft.permissions, p] });
-  const toggleHidden = (k: string) =>
-    update({ hiddenModules: draft.hiddenModules.includes(k) ? draft.hiddenModules.filter((x) => x !== k) : [...draft.hiddenModules, k] });
-
   return (
-    <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_230px]">
+    <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_290px]">
       <div className="flex min-w-0 flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nombre del cargo" required>
@@ -326,43 +323,14 @@ function Preview({ draft, onChange }: { draft: ProfileDraft; onChange: (d: Profi
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent">Z</span>
             <span className="truncate text-sm font-semibold text-ink">{draft.name || "Cargo"}</span>
           </div>
-          <ul className="flex flex-col gap-0.5">
-            {menu.map((m) => {
-              const Icon = iconFor(NAV_MODULES.find((x) => x.key === m.key)?.icon ?? "Home");
-              return (
-                <li key={m.key} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-ink">
-                  <Icon className="h-4 w-4 text-ink-3" aria-hidden />
-                  {m.label}
-                </li>
-              );
-            })}
-          </ul>
+          <MenuEditor ctx={ctx} value={menu} onChange={(m) => update({ hiddenModules: m.hidden, menuLayout: { ...m, hidden: [] } })} />
           <div className="mt-3 rounded-xl bg-surface px-3 py-2 text-xs text-ink-2">
             <strong className="text-ink">Inicio · {HOME_VARIANTS[draft.homeVariant].label}.</strong> {HOME_VARIANTS[draft.homeVariant].description}
           </div>
         </div>
-        {accessible.length > 1 ? (
-          <div>
-            <p className="mb-1 text-xs text-ink-2">Ocultar del menú (sigue teniendo el permiso):</p>
-            <ul className="flex flex-wrap gap-1.5">
-              {accessible.filter((m) => m.key !== "inicio" && m.key !== "crmInicio").map((m) => {
-                const hidden = draft.hiddenModules.includes(m.key);
-                return (
-                  <li key={m.key}>
-                    <button
-                      type="button"
-                      aria-pressed={hidden}
-                      onClick={() => toggleHidden(m.key)}
-                      className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs", hidden ? "border-line text-ink-3 line-through" : "border-line text-ink hover:bg-surface-2")}
-                    >
-                      {hidden ? <EyeOff className="h-3 w-3" aria-hidden /> : <Eye className="h-3 w-3" aria-hidden />}
-                      {m.label}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+        <p className="px-1 text-xs leading-relaxed text-ink-2">Este es su menú inicial: fija, oculta u ordena lo que quieras. Después cada persona puede armar el suyo. Ocultar algo no le quita el permiso.</p>
+        {menu.hidden.length || menu.pinned.length || menu.order.length ? (
+          <Button size="sm" variant="ghost" onClick={() => update({ hiddenModules: [], menuLayout: null })}>Volver al menú original</Button>
         ) : null}
       </aside>
     </div>

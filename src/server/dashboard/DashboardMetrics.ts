@@ -13,6 +13,7 @@ import type { MoneyRow } from "@/lib/cash/moneyRows";
 import { GoogleReputationService } from "@/server/crm/google/GoogleReputationService";
 import { reputationWidgetRows } from "@/lib/reputation/googleReviews";
 import { adverseBreakdown, onlinePaymentBreakdown, automationBreakdown, consentBreakdown, examBreakdown, npsByDoctor, responseTimes, shiftRows, stockAlertRows, sumByName } from "@/lib/dashboard/moduleMetrics";
+import { branchComparison, equipmentStatus, kineRoom, patientsWithoutNext, suppliesRunningOut, upcomingEvents } from "@/server/dashboard/operationMetrics";
 import { projectionFor } from "@/server/cashflow/CashFlowService";
 import { getChatDb } from "@/server/chat-meta/chatStore";
 import { stageProbabilities, stageKindOf } from "@/presentation/interesados/leadInsights";
@@ -177,7 +178,9 @@ export class DashboardMetrics {
     private readonly clinicId: string,
     private readonly range: PeriodRange,
     private readonly now: Date = new Date(),
-    private readonly filters: MetricFilters = {}
+    private readonly filters: MetricFilters = {},
+    /** Quién mira: la comparación de sucursales solo incluye las suyas. */
+    private readonly userId: string | null = null
   ) {
     this.win = {
       cur: { from: chileLocalToDate(range.start, "00:00"), to: chileLocalToDate(range.end, "00:00") },
@@ -846,6 +849,38 @@ export class DashboardMetrics {
         const rows = stockAlertRows(products, this.now);
         return { shape: "list", total: rows.length, rows: rows.slice(0, 40) };
       }
+      case "supplies_running_out":
+        return suppliesRunningOut(this.clinicId, this.now);
+      case "supply_spend":
+        return this.countTrend(
+          (w) =>
+            this.load(`supplySpend:${w}`, async () =>
+              (await prisma.inventoryMovement.findMany({ where: { clinicId: this.clinicId, kind: "IN", unitCost: { not: null }, createdAt: this.between(w) }, select: { createdAt: true, quantity: true, unitCost: true } })).map((r) => ({ at: r.createdAt, amount: Math.abs(r.quantity) * r.unitCost! }))
+            ),
+          at,
+          () => true,
+          (r) => r.amount
+        );
+      case "equipment_status":
+        return equipmentStatus(this.clinicId, this.now);
+      case "maintenance_cost":
+        return this.countTrend(
+          (w) =>
+            this.load(`maintenanceCost:${w}`, async () =>
+              (await prisma.resourceMaintenance.findMany({ where: { clinicId: this.clinicId, cost: { not: null }, performedAt: this.between(w) }, select: { performedAt: true, cost: true } })).map((r) => ({ at: r.performedAt, amount: r.cost! }))
+            ),
+          at,
+          () => true,
+          (r) => r.amount
+        );
+      case "upcoming_events":
+        return upcomingEvents(this.clinicId, this.now);
+      case "kine_room":
+        return kineRoom(this.clinicId, this.now);
+      case "patients_without_next":
+        return patientsWithoutNext(this.clinicId, this.now);
+      case "branch_comparison":
+        return branchComparison(this.userId, this.now);
       case "lab_orders": {
         const rows = await prisma.examOrder.findMany({ where: { clinicId: this.clinicId, createdAt: this.between("cur"), ...this.doctorWhere() }, select: { status: true } });
         return breakdown(examBreakdown(rows.map((r) => r.status)), { keepOrder: true });
@@ -1148,8 +1183,8 @@ export class DashboardMetrics {
 }
 
 /** Calcula varias metricas del mismo periodo. Una metrica que falla no tumba a las demas. */
-export async function computeMetrics(clinicId: string, range: PeriodRange, ids: string[], now = new Date(), filters: MetricFilters = {}) {
-  const service = new DashboardMetrics(clinicId, range, now, filters);
+export async function computeMetrics(clinicId: string, range: PeriodRange, ids: string[], now = new Date(), filters: MetricFilters = {}, userId: string | null = null) {
+  const service = new DashboardMetrics(clinicId, range, now, filters, userId);
   const out: Record<string, MetricResult | { error: string }> = {};
   await Promise.all(
     ids.map(async (id) => {
