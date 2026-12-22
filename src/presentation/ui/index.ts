@@ -10,7 +10,7 @@ export type { DateFieldProps } from "./DateField";
 export { Chip, ActionChip, Badge, CountBadge } from "./Chip";
 export type { BadgeTone } from "./Chip";
 export { Card, CardHeader, KpiCard, ProgressBar } from "./Card";
-export { EmptyState, ErrorState, Skeleton, SkeletonRows, AsyncContent } from "./States";
+export { EmptyState, ErrorState, SERVER_ERROR_TEXT, Skeleton, SkeletonRows, AsyncContent } from "./States";
 export type { AsyncStatus } from "./States";
 export { Table, List, ListRow, Avatar } from "./Data";
 export type { Column } from "./Data";

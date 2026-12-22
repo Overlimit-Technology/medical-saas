@@ -93,18 +93,22 @@ export function hasFreeUnit(units: number, usages: { startAt: Date; endAt: Date 
 }
 
 export class ResourceService {
-  /** Crea el recurso espejo de cada Box que todavía no lo tenga y sincroniza nombre y activo. */
+  /**
+   * Crea el recurso espejo de cada Box que todavía no lo tenga y sincroniza nombre y activo.
+   * Un box admite un solo recurso (`boxId` es único): si ya lo ocupa un equipo o una sala, ese recurso lo
+   * representa y no se toca. `skipDuplicates` cubre dos pantallas que sincronizan a la vez.
+   */
   static async syncBoxes(clinicId: string, db: Db = prisma) {
-    const [boxes, mirrors] = await Promise.all([
+    const [boxes, linked] = await Promise.all([
       db.box.findMany({ where: { clinicId }, select: { id: true, name: true, isActive: true } }),
-      db.resource.findMany({ where: { clinicId, kind: "BOX" }, select: { id: true, boxId: true, name: true, isActive: true } }),
+      db.resource.findMany({ where: { clinicId, boxId: { not: null } }, select: { id: true, boxId: true, kind: true, name: true, isActive: true } }),
     ]);
     for (const b of boxes) {
-      const m = mirrors.find((x) => x.boxId === b.id);
+      const m = linked.find((x) => x.boxId === b.id);
       if (!m) {
         const taken = await db.resource.findFirst({ where: { clinicId, name: b.name }, select: { id: true } });
-        await db.resource.create({ data: { clinicId, boxId: b.id, kind: "BOX", name: taken ? `${b.name} (box)` : b.name, isActive: b.isActive } });
-      } else if (m.isActive !== b.isActive || (m.name !== b.name && m.name !== `${b.name} (box)`)) {
+        await db.resource.createMany({ data: [{ clinicId, boxId: b.id, kind: "BOX", name: taken ? `${b.name} (box)` : b.name, isActive: b.isActive }], skipDuplicates: true });
+      } else if (m.kind === "BOX" && (m.isActive !== b.isActive || (m.name !== b.name && m.name !== `${b.name} (box)`))) {
         const taken = await db.resource.findFirst({ where: { clinicId, name: b.name, id: { not: m.id } }, select: { id: true } });
         await db.resource.update({ where: { id: m.id }, data: { isActive: b.isActive, name: taken ? `${b.name} (box)` : b.name } });
       }

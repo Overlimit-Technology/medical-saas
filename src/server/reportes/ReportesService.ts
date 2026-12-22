@@ -132,7 +132,11 @@ export async function getReportes(clinicId: string, periodo: Periodo, now = new 
     metrics(clinicId, current, boxes, dayMinutes),
     metrics(clinicId, previous, boxes, dayMinutes),
     // PA11: ocupación por box, sala y equipo en el período (misma capacidad que la ocupación de boxes).
-    ResourceService.occupancy(clinicId, current.start, current.end, dayMinutes * workingDays(current)),
+    // La ocupación por recurso es un detalle: si falla, el resto del reporte se muestra igual (y queda en el registro).
+    ResourceService.occupancy(clinicId, current.start, current.end, dayMinutes * workingDays(current)).catch((error) => {
+      console.error("[reportes] no se pudo calcular la ocupación por recurso", error);
+      return null;
+    }),
     byCampaign(clinicId, current, previous),
   ]);
 

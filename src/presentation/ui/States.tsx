@@ -40,6 +40,9 @@ export function EmptyState({
   );
 }
 
+/** Cuando falla Zensya y no la conexión de la persona. */
+export const SERVER_ERROR_TEXT = "El problema es nuestro, no de tu internet. Tus datos están bien. Prueba de nuevo y, si sigue, escríbenos.";
+
 export function ErrorState({
   title = "No pudimos cargar esta información",
   description = "Puede ser la conexión a internet. Tus datos no se han perdido. Prueba de nuevo en unos segundos.",

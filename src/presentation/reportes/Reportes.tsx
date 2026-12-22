@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { BarChart3, CalendarX2, CircleSlash, DoorOpen, Receipt, Repeat, Sparkles, Stethoscope, UserCheck, UserPlus, Wallet } from "lucide-react";
 import { reportInsights, type Insight } from "@/lib/reportes/reportInsights";
-import { Card, CardHeader, Chip, EmptyState, ErrorState, KpiCard, Skeleton, formatCLP } from "@/presentation/ui";
+import { Card, CardHeader, Chip, EmptyState, ErrorState, SERVER_ERROR_TEXT, KpiCard, Skeleton, formatCLP } from "@/presentation/ui";
 import type { ReportesData } from "@/server/reportes/ReportesService";
 
 type Periodo = "semana" | "mes" | "trimestre";
@@ -25,10 +25,15 @@ export default function Reportes() {
   const [data, setData] = useState<ReportesData | null>(null);
   const [status, setStatus] = useState<"loading" | "error" | "ready">("loading");
 
+  // Se distingue un problema nuestro de uno de conexión: el mensaje no culpa al internet de la clínica.
+  const [serverError, setServerError] = useState(false);
+
   const load = useCallback(async (p: Periodo) => {
     setStatus("loading");
+    setServerError(false);
     try {
       const res = await fetch(`/api/reportes?periodo=${p}`, { cache: "no-store" });
+      if (res.status >= 500) setServerError(true);
       const json = await res.json();
       if (!res.ok || !json.ok) throw new Error();
       setData(json.data);
@@ -70,7 +75,7 @@ export default function Reportes() {
       </header>
 
       {status === "error" ? (
-        <Card><ErrorState title="No pudimos calcular los reportes" onRetry={() => void load(periodo)} /></Card>
+        <Card><ErrorState title="No pudimos calcular los reportes" description={serverError ? SERVER_ERROR_TEXT : undefined} onRetry={() => void load(periodo)} /></Card>
       ) : status === "loading" || !k || !p || !data ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[124px] rounded-2xl" />)}

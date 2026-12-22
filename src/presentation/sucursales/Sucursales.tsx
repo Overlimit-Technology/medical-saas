@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Building2, CalendarDays, Check, DoorOpen, MapPin, Phone, Stethoscope, Trophy, UserPlus, UsersRound, Wallet, Clock } from "lucide-react";
-import { Badge, Button, Card, CardHeader, Chip, ErrorState, KpiCard, Skeleton, formatCLP, cn } from "@/presentation/ui";
+import { Badge, Button, Card, CardHeader, Chip, ErrorState, SERVER_ERROR_TEXT, KpiCard, Skeleton, formatCLP, cn } from "@/presentation/ui";
 import { METRICS, changePct, type BranchKpis, type MetricKey } from "@/lib/sucursales/compare";
 import type { SucursalesData } from "@/server/sucursales/SucursalesService";
 
@@ -48,10 +48,15 @@ export default function Sucursales() {
   const [status, setStatus] = useState<"loading" | "error" | "ready">("loading");
   const [going, setGoing] = useState<string | null>(null);
 
+  // Se distingue un problema nuestro de uno de conexión: el mensaje no culpa al internet de la clínica.
+  const [serverError, setServerError] = useState(false);
+
   const load = useCallback(async (p: Periodo) => {
     setStatus("loading");
+    setServerError(false);
     try {
       const res = await fetch(`/api/sucursales?periodo=${p}`, { cache: "no-store" });
+      if (res.status >= 500) setServerError(true);
       const json = await res.json();
       if (!res.ok || !json.ok) throw new Error();
       setData(json.data);
@@ -99,7 +104,7 @@ export default function Sucursales() {
 
       {status === "error" ? (
         <Card>
-          <ErrorState title="No pudimos cargar tus sucursales" onRetry={() => void load(periodo)} />
+          <ErrorState title="No pudimos cargar tus sucursales" description={serverError ? SERVER_ERROR_TEXT : undefined} onRetry={() => void load(periodo)} />
         </Card>
       ) : status === "loading" || !data ? (
         <div className="grid gap-3">

@@ -212,7 +212,7 @@ export async function seedBase(): Promise<Ctx> {
   // Recursos: equipos que se reservan junto con la cita.
   const centro = CLINICS.centro.id;
   const laser = await prisma.resource.create({ data: { clinicId: centro, name: "Equipo láser Q-Switch", kind: "EQUIPMENT", notes: "Mantención cada 6 meses." } });
-  await prisma.resource.create({ data: { clinicId: centro, name: "Sillón dental", kind: "EQUIPMENT", boxId: boxes.centro["Box Dental"] } });
+  await prisma.resource.create({ data: { clinicId: centro, name: "Sillón dental", kind: "EQUIPMENT", notes: "En Box Dental." } });
   await prisma.resource.create({ data: { clinicId: centro, name: "Electroestimulador TENS", kind: "EQUIPMENT", notes: "Sala kine." } });
   await prisma.treatmentResource
     .create({ data: { treatmentId: treatments.centro.der_laser.id, resourceId: laser.id } })
