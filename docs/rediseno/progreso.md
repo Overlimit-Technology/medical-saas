@@ -1260,3 +1260,13 @@ Pasa 5/5 en local. Todo lo creado en estas pruebas se borró.
 - Revisada en el navegador; los nombres de botones, campos y eventos son los de la pantalla.
 - Los conectores propios con Totalpack, Drive, Notion, Slack, Dropbox, Power BI o HubSpot siguen en F-087, que depende de una decisión.
 
+## Rediseño general · fases 0 y 1 (2026-12-22)
+
+- **Reportes y Sucursales:** fallaban con el error P2002 cuando un equipo estaba enlazado a un box. Corregido y reproducido con datos demo antes y después.
+- **Configuración única:** 7 categorías, buscador y todos los ajustes a la vista. Ver D-231.
+- **Guía de inicio rápido** en Inicio (administración) y al final de Configuración. Ver D-233.
+- **Menú:** «Equipos y mantención» en Gestión. El modo privado pasó a Mi cuenta.
+- **Pruebas:** `tests/resourceBoxes.test.ts` y `tests/settingsCatalog.test.ts` (sin base de datos). Recorrido en navegador local como administración y recepción.
+- **Pruebas que ya fallaban antes de estos cambios (base local):** 1 de `plans`, 1 de `webChat`, 2 de `webChatAssistant` y 2 de `resources` (piden la clínica `seed_cm_clinic_centro`). «Un valor alterado no se descifra» falla al azar, 1 de cada 64 veces.
+- **Falta:** probar con la base compartida `dev`, que tiene 18 migraciones pendientes, y con cuentas reales de Meta.
+- **Sigue:** fase 2, menú e Inicio.
