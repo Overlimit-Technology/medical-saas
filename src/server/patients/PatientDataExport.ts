@@ -48,6 +48,7 @@ export const EXPORT_SECTIONS = [
   { model: "StoredFile", file: "archivos.json", label: "Archivos guardados" },
   { model: "ClinicalAccessLog", file: "registro_accesos.json", label: "Quién abrió su ficha" },
   { model: "SalaReplacement", file: "reemplazos.json", label: "Reemplazos de profesional en la sala" },
+  { model: "InventoryMovement", file: "insumos.json", label: "Insumos y lotes usados en sus atenciones" },
 ] as const;
 
 type Delegate = { findMany(args: unknown): Promise<unknown[]> };

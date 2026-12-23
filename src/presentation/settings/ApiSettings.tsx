@@ -7,6 +7,7 @@ import { Badge, Button, Field, Input } from "@/presentation/ui";
 import { Loading, Notice, PageHead } from "@/presentation/ui/zs";
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
 import { API_SCOPES } from "@/lib/api/scopes";
+import PowerBiPanel from "@/presentation/settings/PowerBiPanel";
 import WebhooksPanel from "@/presentation/settings/WebhooksPanel";
 
 /**
@@ -94,6 +95,8 @@ export default function ApiSettings() {
       {items ? (
         <>
           {!available ? <Notice>La API está disponible desde el plan Total. Revisa tu plan en Configuración › Plan.</Notice> : null}
+
+          <PowerBiPanel available={available} origin={origin} onChanged={load} />
 
           {created ? (
             <section className="rounded-2xl border border-accent bg-accent/[0.06] p-4">
@@ -183,6 +186,7 @@ export default function ApiSettings() {
               <li><code>GET /api/v1/patients/{"{id}"}</code></li>
               <li><code>GET /api/v1/appointments</code> · <code>from</code> y <code>to</code> obligatorios (máximo 93 días), <code>?status=</code>, <code>?patientId=</code></li>
               <li><code>GET /api/v1/professionals</code></li>
+              <li><code>GET /api/v1/reports/{"{citas|ingresos|tratamientos|insumos|sedes}"}</code> · CSV, <code>?from=</code> y <code>?to=</code> (AAAA-MM-DD, máximo 731 días)</li>
             </ul>
             <p className="mt-2 text-ink-2">Las listas responden <code>{"{ data, nextCursor }"}</code>: si <code>nextCursor</code> no es null, pide la página siguiente con <code>?cursor=</code>.</p>
           </section>

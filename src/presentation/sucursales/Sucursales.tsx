@@ -90,12 +90,12 @@ export default function Sucursales() {
         <div>
           <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-ink max-sm:text-[30px] max-sm:tracking-[-1px]">Sucursales</h1>
           <p className="mt-3 max-w-[680px] font-display text-[17px] font-medium leading-relaxed text-slate-600 max-sm:text-[15.5px]">
-            {data?.current && data.previous
+            {many && data?.current && data.previous
               ? `Del ${shortDate(data.current.from)} al ${shortDate(data.current.to)}, comparado con el ${shortDate(data.previous.from)} al ${shortDate(data.previous.to)}.`
               : "Cómo va cada una de tus sedes, quién trabaja en cada una y cuál conviene mirar."}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Período">
+        <div className={cn("flex flex-wrap gap-2", !many && "hidden")} role="group" aria-label="Período">
           {PERIODOS.map((x) => (
             <Chip key={x.key} label={x.label} selected={periodo === x.key} onClick={() => setPeriodo(x.key)} />
           ))}
@@ -301,8 +301,8 @@ export default function Sucursales() {
           ) : (
             <Card>
               <CardHeader
-                title="¿Tienes otra sucursal?"
-                description="Cuando tengas acceso a más de una sede, aquí verás la comparación entre ellas y quién trabaja en cada una. Para abrir una sede nueva, escríbenos a soporte de Zensya."
+                title="Agregar otra sede"
+                description="Escríbele a soporte de Zensya con el nombre y la dirección de la sede, y la dejamos lista. Desde ese día aquí verás la comparación entre tus sedes y quién trabaja en cada una."
               />
             </Card>
           )}

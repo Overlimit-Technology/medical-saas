@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarClock, UserRound, Users } from "lucide-react";
+import { CalendarClock, UserRound, Users, PackageMinus } from "lucide-react";
+import { openLowStock } from "@/presentation/inventory/api";
 import { CommandPalette, type CommandItem } from "@/presentation/ui";
 import { destinationsFor } from "@/lib/destinations";
 import { screenIcon } from "./screenIcons";
@@ -87,6 +88,8 @@ export default function GlobalSearch({ shell, open, onOpenChange }: { shell: Ret
           onSelect: go(d.href),
         }),
       );
+    // Cualquiera del equipo puede avisar, tenga o no el permiso de inventario.
+    list.push({ id: "low-stock", group: "Acciones", label: "Se está acabando un insumo", hint: "Avisar a quien hace los pedidos", keywords: "guantes alcohol gasa falta acaba stock inventario pedir insumo", icon: PackageMinus, onSelect: openLowStock });
     return list;
   }, [results, profile]);
 

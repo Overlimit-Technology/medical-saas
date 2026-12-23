@@ -29,7 +29,7 @@ function imageFormat(buf: Buffer | null | undefined): "PNG" | "JPEG" | null {
   return null;
 }
 
-function rgb(hex: string | null | undefined): [number, number, number] {
+export function rgb(hex: string | null | undefined): [number, number, number] {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex ?? "");
   if (!m) return [13, 148, 136];
   const n = parseInt(m[1], 16);
@@ -41,7 +41,7 @@ function styleOf(r: { bold: boolean; italic: boolean }) {
 }
 
 /** Dibuja una imagen dentro de una caja respetando su proporción. Devuelve el alto usado (0 si no se pudo). */
-function drawImage(doc: jsPDF, buf: Buffer | null | undefined, x: number, y: number, maxW: number, maxH: number): { w: number; h: number } {
+export function drawImage(doc: jsPDF, buf: Buffer | null | undefined, x: number, y: number, maxW: number, maxH: number): { w: number; h: number } {
   const format = imageFormat(buf);
   if (!format || !buf) return { w: 0, h: 0 };
   try {

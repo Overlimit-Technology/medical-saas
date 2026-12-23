@@ -2,6 +2,9 @@ import { prisma } from "@/lib/prisma";
 import { addDaysToDateString, weekdayOf } from "@/lib/chileTime";
 import { dayRange, todayString } from "@/server/shell/ShellService";
 import { ResourceService } from "@/server/resources/ResourceService";
+import { sumRows } from "@/lib/cash/moneyRows";
+import { loadMoneyRows } from "@/server/cash/moneyRowsService";
+import { loadExpenses } from "@/server/reportes/panelFacts";
 import { avgTicket, recurrenceRate, retentionRate } from "@/lib/reportes/loyalty";
 import { campaignStats, type OriginRow } from "@/lib/reportes/campaigns";
 
@@ -42,18 +45,15 @@ async function attendedPatients(clinicId: string, r: Range) {
 }
 
 async function metrics(clinicId: string, r: Range, boxes: number, dayMinutes: number) {
-  const [payments, movements, byStatus, booked, newPatients, perDoctor] = await Promise.all([
-    prisma.paymentHistory.aggregate({
-      _sum: { amount: true },
-      where: { status: "PAID", recordedAt: { gte: r.start, lt: r.end }, patientTreatment: { patient: { clinicId } } },
-    }),
-    prisma.cashMovement.groupBy({ by: ["type"], _sum: { amount: true }, where: { clinicId, recordedAt: { gte: r.start, lt: r.end } } }),
+  const [money, spent, byStatus, booked, perDoctor] = await Promise.all([
+    // Fase 5: lo cobrado sale del mismo cálculo que Inicio (caja por turno); antes solo se leía la caja antigua.
+    loadMoneyRows(clinicId, r.start, r.end),
+    loadExpenses(clinicId, r.from, r.to),
     prisma.appointment.groupBy({ by: ["status"], _count: { _all: true }, where: { clinicId, startAt: { gte: r.start, lt: r.end } } }),
     prisma.appointment.findMany({
       where: { clinicId, startAt: { gte: r.start, lt: r.end }, status: { in: ["SCHEDULED", "CONFIRMED", "COMPLETED"] } },
       select: { startAt: true, endAt: true },
     }),
-    prisma.patient.count({ where: { clinicId, createdAt: { gte: r.start, lt: r.end } } }),
     prisma.appointment.groupBy({
       by: ["doctorId", "status"],
       _count: { _all: true },
@@ -72,8 +72,8 @@ async function metrics(clinicId: string, r: Range, boxes: number, dayMinutes: nu
       ).length
     : 0;
   const count = (s: string) => byStatus.find((x) => x.status === s)?._count._all ?? 0;
-  const income = Number(payments._sum.amount ?? 0) + Number(movements.find((x) => x.type === "INCOME")?._sum.amount ?? 0);
-  const expense = Number(movements.find((x) => x.type === "EXPENSE")?._sum.amount ?? 0);
+  const income = Math.round(sumRows(money.collected) + sumRows(money.manualIn));
+  const expense = spent.reduce((total, e) => total + e.amount, 0);
   const completed = count("COMPLETED");
   const noShow = count("NO_SHOW");
   const bookedMin = booked.reduce((s, a) => s + Math.max(0, (a.endAt.getTime() - a.startAt.getTime()) / 60000), 0);
@@ -87,7 +87,8 @@ async function metrics(clinicId: string, r: Range, boxes: number, dayMinutes: nu
     cancelled: count("CANCELLED"),
     noShowRate: completed + noShow > 0 ? Math.round((noShow / (completed + noShow)) * 100) : null,
     occupancy: capacity > 0 ? Math.min(100, Math.round((bookedMin / capacity) * 100)) : null,
-    newPatients,
+    // Igual que en Reportes: quienes se atendieron por primera vez en el período (no las fichas creadas).
+    newPatients: attendedIds.length - returning,
     avgTicket: avgTicket(income, completed),
     recurrence: recurrenceRate(attendedIds.length, returning),
     retention: null as number | null,

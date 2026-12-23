@@ -10,8 +10,10 @@ export const MAINTENANCE_KINDS = [
 export type MaintenanceKind = (typeof MAINTENANCE_KINDS)[number]["key"];
 export const maintenanceKindLabel = (k: string) => MAINTENANCE_KINDS.find((x) => x.key === k)?.label ?? k;
 
-/** Días antes del vencimiento en que se avisa. */
-export const MAINTENANCE_NOTICE_DAYS = 7;
+/** Días antes de la fecha en que el semáforo pasa a «por vencer». */
+export const MAINTENANCE_NOTICE_DAYS = 30;
+/** Días antes en que se crea la tarea: con un mes de anticipación sería ruido. */
+export const MAINTENANCE_TASK_DAYS = 7;
 
 /**
  * Próxima mantención: la última preventiva o calibración más el intervalo; si nunca se ha hecho, se cuenta desde

@@ -13,11 +13,11 @@ test("la próxima mantención se cuenta desde la última preventiva, o desde que
   assert.equal(nextMaintenanceDate({ everyDays: null, lastScheduled: at("2026-11-01"), createdAt: at("2026-01-01") }), null);
 });
 
-test("estado: atrasada, esta semana o al día", () => {
+test("estado: vencida, por vencer (30 días) o al día", () => {
   assert.equal(maintenanceState("2026-12-13", "2026-12-14"), "overdue");
   assert.equal(maintenanceState("2026-12-14", "2026-12-14"), "soon");
-  assert.equal(maintenanceState("2026-12-21", "2026-12-14"), "soon");
-  assert.equal(maintenanceState("2026-12-22", "2026-12-14"), "ok");
+  assert.equal(maintenanceState("2027-01-13", "2026-12-14"), "soon");
+  assert.equal(maintenanceState("2027-01-14", "2026-12-14"), "ok");
   assert.equal(maintenanceState(null, "2026-12-14"), null);
 });
 

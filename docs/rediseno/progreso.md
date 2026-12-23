@@ -1298,3 +1298,10 @@ Pasa 5/5 en local. Todo lo creado en estas pruebas se borró.
 - **Antes de publicar:** ⚠️ validación de un abogado de salud. Cada kinesiólogo crea su PIN en Mi cuenta › Seguridad y tiene su profesión registrada.
 - **Falta:** probar con varias personas a la vez en un computador real.
 - **Sigue:** fase 5 (reportes, sucursales, inventario y equipos).
+
+### Rediseño general · fase 5 (2026-12-23)
+
+- Reportes: panel con filtros cruzados, detalle, descargas (Excel, CSV, PDF, imagen) y conexión de solo lectura para Power BI.
+- Inventario: conteo mensual desde el celular, avisos, pedido por proveedor y recepción. Equipos: semáforo, «Ya se hizo la mantención», foto y certificado. Sucursales: tarjeta para agregar otra sede.
+- Migración aditiva `20261224180000_reportes_inventario_equipos` (aplicada solo en bases locales).
+- Pendiente: probar Power BI con una cuenta real y subir foto o certificado con Cloudinary configurado.

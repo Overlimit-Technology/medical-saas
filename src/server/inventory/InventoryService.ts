@@ -19,6 +19,8 @@ import {
   stockLevel,
   type MovementKind,
 } from "@/lib/inventory/inventory";
+import type { Tracking } from "@/lib/inventory/monthly";
+import { supplyStates } from "./supplyStates";
 
 /**
  * F-020 · Inventario por sede: bodegas, productos, existencias (por lote si el plan los incluye), movimientos e insumos
@@ -29,7 +31,7 @@ import {
  * también lo puede hacer quien atiende (permiso de ficha clínica).
  */
 
-type Tx = Prisma.TransactionClient;
+export type Tx = Prisma.TransactionClient;
 
 const can = (s: SessionContext, p: "INVENTARIO" | "CLINICAL_VISITS") => hasPermission(s.role, s.permissions, p, s.isSuperAdmin);
 export const inventoryAccess = (s: SessionContext) => ({
@@ -38,13 +40,13 @@ export const inventoryAccess = (s: SessionContext) => ({
   view: can(s, "INVENTARIO") || can(s, "CLINICAL_VISITS"),
 });
 
-function assertManage(s: SessionContext) {
+export function assertManage(s: SessionContext) {
   if (!inventoryAccess(s).manage) throw new Error("Acceso denegado: necesitas el permiso Inventario.");
 }
 
 /** Fecha de hoy en Chile, a mediodía UTC (igual que se guardan los vencimientos). */
-const chileToday = () => new Date(`${chileDateString(new Date())}T12:00:00.000Z`);
-const dayToDate = (day: string | null | undefined) => {
+export const chileToday = () => new Date(`${chileDateString(new Date())}T12:00:00.000Z`);
+export const dayToDate = (day: string | null | undefined) => {
   if (!day) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new InventoryError("La fecha de vencimiento no es válida.");
   return new Date(`${day}T12:00:00.000Z`);
@@ -57,13 +59,13 @@ const cleanText = (v: unknown, max: number, field: string, required = false) => 
   return t;
 };
 
-async function planOf(clinicId: string) {
+export async function planOf(clinicId: string) {
   await requireFeature(clinicId, "inventory");
   const e = await getEntitlements(clinicId);
   return { plan: e.planKey, ...INVENTORY_LIMITS[e.planKey] };
 }
 
-async function warehouseOf(tx: Tx | typeof prisma, clinicId: string, id: string) {
+export async function warehouseOf(tx: Tx | typeof prisma, clinicId: string, id: string) {
   const w = await tx.inventoryWarehouse.findFirst({ where: { id, clinicId, archived: false }, select: { id: true, name: true } });
   if (!w) throw new InventoryError("No encontramos esa bodega.", 404);
   return w;
@@ -75,7 +77,7 @@ async function productOf(tx: Tx | typeof prisma, clinicId: string, id: string) {
 }
 
 /** Suma a una existencia (la crea si no existe). */
-async function addStock(tx: Tx, productId: string, warehouseId: string, lotCode: string, quantity: number, expiresAt: Date | null) {
+export async function addStock(tx: Tx, productId: string, warehouseId: string, lotCode: string, quantity: number, expiresAt: Date | null) {
   await tx.inventoryStock.upsert({
     where: { productId_warehouseId_lotCode: { productId, warehouseId, lotCode } },
     create: { productId, warehouseId, lotCode, quantity, expiresAt },
@@ -119,7 +121,7 @@ export const InventoryService = {
     if (inventoryAccess(session).manage && (await prisma.inventoryWarehouse.count({ where: { clinicId: session.clinicId } })) === 0) {
       await prisma.inventoryWarehouse.create({ data: { clinicId: session.clinicId, name: "Bodega principal" } }).catch(() => null);
     }
-    const [warehouses, products] = await Promise.all([
+    const [warehouses, products, states, suppliers] = await Promise.all([
       prisma.inventoryWarehouse.findMany({ where: { clinicId: session.clinicId, archived: false }, orderBy: { createdAt: "asc" }, select: { id: true, name: true } }),
       prisma.inventoryProduct.findMany({
         where: { clinicId: session.clinicId, archived: false },
@@ -131,11 +133,16 @@ export const InventoryService = {
           category: true,
           unit: true,
           minStock: true,
+          tracking: true,
+          supplierId: true,
           stocks: { where: { quantity: { gt: 0 } }, select: { warehouseId: true, lotCode: true, expiresAt: true, quantity: true }, orderBy: { expiresAt: "asc" } },
           supplies: { select: { quantity: true, treatment: { select: { id: true, name: true } } } },
         },
       }),
+      supplyStates(session.clinicId),
+      prisma.supplier.findMany({ where: { clinicId: session.clinicId, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, phone: true, email: true } }),
     ]);
+    const stateOf = new Map(states.map((s) => [s.id, s]));
     const items = products.map((p) => {
       const total = p.stocks.reduce((n, s) => n + s.quantity, 0);
       const lots = p.stocks.map((s) => ({ ...s, expiresAt: s.expiresAt ? s.expiresAt.toISOString().slice(0, 10) : null, expiry: expiryState(s.expiresAt, today) }));
@@ -149,6 +156,12 @@ export const InventoryService = {
         minStock: p.minStock,
         total,
         level: stockLevel(total, p.minStock),
+        tracking: p.tracking as Tracking,
+        supplierId: p.supplierId,
+        // Para cuántos días alcanza, cuánto vale lo que hay y si alguien avisó que se acaba.
+        state: stateOf.get(p.id)?.state ?? null,
+        unitCost: stateOf.get(p.id)?.unitCost ?? null,
+        reported: stateOf.get(p.id)?.notice?.source === "PERSON",
         lots,
         nextExpiry,
         expiredQty: lots.filter((l) => l.expiry === "expired").reduce((n, l) => n + l.quantity, 0),
@@ -159,6 +172,8 @@ export const InventoryService = {
     return {
       warehouses,
       items,
+      suppliers: inventoryAccess(session).manage ? suppliers : [],
+      isAdmin: session.role === "ADMIN" || session.isSuperAdmin === true,
       limits: { plan: limits.plan, warehouses: limits.warehouses, products: limits.products, lots: limits.lots },
       can: inventoryAccess(session),
       units: UNITS,
@@ -183,8 +198,13 @@ export const InventoryService = {
         product: { select: { name: true, unit: true } },
         warehouse: { select: { name: true } },
         actor: { select: { name: true } },
+        patientId: true,
       },
     });
+    // A quién se le aplicó: solo para quien puede ver pacientes.
+    const seesPatients = hasPermission(session.role, session.permissions, "PATIENTS", session.isSuperAdmin);
+    const patientIds = seesPatients ? Array.from(new Set(rows.flatMap((r) => (r.patientId ? [r.patientId] : [])))) : [];
+    const patients = new Map((patientIds.length ? await prisma.patient.findMany({ where: { id: { in: patientIds }, clinicId: session.clinicId }, select: { id: true, firstName: true, lastName: true } }) : []).map((p) => [p.id, `${p.firstName} ${p.lastName}`.trim()]));
     return rows.map((m) => ({
       id: m.id,
       kind: m.kind as MovementKind,
@@ -198,6 +218,7 @@ export const InventoryService = {
       unit: m.product.unit,
       warehouse: m.warehouse.name,
       actor: m.actor.name,
+      patient: m.patientId ? patients.get(m.patientId) ?? null : null,
     }));
   },
 
@@ -225,7 +246,7 @@ export const InventoryService = {
     return { ok: true };
   },
 
-  async saveProduct(session: SessionContext, id: string | null, input: { name: string; sku?: string | null; category?: string | null; unit?: string; minStock?: number }) {
+  async saveProduct(session: SessionContext, id: string | null, input: { name: string; sku?: string | null; category?: string | null; unit?: string; minStock?: number; tracking?: Tracking; supplierId?: string | null }) {
     assertManage(session);
     const limits = await planOf(session.clinicId);
     const data = {
@@ -235,15 +256,17 @@ export const InventoryService = {
       unit: (UNITS as readonly string[]).includes(input.unit ?? "") ? (input.unit as string) : "unidad",
       minStock: input.minStock === undefined ? 0 : Number.isInteger(input.minStock) && input.minStock >= 0 && input.minStock <= 100_000 ? input.minStock : -1,
     };
+    if (input.supplierId && !(await prisma.supplier.count({ where: { id: input.supplierId, clinicId: session.clinicId } }))) throw new InventoryError("No encontramos ese proveedor.", 404);
+    const extra = { ...(input.tracking ? { tracking: input.tracking } : {}), ...(input.supplierId !== undefined ? { supplierId: input.supplierId } : {}) };
     if (data.minStock < 0) throw new InventoryError("El stock mínimo tiene que ser un número entero entre 0 y 100.000.");
     try {
       if (id) {
         const cur = await productOf(prisma, session.clinicId, id);
-        return await prisma.inventoryProduct.update({ where: { id: cur.id }, data, select: { id: true } });
+        return await prisma.inventoryProduct.update({ where: { id: cur.id }, data: { ...data, ...extra }, select: { id: true } });
       }
       const used = await prisma.inventoryProduct.count({ where: { clinicId: session.clinicId, archived: false } });
       assertWithinLimit("products", limits.plan, used);
-      const p = await prisma.inventoryProduct.create({ data: { ...data, clinicId: session.clinicId }, select: { id: true } });
+      const p = await prisma.inventoryProduct.create({ data: { ...data, ...extra, clinicId: session.clinicId }, select: { id: true } });
       await AuditService.record({ clinicId: session.clinicId, actorId: session.userId, module: "configuracion", action: "inventory_product_created", entityType: "inventory_product", entityId: p.id, summary: `Creó el producto «${data.name}» en Inventario` });
       return p;
     } catch (e) {
@@ -356,7 +379,7 @@ export const InventoryService = {
   },
 
   /** Descuenta de una vez los insumos de `sessions` sesiones de un tratamiento (todo o nada). */
-  async consumeTreatment(session: SessionContext, input: { treatmentId: string; warehouseId: string; sessions?: number; note?: string }) {
+  async consumeTreatment(session: SessionContext, input: { treatmentId: string; warehouseId: string; sessions?: number; note?: string; patientId?: string | null }) {
     if (!inventoryAccess(session).consume) throw new Error("Acceso denegado: necesitas el permiso Inventario o el de ficha clínica.");
     await planOf(session.clinicId);
     const sessions = cleanQuantity(input.sessions ?? 1, "La cantidad de sesiones");
@@ -368,6 +391,7 @@ export const InventoryService = {
     if (!t) throw new InventoryError("No encontramos ese tratamiento.", 404);
     const lines = t.supplies.filter((s) => !s.product.archived);
     if (!lines.length) throw new InventoryError("Ese tratamiento no tiene insumos configurados.", 409);
+    if (input.patientId && !(await prisma.patient.count({ where: { id: input.patientId, clinicId: session.clinicId } }))) throw new InventoryError("No encontramos a ese paciente.", 404);
     const note = cleanText(input.note, 200, "la nota") || `${t.name}${sessions > 1 ? ` × ${sessions}` : ""}`;
     return prisma.$transaction(async (tx) => {
       const warehouse = await warehouseOf(tx, session.clinicId, input.warehouseId);
@@ -378,7 +402,7 @@ export const InventoryService = {
         });
         for (const x of taken) {
           await tx.inventoryMovement.create({
-            data: { clinicId: session.clinicId, productId: l.productId, warehouseId: warehouse.id, actorId: session.userId, kind: "OUT", quantity: -x.take, lotCode: x.lotCode, treatmentId: t.id, note },
+            data: { clinicId: session.clinicId, productId: l.productId, warehouseId: warehouse.id, actorId: session.userId, kind: "OUT", quantity: -x.take, lotCode: x.lotCode, treatmentId: t.id, patientId: input.patientId ?? null, note },
           });
         }
       }

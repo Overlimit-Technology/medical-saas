@@ -540,6 +540,9 @@ model ClinicSettings {
   massMessagingEnabled               Boolean   @default(false)
   // Registro de incidentes (ex «Eventos adversos»). Apagarlo no borra lo registrado.
   incidentsEnabled                   Boolean   @default(false)
+  // Inventario: a quién le llegan los avisos y el conteo (null = Administración) y qué día del mes toca contar.
+  inventoryOwnerId                   String?
+  inventoryCountDay                  Int       @default(1)
   instagramUrl                       String?
   facebookUrl                        String?
   tiktokUrl                          String?
@@ -2846,6 +2849,9 @@ model InventoryProduct {
   unit      String   @default("unidad")
   minStock  Int      @default(0)
   archived  Boolean  @default(false)
+  // DAILY: del día a día (guantes, alcohol): baja solo con el conteo mensual. CONTROLLED: se descuenta por atención.
+  tracking   String   @default("DAILY")
+  supplierId String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -2853,6 +2859,10 @@ model InventoryProduct {
   stocks    InventoryStock[]
   movements InventoryMovement[]
   supplies  TreatmentSupply[]
+  supplier   Supplier?            @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  countLines InventoryCountLine[]
+  orderLines InventoryOrderLine[]
+  notices    InventoryNotice[]
 
   @@unique([clinicId, name])
   @@index([clinicId, archived])
@@ -2890,6 +2900,8 @@ model InventoryMovement {
   unitCost      Int?
   note          String?
   treatmentId   String?
+  // A quién se le aplicó (insumos controlados): permite saber qué lote recibió cada paciente.
+  patientId     String?
   transferGroup String?
   actorId       String
   createdAt     DateTime @default(now())
@@ -2901,6 +2913,7 @@ model InventoryMovement {
 
   @@index([clinicId, createdAt])
   @@index([productId, createdAt])
+  @@index([patientId])
 }
 
 /// F-020 · Insumos que usa un tratamiento por sesión, para descontarlos de una vez.
@@ -3646,6 +3659,11 @@ model Resource {
   maintenanceEveryDays Int?
   /// F-011: unidades iguales del recurso (p. ej. 3 equipos de láser iguales): lo pueden usar a la vez hasta N citas.
   units                Int      @default(1)
+  // Foto del equipo (archivo privado).
+  photoKey             String?
+  photoProvider        String?
+  photoMime            String?
+  photoFileId          String?
 
   clinic       Clinic                @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   box          Box?                  @relation(fields: [boxId], references: [id], onDelete: Cascade)
@@ -4228,6 +4246,8 @@ model Supplier {
   updatedAt   DateTime @updatedAt
 
   expenses Expense[]
+  products InventoryProduct[]
+  orders   InventoryOrder[]
 
   @@unique([clinicId, name])
 }
@@ -4351,6 +4371,11 @@ model ResourceMaintenance {
   provider    String?
   cost        Int?
   notes       String?
+  // Certificado de la mantención (archivo privado, PDF o imagen).
+  certKey      String?
+  certProvider String?
+  certMime     String?
+  certFileId   String?
   createdById String
   createdAt   DateTime @default(now())
 
@@ -4680,7 +4705,6 @@ model PaymentRefundRecord {
   @@index([paymentId])
 }
 
-
 /// 3.4 · Máquinas de tarjeta de bancos sin convenio («BCI», «Transbank», «Getnet»…), por sede.
 model ExternalCardMachine {
   id        String   @id @default(cuid())
@@ -4916,7 +4940,6 @@ model MedicationCatalogImport {
   importedAt DateTime @default(now())
 }
 
-
 // «Recetas frecuentes» de cada profesional (sin datos de pacientes).
 
 /// PA18 · Medición o anotación guardada del visor DICOM (por estudio, serie e imagen), con autor y fecha.
@@ -5034,4 +5057,89 @@ model SalaReplacement {
 
   @@index([appointmentId, requestedById, createdAt])
   @@index([clinicId, status, createdAt])
+}
+
+// Rediseño fase 5 · Conteo mensual de los insumos del día a día. Uno por sede y mes (AAAA-MM).
+model InventoryCount {
+  id          String    @id @default(cuid())
+  clinicId    String
+  month       String
+  status      String    @default("OPEN") // OPEN | DONE
+  startedById String
+  finishedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  lines InventoryCountLine[]
+
+  @@unique([clinicId, month])
+}
+
+model InventoryCountLine {
+  id          String   @id @default(cuid())
+  countId     String
+  productId   String
+  warehouseId String
+  // Lo que había más lo comprado, según Zensya, y lo que se contó. El consumo es la diferencia.
+  expected    Int
+  counted     Int
+  actorId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  count   InventoryCount   @relation(fields: [countId], references: [id], onDelete: Cascade)
+  product InventoryProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([countId, productId, warehouseId])
+  @@index([productId])
+}
+
+// Pedido a un proveedor. SENT: se mandó y suma como «en camino». RECEIVED: entró al stock.
+model InventoryOrder {
+  id           String    @id @default(cuid())
+  clinicId     String
+  supplierId   String?
+  supplierName String
+  status       String    @default("SENT") // SENT | RECEIVED | CANCELLED
+  channel      String? // WHATSAPP | EMAIL | PDF
+  expenseId    String?
+  createdById  String
+  receivedById String?
+  receivedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  supplier Supplier?            @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  lines    InventoryOrderLine[]
+
+  @@index([clinicId, status, createdAt])
+}
+
+model InventoryOrderLine {
+  id        String @id @default(cuid())
+  orderId   String
+  productId String
+  quantity  Int
+  received  Int?
+  unitCost  Int?
+
+  order   InventoryOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product InventoryProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, productId])
+  @@index([productId])
+}
+
+// Aviso de que un insumo se acaba: uno abierto por producto (índice único parcial en la migración).
+model InventoryNotice {
+  id           String    @id @default(cuid())
+  clinicId     String
+  productId    String
+  source       String    @default("AUTO") // AUTO | PERSON
+  reportedById String?
+  escalatedAt  DateTime?
+  resolvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  product InventoryProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, resolvedAt])
 }

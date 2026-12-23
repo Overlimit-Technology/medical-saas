@@ -4,8 +4,11 @@ import { addDaysToDateString, chileDateString, chileLocalToDate } from "@/lib/ch
 import { RULES, ruleMeta, shortName, type RuleKey, type TaskTypeKey } from "@/lib/tasks/catalog";
 import { SURVEY_LOW_SCORE } from "@/lib/surveys";
 import { loadOverdueControls } from "@/server/seguimiento/controls";
+import { MAINTENANCE_TASK_DAYS } from "@/lib/resources/maintenance";
 import { MaintenanceService } from "@/server/resources/MaintenanceService";
+import { monthName } from "@/lib/inventory/monthly";
 import { InventoryService } from "@/server/inventory/InventoryService";
+import { countDue, syncNotices } from "@/server/inventory/notices";
 import { getReportes } from "@/server/reportes/ReportesService";
 import { performanceAlerts, type PerformanceAlert } from "@/lib/reportes/alerts";
 
@@ -277,7 +280,7 @@ const COMPUTE: Record<RuleKey, (c: Ctx) => Promise<DesiredTask[]>> = {
   },
 
   async MANTENCION_EQUIPO({ clinicId, today }) {
-    const rows = (await MaintenanceService.schedule(clinicId, today)).filter((r) => r.due && (r.state === "soon" || r.state === "overdue"));
+    const rows = (await MaintenanceService.schedule(clinicId, today)).filter((r) => r.due && r.due <= addDaysToDateString(today, MAINTENANCE_TASK_DAYS));
     const short = (iso: string) => dayLabel(new Date(`${iso}T12:00:00-03:00`));
     return rows.map((r) => ({
       // Con la fecha: al registrar la mantención cambia la próxima fecha y esta tarea se cierra sola.
@@ -307,17 +310,31 @@ const COMPUTE: Record<RuleKey, (c: Ctx) => Promise<DesiredTask[]>> = {
       assignedRole: "ADMIN" as const,
     }));
   },
-  async STOCK_BAJO({ clinicId, today }) {
-    const { low } = await InventoryService.alerts(clinicId);
-    return low.map((p) => ({
-      // Una por producto: sigue abierta mientras siga bajo y se cierra sola al reponer.
-      dedupeKey: `STOCK:${p.id}`,
-      title: p.level === "out" ? `Reponer ${p.name} (se agotó)` : `Reponer ${p.name} (${p.total === 1 ? "queda" : "quedan"} ${p.total}, mínimo ${p.minStock})`,
+  async STOCK_BAJO({ clinicId, now, today }) {
+    const { owner, open } = await syncNotices(clinicId, now);
+    return open.map((n) => ({
+      // Con el id del aviso: si se repone y meses después vuelve a faltar, es otra tarea.
+      dedupeKey: `STOCK:${n.id}`,
+      title: `Pedir ${n.name} (${n.text})`,
       type: "OTHER" as const,
       dueAt: todayDue(today),
       dueHasTime: false,
-      assignedRole: "ADMIN" as const,
+      ...(owner ? { assignedToUserId: owner } : { assignedRole: "ADMIN" as const }),
     }));
+  },
+  async CONTEO_INSUMOS({ clinicId, now }) {
+    const due = await countDue(clinicId, now);
+    if (!due) return [];
+    return [
+      {
+        dedupeKey: `CONTEO:${due.month}`,
+        title: `Contar los insumos de ${monthName(due.month)}`,
+        type: "OTHER" as const,
+        dueAt: todayDue(chileDateString(now)),
+        dueHasTime: false,
+        ...(due.owner ? { assignedToUserId: due.owner } : { assignedRole: "ADMIN" as const }),
+      },
+    ];
   },
   async INSUMO_POR_VENCER({ clinicId, today }) {
     const { expiring } = await InventoryService.alerts(clinicId);

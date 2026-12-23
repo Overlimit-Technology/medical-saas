@@ -113,6 +113,7 @@ function resolvePrimaryAction(alert: InternalAlert) {
     return { label: "Revisar", href: `/sala-kine/reemplazo/${encodeURIComponent(alert.referenceId)}` };
   }
 
+  if (alert.referenceType === "INVENTORY") return { label: "Hacer el pedido", href: "/inventario?ver=pedido" };
   // Mención en una tarea: abre la tarea (Tareas la ve cualquiera con el permiso, tenga o no CRM).
   if (alert.referenceType === "TASK" && alert.referenceId) {
     return {

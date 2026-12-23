@@ -12,6 +12,11 @@ export class ApiInputError extends ApiAuthError {
   }
 }
 
+/** Respuesta en CSV (tablas para Power BI y planillas). */
+export class CsvBody {
+  constructor(readonly text: string) {}
+}
+
 const HEADERS = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 
 export function apiV1(scope: ApiScope, route: string, fn: (ctx: ApiContext, url: URL) => Promise<{ body: unknown; count: number }>) {
@@ -24,6 +29,7 @@ export function apiV1(scope: ApiScope, route: string, fn: (ctx: ApiContext, url:
         { clinicId: ctx.clinicId, actorId: null, actorName: `API «${ctx.keyName}»`, module: "datos", action: "api_read", entityType: "ApiKey", entityId: ctx.keyId, summary: `API «${ctx.keyName}»: ${route} (${count} registro${count === 1 ? "" : "s"})` },
         req,
       );
+      if (body instanceof CsvBody) return new NextResponse(body.text, { headers: { ...HEADERS, "Content-Type": "text/csv; charset=utf-8" } });
       return NextResponse.json(body, { headers: HEADERS });
     } catch (error) {
       if (error instanceof ApiAuthError) return NextResponse.json({ error: { code: error.code, message: error.message } }, { status: error.status, headers: HEADERS });

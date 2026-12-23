@@ -9,6 +9,7 @@ import { SceneBackground, useAppearance } from "@/presentation/common/appearance
 import { Toaster } from "@/presentation/ui/toast";
 import { MagneticButtons } from "@/presentation/ui/motion";
 import GlobalSearch from "@/presentation/shell/GlobalSearch";
+import LowStockPanel from "@/presentation/inventory/LowStockPanel";
 import HeaderShortcuts from "@/presentation/shell/HeaderShortcuts";
 import ClinicBrandTheme, { ClinicMark } from "@/presentation/common/ClinicBrandTheme";
 import { ShellContext, useShell } from "@/presentation/shell/useShell";
@@ -86,6 +87,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
       <SalaDock ctx={shell.ctx} />
       <GlobalSearch shell={shell} open={search} onOpenChange={setSearch} />
+      <LowStockPanel />
     </div>
     </ShellContext.Provider>
   );

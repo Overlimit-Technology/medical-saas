@@ -9,6 +9,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Dumbbell, Lock, X } from "lucide-react";
+import { PackageMinus } from "lucide-react";
+import { openLowStock } from "@/presentation/inventory/api";
 import { Button, IconButton, Skeleton, cn, useToast } from "@/presentation/ui";
 import type { Values } from "@/lib/sala-kine/ficha";
 import PinEntry from "./PinEntry";
@@ -234,6 +236,7 @@ export default function SalaPanel({ target, onTarget, onHide }: { target: string
       <header className="flex items-center gap-2 border-b border-line px-4 py-3">
         <Dumbbell className="h-5 w-5 text-accent-strong" aria-hidden />
         <h2 className="flex-1 font-display text-base font-bold text-ink">Sala</h2>
+        <IconButton icon={PackageMinus} label="Se está acabando un insumo" onClick={openLowStock} />
         {ficha ? <Button size="sm" variant="secondary" icon={Lock} onClick={() => void lock()}>Bloquear</Button> : null}
         <IconButton icon={X} label="Ocultar la sala" onClick={() => void lock().then(onHide)} />
       </header>

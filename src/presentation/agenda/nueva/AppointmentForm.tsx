@@ -404,6 +404,9 @@ export default function AppointmentForm({
                 return <Chip key={r.id} label={down ? `${r.name} · en mantención` : r.name} selected={on} onClick={() => (down && !on ? undefined : toggleResource(r.id))} />;
               })}
             </div>
+            {resourceChoices.filter((r) => r.overdue && resourceIds.includes(r.id)).map((r) => (
+              <p key={r.id} role="status" className="mt-2 rounded-xl bg-warning-soft px-3 py-2 text-sm text-ink">{r.name} tiene la mantención vencida. Puedes agendar igual, pero avísale a quien ve los equipos.</p>
+            ))}
             <p className="mt-1.5 text-xs text-ink-3">Se reservan con la cita: no se pueden usar en otra a la misma hora.</p>
           </fieldset>
         ) : null}

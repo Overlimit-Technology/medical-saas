@@ -42,7 +42,7 @@ export type AgendaContext = {
   closingTime: string;
   boxes: { id: string; name: string; maintenance?: boolean }[];
   /** PA11: salas y equipos reservables de la sede (los boxes van aparte). */
-  resources?: { id: string; name: string; kind: "ROOM" | "EQUIPMENT"; status: "ACTIVE" | "MAINTENANCE" }[];
+  resources?: { id: string; name: string; kind: "ROOM" | "EQUIPMENT"; status: "ACTIVE" | "MAINTENANCE"; overdue?: boolean }[];
   doctors: { id: string; name: string; profession: string | null }[];
   me: { id: string; role: string };
   /** Vacaciones aprobadas (días AAAA-MM-DD, inclusive): bloquean el carril del profesional. */

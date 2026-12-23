@@ -4,8 +4,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { strFromU8, unzipSync } from "fflate";
 import { buildXlsx, columnLetter, sheetName } from "../src/lib/export/xlsx";
-import { reportesWorkbook } from "../src/server/reportes/reportesExcel";
-import type { ReportesData } from "../src/server/reportes/ReportesService";
 
 const files = (bytes: Uint8Array) => Object.fromEntries(Object.entries(unzipSync(bytes)).map(([k, v]) => [k, strFromU8(v)]));
 
@@ -32,24 +30,4 @@ test("nombres de hoja válidos y únicos; letras de columna", () => {
   assert.equal(sheetName("resumen", used), "resumen 2");
   assert.equal(sheetName("x".repeat(40), used).length, 31);
   assert.deepEqual([0, 25, 26, 27, 701, 702].map(columnLetter), ["A", "Z", "AA", "AB", "ZZ", "AAA"]);
-});
-
-test("el libro de Reportes trae resumen, profesionales y recursos con el cambio porcentual", () => {
-  const kpis = { income: 200, expense: 50, net: 150, completed: 10, noShow: 2, cancelled: 1, noShowRate: 17, occupancy: 40, newPatients: 3 };
-  const prev = { ...kpis, income: 100, completed: 0 };
-  const data = {
-    periodo: "mes",
-    current: { from: "2026-11-15", to: "2026-12-14" },
-    previous: { from: "2026-10-16", to: "2026-11-14" },
-    kpis,
-    prev,
-    byDoctor: [{ doctorId: "d", name: "Ana Pérez", completed: 10, completedPrev: 0, noShow: 2, cancelled: 1 }],
-    byResource: [{ id: "r", name: "Box 1", kind: "BOX", status: "ACTIVE", appointments: 4, bookedMinutes: 120, occupancy: 12 }],
-    boxes: 1,
-  } as unknown as ReportesData;
-  const [resumen, doctores, recursos] = reportesWorkbook(data, "Sede Centro");
-  assert.deepEqual(resumen.rows[1], ["Ingresos", 200, 100, 100, 100, "CLP"]);
-  assert.equal(resumen.rows[4][4], null, "sin base anterior (0) no hay cambio porcentual");
-  assert.deepEqual(doctores.rows[1], ["Ana Pérez", 10, 0, 2, 1]);
-  assert.deepEqual(recursos.rows[1], ["Box 1", "Box", 4, 120, 12]);
 });

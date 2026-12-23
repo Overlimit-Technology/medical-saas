@@ -25,7 +25,7 @@ const schema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("OUT"), productId: id, warehouseId: id, quantity: qty, lotCode: z.string().max(80).nullable().optional(), note }),
   z.object({ kind: z.literal("ADJUST"), productId: id, warehouseId: id, counted: qty, lotCode: z.string().max(80).optional(), note }),
   z.object({ kind: z.literal("TRANSFER"), productId: id, warehouseId: id, toWarehouseId: id, quantity: qty, note }),
-  z.object({ kind: z.literal("TREATMENT"), treatmentId: id, warehouseId: id, sessions: z.number().int().optional(), note }),
+  z.object({ kind: z.literal("TREATMENT"), treatmentId: id, warehouseId: id, sessions: z.number().int().optional(), patientId: id.nullable().optional(), note }),
 ]);
 
 /** F-020 · POST /api/inventario/movimientos → entrada, salida, ajuste, traslado o descontar los insumos de un tratamiento. */

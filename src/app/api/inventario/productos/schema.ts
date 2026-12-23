@@ -6,4 +6,6 @@ export const productSchema = z.object({
   category: z.string().max(80).nullable().optional(),
   unit: z.string().max(20).optional(),
   minStock: z.number().int().optional(),
+  tracking: z.enum(["DAILY", "CONTROLLED"]).optional(),
+  supplierId: z.string().max(60).nullable().optional(),
 });

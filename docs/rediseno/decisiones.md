@@ -378,6 +378,14 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-248 | **Sin nadie que autorice:** se anota la sesión de hoy y se ven alergias y contraindicaciones, sin historial. Se avisa a administración. |
 | D-249 | **Cambiar de profesional una cita de hoy de kinesiología** desde Agenda, sesiones grupales o FHIR pide el mismo permiso, para que no sirva de atajo. |
 | D-250 | **Ficha corta** (`src/lib/sala-kine/ficha.ts`): dolor, técnicas, ejercicios, tolerancia y próxima sesión. La nota es obligatoria si toleró mal o subió el dolor. «Copiar sesión anterior» no copia dolor, tolerancia ni nota. Terminada no se edita: solo correcciones con autor y fecha. |
+| D-251 | **Reportes en un solo panel**: seis pestañas, filtros cruzados en la dirección y cada cifra abre su lista. Las cifras y las listas salen de los mismos hechos (`src/lib/reportes/panel.ts`). Motivo: antes solo se descargaba un Excel y se saltaba a otras pantallas. |
+| D-252 | Lo cobrado en Reportes, Sucursales y alertas sale de `loadMoneyRows` (caja por turno + caja antigua). «Pacientes nuevos» son quienes se atendieron por primera vez en el período. Motivo: reportes no sumaba la caja por turno y cada pantalla contaba distinto a los pacientes nuevos. |
+| D-253 | Se quitó «Explicar con IA» de la pantalla de Reportes (la ruta queda). «Qué mirar hoy» usa reglas fijas. Motivo: la IA está en pausa y no se simula. |
+| D-254 | **Power BI**: `/api/v1/reports/[table]` en CSV con llave `reports:read`, enviada en el encabezado. Sin nombres, RUT, contacto ni datos clínicos. Motivo: conexión automática sin sacar datos de pacientes. |
+| D-255 | **Inventario**: «Del día a día» baja solo con el conteo mensual; «Controlado» se descuenta por atención, con paciente y lote. Un solo aviso abierto por insumo (`InventoryNotice`). Motivo: nadie anota cada guante ni vigila el stock a diario. |
+| D-256 | «Se está acabando» lo aprieta cualquier persona del equipo, sin permiso de inventario; solo ve nombres de insumos. A los 3 días sin pedido se avisa a Administración. Motivo: quien nota que falta algo casi nunca es quien lo compra. |
+| D-257 | Recibir un pedido suma stock y deja el gasto **por pagar**, no pagado. Motivo: zensya no sabe cuándo ni cómo se pagó. |
+| D-258 | **Equipos**: «por vencer» son 30 días; la tarea se crea 7 días antes. La mantención vencida avisa al agendar y no lo impide. Foto y certificado son archivos privados. Motivo: el semáforo da tiempo de coordinar sin llenar Tareas. |
 
 ## CRM · Comentarios de Instagram · 2026-12-06
 

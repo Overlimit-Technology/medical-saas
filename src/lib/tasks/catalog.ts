@@ -21,7 +21,7 @@ export const TASK_TYPES: Record<TaskTypeKey, { label: string; plural: string; ic
  * Permiso para ver una tarea. Además de los de src/lib/permissions hay tres especiales:
  * RECEPCION (Agenda sin ser Profesional), CAJA (canUseCaja) y ADMIN.
  */
-export type TaskPermission = "AGENDA" | "LEADS" | "CLINICAL_VISITS" | "USERS" | "PATIENTS" | "LIQUIDACIONES" | "RECEPCION" | "CAJA" | "ADMIN";
+export type TaskPermission = "AGENDA" | "LEADS" | "CLINICAL_VISITS" | "USERS" | "PATIENTS" | "LIQUIDACIONES" | "RECEPCION" | "CAJA" | "INVENTARIO" | "ADMIN";
 
 export type RuleKey =
   | "RESERVA_ONLINE"
@@ -37,7 +37,8 @@ export type RuleKey =
   | "MANTENCION_EQUIPO"
   | "DESEMPENO_BAJA"
   | "STOCK_BAJO"
-  | "INSUMO_POR_VENCER";
+  | "INSUMO_POR_VENCER"
+  | "CONTEO_INSUMOS";
 
 export type RuleMeta = {
   key: RuleKey;
@@ -181,15 +182,27 @@ export const RULES: RuleMeta[] = [
   },
   {
     key: "STOCK_BAJO",
-    label: "Stock bajo",
-    sentence: "Si un producto llega a su mínimo, crear una tarea para reponerlo.",
-    example: "Reponer guantes (quedan 2 cajas)",
+    label: "Insumos que se acaban",
+    sentence: "Si un insumo alcanza para una semana o menos, o alguien avisa que se acaba, crear una tarea para pedirlo.",
+    example: "Pedir guantes talla M (queda para unos 6 días)",
     description:
-      "Productos del Inventario con «Stock mínimo»: \"Reponer …\" cuando el total queda en el mínimo o bajo él (o se agota). Se cierra sola al registrar la entrada.",
-    audience: "El administrador",
+      "Insumos del Inventario que alcanzan para 7 días o menos, que llegaron a su mínimo o que alguien marcó con «Se está acabando». Se cierra sola al recibir el pedido. Si en 3 días nadie la resuelve, avisa también a Administración.",
+    audience: "La persona encargada del inventario (si no hay, Administración)",
     defaultEnabled: true,
     type: "OTHER",
-    requiredPermission: "ADMIN",
+    requiredPermission: "INVENTARIO",
+  },
+  {
+    key: "CONTEO_INSUMOS",
+    label: "Conteo del mes",
+    sentence: "Una vez al mes, crear una tarea para contar los insumos del día a día.",
+    example: "Contar los insumos de enero",
+    description:
+      "Con el conteo, Zensya sabe cuánto se gasta, para cuántos días alcanza y qué pedir. El día del mes se elige en Inventario › Ajustes. Se cierra sola al terminar de contar.",
+    audience: "La persona encargada del inventario (si no hay, Administración)",
+    defaultEnabled: true,
+    type: "OTHER",
+    requiredPermission: "INVENTARIO",
   },
   {
     key: "INSUMO_POR_VENCER",

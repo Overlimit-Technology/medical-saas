@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ClipboardList, Plus, Trash2, Wrench } from "lucide-react";
-import { Badge, Button, Chip, Field, Input, Select } from "@/presentation/ui";
+import { Badge, Button, Chip, Field, Input, Select, cn } from "@/presentation/ui";
 import { Loading, Notice, PageHead } from "@/presentation/ui/zs";
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
 import { MaintenancePanel } from "./MaintenancePanel";
@@ -40,6 +40,13 @@ async function call(url: string, init: RequestInit) {
   return j;
 }
 
+const LIGHT = [
+  { key: "overdue", label: "Vencidas", dot: "bg-danger" },
+  { key: "soon", label: "Por vencer (30 días)", dot: "bg-warning" },
+  { key: "ok", label: "Al día", dot: "bg-success" },
+] as const;
+const rank = (r: Resource) => (r.maintenanceState === "overdue" ? 0 : r.maintenanceState === "soon" ? 1 : r.maintenanceState === "ok" ? 2 : r.kind === "BOX" ? 4 : 3);
+
 export default function ResourcesSettings() {
   const toast = useToast();
   const confirm = useConfirm();
@@ -51,6 +58,7 @@ export default function ResourcesSettings() {
   const [name, setName] = useState("");
   const [kind, setKind] = useState<"ROOM" | "EQUIPMENT">("EQUIPMENT");
   // Edición de lo que pide un tratamiento: lista de requisitos, cada uno con sus alternativas.
+  const [only, setOnly] = useState<"overdue" | "soon" | "ok" | null>(null);
   const [sheetId, setSheetId] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ treatmentId: string; rows: string[][] } | null>(null);
 
@@ -61,12 +69,12 @@ export default function ResourcesSettings() {
         fetch("/api/resources", { cache: "no-store" }).then((x) => x.json()),
         fetch("/api/resources/treatments", { cache: "no-store" }).then((x) => x.json()),
       ]);
-      if (!r?.ok) throw new Error(r?.error ?? "No se pudieron cargar los recursos.");
+      if (!r?.ok) throw new Error(r?.error ?? "No se pudieron cargar los equipos.");
       setItems(r.items);
       setCanEdit(r.canEdit === true);
       setTreatments(t?.ok ? t.items : []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudieron cargar los recursos.");
+      setError(e instanceof Error ? e.message : "No se pudieron cargar los equipos.");
     }
   }, []);
 
@@ -106,8 +114,8 @@ export default function ResourcesSettings() {
     run(r.id, () => call(`/api/resources/${r.id}`, { method: "PATCH", body: JSON.stringify({ units }) }), units === 1 ? `${r.name}: una unidad.` : `${r.name}: ${units} unidades.`);
 
   const remove = async (r: Resource) => {
-    const yes = await confirm({ title: `¿Quitar «${r.name}»?`, message: r.treatments ? `Deja de pedirse en ${r.treatments} tratamiento(s).` : "Ya no se podrá reservar.", confirmLabel: "Quitar", tone: "danger" });
-    if (yes) await run(r.id, () => call(`/api/resources/${r.id}`, { method: "DELETE" }), "Recurso quitado.");
+    const yes = await confirm({ title: `¿Quitar «${r.name}»?`, message: r.treatments ? `Deja de pedirse en ${r.treatments === 1 ? "1 tratamiento" : `${r.treatments} tratamientos`}.` : "Ya no se podrá reservar.", confirmLabel: "Quitar", tone: "danger" });
+    if (yes) await run(r.id, () => call(`/api/resources/${r.id}`, { method: "DELETE" }), "Listo, lo quitamos.");
   };
 
   const saveRequirements = async () => {
@@ -116,6 +124,11 @@ export default function ResourcesSettings() {
     const ok = await run("req", () => call("/api/resources/treatments", { method: "PUT", body: JSON.stringify({ treatmentId: editing.treatmentId, requirements: rows }) }), "Recursos del tratamiento guardados.");
     if (ok) setEditing(null);
   };
+
+  // Semáforo: solo lo que tiene mantención programada.
+  const light = { overdue: 0, soon: 0, ok: 0 };
+  for (const r of items ?? []) if (r.maintenanceState) light[r.maintenanceState] += 1;
+  const shown = (items ?? []).filter((r) => !only || r.maintenanceState === only).sort((a, b) => rank(a) - rank(b) || (a.nextMaintenance ?? "9").localeCompare(b.nextMaintenance ?? "9"));
 
   const bookable = (items ?? []).filter((r) => r.kind !== "BOX");
 
@@ -127,10 +140,9 @@ export default function ResourcesSettings() {
             <ChevronLeft className="h-4 w-4" />
           </Link>
         }
-        tag="Configuración"
-        title="Recursos"
-        accent="salas y equipos"
-        lead="Lo que se reserva junto con la cita. Una sala o un equipo no se puede usar en dos citas a la misma hora (salvo que tenga varias unidades iguales), y si está en mantención no se ofrece."
+        title="Equipos"
+        accent="y mantención"
+        lead="Tus máquinas y salas, y cuándo le toca revisión a cada una."
       />
 
       {error ? <Notice tone="err">{error}</Notice> : null}
@@ -138,12 +150,22 @@ export default function ResourcesSettings() {
 
       {items ? (
         <>
-          {canEdit ? null : <Notice>Solo quien administra boxes puede cambiar los recursos.</Notice>}
+          {canEdit ? null : <Notice>Solo quien administra boxes puede hacer cambios aquí.</Notice>}
+
+          <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label="Semáforo de mantenciones">
+            {LIGHT.map((l) => (
+              <button key={l.key} type="button" aria-pressed={only === l.key} onClick={() => setOnly(only === l.key ? null : l.key)} className={cn("flex items-center gap-3 rounded-2xl border p-4 text-left transition", only === l.key ? "border-accent bg-accent-soft" : "border-line bg-surface hover:border-ink-3")}>
+                <span aria-hidden className={cn("h-4 w-4 shrink-0 rounded-full", l.dot)} />
+                <span className="flex-1 text-sm font-medium text-ink">{l.label}</span>
+                <span className="font-display text-2xl font-bold tabular-nums text-ink">{light[l.key]}</span>
+              </button>
+            ))}
+          </div>
 
           <section className="rounded-2xl border border-line bg-surface p-4">
-            <h2 className="font-semibold text-ink">Recursos de la sede</h2>
+            <h2 className="font-semibold text-ink">Tus equipos y salas</h2>
             <ul className="mt-2 divide-y divide-line">
-              {items.map((r) => (
+              {shown.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <div className="min-w-0">
                     <p className="flex items-center gap-2 text-sm font-medium text-ink">
@@ -153,10 +175,10 @@ export default function ResourcesSettings() {
                     <p className="text-xs text-ink-2">
                       {KIND_LABEL[r.kind]}
                       {r.units > 1 ? ` · ${r.units} unidades` : ""}
-                      {r.kind === "BOX" ? " · se edita en Boxes" : r.treatments ? ` · lo piden ${r.treatments} tratamiento(s)` : ""}
+                      {r.kind === "BOX" ? " · se edita en Boxes y salas" : r.treatments ? ` · lo ${r.treatments === 1 ? "pide 1 tratamiento" : `piden ${r.treatments} tratamientos`}` : ""}
                       {r.nextMaintenance ? ` · próxima mantención ${shortDay(r.nextMaintenance)}` : ""}
                     </p>
-                    {r.maintenanceState === "overdue" ? <Badge tone="danger">Mantención atrasada</Badge> : r.maintenanceState === "soon" ? <Badge tone="warning">Mantención esta semana</Badge> : null}
+                    {r.maintenanceState === "overdue" ? <Badge tone="danger">Vencida</Badge> : r.maintenanceState === "soon" ? <Badge tone="warning">Por vencer</Badge> : null}
                   </div>
                   {canEdit ? (
                     <div className="flex items-center gap-1">
@@ -179,10 +201,10 @@ export default function ResourcesSettings() {
                         </label>
                       ) : null}
                       <Button size="sm" variant="ghost" icon={ClipboardList} onClick={() => setSheetId(r.id)}>
-                        Ficha
+                        {r.maintenanceState === "overdue" || r.maintenanceState === "soon" ? "Ya se hizo la mantención" : "Ver ficha"}
                       </Button>
                       <Button size="sm" variant={r.status === "MAINTENANCE" ? "secondary" : "ghost"} icon={Wrench} loading={busy === r.id} onClick={() => void toggleMaintenance(r)}>
-                        {r.status === "MAINTENANCE" ? "Quitar mantención" : "En mantención"}
+                        {r.status === "MAINTENANCE" ? "Ya se puede usar" : "Dejar fuera de uso"}
                       </Button>
                       {r.kind !== "BOX" ? <Button size="sm" variant="ghost" icon={Trash2} aria-label={`Quitar ${r.name}`} onClick={() => void remove(r)} /> : null}
                     </div>
