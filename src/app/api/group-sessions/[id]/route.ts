@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { requireAction } from "@/server/auth/requireAction";
 import { GroupSessionService } from "@/server/group-sessions/GroupSessionService";
+import { SalaAccess } from "@/server/sala/SalaAccess";
 import { groupFail } from "@/server/group-sessions/http";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     const parsed = patchSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     const d = parsed.data;
+    await SalaAccess.assertCanReassign(session, { groupSessionId: params.id }, { doctorId: d.doctorId, startAt: d.startAt ? new Date(d.startAt) : undefined });
     const r = await GroupSessionService.update(
       session.clinicId,
       params.id,

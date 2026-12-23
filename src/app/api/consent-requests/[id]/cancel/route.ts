@@ -25,7 +25,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       if (user?.clinicalPinHash) {
         if (!body.data.pin) return NextResponse.json({ ok: false, error: "Escribe tu PIN para salir de la firma.", code: "PIN_REQUIRED" }, { status: 423 });
         try {
-          await unlockWithPin(session, body.data.pin, req);
+          await unlockWithPin(session, body.data.pin);
         } catch (error) {
           const message = error instanceof ClinicalLockedError ? error.message : error instanceof Error ? error.message : "PIN incorrecto.";
           return NextResponse.json({ ok: false, error: message }, { status: 403 });

@@ -38,7 +38,7 @@ export async function GET() {
     const doctorList = (Array.isArray(doctors) ? doctors : doctors ? [doctors] : []).map((d) => ({
       id: d.id,
       name: d.profile ? `${d.profile.firstName} ${d.profile.lastName}`.trim() : d.email,
-      profession: d.doctorProfile?.profession?.name ?? null,
+      profession: d.doctorProfile?.profession?.name ?? d.doctorProfile?.specialty ?? null,
     }));
 
     const canEdit = !isDoctor && hasPermission(session.role, session.permissions, "AGENDA", sa);

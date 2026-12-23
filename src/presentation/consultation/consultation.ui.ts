@@ -24,7 +24,7 @@ export const ui = {
   option: (on: boolean) =>
     `inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 py-1 text-left text-[13.5px] font-medium transition-colors duration-150 disabled:cursor-not-allowed ${
       on
-        ? "border-accent bg-accent text-[#080b04]"
+        ? "border-accent bg-accent text-on-accent"
         : "border-[#c3ced6] bg-white text-[#1f3142] hover:border-accent hover:bg-accent-mist"
     }`,
   /** Atajo de texto ("+ Sin alergias conocidas"). */

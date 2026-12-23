@@ -5015,3 +5015,23 @@ model Prescription {
   @@index([clinicId, patientId, createdAt])
   @@index([clinicId, doctorId, createdAt])
 }
+
+// Rediseño fase 4 · Sala de kinesiología: quién atiende en lugar del profesional asignado y quién lo autorizó.
+// Sirve para una cita y una persona; al cerrar la sesión queda CLOSED y deja de dar acceso.
+model SalaReplacement {
+  id               String    @id @default(cuid())
+  clinicId         String
+  appointmentId    String
+  patientId        String
+  requestedById    String
+  assignedDoctorId String
+  // PENDING | APPROVED | REJECTED | LIMITED (sin autorización: solo la sesión de hoy) | CLOSED
+  status           String    @default("PENDING")
+  decidedById      String?
+  decidedAt        DateTime?
+  closedAt         DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([appointmentId, requestedById, createdAt])
+  @@index([clinicId, status, createdAt])
+}

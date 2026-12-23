@@ -108,6 +108,11 @@ function resolvePrimaryAction(alert: InternalAlert) {
     };
   }
 
+  // Alguien pide atender en lugar del profesional asignado: se decide con el PIN, también desde el celular.
+  if (alert.referenceType === "SALA_REPLACEMENT" && alert.referenceId) {
+    return { label: "Revisar", href: `/sala-kine/reemplazo/${encodeURIComponent(alert.referenceId)}` };
+  }
+
   // Mención en una tarea: abre la tarea (Tareas la ve cualquiera con el permiso, tenga o no CRM).
   if (alert.referenceType === "TASK" && alert.referenceId) {
     return {

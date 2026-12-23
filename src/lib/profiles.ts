@@ -36,6 +36,7 @@ export const PERMISSION_HELP: Record<UserPermission, string> = {
   REPORTES: "Ver ingresos, ocupación e inasistencias de la sede.",
   SEGUIMIENTO: "Ver el avance y los pagos de los tratamientos de los pacientes.",
   INVENTARIO: "Ver y mover el stock de insumos y productos (entradas, salidas, conteos y traslados).",
+  REEMPLAZOS: "Autorizar que otro profesional atienda a un paciente que no es suyo, y cambiar al profesional de una cita de kinesiología de hoy.",
 };
 
 /** Permisos que dan acceso a datos clínicos. */

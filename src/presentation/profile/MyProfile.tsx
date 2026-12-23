@@ -14,6 +14,7 @@ const MyLiquidacionesTab = dynamic(() => import("@/presentation/settings/tabs/My
 const TwoFactorProfileCard = dynamic(() => import("@/presentation/security/TwoFactorProfileCard"), { ssr: false });
 const MisBoletas = dynamic(() => import("@/presentation/liquidaciones/MisBoletas"), { ssr: false });
 
+const PinCard = dynamic(() => import("./PinCard"), { ssr: false });
 const PrivateModeCard = dynamic(() => import("./PrivateModeCard"), { ssr: false });
 
 type Tab = "pantalla" | "datos" | "vacaciones" | "boleta" | "liquidaciones" | "seguridad";
@@ -70,7 +71,12 @@ export default function MyProfile() {
             </Suspense>
           )}
           {tab === "liquidaciones" && <MyLiquidacionesTab />}
-          {tab === "seguridad" && <TwoFactorProfileCard />}
+          {tab === "seguridad" && (
+            <>
+              <PinCard />
+              <TwoFactorProfileCard />
+            </>
+          )}
           {tab === "pantalla" && <PrivateModeCard />}
         </>
       )}

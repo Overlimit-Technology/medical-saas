@@ -315,7 +315,7 @@ export default function AttentionFieldInput({ field, value, previous, readOnly, 
           {steps.map((n) => {
             const on = current === n;
             // De verde a rojo para el dolor; turquesa para el resto.
-            const pain = field.id === "pain.eva";
+            const pain = field.id === "pain.eva" || field.id === "kine.painEnd";
             const hue = pain ? 140 - ((n - min) / (max - min || 1)) * 140 : null;
             return (
               <button

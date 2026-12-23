@@ -1289,3 +1289,12 @@ Pasa 5/5 en local. Todo lo creado en estas pruebas se borró.
 - **Pruebas:** `tests/eventAudience.test.ts`, un caso nuevo en `tests/caja.test.ts` y ajustes en tareas y automatizaciones. Navegador local como administración, recepción, profesional y paciente; agenda, caja y chat también en 375 px.
 - **Falta:** subir un audio real a Cloudinary con un micrófono real, el chat 1 a 1 (pide MongoDB), y el cajón de dinero, que espera una prueba con impresora y cajón reales.
 - **Sigue:** fase 4 (sala kine).
+
+## Rediseño general · fase 4 (2026-12-22)
+
+- **Hecho:** sala de kinesiología con PIN, ficha a la derecha, reemplazos autorizados y ficha corta. Ver D-245 a D-250.
+- **Migración aditiva:** `20261224150000_sala_reemplazos`. Aplicarla antes de publicar, junto con las de las fases 2 y 3.
+- **Pruebas:** `tests/salaFicha.test.ts` y `tests/salaAcceso.test.ts` (accesos cruzados, contra base local). Las 4 revisiones FHIR pasan. Navegador local: PIN, autoguardado, cambio de paciente, cierre, corrección, reemplazo, acceso limitado, aprobación desde el celular y bloqueo por inactividad.
+- **Antes de publicar:** ⚠️ validación de un abogado de salud. Cada kinesiólogo crea su PIN en Mi cuenta › Seguridad y tiene su profesión registrada.
+- **Falta:** probar con varias personas a la vez en un computador real.
+- **Sigue:** fase 5 (reportes, sucursales, inventario y equipos).

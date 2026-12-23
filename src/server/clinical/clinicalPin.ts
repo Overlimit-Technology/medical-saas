@@ -30,6 +30,9 @@ export const CLINICAL_IDLE_SECONDS = 120;
 const UNLOCK_SECONDS = CLINICAL_IDLE_SECONDS + 60;
 const MAX_FAILS = 5;
 const FAIL_WINDOW_MS = 10 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Tope del día sin ningún acierto: frena a quien prueba de a poco el PIN de otra persona. */
+const MAX_DAY_FAILS = 20;
 const PIN_RE = /^\d{4,6}$/;
 
 export type ClinicalLockCode = "PIN_REQUIRED" | "PIN_SETUP" | "PIN_BLOCKED";
@@ -73,8 +76,8 @@ async function readUnlock(session: Pick<SessionContext, "userId" | "clinicId">) 
 }
 
 /** Intentos fallidos desde el ultimo acierto (o desde que se creo el PIN) dentro de la ventana. */
-async function recentFails(userId: string) {
-  const since = new Date(Date.now() - FAIL_WINDOW_MS);
+async function recentFails(userId: string, windowMs = FAIL_WINDOW_MS) {
+  const since = new Date(Date.now() - windowMs);
   const lastOk = await prisma.clinicalAccessLog.findFirst({
     where: { userId, action: { in: ["PIN_OK", "PIN_SET"] }, occurredAt: { gte: since } },
     orderBy: { occurredAt: "desc" },
@@ -86,14 +89,16 @@ async function recentFails(userId: string) {
 }
 
 export async function pinStatus(session: SessionContext) {
+  const own = await prisma.user.findUnique({ where: { id: session.userId }, select: { clinicalPinHash: true } });
+  const pinSet = Boolean(own?.clinicalPinHash);
   if (!(await pinRequired(session.clinicId))) {
-    return { required: false, hasPin: true, unlocked: true, blocked: false, idleSeconds: CLINICAL_IDLE_SECONDS };
+    return { pinSet, required: false, hasPin: true, unlocked: true, blocked: false, idleSeconds: CLINICAL_IDLE_SECONDS };
   }
-  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { clinicalPinHash: true } });
-  const fails = user?.clinicalPinHash ? await recentFails(session.userId) : 0;
+  const fails = pinSet ? await recentFails(session.userId) : 0;
   return {
+    pinSet,
     required: true,
-    hasPin: Boolean(user?.clinicalPinHash),
+    hasPin: pinSet,
     unlocked: await readUnlock(session),
     blocked: fails >= MAX_FAILS,
     idleSeconds: CLINICAL_IDLE_SECONDS,
@@ -137,18 +142,27 @@ export async function setPin(session: SessionContext, password: string, pin: str
   await writeUnlock(session.userId, session.clinicId);
 }
 
-export async function unlockWithPin(session: SessionContext, pin: string, req?: Request) {
-  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { clinicalPinHash: true } });
+/**
+ * Revisa el PIN de una persona y deja el intento anotado. El intento se cuenta ANTES de comparar: así, muchos pedidos
+ * a la vez no alcanzan a probar más de MAX_FAILS. Si no se puede anotar, no se compara.
+ */
+export async function verifyPinOf(userId: string, clinicId: string, pin: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { clinicalPinHash: true, clinicalPinSetAt: true } });
   if (!user?.clinicalPinHash) throw new ClinicalLockedError("PIN_SETUP");
-  const fails = await recentFails(session.userId);
-  if (fails >= MAX_FAILS) throw new ClinicalLockedError("PIN_BLOCKED");
-  const ok = PIN_RE.test(pin) && (await verifyPassword(pin, user.clinicalPinHash));
-  await ClinicalAccessService.log({ clinicId: session.clinicId, patientId: "-", userId: session.userId, action: ok ? "PIN_OK" : "PIN_FAIL", resource: "pin", req });
-  if (!ok) {
-    const left = MAX_FAILS - fails - 1;
+  const attempt = await prisma.clinicalAccessLog.create({ data: { clinicId, patientId: "-", userId, action: "PIN_FAIL", resource: "pin" }, select: { id: true } });
+  const [fails, dayFails] = await Promise.all([recentFails(userId), recentFails(userId, DAY_MS)]);
+  if (fails > MAX_FAILS || dayFails > MAX_DAY_FAILS) throw new ClinicalLockedError("PIN_BLOCKED");
+  if (!PIN_RE.test(pin) || !(await verifyPassword(pin, user.clinicalPinHash))) {
+    const left = Math.min(MAX_FAILS - fails, MAX_DAY_FAILS - dayFails);
     if (left <= 0) throw new ClinicalLockedError("PIN_BLOCKED");
-    throw new Error(`PIN incorrecto. Te quedan ${left} intento${left === 1 ? "" : "s"}.`);
+    throw new Error(`PIN incorrecto. ${left === 1 ? "Queda 1 intento" : `Quedan ${left} intentos`}.`);
   }
+  await prisma.clinicalAccessLog.update({ where: { id: attempt.id }, data: { action: "PIN_OK", occurredAt: new Date() } });
+  return { pinSetAt: user.clinicalPinSetAt?.getTime() ?? 0 };
+}
+
+export async function unlockWithPin(session: SessionContext, pin: string) {
+  await verifyPinOf(session.userId, session.clinicId, pin);
   await writeUnlock(session.userId, session.clinicId);
 }
 

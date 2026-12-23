@@ -59,6 +59,8 @@ export type PatientBackgroundData = {
   diseases: string;
   medications: string;
   surgeries: string;
+  /** Lo que no se le debe hacer. En la sala se ve siempre, junto a las alergias. */
+  contraindications?: string;
   updatedAt: string | null;
 };
 

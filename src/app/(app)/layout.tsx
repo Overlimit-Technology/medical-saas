@@ -14,6 +14,7 @@ import ClinicBrandTheme, { ClinicMark } from "@/presentation/common/ClinicBrandT
 import { ShellContext, useShell } from "@/presentation/shell/useShell";
 import { btnClass } from "@/presentation/ui/zs";
 import { workspaceForPath } from "@/lib/navigation";
+import SalaDock from "@/presentation/sala-kine/SalaDock";
 import BillingBanner from "@/presentation/billing/BillingBanner";
 
 /**
@@ -83,6 +84,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
+      <SalaDock ctx={shell.ctx} />
       <GlobalSearch shell={shell} open={search} onOpenChange={setSearch} />
     </div>
     </ShellContext.Provider>

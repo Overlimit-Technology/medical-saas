@@ -1,3 +1,4 @@
+import { SalaAccess } from "@/server/sala/SalaAccess";
 import { AppointmentsService, type AppointmentInput } from "@/server/appointments/AppointmentsService";
 import { requireRole } from "@/server/auth/requireSession";
 import { prisma } from "@/lib/prisma";
@@ -157,6 +158,7 @@ export const PUT = withFhirTransaction(
         createdBy: session.userId,
       };
 
+      await SalaAccess.assertCanReassign(session, { id: internalAppointmentId }, { doctorId: draft.doctorId, patientId, startAt: draft.startAt });
       const item = await AppointmentsService.update(internalAppointmentId, session.clinicId, data);
       const resource = await toFhirAppointment(session.clinicId, item);
       return fhirJsonResponse(resource, 200);

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { readMgSession } from "@/server/auth/mgSession";
 import { clearDevice, loadUser, readDevice, writeDevice } from "@/server/auth/sharedDevice";
+import { clearSala } from "@/server/sala/salaSession";
 import { AuditService } from "@/server/audit/AuditService";
 
 export async function POST(req: Request) {
@@ -40,6 +41,9 @@ export async function POST(req: Request) {
     path: "/",
     expires: new Date(0),
   });
+
+  // La ficha abierta en la sala se cierra con la sesión.
+  clearSala();
 
   // Clear clinic context cookie
   cookies().set("mg_clinic", "", {

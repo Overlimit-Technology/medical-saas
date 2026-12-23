@@ -13,6 +13,7 @@ import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/server/notifications/email";
 import { resolveEmailTemplate } from "@/server/notifications/emailTemplates";
 import { resolveSingleClinicLabel } from "@/server/clinics/clinicDisplay";
+import { SalaAccess } from "@/server/sala/SalaAccess";
 import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
 import { publish } from "@/server/realtime/bus";
 import { formatChile } from "@/lib/chileTime";
@@ -143,6 +144,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     } else {
       requireRole(session.role, ["ADMIN", "SECRETARY"]);
     }
+
+    await SalaAccess.assertCanReassign(session, { id: params.id }, { doctorId: parsed.data.doctorId, patientId: parsed.data.patientId, startAt: startAt ?? undefined });
 
     const data: Partial<AppointmentInput> = {
       patientId: parsed.data.patientId,

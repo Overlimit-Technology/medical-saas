@@ -512,6 +512,8 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/pacientes/", check: (ctx) => perm(ctx, "PATIENTS") || canSeeClinical(ctx) },
   { prefix: "/pacientes", check: (ctx) => perm(ctx, "PATIENTS") },
   { prefix: "/seguimiento", check: (ctx) => perm(ctx, "SEGUIMIENTO") },
+  // El profesional asignado aprueba desde su celular aunque no tenga la agenda; el servidor revisa quién puede.
+  { prefix: "/sala-kine/reemplazo/", check: () => true },
   { prefix: "/sala-kine", check: (ctx) => perm(ctx, "AGENDA") },
   // La consola de una atención trae datos clínicos: solo quien puede verlos (sesión 6, D-87).
   { prefix: "/atenciones/", check: (ctx) => canSeeClinical(ctx) },

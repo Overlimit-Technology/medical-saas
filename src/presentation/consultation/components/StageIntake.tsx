@@ -33,6 +33,7 @@ const BACKGROUND_FIELDS: Array<{ key: keyof Omit<PatientBackgroundData, "updated
   { key: "diseases", label: "Enfermedades", placeholder: "Hipertensión, diabetes tipo 2…", quick: "Sin enfermedades crónicas" },
   { key: "medications", label: "Medicamentos", placeholder: "Losartán 50 mg cada 12 h…", quick: "Sin medicación habitual" },
   { key: "surgeries", label: "Cirugías", placeholder: "Apendicectomía 2015…", quick: "Sin cirugías" },
+  { key: "contraindications", label: "Contraindicaciones", placeholder: "Marcapasos: no usar electroterapia…", quick: "Sin contraindicaciones", alert: true },
 ];
 
 function SaveBadge({ state }: { state: SaveState }) {
@@ -74,7 +75,7 @@ function BackgroundCard({ background, state, readOnly, onChange }: { background:
       )}
       <div className="mt-5 grid gap-x-5 gap-y-4 sm:grid-cols-2">
         {BACKGROUND_FIELDS.map((f) => {
-          const value = background[f.key];
+          const value = background[f.key] ?? "";
           const isAlert = f.alert && value.trim() && !/^sin /i.test(value.trim());
           return (
             <div key={f.key} className="min-w-0">

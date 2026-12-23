@@ -372,6 +372,12 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-242 | **A quién invitar a un evento** (`src/lib/events/audience.ts`). Ordena por asistencia a eventos, tratamientos relacionados e intereses declarados, solo entre quienes aceptaron publicidad. Nunca usa diagnósticos ni notas, y descarta tratamientos sensibles. Por WhatsApp la persona envía uno por uno; Zensya no envía solo. |
 | D-243 | **Audios en el chat del equipo:** 3 minutos como máximo, se escuchan antes de enviar y se reproducen a 1x, 1,5x o 2x. Sin transcripción. |
 | D-244 | **Registro de incidentes** (antes «Eventos adversos») apagado por defecto. Se enciende en Configuración › Atención y servicios. Las sedes que ya tenían registros quedan encendidas. |
+| D-245 | **La sala vive a la derecha de toda la app** (`src/presentation/sala-kine/SalaDock.tsx`, `SalaPanel.tsx`). Una ficha abierta a la vez y las demás personas bloqueadas. Se bloquea a los 2 minutos sin uso dentro del panel; lo no guardado queda solo en la memoria de la pestaña. |
+| D-246 | **El PIN identifica al profesional, no a la cuenta abierta** (`src/server/sala/`). Cookie propia y firmada de 3 minutos (`mg_sala`), válida para esa sede, esa cuenta y esas citas de hoy. El autor de la ficha es quien puso el PIN. |
+| D-247 | **Reemplazos:** nadie se autoriza a sí mismo, salvo administración, y queda destacado. Aprueba el profesional asignado, administración o alguien con «Autorizar reemplazos», siempre con su PIN. Vale para un paciente y una cita. Autorizar no cambia el profesional de la cita ni la liquidación. |
+| D-248 | **Sin nadie que autorice:** se anota la sesión de hoy y se ven alergias y contraindicaciones, sin historial. Se avisa a administración. |
+| D-249 | **Cambiar de profesional una cita de hoy de kinesiología** desde Agenda, sesiones grupales o FHIR pide el mismo permiso, para que no sirva de atajo. |
+| D-250 | **Ficha corta** (`src/lib/sala-kine/ficha.ts`): dolor, técnicas, ejercicios, tolerancia y próxima sesión. La nota es obligatoria si toleró mal o subió el dolor. «Copiar sesión anterior» no copia dolor, tolerancia ni nota. Terminada no se edita: solo correcciones con autor y fecha. |
 
 ## CRM · Comentarios de Instagram · 2026-12-06
 

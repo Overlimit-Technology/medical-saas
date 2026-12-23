@@ -17,6 +17,8 @@ export const USER_PERMISSIONS = [
   { key: "TAREAS", label: "Tareas" },
   // F-020: bodegas, productos y movimientos de stock.
   { key: "INVENTARIO", label: "Inventario" },
+  // Rediseño fase 4: aprobar que otra persona atienda en lugar del profesional asignado (sala de kinesiología).
+  { key: "REEMPLAZOS", label: "Autorizar reemplazos" },
 ] as const;
 
 export type UserPermission = (typeof USER_PERMISSIONS)[number]["key"];

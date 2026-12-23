@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, DoorOpen, Dumbbell, Play, RefreshCw, Timer, UserRoundCheck } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, DoorOpen, Dumbbell, Lock, RefreshCw, Timer, UserRoundCheck } from "lucide-react";
 import { Button, EmptyState, ErrorState, Skeleton, cn, useToast } from "@/presentation/ui";
 import ChargePanel from "@/presentation/caja/ChargePanel";
 import AppointmentPanel from "@/presentation/agenda/nueva/AppointmentPanel";
 import { addDays, chileMinutes, hhmm, labelDay, toInstant, todayStr } from "@/presentation/agenda/nueva/time";
 import { doctorName, patientName, visibleState, type AgendaAppointment, type AgendaContext } from "@/presentation/agenda/nueva/types";
+import { SALA_CHANGED, openSala } from "./salaApi";
 import { salaBoard, salaPlans, salaRoster, sessionTiming, type SalaLane } from "@/lib/sala-kine/salaKine";
 
 type Plan = {
@@ -81,7 +82,12 @@ export default function SalaKine() {
   // La sala se refresca sola cada 30 s (llegadas que marca recepción, sesiones que se cierran).
   useEffect(() => {
     const t = window.setInterval(() => void load(true), 30_000);
-    return () => window.clearInterval(t);
+    const changed = () => void load(true);
+    window.addEventListener(SALA_CHANGED, changed);
+    return () => {
+      window.clearInterval(t);
+      window.removeEventListener(SALA_CHANGED, changed);
+    };
   }, [load]);
 
   // Reglas de la sala en src/lib/sala-kine/salaKine.ts (D-225), con pruebas.
@@ -183,7 +189,7 @@ export default function SalaKine() {
 
       <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* Tablero del día */}
-        <div className="grid min-w-0 gap-4 lg:grid-cols-3">
+        <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,230px),1fr))] gap-4">
           {LANES.map((lane) => {
             const list = byLane[lane.key];
             const Icon = lane.icon;
@@ -214,6 +220,7 @@ export default function SalaKine() {
                       now={now}
                       ctx={ctx}
                       onOpen={() => setOpenId(a.id)}
+                      onRecord={isToday ? () => openSala(a.id) : undefined}
                       onArrived={() => void markArrived(a)}
                     />
                   ))
@@ -304,12 +311,15 @@ function SessionCard({
   now,
   ctx,
   onOpen,
+  onRecord,
   onArrived,
 }: {
   a: AgendaAppointment;
   now: Date;
   ctx: AgendaContext | null;
   onOpen: () => void;
+  /** Abre su ficha en la sala, a la derecha (solo hoy). */
+  onRecord?: () => void;
   onArrived: () => void;
 }) {
   const st = visibleState(a, now);
@@ -356,8 +366,8 @@ function SessionCard({
           {!a.arrivedAt && ctx?.can.edit ? (
             <Button size="sm" variant="secondary" icon={DoorOpen} onClick={onArrived}>Llegó</Button>
           ) : null}
-          {ctx?.can.attend && ctx.me.id === a.doctorId ? (
-            <Button size="sm" icon={Play} onClick={onOpen}>Iniciar sesión</Button>
+          {onRecord ? (
+            <Button size="sm" icon={Lock} variant={a.arrivedAt ? undefined : "ghost"} onClick={onRecord}>Abrir ficha</Button>
           ) : (
             <Button size="sm" variant="ghost" onClick={onOpen}>Ver</Button>
           )}

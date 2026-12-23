@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
     if (parsed.data.action === "set") await setPin(session, parsed.data.password, parsed.data.pin, req);
-    else await unlockWithPin(session, parsed.data.pin, req);
+    else await unlockWithPin(session, parsed.data.pin);
     return NextResponse.json({ ok: true, item: await pinStatus(session) });
   } catch (error) {
     return fail(error, "No se pudo validar el PIN.");

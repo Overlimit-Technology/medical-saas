@@ -70,6 +70,8 @@ type ServiceScope = {
   clinicId: string;
   /** Presente solo cuando el rol es DOCTOR: acota la cita a las suyas. */
   doctorId?: string | null;
+  /** Solo la sala de kinesiología, que ya revisó un reemplazo autorizado (SalaAccess): la cita puede ser de otra persona. */
+  replacement?: boolean;
 };
 
 type ResolvedAppointment = Prisma.AppointmentGetPayload<{ include: typeof appointmentInclude }>;
@@ -272,13 +274,12 @@ export class ConsultationsService {
     await ensureClinicalKeyReady();
     const appointment = await this.resolveAppointment(scope);
     const clean = (value: string) => value.trim().slice(0, 4000);
-    const next = {
+    const next: Record<string, string> = {
       allergies: clean(scope.data.allergies),
       diseases: clean(scope.data.diseases),
       medications: clean(scope.data.medications),
       surgeries: clean(scope.data.surgeries),
     };
-    const payload = encryptField(JSON.stringify(next));
     const row = await prisma.$transaction(
       async (tx) => {
         // PA03: los antecedentes también guardan su historial de cambios.
@@ -289,7 +290,10 @@ export class ConsultationsService {
         } catch {
           before = {};
         }
-        const LABEL: Record<string, string> = { allergies: "Alergias", diseases: "Enfermedades", medications: "Medicamentos", surgeries: "Cirugías" };
+        // Una pantalla que no manda este campo no lo borra.
+        next.contraindications = scope.data.contraindications === undefined ? (before.contraindications ?? "") : clean(scope.data.contraindications);
+        const payload = encryptField(JSON.stringify(next));
+        const LABEL: Record<string, string> = { allergies: "Alergias", diseases: "Enfermedades", medications: "Medicamentos", surgeries: "Cirugías", contraindications: "Contraindicaciones" };
         const byKey = diffValues(before, next, Object.keys(LABEL));
         await recordVersion(tx, {
           clinicId: scope.clinicId,
@@ -324,7 +328,14 @@ export class ConsultationsService {
 
   /** Abre el encuentro, o devuelve el ya abierto si el profesional vuelve a entrar. */
   static async start(
-    scope: ServiceScope & { appointmentId: string; doctorId: string; authorId: string; input: ConsultationStartInput }
+    scope: ServiceScope & {
+      appointmentId: string;
+      doctorId: string;
+      authorId: string;
+      input: ConsultationStartInput;
+      /** La sala usa una versión corta de la ficha: ajusta la estructura antes de copiarla a la atención. */
+      prepare?: (type: AttentionTypeDef) => AttentionTypeDef;
+    }
   ): Promise<ConsultationVisit & { patientId: string }> {
     const appointment = await this.resolveAppointment(scope);
 
@@ -337,11 +348,12 @@ export class ConsultationsService {
       return { id: existing.id, startedAt: existing.startedAt.toISOString(), isClosed: false, patientId: appointment.patientId };
     }
 
-    const type = await AttentionTypesService.resolve({
+    const resolved = await AttentionTypesService.resolve({
       clinicId: scope.clinicId,
       userId: appointment.doctorId,
       key: scope.input.attentionTypeKey,
     });
+    const type = resolved && scope.prepare ? scope.prepare(resolved) : resolved;
     if (!type) throw new Error("Elige un tipo de atencion valido.");
 
     // PA04: los consentimientos que pide el tratamiento o el tipo de atención deben estar firmados antes de iniciar.
@@ -600,7 +612,7 @@ export class ConsultationsService {
       where: {
         id: scope.appointmentId,
         clinicId: scope.clinicId,
-        doctorId: scope.doctorId ?? undefined,
+        doctorId: scope.replacement ? undefined : scope.doctorId ?? undefined,
       },
       include: appointmentInclude,
     });
@@ -950,6 +962,7 @@ export class ConsultationsService {
         diseases: parsed.diseases ?? "",
         medications: parsed.medications ?? "",
         surgeries: parsed.surgeries ?? "",
+        contraindications: parsed.contraindications ?? "",
         updatedAt: updatedAt?.toISOString() ?? null,
       };
     } catch {

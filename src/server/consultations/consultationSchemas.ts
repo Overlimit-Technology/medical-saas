@@ -26,6 +26,7 @@ export const patientBackgroundSchema = z.object({
   diseases: z.string().max(4000).default(""),
   medications: z.string().max(4000).default(""),
   surgeries: z.string().max(4000).default(""),
+  contraindications: z.string().max(4000).optional(),
 });
 
 const followUpNotes = z.string().trim().max(250).nullable().optional();

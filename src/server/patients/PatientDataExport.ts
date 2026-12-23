@@ -47,6 +47,7 @@ export const EXPORT_SECTIONS = [
   { model: "PatientAccount", file: "portal_cuenta.json", label: "Cuenta del portal" },
   { model: "StoredFile", file: "archivos.json", label: "Archivos guardados" },
   { model: "ClinicalAccessLog", file: "registro_accesos.json", label: "Quién abrió su ficha" },
+  { model: "SalaReplacement", file: "reemplazos.json", label: "Reemplazos de profesional en la sala" },
 ] as const;
 
 type Delegate = { findMany(args: unknown): Promise<unknown[]> };

@@ -118,7 +118,7 @@ export function SidePanel({
         tabIndex={-1}
         style={{ maxWidth: width }}
         className={cn(
-          "zs-glass-strong pointer-events-auto absolute inset-y-3 right-3 flex w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-[28px] outline-none max-sm:inset-y-0 max-sm:right-0 max-sm:w-full max-sm:rounded-none",
+          "zs-glass-strong pointer-events-auto absolute inset-y-3 right-[calc(0.75rem+var(--zs-dock,0px))] flex w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-[28px] outline-none max-sm:inset-y-0 max-sm:right-0 max-sm:w-full max-sm:rounded-none",
           "transition-transform duration-slow ease-out",
           visible ? "translate-x-0" : "translate-x-[calc(100%+1rem)]",
         )}

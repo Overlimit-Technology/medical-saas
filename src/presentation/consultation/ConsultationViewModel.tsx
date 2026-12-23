@@ -213,6 +213,7 @@ export function useConsultationViewModel(appointmentId: string) {
         diseases: data.diseases,
         medications: data.medications,
         surgeries: data.surgeries,
+        contraindications: data.contraindications ?? "",
       });
       setBackground((current) => (current ? { ...current, updatedAt } : current));
       setBackgroundState("saved");

@@ -128,6 +128,13 @@ export const PLATFORM_MODULES: Array<{
     description: "Stock de insumos, bodegas y vencimientos",
     category: "ops",
   },
+  {
+    key: "REEMPLAZOS",
+    slug: "reemplazos",
+    label: "Autorizar reemplazos",
+    description: "Aprobar que otra persona atienda en la sala de kinesiología",
+    category: "ops",
+  },
 ];
 
 export const MODULE_COLORS: Record<UserPermission, string> = {
@@ -146,6 +153,7 @@ export const MODULE_COLORS: Record<UserPermission, string> = {
   REPORTES: "bg-sky-50 text-sky-700 ring-sky-100",
   TAREAS: "bg-cyan-50 text-cyan-700 ring-cyan-100",
   INVENTARIO: "bg-orange-50 text-orange-700 ring-orange-100",
+  REEMPLAZOS: "bg-violet-50 text-violet-700 ring-violet-100",
 };
 
 export const MODULE_ACCENTS: Record<UserPermission, string> = {
@@ -164,6 +172,7 @@ export const MODULE_ACCENTS: Record<UserPermission, string> = {
   REPORTES: "bg-sky-500",
   TAREAS: "bg-cyan-500",
   INVENTARIO: "bg-orange-500",
+  REEMPLAZOS: "bg-violet-500",
 };
 
 export function moduleLabel(key: string) {
