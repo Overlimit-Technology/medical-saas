@@ -27,6 +27,7 @@ export async function GET() {
         where: { clinicId },
         select: {
           bookingEnabled: true,
+          incidentsEnabled: true,
           overbookingEnabled: true,
           overbookingMaxPerDay: true,
           portalEnabled: true,
@@ -55,6 +56,7 @@ export async function GET() {
         team,
         vacationsPending,
         bookingEnabled: settings?.bookingEnabled ?? false,
+        incidentsEnabled: settings?.incidentsEnabled ?? false,
         overbookingEnabled: settings?.overbookingEnabled ?? true,
         overbookingMaxPerDay: settings?.overbookingMaxPerDay ?? 2,
         portalEnabled: settings?.portalEnabled ?? false,

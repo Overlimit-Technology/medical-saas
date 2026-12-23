@@ -18,6 +18,8 @@ export type PatientInput = {
   emergencyContactPhone?: string | null;
   /** Sesión 7: acepta recibir comunicaciones (correo/WhatsApp). null = no se ha preguntado. */
   communicationsConsent?: boolean | null;
+  /** «Me interesa»: temas declarados (lib/events/audience). */
+  interests?: string[];
 };
 
 const BLOCKING_APPOINTMENT_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
@@ -199,6 +201,7 @@ export class PatientsService {
     if (input.emergencyContactPhone !== undefined) {
       data.emergencyContactPhone = input.emergencyContactPhone ?? null;
     }
+    if (input.interests !== undefined) data.interests = input.interests;
     if (input.communicationsConsent !== undefined) {
       data.communicationsConsent = input.communicationsConsent;
       data.communicationsConsentAt = input.communicationsConsent === null ? null : new Date();

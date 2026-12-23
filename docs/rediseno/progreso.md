@@ -1280,3 +1280,12 @@ Pasa 5/5 en local. Todo lo creado en estas pruebas se borró.
 - **Pruebas:** `tests/menu.test.ts` y `tests/operationMetrics.test.ts`. 491 en total; fallan las 4 que ya fallaban antes. Navegador local como administración, recepción y coordinación, y en 375 px.
 - **Falta:** recorrerlo con una cuenta de profesional y probar con la base `dev`.
 - **Sigue:** fase 3 (tareas, caja, agenda, eventos, chat e incidentes).
+
+## Rediseño general · fase 3 (2026-12-22)
+
+- **Hecho:** tareas, paneles laterales, caja, agenda, invitados a eventos, audios del chat y registro de incidentes. Ver D-238 a D-244.
+- **Corregido al probar:** la caja mostraba un sobrante falso cuando un medio quedaba en negativo; los menús «Más» y «Administrar» se salían de la pantalla en celular.
+- **Migración aditiva:** `20261224120000_interests_incidents`. Aplicarla antes de publicar, junto con `20261224090000_menu_layout`.
+- **Pruebas:** `tests/eventAudience.test.ts`, un caso nuevo en `tests/caja.test.ts` y ajustes en tareas y automatizaciones. Navegador local como administración, recepción, profesional y paciente; agenda, caja y chat también en 375 px.
+- **Falta:** subir un audio real a Cloudinary con un micrófono real, el chat 1 a 1 (pide MongoDB), y el cajón de dinero, que espera una prueba con impresora y cajón reales.
+- **Sigue:** fase 4 (sala kine).

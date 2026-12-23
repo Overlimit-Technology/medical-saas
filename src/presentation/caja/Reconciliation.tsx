@@ -149,12 +149,12 @@ export default function Reconciliation() {
   const exportUrl = `/api/caja/conciliacion/export?from=${range.from}&to=${range.to}${range.machine ? `&machine=${encodeURIComponent(range.machine)}` : ""}`;
 
   return (
-    <View label="Conciliación">
+    <View label="Comparar con el banco">
       <PageHead
         tag="Caja"
-        title="Conciliación"
-        accent="con la cartola"
-        lead="Compara lo que cobraron las máquinas de los bancos con lo que se anotó en caja como «Máquina externa»."
+        title="Comparar"
+        accent="con el banco"
+        lead="Sube el archivo de movimientos que baja del banco y Zensya te muestra qué cobro no llegó o no se anotó. Compara las máquinas de tarjeta del banco."
         actions={
           <>
             <a className={btnClass("quiet")} href={exportUrl}>

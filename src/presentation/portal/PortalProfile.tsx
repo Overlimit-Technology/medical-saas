@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Lock } from "lucide-react";
+import { INTERESTS, type InterestKey } from "@/lib/events/audience";
 
 type Patient = {
   fullName: string;
@@ -16,6 +17,7 @@ type Patient = {
   city: string;
   emergencyContactName: string;
   emergencyContactPhone: string;
+  interests: InterestKey[];
 };
 
 type Status = { tone: "ok" | "err"; text: string } | null;
@@ -38,6 +40,7 @@ export default function PortalProfile({ slug, patient }: { slug: string; patient
     emergencyContactName: patient.emergencyContactName,
     emergencyContactPhone: patient.emergencyContactPhone,
   });
+  const [interests, setInterests] = useState(patient.interests);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<Status>(null);
   const [pass, setPass] = useState({ current: "", next: "" });
@@ -53,7 +56,7 @@ export default function PortalProfile({ slug, patient }: { slug: string; patient
       const res = await fetch(`/api/portal/${slug}/perfil`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, interests }),
       });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error);
@@ -131,6 +134,18 @@ export default function PortalProfile({ slug, patient }: { slug: string; patient
             <input className="input" id="pf-emetel" inputMode="tel" placeholder="+56 9 1234 5678" value={form.emergencyContactPhone} onChange={set("emergencyContactPhone")} />
           </div>
         </div>
+        <fieldset style={{ marginTop: 22, border: 0, padding: 0 }}>
+          <legend style={{ fontWeight: 600 }}>Me interesa</legend>
+          <p className="small">Si aceptaste recibir novedades, te invitaremos primero a lo que marques.</p>
+          <div className="row" style={{ marginTop: 10, gap: 18, flexWrap: "wrap" }}>
+            {INTERESTS.map((i) => (
+              <label key={i.key} style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44, cursor: "pointer" }}>
+                <input type="checkbox" checked={interests.includes(i.key)} onChange={(e) => setInterests(e.target.checked ? [...interests, i.key] : interests.filter((k) => k !== i.key))} style={{ width: 18, height: 18 }} />
+                {i.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <div className="row" style={{ marginTop: 22, justifyContent: "space-between" }}>
           <Message status={status} />
           <button className="btn" type="submit" disabled={saving}>

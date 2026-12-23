@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const amounts = z.record(z.string(), z.coerce.number().int().min(0));
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("open"), registerId: z.string().min(1), openingAmount: z.coerce.number().int().min(0) }),
-  z.object({ action: z.literal("close"), shiftId: z.string().min(1), counted: amounts, denominations: amounts.optional().nullable(), comment: z.string().max(500).optional().nullable() }),
+  z.object({ action: z.literal("close"), shiftId: z.string().min(1), counted: z.record(z.string(), z.coerce.number().int()), denominations: amounts.optional().nullable(), comment: z.string().max(500).optional().nullable() }),
   z.object({ action: z.literal("handover"), shiftId: z.string().min(1), toUserId: z.string().min(1), countedCash: z.coerce.number().int().min(0), note: z.string().max(300).optional().nullable() }),
   z.object({ action: z.literal("register"), name: z.string().min(1).max(60) }),
 ]);

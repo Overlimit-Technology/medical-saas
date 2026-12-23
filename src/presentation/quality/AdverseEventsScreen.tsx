@@ -6,11 +6,11 @@ import { AlertTriangle, ClipboardList, ShieldAlert, ShieldCheck } from "lucide-r
 import { Card, EmptyState, Loading, Notice, PageHead, Segmented, Stat, StatusPill, View, btnClass, zs } from "@/presentation/ui/zs";
 import { SidePanel } from "@/presentation/ui/SidePanel";
 import { Field } from "@/presentation/ui/Field";
-import { AE_CATEGORIES, AE_SEVERITIES, aeCategoryLabel, aeSeverityLabel, aeStatusLabel, closeProblem, isUrgentSeverity } from "@/lib/quality/adverseEvents";
+import { AE_CATEGORIES, AE_SEVERITIES, INCIDENTS_ABOUT, aeCategoryLabel, aeSeverityLabel, aeStatusLabel, closeProblem, isUrgentSeverity } from "@/lib/quality/adverseEvents";
 import { chileDateString } from "@/lib/chileTime";
 
 /**
- * GC06 · Eventos adversos. Cualquiera del equipo notifica; el Administrador ve todos, analiza y cierra.
+ * GC06 · Registro de incidentes (ex «Eventos adversos»). Cualquiera del equipo notifica; el Administrador ve todos, analiza y cierra.
  * Los graves y centinela avisan de inmediato a Administración y exigen análisis y medidas para cerrarse.
  */
 
@@ -93,7 +93,7 @@ function ReportPanel({ open, onClose, onDone }: { open: boolean; onClose: () => 
   }, [open]);
 
   const submit = async () => {
-    if (!category) return setError("Elige qué tipo de evento fue.");
+    if (!category) return setError("Elige qué pasó.");
     if (!severity) return setError("Elige la gravedad.");
     if (description.trim().length < 10) return setError("Describe qué pasó (al menos 10 letras).");
     setSaving(true);
@@ -123,8 +123,8 @@ function ReportPanel({ open, onClose, onDone }: { open: boolean; onClose: () => 
     <SidePanel
       open={open}
       onClose={onClose}
-      title="Notificar evento adverso"
-      description="Lo ve Administración. Notificar no es culpar: sirve para que no vuelva a pasar."
+      title="Anotar un incidente"
+      description="Lo ve Administración. Anotar no es culpar: sirve para que no vuelva a pasar."
       width={560}
       footer={
         <>
@@ -132,7 +132,7 @@ function ReportPanel({ open, onClose, onDone }: { open: boolean; onClose: () => 
             Cancelar
           </button>
           <button type="button" className={btnClass("primary", "md")} onClick={submit} disabled={saving}>
-            {saving ? "Enviando…" : "Notificar"}
+            {saving ? "Guardando…" : "Anotar"}
           </button>
         </>
       }
@@ -146,7 +146,7 @@ function ReportPanel({ open, onClose, onDone }: { open: boolean; onClose: () => 
             <input type="time" className={zs.input} value={time} onChange={(e) => setTime(e.target.value)} />
           </Field>
         </div>
-        <Field label="Tipo de evento" required>
+        <Field label="Qué pasó" required>
           <select className={zs.input} value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="">Elige…</option>
             {AE_CATEGORIES.map((c) => (
@@ -284,7 +284,7 @@ function DetailPanel({ item, canManage, onClose, onSaved }: { item: Item | null;
     <SidePanel
       open
       onClose={onClose}
-      title={`Evento N° ${item.folio}`}
+      title={`Incidente N° ${item.folio}`}
       description={`${aeCategoryLabel(item.category)} · ${when(item.occurredAt)}`}
       width={600}
       footer={
@@ -300,7 +300,7 @@ function DetailPanel({ item, canManage, onClose, onSaved }: { item: Item | null;
                   {item.status === "REPORTADO" ? "Guardar y pasar a análisis" : "Guardar"}
                 </button>
                 <button type="button" className={btnClass("primary", "md")} disabled={saving} onClick={() => save("CERRADO")}>
-                  Cerrar evento
+                  Cerrar incidente
                 </button>
               </>
             )}
@@ -357,10 +357,10 @@ function DetailPanel({ item, canManage, onClose, onSaved }: { item: Item | null;
         ) : null}
         {canManage ? (
           <>
-            <Field label="Análisis de causas" hint={isUrgentSeverity(item.severity) ? "Obligatorio para cerrar un evento grave o centinela." : "Por qué ocurrió: personas, proceso, equipo, entorno."}>
+            <Field label="Análisis de causas" hint={isUrgentSeverity(item.severity) ? "Obligatorio para cerrar un incidente grave o centinela." : "Por qué ocurrió: personas, proceso, equipo, entorno."}>
               <textarea className={textarea} value={analysis} disabled={closed} maxLength={6000} onChange={(e) => setAnalysis(e.target.value)} />
             </Field>
-            <Field label="Medidas para que no se repita" hint={isUrgentSeverity(item.severity) ? "Obligatorio para cerrar un evento grave o centinela." : undefined}>
+            <Field label="Medidas para que no se repita" hint={isUrgentSeverity(item.severity) ? "Obligatorio para cerrar un incidente grave o centinela." : undefined}>
               <textarea className={textarea} value={corrective} disabled={closed} maxLength={6000} onChange={(e) => setCorrective(e.target.value)} />
             </Field>
             {item.patient ? (
@@ -383,6 +383,7 @@ export default function AdverseEventsScreen() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [canManage, setCanManage] = useState(false);
+  const [off, setOff] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("todos");
   const [reporting, setReporting] = useState(false);
@@ -393,7 +394,7 @@ export default function AdverseEventsScreen() {
     const res = await fetch("/api/eventos-adversos", { cache: "no-store" }).catch(() => null);
     const j = await res?.json().catch(() => null);
     if (!res?.ok || !j?.ok) {
-      setError(j?.error ?? "No se pudieron cargar los eventos.");
+      setError(j?.error ?? "No se pudieron cargar los incidentes.");
       setItems([]);
       return;
     }
@@ -401,6 +402,7 @@ export default function AdverseEventsScreen() {
     setItems(j.items);
     setSummary(j.summary);
     setCanManage(Boolean(j.canManage));
+    setOff(j.enabled === false);
   }, []);
 
   useEffect(() => {
@@ -415,20 +417,20 @@ export default function AdverseEventsScreen() {
   }, [items]);
   const open = items?.find((i) => i.id === openId) ?? null;
   const serious = (summary?.bySeverity.GRAVE ?? 0) + (summary?.bySeverity.CENTINELA ?? 0);
-  const blocked = Boolean(error && !items?.length);
+  const blocked = off || Boolean(error && !items?.length);
 
   return (
-    <View label="Eventos adversos">
+    <View label="Registro de incidentes">
       <PageHead
         tag="Calidad"
-        title="Eventos"
-        accent="adversos"
-        lead={canManage ? "Lo que se notificó en la sede: analízalo, registra las medidas y ciérralo." : "Si pasó algo que dañó o pudo dañar a un paciente, notifícalo aquí."}
+        title="Registro"
+        accent="de incidentes"
+        lead={canManage ? "Lo que anotó tu equipo: revisa por qué pasó, qué harán para que no se repita y ciérralo." : "Si algo dañó o pudo dañar a un paciente, anótalo aquí."}
         actions={
           blocked ? null : (
             <button type="button" className={btnClass("primary", "md")} onClick={() => setReporting(true)}>
               <ShieldAlert className="h-4 w-4" aria-hidden />
-              Notificar evento
+              Anotar incidente
             </button>
           )
         }
@@ -438,13 +440,21 @@ export default function AdverseEventsScreen() {
 
       {items === null ? (
         <Loading />
+      ) : off ? (
+        <Card>
+          <p className="max-w-[62ch] text-[15px] leading-relaxed text-slate-700">{INCIDENTS_ABOUT}</p>
+          <p className="mt-3 text-sm text-slate-600">
+            Está apagado.{" "}
+            {canManage ? <Link href="/configuracion/incidentes" className="font-semibold text-accent-strong underline underline-offset-2">Encenderlo en Configuración</Link> : "Lo enciende Administración, en Configuración."}
+          </p>
+        </Card>
       ) : blocked ? (
         <Notice tone="err">{error}</Notice>
       ) : (
         <>
           {canManage && summary ? (
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-              <Stat label="Notificados" value={summary.total} icon={ClipboardList} />
+              <Stat label="Anotados" value={summary.total} icon={ClipboardList} />
               <Stat label="Sin cerrar" value={summary.open} icon={AlertTriangle} />
               <Stat label="Graves o centinela" value={serious} icon={ShieldAlert} />
             </div>
@@ -457,7 +467,7 @@ export default function AdverseEventsScreen() {
               onChange={setFilter}
               items={[
                 { id: "todos", label: "Todos", count: items.length },
-                { id: "REPORTADO", label: "Notificados", count: counts.REPORTADO },
+                { id: "REPORTADO", label: "Por revisar", count: counts.REPORTADO },
                 { id: "EN_ANALISIS", label: "En análisis", count: counts.EN_ANALISIS },
                 { id: "CERRADO", label: "Cerrados", count: counts.CERRADO },
               ]}
@@ -466,8 +476,8 @@ export default function AdverseEventsScreen() {
 
           <Card>
             {!visible.length ? (
-              <EmptyState title={items.length ? "No hay eventos con ese estado" : canManage ? "No hay eventos notificados" : "No has notificado eventos"}>
-                Notificar caídas, errores de medicación o fallas de equipos ayuda a que no se repitan. Es parte de la acreditación en salud.
+              <EmptyState title={items.length ? "No hay incidentes con ese estado" : canManage ? "No hay incidentes anotados" : "No has anotado incidentes"}>
+                Anotar caídas, errores de medicación o fallas de equipos ayuda a que no se repitan. Es parte de la acreditación en salud.
               </EmptyState>
             ) : (
               <ul className="divide-y divide-slate-100">
@@ -480,7 +490,7 @@ export default function AdverseEventsScreen() {
                         </span>
                         <span className="block text-[13px] text-slate-600">
                           {when(i.occurredAt)}
-                          {i.patient ? ` · ${i.patient.name}` : ""} · notificó {i.reportedBy}
+                          {i.patient ? ` · ${i.patient.name}` : ""} · anotó {i.reportedBy}
                         </span>
                       </span>
                       <span className="flex flex-wrap gap-2">
@@ -501,7 +511,7 @@ export default function AdverseEventsScreen() {
         onClose={() => setReporting(false)}
         onDone={(folio) => {
           setReporting(false);
-          setDone(`Evento N° ${folio} notificado. Gracias: Administración lo revisará.`);
+          setDone(`Incidente N° ${folio} anotado. Gracias: Administración lo revisará.`);
           void load();
         }}
       />

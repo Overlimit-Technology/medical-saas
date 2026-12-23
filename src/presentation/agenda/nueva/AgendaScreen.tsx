@@ -3,8 +3,8 @@
 import OpenFromLink from "@/presentation/shell/OpenFromLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, DoorOpen, Hourglass, Link2, UsersRound } from "lucide-react";
-import { Button, Card, Chip, EmptyState, ErrorState, IconButton, Select, Skeleton, cn, useToast } from "@/presentation/ui";
+import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, DoorOpen, Hourglass, Link2, UsersRound, X } from "lucide-react";
+import { Button, Card, Chip, EmptyState, ErrorState, IconButton, MoreMenu, Select, Skeleton, cn, useToast } from "@/presentation/ui";
 import ChargePanel from "@/presentation/caja/ChargePanel";
 import { refreshShell } from "@/presentation/shell/useShell";
 import { useClinicEvents } from "@/presentation/recepcion/useClinicEvents";
@@ -374,18 +374,9 @@ export default function AgendaScreen() {
         </div>
         {ctx?.can.edit ? (
           <div className="flex flex-wrap gap-2">
-            <Link href="/crm/captacion?nuevo=reserva-uso" className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:bg-surface-2" title="Crea un enlace de reserva que sirve una sola vez">
-              <Link2 className="h-4 w-4" aria-hidden /> Reserva de un uso
-            </Link>
-            <button type="button" onClick={() => setGroupFormOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:bg-surface-2" title="Un bloque con cupo para varios pacientes (talleres, pilates, grupos)">
-              <UsersRound className="h-4 w-4" aria-hidden /> Sesión grupal
-            </button>
-            <button type="button" onClick={() => setWaitlistOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:bg-surface-2" title="Pacientes que quieren una hora antes">
-              <Hourglass className="h-4 w-4" aria-hidden /> Lista de espera{waitlist.count ? ` (${waitlist.count})` : ""}
-            </button>
             <OpenFromLink onOpen={() => setForm({ open: true, prefill: { date: view === "dia" ? date : today, minutes: Math.max(openMin, Math.ceil(chileMinutes(now) / 15) * 15) }, editing: null })} />
             <Button icon={CalendarPlus} onClick={() => setForm({ open: true, prefill: { date: view === "dia" ? date : today, minutes: Math.max(openMin, Math.ceil(chileMinutes(now) / 15) * 15) }, editing: null })}>
-            Agendar cita
+              Agendar
             </Button>
           </div>
         ) : null}
@@ -443,32 +434,57 @@ export default function AgendaScreen() {
             </button>
           ))}
         </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        {ctx && ctx.boxes.length > 1 ? (
-          <Select size="sm" wrapperClassName="w-44" ariaLabel="Box" value={boxFilter} onChange={setBoxFilter} options={[{ value: "", label: "Todos los boxes" }, ...ctx.boxes.map((b) => ({ value: b.id, label: b.name }))]} />
-        ) : null}
-        {view === "dia" ? (
-          <div className="flex rounded-full border border-line bg-surface p-1" role="group" aria-label="Carriles">
-            {((ctx?.resources ?? []).length ? ["profesional", "box", "recurso"] : ["profesional", "box"]).map((m) => (
-              <button key={m} type="button" aria-pressed={laneMode === m} onClick={() => setLaneMode(m as LaneMode)} className={cn("h-7 rounded-full px-3 text-xs font-semibold", laneMode === m ? "bg-surface-2 text-ink" : "text-ink-3 hover:text-ink")}>
-                Por {m}
-              </button>
-            ))}
-          </div>
-        ) : null}
+        <MoreMenu
+          label="Más"
+          count={ctx?.can.edit ? waitlist.count ?? 0 : 0}
+          items={
+            ctx?.can.edit
+              ? [
+                  { label: "Lista de espera", description: "Pacientes que quieren una hora antes", icon: Hourglass, badge: waitlist.count ?? 0, onClick: () => setWaitlistOpen(true) },
+                  { label: "Sesión grupal", description: "Un horario con cupo para varios pacientes", icon: UsersRound, onClick: () => setGroupFormOpen(true) },
+                  { label: "Enlace para reservar", description: "Sirve una sola vez: se lo mandas a una persona", icon: Link2, href: "/crm/captacion?nuevo=reserva-uso" },
+                ]
+              : []
+          }
+        >
+          {view !== "mes" ? (
+            <div>
+              <p className="mb-2 text-xs font-semibold text-ink-2">Mostrar</p>
+              <div className="flex flex-wrap gap-1.5">
+                {STATUS_FILTERS.map((f) => (
+                  <Chip key={f.key} label={f.label} count={status === "ready" ? counts[f.key] : undefined} selected={statusFilter === f.key} onClick={() => setStatusFilter(f.key)} />
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {ctx && ctx.boxes.length > 1 ? (
+            <Select size="sm" ariaLabel="Box" value={boxFilter} onChange={setBoxFilter} options={[{ value: "", label: "Todos los boxes" }, ...ctx.boxes.map((b) => ({ value: b.id, label: b.name }))]} />
+          ) : null}
+          {view === "dia" ? (
+            <div>
+              <p className="mb-2 text-xs font-semibold text-ink-2">Una columna por</p>
+              <div className="flex rounded-full border border-line bg-surface p-1" role="group" aria-label="Una columna por">
+                {((ctx?.resources ?? []).length ? ["profesional", "box", "recurso"] : ["profesional", "box"]).map((m) => (
+                  <button key={m} type="button" aria-pressed={laneMode === m} onClick={() => setLaneMode(m as LaneMode)} className={cn("h-8 flex-1 rounded-full px-2 text-xs font-semibold", laneMode === m ? "bg-accent-strong text-white dark:text-canvas" : "text-ink-2 hover:text-ink")}>
+                    {m === "recurso" ? "Sala o equipo" : m === "box" ? "Box" : "Profesional"}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </MoreMenu>
       </div>
 
       {ctx && ctx.doctors.length > 1 ? (
         <DoctorTabs ctx={ctx} value={doctorFilter} onChange={setDoctorFilter} items={items} />
       ) : null}
 
-      {view !== "mes" ? (
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Filtrar por estado">
-          {STATUS_FILTERS.map((f) => (
-            <Chip key={f.key} label={f.label} count={status === "ready" ? counts[f.key] : undefined} selected={statusFilter === f.key} onClick={() => setStatusFilter(f.key)} />
-          ))}
+      {/* Un filtro puesto siempre se ve: si no, parece que faltan citas. */}
+      {boxFilter || (view !== "mes" && statusFilter !== "todas") ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-ink-2" role="status">
+          Mostrando solo:
+          {boxFilter ? <FilterTag label={ctx?.boxes.find((b) => b.id === boxFilter)?.name ?? "Un box"} onRemove={() => setBoxFilter("")} /> : null}
+          {view !== "mes" && statusFilter !== "todas" ? <FilterTag label={`${statusMatch.label} (${counts[statusMatch.key] ?? 0})`} onRemove={() => setStatusFilter("todas")} /> : null}
         </div>
       ) : null}
 
@@ -672,5 +688,14 @@ function DoctorTabs({
         );
       })}
     </div>
+  );
+}
+
+function FilterTag({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <button type="button" onClick={onRemove} aria-label={`Quitar filtro ${label}`} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-sm font-semibold text-accent-strong hover:bg-accent hover:text-white">
+      {label}
+      <X className="h-3.5 w-3.5" aria-hidden />
+    </button>
   );
 }

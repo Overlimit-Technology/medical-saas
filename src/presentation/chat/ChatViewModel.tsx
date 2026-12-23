@@ -1,5 +1,6 @@
 "use client";
 
+import { attachmentLine } from "@/lib/chat/audio";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChatRepositoryHttp } from "@/data/chat/ChatRepository";
 import type { ChatGroup, ChatMessage, Contact, ContactRole } from "@/domain/chat/entities/Chat";
@@ -432,16 +433,18 @@ export function useChatViewModel() {
 
   const onlineCount = contacts.filter((contact) => contact.isOnline).length;
 
-  const handleSendMessage = async () => {
+  const handleSendMessage = async (audio?: File) => {
     if (!selectedContact && !selectedGroup) return;
-    const text = draft.trim();
-    if (!text && !selectedFile) return;
+    // Un audio sale solo: lo escrito y el archivo elegido quedan esperando.
+    const text = audio ? "" : draft.trim();
+    const file = audio ?? selectedFile;
+    if (!text && !file) return;
 
     setSending(true);
     setError(null);
     try {
-      const attachment = selectedFile
-        ? await uploadChatAttachmentUseCase.execute(selectedFile)
+      const attachment = file
+        ? await uploadChatAttachmentUseCase.execute(file)
         : undefined;
 
       if (selectedGroup) {
@@ -452,10 +455,12 @@ export function useChatViewModel() {
         }).catch(() => null);
         const j = await jsonOrThrow<{ item: ChatMessage }>(res, "No se pudo enviar el mensaje.");
         setMessages((current) => [...current, j.item]);
-        setDraft("");
-        clearSelectedFile();
+        if (!audio) {
+          setDraft("");
+          clearSelectedFile();
+        }
         void loadGroups();
-        return;
+        return true;
       }
       if (!selectedContact) return;
       const message = await sendChatMessageUseCase.execute({
@@ -472,7 +477,7 @@ export function useChatViewModel() {
       );
 
       const messagePreview =
-        message.text.trim() || `[Archivo] ${message.attachmentName ?? "Adjunto"}`;
+        message.text.trim() || attachmentLine(message.attachmentType, message.attachmentName);
       setContacts((current) =>
         sortContactsByRecency(
           current.map((contact) =>
@@ -487,8 +492,11 @@ export function useChatViewModel() {
         )
       );
 
-      setDraft("");
-      clearSelectedFile();
+      if (!audio) {
+        setDraft("");
+        clearSelectedFile();
+      }
+      return true;
     } catch (sendError) {
       setError(sendError instanceof Error ? sendError.message : "No se pudo enviar el mensaje.");
     } finally {

@@ -34,6 +34,7 @@ export const SETTINGS: SettingDef[] = [
   { id: "treatments", group: "Atención y servicios", title: "Tratamientos y precios", description: "Lo que ofreces y cuánto cuesta.", href: own("tratamientos"), icon: "Pill", keywords: "servicios precios fonasa prestaciones arancel catalogo" },
   { id: "agreements", group: "Atención y servicios", title: "Convenios", description: "Isapres y empresas, con cuánto paga cada una.", href: own("convenios"), icon: "Handshake", keywords: "convenio isapre empresa seguro cobertura copago tarifa" },
   { id: "forms", group: "Atención y servicios", title: "Fichas clínicas", description: "Las preguntas que llena cada especialidad.", href: "/plantillas", icon: "FileText", keywords: "plantillas formulario anamnesis ficha" },
+  { id: "incidents", group: "Atención y servicios", title: "Registro de incidentes", description: "Anotar cuando algo sale mal con un paciente, para que no se repita.", href: own("incidentes"), icon: "ShieldAlert", keywords: "eventos adversos acreditacion caida quemadura error remedio reclamo centinela" },
   { id: "clinical-ai", group: "Atención y servicios", title: "IA en la ficha", description: "Dictar en vez de escribir y recibir una nota sugerida.", href: own("ia-ficha"), icon: "Sparkles", keywords: "inteligencia artificial dictado transcripcion nota asistente" },
 
   { id: "connections", group: "Mensajes y avisos", title: "Conectar WhatsApp e Instagram", description: "Las cuentas por donde te escriben los pacientes.", href: own("conexiones"), icon: "Plug", keywords: "meta facebook messenger whatsapp instagram canales numeros conectar integracion integraciones google" },
@@ -50,7 +51,7 @@ export const SETTINGS: SettingDef[] = [
   { id: "contact-fields", group: "Ventas e interesados", title: "Datos propios y etiquetas", description: "Qué más quieres anotar de cada contacto.", href: own("datos-contacto"), icon: "Tags", keywords: "campos personalizados etiquetas tags prevision comuna crm" },
   { id: "ad-forms", group: "Ventas e interesados", title: "Formularios de anuncios", description: "Dónde llega quien llena un anuncio de Facebook o Instagram.", href: own("formularios-anuncios"), icon: "ClipboardList", keywords: "lead ads leads meta anuncios formulario responsable" },
 
-  { id: "payments", group: "Cobros y plan", title: "Pagos en línea", description: "Cobra con tarjeta por internet o con una máquina.", href: own("pagos"), icon: "CreditCard", keywords: "mercado pago klap point webpay cobrar tarjeta abono devolucion" },
+  { id: "payments", group: "Cobros y plan", title: "Pagos por internet", description: "Cobra con tarjeta por internet o con una máquina.", href: own("pagos"), icon: "CreditCard", keywords: "mercado pago klap point webpay cobrar tarjeta abono devolucion" },
   { id: "plan", group: "Cobros y plan", title: "Mi plan de Zensya", description: "Tu plan, lo que incluye y cuánto pagas.", href: own("plan"), icon: "Receipt", keywords: "suscripcion pago factura facturacion cobro precio prueba" },
 
   { id: "users", group: "Equipo y seguridad", title: "Personas y permisos", description: "Quién entra a Zensya y qué puede ver.", href: "/equipo", icon: "UserCog", keywords: "usuarios doctores equipo roles permisos invitar" },
@@ -65,6 +66,7 @@ export const SETTINGS: SettingDef[] = [
 export type ElsewhereDef = Omit<SettingDef, "group"> & { where: string };
 export const ELSEWHERE: ElsewhereDef[] = [
   { id: "resources", where: "Menú · Gestión", title: "Equipos y mantención", description: "Máquinas, salas y cuándo les toca revisión.", href: own("recursos"), icon: "Wrench", keywords: "maquina maquinas equipo laser mantencion recurso reservar salas" },
+  { id: "auto-tasks", where: "Tareas", title: "Tareas que se crean solas", description: "Qué pendientes anota Zensya por ti: cobrar, confirmar, reponer.", href: "/tareas/automatizaciones", icon: "Zap", keywords: "automatica automatizacion regla recordatorio pendiente" },
   { id: "team-vacations", where: "Equipo", title: "Vacaciones del equipo", description: "Solicitudes por aprobar y días de cada persona.", href: "/vacaciones", icon: "CalendarDays", keywords: "ausencias aprobar dias" },
   { id: "payouts", where: "Menú · Gestión", title: "Liquidaciones", description: "El pago del mes a cada profesional.", href: "/liquidaciones", icon: "Wallet", keywords: "honorarios boletas sii sueldo" },
   { id: "me", where: "Mi cuenta", title: "Mis datos y foto", description: "Tu nombre, correo, teléfono y contraseña.", href: "/mi-cuenta", icon: "UserCircle", keywords: "perfil foto contraseña clave cuenta" },
@@ -74,7 +76,7 @@ export const ELSEWHERE: ElsewhereDef[] = [
 ];
 
 /** Ajustes que se dibujan en `/configuracion/[ajuste]` (los demás ya tienen su propia pantalla). */
-export const PANEL_SLUGS = ["reserva", "sobrecupos", "ia-ficha", "conexiones", "avisos", "avisos-whatsapp", "respuestas", "envios-masivos", "permiso-mensajes", "horario-sin-mensajes", "asistente", "etapas", "datos-contacto", "formularios-anuncios", "computador-compartido", "dos-pasos"] as const;
+export const PANEL_SLUGS = ["reserva", "sobrecupos", "ia-ficha", "conexiones", "avisos", "avisos-whatsapp", "respuestas", "envios-masivos", "permiso-mensajes", "horario-sin-mensajes", "asistente", "etapas", "datos-contacto", "formularios-anuncios", "computador-compartido", "dos-pasos", "incidentes"] as const;
 export type PanelSlug = (typeof PANEL_SLUGS)[number];
 
 export const isPanelSlug = (v: string): v is PanelSlug => (PANEL_SLUGS as readonly string[]).includes(v);

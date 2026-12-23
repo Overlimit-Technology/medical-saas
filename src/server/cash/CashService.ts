@@ -154,9 +154,9 @@ export async function openShift(s: CashSession, input: { registerId: string; ope
 export async function handoverShift(s: CashSession, input: { shiftId: string; toUserId: string; countedCash: number; note?: string | null }) {
   requireCaja(s);
   const shift = await openShiftOrThrow(s, input.shiftId);
-  if (shift.holderId !== s.userId && !isAdmin(s)) throw new CashError("Solo quien tiene la caja a cargo puede traspasarla.");
+  if (shift.holderId !== s.userId && !isAdmin(s)) throw new CashError("Solo quien tiene la caja a cargo puede entregarla.");
   const counted = int(input.countedCash);
-  if (!Number.isFinite(counted) || counted < 0) throw new CashError("Escribe el efectivo contado al traspasar.");
+  if (!Number.isFinite(counted) || counted < 0) throw new CashError("Escribe el efectivo contado al entregar la caja.");
   const to = await prisma.clinicMembership.findFirst({ where: { userId: input.toUserId, clinicId: s.clinicId, status: "ACTIVE" }, select: { user: { select: { id: true, role: true, permissions: true } } } });
   if (!to || !canUseCaja({ role: to.user.role, permissions: to.user.permissions })) throw new CashError("Esa persona no puede operar la caja en esta sede.");
   const expected = (await expectedByMethod(shift.id, shift.openingAmount)).CASH ?? 0;
@@ -165,7 +165,7 @@ export async function handoverShift(s: CashSession, input: { shiftId: string; to
     prisma.cashShift.update({ where: { id: shift.id }, data: { holderId: to.user.id } }),
   ]);
   await AuditService.log("cash.shift.handover", s.userId, `shift=${shift.id} to=${to.user.id} counted=${counted} expected=${expected}`);
-  if (counted !== expected) await alertAdmins(s, "Diferencia al traspasar la caja", `Efectivo esperado ${expected}, contado ${counted} (diferencia ${counted - expected}).`);
+  if (counted !== expected) await alertAdmins(s, "Diferencia al entregar la caja", `Efectivo esperado ${expected}, contado ${counted} (diferencia ${counted - expected}).`);
   await publish(s.clinicId, "cash", shift.id);
 }
 
@@ -199,7 +199,9 @@ export async function closeShift(
     const exp = expected[method] ?? 0;
     const raw = input.counted?.[method];
     const counted = raw === undefined || raw === null ? NaN : int(raw);
-    if (!Number.isFinite(counted) || counted < 0) throw new CashError(`Falta lo contado en ${METHOD_LABEL[method as Method] ?? method}.`);
+    // Un medio sin billetes puede quedar en negativo (se devolvió más de lo que entró ese turno).
+    const floor = method === "CASH" ? 0 : Math.min(0, exp);
+    if (!Number.isFinite(counted) || counted < floor) throw new CashError(`Falta lo contado en ${METHOD_LABEL[method as Method] ?? method}.`);
     return { method, expected: exp, counted, difference: counted - exp };
   });
   const expectedTotal = counts.reduce((a, c) => a + c.expected, 0);

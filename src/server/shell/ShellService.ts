@@ -7,6 +7,7 @@ import { loadMoneyRows } from "@/server/cash/moneyRowsService";
 import { sumRows } from "@/lib/cash/moneyRows";
 import { VacationsService } from "@/server/vacations/VacationsService";
 import { TareasService } from "@/server/tareas/TareasService";
+import { incidentsEnabled } from "@/server/quality/AdverseEventsService";
 import { EventsService } from "@/server/events/EventsService";
 
 /**
@@ -113,8 +114,11 @@ export async function getShellSummary(session: ShellSession, now = new Date()) {
     ]);
   const eventsUpcoming = await EventsService.upcomingCount(session.clinicId, now).catch(() => 0);
 
+  const incidents = await incidentsEnabled(session.clinicId).catch(() => false);
+
   return {
     today,
+    incidentsEnabled: incidents,
     counters: {
       agendaUnconfirmed,
       cajaPending: pending.length,

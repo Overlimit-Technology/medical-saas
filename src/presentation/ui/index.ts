@@ -14,7 +14,10 @@ export { EmptyState, ErrorState, SERVER_ERROR_TEXT, Skeleton, SkeletonRows, Asyn
 export type { AsyncStatus } from "./States";
 export { Table, List, ListRow, Avatar } from "./Data";
 export type { Column } from "./Data";
-export { SidePanel } from "./SidePanel";
+export { SidePanel, DraftNotice } from "./SidePanel";
+export { MoreMenu } from "./MoreMenu";
+export type { MoreItem } from "./MoreMenu";
+export { useDraft } from "./useDraft";
 export { Stepper } from "./Stepper";
 export type { Step } from "./Stepper";
 export { CommandPalette, SearchTrigger } from "./CommandPalette";

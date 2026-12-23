@@ -8,7 +8,7 @@ import { dueGroup, endOfWeek } from "../src/lib/tasks/dates";
 const HOY = "2026-11-12"; // jueves
 
 test("lenguaje natural: fecha, hora y tipo", () => {
-  assert.deepEqual(parseTask("Llamar a Juan Pérez mañana a las 10", HOY), { title: "Llamar a Juan Pérez", date: "2026-11-13", time: "10:00", type: "CALL" });
+  assert.deepEqual(parseTask("Llamar a Juan Pérez mañana a las 10", HOY), { title: "Llamar a Juan Pérez", date: "2026-11-13", time: "10:00", type: "CALL", dateText: "mañana", timeText: "a las 10" });
   assert.equal(parseTask("Cobrar a María el viernes", HOY).date, "2026-11-13");
   assert.equal(parseTask("Confirmar cita 15/11", HOY).date, "2026-11-15");
   assert.equal(parseTask("Firmar consentimiento el 2 de diciembre", HOY).date, "2026-12-02");
@@ -88,4 +88,57 @@ test("permisos: sin el permiso CAJA no se ven los cobros, aunque tenga Agenda (s
   const sinCaja = { userId: "x", role: "SECRETARY", permissions: ["AGENDA"] };
   assert.equal(canSeeTask(sinCaja, task({ requiredPermission: "CAJA" })), false);
   assert.equal(canSeeTask({ userId: "c", role: "SECRETARY", permissions: ["LIQUIDACIONES"] }, task({ requiredPermission: "LIQUIDACIONES" })), true);
+});
+
+// ── Rediseño, fase 3: tolera errores de tipeo sin tocar nombres ni palabras clínicas ──
+const read = (text: string, options = {}) => {
+  const p = parseTask(text, HOY, options);
+  return [p.title, p.date, p.time];
+};
+
+test("escritura rápida: días, «mañana» y «a las» con errores", () => {
+  assert.deepEqual(read("Llamar a Juan viernese"), ["Llamar a Juan", "2026-11-13", null]);
+  assert.deepEqual(read("cobrar mñana als 10"), ["Cobrar", "2026-11-13", "10:00"]);
+  assert.deepEqual(read("Revisar caja el mircoles alas 16:30"), ["Revisar caja", "2026-11-18", "16:30"]);
+  assert.deepEqual(read("Llamar lunse"), ["Llamar", "2026-11-16", null]);
+  assert.deepEqual(read("Llamar pasado mnana"), ["Llamar", "2026-11-14", null]);
+  assert.deepEqual(read("Firmar el 2 de diciembe"), ["Firmar", "2026-12-02", null]);
+  assert.equal(parseTask("lamar a Juan", HOY).type, "CALL");
+});
+
+test("escritura rápida: la captura de la clínica (als 8 … leucemica)", () => {
+  assert.deepEqual(read("als 8 atender paciente por leucemica", { now: "07:10", open: "08:00", close: "20:00" }), ["Atender paciente por leucemica", HOY, "08:00"]);
+});
+
+test("escritura rápida: no toca nombres, palabras reales ni cantidades", () => {
+  for (const text of ["Llamar a Domingo Pérez", "Llamar a Marta", "Escribir a Marco Lunas", "Pesar la manzana", "Imprimir partes", "Revisar lunares de Ana", "Cambiar sabana del box", "Enviar aviso a las 8 pacientes", "Contar 20 cajas", "Preparar la sala en la mañana"])
+    assert.deepEqual(read(text), [text, null, null], text);
+  // «juio» puede ser junio o julio: se deja como está.
+  assert.equal(parseTask("Pagar 15 de juio", HOY).date, null);
+  assert.equal(parseTask("Revisar 31/02", HOY).date, null);
+});
+
+test("escritura rápida: hora ambigua según el horario y la hora actual", () => {
+  const hours = { open: "09:00", close: "19:00" };
+  assert.deepEqual(read("Llamar a las 4", { ...hours, now: "08:00" }), ["Llamar", HOY, "16:00"]);
+  assert.deepEqual(read("Llamar a las 10", { ...hours, now: "08:00" }), ["Llamar", HOY, "10:00"]);
+  // Caben las dos (8:00 a 22:00): elige la próxima que no ha pasado.
+  assert.deepEqual(read("Llamar a las 9", { open: "08:00", close: "22:00", now: "12:00" }), ["Llamar", HOY, "21:00"]);
+  // Ya pasó y no se escribió el día: queda para mañana.
+  assert.deepEqual(read("Llamar a las 10", { ...hours, now: "15:00" }), ["Llamar", "2026-11-13", "10:00"]);
+  assert.deepEqual(read("Llamar el jueves a las 10", { ...hours, now: "15:00" }), ["Llamar", "2026-11-19", "10:00"]);
+  assert.deepEqual(read("Llamar mañana a las 8 de la noche", hours), ["Llamar", "2026-11-13", "20:00"]);
+  assert.deepEqual(read("Llamar a las tres y media", { ...hours, now: "08:00" }), ["Llamar", HOY, "15:30"]);
+});
+
+test("escritura rápida: quitar una etiqueta devuelve el texto al título", () => {
+  assert.deepEqual(read("Llamar mañana a las 10", { keepDate: true }), ["Llamar mañana", null, "10:00"]);
+  assert.deepEqual(read("Llamar mañana a las 10", { keepTime: true }), ["Llamar a las 10", "2026-11-13", null]);
+});
+
+test("escritura rápida: el 15, abreviado y con puntuación", () => {
+  assert.equal(parseTask("Pagar arriendo el 15", HOY).date, "2026-11-15");
+  assert.equal(parseTask("Pagar arriendo el 5", HOY).date, "2026-12-05");
+  assert.equal(parseTask("Control 3 dic", HOY).date, "2026-12-03");
+  assert.deepEqual(read("Mañana, a las 11, llamar a Rosa."), ["Llamar a Rosa.", "2026-11-13", "11:00"]);
 });

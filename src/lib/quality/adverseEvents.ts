@@ -29,7 +29,7 @@ export const AE_SEVERITIES = [
 export type AeSeverity = (typeof AE_SEVERITIES)[number]["key"];
 
 export const AE_STATUSES = [
-  { key: "REPORTADO", label: "Notificado" },
+  { key: "REPORTADO", label: "Por revisar" },
   { key: "EN_ANALISIS", label: "En análisis" },
   { key: "CERRADO", label: "Cerrado" },
 ] as const;
@@ -45,8 +45,8 @@ export const isUrgentSeverity = (s: string) => s === "GRAVE" || s === "CENTINELA
 /** ¿Se puede cerrar? Un centinela o un grave exige análisis y medidas escritos. */
 export function closeProblem(input: { severity: string; analysis?: string | null; correctiveActions?: string | null }): string | null {
   if (!isUrgentSeverity(input.severity)) return null;
-  if (!input.analysis?.trim()) return "Para cerrar un evento grave o centinela, escribe el análisis de causas.";
-  if (!input.correctiveActions?.trim()) return "Para cerrar un evento grave o centinela, escribe las medidas para que no se repita.";
+  if (!input.analysis?.trim()) return "Para cerrar un incidente grave o centinela, escribe el análisis de causas.";
+  if (!input.correctiveActions?.trim()) return "Para cerrar un incidente grave o centinela, escribe las medidas para que no se repita.";
   return null;
 }
 
@@ -71,3 +71,7 @@ export function summarizeEvents(rows: AeSummaryRow[]) {
   }
   return { total: rows.length, open, bySeverity, byCategory };
 }
+
+/** Qué es, en palabras simples. Se muestra en Configuración y en la pantalla cuando está apagado. */
+export const INCIDENTS_ABOUT =
+  "Aquí tu equipo anota cuando algo sale mal con un paciente: una caída, una quemadura, un remedio equivocado. Sirve para que no se repita, para respaldarte ante un reclamo y para la acreditación en salud. Si tu clínica no se acredita, puedes dejarlo apagado.";

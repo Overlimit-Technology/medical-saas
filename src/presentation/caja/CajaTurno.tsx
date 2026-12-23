@@ -3,8 +3,8 @@
 import OpenFromLink from "@/presentation/shell/OpenFromLink";
 import { DateField } from "@/presentation/ui/DateField";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Ban, Banknote, Download, History, Lock, MonitorSmartphone, Plus, Printer, Receipt, RotateCcw, Unlock, Wallet, Globe, Scale } from "lucide-react";
-import { Button, Field, Input, Select, SidePanel, Textarea, formatCLP } from "@/presentation/ui";
+import { ArrowDownRight, ArrowUpRight, Ban, Banknote, Download, History, Lock, MonitorSmartphone, Plus, Printer, Receipt, RotateCcw, Unlock, Wallet, Globe, Scale } from "lucide-react";
+import { Button, Field, Input, MoreMenu, Select, SidePanel, Textarea, formatCLP } from "@/presentation/ui";
 import { EmptyState, Loading, Notice, PageHead, Segmented, Stat, StatusPill, View, btnClass, zs } from "@/presentation/ui/zs";
 import { toast } from "@/presentation/ui/toast";
 import { refreshShell } from "@/presentation/shell/useShell";
@@ -44,11 +44,13 @@ type Report = {
 type Tab = "cobrar" | "movimientos" | "deudas" | "presupuestos" | "reportes" | "terminales";
 
 const METHOD_LABEL: Record<string, string> = { CASH: "Efectivo", DEBIT: "Débito", CREDIT: "Crédito", TRANSFER: "Transferencia", BONO: "Bono", OTHER: "Otro", ONLINE: "Pago en línea", EXTERNAL_CARD: "Máquina externa" };
-const KIND_LABEL: Record<Movement["kind"], string> = { PAYMENT: "Cobro", EXPENSE: "Egreso", WITHDRAWAL: "Retiro", INCOME: "Ingreso", REFUND: "Devolución" };
+const KIND_LABEL: Record<Movement["kind"], string> = { PAYMENT: "Cobro", EXPENSE: "Gasto", WITHDRAWAL: "Retiro", INCOME: "Ingreso", REFUND: "Devolución" };
 const DENOMINATIONS = [20000, 10000, 5000, 2000, 1000, 500, 100, 50, 10];
 const timeFmt = new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" });
 const dateTimeFmt = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" });
 const hhmm = (iso: string) => timeFmt.format(new Date(iso));
+/** Lo contado puede quedar en negativo: si se devolvió por transferencia más de lo que entró. */
+const countedValue = (v: string) => (v.startsWith("-") ? -1 : 1) * num(v);
 const num = (v: string) => Number(v.replace(/[^0-9]/g, "")) || 0;
 
 async function call<T>(url: string, json?: unknown): Promise<{ ok: true; data: T } | { ok: false; error: string; code?: string }> {
@@ -77,8 +79,8 @@ function AuthFields({ value, onChange }: { value: { email: string; password: str
 }
 
 /**
- * Caja: abrir con monto inicial, cobrar (ítems, pago mixto, POS), egresos y retiros, traspaso,
- * anulaciones y devoluciones con autorización, deudas, reportes y cierre con arqueo.
+ * Caja: abrir con monto inicial, cobrar (ítems, pago mixto, POS), sacar dinero, anulaciones y devoluciones con
+ * autorización, deudas, reportes y un solo cierre: terminó el día o sigue otra persona. Lo de administración va en «Administrar».
  */
 export default function CajaTurno() {
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -89,7 +91,7 @@ export default function CajaTurno() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("cobrar");
   const [sale, setSale] = useState<SalePrefill | null>(null);
-  const [panel, setPanel] = useState<null | "entry" | "handover" | "close">(null);
+  const [panel, setPanel] = useState<null | "entry" | "close">(null);
   const [closedReport, setClosedReport] = useState<Overview | null>(null);
   const [action, setAction] = useState<null | { kind: "void" | "refund"; saleId: string; label: string; amount: number }>(null);
 
@@ -116,7 +118,7 @@ export default function CajaTurno() {
 
   if (closedReport?.shift) return <CloseReport data={closedReport} onBack={() => { setClosedReport(null); void load(); }} />;
 
-  // Sin caja abierta, «Nuevo cobro» espera: al abrirla aparece el cobro.
+  // Sin caja abierta, «Cobrar» espera: al abrirla aparece el cobro.
   if (!shift) return <OpenShift overview={overview} onOpened={afterChange} />;
 
   const cash = overview.expected?.CASH ?? 0;
@@ -126,7 +128,7 @@ export default function CajaTurno() {
     { id: "deudas", label: "Deudas", count: debts.length },
     { id: "presupuestos", label: "Presupuestos", count: budgets.length },
     { id: "reportes", label: "Reportes" },
-    { id: "terminales", label: "Máquinas POS" },
+    ...(tab === "terminales" ? [{ id: "terminales" as const, label: "Máquinas de tarjeta" }] : []),
   ];
 
   return (
@@ -135,18 +137,24 @@ export default function CajaTurno() {
         tag={`${shift.registerName} · abierta a las ${hhmm(shift.openedAt)} · a cargo de ${shift.holderName}`}
         title="Caja"
         accent="abierta"
-        lead="Cobra, registra egresos y cierra con arqueo. Todo queda guardado con quién y cuándo."
+        lead="Cobra, saca dinero y cierra al terminar. Todo queda guardado con quién y cuándo."
         actions={
           <>
-            <button type="button" className={btnClass("primary")} onClick={() => setSale({})}><Plus className="h-4 w-4" />Nuevo cobro</button>
-            <button type="button" className={btnClass("quiet")} onClick={() => setPanel("entry")}><ArrowUpRight className="h-4 w-4" />Egreso o retiro</button>
-            <button type="button" className={btnClass("quiet")} onClick={() => setPanel("handover")}><ArrowLeftRight className="h-4 w-4" />Traspasar</button>
+            <button type="button" className={btnClass("primary")} onClick={() => setSale({})}><Plus className="h-4 w-4" />Cobrar</button>
+            <button type="button" className={btnClass("quiet")} onClick={() => setPanel("entry")}><ArrowUpRight className="h-4 w-4" />Sacar dinero</button>
             <button type="button" className={btnClass("navy")} onClick={() => setPanel("close")}><Lock className="h-4 w-4" />Cerrar caja</button>
-            {catalog?.isAdmin ? <a className={btnClass("quiet")} href="/caja/gastos"><Receipt className="h-4 w-4" />Gastos</a> : null}
-            {catalog?.isAdmin ? <a className={btnClass("quiet")} href="/caja/flujo"><Wallet className="h-4 w-4" />Flujo</a> : null}
-            <a className={btnClass("quiet")} href="/caja/en-linea"><Globe className="h-4 w-4" />Pagos en línea</a>
-            <a className={btnClass("quiet")} href="/caja/conciliacion"><Scale className="h-4 w-4" />Conciliación</a>
-            <a className={btnClass("quiet")} href="/caja/historial"><History className="h-4 w-4" />Historial anterior</a>
+            {catalog?.isAdmin ? (
+              <MoreMenu
+                label="Administrar"
+                items={[
+                  { label: "Gastos", description: "Lo que paga la clínica: arriendo, insumos, cuentas", icon: Receipt, href: "/caja/gastos" },
+                  { label: "Entradas y salidas", description: "Todo el dinero que entró y salió, y lo que viene", icon: Wallet, href: "/caja/flujo" },
+                  { label: "Pagos por internet", description: "Lo que pagaron los pacientes en línea", icon: Globe, href: "/caja/en-linea" },
+                  { label: "Comparar con el banco", description: "Revisa que lo cobrado llegó a tu cuenta", icon: Scale, href: "/caja/conciliacion" },
+                  { label: "Máquinas de tarjeta", description: "Agrega y prueba las máquinas para cobrar", icon: MonitorSmartphone, onClick: () => setTab("terminales") },
+                ]}
+              />
+            ) : null}
           </>
         }
       />
@@ -154,7 +162,7 @@ export default function CajaTurno() {
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <Stat label="Efectivo en caja" value={formatCLP(cash)} hint={`Parte con ${formatCLP(shift.openingAmount)}`} icon={Banknote} highlight />
         <Stat label="Cobrado en el turno" value={formatCLP(overview.totals?.income ?? 0)} hint={`${overview.totals?.sales ?? 0} ${overview.totals?.sales === 1 ? "cobro" : "cobros"}`} icon={Wallet} />
-        <Stat label="Egresos y devoluciones" value={formatCLP(overview.totals?.expense ?? 0)} icon={ArrowUpRight} />
+        <Stat label="Salió de la caja" value={formatCLP(overview.totals?.expense ?? 0)} icon={ArrowUpRight} />
         <Stat label="Por cobrar hoy" value={catalog?.pending.length ?? 0} hint={debts.length ? `${debts.length} con deuda` : "Sin deudas"} icon={Receipt} />
       </div>
 
@@ -163,7 +171,7 @@ export default function CajaTurno() {
       {tab === "cobrar" ? (
         <div className={zs.card}>
           {!catalog?.pending.length ? (
-            <EmptyState title="Nada pendiente por cobrar">Cuando un paciente llegue o empiece su hora, aparece aquí. También puedes hacer un cobro suelto con “Nuevo cobro”.</EmptyState>
+            <EmptyState title="Nada pendiente por cobrar">Cuando un paciente llegue o empiece su hora, aparece aquí. También puedes hacer un cobro suelto con «Cobrar».</EmptyState>
           ) : (
             <ul className="flex flex-col">
               {catalog.pending.map((p) => (
@@ -267,8 +275,7 @@ export default function CajaTurno() {
       <OpenFromLink onOpen={() => setSale({})} />
       <SalePanel open={Boolean(sale)} prefill={sale} onClose={() => setSale(null)} onDone={afterChange} />
       <EntryPanel open={panel === "entry"} categories={catalog?.categories ?? []} cash={cash} onClose={() => setPanel(null)} onDone={afterChange} />
-      <HandoverPanel open={panel === "handover"} shiftId={shift.id} cashiers={catalog?.cashiers ?? []} expectedCash={cash} onClose={() => setPanel(null)} onDone={afterChange} />
-      <ClosePanel open={panel === "close"} shiftId={shift.id} expected={overview.expected ?? {}} pending={catalog?.pending.length ?? 0} onClose={() => setPanel(null)} onClosed={async () => { setPanel(null); const r = await call<Overview>(`/api/caja/turno?id=${shift.id}`); if (r.ok) setClosedReport(r.data); refreshShell(); }} />
+      <ClosePanel open={panel === "close"} cashiers={catalog?.cashiers ?? []} onHandedOver={() => { afterChange(); setPanel(null); }} shiftId={shift.id} expected={overview.expected ?? {}} pending={catalog?.pending.length ?? 0} onClose={() => setPanel(null)} onClosed={async () => { setPanel(null); const r = await call<Overview>(`/api/caja/turno?id=${shift.id}`); if (r.ok) setClosedReport(r.data); refreshShell(); }} />
       <SaleActionPanel action={action} onClose={() => setAction(null)} onDone={afterChange} />
     </View>
   );
@@ -293,7 +300,7 @@ function OpenShift({ overview, onOpened }: { overview: Overview; onOpened: () =>
   };
   return (
     <View label="Caja">
-      <PageHead title="Caja" accent="cerrada" lead="Para cobrar o registrar egresos, abre la caja con el efectivo con el que partes." actions={<a className={btnClass("quiet")} href="/caja/historial"><History className="h-4 w-4" />Historial anterior</a>} />
+      <PageHead title="Caja" accent="cerrada" lead="Para cobrar o sacar dinero, abre la caja con el efectivo con el que partes." actions={<a className={btnClass("quiet")} href="/caja/historial"><History className="h-4 w-4" />Historial anterior</a>} />
       <div className={`${zs.card} max-w-xl`}>
         <div className="flex flex-col gap-5">
           <div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-accent/25 to-accent-2/25 text-accent-deep"><Unlock className="h-5 w-5" /></span><div><b className="block font-display text-lg font-bold text-slate-900">Abrir caja</b><span className="text-sm text-slate-500">Queda a tu nombre hasta que la cierres o la traspases.</span></div></div>
@@ -305,7 +312,7 @@ function OpenShift({ overview, onOpened }: { overview: Overview; onOpened: () =>
               <Button size="lg" icon={Unlock} loading={saving} onClick={() => void open()}>Abrir caja con {formatCLP(num(amount))}</Button>
             </>
           ) : (
-            <Notice>Todas las cajas de la sede ya están abiertas por otra persona. Pídele que te la traspase.</Notice>
+            <Notice>Todas las cajas de la sede ya están abiertas por otra persona. Pídele que te la entregue desde «Cerrar caja».</Notice>
           )}
         </div>
       </div>
@@ -328,14 +335,14 @@ function EntryPanel({ open, categories, cash, onClose, onDone }: { open: boolean
     const res = await call("/api/caja/egresos", { type, amount: num(amount), description: description.trim(), categoryId: type === "EXPENSE" && categoryId ? categoryId : null, method: "CASH" });
     setSaving(false);
     if (!res.ok) return setError(res.error);
-    toast(type === "EXPENSE" ? "Egreso registrado" : type === "WITHDRAWAL" ? "Retiro registrado" : "Ingreso registrado");
+    toast(type === "EXPENSE" ? "Gasto anotado" : type === "WITHDRAWAL" ? "Retiro anotado" : "Entrada anotada");
     onDone();
     onClose();
   };
   return (
-    <SidePanel open={open} onClose={onClose} title="Egreso, retiro o ingreso" description={`En la caja hay ${formatCLP(cash)} en efectivo.`} width={460} footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button loading={saving} onClick={() => void save()}>Registrar {amount ? formatCLP(num(amount)) : ""}</Button></>}>
+    <SidePanel open={open} onClose={onClose} title="Sacar dinero" description={`En la caja hay ${formatCLP(cash)} en efectivo.`} width={460} footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button loading={saving} onClick={() => void save()}>{type === "INCOME" ? "Agregar" : "Sacar"} {amount ? formatCLP(num(amount)) : ""}</Button></>}>
       <div className="flex flex-col gap-5">
-        <Field label="Qué es"><Select value={type} onChange={(v) => setType(v as typeof type)} ariaLabel="Qué es" options={[{ value: "EXPENSE", label: "Egreso (un gasto)" }, { value: "WITHDRAWAL", label: "Retiro de efectivo (p. ej. depósito al banco)" }, { value: "INCOME", label: "Ingreso suelto" }]} /></Field>
+        <Field label="Para qué"><Select value={type} onChange={(v) => setType(v as typeof type)} ariaLabel="Qué es" options={[{ value: "EXPENSE", label: "Pagar un gasto" }, { value: "WITHDRAWAL", label: "Retirar efectivo, por ejemplo para el banco" }, { value: "INCOME", label: "Al revés: agregar efectivo a la caja" }]} /></Field>
         {type === "EXPENSE" ? <Field label="Categoría" optional><Select value={categoryId} onChange={setCategoryId} ariaLabel="Categoría" options={[{ value: "", label: "Sin categoría" }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} /></Field> : null}
         <Field label="Monto"><Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} placeholder="0" /></Field>
         <Field label={type === "INCOME" ? "De dónde viene" : "En qué se usó"}><Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder={type === "WITHDRAWAL" ? "Depósito en el banco" : "Ej.: artículos de aseo"} /></Field>
@@ -345,13 +352,13 @@ function EntryPanel({ open, categories, cash, onClose, onDone }: { open: boolean
   );
 }
 
-function HandoverPanel({ open, shiftId, cashiers, expectedCash, onClose, onDone }: { open: boolean; shiftId: string; cashiers: Array<{ id: string; name: string }>; expectedCash: number; onClose: () => void; onDone: () => void }) {
+/** «Sigue otra persona»: la caja queda abierta y cambia quién responde por ella. */
+function NextPerson({ shiftId, cashiers, expectedCash, onDone }: { shiftId: string; cashiers: Array<{ id: string; name: string }>; expectedCash: number; onDone: () => void }) {
   const [to, setTo] = useState("");
   const [counted, setCounted] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  useEffect(() => { if (open) { setTo(""); setCounted(""); setNote(""); setError(null); } }, [open]);
   const save = async () => {
     if (!to) return setError("Elige a quién le entregas la caja.");
     if (counted === "") return setError("Cuenta el efectivo y escríbelo.");
@@ -359,29 +366,28 @@ function HandoverPanel({ open, shiftId, cashiers, expectedCash, onClose, onDone 
     const res = await call("/api/caja/turno", { action: "handover", shiftId, toUserId: to, countedCash: num(counted), note: note.trim() || null });
     setSaving(false);
     if (!res.ok) return setError(res.error);
-    toast("Caja traspasada");
+    toast("Caja entregada");
     onDone();
-    onClose();
   };
   const diff = counted === "" ? 0 : num(counted) - expectedCash;
   return (
-    <SidePanel open={open} onClose={onClose} title="Traspasar la caja" description="La caja sigue abierta, pero queda a cargo de otra persona." width={460} footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button loading={saving} onClick={() => void save()}>Traspasar</Button></>}>
       <div className="flex flex-col gap-5">
         {cashiers.length ? <Field label="Quién la recibe"><Select value={to} onChange={setTo} ariaLabel="Quién la recibe" placeholder="Elige a la persona" options={cashiers.map((c) => ({ value: c.id, label: c.name }))} /></Field> : <Notice>No hay otra persona con permiso de Caja en esta sede.</Notice>}
         <Field label="Efectivo contado" hint={`Debería haber ${formatCLP(expectedCash)}.`}><Input inputMode="numeric" value={counted} onChange={(e) => setCounted(e.target.value.replace(/\D/g, ""))} placeholder="0" /></Field>
         {counted !== "" && diff !== 0 ? <p className="rounded-xl bg-[var(--warn-bg)] px-4 py-3 text-sm font-medium text-[var(--warn-text)]">{diff < 0 ? `Faltan ${formatCLP(-diff)}` : `Sobran ${formatCLP(diff)}`}. Queda anotado y se avisa al Administrador.</p> : null}
         <Field label="Nota" optional><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         <ErrorText>{error}</ErrorText>
+        <Button loading={saving} disabled={!cashiers.length} onClick={() => void save()}>Entregar la caja</Button>
       </div>
-    </SidePanel>
   );
 }
 
-function ClosePanel({ open, shiftId, expected, pending, onClose, onClosed }: { open: boolean; shiftId: string; expected: Record<string, number>; pending: number; onClose: () => void; onClosed: () => void }) {
+function ClosePanel({ open, shiftId, expected, pending, cashiers, onHandedOver, onClose, onClosed }: { open: boolean; cashiers: Array<{ id: string; name: string }>; onHandedOver: () => void; shiftId: string; expected: Record<string, number>; pending: number; onClose: () => void; onClosed: () => void }) {
   const methods = useMemo(() => Object.keys(expected).sort((a, b) => (a === "CASH" ? -1 : b === "CASH" ? 1 : a.localeCompare(b))), [expected]);
   const [counted, setCounted] = useState<Record<string, string>>({});
   const [bills, setBills] = useState<Record<string, string>>({});
   const [counter, setCounter] = useState(false);
+  const [who, setWho] = useState<"nadie" | "otra">("nadie");
   const [comment, setComment] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -389,11 +395,11 @@ function ClosePanel({ open, shiftId, expected, pending, onClose, onClosed }: { o
     if (!open) return;
     // Los medios que no son efectivo parten con lo esperado (se confirman contra el comprobante de la máquina o el banco).
     setCounted(Object.fromEntries(methods.map((m) => [m, m === "CASH" ? "" : String(expected[m] ?? 0)])));
-    setBills({}); setCounter(false); setComment(""); setError(null);
+    setWho("nadie"); setBills({}); setCounter(false); setComment(""); setError(null);
   }, [open, methods, expected]);
   const billsTotal = DENOMINATIONS.reduce((a, d) => a + d * num(bills[d] ?? ""), 0);
   useEffect(() => { if (counter) setCounted((c) => ({ ...c, CASH: String(billsTotal) })); }, [billsTotal, counter]);
-  const rows = methods.map((m) => ({ m, exp: expected[m] ?? 0, cnt: counted[m] === "" || counted[m] === undefined ? null : num(counted[m]) }));
+  const rows = methods.map((m) => ({ m, exp: expected[m] ?? 0, cnt: counted[m] === "" || counted[m] === undefined ? null : countedValue(counted[m]) }));
   const hasDiff = rows.some((r) => r.cnt !== null && r.cnt !== r.exp);
   const save = async () => {
     if (rows.some((r) => r.cnt === null)) return setError("Escribe lo contado en cada medio de pago.");
@@ -406,7 +412,16 @@ function ClosePanel({ open, shiftId, expected, pending, onClose, onClosed }: { o
     onClosed();
   };
   return (
-    <SidePanel open={open} onClose={onClose} title="Cerrar caja" description="Cuenta lo que hay y compáralo con lo que debería haber." width={520} footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button icon={Lock} loading={saving} onClick={() => void save()}>Cerrar caja</Button></>}>
+    <SidePanel open={open} onClose={onClose} title="Cerrar caja" description="Cuenta lo que hay y compáralo con lo que debería haber." width={520} footer={who === "nadie" ? <><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button icon={Lock} loading={saving} onClick={() => void save()}>Cerrar caja</Button></> : undefined}>
+      <div className="mb-5 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Qué pasa con la caja">
+        {([["nadie", "Terminó el día", "Se cierra hasta mañana"], ["otra", "Sigue otra persona", "Se la entregas abierta"]] as const).map(([id, title, hint]) => (
+          <button key={id} type="button" role="radio" aria-checked={who === id} onClick={() => setWho(id)} className={`rounded-2xl border p-3 text-left ${who === id ? "border-accent-strong bg-accent-soft" : "border-line bg-surface hover:bg-surface-2"}`}>
+            <b className="block text-sm font-semibold text-ink">{title}</b>
+            <span className="block text-[13px] text-ink-2">{hint}</span>
+          </button>
+        ))}
+      </div>
+      {who === "otra" ? <NextPerson shiftId={shiftId} cashiers={cashiers} expectedCash={expected.CASH ?? 0} onDone={onHandedOver} /> : (
       <div className="flex flex-col gap-5">
         {pending ? <Notice>Quedan {pending} {pending === 1 ? "cita de hoy sin cobrar" : "citas de hoy sin cobrar"}. Puedes cerrar igual; seguirán como pendientes.</Notice> : null}
         <div className="flex flex-col gap-3">
@@ -414,8 +429,8 @@ function ClosePanel({ open, shiftId, expected, pending, onClose, onClosed }: { o
             const diff = r.cnt === null ? 0 : r.cnt - r.exp;
             return (
               <div key={r.m} className="zs-glass-inner grid grid-cols-[minmax(0,1fr)_140px] items-center gap-3 rounded-[16px] p-3">
-                <div><b className="block text-sm font-semibold text-slate-900">{METHOD_LABEL[r.m] ?? r.m}</b><span className="block text-[13px] text-slate-500">Esperado {formatCLP(r.exp)}</span>{r.cnt !== null && diff !== 0 ? <span className={`block text-[13px] font-semibold ${diff < 0 ? "text-[#b91c1c]" : "text-[#8a5a0b]"}`}>{diff < 0 ? `Faltan ${formatCLP(-diff)}` : `Sobran ${formatCLP(diff)}`}</span> : null}</div>
-                <Input inputMode="numeric" value={counted[r.m] ?? ""} onChange={(e) => setCounted({ ...counted, [r.m]: e.target.value.replace(/\D/g, "") })} placeholder="Contado" aria-label={`Contado en ${METHOD_LABEL[r.m] ?? r.m}`} disabled={r.m === "CASH" && counter} />
+                <div><b className="block text-sm font-semibold text-slate-900">{METHOD_LABEL[r.m] ?? r.m}</b><span className="block text-[13px] text-slate-500">Debería haber {formatCLP(r.exp)}</span>{r.cnt !== null && diff !== 0 ? <span className={`block text-[13px] font-semibold ${diff < 0 ? "text-[#b91c1c]" : "text-[#8a5a0b]"}`}>{diff < 0 ? `Faltan ${formatCLP(-diff)}` : `Sobran ${formatCLP(diff)}`}</span> : null}</div>
+                <Input inputMode="numeric" value={counted[r.m] ?? ""} onChange={(e) => setCounted({ ...counted, [r.m]: e.target.value.replace(r.exp < 0 ? /[^\d-]/g : /\D/g, "") })} placeholder="Contado" aria-label={`Contado en ${METHOD_LABEL[r.m] ?? r.m}`} disabled={r.m === "CASH" && counter} />
               </div>
             );
           })}
@@ -431,6 +446,7 @@ function ClosePanel({ open, shiftId, expected, pending, onClose, onClosed }: { o
         <Field label="Comentario" optional={!hasDiff} hint={hasDiff ? "Obligatorio: explica la diferencia." : undefined}><Textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
         <ErrorText>{error}</ErrorText>
       </div>
+      )}
     </SidePanel>
   );
 }
@@ -485,7 +501,7 @@ function CloseReport({ data, onBack }: { data: Overview; onBack: () => void }) {
           <div><dt className="text-slate-500">Abierta</dt><dd className="font-medium text-slate-900">{dateTimeFmt.format(new Date(s.openedAt))} · {s.openedByName}</dd></div>
           <div><dt className="text-slate-500">Cerrada</dt><dd className="font-medium text-slate-900">{s.closedAt ? dateTimeFmt.format(new Date(s.closedAt)) : ""} · {s.closedByName}</dd></div>
           <div><dt className="text-slate-500">Monto inicial</dt><dd className="font-medium text-slate-900">{formatCLP(s.openingAmount)}</dd></div>
-          <div><dt className="text-slate-500">Cobrado / egresos</dt><dd className="font-medium text-slate-900">{formatCLP(data.totals?.income ?? 0)} / {formatCLP(data.totals?.expense ?? 0)}</dd></div>
+          <div><dt className="text-slate-500">Cobrado / salidas</dt><dd className="font-medium text-slate-900">{formatCLP(data.totals?.income ?? 0)} / {formatCLP(data.totals?.expense ?? 0)}</dd></div>
         </dl>
         <table className="mt-5 w-full text-sm">
           <thead><tr className="border-b border-slate-200 text-left text-[12px] uppercase tracking-wide text-slate-500"><th className="py-2">Medio de pago</th><th className="py-2 text-right">Esperado</th><th className="py-2 text-right">Contado</th><th className="py-2 text-right">Diferencia</th></tr></thead>

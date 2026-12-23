@@ -95,9 +95,10 @@ export function useShell() {
   /** El menú inicial de la persona (el de su cargo) y el que usa hoy. */
   const initialMenu = useMemo(() => profileMenu(profile?.accessProfile), [profile]);
   const menu = profile?.menuLayout ?? initialMenu;
+  const incidents = summary?.incidentsEnabled === true;
   const ctx: AccessContext | null = useMemo(
-    () => (profile ? { role: profile.role, permissions: profile.permissions, isSuperAdmin: profile.isSuperAdmin, hiddenModules: menu.hidden } : null),
-    [profile, menu],
+    () => (profile ? { role: profile.role, permissions: profile.permissions, isSuperAdmin: profile.isSuperAdmin, hiddenModules: menu.hidden, incidentsEnabled: incidents } : null),
+    [profile, menu, incidents],
   );
   // Todo lo que la persona puede abrir, aunque lo haya ocultado: ocultar algo del menú no quita funciones.
   const modules = useMemo(() => (ctx ? modulesFor({ ...ctx, hiddenModules: [] }) : []), [ctx]);

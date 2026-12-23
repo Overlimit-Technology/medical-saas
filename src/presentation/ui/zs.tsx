@@ -441,7 +441,7 @@ export function Stat({
         <span aria-hidden="true" className="pointer-events-none !absolute -right-8 -top-10 h-28 w-28 rounded-full blur-2xl" style={{ background: toneOf(label).glow }} />
       ) : null}
       <div className="flex items-start justify-between gap-3">
-        <span className={cx(zs.label, highlight && "text-on-accent/70")}>{label}</span>
+        <span className={highlight ? "text-[11px] font-semibold uppercase tracking-[0.12em] text-on-accent" : zs.label}>{label}</span>
         {Icon ? (
           highlight ? (
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/25 text-on-accent">

@@ -1,5 +1,6 @@
 "use client";
 
+import { interestLabels } from "@/lib/events/audience";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CONSENT_ORIGIN_LABEL, type ConsentOrigin } from "@/lib/consent/consent";
 import { useRouter } from "next/navigation";
@@ -442,6 +443,7 @@ export default function FichaPaciente({ id }: { id: string }) {
                             ? "Aceptó comunicaciones antes del consentimiento único"
                             : "No se le ha preguntado",
                     ],
+                    ["Le interesa", interestLabels(p.interests).join(", ")],
                     ["Publicidad", p.communicationsConsent === true ? "Acepta novedades y promociones" : "No"],
                   ].map(([k, v]) => (
                     <div key={k as string}>

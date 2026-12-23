@@ -16,7 +16,7 @@ const ITEM_BADGE: Record<Item["status"], { label: string; tone: "neutral" | "suc
 };
 
 /**
- * Ver una tarea por lote. Si es de envío, se manda a uno o a todos (solo a quien dio consentimiento)
+ * Ver un correo a varios pacientes. Si es de envío, se manda a uno o a todos (solo a quien dio consentimiento)
  * y cada ítem se marca solo al enviarse. Si es "Confirmar citas de mañana", cada cita se marca sola al confirmarla.
  */
 export function BatchPanel({ taskId, onClose, onChanged }: { taskId: string | null; onClose: () => void; onChanged: () => void }) {
@@ -79,7 +79,7 @@ export function BatchPanel({ taskId, onClose, onChanged }: { taskId: string | nu
     <SidePanel
       open={Boolean(taskId)}
       onClose={onClose}
-      title={data?.task.title ?? "Tarea por lote"}
+      title={data?.task.title ?? "Correo a varios pacientes"}
       description={isSend ? "Envía a uno o a todos. Cada uno se marca solo al enviarse." : "Cada ítem se marca solo cuando se resuelve."}
       width={560}
       footer={
@@ -129,9 +129,8 @@ export function BatchPanel({ taskId, onClose, onChanged }: { taskId: string | nu
 
 type PatientHit = { id: string; firstName: string; lastName: string; email: string | null; communicationsConsent: boolean | null };
 
-/** Crear una tarea por lote: nombre, mensaje y la lista de pacientes (se avisa quién no tiene consentimiento). */
+/** Correo a varios pacientes: a quiénes, el mensaje y cómo se verá. Se guarda como tarea y se envía después. */
 export function NewBatchPanel({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (taskId: string) => void }) {
-  const [title, setTitle] = useState("Enviar presupuesto");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [q, setQ] = useState("");
@@ -142,7 +141,6 @@ export function NewBatchPanel({ open, onClose, onCreated }: { open: boolean; onC
 
   useEffect(() => {
     if (open) {
-      setTitle("Enviar presupuesto");
       setSubject("");
       setMessage("Hola {nombre},\n\n");
       setQ("");
@@ -171,9 +169,11 @@ export function NewBatchPanel({ open, onClose, onCreated }: { open: boolean; onC
   const create = async () => {
     setError(null);
     if (!picked.length) return setError("Agrega al menos un paciente.");
+    if (!subject.trim()) return setError("Escribe el asunto del correo.");
+    if (!message.trim()) return setError("Escribe el mensaje.");
     setSaving(true);
     try {
-      const json = await api<{ item: Task }>("/api/tareas/lote", { method: "POST", json: { title, subject, message, patientIds: picked.map((p) => p.id) } });
+      const json = await api<{ item: Task }>("/api/tareas/lote", { method: "POST", json: { title: `Enviar correo: ${subject.trim()}`.slice(0, 200), subject, message, patientIds: picked.map((p) => p.id) } });
       onCreated(json.item.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo crear.");
@@ -186,30 +186,17 @@ export function NewBatchPanel({ open, onClose, onCreated }: { open: boolean; onC
     <SidePanel
       open={open}
       onClose={onClose}
-      title="Tarea por lote"
-      description="Un mismo correo para varios pacientes. Después lo envías a uno o a todos."
+      title="Correo a varios pacientes"
+      description="Escribe un solo correo y cada paciente lo recibe con su nombre. Antes de enviar ves la lista completa."
       width={560}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-          <Button loading={saving} onClick={() => void create()}>Crear · {picked.length} pacientes</Button>
+          <Button loading={saving} disabled={!picked.length} onClick={() => void create()}>{picked.length ? `Revisar antes de enviar · ${ready.length === 1 ? "1 lo recibe" : `${ready.length} lo reciben`}` : "Agrega pacientes"}</Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <Field label="Nombre de la tarea" required>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} />
-        </Field>
-        <Field label="Asunto del correo" required>
-          <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Tu presupuesto de tratamiento" />
-        </Field>
-        <Field label="Mensaje" required hint="{nombre} se cambia por el nombre de cada paciente. No incluyas datos clínicos.">
-          <Textarea rows={5} value={message} onChange={(e) => setMessage(e.target.value)} />
-        </Field>
-        <div className="flex items-start gap-2.5 rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-sm text-warning">
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          <p>Solo se envía a quienes aceptaron recibir comunicaciones (se registra en la ficha del paciente). Los demás quedan como “Omitido”.</p>
-        </div>
         <Field label="Pacientes" required>
           <div className="flex flex-col gap-2">
             <Input icon={Search} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, RUT o correo" aria-label="Buscar pacientes" />
@@ -245,6 +232,25 @@ export function NewBatchPanel({ open, onClose, onCreated }: { open: boolean; onC
                 </li>
               ))}
             </ul>
+          </div>
+        ) : null}
+        <div className="flex items-start gap-2.5 rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-sm text-warning">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <p>Solo se envía a quienes aceptaron recibir comunicaciones (se registra en la ficha del paciente). Los demás quedan como “Omitido”.</p>
+        </div>
+        <Field label="Asunto del correo" required>
+          <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Tu presupuesto de tratamiento" />
+        </Field>
+        <Field label="Mensaje" required hint="{nombre} se cambia por el nombre de cada paciente. No incluyas datos clínicos.">
+          <Textarea rows={5} value={message} onChange={(e) => setMessage(e.target.value)} />
+        </Field>
+        {message.trim() ? (
+          <div>
+            <p className="mb-2 text-sm font-medium text-ink">Así lo verá {ready[0]?.firstName ?? "cada paciente"}</p>
+            <div className="zs-glass-inner rounded-[16px] px-3.5 py-3 text-sm">
+              <p className="font-semibold text-ink">{subject.trim() || "(sin asunto)"}</p>
+              <p className="mt-1 whitespace-pre-wrap text-ink-2">{message.split("{nombre}").join(ready[0]?.firstName ?? "Ana")}</p>
+            </div>
           </div>
         ) : null}
         {error ? <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">{error}</p> : null}

@@ -28,6 +28,12 @@ export type ReportInput = {
   patientInformed?: boolean;
 };
 
+/** El registro parte apagado; cada clínica lo enciende en Configuración. */
+export async function incidentsEnabled(clinicId: string) {
+  const s = await prisma.clinicSettings.findUnique({ where: { clinicId }, select: { incidentsEnabled: true } });
+  return s?.incidentsEnabled ?? false;
+}
+
 const enc = (v: string | null | undefined) => (v && v.trim() ? encryptField(v.trim()) : null);
 const dec = (v: string | null | undefined) => (v ? decryptField(v) : null);
 
@@ -38,7 +44,7 @@ async function nextFolio(clinicId: string) {
 
 export class AdverseEventsService {
   static async report(s: AeSession, input: ReportInput, req?: Request) {
-    if (input.occurredAt.getTime() > Date.now() + 5 * 60_000) throw new AdverseEventError("La fecha del evento no puede ser futura.");
+    if (input.occurredAt.getTime() > Date.now() + 5 * 60_000) throw new AdverseEventError("La fecha del incidente no puede ser futura.");
     if (input.patientId) {
       const p = await prisma.patient.findFirst({ where: { id: input.patientId, clinicId: s.clinicId }, select: { id: true } });
       if (!p) throw new AdverseEventError("Paciente no encontrado.", 404);
@@ -74,7 +80,7 @@ export class AdverseEventsService {
         actorId: s.userId,
         module: "ficha",
         action: "adverse_event_reported",
-        summary: `Notificó el evento adverso N° ${event.folio} (${aeSeverityLabel(input.severity)} · ${aeCategoryLabel(input.category)})`,
+        summary: `Anotó el incidente N° ${event.folio} (${aeSeverityLabel(input.severity)} · ${aeCategoryLabel(input.category)})`,
         entityType: "AdverseEvent",
         entityId: event.id,
         security: isUrgentSeverity(input.severity),
@@ -87,8 +93,8 @@ export class AdverseEventsService {
         clinicId: s.clinicId,
         actorUserId: s.userId,
         actorRole: s.role,
-        title: `Evento adverso ${aeSeverityLabel(input.severity).toLowerCase()} N° ${event.folio}`,
-        message: `Se notificó un evento ${aeSeverityLabel(input.severity).toLowerCase()} (${aeCategoryLabel(input.category)}). Revísalo en Eventos adversos.`,
+        title: `Incidente ${aeSeverityLabel(input.severity).toLowerCase()} N° ${event.folio}`,
+        message: `Se anotó un incidente ${aeSeverityLabel(input.severity).toLowerCase()} (${aeCategoryLabel(input.category)}). Revísalo en Registro de incidentes.`,
         referenceType: "ADVERSE_EVENT",
         referenceId: event.id,
         targetRoles: ["ADMIN"],
@@ -168,7 +174,7 @@ export class AdverseEventsService {
         actorId: s.userId,
         module: "ficha",
         action: "adverse_event_updated",
-        summary: `Actualizó el evento adverso N° ${current.folio}${status !== current.status ? ` (${current.status} → ${status})` : ""}`,
+        summary: `Actualizó el incidente N° ${current.folio}${status !== current.status ? ` (${current.status} → ${status})` : ""}`,
         entityType: "AdverseEvent",
         entityId: id,
       },

@@ -231,7 +231,7 @@ const FEATURE_TABLE: Array<Omit<FeatureRow, "esencial"> & { esencial?: Availabil
   },
   { key: "agreements", at: ["/configuracion/convenios", "/api/agreements"], label: "Convenios", module: GC, consulta: false, plus: true, total: true },
   { key: "equipment", at: ["/configuracion/recursos", "/api/resources/[id]/mantenciones"], label: "Equipos médicos y mantenciones", module: GC, consulta: false, plus: true, total: true },
-  { key: "adverse_events", at: ["/eventos-adversos", "/api/eventos-adversos"], label: "Registro de eventos adversos", module: GC, consulta: false, plus: false, total: true },
+  { key: "adverse_events", at: ["/eventos-adversos", "/api/eventos-adversos"], label: "Registro de incidentes", module: GC, consulta: false, plus: false, total: true },
   { key: "rem_report", label: "Reporte REM del Minsal", module: GC, consulta: false, plus: false, total: true, soon: true },
   {
     key: "cash", at: ["/caja", "/api/caja/turno"],

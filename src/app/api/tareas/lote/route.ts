@@ -14,6 +14,6 @@ export async function POST(req: Request) {
     const item = await TareasService.createBatch(session, parsed.data);
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
-    return apiError(error, "No se pudo crear la tarea por lote.");
+    return apiError(error, "No se pudo preparar el correo.");
   }
 }

@@ -7,7 +7,7 @@ test("consentimiento enviado y sin firmar: horas después de enviarlo, con tarea
   const ok = automationInputSchema.parse({ name: "Firma", trigger: "consent_link_pending", offsetHours: 48, action: "task", config: { assign: "SECRETARY" } });
   assert.equal(ok.offsetHours, 48);
   assert.equal(TRIGGERS.consent_link_pending.offset, "after");
-  assert.equal(describeAutomation({ trigger: "consent_link_pending", offsetHours: 48, action: "task", config: { assign: "SECRETARY" } }), "Consentimiento enviado y sin firmar (48 horas después de enviarlo) → Crear una tarea para recepción");
+  assert.equal(describeAutomation({ trigger: "consent_link_pending", offsetHours: 48, action: "task", config: { assign: "SECRETARY" } }), "Cuando un consentimiento se envió hace 2 días y sigue sin firmar, crear una tarea para recepción.");
   // No hay un mensaje al paciente para recordar la firma: el enlace va cifrado y no se puede reenviar el mismo.
   assert.equal(TEMPLATES_FOR.consent_link_pending, undefined);
   assert.throws(() => automationInputSchema.parse({ name: "x", trigger: "consent_link_pending", action: "message", config: { template: "recordatorio_cita" } }), /no hay un mensaje/);
@@ -35,7 +35,7 @@ test("enviar el consentimiento: solo antes de la cita y con horas si es «faltan
   assert.throws(() => automationInputSchema.parse({ name: "x", trigger: "before_start", offsetHours: 0, action: "consent" }), /cuántas horas antes/);
   assert.equal(
     describeAutomation({ trigger: "before_start", offsetHours: 48, action: "consent", config: {} }),
-    "Faltan unas horas para la cita (48 horas antes de la cita) → Enviar al paciente el enlace para firmar los consentimientos que pide la cita",
+    "Cuando faltan 2 días para la cita, enviar al paciente el enlace para firmar sus consentimientos.",
   );
   assert.match(defaultTaskTitle("before_start"), /Preparar la cita/);
 });

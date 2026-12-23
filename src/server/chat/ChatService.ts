@@ -1,3 +1,4 @@
+import { attachmentLine, isAudioTooBig } from "@/lib/chat/audio";
 import { ObjectId } from "mongodb";
 import { prisma } from "@/lib/prisma";
 import { getMongoDb } from "@/lib/mongodb";
@@ -195,6 +196,7 @@ export class ChatService {
     if (!text && !input.attachment) {
       throw new Error("Debes enviar un mensaje o un archivo.");
     }
+    if (isAudioTooBig(input.attachment)) throw new Error("El audio es demasiado largo. El máximo son 3 minutos.");
 
     if (input.senderId === input.recipientId) {
       throw new Error("No puedes enviarte mensajes a ti mismo.");
@@ -236,7 +238,7 @@ export class ChatService {
 
     const result = await messages.insertOne(messageDoc);
 
-    const lastText = text || `[Archivo: ${input.attachment?.fileName ?? "adjunto"}]`;
+    const lastText = text || attachmentLine(input.attachment?.fileType, input.attachment?.fileName);
     await conversations.updateOne(
       { _id: conversation._id },
       {

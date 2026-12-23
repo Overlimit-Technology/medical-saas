@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { INTEREST_KEYS } from "@/lib/events/audience";
 import { PortalService, requirePortalApi } from "@/server/portal/PortalService";
 import { invalid, portalErrorResponse } from "@/server/portal/apiResponse";
 
@@ -16,6 +17,7 @@ const bodySchema = z.object({
   city: z.string().trim().max(80),
   emergencyContactName: z.string().trim().max(80),
   emergencyContactPhone: phone,
+  interests: z.array(z.enum(INTEREST_KEYS)).max(INTEREST_KEYS.length).optional(),
 });
 
 export async function PATCH(req: Request, { params }: { params: { slug: string } }) {

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * OP01 · Definiciones compartidas (servidor y pantalla) de las automatizaciones de citas:
- * disparadores, acciones, validación y el texto «cuando … → …».
+ * cuándo se activan, qué hacen, validación y la frase «cuando pasa esto, hacer esto».
  */
 
 export type AutomationTrigger = "created" | "before_start" | "unconfirmed_before" | "cancelled" | "no_show" | "completed" | "payment_pending" | "consent_unsigned" | "consent_link_pending";
@@ -74,14 +74,14 @@ export const automationInputSchema = z
   })
   .superRefine((v, ctx) => {
     const t = TRIGGERS[v.trigger];
-    if (t.offset === null && v.offsetHours !== 0) ctx.addIssue({ code: "custom", path: ["offsetHours"], message: "Este disparador es al instante." });
+    if (t.offset === null && v.offsetHours !== 0) ctx.addIssue({ code: "custom", path: ["offsetHours"], message: "Eso pasa al instante: no lleva horas." });
     if (v.action === "consent" && !CONSENT_TRIGGERS.includes(v.trigger))
       ctx.addIssue({ code: "custom", path: ["action"], message: "El consentimiento se envía antes de la cita: elige «Se agenda una cita» o «Faltan unas horas para la cita»." });
     if ((v.trigger === "unconfirmed_before" || v.trigger === "before_start") && v.offsetHours < 1) ctx.addIssue({ code: "custom", path: ["offsetHours"], message: "Indica cuántas horas antes de la cita." });
     if (v.action === "message") {
       const allowed = TEMPLATES_FOR[v.trigger] ?? [];
-      if (!allowed.length) ctx.addIssue({ code: "custom", path: ["action"], message: "Para este disparador no hay un mensaje al paciente: usa una tarea o un aviso." });
-      else if (!v.config.template || !allowed.includes(v.config.template)) ctx.addIssue({ code: "custom", path: ["config", "template"], message: "Elige un mensaje que calce con el disparador." });
+      if (!allowed.length) ctx.addIssue({ code: "custom", path: ["action"], message: "Para ese caso no hay un mensaje al paciente: usa una tarea o un aviso." });
+      else if (!v.config.template || !allowed.includes(v.config.template)) ctx.addIssue({ code: "custom", path: ["config", "template"], message: "Elige un mensaje que sirva para ese caso." });
     }
     if (v.action === "alert" && !(v.config.roles ?? []).length) ctx.addIssue({ code: "custom", path: ["config", "roles"], message: "Elige a quién avisar." });
   });
@@ -113,17 +113,34 @@ export function defaultTaskType(t: AutomationTrigger): (typeof TASK_TYPES)[numbe
 /** Reemplaza {paciente}, {fecha}, {hora} y {profesional}. */
 export const fillTitle = (tpl: string, vars: Record<string, string>) => tpl.replace(/\{(paciente|fecha|hora|profesional)\}/g, (_m, k: string) => vars[k] ?? "");
 
-/** «Cuando la cita sigue sin confirmar 24 horas antes → Crear una tarea para Recepción». */
+const span = (h: number) => (h >= 48 && h % 24 === 0 ? `${h / 24} días` : `${h} ${h === 1 ? "hora" : "horas"}`);
+
+/** El «cuando» de la frase, según cuántas horas. */
+const WHEN: Record<AutomationTrigger, (h: number) => string> = {
+  created: () => "Cuando se agenda una cita",
+  before_start: (h) => `Cuando faltan ${span(h)} para la cita`,
+  unconfirmed_before: (h) => `Cuando faltan ${span(h)} y la cita sigue sin confirmar`,
+  cancelled: () => "Cuando se cancela una cita",
+  no_show: () => "Cuando un paciente no llega a su cita",
+  completed: (h) => (h ? `${span(h)} después de atender a un paciente` : "Cuando se atiende a un paciente"),
+  payment_pending: (h) => (h ? `Cuando una cita lleva ${span(h)} sin cobrar` : "Cuando una cita queda sin cobrar"),
+  consent_unsigned: (h) => (h ? `Cuando un consentimiento lleva ${span(h)} sin firmar` : "Cuando un consentimiento queda sin firmar"),
+  consent_link_pending: (h) => (h ? `Cuando un consentimiento se envió hace ${span(h)} y sigue sin firmar` : "Cuando se envía un consentimiento y falta la firma"),
+};
+
+/** «Cuando faltan 24 horas y la cita sigue sin confirmar, crear una tarea para recepción.» */
 export function describeAutomation(r: { trigger: AutomationTrigger; offsetHours: number; action: AutomationAction; config: AutomationConfig }) {
-  const t = TRIGGERS[r.trigger];
-  const when = t ? `${t.label}${t.offset && r.offsetHours ? ` (${r.offsetHours} ${t.offsetLabel?.split(" (")[0]})` : ""}` : r.trigger;
-  let what: string = ACTION_LABEL[r.action] ?? r.action;
-  if (r.action === "task") what = `Crear una tarea para ${ASSIGN_LABEL[r.config.assign ?? "SECRETARY"].toLowerCase()}`;
-  if (r.action === "message") what = `Enviar «${r.config.template === "cita_cancelada" ? "Cita cancelada" : "Recordatorio de cita"}» al paciente`;
-  if (r.action === "consent") what = "Enviar al paciente el enlace para firmar los consentimientos que pide la cita";
+  const when = WHEN[r.trigger]?.(r.offsetHours) ?? r.trigger;
+  let what = "";
+  if (r.action === "task") {
+    const who = r.config.assign ?? "SECRETARY";
+    what = `crear una tarea para ${who === "doctor" ? "el profesional de la cita" : ASSIGN_LABEL[who].toLowerCase()}`;
+  }
+  if (r.action === "message") what = r.config.template === "cita_cancelada" ? "avisar al paciente que se canceló" : "enviar un recordatorio al paciente";
+  if (r.action === "consent") what = "enviar al paciente el enlace para firmar sus consentimientos";
   if (r.action === "alert") {
     const who = (r.config.roles ?? []).map((x) => (x === "ADMIN" ? "administración" : x === "SECRETARY" ? "recepción" : "el profesional"));
-    what = `Avisar a ${who.join(" y ") || "recepción"}`;
+    what = `avisar a ${who.join(" y ") || "recepción"}`;
   }
-  return `${when} → ${what}`;
+  return `${when}, ${what}.`;
 }

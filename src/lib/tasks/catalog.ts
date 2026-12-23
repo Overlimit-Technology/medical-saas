@@ -42,7 +42,11 @@ export type RuleKey =
 export type RuleMeta = {
   key: RuleKey;
   label: string;
-  /** Qué crea y cuándo se cierra sola, en una frase. */
+  /** La regla en una frase: «Si pasa esto, crear esta tarea». */
+  sentence: string;
+  /** Cómo se ve una tarea creada por la regla. */
+  example: string;
+  /** Qué crea y cuándo se cierra sola, con detalle. */
   description: string;
   /** Para quién (texto para Configuración). */
   audience: string;
@@ -55,6 +59,8 @@ export const RULES: RuleMeta[] = [
   {
     key: "RESERVA_ONLINE",
     label: "Reserva online sin confirmar",
+    sentence: "Si alguien reserva por internet, crear una tarea para llamar y confirmar.",
+    example: "Llamar para confirmar · Ana P. (mañana 10:00)",
     description: "Cuando alguien reserva desde la web, se crea \"Llamar para confirmar\". Se cierra sola al confirmar o cancelar la cita.",
     audience: "Recepción (quien agenda y no es profesional)",
     defaultEnabled: true,
@@ -64,7 +70,9 @@ export const RULES: RuleMeta[] = [
   {
     key: "CITA_MANANA",
     label: "Citas de mañana sin confirmar",
-    description: "Cada día, una tarea por lote con las citas de mañana por confirmar. Cada cita se marca sola al confirmarla.",
+    sentence: "Cada día, crear una lista con las citas de mañana que falta confirmar.",
+    example: "Confirmar citas de mañana · 0/8",
+    description: "Cada día, una lista con las citas de mañana por confirmar. Cada cita se marca sola al confirmarla.",
     audience: "Recepción (quien agenda y no es profesional)",
     defaultEnabled: true,
     type: "CONFIRM",
@@ -73,6 +81,8 @@ export const RULES: RuleMeta[] = [
   {
     key: "PAGO_VENCIDO",
     label: "Pago vencido",
+    sentence: "Si un pago lleva 7 días pendiente o una cita quedó sin cobrar, crear una tarea para cobrarlo.",
+    example: "Cobrar · Juan S. ($35.000)",
     description: "Pagos pendientes de hace más de 7 días y citas atendidas de días anteriores sin cobrar. Se cierra sola al cobrar.",
     audience: "Quien maneja la caja",
     defaultEnabled: true,
@@ -82,6 +92,8 @@ export const RULES: RuleMeta[] = [
   {
     key: "LEAD_CALIENTE",
     label: "Interesado caliente",
+    sentence: "Si alguien muy interesado lleva 24 horas sin respuesta, crear una tarea para responderle hoy.",
+    example: "Responder hoy · Camila R.",
     description: "Interesados urgentes o marcados como calientes sin respuesta en 24 horas: \"Responder hoy\". Se cierra sola al responderle.",
     audience: "Quien atiende Interesados",
     defaultEnabled: true,
@@ -91,6 +103,8 @@ export const RULES: RuleMeta[] = [
   {
     key: "FICHA_SIN_CERRAR",
     label: "Ficha sin cerrar",
+    sentence: "Si una atención de un día anterior quedó abierta, crear una tarea para cerrar la ficha.",
+    example: "Cerrar la ficha · Pedro M. (ayer)",
     description: "Atenciones de días anteriores que el profesional no cerró. Solo la ve ese profesional (y el administrador). Se cierra sola al cerrar la ficha.",
     audience: "El profesional que atendió",
     defaultEnabled: true,
@@ -100,6 +114,8 @@ export const RULES: RuleMeta[] = [
   {
     key: "CONSENTIMIENTO_SIN_FIRMAR",
     label: "Consentimiento sin firmar",
+    sentence: "Si un consentimiento quedó sin firma, crear una tarea para pedirla.",
+    example: "Falta la firma · Rosa T.",
     description: "Consentimientos guardados con la firma vacía. Se cierra sola cuando se firma.",
     audience: "El profesional que lo creó",
     defaultEnabled: true,
@@ -109,6 +125,8 @@ export const RULES: RuleMeta[] = [
   {
     key: "VACACIONES",
     label: "Solicitud de vacaciones",
+    sentence: "Si alguien del equipo pide vacaciones, crear una tarea para responderle.",
+    example: "Responder solicitud de vacaciones · Marta",
     description: "Cada solicitud pendiente se vuelve \"Responder solicitud\". Se cierra sola al aprobarla o rechazarla.",
     audience: "Quien administra el equipo",
     defaultEnabled: true,
@@ -118,6 +136,8 @@ export const RULES: RuleMeta[] = [
   {
     key: "LIQUIDACION_LISTA",
     label: "Liquidación lista",
+    sentence: "Al empezar el mes, crear una tarea para cerrar las liquidaciones del mes pasado.",
+    example: "Cerrar la liquidación de noviembre",
     description: "Al empezar el mes, \"Cerrar la liquidación del mes pasado\" si hubo atenciones. Se cierra sola al cerrar el mes y avisar.",
     audience: "Quien tiene Liquidaciones",
     defaultEnabled: true,
@@ -127,6 +147,8 @@ export const RULES: RuleMeta[] = [
   {
     key: "ENCUESTA_BAJA",
     label: "Paciente insatisfecho",
+    sentence: "Si un paciente pone nota 1 o 2 en la encuesta, crear una tarea para llamarlo.",
+    example: "Llamar a paciente insatisfecho · Luis G.",
     description: "Cuando un paciente pone nota 1 o 2 en la encuesta de satisfacción, \"Llamar a paciente insatisfecho\". Se cierra sola a los 14 días.",
     audience: "El administrador",
     defaultEnabled: true,
@@ -136,6 +158,8 @@ export const RULES: RuleMeta[] = [
   {
     key: "CONTROL_VENCIDO",
     label: "Control vencido",
+    sentence: "Si a un paciente se le pasó el control y no tiene hora, crear una tarea para llamarlo.",
+    example: "Llamar para control · Elena V.",
     description:
       "Tratamientos con «Control cada N días»: si el paciente pasó ese plazo y no tiene hora agendada, \"Llamar para control\". Se cierra sola al agendarle una hora.",
     audience: "Recepción (quien agenda y no es profesional)",
@@ -146,6 +170,8 @@ export const RULES: RuleMeta[] = [
   {
     key: "MANTENCION_EQUIPO",
     label: "Mantención de equipo",
+    sentence: "Una semana antes de la mantención de una máquina, crear una tarea para programarla.",
+    example: "Programar mantención · Sillón dental",
     description:
       "Equipos y salas con «Mantención cada N días»: una semana antes de la fecha, \"Programar mantención\". Se cierra sola al registrar la mantención.",
     audience: "El administrador",
@@ -156,6 +182,8 @@ export const RULES: RuleMeta[] = [
   {
     key: "STOCK_BAJO",
     label: "Stock bajo",
+    sentence: "Si un producto llega a su mínimo, crear una tarea para reponerlo.",
+    example: "Reponer guantes (quedan 2 cajas)",
     description:
       "Productos del Inventario con «Stock mínimo»: \"Reponer …\" cuando el total queda en el mínimo o bajo él (o se agota). Se cierra sola al registrar la entrada.",
     audience: "El administrador",
@@ -166,6 +194,8 @@ export const RULES: RuleMeta[] = [
   {
     key: "INSUMO_POR_VENCER",
     label: "Insumo por vencer",
+    sentence: "Si un producto vence en 30 días o menos, crear una tarea para usarlo primero.",
+    example: "Usar primero · Ácido hialurónico (vence 14 ene)",
     description:
       "Lotes del Inventario que vencen en 30 días o menos, o ya vencidos: \"Usar primero\" o \"Dar de baja\". Se cierra sola cuando el lote queda en 0.",
     audience: "El administrador",
@@ -176,6 +206,8 @@ export const RULES: RuleMeta[] = [
   {
     key: "DESEMPENO_BAJA",
     label: "Indicador en baja",
+    sentence: "Si bajan los ingresos, las atenciones o la ocupación, crear una tarea para revisarlo.",
+    example: "Revisar en Reportes · menos atenciones que el mes pasado",
     description:
       "Si en los últimos 30 días bajan de forma notable los ingresos, las atenciones, la ocupación, la retención o el ticket promedio, o suben las inasistencias, \"Revisar en Reportes\". Se cierra sola cuando el indicador se recupera.",
     audience: "El administrador",

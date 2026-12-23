@@ -74,7 +74,7 @@ test("validación y texto de las reglas", () => {
   assert.throws(() => automationInputSchema.parse({ name: "x", trigger: "cancelled", action: "alert", config: {} }), /a quién avisar/);
   const ok = automationInputSchema.parse({ name: " Llamar ", trigger: "unconfirmed_before", offsetHours: 24, action: "task", config: { assign: "SECRETARY" } });
   assert.equal(ok.name, "Llamar");
-  assert.equal(describeAutomation({ trigger: "unconfirmed_before", offsetHours: 24, action: "task", config: { assign: "SECRETARY" } }), "La cita sigue sin confirmar (24 horas antes de la cita) → Crear una tarea para recepción");
+  assert.equal(describeAutomation({ trigger: "unconfirmed_before", offsetHours: 24, action: "task", config: { assign: "SECRETARY" } }), "Cuando faltan 24 horas y la cita sigue sin confirmar, crear una tarea para recepción.");
   assert.equal(fillTitle("Llamar a {paciente} ({hora}) {otro}", { paciente: "Ana P", hora: "10:00" }), "Llamar a Ana P (10:00) {otro}");
   assert.equal(candidateWhere({ clinicId: CENTRO, trigger: "consent_unsigned", offsetHours: 0, activeSince: new Date() }, new Date()), null);
 });

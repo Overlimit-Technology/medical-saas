@@ -8,6 +8,7 @@ import { btnClass, zs } from "@/presentation/ui/zs";
 import Confetti from "./Confetti";
 import MassSendDialog from "./MassSendDialog";
 import Modal from "./Modal";
+import WhatsAppInvite from "./WhatsAppInvite";
 import { eventUrl, promotionUrl, type MassStatus, type Shareable } from "./types";
 
 async function copyText(text: string) {
@@ -166,6 +167,10 @@ export default function ShareDialog({
               </a>
             </div>
           </div>
+
+          {massStatus?.isAdmin && target ? (
+            <WhatsAppInvite key={target.item.id} param={isEvent ? `eventId=${target.item.id}` : `promotionId=${target.item.id}`} message={message} />
+          ) : null}
 
           {massStatus?.isAdmin ? (
             <div className="mt-5 rounded-2xl border border-white/80 bg-white/60 p-4">

@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Archive, LogOut, Pencil, Plus, Users } from "lucide-react";
 import { useConfirm } from "@/presentation/common/dialogs";
 import GroupDialog from "./GroupDialog";
+import { AudioMessage, AudioRecorder } from "./AudioNote";
+import { isAudioType } from "@/lib/chat/audio";
 import { MentionComposer, withMentions } from "./MentionComposer";
 import { useFileViewer } from "@/presentation/common/useFileViewer";
 import {
@@ -460,7 +462,9 @@ export default function Chat() {
                                     </button>
                                   )}
 
-                                  {message.attachmentUrl && !isImageType(message.attachmentType) && (
+                                  {message.attachmentUrl && isAudioType(message.attachmentType) && <AudioMessage url={message.attachmentUrl} name={message.attachmentName} own={own} />}
+
+                                  {message.attachmentUrl && !isImageType(message.attachmentType) && !isAudioType(message.attachmentType) && (
                                     <button
                                       type="button"
                                       onClick={() => files.open(message.attachmentUrl!, message.attachmentType, message.attachmentName ?? "Archivo")}
@@ -538,7 +542,7 @@ export default function Chat() {
                       </button>
                     </div>
                   )}
-                  <div className="flex items-end gap-2">
+                  <div className="relative flex items-end gap-2">
                     <input
                       ref={refs.fileInputRef}
                       type="file"
@@ -563,9 +567,10 @@ export default function Chat() {
                       placeholder={group ? `Escribe un mensaje para ${group.name} · @ para mencionar...` : `Escribe un mensaje para ${state.selectedContact?.firstName || "este contacto"}...`}
                       className="block min-h-[56px] resize-none rounded-[20px] border border-line bg-surface-2 px-3.5 py-3 text-sm text-ink outline-none transition focus:border-line focus:bg-surface"
                     />
+                    <AudioRecorder key={group?.id ?? state.selectedContact?.id} disabled={state.sending} onSend={actions.handleSendMessage} />
                     <button
                       type="button"
-                      onClick={actions.handleSendMessage}
+                      onClick={() => void actions.handleSendMessage()}
                       disabled={state.sending || (!state.draft.trim() && !state.selectedFile)}
                       className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-accent px-3.5 text-sm font-medium text-on-accent transition hover:bg-accent disabled:cursor-not-allowed disabled:bg-ink-3"
                     >

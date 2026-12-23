@@ -18,7 +18,7 @@ import { chileDay } from "@/lib/tasks/dates";
 
 export type Task = TaskDTO;
 export type TeamMember = { id: string; name: string; role: string };
-export type TareasData = { tasks: Task[]; team: TeamMember[]; can: { rules: boolean; batch: boolean } };
+export type TareasData = { tasks: Task[]; hours: { open: string; close: string }; team: TeamMember[]; can: { rules: boolean; batch: boolean } };
 
 export const TYPE_ICON: Record<TaskTypeKey, LucideIcon> = {
   CALL: Phone,

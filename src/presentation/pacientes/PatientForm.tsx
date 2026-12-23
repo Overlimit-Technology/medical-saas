@@ -6,6 +6,7 @@ import { Button, Field, Input, Select } from "@/presentation/ui";
 import { SidePanel } from "@/presentation/ui";
 import { useAlert } from "@/presentation/common/dialogs";
 import { formatRun, isValidRun } from "@/lib/run";
+import { INTERESTS, readInterests, type InterestKey } from "@/lib/events/audience";
 import type { PatientDetail } from "./types";
 
 type FormState = {
@@ -107,6 +108,7 @@ export default function PatientForm({
   const [consent, setConsent] = useState<boolean | null>(null);
   const [marketing, setMarketing] = useState(false);
   const [consentTouched, setConsentTouched] = useState(false);
+  const [interests, setInterests] = useState<InterestKey[]>([]);
   const alert = useAlert();
   // F-109: el texto vigente se lee aquí mismo (antes abría /consentimiento en otra pestaña).
   const showConsent = async () => {
@@ -141,6 +143,7 @@ export default function PatientForm({
       setConsent(patient ? (patient.consentAcceptedAt ? true : patient.consentOrigin ? false : null) : null);
       setMarketing(patient?.communicationsConsent === true);
       setConsentTouched(false);
+      setInterests(readInterests(patient?.interests));
     }
   }, [open, patient]);
 
@@ -181,6 +184,7 @@ export default function PatientForm({
         emergencyContactName: orNull(form.emergencyContactName),
         emergencyContactPhone: orNull(form.emergencyContactPhone),
       });
+      payload.interests = interests;
     }
     try {
       const res = await fetch(editing ? `/api/patients/${patient!.id}` : "/api/patients", {
@@ -270,6 +274,20 @@ export default function PatientForm({
                 <Input value={form.emergencyContactPhone} onChange={set("emergencyContactPhone")} inputMode="tel" />
               </Field>
             </div>
+            <fieldset>
+              <legend className="text-sm font-medium text-ink">Le interesa</legend>
+              <p className="mt-0.5 text-xs text-ink-3">Pregúntaselo. Sirve para invitar primero a quien le gustaría ir a un evento.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {INTERESTS.map((i) => {
+                  const on = interests.includes(i.key);
+                  return (
+                    <button key={i.key} type="button" aria-pressed={on} onClick={() => setInterests(on ? interests.filter((k) => k !== i.key) : [...interests, i.key])} className={`h-9 rounded-full border px-3.5 text-sm font-medium ${on ? "border-accent-strong bg-accent-soft text-accent-strong" : "border-line bg-surface text-ink-2 hover:text-ink"}`}>
+                      {i.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
           </>
         ) : null}
         <fieldset className="rounded-xl border border-line px-3.5 py-3">

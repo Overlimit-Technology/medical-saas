@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { recordPatientConsent } from "@/server/consent/ConsentService";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
+import { INTEREST_KEYS } from "@/lib/events/audience";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { requireAction } from "@/server/auth/requireAction";
 import { PatientsService } from "@/server/patients/PatientsService";
@@ -20,6 +21,7 @@ const patientUpdateSchema = z.object({
   emergencyContactName: z.string().optional().nullable(),
   emergencyContactPhone: z.string().optional().nullable(),
   communicationsConsent: z.boolean().optional().nullable(),
+  interests: z.array(z.enum(INTEREST_KEYS)).max(INTEREST_KEYS.length).optional(),
   // 2.6: respuesta al consentimiento único en recepción (se guarda con versión, fecha y origen).
   consent: z.object({ accepted: z.boolean(), marketing: z.boolean() }).optional(),
 });
@@ -69,6 +71,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       emergencyContactName: parsed.data.emergencyContactName,
       emergencyContactPhone: parsed.data.emergencyContactPhone,
       communicationsConsent: parsed.data.communicationsConsent,
+      interests: parsed.data.interests,
     };
 
     const item = await PatientsService.update(params.id, session.clinicId, data);

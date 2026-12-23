@@ -14,7 +14,7 @@ type MassTarget =
   | { kind: "event"; item: Pick<Extract<Shareable, { kind: "event" }>["item"], "id" | "title"> }
   | { kind: "promotion"; item: Pick<Extract<Shareable, { kind: "promotion" }>["item"], "id" | "title"> & { highlight?: string | null } };
 
-type Person = { id: string; name: string; email: string; lastVisit: string | null; alreadySent: boolean };
+type Person = { id: string; name: string; email: string; lastVisit: string | null; alreadySent: boolean; reasons?: string[] };
 type Progress = { total: number; sent: number; failed: number; pending: number; done: boolean };
 
 const MONTHS = [
@@ -263,6 +263,7 @@ export default function MassSendDialog({
                             {p.lastVisit ? ` · última cita ${dayLabel(new Date(p.lastVisit))}` : " · sin citas"}
                           </span>
                         </span>
+                        {p.reasons?.[0] ? <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-strong" title={p.reasons.join(" · ")}>{p.reasons[0]}</span> : null}
                         {p.alreadySent ? <span className="shrink-0 rounded-full bg-slate-900/[0.06] px-2 py-0.5 text-[11px] font-semibold text-slate-600">Ya lo recibió</span> : null}
                       </label>
                     </li>

@@ -151,16 +151,18 @@ export default function CashFlow() {
   const incomeTotal = flow?.incomeByMethod.reduce((a, r) => a + r.total, 0) ?? 0;
 
   return (
-    <View label="Flujo de caja">
+    <View label="Entradas y salidas">
       <Link href="/caja" className="text-[13px] font-semibold text-slate-500 hover:text-slate-900">
         ← Caja
       </Link>
       <PageHead
         tag="Caja"
-        title="Flujo"
-        accent="de caja"
-        lead="Lo que entró (cobros de la caja, otros ingresos y pagos de convenios) y lo que salió (devoluciones y gastos pagados), con la proyección de los próximos 30 días."
+        title="Entradas"
+        accent="y salidas"
+        lead="Lo que entró (cobros de la caja, otros ingresos y pagos de convenios) y lo que salió (devoluciones y gastos pagados), y lo que se espera en los próximos 30 días."
         actions={
+          <>
+          <a href="/caja/historial" className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-white/70 px-4 text-[13px] font-medium text-ink hover:border-accent">Historial anterior</a>
           <a
             href={`/api/cashflow?${query}&formato=csv`}
             className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-white/70 px-4 text-[13px] font-medium text-ink hover:border-accent"
@@ -168,6 +170,7 @@ export default function CashFlow() {
             <Download className="h-4 w-4" />
             Exportar a Excel
           </a>
+          </>
         }
       />
 

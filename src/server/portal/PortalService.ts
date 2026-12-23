@@ -23,6 +23,7 @@ export type PortalPatient = {
   city: string | null;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
+  interests: unknown;
   createdAt: Date;
 };
 
@@ -48,6 +49,7 @@ async function loadContext(slug: string): Promise<PortalContext | "no-clinic" | 
       city: true,
       emergencyContactName: true,
       emergencyContactPhone: true,
+      interests: true,
       createdAt: true,
       portalAccount: { select: { id: true, email: true } },
     },
@@ -303,7 +305,7 @@ export class PortalService {
 
   static async updateProfile(
     ctx: PortalContext,
-    data: { phone: string; address: string; city: string; emergencyContactName: string; emergencyContactPhone: string }
+    data: { phone: string; address: string; city: string; emergencyContactName: string; emergencyContactPhone: string; interests?: string[] }
   ) {
     await prisma.patient.update({
       where: { id: ctx.patient.id },
@@ -313,6 +315,7 @@ export class PortalService {
         city: data.city.trim() || null,
         emergencyContactName: data.emergencyContactName.trim() || null,
         emergencyContactPhone: data.emergencyContactPhone.trim() || null,
+        ...(data.interests ? { interests: data.interests } : {}),
       },
     });
   }

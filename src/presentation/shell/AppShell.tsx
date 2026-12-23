@@ -72,7 +72,7 @@ export default function AppShell({ children, aside }: { children: React.ReactNod
 
       <MobileTabBar items={tabs} onMore={() => setMore(true)} moreActive={moreActive} />
 
-      <SidePanel open={more} onClose={() => setMore(false)} title="Menú" width={360}>
+      <SidePanel open={more} onClose={() => setMore(false)} title="Menú" width={360} modal>
         <div className="-m-5 h-[calc(100%+2.5rem)]">
           <SidebarContent
             shell={shell}

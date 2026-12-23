@@ -4,6 +4,7 @@ import type { PatientDetail as DomainPatientDetail } from "@/domain/patients/ent
 export type PatientDetail = DomainPatientDetail & {
   communicationsConsent?: boolean | null;
   communicationsConsentAt?: string | null;
+  interests?: unknown;
   /** 2.6: consentimiento único. */
   consentVersion?: number | null;
   consentAcceptedAt?: string | null;

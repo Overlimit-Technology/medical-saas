@@ -205,7 +205,7 @@ export const METRICS: MetricDef[] = [
   m({ id: "imaging_by_status", label: "Exámenes por estado", group: "clinico", unit: "count", shape: "breakdown", defaultChart: "donut", description: "Exámenes del periodo según su estado." }),
   m({ id: "lab_orders", label: "Órdenes de laboratorio", group: "clinico", unit: "count", shape: "breakdown", defaultChart: "donut", description: "Órdenes de exámenes creadas en el periodo, según si están solicitadas, enviadas, con resultado o revisadas." }),
   m({ id: "prescriptions_issued", label: "Recetas emitidas", group: "clinico", unit: "count", shape: "trend", defaultChart: "bar", description: "Recetas emitidas en PDF en el periodo, sin contar las anuladas (cada una con su número correlativo)." }),
-  m({ id: "adverse_events", label: "Eventos adversos", group: "clinico", unit: "count", shape: "breakdown", defaultChart: "bar", href: "/eventos-adversos", higherIsBetter: false, description: "Eventos adversos ocurridos en el periodo, por gravedad." }),
+  m({ id: "adverse_events", label: "Incidentes", group: "clinico", unit: "count", shape: "breakdown", defaultChart: "bar", href: "/eventos-adversos", higherIsBetter: false, description: "Incidentes con pacientes ocurridos en el periodo, por gravedad." }),
 
   // Insumos y equipos
   m({ id: "supplies_running_out", label: "Insumos que se acaban", group: "operacion", unit: "count", shape: "list", defaultChart: "list", href: "/inventario", description: "Qué falta y para cuántos días queda, según lo que se usó en los últimos 90 días." }),

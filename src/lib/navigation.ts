@@ -18,6 +18,8 @@ export type AccessContext = {
   isSuperAdmin?: boolean;
   /** Sesión 8: módulos que el perfil oculta del menú aunque tenga el permiso (no da acceso nuevo). */
   hiddenModules?: readonly string[];
+  /** La clínica encendió el Registro de incidentes: recién ahí aparece en el menú. */
+  incidentsEnabled?: boolean;
 };
 
 export type ModuleKey =
@@ -190,7 +192,7 @@ export const NAV_MODULES: NavModule[] = [
   },
   {
     key: "eventosAdversos",
-    label: "Eventos adversos",
+    label: "Registro de incidentes",
     href: "/eventos-adversos",
     matchPrefixes: ["/eventos-adversos"],
     icon: "ShieldAlert",
@@ -431,7 +433,7 @@ const MOBILE_TABS: Record<Role, ModuleKey[]> = {
 export function modulesFor(ctx: AccessContext) {
   // El perfil puede ocultar módulos del menú (nunca un Inicio ni Configuración); ocultar no quita el permiso.
   const hidden = ctx.hiddenModules ?? [];
-  const visible = NAV_MODULES.filter((m) => !m.offMenu && m.canAccess(ctx) && (ALWAYS_VISIBLE.has(m.key) || !hidden.includes(m.key)));
+  const visible = NAV_MODULES.filter((m) => (!m.offMenu || (m.key === "eventosAdversos" && ctx.incidentsEnabled === true)) && m.canAccess(ctx) && (ALWAYS_VISIBLE.has(m.key) || !hidden.includes(m.key)));
   // El inicio del CRM aparece solo si queda alguna sección del CRM que mostrar.
   const crmSections = visible.some((m) => m.workspace === "crm" && m.key !== "crmInicio");
   return visible

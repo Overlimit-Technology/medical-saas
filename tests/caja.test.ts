@@ -187,6 +187,24 @@ test("POS: terminal desconectado da error claro; la firma del webhook se valida"
   assert.equal(Pos.validWebhookSignature(body, null), false);
 });
 
+test("cierre: un medio puede quedar en negativo por devoluciones, el efectivo no", async () => {
+  const reg = await prisma.cashRegister.create({ data: { clinicId: CENTRO, name: `Caja neg ${tag}` } });
+  const shift = await prisma.cashShift.create({ data: { clinicId: CENTRO, registerId: reg.id, openedById: sec.userId, holderId: sec.userId, openingAmount: 1000 } });
+  try {
+    await prisma.cashEntry.create({ data: { clinicId: CENTRO, shiftId: shift.id, type: "EXPENSE", method: "TRANSFER", amount: 10000, description: "Devolución por transferencia", createdById: sec.userId } });
+    const expected = await Cash.expectedByMethod(shift.id, 1000);
+    assert.equal(expected.TRANSFER, -10000);
+    await assert.rejects(() => Cash.closeShift(sec, { shiftId: shift.id, counted: { ...expected, CASH: -1 } }), /Efectivo/);
+    await assert.rejects(() => Cash.closeShift(sec, { shiftId: shift.id, counted: { ...expected, TRANSFER: -10001 } }), /Transferencia/);
+    const closed = await Cash.closeShift(sec, { shiftId: shift.id, counted: expected });
+    assert.equal(closed.difference, 0);
+  } finally {
+    await prisma.cashEntry.deleteMany({ where: { shiftId: shift.id } });
+    await prisma.cashShift.deleteMany({ where: { id: shift.id } });
+    await prisma.cashRegister.delete({ where: { id: reg.id } });
+  }
+});
+
 test("cierre con arqueo: diferencia exige comentario; después no se registran movimientos", async () => {
   const expected = await Cash.expectedByMethod(shiftId, 20000);
   const counted = Object.fromEntries(Object.entries(expected).map(([m, v]) => [m, v]));

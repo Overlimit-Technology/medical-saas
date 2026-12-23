@@ -173,7 +173,8 @@ export class TareasService {
   static async list(s: TaskSession, opts: { refresh?: boolean } = {}) {
     await syncTaskRules(s.clinicId, { minIntervalMs: opts.refresh ? 3000 : undefined });
     const since = new Date(Date.now() - 14 * 86400000);
-    const [open, closed, members] = await Promise.all([
+    const [clinic, open, closed, members] = await Promise.all([
+      prisma.clinic.findUnique({ where: { id: s.clinicId }, select: { openingTime: true, closingTime: true } }),
       prisma.task.findMany({ where: { clinicId: s.clinicId, status: "OPEN" }, include, orderBy: [{ dueAt: "asc" }, { createdAt: "asc" }], take: 500 }),
       prisma.task.findMany({
         where: { clinicId: s.clinicId, status: "DONE", completedAt: { gte: since } },
@@ -189,6 +190,8 @@ export class TareasService {
     const tasks = [...open, ...closed].filter((t) => canSeeTask(s, t)).map((t) => serialize(t, s));
     return {
       tasks,
+      // Para entender «a las 8»: el horario de la clínica.
+      hours: { open: clinic?.openingTime ?? "08:00", close: clinic?.closingTime ?? "20:00" },
       team: members.map((m) => ({ id: m.user.id, name: personName(m.user) ?? "", role: m.user.role })).sort((a, b) => a.name.localeCompare(b.name)),
       can: { rules: isAdmin(s), batch: isAdmin(s) || hasPermission(s.role, s.permissions, "PATIENTS", s.isSuperAdmin === true) },
     };
@@ -253,7 +256,13 @@ export class TareasService {
     let dueTime = input.dueTime ?? null;
     if (input.text) {
       // Lenguaje natural: "Llamar a Juan mañana a las 10".
-      const p = parseTask(input.text, chileDateString(new Date()));
+      const now = new Date();
+      const clinic = await prisma.clinic.findUnique({ where: { id: s.clinicId }, select: { openingTime: true, closingTime: true } });
+      const p = parseTask(input.text, chileDateString(now), {
+        now: new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" }).format(now),
+        open: clinic?.openingTime ?? undefined,
+        close: clinic?.closingTime ?? undefined,
+      });
       title = p.title;
       if (!input.type) type = p.type;
       dueDate = dueDate ?? p.date;
@@ -409,7 +418,7 @@ export class TareasService {
 
   static async addSubtask(s: TaskSession, id: string, label: string) {
     const t = await findVisible(s, id);
-    if (t.isBatch) throw new Error("Las tareas por lote no tienen subtareas.");
+    if (t.isBatch) throw new Error("Un envío a varios pacientes no tiene pasos.");
     const text = label.trim().slice(0, 200);
     if (!text) throw new Error("Escribe la subtarea.");
     const count = await prisma.taskItem.count({ where: { taskId: t.id } });
@@ -596,7 +605,7 @@ export class TareasService {
 
   static async batchItems(s: TaskSession, id: string) {
     const t = await findVisible(s, id);
-    if (!t.isBatch) throw new Error("Esta tarea no es por lote.");
+    if (!t.isBatch) throw new Error("Esta tarea no es un envío a varios pacientes.");
     const items = await prisma.taskItem.findMany({
       where: { taskId: t.id },
       orderBy: { position: "asc" },
@@ -656,11 +665,13 @@ export class TareasService {
   // ── Reglas ────────────────────────────────────────────────────────────────
 
   static async rules(s: TaskSession) {
-    const [enabled, open] = await Promise.all([
+    const monthStart = chileLocalToDate(`${chileDateString(new Date()).slice(0, 7)}-01`, "00:00");
+    const [enabled, created, open] = await Promise.all([
       enabledRules(s.clinicId),
+      prisma.task.groupBy({ by: ["ruleKey"], _count: { _all: true }, where: { clinicId: s.clinicId, origin: "AUTOMATIC", createdAt: { gte: monthStart } } }),
       prisma.task.groupBy({ by: ["ruleKey"], _count: { _all: true }, where: { clinicId: s.clinicId, status: "OPEN", origin: "AUTOMATIC" } }),
     ]);
-    return RULES.map((r) => ({ ...r, enabled: enabled.get(r.key) ?? r.defaultEnabled, open: open.find((o) => o.ruleKey === r.key)?._count._all ?? 0 }));
+    return RULES.map((r) => ({ ...r, enabled: enabled.get(r.key) ?? r.defaultEnabled, open: open.find((o) => o.ruleKey === r.key)?._count._all ?? 0, createdThisMonth: created.find((o) => o.ruleKey === r.key)?._count._all ?? 0 }));
   }
 
   static async setRule(s: TaskSession, ruleKey: string, enabled: boolean) {

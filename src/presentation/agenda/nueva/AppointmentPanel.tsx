@@ -142,7 +142,7 @@ export default function AppointmentPanel({
       const json = res ? await res.json().catch(() => null) : null;
       setBusy(null);
       if (!json?.ok) {
-        setError(`La cita quedó cancelada, pero el abono no se pudo devolver: ${json?.error ?? "sin conexión"}. Puedes hacerlo desde Caja › Pagos en línea.`);
+        setError(`La cita quedó cancelada, pero el abono no se pudo devolver: ${json?.error ?? "sin conexión"}. Puedes hacerlo desde Caja › Administrar › Pagos por internet.`);
         return;
       }
     }
@@ -226,7 +226,7 @@ export default function AppointmentPanel({
               </label>
             ) : (
               <p className="rounded-xl bg-surface-2 px-3 py-2.5 text-sm text-ink-2">
-                Esta cita tiene un abono pagado en línea de ${deposit.refundable.toLocaleString("es-CL")}. Pide a Administración que lo devuelva desde Caja › Pagos en línea.
+                Esta cita tiene un abono pagado en línea de ${deposit.refundable.toLocaleString("es-CL")}. Pide a Administración que lo devuelva desde Caja › Administrar › Pagos por internet.
               </p>
             )
           ) : null}

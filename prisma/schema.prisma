@@ -538,6 +538,8 @@ model ClinicSettings {
   clinicalAiEnabled                  Boolean   @default(false)
   // Envíos masivos de eventos y promociones a pacientes que aceptaron comunicaciones (los activa administración).
   massMessagingEnabled               Boolean   @default(false)
+  // Registro de incidentes (ex «Eventos adversos»). Apagarlo no borra lo registrado.
+  incidentsEnabled                   Boolean   @default(false)
   instagramUrl                       String?
   facebookUrl                        String?
   tiktokUrl                          String?
@@ -639,6 +641,8 @@ model Patient {
   crmTags                 Json                      @default("[]")
   // Campos personalizados del CRM (D-181): { clave: valor }. Solo datos de contacto, nunca clínicos.
   crmFields               Json                      @default("{}")
+  // «Me interesa»: temas que declara el paciente (lib/events/audience). Nunca datos clínicos.
+  interests               Json                      @default("[]")
   clinic                  Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   appointments            Appointment[]
   clinicalVisits          ClinicalVisit[]

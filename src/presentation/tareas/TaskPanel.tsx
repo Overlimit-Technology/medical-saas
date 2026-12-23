@@ -3,7 +3,7 @@
 import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useMemo, useState } from "react";
 import { ExternalLink, Repeat, RotateCcw, Search, Trash2, X, Zap } from "lucide-react";
-import { Avatar, Badge, Button, Field, Input, List, ListRow, Select, SidePanel, Textarea, useConfirm, useToast } from "@/presentation/ui";
+import { Avatar, Badge, Button, Field, Input, List, ListRow, Select, DraftNotice, SidePanel, Textarea, useConfirm, useDraft, useToast } from "@/presentation/ui";
 import { TASK_TYPES, ruleMeta, type TaskTypeKey } from "@/lib/tasks/catalog";
 import { chileDay } from "@/lib/tasks/dates";
 import { ROLE_LABEL, api, timeOf, type Task, type TeamMember } from "./shared";
@@ -63,7 +63,7 @@ export default function TaskPanel({
   /** Tareas abiertas para elegir "depende de". */
   tasks?: Task[];
   /** Valores con que nace una tarea nueva (p. ej. desde Seguimiento: tipo Llamada). */
-  defaults?: { type?: TaskTypeKey; tags?: string[] };
+  defaults?: { type?: TaskTypeKey; tags?: string[]; title?: string; date?: string; time?: string };
   onClose: () => void;
   onSaved: (message: string, undo?: () => Promise<void>) => void;
   /** Algo cambió sin cerrar el panel (pasos, cronómetro, revisión, comentarios). */
@@ -99,25 +99,56 @@ export default function TaskPanel({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const draft = useDraft(
+    open ? `tarea:${task?.id ?? "nueva"}` : null,
+    { title, notes, type, date, time, assignee, priority, recurrence, tags, collaborators, dependsOn, estimate, steps, patient },
+    (v) => {
+      setTitle(v.title);
+      setNotes(v.notes);
+      setType(v.type);
+      setDate(v.date);
+      setTime(v.time);
+      setAssignee(v.assignee);
+      setPriority(v.priority);
+      setRecurrence(v.recurrence);
+      setTags(v.tags);
+      setCollaborators(v.collaborators);
+      setDependsOn(v.dependsOn);
+      setEstimate(v.estimate);
+      setSteps(v.steps);
+      setPatient(v.patient);
+    },
+  );
+  const close = () => {
+    draft.clear();
+    onClose();
+  };
+  const saved: typeof onSaved = (message, undo) => {
+    draft.clear();
+    onSaved(message, undo);
+  };
+
   // Al abrir (u otra tarea) se cargan los campos; los cambios al tiro (cronómetro...) no los pisan.
   useEffect(() => {
     if (!open) return;
     setCurrent(task);
-    setTitle(task?.title ?? "");
-    setNotes(task?.notes ?? "");
-    setType((task?.type as TaskTypeKey) ?? defaults?.type ?? "OTHER");
-    setDate(task?.dueAt ? chileDay(task.dueAt) : "");
-    setTime(task?.dueAt && task.dueHasTime ? timeOf(task.dueAt) : "");
-    setAssignee(assigneeValue(task));
-    setPriority(task?.priority ?? "NORMAL");
-    setRecurrence((task?.recurrence ?? "") as Recurrence);
-    setTags(task?.tags ?? defaults?.tags ?? []);
+    draft.load({
+      title: task?.title ?? defaults?.title ?? "",
+      notes: task?.notes ?? "",
+      type: (task?.type as TaskTypeKey) ?? defaults?.type ?? "OTHER",
+      date: task?.dueAt ? chileDay(task.dueAt) : defaults?.date ?? "",
+      time: task?.dueAt && task.dueHasTime ? timeOf(task.dueAt) : defaults?.time ?? "",
+      assignee: assigneeValue(task),
+      priority: task?.priority ?? "NORMAL",
+      recurrence: (task?.recurrence ?? "") as Recurrence,
+      tags: task?.tags ?? defaults?.tags ?? [],
+      collaborators: task?.collaboratorIds ?? [],
+      dependsOn: task?.dependsOn?.id ?? "",
+      estimate: task?.estimatedMinutes ? String(task.estimatedMinutes) : "",
+      steps: "",
+      patient: task?.patient ?? null,
+    });
     setTagText("");
-    setCollaborators(task?.collaboratorIds ?? []);
-    setDependsOn(task?.dependsOn?.id ?? "");
-    setEstimate(task?.estimatedMinutes ? String(task.estimatedMinutes) : "");
-    setSteps("");
-    setPatient(task?.patient ?? null);
     setQ("");
     setHits(null);
     setError(null);
@@ -167,12 +198,12 @@ export default function TaskPanel({
       if (creating) {
         const subtasks = steps.split("\n").map((s) => s.trim()).filter(Boolean);
         await api("/api/tareas", { method: "POST", json: { ...body, patientId: patient?.id ?? null, subtasks } });
-        onSaved("Tarea creada.");
+        saved("Tarea creada.");
       } else {
         const payload: Record<string, unknown> = { ...body };
         if (auto) delete payload.title;
         await api(`/api/tareas/${task!.id}`, { method: "PATCH", json: payload });
-        onSaved("Cambios guardados.");
+        saved("Cambios guardados.");
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo guardar.");
@@ -186,7 +217,7 @@ export default function TaskPanel({
     const next = current.status === "DONE" ? "OPEN" : "DONE";
     try {
       await api(`/api/tareas/${current.id}`, { method: "PATCH", json: { status: next } });
-      onSaved(next === "DONE" ? (current.recurrence ? "Tarea hecha. La siguiente ya quedó agendada." : "Tarea hecha.") : "Tarea abierta de nuevo.", async () => {
+      saved(next === "DONE" ? (current.recurrence ? "Tarea hecha. La siguiente ya quedó agendada." : "Tarea hecha.") : "Tarea abierta de nuevo.", async () => {
         await api(`/api/tareas/${current.id}`, { method: "PATCH", json: { status: next === "DONE" ? "OPEN" : "DONE" } });
       });
     } catch (e) {
@@ -200,7 +231,7 @@ export default function TaskPanel({
     if (!ok) return;
     try {
       await api(`/api/tareas/${task.id}`, { method: "DELETE" });
-      onSaved("Tarea borrada.");
+      saved("Tarea borrada.");
     } catch (e) {
       toast({ tone: "error", message: e instanceof Error ? e.message : "No se pudo borrar." });
     }
@@ -225,7 +256,7 @@ export default function TaskPanel({
   return (
     <SidePanel
       open={open}
-      onClose={onClose}
+      onClose={close}
       width={540}
       title={creating ? "Nueva tarea" : auto ? "Tarea automática" : "Tarea"}
       description={current ? `${current.createdByName ? `Creada por ${current.createdByName}` : "Creada por Zensya"}${current.status === "DONE" ? " · hecha" : current.reviewRequestedAt ? " · en revisión" : ""}` : "Escribe qué hay que hacer, cuándo y para quién."}
@@ -242,6 +273,7 @@ export default function TaskPanel({
       }
     >
       <div className="flex flex-col gap-4">
+        <DraftNotice show={draft.restored} onDiscard={draft.discard} />
         {auto && rule ? (
           <div className="flex items-start gap-2.5 rounded-xl bg-accent-soft px-3.5 py-2.5 text-sm text-ink">
             <Zap className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" aria-hidden />

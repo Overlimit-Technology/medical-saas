@@ -39,6 +39,7 @@ type Summary = {
   team: number;
   vacationsPending: number;
   bookingEnabled: boolean;
+  incidentsEnabled: boolean;
   overbookingEnabled: boolean;
   overbookingMaxPerDay: number;
   portalEnabled: boolean;
@@ -81,6 +82,7 @@ function statusOf(id: string, s: Summary | null): SettingItem["status"] {
     case "treatments": return { label: plural(s.treatments, "servicio", "servicios"), tone: "info" };
     case "users": return { label: plural(s.team, "persona", "personas"), tone: "info" };
     case "overbooking": return s.overbookingEnabled ? { label: `Hasta ${s.overbookingMaxPerDay} al día`, tone: "on" } : { label: "Apagado", tone: "off" };
+    case "incidents": return onOff(s.incidentsEnabled, "Encendido", "Apagado");
     case "booking": return onOff(s.bookingEnabled, "Encendida", "Apagada");
     case "portal": return onOff(s.portalEnabled, "Encendido", "Apagado");
     case "clinical-ai": return onOff(s.clinicalAiEnabled, "Encendida", "Apagada");

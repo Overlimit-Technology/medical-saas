@@ -87,11 +87,11 @@ export default function OnlinePayments() {
   };
 
   return (
-    <View label="Pagos en línea">
+    <View label="Pagos por internet">
       <PageHead
         tag="Caja"
         title="Pagos"
-        accent="en línea"
+        accent="por internet"
         lead="Lo que pagaron los pacientes en el portal, la reserva online o la máquina. El dinero llega directo a la cuenta de la clínica."
         actions={
           <a className={btnClass("quiet")} href="/caja">

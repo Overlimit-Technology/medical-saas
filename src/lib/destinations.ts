@@ -30,10 +30,10 @@ const admin = (ctx: AccessContext) => ctx.role === "ADMIN" || ctx.isSuperAdmin =
 /** Pantallas propias que no están en el menú ni en Configuración. */
 const SCREENS: Extra[] = [
   { href: "/caja/historial", label: "Historial de caja", description: "Los turnos cerrados y sus cobros.", icon: "History", section: "Caja" },
-  { href: "/caja/en-linea", label: "Pagos en línea recibidos", description: "Lo que pagaron los pacientes por internet.", icon: "CreditCard", section: "Caja" },
+  { href: "/caja/en-linea", label: "Pagos por internet", description: "Lo que pagaron los pacientes por internet.", icon: "CreditCard", section: "Caja" },
   { href: "/caja/conciliacion", label: "Comparar con el banco", description: "Revisa que lo cobrado llegó a tu cuenta.", icon: "Landmark", section: "Caja", keywords: "conciliacion banco cartola" },
   { href: "/caja/gastos", label: "Gastos", description: "Lo que paga la clínica.", icon: "Receipt", section: "Caja", keywords: "egresos compras arriendo" },
-  { href: "/caja/flujo", label: "Plata que entra y sale", description: "Lo que se espera cobrar y pagar en las próximas semanas.", icon: "TrendingUp", section: "Caja", keywords: "flujo de caja proyeccion" },
+  { href: "/caja/flujo", label: "Entradas y salidas", description: "Lo que se espera cobrar y pagar en las próximas semanas.", icon: "TrendingUp", section: "Caja", keywords: "flujo de caja proyeccion" },
   { href: "/seguimiento", label: "Avance de tratamientos", description: "Cómo va cada paciente con su plan de sesiones.", icon: "Activity", section: "Pacientes", keywords: "seguimiento planes sesiones" },
   { href: "/tareas/solicitudes", label: "Tareas que nos piden", description: "Lo que te pidieron por el enlace público, para aceptar o rechazar.", icon: "Inbox", section: "Tareas", keywords: "solicitudes", canAccess: admin },
   { href: "/tareas/automatizaciones", label: "Tareas que se crean solas", description: "Avisos y tareas automáticas de las citas.", icon: "Zap", section: "Tareas", keywords: "automatizaciones reglas", canAccess: admin },
@@ -44,7 +44,7 @@ const SCREENS: Extra[] = [
 /** Acciones: la pantalla lee la dirección y abre el formulario. */
 const ACTIONS: Extra[] = [
   { href: "/agenda?nuevo=1", label: "Agendar una cita", description: "Abre la agenda con el formulario listo.", icon: "CalendarPlus", section: "Acciones", keywords: "nueva cita hora", action: true, canAccess: (ctx) => ctx.role !== "DOCTOR" || ctx.isSuperAdmin === true },
-  { href: "/caja?nuevo=1", label: "Nuevo cobro", description: "Abre la caja con un cobro listo.", icon: "HandCoins", section: "Acciones", keywords: "cobrar venta pago", action: true },
+  { href: "/caja?nuevo=1", label: "Cobrar", description: "Abre la caja con un cobro listo.", icon: "HandCoins", section: "Acciones", keywords: "cobrar venta pago", action: true },
   { href: "/pacientes?nuevo=1", label: "Agregar paciente", description: "Abre la ficha nueva para llenar.", icon: "UserPlus", section: "Acciones", keywords: "nuevo paciente", action: true },
   { href: "/eventos?nuevo=1", label: "Crear un evento", description: "Abre el evento nuevo para llenar.", icon: "CalendarHeart", section: "Acciones", keywords: "nuevo evento taller charla", action: true, canAccess: (ctx) => ctx.role !== "SECRETARY" || ctx.isSuperAdmin === true },
   { href: "/crm/interesados?nuevo=1", label: "Agregar interesado", description: "Anota a alguien que preguntó.", icon: "UserPlus", section: "Acciones", keywords: "nuevo interesado lead", action: true },

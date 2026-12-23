@@ -365,6 +365,13 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-235 | **Inicio con modo edición.** Mover, ajustar, añadir y quitar solo con «Editar»; se guarda con «Listo» y «Cancelar» deja todo como estaba. Volver al original borra lo guardado, así recibe mejoras futuras. Los datos se actualizan cada 5 minutos y al volver a la pestaña. |
 | D-236 | **8 widgets de operación** (`src/lib/dashboard/operationMetrics.ts`). «Insumos que se acaban» estima con las salidas de 90 días y pide al menos 14 días de historia. El gasto en insumos solo suma entradas con costo anotado. La comparación de sucursales muestra solo las sedes de quien mira. Los widgets hablan de «interesados», no de «leads». |
 | D-237 | **Las pruebas con base se corren contra una base local** (`DATABASE_URL` a 127.0.0.1): sin esa variable usan la de `.env`, que es la base `dev` compartida. |
+| D-238 | **Escritura rápida de tareas sin IA** (`src/lib/tasks/parse.ts`). Tolera errores de tipeo («viernese») y muestra lo entendido en etiquetas que se corrigen o quitan antes de guardar. No se agregó un tipo de tarea «Atender». Las reglas viven en un solo lugar: `/tareas/automatizaciones`, «Tareas que se crean solas». «Tarea por lote» pasa a «Correo a varios pacientes». |
+| D-239 | **Los paneles laterales no bloquean la app** (`SidePanel`) y guardan un borrador mientras se escribe (`useDraft`). |
+| D-240 | **Caja en palabras simples.** Recepción ve «Cobrar», «Sacar dinero» y «Cerrar caja» («Terminó el día» o «Sigue otra persona»). Gastos, entradas y salidas, pagos por internet, comparar con el banco y máquinas quedan en «Administrar», solo para Administración. Al cerrar, un medio distinto del efectivo puede quedar en negativo por devoluciones. |
+| D-241 | **Agenda despejada.** A la vista: fecha, profesionales y «Agendar». Lo demás va en «Más»; un filtro activo siempre se muestra como «Mostrando solo: …». |
+| D-242 | **A quién invitar a un evento** (`src/lib/events/audience.ts`). Ordena por asistencia a eventos, tratamientos relacionados e intereses declarados, solo entre quienes aceptaron publicidad. Nunca usa diagnósticos ni notas, y descarta tratamientos sensibles. Por WhatsApp la persona envía uno por uno; Zensya no envía solo. |
+| D-243 | **Audios en el chat del equipo:** 3 minutos como máximo, se escuchan antes de enviar y se reproducen a 1x, 1,5x o 2x. Sin transcripción. |
+| D-244 | **Registro de incidentes** (antes «Eventos adversos») apagado por defecto. Se enciende en Configuración › Atención y servicios. Las sedes que ya tenían registros quedan encendidas. |
 
 ## CRM · Comentarios de Instagram · 2026-12-06
 

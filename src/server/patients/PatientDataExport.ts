@@ -36,7 +36,7 @@ export const EXPORT_SECTIONS = [
   { model: "PatientAgreement", file: "convenios.json", label: "Convenios" },
   { model: "AgreementReceivable", file: "convenios_cobros.json", label: "Cobros a convenios" },
   { model: "SatisfactionSurvey", file: "encuestas.json", label: "Encuestas" },
-  { model: "AdverseEvent", file: "eventos_adversos.json", label: "Eventos adversos" },
+  { model: "AdverseEvent", file: "eventos_adversos.json", label: "Incidentes" },
   { model: "ClinicEventRegistration", file: "eventos.json", label: "Inscripciones a eventos" },
   { model: "MassSendRecipient", file: "envios_masivos.json", label: "Envíos masivos" },
   { model: "OutboundMessage", file: "mensajes_enviados.json", label: "Mensajes enviados" },

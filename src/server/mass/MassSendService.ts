@@ -7,6 +7,9 @@ import { EventError } from "@/server/events/EventsService";
 import { bulkProvider, maxRecipients, pauseMs, sendBulkEmail, type BulkProvider } from "./bulkMailer";
 import { buildMassEmail } from "./emailTemplate";
 import { unsubscribeToken } from "./unsubscribe";
+import { affinity } from "@/lib/events/audience";
+import { hasConsent } from "@/lib/consent/consent";
+import { toE164 } from "@/lib/phone";
 import { configuredAppOrigin } from "@/server/http/trustedOrigin";
 
 /**
@@ -40,6 +43,17 @@ async function resolveTarget(clinicId: string, target: Target) {
     return { kind: "promotion" as const, ...p };
   }
   throw new EventError("Falta qué enviar.");
+}
+
+/** Título y descripción de lo que se envía: con eso se ordena a quién le puede interesar. */
+async function targetText(clinicId: string, target: Target) {
+  const select = { title: true, description: true } as const;
+  const t = target.eventId
+    ? await prisma.clinicEvent.findFirst({ where: { id: target.eventId, clinicId }, select })
+    : target.promotionId
+      ? await prisma.clinicPromotion.findFirst({ where: { id: target.promotionId, clinicId }, select })
+      : null;
+  return t ? `${t.title} ${t.description}` : "";
 }
 
 export class MassSendService {
@@ -76,14 +90,16 @@ export class MassSendService {
   }
 
   /** Pacientes a los que se les puede enviar, con filtros. Marca a quienes ya recibieron este evento o promoción. */
-  static async audience(session: SessionContext, opts: Target & { doctorId?: string | null; months?: number | null; q?: string | null }, now = new Date()) {
+  static async audience(session: SessionContext, opts: Target & { doctorId?: string | null; months?: number | null; q?: string | null; channel?: "email" | "whatsapp" }, now = new Date()) {
     if (!isAdmin(session)) throw new Error("Acceso denegado: solo administración hace envíos masivos.");
     const appointment: Prisma.AppointmentWhereInput = {};
     if (opts.doctorId) appointment.doctorId = opts.doctorId;
     if (opts.months) appointment.startAt = { gte: new Date(now.getTime() - opts.months * 30 * 86_400_000) };
     const q = opts.q?.trim();
     const where: Prisma.PatientWhereInput = {
-      ...eligible(session.clinicId),
+      ...(opts.channel === "whatsapp"
+        ? { clinicId: session.clinicId, isActive: true, communicationsConsent: true, AND: [{ phone: { not: null } }, { phone: { not: "" } }] }
+        : eligible(session.clinicId)),
       ...(opts.doctorId || opts.months ? { appointments: { some: appointment } } : {}),
       ...(q
         ? {
@@ -96,7 +112,7 @@ export class MassSendService {
           }
         : {}),
     };
-    const [patients, alreadySent, totals] = await Promise.all([
+    const [patients, alreadySent, totals, text] = await Promise.all([
       prisma.patient.findMany({
         where,
         select: {
@@ -104,7 +120,14 @@ export class MassSendService {
           firstName: true,
           lastName: true,
           email: true,
+          phone: true,
+          channelConsent: true,
+          communicationsConsent: true,
+          consentAcceptedAt: true,
+          interests: true,
           appointments: { orderBy: { startAt: "desc" }, take: 1, select: { startAt: true } },
+          patientTreatments: { orderBy: { performedAt: "desc" }, take: 30, select: { treatment: { select: { name: true } } } },
+          eventRegistrations: { where: { status: "ATTENDED" }, select: { id: true } },
         },
         orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
         take: 1000,
@@ -119,16 +142,29 @@ export class MassSendService {
           })
         : Promise.resolve([]),
       this.status(session),
+      targetText(session.clinicId, opts),
     ]);
     const sentSet = new Set(alreadySent.map((r) => r.patientId));
     return {
-      items: patients.map((p) => ({
-        id: p.id,
-        name: `${p.firstName} ${p.lastName}`.trim(),
-        email: p.email as string,
-        lastVisit: p.appointments[0]?.startAt.toISOString() ?? null,
-        alreadySent: sentSet.has(p.id),
-      })),
+      items: patients
+        .flatMap((p) => {
+          const phone = toE164(p.phone);
+          const declined = (p.channelConsent as { whatsapp?: boolean } | null)?.whatsapp === false;
+          if (opts.channel === "whatsapp" && (!phone || declined || !hasConsent(p))) return [];
+          const { score, reasons } = affinity({ attended: p.eventRegistrations.length, treatments: p.patientTreatments.map((t) => t.treatment.name), interests: p.interests }, text);
+          return [{
+            id: p.id,
+            name: `${p.firstName} ${p.lastName}`.trim(),
+            email: p.email ?? "",
+            phone: opts.channel === "whatsapp" ? phone : null,
+            lastVisit: p.appointments[0]?.startAt.toISOString() ?? null,
+            alreadySent: sentSet.has(p.id),
+            score,
+            reasons,
+          }];
+        })
+        // Primero los más dispuestos; con el mismo puntaje queda el orden alfabético.
+        .sort((a, b) => b.score - a.score),
       status: totals,
     };
   }

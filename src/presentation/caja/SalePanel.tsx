@@ -326,7 +326,7 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
 
   const treatmentOptions = useMemo(() => [{ value: "", label: "Otro (escribir)" }, ...(catalog?.treatments ?? []).map((t) => ({ value: t.id, label: t.name, hint: formatCLP(t.price) }))], [catalog]);
   const methodOptions = METHODS.filter((m) => (m.id !== "POS" || (catalog?.terminals.items.length ?? 0) > 0) && (m.id !== "EXTERNAL_CARD" || (catalog?.externalMachines?.length ?? 0) > 0));
-  const title = existing ? `Cobro N.º ${existing.number}${existing.patientName ? ` · ${existing.patientName}` : ""}` : patient ? `Cobrar a ${patient.name}` : "Nuevo cobro";
+  const title = existing ? `Cobro N.º ${existing.number}${existing.patientName ? ` · ${existing.patientName}` : ""}` : patient ? `Cobrar a ${patient.name}` : "Cobrar";
   const posFailed = pos && pos.tx.status !== "PENDING" && pos.tx.status !== "APPROVED";
 
   return (
@@ -336,6 +336,8 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
       title={title}
       description={done || pos ? undefined : existing ? `Saldo pendiente: ${formatCLP(existing.balance)}` : "Elige qué se cobra y cómo paga. Puedes combinar medios de pago."}
       width={600}
+      // Con la máquina de tarjeta cobrando no se puede dejar a medias.
+      modal={Boolean(pos) && !done}
       footer={
         done || pos || noShift || loadError || !catalog ? undefined : (
           <>

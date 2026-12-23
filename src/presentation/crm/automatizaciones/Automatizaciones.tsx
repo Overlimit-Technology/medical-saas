@@ -2,13 +2,13 @@
 
 /**
  * Automatizaciones del CRM (D-172, lienzo D-177): la lista de flujos (nombre, disparador, estado, cifras)
- * y las plantillas para empezar; cada flujo se abre en el editor a pantalla completa. Abajo, las reglas
- * automáticas de Tareas (las mismas de /tareas).
+ * y las plantillas para empezar; cada flujo se abre en el editor a pantalla completa.
+ * Las tareas que se crean solas viven en /tareas/automatizaciones.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { AlertTriangle, ChevronRight, Copy, ListChecks, Loader2, Plus, Search, Sparkles, Workflow, X } from "lucide-react";
+import { AlertTriangle, ChevronRight, Copy, Loader2, Plus, Search, Sparkles, Workflow, X } from "lucide-react";
 import { useToast } from "@/presentation/common/dialogs";
 import { cn } from "@/presentation/ui/cn";
 import { Odometer } from "@/presentation/ui/Odometer";
@@ -18,7 +18,6 @@ import type { FlowDto } from "@/server/crm/flows/FlowsService";
 import { cardClass, CrmHeader, EmptyState, Section, Segmented, Switch } from "../ui";
 import { TRIGGER_ICON, triggerSentence, type Refs } from "./meta";
 
-type Rule = { key: string; label: string; description: string; enabled: boolean; open: number };
 type Filter = "all" | FlowStatus;
 
 export const STATUS_LABEL: Record<FlowStatus, string> = { draft: "Borrador", active: "Activo", paused: "En pausa" };
@@ -27,7 +26,7 @@ export const STATUS_TONE: Record<FlowStatus, string> = { draft: "bg-slate-100 te
 const BLANK: FlowInput = { name: "Flujo sin nombre", allowReentry: false, trigger: { type: "lead_created", channel: null }, graph: { nodes: [{ id: "trigger", kind: "trigger", x: 0, y: 0 }], edges: [] } };
 const COLS = "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.3fr)_130px_200px_100px_20px]";
 
-export default function Automatizaciones({ flows, refs, rules }: { flows: FlowDto[]; refs: Refs; rules: Rule[] }) {
+export default function Automatizaciones({ flows, refs }: { flows: FlowDto[]; refs: Refs }) {
   const router = useRouter();
   const toast = useToast();
   const [filter, setFilter] = useState<Filter>("all");
@@ -154,9 +153,10 @@ export default function Automatizaciones({ flows, refs, rules }: { flows: FlowDt
       ) : null}
 
       {view === "flows" ? (
-        <div id="tareas-automaticas" className="scroll-mt-6">
-          <Rules rules={rules} />
-        </div>
+        <p className="text-[13px] text-slate-500">
+          Las tareas que se crean solas (cobrar, confirmar, reponer insumos) están en{" "}
+          <Link href="/tareas/automatizaciones" className="font-semibold text-accent-strong hover:underline">Tareas</Link>.
+        </p>
       ) : null}
     </div>
   );
@@ -305,46 +305,5 @@ function Analytics() {
         )}
       </Section>
     </div>
-  );
-}
-
-function Rules({ rules: initial }: { rules: Rule[] }) {
-  const toast = useToast();
-  const [rules, setRules] = useState(initial);
-  const [busy, setBusy] = useState<string | null>(null);
-  async function set(key: string, enabled: boolean) {
-    setBusy(key);
-    try {
-      const res = await fetch("/api/tareas/reglas", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ruleKey: key, enabled }) });
-      const d = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
-      if (!res.ok || !d?.ok) throw new Error(d?.error || "No se pudo cambiar la regla.");
-      setRules((cur) => cur.map((r) => (r.key === key ? { ...r, enabled } : r)));
-      toast({ tone: "success", message: enabled ? "Regla encendida." : "Regla apagada: sus tareas abiertas se cancelan." });
-    } catch (err) {
-      toast({ tone: "error", message: err instanceof Error ? err.message : "No se pudo cambiar la regla." });
-    } finally {
-      setBusy(null);
-    }
-  }
-  return (
-    <Section title="Tareas automáticas" aside={<span className="text-[12px] text-slate-400">Crean y cierran pendientes solas · se ven en Tareas</span>}>
-      <ul className="divide-y divide-slate-100 overflow-hidden rounded-[18px] border border-slate-200/70 bg-white">
-        {rules.map((r) => (
-          <li key={r.key} className="flex items-center gap-3 px-4 py-3">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-500">
-              <ListChecks className="h-4 w-4" strokeWidth={1.9} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-semibold text-slate-900">
-                {r.label}
-                {r.open ? <span className="ml-2 text-[12px] font-normal text-slate-500">{r.open} abiertas</span> : null}
-              </span>
-              <span className="block text-[12.5px] text-slate-500">{r.description}</span>
-            </span>
-            <Switch checked={r.enabled} disabled={busy === r.key} onChange={(v) => set(r.key, v)} label={`${r.enabled ? "Apagar" : "Encender"} «${r.label}»`} />
-          </li>
-        ))}
-      </ul>
-    </Section>
   );
 }

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { decryptField, encryptField } from "@/server/security/fieldCrypto";
+import { attachmentLine, isAudioTooBig } from "@/lib/chat/audio";
 import { canManageGroup, cleanGroupName, GROUP_MAX_MEMBERS, isAllowedAttachmentUrl, memberDiff, mentionedIds, systemLine } from "@/lib/chat/groups";
 
 /**
@@ -64,7 +65,7 @@ export const GroupChatService = {
       groups.map(async (g) => {
         const me = g.members.find((m) => m.userId === actor.userId)!;
         const [last, unread] = await Promise.all([
-          prisma.teamChatGroupMessage.findFirst({ where: { groupId: g.id }, orderBy: { createdAt: "desc" }, select: { textEnc: true, senderId: true, kind: true, attachmentName: true } }),
+          prisma.teamChatGroupMessage.findFirst({ where: { groupId: g.id }, orderBy: { createdAt: "desc" }, select: { textEnc: true, senderId: true, kind: true, attachmentName: true, attachmentType: true } }),
           prisma.teamChatGroupMessage.count({ where: { groupId: g.id, createdAt: { gt: me.lastReadAt }, senderId: { not: actor.userId }, kind: "text" } }),
         ]);
         return { g, last, unread };
@@ -81,7 +82,7 @@ export const GroupChatService = {
       lastMessageText: last
         ? last.kind === "system"
           ? readText(last.textEnc)
-          : `${last.senderId === actor.userId ? "Tú" : who.get(last.senderId) ?? "Alguien"}: ${readText(last.textEnc) || `[Archivo] ${last.attachmentName ?? ""}`}`
+          : `${last.senderId === actor.userId ? "Tú" : who.get(last.senderId) ?? "Alguien"}: ${readText(last.textEnc) || attachmentLine(last.attachmentType, last.attachmentName)}`
         : null,
       unread,
     }));
@@ -199,6 +200,7 @@ export const GroupChatService = {
     const text = input.text.trim();
     if (!text && !input.attachment) throw new GroupChatError(400, "Debes enviar un mensaje o un archivo.");
     if (text.length > 4000) throw new GroupChatError(400, "El mensaje es demasiado largo (máximo 4.000 caracteres).");
+    if (isAudioTooBig(input.attachment)) throw new GroupChatError(400, "El audio es demasiado largo. El máximo son 3 minutos.");
     if (input.attachment && !isAllowedAttachmentUrl(input.attachment.url, process.env.CLOUDINARY_CLOUD_NAME)) throw new GroupChatError(400, "El archivo adjunto no es válido.");
     const now = new Date();
     const [m] = await prisma.$transaction([

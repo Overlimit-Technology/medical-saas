@@ -4,7 +4,7 @@ import { apiError } from "@/server/http/apiError";
 import { requireClinicSession } from "@/server/auth/requireSession";
 import { requireFeature } from "@/server/plans/EntitlementsService";
 import { isRateLimitedShared } from "@/server/rateLimit/sharedRateLimit";
-import { AdverseEventError, AdverseEventsService } from "@/server/quality/AdverseEventsService";
+import { AdverseEventError, AdverseEventsService, incidentsEnabled } from "@/server/quality/AdverseEventsService";
 import { AE_CATEGORIES, AE_SEVERITIES, AE_STATUSES } from "@/lib/quality/adverseEvents";
 import { chileLocalToDate } from "@/lib/chileTime";
 
@@ -28,6 +28,7 @@ const reportSchema = z.object({
 export async function GET(req: Request) {
   try {
     const session = await requireClinicSession();
+    if (!(await incidentsEnabled(session.clinicId))) return NextResponse.json({ ok: true, enabled: false, canManage: session.role === "ADMIN", items: [], summary: null });
     await requireFeature(session.clinicId, "adverse_events");
     const url = new URL(req.url);
     const status = AE_STATUSES.find((s) => s.key === url.searchParams.get("status"))?.key ?? null;
@@ -40,9 +41,9 @@ export async function GET(req: Request) {
       to: to && /^\d{4}-\d{2}-\d{2}$/.test(to) ? chileLocalToDate(to, "23:59") : undefined,
       reportedById: isAdmin ? null : session.userId,
     });
-    return NextResponse.json({ ok: true, canManage: isAdmin, ...data });
+    return NextResponse.json({ ok: true, enabled: true, canManage: isAdmin, ...data });
   } catch (error) {
-    return apiError(error, "No se pudieron cargar los eventos adversos.");
+    return apiError(error, "No se pudieron cargar los incidentes.");
   }
 }
 
@@ -51,6 +52,7 @@ export async function POST(req: Request) {
   try {
     const session = await requireClinicSession();
     await requireFeature(session.clinicId, "adverse_events");
+    if (!(await incidentsEnabled(session.clinicId))) throw new AdverseEventError("El registro de incidentes está apagado. Lo enciende Administración en Configuración.", 409);
     if (await isRateLimitedShared(`adverse-event:${session.userId}`, 60 * 60_000, 20)) {
       return NextResponse.json({ ok: false, error: "Demasiadas notificaciones seguidas. Espera un momento." }, { status: 429 });
     }
@@ -76,6 +78,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, event }, { status: 201 });
   } catch (error) {
     if (error instanceof AdverseEventError) return NextResponse.json({ ok: false, error: error.message }, { status: error.status });
-    return apiError(error, "No se pudo notificar el evento.");
+    return apiError(error, "No se pudo anotar el incidente.");
   }
 }

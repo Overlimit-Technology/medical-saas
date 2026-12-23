@@ -94,7 +94,7 @@ export default function TwoFactorProfileCard() {
         </div>
       ) : null}
 
-      <SidePanel open={panel === "setup"} onClose={close} title="Activar segundo factor" description="Toma menos de un minuto.">
+      <SidePanel modal open={panel === "setup"} onClose={close} title="Activar segundo factor" description="Toma menos de un minuto.">
         {panel === "setup" ? (
           <TwoFactorSetup
             onDone={() => {
@@ -104,10 +104,10 @@ export default function TwoFactorProfileCard() {
           />
         ) : null}
       </SidePanel>
-      <SidePanel open={panel === "codes"} onClose={close} title="Códigos de recuperación nuevos" description="Los anteriores dejan de servir.">
+      <SidePanel modal open={panel === "codes"} onClose={close} title="Códigos de recuperación nuevos" description="Los anteriores dejan de servir.">
         {panel === "codes" ? <RegenerateCodes onDone={close} /> : null}
       </SidePanel>
-      <SidePanel open={panel === "disable"} onClose={close} title="Desactivar segundo factor">
+      <SidePanel modal open={panel === "disable"} onClose={close} title="Desactivar segundo factor">
         {panel === "disable" ? (
           <DisableTwoFactor
             onDone={() => {

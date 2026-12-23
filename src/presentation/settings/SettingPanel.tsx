@@ -22,6 +22,7 @@ const PANELS: Record<PanelSlug, ComponentType> = {
   "permiso-mensajes": dynamic(() => import("./tabs/ConsentTab"), { loading }),
   "horario-sin-mensajes": dynamic(() => import("./panels/QuietHoursPanel"), { loading }),
   asistente: dynamic(() => import("./panels/AssistantPanel"), { loading }),
+  incidentes: dynamic(() => import("./panels/IncidentsPanel"), { loading }),
   etapas: dynamic(() => import("./panels/StagesPanel"), { loading }),
   "datos-contacto": dynamic(() => import("./panels/ContactDataPanel"), { loading }),
   "formularios-anuncios": dynamic(() => import("@/presentation/crm/ajustes/LeadAdsSettings"), { loading }),

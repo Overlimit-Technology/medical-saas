@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CornerDownLeft, Eye, GripVertical, Layers, ListChecks, MessageSquare, Plus, Settings2, SlidersHorizontal, Timer, Zap } from "lucide-react";
-import { Badge, Button, Card, Chip, CompleteToggle, EmptyState, ErrorState, Input, SkeletonRows, cn, useToast } from "@/presentation/ui";
+import { CornerDownLeft, Eye, GripVertical, ListChecks, Mail, MessageSquare, Plus, SlidersHorizontal, Timer, Zap } from "lucide-react";
+import { Button, Card, Chip, CompleteToggle, EmptyState, ErrorState, Input, SkeletonRows, cn, useToast } from "@/presentation/ui";
 import { refreshShell } from "@/presentation/shell/useShell";
 import { TASK_TYPES, type TaskTypeKey } from "@/lib/tasks/catalog";
 import { GROUP_LABEL, addDays, chileDay, dueGroup, endOfWeek, type DueGroup } from "@/lib/tasks/dates";
 import { parseTask } from "@/lib/tasks/parse";
 import { BatchPanel, NewBatchPanel } from "./BatchPanels";
+import QuickChips, { type QuickValue } from "./QuickChips";
 import TaskPanel from "./TaskPanel";
 import { TYPE_ICON, api, assigneeLabel, dueLabel, timeOf, type TareasData, type Task } from "./shared";
 
@@ -22,6 +23,7 @@ const VIEWS: { key: View; label: string; groups: DueGroup[] }[] = [
 ];
 
 const PREF = "zs-tareas-prefs";
+const NO_FIX = { value: {}, keepDate: false, keepTime: false };
 
 /** Día al que se mueve una tarea al soltarla sobre un grupo (arrastrar para reprogramar). */
 function targetDate(group: DueGroup, today: string): string | null {
@@ -47,6 +49,8 @@ export default function Tareas() {
   const [scope, setScope] = useState<Scope>("mias");
   const [typeFilter, setTypeFilter] = useState<TaskTypeKey | "">("");
   const [text, setText] = useState("");
+  /** Lo que la persona corrigió con un clic en las etiquetas, y lo que pidió dejar en el título. */
+  const [fix, setFix] = useState<{ value: Partial<QuickValue>; keepDate: boolean; keepTime: boolean }>(NO_FIX);
   const [adding, setAdding] = useState(false);
   const [completing, setCompleting] = useState<string[]>([]);
   const [panel, setPanel] = useState<{ open: boolean; task: Task | null }>({ open: false, task: null });
@@ -113,7 +117,8 @@ export default function Tareas() {
   };
 
   const today = chileDay(now);
-  const parsed = text.trim().length > 2 ? parseTask(text, today) : null;
+  const read = text.trim().length > 2 ? parseTask(text, today, { now: timeOf(now.toISOString()), ...data?.hours, keepDate: fix.keepDate, keepTime: fix.keepTime }) : null;
+  const parsed = read ? { ...read, ...fix.value } : null;
 
   const tasks = data?.tasks ?? [];
   const inScope = tasks.filter((t) => scope === "equipo" || t.mine);
@@ -142,9 +147,10 @@ export default function Tareas() {
     if (!text.trim()) return;
     setAdding(true);
     try {
-      await api("/api/tareas", { method: "POST", json: { text: text.trim() } });
+      await api("/api/tareas", { method: "POST", json: parsed ? { title: parsed.title, type: parsed.type, dueDate: parsed.date, dueTime: parsed.date ? parsed.time : null } : { text: text.trim() } });
       setText("");
-      toast({ tone: "success", message: parsed?.date ? `Tarea creada para ${dueLabel({ dueAt: `${parsed.date}T15:00:00Z`, dueHasTime: false }, now).toLowerCase()}.` : "Tarea creada." });
+      setFix(NO_FIX);
+      toast({ tone: "success", message: parsed?.date ? `Tarea creada para ${dueLabel({ dueAt: `${parsed.date}T15:00:00Z`, dueHasTime: false }, now).toLowerCase()}${parsed.time ? ` a las ${parsed.time}` : ""}.` : "Tarea creada." });
       reload();
       inputRef.current?.focus();
     } catch (e) {
@@ -235,11 +241,7 @@ export default function Tareas() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {data?.can.rules ? (
-            <Button size="sm" variant="ghost" icon={Settings2} onClick={() => window.location.assign("/configuracion/tareas")}>Reglas automáticas</Button>
-          ) : null}
-          {data?.can.rules ? (
-            // OP01: reglas propias por cita (tarea, mensaje o aviso) con su registro.
-            <Button size="sm" variant="ghost" icon={Zap} onClick={() => window.location.assign("/tareas/automatizaciones")}>Automatizaciones de citas</Button>
+            <Button size="sm" variant="ghost" icon={Zap} onClick={() => window.location.assign("/tareas/automatizaciones")}>Tareas que se crean solas</Button>
           ) : null}
           <div className="flex rounded-full border border-line bg-surface p-1" role="group" aria-label="De quién">
             {(["mias", "equipo"] as Scope[]).map((s) => (
@@ -271,7 +273,10 @@ export default function Tareas() {
               ref={inputRef}
               icon={Plus}
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (!e.target.value.trim()) setFix(NO_FIX);
+              }}
               placeholder="Escribe una tarea y Enter · ej.: Llamar a Juan mañana a las 10"
               aria-label="Nueva tarea"
               trailing={<kbd className="hidden items-center gap-1 rounded-md border border-line px-1.5 text-[11px] text-ink-3 sm:inline-flex"><CornerDownLeft className="h-3 w-3" aria-hidden />Enter</kbd>}
@@ -281,17 +286,20 @@ export default function Tareas() {
         </form>
         <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
           {parsed && (parsed.date || parsed.type !== "OTHER") ? (
-            <span className="inline-flex flex-wrap items-center gap-1.5" aria-live="polite">
-              Se entiende:
-              {parsed.type !== "OTHER" ? <Badge tone="accent">{TASK_TYPES[parsed.type].label}</Badge> : null}
-              {parsed.date ? <Badge tone="neutral">{dueLabel({ dueAt: `${parsed.date}T15:00:00Z`, dueHasTime: false }, now)}{parsed.time ? ` ${parsed.time}` : ""}</Badge> : null}
-            </span>
+            <QuickChips
+              value={parsed}
+              today={today}
+              now={now}
+              onChange={(patch) => setFix((f) => ({ ...f, value: { ...f.value, ...patch } }))}
+              onKeepDate={() => setFix((f) => ({ value: { type: f.value.type ?? parsed.type }, keepDate: true, keepTime: true }))}
+              onKeepTime={() => setFix((f) => ({ ...f, value: { ...f.value, time: undefined }, keepTime: true }))}
+            />
           ) : (
             <span>Puedes escribir “hoy”, “mañana”, “el viernes”, “15/11” o “a las 10”.</span>
           )}
           <span className="ml-auto flex gap-1">
             <Button size="sm" variant="ghost" icon={SlidersHorizontal} onClick={() => setPanel({ open: true, task: null })}>Más opciones</Button>
-            {data?.can.batch ? <Button size="sm" variant="ghost" icon={Layers} onClick={() => setNewBatch(true)}>Tarea por lote</Button> : null}
+            {data?.can.batch ? <Button size="sm" variant="ghost" icon={Mail} onClick={() => setNewBatch(true)}>Correo a varios pacientes</Button> : null}
           </span>
         </div>
       </Card>
@@ -410,12 +418,18 @@ export default function Tareas() {
       <TaskPanel
         open={panel.open}
         task={panel.task}
+        // «Más opciones» parte con lo que ya se escribió.
+        defaults={parsed ? { title: parsed.title, type: parsed.type, date: parsed.date ?? "", time: parsed.date ? parsed.time ?? "" : "" } : undefined}
         team={data?.team ?? []}
         canLinkPatients={Boolean(data?.can.batch)}
         tasks={tasks}
         onChanged={() => void load(true)}
         onClose={() => setPanel({ open: false, task: null })}
         onSaved={(message, undo) => {
+          if (!panel.task) {
+            setText("");
+            setFix(NO_FIX);
+          }
           setPanel({ open: false, task: null });
           toast({ tone: "success", message, action: undo ? { label: "Deshacer", onClick: async () => { await undo(); reload(); } } : undefined });
           reload();

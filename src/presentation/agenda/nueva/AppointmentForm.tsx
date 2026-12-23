@@ -3,7 +3,7 @@
 import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarPlus, Repeat, Search, UserPlus, UserRound, X } from "lucide-react";
-import { Button, Chip, Field, Input, Select, SidePanel, Textarea, formatCLP } from "@/presentation/ui";
+import { Button, Chip, Field, Input, Select, DraftNotice, SidePanel, Textarea, formatCLP, useDraft } from "@/presentation/ui";
 import { refreshShell } from "@/presentation/shell/useShell";
 import { chileMinutes, dateOf, hhmm, labelDay, parseHHMM, toInstant } from "./time";
 import { patientName, type AgendaAppointment, type AgendaContext } from "./types";
@@ -61,8 +61,47 @@ export default function AppointmentForm({
   const [overbookMax, setOverbookMax] = useState(0);
   const timer = useRef<number | null>(null);
 
+  const draft = useDraft(
+    open && !editing ? "cita:nueva" : null,
+    { patient, newPatient, np, doctorId, boxId, date, time, duration, notes, resourceIds },
+    (v) => {
+      setPatient(v.patient);
+      setNewPatient(v.newPatient);
+      setNp(v.np);
+      setDoctorId(v.doctorId);
+      setBoxId(v.boxId);
+      setDate(v.date);
+      setTime(v.time);
+      setDuration(v.duration);
+      setNotes(v.notes);
+      setResourceIds(v.resourceIds);
+    },
+  );
+  const close = () => {
+    draft.clear();
+    onClose();
+  };
+  /** Lo que ya está cargado: con el panel abierto se puede seguir usando la agenda sin perder lo escrito. */
+  const loaded = useRef<{ editing: string | null; prefill: FormPrefill | null } | null>(null);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      loaded.current = null;
+      return;
+    }
+    const before = loaded.current;
+    loaded.current = { editing: editing?.id ?? null, prefill };
+    if (before && before.editing === (editing?.id ?? null)) {
+      // Se eligió otro hueco en la agenda: cambia el horario y queda el resto.
+      if (!editing && prefill && prefill !== before.prefill) {
+        setDate(prefill.date);
+        setTime(hhmm(prefill.minutes));
+        if (prefill.doctorId) setDoctorId(prefill.doctorId);
+        if (prefill.boxId) setBoxId(prefill.boxId);
+        if (prefill.patient) setPatient(prefill.patient);
+      }
+      return;
+    }
     setError(null);
     setSaving(false);
     setOverbookOffer(null);
@@ -76,21 +115,24 @@ export default function AppointmentForm({
       setNotes(editing.notes ?? "");
       setResourceIds((editing.resources ?? []).map((r) => r.id));
     } else {
-      setPatient(prefill?.patient ?? null);
       setQuery("");
       setHits(null);
-      setNewPatient(false);
-      setNp({ run: "", firstName: "", lastName: "", phone: "", email: "" });
-      setDoctorId(prefill?.doctorId ?? (ctx.doctors.length === 1 ? ctx.doctors[0].id : ""));
-      setBoxId(prefill?.boxId ?? (ctx.boxes.length === 1 ? ctx.boxes[0].id : ""));
-      setDate(prefill?.date ?? "");
-      setTime(prefill ? hhmm(prefill.minutes) : "");
-      setDuration(30);
-      setNotes("");
-      setResourceIds([]);
+      draft.load({
+        patient: prefill?.patient ?? null,
+        newPatient: false,
+        np: { run: "", firstName: "", lastName: "", phone: "", email: "" },
+        doctorId: prefill?.doctorId ?? (ctx.doctors.length === 1 ? ctx.doctors[0].id : ""),
+        boxId: prefill?.boxId ?? (ctx.boxes.length === 1 ? ctx.boxes[0].id : ""),
+        date: prefill?.date ?? "",
+        time: prefill ? hhmm(prefill.minutes) : "",
+        duration: 30,
+        notes: "",
+        resourceIds: [],
+      });
       setPlan(false);
     }
-  }, [open, editing, prefill, ctx.doctors, ctx.boxes]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, editing, prefill]);
 
   useEffect(() => {
     if (!open) return;
@@ -200,6 +242,7 @@ export default function AppointmentForm({
         const json = await res.json().catch(() => null);
         if (res.status === 409 && json?.overbookable && !asOverbook) return setOverbookOffer(String(json.error ?? ""));
         if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo mover la cita.");
+        draft.clear();
         onSaved(`${json.item?.isOverbook ? "Sobrecupo" : "Cita"} de ${patientName(editing)} movida al ${labelDay(date).toLowerCase()}, ${time}.`, () =>
           fetch(`/api/appointments/${editing.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(before) }),
         );
@@ -241,6 +284,7 @@ export default function AppointmentForm({
         });
         const json = await res.json().catch(() => null);
         if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo crear el plan.");
+        draft.clear();
         onSaved(`Plan agendado: ${sessions} sesiones, cada ${every} días.`);
         return;
       }
@@ -254,6 +298,7 @@ export default function AppointmentForm({
       if (res.status === 409 && json?.overbookable && !asOverbook) return setOverbookOffer(String(json.error ?? ""));
       if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo agendar.");
       const newId = json.item?.id as string | undefined;
+      draft.clear();
       onSaved(
         `${json.item?.isOverbook ? "Sobrecupo" : "Cita"} de ${newPatient ? `${np.firstName.trim()} ${np.lastName.trim()}` : patient ? `${patient.firstName} ${patient.lastName}` : "el paciente"} agendada: ${labelDay(date).toLowerCase()}, ${time}.`,
         newId ? () => fetch(`/api/appointments/${newId}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: "Agendada por error (deshacer)" }) }) : undefined,
@@ -275,17 +320,18 @@ export default function AppointmentForm({
   return (
     <SidePanel
       open={open}
-      onClose={onClose}
+      onClose={close}
       title={editing ? "Reprogramar o cambiar la cita" : "Agendar una cita"}
       description={editing ? patientName(editing) : "Busca al paciente por nombre o RUT. Si no existe, agrégalo aquí mismo."}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button variant="ghost" onClick={close}>Cancelar</Button>
           <Button icon={CalendarPlus} loading={saving} onClick={() => void save()}>{editing ? "Guardar cambios" : plan ? "Agendar plan" : "Agendar"}</Button>
         </>
       }
     >
       <div className="flex flex-col gap-5">
+        <DraftNotice show={draft.restored} onDiscard={draft.discard} />
         {editing ? null : patient ? (
           <div className="flex items-center gap-3 rounded-xl border border-accent-strong/40 bg-accent-soft px-3 py-2.5">
             <UserRound className="h-5 w-5 text-accent-strong" aria-hidden />

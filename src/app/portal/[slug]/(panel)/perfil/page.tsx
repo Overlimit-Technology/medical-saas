@@ -1,3 +1,4 @@
+import { readInterests } from "@/lib/events/audience";
 import PortalNotices from "@/presentation/portal/PortalNotices";
 import PortalProfile from "@/presentation/portal/PortalProfile";
 import { shortDate } from "@/presentation/portal/format";
@@ -31,6 +32,7 @@ export default async function PortalPerfil({ params }: { params: { slug: string 
           city: patient.city ?? "",
           emergencyContactName: patient.emergencyContactName ?? "",
           emergencyContactPhone: patient.emergencyContactPhone ?? "",
+          interests: readInterests(patient.interests),
         }}
       />
       <PortalNotices slug={params.slug} />
