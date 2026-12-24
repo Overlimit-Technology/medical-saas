@@ -326,9 +326,9 @@ async function seedPayroll(ctx: Ctx) {
       for (let i = 0; i < invoices.length; i++) {
         const inv = invoices[i];
         const issue = month === prev2 || i % 2 === 0;
-        if (issue) await ProfessionalInvoicesService.markIssued({ clinicId: s.clinicId, id: inv.id, actorUserId: s.userId, actorRole: "ADMIN", invoiceNumber: String(3000 + i + (month === prev2 ? 0 : 50)) });
+        if (issue) await ProfessionalInvoicesService.markIssued({ clinicId: s.clinicId, id: inv.id, actorUserId: s.userId, canManage: true, canIssueDelegated: false, invoiceNumber: String(3000 + i + (month === prev2 ? 0 : 50)) });
         const pay = month === prev2;
-        if (pay) await ProfessionalInvoicesService.setStatus({ clinicId: s.clinicId, id: inv.id, status: "PAID", actorUserId: s.userId, actorRole: "ADMIN" } as never);
+        if (pay) await ProfessionalInvoicesService.setStatus({ clinicId: s.clinicId, id: inv.id, status: "PAID" });
         const approvedAt = addMinutes(endOfMonth, 4 * 24 * 60);
         await prisma.$executeRaw`UPDATE "ProfessionalInvoice" SET "approvedAt" = ${approvedAt}, "createdAt" = ${approvedAt},
           "issuedAt" = CASE WHEN "issuedAt" IS NULL THEN NULL ELSE ${addMinutes(approvedAt, 2 * 24 * 60)}::timestamp END,
