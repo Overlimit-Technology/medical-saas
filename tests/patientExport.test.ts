@@ -87,7 +87,7 @@ test("contra la base: ZIP con LEEME, paciente y secciones, lo clínico descifrad
     });
   }
   try {
-    const result = await buildPatientExport({ clinicId: patient.clinicId, patientId: patient.id, exportedBy: "Prueba" });
+    const result = await buildPatientExport({ clinicId: patient.clinicId, patientId: patient.id, userId: "prueba", exportedBy: "Prueba" });
     const files = unzipSync(result.zip);
     assert.ok(files["LEEME.txt"]);
     assert.ok(files["paciente.json"]);
@@ -100,7 +100,7 @@ test("contra la base: ZIP con LEEME, paciente y secciones, lo clínico descifrad
       assert.deepEqual(background[0].data.alergias, [marker], "los antecedentes salen descifrados y como estructura");
     }
     // Otra sede no puede exportarlo.
-    await assert.rejects(buildPatientExport({ clinicId: "otra-sede", patientId: patient.id, exportedBy: "Prueba" }), /no encontrado/i);
+    await assert.rejects(buildPatientExport({ clinicId: "otra-sede", patientId: patient.id, userId: "prueba", exportedBy: "Prueba" }), /no encontrado/i);
   } finally {
     if (!existing) await prisma.patientBackground.deleteMany({ where: { patientId: patient.id, updatedById: "test" } });
   }

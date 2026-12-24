@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Eye, FilePlus2, FileText, Globe, Mail, ScanSearch } from "lucide-react";
+import { Eye, FilePlus2, FileText, Globe, Lock, Mail, ScanSearch } from "lucide-react";
 import { Badge, Button, Field, Select, SidePanel, useToast } from "@/presentation/ui";
 import ImageViewerOverlay from "@/presentation/common/ImageViewerOverlay";
+import { announceLock } from "@/data/consultations/ConsultationsRepository";
 
 type Template = { id: string; name: string; templateType: string; typeLabel: string; clinical: boolean; version: number };
 type Doc = {
@@ -19,6 +20,8 @@ type Doc = {
   missingFields: string[];
   author: string;
   templateVersion: number | null;
+  /** Informe de salud mental que esta persona no puede abrir: trae la explicación. */
+  reserved?: string | null;
   url: string;
 };
 
@@ -34,6 +37,7 @@ const when = (iso: string) => new Intl.DateTimeFormat("es-CL", { timeZone: "Amer
 
 async function readError(res: Response, fallback: string) {
   const json = await res.json().catch(() => null);
+  announceLock(res.status, json?.code);
   return (json?.error as string | undefined) ?? fallback;
 }
 
@@ -202,11 +206,16 @@ export default function PatientDocuments({
                     {d.typeLabel} · {when(d.issuedAt)}
                     {d.author ? ` · ${d.author}` : ""}
                     {d.portalVisible ? " · en el portal" : ""}
-                    {d.missingFields.length ? ` · ${d.missingFields.length} dato(s) faltaban` : ""}
+                    {d.missingFields.length ? ` · ${d.missingFields.length === 1 ? "faltó un dato" : `faltaron ${d.missingFields.length} datos`}` : ""}
                   </p>
+                  {d.reserved ? (
+                    <p className="mt-0.5 flex items-start gap-1.5 text-xs text-ink-3">
+                      <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> {d.reserved}
+                    </p>
+                  ) : null}
                 </div>
                 <Badge tone={st.tone}>{st.label}</Badge>
-                <div className="flex flex-wrap gap-1">
+                <div className={d.reserved ? "hidden" : "flex flex-wrap gap-1"}>
                   <Button size="sm" variant="ghost" icon={Eye} loading={busy === `view-${d.id}`} onClick={() => void view(d)}>
                     Ver
                   </Button>

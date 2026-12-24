@@ -97,7 +97,10 @@ export function PatientExportCard({ patientId, patientName }: { patientId: strin
           >
             <p className="text-sm text-ink-2">
               Incluye datos personales, citas, atenciones, fichas, exámenes, consentimientos, documentos, cobros y quién abrió la ficha, con lo clínico
-              descifrado. No incluye contraseñas ni el contenido de las imágenes (se listan y se descargan desde la ficha).
+              legible. No incluye contraseñas ni el contenido de las imágenes (se listan y se descargan desde la ficha).
+            </p>
+            <p className="text-sm text-ink-2">
+              Las notas de psicología y psiquiatría van solo con su fecha: si la persona las pide, las entrega quien las escribió. Se avisa a quien la atiende.
             </p>
             <Field label="Tu PIN clínico o tu contraseña" hint="Si no tienes PIN clínico, usa la contraseña con la que entras." error={error ?? undefined}>
               <Input

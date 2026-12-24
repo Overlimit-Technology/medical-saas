@@ -3,6 +3,11 @@ import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { requireAction } from "@/server/auth/requireAction";
 import { logClinicalAccess } from "@/server/audit/clinicalAccess";
+import { prisma } from "@/lib/prisma";
+import { canSeeClinical } from "@/lib/navigation";
+import { requireClinicalUnlock } from "@/server/clinical/clinicalPin";
+import { clinicalError } from "@/server/clinical/clinicalRoute";
+import { requireCareAccess } from "@/server/clinical/CareAccess";
 import { ClinicalRecordsService } from "@/server/clinical-records/ClinicalRecordsService";
 
 const updateSchema = z.object({
@@ -14,18 +19,25 @@ const updateSchema = z.object({
   ),
 });
 
+/** Pide el PIN y atender a la persona de esa ficha. */
+async function openRecord(session: Awaited<ReturnType<typeof requireClinicSession>>, id: string) {
+  const record = await prisma.clinicalRecord.findFirst({ where: { id, clinicId: session.clinicId }, select: { patientId: true } });
+  if (!record) throw new Error("Ficha clínica no encontrada.");
+  await requireClinicalUnlock(session);
+  await requireCareAccess(session, record.patientId);
+}
+
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
-    requireRole(session.role, ["ADMIN", "DOCTOR"]);
+    if (!canSeeClinical(session)) throw new Error("Acceso denegado.");
+    await openRecord(session, params.id);
 
-    const item = await ClinicalRecordsService.getById(params.id, session.clinicId);
+    const item = await ClinicalRecordsService.getById(session, params.id);
     await logClinicalAccess(session, "ficha", { record: params.id });
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error al cargar ficha.";
-    const status = message.includes("no encontrada") ? 404 : 400;
-    return NextResponse.json({ ok: false, error: message }, { status });
+    return clinicalError(error, "No se pudo cargar la ficha.");
   }
 }
 
@@ -41,11 +53,10 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     }
 
+    await openRecord(session, params.id);
     const item = await ClinicalRecordsService.update(params.id, session.clinicId, session.userId, parsed.data);
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error al actualizar ficha.";
-    const status = message.includes("no encontrada") ? 404 : 400;
-    return NextResponse.json({ ok: false, error: message }, { status });
+    return clinicalError(error, "No se pudo guardar la ficha.");
   }
 }

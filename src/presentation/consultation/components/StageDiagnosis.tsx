@@ -5,11 +5,14 @@ import type {
   ConsultationSectionKey,
 } from "@/domain/consultations/entities/Consultation";
 import { CONSULTATION_STAGES } from "../consultation.constants";
+import { AllergyMentions } from "./RxNotes";
 import SectionField from "./SectionField";
 import StagePanel from "./StagePanel";
 
 type Props = {
   draft: ConsultationDraft;
+  /** Para avisar si las indicaciones nombran algo a lo que tiene alergia. */
+  allergies: string;
   readOnly: boolean;
   onSectionChange: (key: ConsultationSectionKey, value: string) => void;
 };
@@ -24,7 +27,7 @@ const INDICATION_PHRASES = [
   "Continuar tratamiento indicado",
 ];
 
-export default function StageDiagnosis({ draft, readOnly, onSectionChange }: Props) {
+export default function StageDiagnosis({ draft, allergies, readOnly, onSectionChange }: Props) {
   return (
     <StagePanel stage={stage}>
       <div className="space-y-6">
@@ -58,13 +61,7 @@ export default function StageDiagnosis({ draft, readOnly, onSectionChange }: Pro
           />
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-2">
-          <SectionField
-            sectionKey="prescription"
-            value={draft.sections.prescription ?? ""}
-            readOnly={readOnly}
-            onChange={onSectionChange}
-          />
+        <div>
           <SectionField
             sectionKey="indications"
             value={draft.sections.indications ?? ""}
@@ -72,6 +69,7 @@ export default function StageDiagnosis({ draft, readOnly, onSectionChange }: Pro
             quickPhrases={INDICATION_PHRASES}
             onChange={onSectionChange}
           />
+          <AllergyMentions text={draft.sections.indications} allergies={allergies} />
         </div>
       </div>
     </StagePanel>

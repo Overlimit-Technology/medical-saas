@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 /** GC04 · GET: órdenes de examen del paciente con sus resultados (con ?setup=1, además el catálogo y los laboratorios). */
 export async function GET(req: Request, { params }: { params: { id: string } }) {
   try {
-    const session = await examSession();
+    const session = await examSession({ patientId: params.id });
     const items = await ExamOrdersService.list(session.clinicId, params.id);
     const setup = new URL(req.url).searchParams.get("setup") ? await ExamOrdersService.setup(session.clinicId) : null;
     await logExamAccess(session, params.id, "VIEW", null, req);
@@ -32,7 +32,7 @@ const schema = z.object({
 /** GC04 · POST: crea la orden de examen y su PDF. */
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
-    const session = await examSession();
+    const session = await examSession({ patientId: params.id });
     const body = schema.safeParse(await req.json().catch(() => null));
     if (!body.success) return NextResponse.json({ ok: false, error: body.error.issues[0]?.message ?? "Revisa la orden." }, { status: 400 });
     const order = await ExamOrdersService.create(session, { ...body.data, patientId: params.id });

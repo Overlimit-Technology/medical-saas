@@ -171,6 +171,7 @@ export async function getInicio(session: ShellSession, firstName: string, now = 
           clinicId: session.clinicId,
           doctorId: session.userId,
           startedAt: { gte: new Date(now.getTime() - 30 * 86400000) },
+          closedAt: null,
           observations: { none: { status: "FINAL" } },
         },
         orderBy: { startedAt: "desc" },

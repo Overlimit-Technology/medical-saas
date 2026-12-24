@@ -18,7 +18,6 @@ import {
   useToast,
 } from "@/presentation/ui";
 import { chileShortDate, chileTime } from "@/presentation/shell/format";
-import { refreshShell } from "@/presentation/shell/useShell";
 import type { AtencionesData } from "@/server/atenciones/AtencionesService";
 
 type Appt = AtencionesData["today"][number];
@@ -32,6 +31,16 @@ function stateOf(a: Appt, now: Date): { label: string; tone: "neutral" | "accent
 }
 
 const attendUrl = (id: string, dictar = false) => `/atenciones/${id}${dictar ? "?dictar=1" : ""}`;
+const signedUrl = (id: string) => `/atenciones/firmada/${id}`;
+
+/** Atender a alguien sin cita, o continuar una atención que quedó sin ella. Entra directo; devuelve el error, o null. */
+async function attendNow(patientId: string, visitId?: string): Promise<string | null> {
+  const res = await fetch("/api/consultations/walk-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ patientId, visitId }) }).catch(() => null);
+  const json = await res?.json().catch(() => null);
+  if (!res?.ok || !json?.ok) return json?.error ?? "No se pudo abrir la atención. Revisa tu conexión y prueba de nuevo.";
+  window.location.assign(attendUrl(json.item.appointmentId));
+  return null;
+}
 
 /**
  * Atenciones del Profesional (rediseño, sesión 6): el próximo paciente a un clic (Atender o Dictar),
@@ -41,6 +50,17 @@ export default function Atenciones() {
   const [data, setData] = useState<AtencionesData | null>(null);
   const [status, setStatus] = useState<"loading" | "error" | "ready">("loading");
   const [walkIn, setWalkIn] = useState(false);
+  const [opening, setOpening] = useState<string | null>(null);
+  const toast = useToast();
+
+  // Una que quedó abierta sin cita: se le arma la cita de ese día y se sigue donde quedó.
+  const resume = async (visit: { id: string; patientId: string }) => {
+    setOpening(visit.id);
+    const problem = await attendNow(visit.patientId, visit.id);
+    if (!problem) return;
+    toast({ tone: "error", message: problem });
+    setOpening(null);
+  };
 
   const load = useCallback(async () => {
     setStatus("loading");
@@ -140,11 +160,7 @@ export default function Atenciones() {
                       title={v.patientName}
                       meta={`Empezada ${chileShortDate(v.startedAt)} · ${chileTime(v.startedAt)}${v.appointmentId ? "" : " · sin cita"}`}
                       trailing={
-                        v.appointmentId ? (
-                          <Button size="sm" variant="soft" onClick={() => window.location.assign(attendUrl(v.appointmentId!))}>Continuar</Button>
-                        ) : (
-                          <span className="text-xs text-ink-3">Sin cita</span>
-                        )
+                        <Button size="sm" variant="soft" loading={opening === v.id} disabled={opening !== null} onClick={() => (v.appointmentId ? window.location.assign(attendUrl(v.appointmentId)) : void resume(v))}>Continuar</Button>
                       }
                     />
                   ))}
@@ -173,8 +189,8 @@ export default function Atenciones() {
                         meta={<Badge tone={st.tone}>{st.label}</Badge>}
                         trailing={
                           canAttend ? (
-                            <Button size="sm" variant={a.status === "COMPLETED" ? "ghost" : "soft"} onClick={() => window.location.assign(a.status === "COMPLETED" ? `/pacientes/${a.patientId}?tab=clinica` : attendUrl(a.id))}>
-                              {a.status === "COMPLETED" ? "Ver ficha" : "Atender"}
+                            <Button size="sm" variant={a.status === "COMPLETED" ? "ghost" : "soft"} onClick={() => window.location.assign(a.status === "COMPLETED" ? signedUrl(a.id) : attendUrl(a.id))}>
+                              {a.status === "COMPLETED" ? "Ver atención" : "Atender"}
                             </Button>
                           ) : null
                         }
@@ -189,7 +205,7 @@ export default function Atenciones() {
           {data.recent.length ? (
             <Card padded={false} className="overflow-hidden">
               <div className="px-5 pt-5">
-                <CardHeader title="Cerradas hace poco" />
+                <CardHeader title="Firmadas hace poco" />
               </div>
               <List className="mt-3 rounded-none border-x-0 border-b-0 shadow-none">
                 {data.recent.map((v, i) => (
@@ -198,7 +214,7 @@ export default function Atenciones() {
                     index={i}
                     title={v.patientName}
                     meta={`${chileShortDate(v.startedAt)} · ${chileTime(v.startedAt)}`}
-                    href={v.appointmentId ? attendUrl(v.appointmentId) : undefined}
+                    href={signedUrl(v.id)}
                   />
                 ))}
               </List>
@@ -207,29 +223,26 @@ export default function Atenciones() {
         </>
       )}
 
-      <WalkIn open={walkIn} onClose={() => setWalkIn(false)} onDone={() => { setWalkIn(false); void load(); refreshShell(); }} />
+      <WalkIn open={walkIn} onClose={() => setWalkIn(false)} />
     </div>
   );
 }
 
 type Hit = { id: string; firstName: string; lastName: string; run: string };
 
-/** Atención sin cita: registra el inicio de una atención para un paciente que no estaba agendado. */
-function WalkIn({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
-  const toast = useToast();
+/** Atención sin cita: se busca a la persona, se toca «Atender» y se entra directo a la consulta. */
+function WalkIn({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Hit[] | null>(null);
-  const [picked, setPicked] = useState<Hit | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (open) {
-      setQ("");
-      setHits(null);
-      setPicked(null);
-      setError(null);
-    }
+    if (!open) return;
+    setQ("");
+    setHits(null);
+    setBusy(null);
+    setError(null);
   }, [open]);
 
   useEffect(() => {
@@ -240,65 +253,42 @@ function WalkIn({ open, onClose, onDone }: { open: boolean; onClose: () => void;
     const t = window.setTimeout(async () => {
       const res = await fetch(`/api/patients?q=${encodeURIComponent(q.trim())}&pageSize=6`).catch(() => null);
       const json = await res?.json().catch(() => null);
-      setHits(json?.ok ? json.items : []);
+      if (json?.ok) return setHits(json.items);
+      setHits(null);
+      setError("No se pudo buscar. Revisa tu conexión y prueba de nuevo.");
     }, 250);
     return () => window.clearTimeout(t);
   }, [q]);
 
-  const save = async () => {
-    if (!picked) return setError("Elige al paciente.");
-    setSaving(true);
+  const attend = async (hit: Hit) => {
+    setBusy(hit.id);
     setError(null);
-    try {
-      const res = await fetch("/api/clinical-visits", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ patientId: picked.id }) });
-      const json = await res.json().catch(() => null);
-      if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo registrar la atención.");
-      toast({ tone: "success", message: `Atención de ${picked.firstName} ${picked.lastName} registrada.` });
-      onDone();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo registrar la atención.");
-    } finally {
-      setSaving(false);
-    }
+    const problem = await attendNow(hit.id);
+    if (!problem) return;
+    setError(problem);
+    setBusy(null);
   };
 
   return (
-    <SidePanel
-      open={open}
-      onClose={onClose}
-      title="Atención sin cita"
-      description="Para un paciente que llegó sin hora. Queda registrado quién atendió y cuándo."
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-          <Button loading={saving} disabled={!picked} onClick={() => void save()}>Registrar atención</Button>
-        </>
-      }
-    >
+    <SidePanel open={open} onClose={onClose} title="Atención sin cita" description="Busca a la persona y entra directo a atenderla. Queda en la agenda a esta hora, para que recepción pueda cobrarla.">
       <div className="flex flex-col gap-3">
-        {picked ? (
-          <div className="flex items-center gap-3 zs-glass-inner rounded-[16px] px-3 py-2.5">
-            <Avatar name={`${picked.firstName} ${picked.lastName}`} size={36} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium text-ink">{picked.firstName} {picked.lastName}</p>
-              <p className="text-xs text-ink-2">RUT {picked.run}</p>
-            </div>
-            <Button size="sm" variant="ghost" onClick={() => setPicked(null)}>Cambiar</Button>
-          </div>
-        ) : (
-          <>
-            <Input icon={Search} autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre o RUT del paciente" aria-label="Buscar paciente" />
-            {hits && hits.length === 0 ? <p className="text-sm text-ink-2">No encontramos a nadie con ese dato. La secretaria puede agregarlo en Pacientes.</p> : null}
-            {hits && hits.length ? (
-              <List>
-                {hits.map((h, i) => (
-                  <ListRow key={h.id} index={i} onClick={() => setPicked(h)} leading={<Avatar name={`${h.firstName} ${h.lastName}`} size={32} />} title={`${h.firstName} ${h.lastName}`} meta={`RUT ${h.run}`} />
-                ))}
-              </List>
-            ) : null}
-          </>
-        )}
+        <Input icon={Search} autoFocus value={q} onChange={(e) => { setQ(e.target.value); setError(null); }} placeholder="Nombre o RUT del paciente" aria-label="Buscar paciente" />
         {error ? <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">{error}</p> : null}
+        {hits && hits.length === 0 ? <p className="text-sm text-ink-2">No encontramos a nadie con ese dato. Recepción puede agregarlo en Pacientes.</p> : null}
+        {hits && hits.length ? (
+          <List>
+            {hits.map((h, i) => (
+              <ListRow
+                key={h.id}
+                index={i}
+                leading={<Avatar name={`${h.firstName} ${h.lastName}`} size={32} />}
+                title={`${h.firstName} ${h.lastName}`}
+                meta={`RUT ${h.run}`}
+                trailing={<Button size="sm" loading={busy === h.id} disabled={busy !== null} onClick={() => void attend(h)}>Atender</Button>}
+              />
+            ))}
+          </List>
+        ) : null}
       </div>
     </SidePanel>
   );

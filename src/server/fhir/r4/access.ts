@@ -156,36 +156,49 @@ function resolveTechnicalAccount(req: Request) {
   return null;
 }
 
-// Requiere contexto clinico FHIR: primero cuenta tecnica, luego sesion de usuario.
-export async function requireFhirClinicSession(req: Request): Promise<FhirSessionContext> {
+// Contexto de una cuenta tecnica, si la request trae credenciales validas.
+function technicalSession(req: Request): FhirSessionContext | null {
   const technical = resolveTechnicalAccount(req);
-  if (technical) {
-    return {
-      userId: technical.userId || `svc:${technical.clientId}`,
-      clinicId: technical.clinicId,
-      role: technical.role,
-      isSuperAdmin: false,
-      permissions: [],
-      actions: null,
-      authType: "service",
-      clientId: technical.clientId,
-      rateLimitPerMinute: technical.rateLimitPerMinute ?? getServiceRateLimitPerMinute(),
-    };
-  }
-
-  const session = await requireClinicSession();
+  if (!technical) return null;
   return {
-    ...session,
-    authType: "user",
-    clientId: undefined,
-    rateLimitPerMinute: getUserRateLimitPerMinute(),
+    userId: technical.userId || `svc:${technical.clientId}`,
+    clinicId: technical.clinicId,
+    role: technical.role,
+    isSuperAdmin: false,
+    permissions: [],
+    actions: null,
+    authType: "service",
+    clientId: technical.clientId,
+    rateLimitPerMinute: technical.rateLimitPerMinute ?? getServiceRateLimitPerMinute(),
   };
+}
+
+async function userSession(): Promise<FhirSessionContext> {
+  const session = await requireClinicSession();
+  return { ...session, authType: "user", clientId: undefined, rateLimitPerMinute: getUserRateLimitPerMinute() };
+}
+
+/**
+ * La conexion FHIR es entre sistemas (laboratorios, HIS): solo entran cuentas tecnicas. Con la sesion de una persona
+ * se saltaba el permiso de ficha clinica, el PIN y el registro de accesos, y cualquier cargo leia diagnosticos.
+ */
+export async function requireFhirClinicSession(req: Request): Promise<FhirSessionContext> {
+  const technical = technicalSession(req);
+  if (technical) return technical;
+  await userSession();
+  throw new Error("Acceso denegado: esta conexion es solo para sistemas externos autorizados.");
+}
+
+/** La bitacora de la conexion no trae datos clinicos: tambien la puede revisar una persona (la ruta exige ADMIN). */
+export async function requireFhirAuditSession(req: Request): Promise<FhirSessionContext> {
+  return technicalSession(req) ?? (await userSession());
 }
 
 // Devuelve actor FHIR robusto y siempre usable por la capa de auditoria/rate-limit.
 export async function resolveFhirActor(req: Request): Promise<FhirActorContext> {
   try {
-    const session = await requireFhirClinicSession(req);
+    // Una persona no puede leer por aqui, pero su intento queda en la bitacora con su nombre.
+    const session = technicalSession(req) ?? (await userSession());
     return {
       authType: session.authType,
       actorId: session.userId,

@@ -1,7 +1,9 @@
 import { strToU8, zipSync } from "fflate";
+import { reservedText } from "@/lib/clinical/careReasons";
 import { prisma } from "@/lib/prisma";
+import { AUTHOR_AREA, reservedFor, type Viewer } from "@/server/clinical/CareAccess";
 import { decryptField } from "@/server/security/fieldCrypto";
-import { exportFileName, readmeText, sanitizeForExport, type ExportSection } from "@/server/patients/patientExportFormat";
+import { exportFileName, readmeText, sanitizeForExport, type ExportSection, type ReservedNotes } from "@/server/patients/patientExportFormat";
 
 /** Tope por sección: una ficha normal está muy por debajo; evita que una exportación se coma la función. */
 export const MAX_ROWS = 5000;
@@ -51,7 +53,25 @@ export const EXPORT_SECTIONS = [
   { model: "InventoryMovement", file: "insumos.json", label: "Insumos y lotes usados en sus atenciones" },
 ] as const;
 
-type Delegate = { findMany(args: unknown): Promise<unknown[]> };
+type Row = Record<string, unknown> & { id: string };
+type Delegate = { findMany(args: unknown): Promise<Row[]> };
+
+/** Las respuestas de una ficha y los exámenes de una orden viven en otra tabla: sin esto la sección saldría sin contenido. */
+const CONTENT: Partial<Record<(typeof EXPORT_SECTIONS)[number]["model"], object>> = {
+  ClinicalRecord: { template: { select: { name: true } }, values: { select: { value: true, field: { select: { label: true } } } } },
+  ExamOrder: { items: true },
+};
+
+/** De qué nota es cada fila, para saber si es reservada. */
+const NOTE_OF: Partial<Record<(typeof EXPORT_SECTIONS)[number]["model"], (row: Row) => unknown>> = {
+  ClinicalVisit: (r) => r.id,
+  ClinicalRecord: (r) => r.id,
+  PatientDocument: (r) => r.id,
+  ClinicalRecordVersion: (r) => r.recordId,
+  ClinicalAddendum: (r) => r.visitId,
+  ClinicalAttachment: (r) => r.visitId,
+  Observation: (r) => r.clinicalVisitId ?? r.id,
+};
 
 function delegateOf(model: string): Delegate {
   const key = model.charAt(0).toLowerCase() + model.slice(1);
@@ -67,19 +87,63 @@ export class PatientNotFoundError extends Error {
   }
 }
 
+/**
+ * Las notas de salud mental que quien exporta no puede leer (D-271): siguen reservadas aquí. Van con su fecha y a quién
+ * pedírselas, porque la persona sí tiene derecho a ellas.
+ */
+async function reservedNotes(viewer: Viewer, patientId: string) {
+  const reserved = await reservedFor(viewer, patientId);
+  const where = { clinicId: viewer.clinicId, patientId };
+  const [visits, records, documents, loose] = await Promise.all([
+    prisma.clinicalVisit.findMany({ where, select: { id: true, doctorId: true, attentionSnapshot: true } }),
+    prisma.clinicalRecord.findMany({ where, select: { id: true, doctorId: true } }),
+    prisma.patientDocument.findMany({ where: { ...where, clinical: true, templateType: "REPORT" }, select: { id: true, createdById: true } }),
+    prisma.observation.findMany({ where: { ...where, clinicalVisitId: null }, select: { id: true, doctorId: true } }),
+  ]);
+  const notes: Array<{ id: string; doctorId: string; attentionSnapshot?: unknown }> = [...visits, ...records, ...documents.map((d) => ({ id: d.id, doctorId: d.createdById })), ...loose];
+  const authors = new Map(
+    (
+      await prisma.user.findMany({
+        where: { id: { in: Array.from(new Set(notes.map((n) => n.doctorId))) } },
+        select: { id: true, email: true, profile: { select: { firstName: true, lastName: true } }, ...AUTHOR_AREA },
+      })
+    ).map((u) => [u.id, u]),
+  );
+  const found = new Map<string, { area: string; authorId: string; author: string }>();
+  for (const note of notes) {
+    const doctor = authors.get(note.doctorId) ?? null;
+    const area = reserved({ ...note, doctor });
+    if (area) found.set(note.id, { area, authorId: note.doctorId, author: `${doctor?.profile?.firstName ?? ""} ${doctor?.profile?.lastName ?? ""}`.trim() || doctor?.email || "quien la escribió" });
+  }
+  return found;
+}
+
 /** Arma el ZIP con todos los datos del paciente de la sede. No registra nada: lo hace la ruta. */
-export async function buildPatientExport(input: { clinicId: string; patientId: string; exportedBy: string; now?: Date }) {
+export async function buildPatientExport(input: { clinicId: string; patientId: string; userId: string; exportedBy: string; now?: Date }) {
   const now = input.now ?? new Date();
   const patient = await prisma.patient.findFirst({ where: { id: input.patientId, clinicId: input.clinicId } });
   if (!patient) throw new PatientNotFoundError();
   const clinic = await prisma.clinic.findUnique({ where: { id: input.clinicId }, select: { name: true } });
 
+  const reserved = await reservedNotes(input, patient.id);
   const sections: ExportSection[] = [];
   for (const s of EXPORT_SECTIONS) {
-    const rows = await delegateOf(s.model).findMany({ where: { patientId: patient.id }, take: MAX_ROWS + 1 });
+    const include = CONTENT[s.model];
+    const rows = await delegateOf(s.model).findMany({ where: { patientId: patient.id }, take: MAX_ROWS + 1, ...(include ? { include } : {}) });
     const truncated = rows.length > MAX_ROWS;
-    sections.push({ file: s.file, label: s.label, rows: (truncated ? rows.slice(0, MAX_ROWS) : rows).map((r) => sanitizeForExport(r, decryptField)), truncated });
+    const open = (row: Row) => {
+      const note = reserved.get(String(NOTE_OF[s.model]?.(row)));
+      if (!note) return sanitizeForExport(row, decryptField);
+      return sanitizeForExport({ id: row.id, fecha: row.startedAt ?? row.effectiveAt ?? row.issuedAt ?? row.createdAt, reservada: reservedText(note.area), pedirla_a: note.author }, decryptField);
+    };
+    sections.push({ file: s.file, label: s.label, rows: (truncated ? rows.slice(0, MAX_ROWS) : rows).map(open), truncated });
   }
+  const byAuthor = new Map<string, ReservedNotes>();
+  for (const { area, author, authorId } of Array.from(reserved.values())) {
+    const seen = byAuthor.get(authorId) ?? { area, author, authorId, notes: 0 };
+    byAuthor.set(authorId, { ...seen, notes: seen.notes + 1 });
+  }
+  const reservedBy = Array.from(byAuthor.values());
 
   const json = (value: unknown) => strToU8(JSON.stringify(value, null, 2));
   const files: Record<string, Uint8Array> = {
@@ -91,6 +155,7 @@ export async function buildPatientExport(input: { clinicId: string; patientId: s
         now,
         sections,
         maxRows: MAX_ROWS,
+        reserved: reservedBy,
       }),
     ),
     "paciente.json": json(sanitizeForExport(patient, decryptField)),
@@ -103,5 +168,7 @@ export async function buildPatientExport(input: { clinicId: string; patientId: s
     fileName: exportFileName(patient, now),
     patientName: `${patient.firstName} ${patient.lastName}`.trim(),
     counts: Object.fromEntries(sections.map((s) => [s.file, s.rows.length])),
+    /** Quiénes escribieron las notas que no van: a esas personas hay que avisarles. */
+    reserved: reservedBy,
   };
 }

@@ -5,6 +5,7 @@ import { canSeeClinical } from "@/lib/navigation";
 import { requireClinicalUnlock } from "@/server/clinical/clinicalPin";
 import { logClinicalAccess } from "@/server/audit/clinicalAccess";
 import { ClinicalAccessService } from "@/server/clinical/ClinicalAccessService";
+import { requireCareAccess } from "@/server/clinical/CareAccess";
 import { ClinicalHistoryService } from "@/server/clinical/ClinicalHistoryService";
 import { historyFail } from "@/server/clinical/historyHttp";
 
@@ -18,7 +19,8 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
     await requireClinicalUnlock(session);
     const patient = await prisma.patient.findFirst({ where: { id: params.id, clinicId: session.clinicId }, select: { id: true } });
     if (!patient) return NextResponse.json({ ok: false, error: "Paciente no encontrado." }, { status: 404 });
-    const [items, visits] = await Promise.all([ClinicalHistoryService.history(session.clinicId, patient.id), ClinicalHistoryService.closedVisits(session.clinicId, patient.id)]);
+    await requireCareAccess(session, patient.id);
+    const [items, visits] = await Promise.all([ClinicalHistoryService.history(session.clinicId, patient.id, session.userId), ClinicalHistoryService.closedVisits(session.clinicId, patient.id, session.userId)]);
     await logClinicalAccess(session, "historial_cambios", { patient: patient.id });
     await ClinicalAccessService.log({ clinicId: session.clinicId, patientId: patient.id, userId: session.userId, action: "VIEW", resource: "clinical_history", resourceId: patient.id, req });
     return NextResponse.json({ ok: true, items, visits, canAddendum: session.role === "DOCTOR" });

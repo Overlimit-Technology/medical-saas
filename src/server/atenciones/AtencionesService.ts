@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { CLOSED_VISIT, NO_SHOW_VISIT } from "@/server/clinical/visitState";
 import { appointmentSelect, serializeAppointment } from "@/server/inicio/InicioService";
 import { dayRange, todayString, type ShellSession } from "@/server/shell/ShellService";
 
@@ -19,21 +20,21 @@ export async function getAtenciones(session: ShellSession, now = new Date()) {
       select: appointmentSelect,
     }),
     prisma.clinicalVisit.findMany({
-      where: { clinicId: session.clinicId, doctorId: session.userId, startedAt: { gte: since }, observations: { none: { status: "FINAL" } } },
+      where: { clinicId: session.clinicId, doctorId: session.userId, startedAt: { gte: since }, closedAt: null, observations: { none: { status: "FINAL" } } },
       orderBy: { startedAt: "desc" },
       take: 50,
-      select: { id: true, startedAt: true, appointmentId: true, patient: { select: { firstName: true, lastName: true } } },
+      select: { id: true, startedAt: true, appointmentId: true, patientId: true, patient: { select: { firstName: true, lastName: true } } },
     }),
     prisma.clinicalVisit.findMany({
-      where: { clinicId: session.clinicId, doctorId: session.userId, startedAt: { gte: since }, observations: { some: { status: "FINAL" } } },
+      where: { clinicId: session.clinicId, doctorId: session.userId, startedAt: { gte: since }, AND: [CLOSED_VISIT, { NOT: NO_SHOW_VISIT }] },
       orderBy: { startedAt: "desc" },
       take: 10,
-      select: { id: true, startedAt: true, appointmentId: true, patient: { select: { firstName: true, lastName: true } } },
+      select: { id: true, startedAt: true, appointmentId: true, patientId: true, patient: { select: { firstName: true, lastName: true } } },
     }),
   ]);
   const today = mine.map(serializeAppointment);
   const next = today.find((a) => (a.status === "SCHEDULED" || a.status === "CONFIRMED") && new Date(a.endAt) > now) ?? null;
-  const visit = (v: (typeof open)[number]) => ({ id: v.id, startedAt: v.startedAt.toISOString(), appointmentId: v.appointmentId, patientName: personName(v.patient) });
+  const visit = (v: (typeof open)[number]) => ({ id: v.id, startedAt: v.startedAt.toISOString(), appointmentId: v.appointmentId, patientId: v.patientId, patientName: personName(v.patient) });
   return { now: now.toISOString(), next, today, open: open.map(visit), recent: recent.map(visit) };
 }
 

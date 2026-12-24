@@ -45,7 +45,7 @@ export const SERVER_ERROR_TEXT = "El problema es nuestro, no de tu internet. Tus
 
 export function ErrorState({
   title = "No pudimos cargar esta información",
-  description = "Puede ser la conexión a internet. Tus datos no se han perdido. Prueba de nuevo en unos segundos.",
+  description = "Tus datos están bien. Prueba de nuevo en unos segundos; si sigue igual, revisa tu internet.",
   onRetry,
   compact,
   className,

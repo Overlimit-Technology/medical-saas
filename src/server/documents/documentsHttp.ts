@@ -5,6 +5,7 @@ import { canSeeClinical } from "@/lib/navigation";
 import { canPerform } from "@/lib/permissions";
 import { requireClinicalUnlock } from "@/server/clinical/clinicalPin";
 import { clinicalError } from "@/server/clinical/clinicalRoute";
+import { CareAccessError, careOf } from "@/server/clinical/CareAccess";
 import { StorageFullError, storageFullBody } from "@/server/storage/StorageService";
 import { DocumentError, type DocumentActor } from "@/server/documents/PatientDocumentsService";
 
@@ -12,17 +13,21 @@ import { DocumentError, type DocumentActor } from "@/server/documents/PatientDoc
  * PA07 · Sesión y permisos de las rutas de documentos. Ver la lista: personal clínico o quien ve Pacientes. Emitir:
  * los tipos clínicos solo el personal clínico (con PIN); el resto, también quien edita Pacientes.
  */
-export async function documentSession(need: "view" | "edit") {
+export async function documentSession(need: "view" | "edit", patientId: string) {
   const session = await requireClinicSession();
-  const clinical = canSeeClinical(session);
-  if (!clinical && !canPerform(session, "PATIENTS", need)) throw new Error("Acceso denegado.");
+  const team = canSeeClinical(session);
+  // Del equipo clínico, los documentos clínicos los abre quien atiende a la persona; el resto elige un motivo.
+  const clinical = team && (await careOf(session, patientId)).allowed;
+  if (!clinical && !canPerform(session, "PATIENTS", need)) throw team ? new CareAccessError(patientId) : new Error("Acceso denegado.");
   const actor: DocumentActor = { userId: session.userId, role: session.role, clinical };
-  return { session, actor };
+  return { session, actor, needsReason: team && !clinical ? patientId : null };
 }
 
-/** El PIN clínico se pide solo cuando el documento es clínico. */
-export async function unlockIfClinical(session: Awaited<ReturnType<typeof requireClinicSession>>, clinical: boolean) {
-  if (clinical) await requireClinicalUnlock(session);
+/** El motivo y el PIN clínico se piden solo cuando el documento es clínico. */
+export async function unlockIfClinical({ session, needsReason }: Pick<Awaited<ReturnType<typeof documentSession>>, "session" | "needsReason">, clinical: boolean) {
+  if (!clinical) return;
+  if (needsReason) throw new CareAccessError(needsReason);
+  await requireClinicalUnlock(session);
 }
 
 export function documentFail(error: unknown, fallback: string) {

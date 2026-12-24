@@ -50,6 +50,8 @@ export default function AppointmentRecords({
             records={state.records}
             patientName={patientName}
             clinicLogo={state.clinicLogo}
+            error={state.loadError}
+            onRetry={actions.reload}
             onEdit={actions.openEditForm}
           />
         </>

@@ -56,6 +56,8 @@ export function sanitizeForExport(value: unknown, decrypt: Decrypt): unknown {
 }
 
 export type ExportSection = { file: string; label: string; rows: unknown[]; truncated: boolean };
+/** Notas de salud mental que van solo con su fecha, por quien las escribió. */
+export type ReservedNotes = { area: string; author: string; authorId: string; notes: number };
 
 export function exportFileName(patient: { firstName: string; lastName: string }, now: Date) {
   const slug = `${patient.firstName}-${patient.lastName}`
@@ -77,6 +79,7 @@ export function readmeText(input: {
   now: Date;
   sections: ExportSection[];
   maxRows: number;
+  reserved?: ReservedNotes[];
 }) {
   const lines = [
     "EXPORTACIÓN DE DATOS DEL PACIENTE",
@@ -94,6 +97,13 @@ export function readmeText(input: {
     "archivos e imágenes (se listan en archivos.json y se descargan desde la ficha) ni las conversaciones",
     "de WhatsApp o Instagram guardadas en el CRM.",
     "",
+    ...(input.reserved?.length
+      ? [
+          "Notas reservadas de salud mental: van solo con su fecha. La persona las puede pedir a quien las escribió:",
+          ...input.reserved.map((r) => `  ${r.author} (${r.area}): ${r.notes}`),
+          "",
+        ]
+      : []),
     "Archivos:",
     "  paciente.json  Datos personales y de contacto",
     ...input.sections.map(

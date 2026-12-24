@@ -3,11 +3,14 @@ import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { prisma } from "@/lib/prisma";
 import { professionalName } from "@/lib/people/professionalName";
+import { hasPermission } from "@/lib/permissions";
 
 export async function GET() {
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["SECRETARY"]);
+    // Trae nombres, tratamientos y pagos de hoy: el rol no basta (Marketing y Contabilidad tambien son SECRETARY).
+    if (!hasPermission(session.role, session.permissions, "AGENDA", session.isSuperAdmin)) throw new Error("Acceso denegado.");
     const clinicId = session.clinicId;
 
     const now = new Date();

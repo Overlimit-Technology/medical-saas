@@ -1048,6 +1048,11 @@ model ClinicalVisit {
   noteFormat        String?
   startedAt         DateTime @default(now())
   createdAt         DateTime @default(now())
+  // Firma: desde aquí no se guarda nada más. Vacío en las que se cerraron antes de tener copia.
+  closedAt          DateTime?
+  closedById        String?
+  // Cifrado: resultado de la firma y copia del documento, que no cambia aunque después cambie la ficha.
+  signedCopy        String?
 
   clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patient      Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)

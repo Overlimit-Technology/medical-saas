@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
-import { createSessionCookieValue } from "@/lib/session";
+import { SESSION_TTL_SECONDS, createSessionCookieValue } from "@/lib/session";
 import { signPayload, verifyPayload } from "@/server/security/signedCookie";
 import { isTwoFactorRequired } from "@/server/auth/twoFactor";
 
@@ -14,7 +14,6 @@ import { isTwoFactorRequired } from "@/server/auth/twoFactor";
  *   en que activó el 2FA: cambiar la contraseña o reiniciar el 2FA lo invalida. No se ofrece en equipos compartidos.
  * - `mfaSetup` en la sesión: la política exige 2FA y la persona aún no lo activa; solo puede configurarlo.
  */
-export const SESSION_TTL_SECONDS = 60 * 60 * 8;
 export const PENDING_COOKIE = "mg_mfa";
 export const TRUST_COOKIE = "mg_mfa_trust";
 export const DEVICE_COOKIE_NAME = "mg_device";
@@ -65,7 +64,8 @@ export async function issueStaffSession(userId: string) {
   const user = await loadSessionUser(userId);
   if (!user) throw new Error("No autorizado.");
   const mfaSetup = await needsTwoFactorSetup(user);
-  const exp = nowSeconds() + SESSION_TTL_SECONDS;
+  const startedAt = nowSeconds();
+  const exp = startedAt + SESSION_TTL_SECONDS;
   const value = createSessionCookieValue(
     {
       userId: user.id,
@@ -74,6 +74,7 @@ export async function issueStaffSession(userId: string) {
       permissions: user.permissions ?? [],
       usesNewPlatform: user.usesNewPlatform ?? true,
       exp,
+      st: startedAt,
       mustChangePassword: user.mustChangePassword ?? false,
       sv: user.sessionVersion ?? 0,
       ...(mfaSetup ? { mfaSetup: true } : {}),

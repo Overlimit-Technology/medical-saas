@@ -61,6 +61,8 @@ const chargeSchema = z.object({
 });
 
 export const consultationClosureSchema = z.object({
+  /** La atención que se firma: un segundo clic devuelve lo mismo y no cierra otra. */
+  visitId: z.string().min(1).max(40).nullable().optional(),
   draft: consultationDraftSchema,
   followUp: z
     .discriminatedUnion("mode", [followUpSingleSchema, followUpPlanSchema])

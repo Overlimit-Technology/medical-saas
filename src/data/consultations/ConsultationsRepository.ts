@@ -8,12 +8,14 @@ import type {
   PatientBackgroundData,
 } from "@/domain/consultations/entities/Consultation";
 import type { ConsultationsRepository } from "@/domain/consultations/repositories/ConsultationsRepository";
+import { NOT_IN_CARE } from "@/lib/clinical/careReasons";
 
 type ApiResponse<T> = {
   ok: boolean;
   item?: T;
   error?: string;
   code?: string;
+  patientId?: string;
 };
 
 /** PA03: última versión guardada de cada atención abierta en esta pestaña. */
@@ -22,8 +24,20 @@ const draftVersions = new Map<string, number>();
 /** La ficha se bloqueo (falta el PIN): el candado de la pantalla escucha este evento. */
 export const CLINICAL_LOCKED_EVENT = "zensya:clinical-locked";
 
+/** El servidor pide el PIN: aparece encima de la pantalla, sin botar lo escrito. */
+export function announceLock(status: number | undefined, code?: string) {
+  if (status === 423) window.dispatchEvent(new CustomEvent(CLINICAL_LOCKED_EVENT, { detail: { code } }));
+}
+
 export class ClinicalLockedClientError extends Error {
   constructor(message: string, public code: string) {
+    super(message);
+  }
+}
+
+/** No atiende a esta persona: la pantalla ofrece los motivos para abrir la ficha. */
+export class NotInCareClientError extends Error {
+  constructor(message: string, public patientId: string) {
     super(message);
   }
 }
@@ -34,9 +48,14 @@ async function request<T>(url: string, init: RequestInit | undefined, fallback: 
 
   if (res.status === 423) {
     const code = data?.code ?? "PIN_REQUIRED";
-    window.dispatchEvent(new CustomEvent(CLINICAL_LOCKED_EVENT, { detail: { code } }));
-    throw new ClinicalLockedClientError(data?.error ?? "La ficha esta bloqueada.", code);
+    announceLock(res.status, code);
+    throw new ClinicalLockedClientError(data?.error ?? "La ficha está bloqueada.", code);
   }
+
+  // Se cerró la sesión: la pantalla para volver a entrar aparece encima y después se reintenta, igual que con el PIN.
+  if (res.status === 401) throw new ClinicalLockedClientError(data?.error ?? "Tu sesión se cerró.", "SESSION");
+
+  if (data?.code === NOT_IN_CARE && data.patientId) throw new NotInCareClientError(data.error ?? fallback, data.patientId);
 
   if (!res.ok || !data?.ok || data.item === undefined) {
     throw new Error(data?.error ?? fallback);
@@ -55,6 +74,8 @@ export class ConsultationsRepositoryHttp implements ConsultationsRepository {
   }
 
   async startConsultation(appointmentId: string, input: ConsultationStartInput): Promise<ConsultationVisit> {
+    // Otra atención sobre la misma cita empieza su propia cuenta de versiones.
+    draftVersions.delete(appointmentId);
     return request<ConsultationVisit>(
       `/api/consultations/${appointmentId}/start`,
       { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) },
@@ -90,14 +111,17 @@ export class ConsultationsRepositoryHttp implements ConsultationsRepository {
     appointmentId: string,
     input: ConsultationClosureInput
   ): Promise<ConsultationClosureResult> {
-    return request<ConsultationClosureResult>(
+    const baseVersion = draftVersions.get(appointmentId);
+    const result = await request<ConsultationClosureResult>(
       `/api/consultations/${appointmentId}/close`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
+        body: JSON.stringify(baseVersion === undefined ? input : { ...input, draft: { ...input.draft, baseVersion } }),
       },
       "No se pudo cerrar la consulta."
     );
+    draftVersions.delete(appointmentId);
+    return result;
   }
 }

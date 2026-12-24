@@ -8,6 +8,8 @@ import { getImagingFile, putImagingFile } from "@/server/imaging/imagingStorage"
 import { StorageService } from "@/server/storage/StorageService";
 import { AuditService } from "@/server/audit/AuditService";
 import { deliverEmail } from "@/server/notifications/mailer";
+import { AUTHOR_AREA, reservedFor } from "@/server/clinical/CareAccess";
+import { reservedText } from "@/lib/clinical/careReasons";
 
 /**
  * PA07 · Documentos del paciente generados desde una plantilla: vista previa, emisión (PDF privado en Documentos,
@@ -209,6 +211,12 @@ async function build(input: BuildInput, draft: boolean) {
   return { template: t, pdf, missing, appointmentId: appointment?.id ?? null, treatmentPlanId: plan?.id ?? null };
 }
 
+/**
+ * Un informe de psicología o psiquiatría se reserva igual que la nota. Recetas y órdenes de examen no: quien atiende a la
+ * persona necesita saber qué toma y qué exámenes tiene.
+ */
+const isReport = (row: { clinical: boolean; templateType: TemplateType }) => row.clinical && row.templateType === "REPORT";
+
 function visibleTypes(actor: DocumentActor): { clinical?: boolean } {
   return actor.clinical ? {} : { clinical: false };
 }
@@ -269,22 +277,35 @@ export const PatientDocumentsService = {
       select: { id: true, title: true, templateType: true, templateVersion: true, status: true, clinical: true, category: true, issuedAt: true, sentAt: true, sentVia: true, portalVisible: true, missingFields: true, sizeBytes: true, createdById: true },
     });
     const ids = Array.from(new Set(rows.map((r) => r.createdById)));
-    const users = ids.length ? await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, email: true, profile: { select: { firstName: true, lastName: true } } } }) : [];
+    const users = ids.length ? await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, email: true, profile: { select: { firstName: true, lastName: true } }, ...AUTHOR_AREA } }) : [];
     const who = new Map(users.map((u) => [u.id, `${u.profile?.firstName ?? ""} ${u.profile?.lastName ?? ""}`.trim() || u.email]));
-    return rows.map((r) => ({
-      ...r,
-      typeLabel: typeLabel(r.templateType),
-      issuedAt: r.issuedAt.toISOString(),
-      sentAt: r.sentAt?.toISOString() ?? null,
-      author: who.get(r.createdById) ?? "",
-      url: `/api/patients/${patientId}/documents/${r.id}/file`,
-    }));
+    const reserved = rows.some(isReport) ? await reservedFor({ clinicId, userId: actor.userId }, patientId) : null;
+    const author = new Map(users.map((u) => [u.id, u]));
+    return rows.map((r) => {
+      const by = author.get(r.createdById);
+      const area = reserved && by && isReport(r) ? reserved({ doctorId: by.id, doctor: by }) : null;
+      return {
+        ...r,
+        title: area ? `Informe reservado de ${area}` : r.title,
+        reserved: area ? reservedText(area) : null,
+        typeLabel: typeLabel(r.templateType),
+        issuedAt: r.issuedAt.toISOString(),
+        sentAt: r.sentAt?.toISOString() ?? null,
+        author: who.get(r.createdById) ?? "",
+        url: `/api/patients/${patientId}/documents/${r.id}/file`,
+      };
+    });
   },
 
   async get(clinicId: string, patientId: string, id: string, actor: DocumentActor) {
     const row = await prisma.patientDocument.findFirst({ where: { id, clinicId, patientId, deletedAt: null } });
     if (!row) throw new DocumentError("Documento no encontrado.", 404);
     if (row.clinical && !actor.clinical) throw new DocumentError("Acceso denegado.", 403);
+    if (isReport(row)) {
+      const by = await prisma.user.findUnique({ where: { id: row.createdById }, select: { id: true, ...AUTHOR_AREA } });
+      const area = by ? (await reservedFor({ clinicId, userId: actor.userId }, patientId))({ doctorId: by.id, doctor: by }) : null;
+      if (area) throw new DocumentError(reservedText(area), 403);
+    }
     return row;
   },
 

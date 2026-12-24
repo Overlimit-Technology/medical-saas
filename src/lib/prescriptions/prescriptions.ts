@@ -1,4 +1,7 @@
 import { VADEMECUM, type DrugControl, type VademecumEntry } from "./vademecum";
+import { allergyMentions, allergyWarnings, correctedName, drugFacts, normalize, saysNoAllergies, type DrugFacts, type RxWarning } from "./recognize";
+
+export { allergyMentions, allergyWarnings, correctedName, drugFacts, normalize, saysNoAllergies, type DrugFacts, type RxWarning };
 
 /**
  * F-006 · Reglas de las recetas (sin base de datos): limpieza de cada medicamento y su posología, buscador del
@@ -10,7 +13,7 @@ export class PrescriptionError extends Error {
     message: string,
     readonly status: 400 | 403 | 404 | 409 = 400,
     readonly code?: "ALLERGY",
-    readonly warnings?: AllergyWarning[],
+    readonly warnings?: RxWarning[],
   ) {
     super(message);
   }
@@ -35,17 +38,6 @@ export const CONTROL_LABEL: Record<DrugControl, string> = {
   retenida: "Receta retenida",
   cheque: "Requiere receta cheque oficial",
 };
-
-/** Minúsculas, sin tildes ni signos: sirve para buscar y comparar nombres. */
-export function normalize(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9ñ ]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 const clip = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
@@ -111,9 +103,9 @@ export const drugKey = (name: string) => normalize(name).slice(0, 80);
 const byName = new Map(VADEMECUM.map((e) => [drugKey(e.name), e]));
 export const vademecumEntry = (name: string): VademecumEntry | null => byName.get(drugKey(name)) ?? null;
 
-/** El control más exigente entre los medicamentos (cheque > retenida). */
-export function prescriptionControl(items: Pick<RxItem, "name">[]): DrugControl | null {
-  const controls = items.map((i) => vademecumEntry(i.name)?.control).filter(Boolean);
+/** El control más exigente entre los medicamentos (cheque > retenida), aunque el nombre traiga la dosis o la marca. */
+export function prescriptionControl(items: Pick<RxItem, "name">[], factsOf: (name: string) => DrugFacts = drugFacts): DrugControl | null {
+  const controls = items.map((i) => factsOf(i.name).control);
   if (controls.includes("cheque")) return "cheque";
   if (controls.includes("retenida")) return "retenida";
   return null;
@@ -138,60 +130,6 @@ export function searchVademecum(q: string, limit = 12): VademecumEntry[] {
     .sort((a, b) => a.score - b.score || a.e.name.localeCompare(b.e.name, "es"))
     .slice(0, limit)
     .map((s) => s.e);
-}
-
-/** Palabras de alergias que apuntan a un grupo completo. */
-const ALLERGY_GROUPS: Record<string, string[]> = {
-  penicilina: ["Penicilinas"],
-  penicilinas: ["Penicilinas"],
-  pnc: ["Penicilinas"],
-  betalactamicos: ["Penicilinas", "Cefalosporinas"],
-  cefalosporinas: ["Cefalosporinas"],
-  cefalosporina: ["Cefalosporinas"],
-  sulfa: ["Sulfonamidas"],
-  sulfas: ["Sulfonamidas"],
-  sulfonamidas: ["Sulfonamidas"],
-  aine: ["AINE"],
-  aines: ["AINE"],
-  antiinflamatorios: ["AINE"],
-  aspirina: ["AINE"],
-  macrolidos: ["Macrólidos"],
-  quinolonas: ["Quinolonas"],
-  opioides: ["Opioides"],
-  opiaceos: ["Opioides"],
-  benzodiazepinas: ["Benzodiazepinas"],
-};
-
-/** Palabras que no dicen nada sobre a qué es alérgico el paciente. */
-const STOP = new Set(["alergia", "alergias", "alergico", "alergica", "a", "al", "la", "el", "los", "las", "de", "del", "y", "o", "no", "sin", "con", "por", "refiere", "conocidas", "conocida", "niega", "medicamentos", "medicamento", "farmacos",
-  // Palabras comunes a muchos nombres: solas no identifican un medicamento.
-  "acido", "sulfato", "carbonato", "cloruro", "sodio", "bromuro", "vitamina", "insulina", "solucion", "fisiologica", "nasal", "oral",
-  "lagrimas", "artificiales", "hialuronato", "micronizada", "emergencia", "anticoncepcion", "probiotico", "liberacion", "prolongada"]);
-
-export type AllergyWarning = { item: string; reason: string };
-
-/**
- * Cruza las alergias escritas en los antecedentes con los medicamentos: por nombre (alguna palabra de la alergia
- * aparece en el nombre) o por grupo (p. ej. «penicilina» avisa en amoxicilina). Es una ayuda, no un filtro: el
- * profesional confirma y queda registrado.
- */
-export function allergyWarnings(items: Pick<RxItem, "name">[], allergiesText: string | null | undefined): AllergyWarning[] {
-  const text = normalize(allergiesText ?? "");
-  if (!text || /^(no|niega|sin)( (alergias?|conocidas?|refiere))*$/.test(text)) return [];
-  const words = text.split(" ").filter((w) => w.length >= 4 && !STOP.has(w));
-  const out: AllergyWarning[] = [];
-  for (const item of items) {
-    const name = normalize(item.name);
-    const entry = vademecumEntry(item.name);
-    const hitWord = words.find((w) => name.split(" ").some((n) => n.length >= 4 && !STOP.has(n) && (n.startsWith(w) || w.startsWith(n))));
-    if (hitWord) {
-      out.push({ item: item.name, reason: `Alergia registrada: «${hitWord}».` });
-      continue;
-    }
-    const group = entry ? words.find((w) => ALLERGY_GROUPS[w]?.includes(entry.group)) : undefined;
-    if (group && entry) out.push({ item: item.name, reason: `Es del grupo ${entry.group} y hay alergia registrada a «${group}».` });
-  }
-  return out;
 }
 
 /**

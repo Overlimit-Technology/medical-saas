@@ -93,7 +93,7 @@ export default function AttentionTypePicker({ types, selectedKey, suggestedKey, 
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-slate-800">Que tipo de atencion es?</h2>
+        <h2 className="text-sm font-semibold text-slate-800">¿Qué tipo de atención es?</h2>
         {canManage && (
           <button
             type="button"
@@ -178,7 +178,7 @@ export default function AttentionTypePicker({ types, selectedKey, suggestedKey, 
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 transition-colors group-hover:bg-accent/10">
               <Plus size={18} />
             </span>
-            Crear tipo de atencion
+            Crear tipo de atención
           </button>
         )}
       </div>

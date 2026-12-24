@@ -6,6 +6,7 @@ import { canPerform } from "@/lib/permissions";
 import { AuditService } from "@/server/audit/AuditService";
 import { canSeeClinical } from "@/lib/navigation";
 import { logClinicalAccess } from "@/server/audit/clinicalAccess";
+import { requireCareAccess } from "@/server/clinical/CareAccess";
 import { imagingFileResponse, imagingFileSelect, loadImagingBytes } from "@/server/imaging/serveImaging";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +35,8 @@ export async function GET(req: Request, { params }: { params: { id: string; imag
       select: imagingFileSelect,
     });
     if (!row) return NextResponse.json({ ok: false, error: "Estudio no encontrado." }, { status: 404 });
+
+    await requireCareAccess(session, params.id);
 
     const file = await loadImagingBytes(row);
     if (!file) return NextResponse.json({ ok: false, error: "Este estudio no tiene archivo." }, { status: 404 });

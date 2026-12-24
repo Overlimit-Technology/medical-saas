@@ -31,7 +31,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
         clinicId: session.clinicId,
         id: params.id,
         actorUserId: session.userId,
-        actorRole: session.role,
+        canManage: session.role === "ADMIN" || session.isSuperAdmin,
+        canIssueDelegated: session.permissions.includes("LIQUIDACIONES"),
         invoiceNumber: parsed.data.invoiceNumber,
       });
     } else {

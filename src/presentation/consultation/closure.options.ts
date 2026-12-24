@@ -71,14 +71,14 @@ export const COMPLAINT_PHRASES: Record<SpecialtyKey, string[]> = {
 export const INDICATIONS_BY_SPECIALTY: Record<SpecialtyKey, { placeholder: string; phrases: string[] }> = {
   medicina: { placeholder: "Reposo relativo 48 h, control si aparece fiebre...", phrases: ["Reposo relativo 48 h", "Control si aparece fiebre", "Tomar abundante agua"] },
   kinesiologia: {
-    placeholder: "Ejercicios para la casa, frío o calor local, que evitar...",
+    placeholder: "Ejercicios para la casa, frío o calor local, qué evitar...",
     phrases: ["Ejercicios en casa 2 veces al día", "Calor local 20 min", "Hielo 15 min si se inflama", "Evitar cargar peso", "Volver si aumenta el dolor"],
   },
   nutricion: {
     placeholder: "Metas para el próximo control: comidas, agua, actividad física...",
     phrases: ["Comer 4 a 5 veces al día", "8 vasos de agua al día", "Evitar bebidas y jugos azucarados", "Caminar 30 minutos diarios", "Anotar lo que come para el próximo control"],
   },
-  psicologia: { placeholder: "Tareas entre sesiones, ejercicios de respiracion, registro...", phrases: ["Registro diario de emociones", "Respiracion diafragmatica 5 min", "Higiene del sueño", "Contactar urgencias si hay riesgo"] },
+  psicologia: { placeholder: "Tareas entre sesiones, ejercicios de respiración, registro...", phrases: ["Registro diario de emociones", "Respiración diafragmática 5 min", "Higiene del sueño", "Contactar urgencias si hay riesgo"] },
   matroneria: { placeholder: "Suplementos, exámenes, signos de alarma...", phrases: ["Ácido fólico diario", "Consultar si hay sangrado o pérdida de líquido", "Traer exámenes al próximo control"] },
   "terapia-ocupacional": { placeholder: "Actividades para la casa y adaptaciones...", phrases: ["Practicar actividades en casa", "Usar la ayuda técnica indicada", "Pausas activas cada hora"] },
   dermo: { placeholder: "Cuidados en casa después del procedimiento...", phrases: ["Protector solar cada 3 horas", "No exponerse al sol 7 días", "No usar maquillaje 24 h", "Hidratar 2 veces al día"] },

@@ -18,10 +18,16 @@ type Rx = {
   notes: string | null;
   control: "retenida" | "cheque" | null;
   documentId: string | null;
+  text: string;
+  appointmentId: string | null;
   voided: { at: string; by: string; reason: string | null } | null;
 };
-type Setup = { vademecum: boolean; routes: string[]; frequencies: string[]; durations: string[]; allergies: string; canPrescribe: boolean };
-type Warning = { item: string; reason: string };
+type Allergies = { text: string; status: "recorded" | "none" | "missing" | "unreadable" };
+type Setup = { vademecum: boolean; routes: string[]; frequencies: string[]; durations: string[]; allergies: Allergies; canPrescribe: boolean };
+type Warning = { item: string; reason: string; kind: "allergy" | "unknown"; suggestion?: string | null };
+type Review = { allergies: Allergies; warnings: Warning[]; notes: Array<{ item: string; text: string; suggestion: string | null }>; control: "retenida" | "cheque" | null };
+
+const NO_ALLERGIES = "Sin alergias conocidas";
 
 const EMPTY: RxItem = { name: "", presentation: "", dose: "", route: "Oral", frequency: "", duration: "", quantity: "", instructions: "" };
 const CONTROL: Record<"retenida" | "cheque", string> = { retenida: "Receta retenida", cheque: "Requiere receta cheque" };
@@ -47,11 +53,22 @@ async function call<T>(url: string, init?: { method?: string; json?: unknown }):
 }
 
 /**
- * F-006 · Recetas del paciente: armar con el vademécum (o a mano en Básico), con la posología de cada medicamento,
- * aviso de alergias, publicar en el portal, repetir una anterior y anular. Lo usan la ficha y la consulta; en la
- * consulta, `onIssued` copia el texto de la receta a la sección «Receta».
+ * F-006 · Recetas del paciente: es el único lugar donde se receta, siempre con revisión de alergias y de receta
+ * retenida o cheque. Lo que no se pudo revisar se dice en el mismo medicamento. Lo usan la ficha y la consulta: ahí
+ * `onList` entrega las recetas de la cita, que son las que salen en el documento firmado.
  */
-export default function PrescriptionsPanel({ patientId, appointmentId, onIssued }: { patientId: string; appointmentId?: string | null; onIssued?: (text: string) => void }) {
+export default function PrescriptionsPanel({
+  patientId,
+  appointmentId,
+  onList,
+  onAllergies,
+}: {
+  patientId: string;
+  appointmentId?: string | null;
+  onList?: (issued: Array<{ text: string; voided: boolean }>) => void;
+  /** Se anotaron las alergias al recetar: la consulta muestra lo mismo que quedó en la ficha. */
+  onAllergies?: (text: string) => void;
+}) {
   const toast = useToast();
   const prompt = usePrompt();
   const [list, setList] = useState<Rx[] | null>(null);
@@ -59,6 +76,8 @@ export default function PrescriptionsPanel({ patientId, appointmentId, onIssued 
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<{ items: RxItem[]; notes: string } | null>(null);
   const [viewing, setViewing] = useState<Rx | null>(null);
+  const listRef = useRef(onList);
+  listRef.current = onList;
 
   const load = useCallback(async () => {
     const r = await call<{ items: Rx[]; setup: Setup }>(`/api/patients/${patientId}/prescriptions?setup=1`);
@@ -66,7 +85,8 @@ export default function PrescriptionsPanel({ patientId, appointmentId, onIssued 
     setError(null);
     setList(r.data.items);
     setSetup(r.data.setup);
-  }, [patientId]);
+    if (appointmentId) listRef.current?.(r.data.items.filter((rx) => rx.appointmentId === appointmentId).map((rx) => ({ text: rx.text, voided: Boolean(rx.voided) })).reverse());
+  }, [patientId, appointmentId]);
 
   useEffect(() => {
     void load();
@@ -109,6 +129,7 @@ export default function PrescriptionsPanel({ patientId, appointmentId, onIssued 
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-ink">N.º {rx.number}</span>
                 <span className="text-xs text-ink-3">{when(rx.createdAt)} · {rx.doctor}</span>
+                {appointmentId && rx.appointmentId === appointmentId && !rx.voided ? <Badge tone="accent">De esta cita</Badge> : null}
                 {rx.voided ? <Badge tone="warning">Anulada</Badge> : null}
                 {rx.control && !rx.voided ? <Badge tone="neutral">{CONTROL[rx.control]}</Badge> : null}
               </div>
@@ -146,10 +167,10 @@ export default function PrescriptionsPanel({ patientId, appointmentId, onIssued 
           patientId={patientId}
           appointmentId={appointmentId ?? null}
           onClose={() => setDraft(null)}
-          onIssued={(text, number) => {
+          onNoted={(allergies) => onAllergies?.(allergies)}
+          onIssued={(number) => {
             setDraft(null);
             toast({ tone: "success", message: `Receta N.º ${number} emitida. Quedó en Documentos.` });
-            onIssued?.(text);
             void load();
           }}
         />
@@ -162,6 +183,87 @@ export default function PrescriptionsPanel({ patientId, appointmentId, onIssued 
   );
 }
 
+/** Sus alergias, siempre a la vista. Si nadie las ha anotado, se preguntan ahí mismo y quedan en la ficha. */
+function AllergyLine({ allergies, answer, onAnswer }: { allergies: Allergies; answer: string; onAnswer: (v: string) => void }) {
+  if (allergies.status === "none") return <p className="text-sm text-ink-2">Según su ficha, no tiene alergias conocidas.</p>;
+  if (allergies.status === "missing") {
+    return (
+      <div className="flex flex-col gap-2 rounded-xl border border-warning/40 bg-warning-soft px-3 py-3">
+        <Field label="¿Tiene alguna alergia?" hint="Nadie lo ha anotado. Lo que escribas queda en su ficha.">
+          <Input value={answer} maxLength={1000} placeholder="Ej.: penicilina" onChange={(e) => onAnswer(e.target.value)} />
+        </Field>
+        {answer.trim() !== NO_ALLERGIES ? (
+          <Button size="sm" variant="secondary" className="self-start" onClick={() => onAnswer(NO_ALLERGIES)}>
+            No tiene
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
+  const unreadable = allergies.status === "unreadable";
+  return (
+    <p role={unreadable ? "alert" : undefined} className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-sm text-ink ${unreadable ? "border-danger/40 bg-danger-soft" : "border-warning/40 bg-warning-soft"}`}>
+      <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${unreadable ? "text-danger" : "text-warning"}`} aria-hidden />
+      {unreadable ? (
+        <span>No pudimos leer sus alergias. Pregúntale antes de recetar y avísale a administración.</span>
+      ) : (
+        <span>
+          <b>Alergias:</b> {allergies.text}
+        </span>
+      )}
+    </p>
+  );
+}
+
+/** Lo que hay que mirar de un medicamento: posible alergia, o que no se pudo revisar y cómo resolverlo. */
+function ItemNotice({ review, name, onRename }: { review: Review | null; name: string; onRename: (name: string) => void }) {
+  const [ingredient, setIngredient] = useState("");
+  const warning = review?.warnings.find((w) => w.item === name);
+  const note = review?.notes.find((n) => n.item === name);
+  if (!warning && !note) return null;
+  if (warning?.kind === "allergy") {
+    return (
+      <p role="alert" className="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-ink">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden />
+        <span>
+          <b>Posible alergia.</b> {warning.reason}
+        </span>
+      </p>
+    );
+  }
+  const suggestion = warning?.suggestion ?? note?.suggestion ?? null;
+  // Se conoce el grupo del medicamento, solo falta confirmar el tipo de receta: no hay nada que completar.
+  const canExplain = !suggestion && Boolean(warning);
+  return (
+    <div role="status" className="flex flex-col gap-2 rounded-xl border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-ink">
+      {warning ? <p>{warning.reason}</p> : null}
+      {note ? <p className={warning ? "text-ink-2" : undefined}>{note.text}</p> : null}
+      {suggestion ? (
+        <Button size="sm" variant="secondary" className="self-start" onClick={() => onRename(suggestion)}>
+          Cambiar a {suggestion}
+        </Button>
+      ) : null}
+      {canExplain ? (
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const text = ingredient.trim();
+            if (text) onRename(`${name.replace(/\s*\([^)]*\)\s*$/, "")} (${text})`);
+          }}
+        >
+          <Field label="¿Qué principio activo tiene?" className="min-w-0 flex-1">
+            <Input value={ingredient} maxLength={60} placeholder="Ej.: amoxicilina" onChange={(e) => setIngredient(e.target.value)} />
+          </Field>
+          <Button size="sm" variant="secondary" type="submit" disabled={!ingredient.trim()}>
+            Revisar
+          </Button>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
 function Builder({
   open,
   initial,
@@ -169,6 +271,7 @@ function Builder({
   patientId,
   appointmentId,
   onClose,
+  onNoted,
   onIssued,
 }: {
   open: boolean;
@@ -177,7 +280,9 @@ function Builder({
   patientId: string;
   appointmentId: string | null;
   onClose: () => void;
-  onIssued: (text: string, number: number) => void;
+  /** Las alergias que se respondieron aquí quedaron en la ficha, se haya emitido la receta o no. */
+  onNoted: (allergies: string) => void;
+  onIssued: (number: number) => void;
 }) {
   const [items, setItems] = useState<RxItem[]>([]);
   const [notes, setNotes] = useState("");
@@ -185,6 +290,9 @@ function Builder({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<Warning[] | null>(null);
+  /** Lo que se responde a «¿Tiene alguna alergia?» cuando nadie lo ha anotado. */
+  const [answer, setAnswer] = useState("");
+  const [review, setReview] = useState<Review | "failed" | null>(null);
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Result[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -203,9 +311,26 @@ function Builder({
     setPublish(false);
     setErr(null);
     setWarnings(null);
+    setAnswer("");
+    setReview(null);
     setQ("");
     setResults([]);
   }, [initial]);
+
+  // Mientras se arma, cada medicamento se cruza con sus alergias. Al emitir, el servidor lo revisa otra vez.
+  const names = JSON.stringify(items.map((i) => i.name));
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    const t = setTimeout(async () => {
+      const r = await call<{ review: Review }>(`/api/patients/${patientId}/prescriptions/review`, { json: { names: JSON.parse(names), allergies: answer.trim() || null } });
+      if (alive) setReview(r.ok ? r.data.review : "failed");
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [open, names, answer, patientId]);
 
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -238,16 +363,25 @@ function Builder({
     setBusy(true);
     setErr(null);
     const r = await call<{ prescription: { number: number; text: string } }>(`/api/patients/${patientId}/prescriptions`, {
-      json: { items, notes: notes.trim() || null, appointmentId, publish, acknowledgeAllergies: acknowledge },
+      json: { items, notes: notes.trim() || null, appointmentId, publish, acknowledgeAllergies: acknowledge, allergies: answer.trim() || null },
     });
     setBusy(false);
-    if (r.ok) return onIssued(r.data.prescription.text, r.data.prescription.number);
+    if (allergies.status === "missing" && answer.trim() && (r.ok || r.code === "ALLERGY")) onNoted(answer.trim());
+    if (r.ok) return onIssued(r.data.prescription.number);
     if (r.code === "ALLERGY" && r.warnings?.length) return setWarnings(r.warnings);
     setErr(r.error);
   };
 
   const formsFor = (name: string) => known[name]?.forms ?? [];
-  const control = items.map((i) => known[i.name]?.control).find(Boolean);
+  const live = review === "failed" ? null : review;
+  const allergies = live?.allergies ?? setup.allergies;
+  const control = live ? live.control : items.map((i) => known[i.name]?.control).find(Boolean) ?? null;
+  const risky = (warnings ?? []).some((w) => w.kind === "allergy");
+  /** Cambia el nombre sin perder la presentación ni la dosis ya escritas. */
+  const rename = (i: number, name: string) => {
+    setKnown((k) => ({ ...k, [name]: k[items[i].name] ?? { forms: [], control: null } }));
+    patch(i, { name: name.slice(0, 120) });
+  };
 
   return (
     <SidePanel
@@ -255,7 +389,7 @@ function Builder({
       onClose={onClose}
       width={640}
       title="Nueva receta"
-      description={setup.vademecum ? "Busca en el vademécum o escribe el medicamento. Se emite como PDF con tu firma." : "Escribe cada medicamento. El vademécum con buscador está en los planes Plus y Total."}
+      description={setup.vademecum ? "Busca el medicamento o escríbelo. Sale como PDF con tu firma." : "Escribe cada medicamento. El buscador de medicamentos está en los planes Plus y Total."}
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
           <label className="flex items-center gap-2 text-sm text-ink-2">
@@ -274,23 +408,18 @@ function Builder({
       }
     >
       <div className="flex flex-col gap-4">
-        {setup.allergies.trim() ? (
-          <p className="flex items-start gap-2 rounded-xl border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-ink">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
-            <span>
-              <b>Alergias registradas:</b> {setup.allergies}
-            </span>
-          </p>
-        ) : null}
+        <AllergyLine allergies={allergies} answer={answer} onAnswer={(v) => { setAnswer(v); setWarnings(null); }} />
+        {review === "failed" ? <p role="status" className="rounded-xl border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-ink">No pudimos revisar alergias en este momento. Se revisan de nuevo al emitir.</p> : null}
         <div ref={alertRef} className="flex flex-col gap-3 empty:hidden">
         {err ? <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{err}</p> : null}
         {warnings ? (
           <div role="alert" className="flex flex-col gap-2 rounded-xl border border-danger/40 bg-danger-soft px-3 py-3 text-sm text-ink">
-            <p className="font-semibold">Posible alergia</p>
+            <p className="font-semibold">{risky ? "Posible alergia" : "No pudimos revisar alergias"}</p>
             <ul className="list-disc pl-5">
               {warnings.map((w) => (
-                <li key={w.item}>
-                  <b>{w.item}</b>: {w.reason}
+                <li key={`${w.item}-${w.reason}`}>
+                  {w.item ? <b>{w.item}: </b> : null}
+                  {w.reason}
                 </li>
               ))}
             </ul>
@@ -354,8 +483,9 @@ function Builder({
                 <p className="text-sm font-semibold text-ink">
                   {i + 1}. {it.name}
                 </p>
-                <Button size="sm" variant="ghost" icon={Trash2} aria-label={`Quitar ${it.name}`} onClick={() => setItems(items.filter((_, k) => k !== i))} />
+                <Button size="sm" variant="ghost" icon={Trash2} aria-label={`Quitar ${it.name}`} onClick={() => { setItems(items.filter((_, k) => k !== i)); setWarnings(null); }} />
               </div>
+              <ItemNotice review={live} name={it.name} onRename={(name) => rename(i, name)} />
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Presentación" optional>
                   {forms.length > 1 ? (

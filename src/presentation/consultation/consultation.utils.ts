@@ -6,6 +6,7 @@ import type {
 import { CONSULTATION_VITALS } from "@/domain/consultations/entities/ConsultationCodes";
 import { CONSULTATION_STAGES, type ConsultationStageKey } from "./consultation.constants";
 import { NOTE_FORMATS, type AttentionTypeDef } from "@/lib/clinical/attentionTypes";
+import { vitalNumber } from "@/lib/clinical/vitals";
 
 // QA sesión 10: hora de Chile y en 24 h, como el resto de la app.
 const dateFormatter = new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeZone: "America/Santiago" });
@@ -38,14 +39,14 @@ export function formatCurrency(value: number) {
   return currencyFormatter.format(value);
 }
 
-/** "hace 3 dias", "hace 2 meses". Para la linea de tiempo del paciente. */
+/** "hace 3 días", "hace 2 meses". Para la linea de tiempo del paciente. */
 export function formatRelative(value: string | Date) {
   const date = typeof value === "string" ? new Date(value) : value;
   const days = Math.floor((Date.now() - date.getTime()) / 86400000);
 
   if (days <= 0) return "hoy";
   if (days === 1) return "ayer";
-  if (days < 30) return `hace ${days} dias`;
+  if (days < 30) return `hace ${days} días`;
 
   const months = Math.floor(days / 30);
   if (months < 12) return `hace ${months} ${months === 1 ? "mes" : "meses"}`;
@@ -65,17 +66,11 @@ export function formatElapsed(milliseconds: number) {
   return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
 }
 
-export function parseVitalNumber(raw: string | undefined) {
-  if (!raw) return null;
-  const value = Number(raw.trim().replace(",", "."));
-  return Number.isFinite(value) ? value : null;
-}
-
 export type VitalFlag = "empty" | "normal" | "low" | "high" | "invalid";
 
 /** Clasifica una medicion contra su rango de referencia. Marca, no bloquea. */
 export function evaluateVital(key: ConsultationVitalKey, raw: string | undefined): VitalFlag {
-  const value = parseVitalNumber(raw);
+  const value = vitalNumber(raw);
   if (value === null) return raw?.trim() ? "invalid" : "empty";
 
   const meta = CONSULTATION_VITALS[key];
@@ -95,9 +90,10 @@ export type BmiResult = {
 
 /** IMC a partir de peso (kg) y talla (cm). Categorias OMS para adultos. */
 export function computeBmi(weightRaw?: string, heightRaw?: string): BmiResult | null {
-  const weight = parseVitalNumber(weightRaw);
-  const heightCm = parseVitalNumber(heightRaw);
-  if (weight === null || heightCm === null || heightCm <= 0) return null;
+  const weight = vitalNumber(weightRaw);
+  const heightCm = vitalNumber(heightRaw);
+  // Con un peso o una talla imposibles no se calcula nada: primero se corrigen.
+  if (weight === null || heightCm === null || evaluateVital("weight", weightRaw) === "invalid" || evaluateVital("height", heightRaw) === "invalid") return null;
 
   const heightM = heightCm / 100;
   const value = Number((weight / (heightM * heightM)).toFixed(1));
@@ -111,8 +107,8 @@ export function computeBmi(weightRaw?: string, heightRaw?: string): BmiResult | 
 
 /** Variacion respecto de la ultima medicion conocida. */
 export function vitalDelta(key: ConsultationVitalKey, raw: string | undefined, previous?: number) {
-  const value = parseVitalNumber(raw);
-  if (value === null || previous === undefined) return null;
+  const value = vitalNumber(raw);
+  if (value === null || previous === undefined || evaluateVital(key, raw) === "invalid") return null;
 
   const diff = Number((value - previous).toFixed(CONSULTATION_VITALS[key].decimals));
   if (diff === 0) return { diff, label: "igual", direction: "flat" as const };

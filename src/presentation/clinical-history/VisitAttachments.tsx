@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FileText, ImageIcon, Paperclip, Upload } from "lucide-react";
 import ImageViewerOverlay from "@/presentation/common/ImageViewerOverlay";
 import { formatBytes } from "@/lib/storage/storageLimits";
+import { announceLock } from "@/data/consultations/ConsultationsRepository";
 
 type Attachment = { id: string; name: string; mimeType: string; sizeBytes: number; createdAt: string; url: string };
 
@@ -20,7 +21,9 @@ export default function VisitAttachments({ visitId, readOnly = false }: { visitI
   const load = useCallback(async () => {
     const res = await fetch(`/api/clinical-visits/${visitId}/attachments`, { cache: "no-store" }).catch(() => null);
     const json = await res?.json().catch(() => null);
-    if (json?.ok) setItems(json.items);
+    if (json?.ok) return setItems(json.items);
+    announceLock(res?.status, json?.code);
+    setError(json?.error ?? "No se pudieron cargar los adjuntos.");
   }, [visitId]);
 
   useEffect(() => {
@@ -37,6 +40,7 @@ export default function VisitAttachments({ visitId, readOnly = false }: { visitI
       fd.append("name", file.name.replace(/\.[a-z0-9]+$/i, ""));
       const res = await fetch(`/api/clinical-visits/${visitId}/attachments`, { method: "POST", body: fd });
       const json = await res.json().catch(() => null);
+      announceLock(res.status, json?.code);
       if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo adjuntar el archivo.");
       setItems((list) => [...list, json.item]);
     } catch (e) {

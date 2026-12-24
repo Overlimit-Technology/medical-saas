@@ -8,6 +8,8 @@ export type MgSessionPayload = {
   permissions?: string[]
   usesNewPlatform?: boolean
   exp: number // unix seconds
+  /** Cuándo escribió la contraseña (ver renewedUntil). */
+  st?: number
   mustChangePassword?: boolean
   sv?: number
   mfaSetup?: boolean

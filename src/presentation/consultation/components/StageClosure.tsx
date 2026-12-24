@@ -3,14 +3,16 @@
 import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRightLeft, CalendarPlus, Check, ChevronDown, DoorOpen, FileText, Loader2, Lock, PenLine, Repeat, ShieldCheck, UserX } from "lucide-react";
-import type { ConsultationBootstrap, ConsultationDraft, ConsultationSectionKey } from "@/domain/consultations/entities/Consultation";
+import type { ConsultationAllergies, ConsultationBootstrap, ConsultationDraft, ConsultationPrescription, ConsultationSectionKey } from "@/domain/consultations/entities/Consultation";
+import { attentionCopy } from "@/lib/clinical/attentionCopy";
 import type { AttentionTypeDef } from "@/lib/clinical/attentionTypes";
-import type { ClosureForm, FollowUpMode } from "../ConsultationViewModel";
-import { CONSULTATION_STAGES, FOLLOW_UP_PRESETS, PLAN_FREQUENCY_PRESETS } from "../consultation.constants";
+import type { ClosureForm, FollowUpMode, SignProblem } from "../ConsultationViewModel";
+import { CONSULTATION_STAGES, FOLLOW_UP_PRESETS, PLAN_FREQUENCY_PRESETS, type ConsultationStageKey } from "../consultation.constants";
 import { closureSections, formatDate, fromDateTimeInputs, projectPlanSessions } from "../consultation.utils";
 import { INDICATIONS_BY_SPECIALTY, REFERRAL_PRIORITIES, REFERRAL_TARGETS, SESSION_BASED, TECHNIQUES_BY_SPECIALTY } from "../closure.options";
 import { ui } from "../consultation.ui";
 import AttentionDocument from "./AttentionDocument";
+import { AllergyMentions } from "./RxNotes";
 import StageModule from "./StageModule";
 import SectionField from "./SectionField";
 import StagePanel from "./StagePanel";
@@ -20,6 +22,10 @@ type Props = {
   attention: AttentionTypeDef | null;
   draft: ConsultationDraft;
   closure: ClosureForm;
+  issued: ConsultationPrescription[];
+  allergies: ConsultationAllergies;
+  /** Valores imposibles: mientras haya uno no se puede firmar. */
+  problems: SignProblem[];
   readOnly: boolean;
   closing: boolean;
   error: string | null;
@@ -28,6 +34,8 @@ type Props = {
   onBlockChange: (id: string, value: string) => void;
   onToggleList: (key: "planTechniques" | "referralTechniques", option: string) => void;
   onApplyPreset: (days: number) => void;
+  onGoTo: (stage: ConsultationStageKey) => void;
+  onFix: (problem: SignProblem) => void;
   onClose: (outcome: "COMPLETED" | "NO_SHOW") => void;
 };
 
@@ -78,6 +86,9 @@ export default function StageClosure({
   attention,
   draft,
   closure,
+  issued,
+  allergies,
+  problems,
   readOnly,
   closing,
   error,
@@ -86,6 +97,8 @@ export default function StageClosure({
   onBlockChange,
   onToggleList,
   onApplyPreset,
+  onGoTo,
+  onFix,
   onClose,
 }: Props) {
   const [confirm, setConfirm] = useState<null | "sign" | "noshow">(null);
@@ -95,8 +108,21 @@ export default function StageClosure({
   const referralKey = REFERRAL_TARGETS.find((target) => target.label === closure.referralTo)?.key;
   const isClassic = !attention || Boolean(attention.classicStages);
 
-  // El documento muestra en vivo lo que se va a firmar.
-  const previewDraft = useMemo(() => ({ ...draft, sections: { ...draft.sections, ...closureSections(closure) } }), [draft, closure]);
+  // El documento muestra en vivo lo que se va a firmar. Al firmar, el servidor lo arma de nuevo con lo guardado.
+  const copy = useMemo(() => {
+    const { appointment, patient, previousFields } = bootstrap;
+    return attentionCopy({
+      clinicName: appointment.clinicName,
+      startAt: appointment.startAt,
+      doctor: { name: appointment.doctorName, specialty: appointment.doctorSpecialty, rut: appointment.doctorRut, signature: appointment.doctorSignatureUrl },
+      patient: { fullName: patient.fullName, run: patient.run, age: patient.age, gender: patient.gender },
+      attention,
+      allergies: allergies.status === "unreadable" ? "No se pudieron leer en la ficha" : allergies.text,
+      draft: { ...draft, sections: { ...draft.sections, ...closureSections(closure) } },
+      previousFields,
+      prescriptions: issued,
+    });
+  }, [bootstrap, attention, allergies, draft, closure, issued]);
 
   const planDates = useMemo(() => {
     if (closure.followUpMode !== "plan") return [];
@@ -133,6 +159,7 @@ export default function StageClosure({
                 quickPhrases={INDICATIONS_BY_SPECIALTY[specialty].phrases}
                 onChange={onSectionChange}
               />
+              <AllergyMentions text={draft.sections.indications} allergies={allergies.text} />
             </section>
           )}
 
@@ -345,11 +372,40 @@ export default function StageClosure({
               </div>
             ) : (
               <>
-                <p className="font-display text-[18px] font-bold tracking-[-0.3px]">Listo para firmar</p>
-                <p className="mt-1 text-[13.5px] text-white/75">{outcomeLine}{closure.referralOn && closure.referralTo ? ` Derivación a ${closure.referralTo}.` : ""}</p>
+                {problems.length > 0 ? (
+                  <>
+                    <p className="font-display text-[18px] font-bold tracking-[-0.3px]">{problems.length === 1 ? "Corrige un dato para firmar" : `Corrige ${problems.length} datos para firmar`}</p>
+                    <ul className="mt-3 space-y-2">
+                      {problems.map((p) => (
+                        <li key={p.id} className="rounded-xl bg-white/10 px-3.5 py-2.5 text-[13.5px] leading-snug">
+                          <p>
+                            <b>{p.label}:</b> {p.problem}
+                          </p>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            {p.fix ? (
+                              <button type="button" disabled={locked} onClick={() => onFix(p)} className="inline-flex min-h-9 items-center rounded-full bg-accent px-3.5 text-[13px] font-semibold text-on-accent disabled:opacity-60">
+                                {p.fix.label}
+                              </button>
+                            ) : null}
+                            {p.stage !== "closure" ? (
+                              <button type="button" onClick={() => onGoTo(p.stage)} className="inline-flex min-h-9 items-center rounded-full border border-white/30 px-3.5 text-[13px] font-semibold text-white hover:bg-white/10">
+                                {p.fix ? "Verlo" : "Corregir"}
+                              </button>
+                            ) : null}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-display text-[18px] font-bold tracking-[-0.3px]">Listo para firmar</p>
+                    <p className="mt-1 text-[13.5px] text-white/75">{outcomeLine}{closure.referralOn && closure.referralTo ? ` Derivación a ${closure.referralTo}.` : ""}</p>
+                  </>
+                )}
                 <button
                   type="button"
-                  disabled={locked}
+                  disabled={locked || problems.length > 0}
                   onClick={() => setConfirm("sign")}
                   className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent px-5 font-display text-[15px] font-semibold text-on-accent transition-transform hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50"
                 >
@@ -367,7 +423,7 @@ export default function StageClosure({
               <FileText size={14} /> Así queda el documento
             </p>
             <div className="max-h-[calc(100vh-400px)] min-h-[260px] overflow-y-auto rounded-[22px]">
-              <AttentionDocument bootstrap={bootstrap} attention={attention} draft={previewDraft} signed={null} />
+              <AttentionDocument copy={copy} signed={null} />
             </div>
           </div>
         </aside>

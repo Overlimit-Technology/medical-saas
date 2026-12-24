@@ -12,6 +12,7 @@ import GlobalSearch from "@/presentation/shell/GlobalSearch";
 import LowStockPanel from "@/presentation/inventory/LowStockPanel";
 import HeaderShortcuts from "@/presentation/shell/HeaderShortcuts";
 import ClinicBrandTheme, { ClinicMark } from "@/presentation/common/ClinicBrandTheme";
+import SessionKeeper from "@/presentation/shell/SessionKeeper";
 import { ShellContext, useShell } from "@/presentation/shell/useShell";
 import { btnClass } from "@/presentation/ui/zs";
 import { workspaceForPath } from "@/lib/navigation";
@@ -38,6 +39,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <Toaster />
       <MagneticButtons />
       <PresenceTracker />
+      <SessionKeeper shell={shell} />
       <ClinicBrandTheme />
       <Sidebar shell={shell} mobileOpen={navOpen} onMobileClose={() => setNavOpen(false)} onGlobalSearch={() => setSearch(true)} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">

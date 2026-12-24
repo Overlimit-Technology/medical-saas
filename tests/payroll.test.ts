@@ -244,7 +244,7 @@ test("integración: comisión por convenio, ajustes, aprobar, reabrir, boleta y 
   await assert.rejects(() => P.liquidationDocument(otherDoctor, inv.id), /Solo Administración/);
 
   // Con la boleta emitida ya no se reabre.
-  await ProfessionalInvoicesService.markIssued({ clinicId: CENTRO, id: inv.id, actorUserId: doctor.userId, actorRole: "DOCTOR", invoiceNumber: "123" });
+  await ProfessionalInvoicesService.markIssued({ clinicId: CENTRO, id: inv.id, actorUserId: doctor.userId, canManage: false, canIssueDelegated: false, invoiceNumber: "123" });
   await assert.rejects(() => P.reopen(admin, month, doctor.userId), /emitida/);
 
   const logs = await prisma.auditLog.count({ where: { actorId: admin.userId, entityType: "payroll" } });

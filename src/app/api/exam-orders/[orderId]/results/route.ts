@@ -19,7 +19,7 @@ const dataSchema = z.object({
 /** GC04 · Adjunta un resultado: formulario con `data` (JSON) y, si hay, `file` (PDF, hasta 15 MB). */
 export async function POST(req: Request, { params }: { params: { orderId: string } }) {
   try {
-    const session = await examSession();
+    const session = await examSession({ orderId: params.orderId });
     const form = await req.formData().catch(() => null);
     if (!form) return NextResponse.json({ ok: false, error: "Revisa el resultado." }, { status: 400 });
     const data = dataSchema.safeParse(JSON.parse(String(form.get("data") ?? "null")));

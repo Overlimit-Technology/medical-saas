@@ -12,12 +12,12 @@ const schema = z.object({ via: z.enum(["email", "portal"]), remove: z.boolean().
 /** PA07 · Envía el documento por correo al paciente o lo publica (o quita) en su portal. */
 export async function POST(req: Request, { params }: { params: { id: string; documentId: string } }) {
   try {
-    const { session, actor } = await documentSession("edit");
+    const { session, actor, needsReason } = await documentSession("edit", params.id);
     const body = schema.safeParse(await req.json().catch(() => null));
     if (!body.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     const meta = await prisma.patientDocument.findFirst({ where: { id: params.documentId, clinicId: session.clinicId, patientId: params.id, deletedAt: null }, select: { clinical: true } });
     if (!meta) return NextResponse.json({ ok: false, error: "Documento no encontrado." }, { status: 404 });
-    await unlockIfClinical(session, meta.clinical);
+    await unlockIfClinical({ session, needsReason }, meta.clinical);
     const input = { clinicId: session.clinicId, patientId: params.id, id: params.documentId, actor };
     if (body.data.via === "portal" && body.data.remove) {
       await PatientDocumentsService.unpublish(input);

@@ -5,6 +5,7 @@ import { DICOM_MAX_INSTANCE_BYTES, DICOM_MAX_INSTANCES } from "@/lib/imaging/dic
 import { dicomDateToIso, isDicomUid, isViewableSopClass, parseDicomHeader } from "@/lib/imaging/dicomHeader";
 import { scorePatientMatch, type MatchDetail } from "@/lib/imaging/dicomMatch";
 import { AuditService } from "@/server/audit/AuditService";
+import { requireCareAccess } from "@/server/clinical/CareAccess";
 import { decryptField, encryptField } from "@/server/security/fieldCrypto";
 import { StorageService } from "@/server/storage/StorageService";
 import { deleteDicomFile, dicomProvider, dicomStorageKey, dicomStudyFolder, dicomUploadTicket, readDicomHead } from "@/server/imaging/dicomStorage";
@@ -325,6 +326,7 @@ export const DicomService = {
   /** Lo que necesita el visor: series e instancias en orden, y el paciente del encabezado (solo con permiso clínico). */
   async manifest(actor: Actor, studyId: string) {
     const study = await loadStudy(actor, studyId);
+    await requireCareAccess(actor, study.patientId);
     const [patient, series] = await Promise.all([
       prisma.patient.findFirst({ where: { id: study.patientId, clinicId: actor.clinicId }, select: { id: true, firstName: true, lastName: true, run: true } }),
       prisma.imagingSeries.findMany({
@@ -375,6 +377,7 @@ export const DicomService = {
       select: { storageKey: true, storageProvider: true, series: { select: { study: { select: { patientId: true } } } } },
     });
     if (!inst) throw new DicomError("Imagen no encontrada.", 404, "DICOM_NOT_FOUND");
+    await requireCareAccess(actor, inst.series.study.patientId);
     return inst;
   },
 };

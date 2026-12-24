@@ -252,6 +252,17 @@ export class AppointmentsService {
   }
 
   static async create(input: AppointmentInput) {
+    const { write, after } = await this.prepare(input);
+    const item = await write(prisma);
+    await after(item);
+    return serializeAppointment(item);
+  }
+
+  /**
+   * Revisa todo lo que puede impedir la cita y devuelve cómo guardarla. Así, al firmar una consulta, el control se
+   * agenda en la misma operación: o queda todo, o no queda nada.
+   */
+  static async prepare(input: AppointmentInput) {
     await this.ensureRelated(input.clinicId, input.patientId, input.doctorId, input.boxId);
     if (input.treatmentPlanId) {
       await this.ensureTreatmentPlan({
@@ -272,7 +283,7 @@ export class AppointmentsService {
     const resolved = await ResourceService.resolve(prisma, { clinicId: input.clinicId, startAt: input.startAt, endAt: input.endAt, required, explicit: input.resourceIds });
     if (!resolved.ok) throw new AppointmentConflictError(resolved.message, false);
 
-    const item = await prisma.appointment.create({
+    const write = (db: Pick<typeof prisma, "appointment">) => db.appointment.create({
       data: {
         clinicId: input.clinicId,
         patientId: input.patientId,
@@ -296,15 +307,12 @@ export class AppointmentsService {
       },
       include: appointmentInclude,
     });
-
-    if (item.treatmentPlanId) {
-      await this.syncTreatmentPlanStatus(item.treatmentPlanId);
-    }
-
-    // OP01: automatizaciones «al agendar» (nunca rompen el agendamiento).
-    await AppointmentAutomationService.onAppointmentChange(item.clinicId, item.id);
-
-    return serializeAppointment(item);
+    /** Ya guardada: estado del plan y OP01, automatizaciones «al agendar» (nunca rompen el agendamiento). */
+    const after = async (item: { id: string; clinicId: string; treatmentPlanId: string | null }) => {
+      if (item.treatmentPlanId) await this.syncTreatmentPlanStatus(item.treatmentPlanId);
+      await AppointmentAutomationService.onAppointmentChange(item.clinicId, item.id);
+    };
+    return { write, after };
   }
 
   static async update(id: string, clinicId: string, input: Partial<AppointmentInput>) {

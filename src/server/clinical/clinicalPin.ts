@@ -38,9 +38,9 @@ const PIN_RE = /^\d{4,6}$/;
 export type ClinicalLockCode = "PIN_REQUIRED" | "PIN_SETUP" | "PIN_BLOCKED";
 
 const LOCK_MESSAGES: Record<ClinicalLockCode, string> = {
-  PIN_REQUIRED: "La ficha esta bloqueada. Ingresa tu PIN.",
+  PIN_REQUIRED: "La ficha está bloqueada. Ingresa tu PIN.",
   PIN_SETUP: "Crea tu PIN para abrir fichas.",
-  PIN_BLOCKED: "PIN bloqueado por intentos fallidos. Crea uno nuevo con tu contrasena.",
+  PIN_BLOCKED: "PIN bloqueado por intentos fallidos. Crea uno nuevo con tu contraseña.",
 };
 
 export class ClinicalLockedError extends Error {
@@ -119,7 +119,7 @@ export async function requireClinicalUnlock(session: SessionContext) {
 }
 
 export function validatePinFormat(pin: string) {
-  if (!PIN_RE.test(pin)) return "El PIN debe tener entre 4 y 6 numeros.";
+  if (!PIN_RE.test(pin)) return "El PIN debe tener entre 4 y 6 números.";
   if (/^(\d)\1+$/.test(pin) || "0123456789".includes(pin) || "9876543210".includes(pin)) {
     return "Elige un PIN menos predecible (no repetido ni correlativo).";
   }
@@ -132,7 +132,7 @@ export async function setPin(session: SessionContext, password: string, pin: str
   if (invalid) throw new Error(invalid);
   const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { passwordHash: true } });
   if (!user?.passwordHash || !(await verifyPassword(password, user.passwordHash))) {
-    throw new Error("La contrasena no es correcta.");
+    throw new Error("La contraseña no es correcta.");
   }
   await prisma.user.update({
     where: { id: session.userId },

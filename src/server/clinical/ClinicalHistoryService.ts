@@ -7,6 +7,8 @@ import { stripImageMetadata } from "@/server/imaging/stripMetadata";
 import { getImagingFile, putImagingFile } from "@/server/imaging/imagingStorage";
 import { StorageService } from "@/server/storage/StorageService";
 import { readDiff, type FieldDiff } from "@/server/clinical/ClinicalVersions";
+import { AUTHOR_AREA, reservedFor } from "@/server/clinical/CareAccess";
+import { CLOSED_VISIT, NO_SHOW_VISIT } from "@/server/clinical/visitState";
 
 /**
  * PA03 · Lectura del historial de cambios (versiones, anexos y adjuntos) y alta de anexos y adjuntos.
@@ -31,13 +33,8 @@ async function names(ids: string[]) {
   return new Map(users.map((u) => [u.id, `${u.profile?.firstName ?? ""} ${u.profile?.lastName ?? ""}`.trim() || u.email]));
 }
 
-/** Una atención está cerrada si tiene contenido final y ya no le queda borrador. */
 async function visitState(visitId: string) {
-  const [finals, drafts] = await Promise.all([
-    prisma.observation.count({ where: { clinicalVisitId: visitId, status: "FINAL" } }),
-    prisma.observation.count({ where: { clinicalVisitId: visitId, status: "PRELIMINARY" } }),
-  ]);
-  return { closed: finals > 0 && drafts === 0 };
+  return { closed: (await prisma.clinicalVisit.count({ where: { id: visitId, ...CLOSED_VISIT } })) > 0 };
 }
 
 export async function visitOf(clinicId: string, visitId: string) {
@@ -46,14 +43,17 @@ export async function visitOf(clinicId: string, visitId: string) {
   return visit;
 }
 
-export type HistoryEntry =
+/** `reserved`: es de salud mental y quien mira no puede leerla. Se ve que hubo un cambio, no lo que dice. */
+export type HistoryEntry = { reserved?: string | null } & (
   | { type: "version"; id: string; at: string; author: string; recordType: string; recordLabel: string; version: number; fields: FieldDiff; visitId: string | null }
   | { type: "addendum"; id: string; at: string; author: string; visitId: string; recordLabel: string; text: string }
-  | { type: "attachment"; id: string; at: string; author: string; visitId: string; recordLabel: string; name: string; mimeType: string; sizeBytes: number; url: string };
+  | { type: "attachment"; id: string; at: string; author: string; visitId: string; recordLabel: string; name: string; mimeType: string; sizeBytes: number; url: string }
+);
 
 export const ClinicalHistoryService = {
   /** Historial completo del paciente, del más reciente al más antiguo. Descifra solo lo que se va a mostrar. */
-  async history(clinicId: string, patientId: string): Promise<HistoryEntry[]> {
+  async history(clinicId: string, patientId: string, viewerId: string): Promise<HistoryEntry[]> {
+    const reserved = await reservedFor({ clinicId, userId: viewerId }, patientId);
     const [versions, addenda, attachments] = await Promise.all([
       prisma.clinicalRecordVersion.findMany({ where: { clinicId, patientId }, orderBy: { updatedAt: "desc" }, take: 300 }),
       prisma.clinicalAddendum.findMany({ where: { clinicId, patientId }, orderBy: { createdAt: "desc" }, take: 200 }),
@@ -66,8 +66,8 @@ export const ClinicalHistoryService = {
     ]);
     const recordIds = versions.filter((v) => v.recordType === "template_record").map((v) => v.recordId);
     const [visits, records, who] = await Promise.all([
-      prisma.clinicalVisit.findMany({ where: { id: { in: Array.from(visitIds) }, clinicId }, select: { id: true, startedAt: true, attentionSnapshot: true } }),
-      recordIds.length ? prisma.clinicalRecord.findMany({ where: { id: { in: recordIds }, clinicId }, select: { id: true, template: { select: { name: true } } } }) : [],
+      prisma.clinicalVisit.findMany({ where: { id: { in: Array.from(visitIds) }, clinicId }, select: { id: true, startedAt: true, attentionSnapshot: true, doctorId: true, doctor: { select: AUTHOR_AREA } } }),
+      recordIds.length ? prisma.clinicalRecord.findMany({ where: { id: { in: recordIds }, clinicId }, select: { id: true, doctorId: true, doctor: { select: AUTHOR_AREA }, template: { select: { name: true } } } }) : [],
       names([...versions.map((v) => v.authorId ?? ""), ...addenda.map((a) => a.authorId), ...attachments.map((a) => a.uploadedById)]),
     ]);
     const visitLabel = new Map(
@@ -77,6 +77,8 @@ export const ClinicalHistoryService = {
         return [v.id, `Atención del ${date}${snap?.label || snap?.name ? ` · ${snap.label ?? snap.name}` : ""}`];
       }),
     );
+    // Área reservada por atención o por ficha con plantilla.
+    const areaOf = new Map<string, string | null>([...visits, ...records].map((x) => [x.id, reserved(x)]));
     const recordLabel = new Map(records.map((r) => [r.id, `Ficha «${r.template?.name ?? "sin plantilla"}»`]));
     const out: HistoryEntry[] = [
       ...versions.map((v) => ({
@@ -88,7 +90,8 @@ export const ClinicalHistoryService = {
         recordLabel:
           v.recordType === "consultation" ? visitLabel.get(v.recordId) ?? "Atención" : v.recordType === "background" ? "Antecedentes" : recordLabel.get(v.recordId) ?? "Ficha",
         version: v.version,
-        fields: readDiff(v.diff),
+        reserved: areaOf.get(v.recordId) ?? null,
+        fields: areaOf.get(v.recordId) ? {} : readDiff(v.diff),
         visitId: v.recordType === "consultation" ? v.recordId : null,
       })),
       ...addenda.map((a) => ({
@@ -98,7 +101,8 @@ export const ClinicalHistoryService = {
         author: who.get(a.authorId) ?? "Sin autor",
         visitId: a.visitId,
         recordLabel: visitLabel.get(a.visitId) ?? "Atención",
-        text: decryptField(a.text),
+        reserved: areaOf.get(a.visitId) ?? null,
+        text: areaOf.get(a.visitId) ? "" : decryptField(a.text),
       })),
       ...attachments.map((a) => ({
         type: "attachment" as const,
@@ -107,7 +111,8 @@ export const ClinicalHistoryService = {
         author: who.get(a.uploadedById) ?? "Sin autor",
         visitId: a.visitId,
         recordLabel: visitLabel.get(a.visitId) ?? "Atención",
-        name: a.name,
+        reserved: areaOf.get(a.visitId) ?? null,
+        name: areaOf.get(a.visitId) ? "Adjunto reservado" : a.name,
         mimeType: a.mimeType,
         sizeBytes: a.sizeBytes,
         url: `/api/clinical-visits/${a.visitId}/attachments/${a.id}/file`,
@@ -116,26 +121,48 @@ export const ClinicalHistoryService = {
     return out.sort((x, y) => y.at.localeCompare(x.at));
   },
 
-  /** Atenciones cerradas del paciente (para elegir a cuál agregar un anexo). */
-  async closedVisits(clinicId: string, patientId: string) {
-    const visits = await prisma.clinicalVisit.findMany({ where: { clinicId, patientId }, orderBy: { startedAt: "desc" }, take: 50, select: { id: true, startedAt: true, attentionSnapshot: true } });
-    const states = await Promise.all(visits.map((v) => visitState(v.id)));
-    return visits
-      .filter((_, i) => states[i].closed)
-      .map((v) => {
-        const snap = v.attentionSnapshot as { label?: string; name?: string } | null;
-        return { id: v.id, startedAt: v.startedAt.toISOString(), label: snap?.label ?? snap?.name ?? "Atención" };
-      });
+  /** Atenciones firmadas, de la más nueva a la más antigua. Las de salud mental ajenas se ven, sin poder abrirlas. */
+  async signedVisits(clinicId: string, patientId: string, viewerId: string) {
+    const reserved = await reservedFor({ clinicId, userId: viewerId }, patientId);
+    const visits = await prisma.clinicalVisit.findMany({
+      where: { clinicId, patientId, AND: [CLOSED_VISIT, { NOT: NO_SHOW_VISIT }] },
+      orderBy: { startedAt: "desc" },
+      take: 100,
+      select: { id: true, startedAt: true, attentionSnapshot: true, doctorId: true, doctor: { select: { email: true, profile: { select: { firstName: true, lastName: true } }, ...AUTHOR_AREA } } },
+    });
+    return visits.map((v) => {
+      const area = reserved(v);
+      const snap = v.attentionSnapshot as { label?: string; name?: string } | null;
+      return {
+        id: v.id,
+        startedAt: v.startedAt.toISOString(),
+        label: area ? `Atención de ${area}` : snap?.label ?? snap?.name ?? "Atención",
+        professional: `${v.doctor.profile?.firstName ?? ""} ${v.doctor.profile?.lastName ?? ""}`.trim() || v.doctor.email,
+        reserved: area,
+      };
+    });
   },
 
-  /** Anexo a una atención cerrada: la corrección queda aparte y lo cerrado no cambia. */
+  /** Las que se pueden corregir desde el historial de cambios. */
+  async closedVisits(clinicId: string, patientId: string, viewerId: string) {
+    return (await this.signedVisits(clinicId, patientId, viewerId)).filter((v) => !v.reserved).slice(0, 50).map(({ id, startedAt, label }) => ({ id, startedAt, label }));
+  },
+
+  /** Correcciones de una atención, en el orden en que se agregaron. */
+  async corrections(clinicId: string, visitId: string) {
+    const rows = await prisma.clinicalAddendum.findMany({ where: { clinicId, visitId }, orderBy: { createdAt: "asc" } });
+    const who = await names(rows.map((r) => r.authorId));
+    return rows.map((r) => ({ id: r.id, at: r.createdAt.toISOString(), author: who.get(r.authorId) ?? "Sin autor", text: decryptField(r.text) }));
+  },
+
+  /** Corrección a una atención firmada: queda aparte y lo firmado no cambia. */
   async addAddendum(input: { clinicId: string; visitId: string; authorId: string; text: string }) {
     await ensureClinicalKeyReady();
     const text = input.text.trim();
     if (text.length < 3) throw new ClinicalHistoryError("Escribe la corrección o el dato que falta.");
-    if (text.length > MAX_ADDENDUM_CHARS) throw new ClinicalHistoryError(`El anexo puede tener hasta ${MAX_ADDENDUM_CHARS} caracteres.`);
+    if (text.length > MAX_ADDENDUM_CHARS) throw new ClinicalHistoryError(`La corrección puede tener hasta ${MAX_ADDENDUM_CHARS} caracteres.`);
     const visit = await visitOf(input.clinicId, input.visitId);
-    if (!(await visitState(visit.id)).closed) throw new ClinicalHistoryError("La atención sigue abierta: corrígela directamente en la consola.", 409);
+    if (!(await visitState(visit.id)).closed) throw new ClinicalHistoryError("La atención sigue abierta: corrígela directamente en la consulta.", 409);
     const row = await prisma.clinicalAddendum.create({
       data: { clinicId: input.clinicId, patientId: visit.patientId, visitId: visit.id, authorId: input.authorId, text: encryptField(text) },
       select: { id: true, createdAt: true },
@@ -147,7 +174,7 @@ export const ClinicalHistoryService = {
       action: "clinical_addendum_added",
       entityType: "patient",
       entityId: visit.patientId,
-      summary: "Agregó un anexo a una atención cerrada",
+      summary: "Agregó una corrección a una atención firmada",
       security: true,
     });
     return { id: row.id, createdAt: row.createdAt.toISOString(), patientId: visit.patientId };

@@ -240,6 +240,14 @@ export class TreatmentPlansService {
   }
 
   static async createContinuous(input: CreateContinuousTreatmentPlanInput) {
+    const { id } = await prisma.$transaction((tx) => this.writeContinuous(tx, input), { timeout: 30_000, maxWait: 10_000 });
+    const savedPlan = await this.getById({ clinicId: input.clinicId, id });
+    if (!savedPlan) throw new Error("No se pudo recuperar el plan de tratamiento recién creado.");
+    return savedPlan;
+  }
+
+  /** Revisa y crea el plan con todas sus citas dentro de la transacción de quien llama (al firmar, todo o nada). */
+  static async writeContinuous(tx: Prisma.TransactionClient, input: CreateContinuousTreatmentPlanInput) {
     const normalizedName = input.name.trim();
     if (!normalizedName) throw new Error("El nombre del plan es obligatorio.");
 
@@ -275,145 +283,135 @@ export class TreatmentPlansService {
     const startsAt = input.firstSessionStartAt;
     const endsAt = new Date(input.firstSessionEndAt.getTime() + (input.totalSessions - 1) * input.frequencyDays * 86400000);
 
-    const createdPlan = await prisma.$transaction(async (tx) => {
-      const [patient, doctor, box, treatments] = await Promise.all([
-        tx.patient.findFirst({
-          where: {
-            id: input.patientId,
-            clinicId: input.clinicId,
-          },
-          select: { id: true },
-        }),
-        tx.user.findFirst({
-          where: {
-            id: input.doctorId,
-            role: "DOCTOR",
-            clinicMemberships: { some: { clinicId: input.clinicId, status: "ACTIVE" } },
-          },
-          select: { id: true },
-        }),
-        tx.box.findFirst({
-          where: {
-            id: input.boxId,
-            clinicId: input.clinicId,
-            isActive: true,
-          },
-          select: { id: true },
-        }),
-        tx.treatment.findMany({
-          where: { id: { in: treatmentIds }, clinicId: input.clinicId },
-          select: { id: true },
-        }),
-      ]);
-
-      if (!patient) throw new Error("Paciente no encontrado en la clinica.");
-      if (!doctor) throw new Error("Doctor no encontrado en la clinica.");
-      if (!box) throw new Error("Box no encontrado en la clinica.");
-      if (treatments.length !== treatmentIds.length) {
-        throw new Error("Uno o mas tratamientos no existen.");
-      }
-
-      const plan = await tx.treatmentPlan.create({
-        data: {
+    const [patient, doctor, box, treatments] = await Promise.all([
+      tx.patient.findFirst({
+        where: {
+          id: input.patientId,
           clinicId: input.clinicId,
-          patientId: input.patientId,
-          createdBy: input.createdBy ?? null,
-          name: normalizedName,
-          notes: input.notes?.trim() || null,
-          startsAt,
-          endsAt,
-          status:
-            appointmentStatus === "SCHEDULED" || appointmentStatus === "CONFIRMED"
-              ? "ACTIVE"
-              : "COMPLETED",
         },
-      });
+        select: { id: true },
+      }),
+      tx.user.findFirst({
+        where: {
+          id: input.doctorId,
+          role: "DOCTOR",
+          clinicMemberships: { some: { clinicId: input.clinicId, status: "ACTIVE" } },
+        },
+        select: { id: true },
+      }),
+      tx.box.findFirst({
+        where: {
+          id: input.boxId,
+          clinicId: input.clinicId,
+          isActive: true,
+        },
+        select: { id: true },
+      }),
+      tx.treatment.findMany({
+        where: { id: { in: treatmentIds }, clinicId: input.clinicId },
+        select: { id: true },
+      }),
+    ]);
 
-      await tx.treatmentPlanTreatment.createMany({
-        data: treatmentIds.map((treatmentId, index) => ({
-          planId: plan.id,
-          treatmentId,
-          position: index,
-        })),
-      });
-
-      // PA11: salas y equipos que piden los tratamientos del plan (y el box, que no esté en mantención).
-      const required = await ResourceService.requirementsFor(tx, treatmentIds);
-      const boxDown = await ResourceService.boxInMaintenance(tx, input.boxId);
-      if (boxDown) throw new Error(`Conflicto de agenda: ${boxDown} está en mantención.`);
-
-      for (let sessionIndex = 0; sessionIndex < input.totalSessions; sessionIndex += 1) {
-        const offsetMs = sessionIndex * input.frequencyDays * 86400000;
-        const sessionStart = new Date(input.firstSessionStartAt.getTime() + offsetMs);
-        const sessionEnd = new Date(sessionStart.getTime() + durationMs);
-
-        const conflict = await tx.appointment.findFirst({
-          where: {
-            clinicId: input.clinicId,
-            status: { in: [...CONFLICT_STATUSES] },
-            startAt: { lt: sessionEnd },
-            endAt: { gt: sessionStart },
-            OR: [
-              { doctorId: input.doctorId },
-              { boxId: input.boxId },
-              { patientId: input.patientId },
-            ],
-          },
-          select: { id: true },
-        });
-
-        if (conflict) {
-          throw new Error(
-            `Conflicto de agenda en la sesion ${sessionIndex + 1} (${sessionStart.toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Santiago" })}): el box, el profesional o el paciente ya tiene una cita. Cambia la hora, el box o la fecha de inicio.`
-          );
-        }
-        // Sesión 9 (B-11): ninguna sesión del plan cae en vacaciones aprobadas del profesional.
-        try {
-          await VacationsService.assertNotOnVacation(input.clinicId, input.doctorId, sessionStart);
-        } catch (error) {
-          throw new Error(`Sesión ${sessionIndex + 1}: ${error instanceof Error ? error.message.replace(/^Conflicto: /, "") : "el profesional no atiende ese día"} Conflicto de agenda.`);
-        }
-
-        // PA17: una sesión grupal ocupa a su profesional y su box.
-        const group = await tx.groupSession.findFirst({
-          where: { clinicId: input.clinicId, status: "ACTIVE", startAt: { lt: sessionEnd }, endAt: { gt: sessionStart }, OR: [{ doctorId: input.doctorId }, { boxId: input.boxId }] },
-          select: { title: true },
-        });
-        if (group) throw new Error(`Conflicto de agenda en la sesion ${sessionIndex + 1}: choca con la sesión grupal «${group.title}».`);
-        const resources = await ResourceService.resolve(tx, { clinicId: input.clinicId, startAt: sessionStart, endAt: sessionEnd, required });
-        if (!resources.ok) throw new Error(`Sesión ${sessionIndex + 1}: ${resources.message}`);
-
-        await tx.appointment.create({
-          data: {
-            ...(resources.resourceIds.length ? { resources: { create: resources.resourceIds.map((resourceId) => ({ resourceId })) } } : {}),
-            clinicId: input.clinicId,
-            patientId: input.patientId,
-            doctorId: input.doctorId,
-            boxId: input.boxId,
-            treatmentPlanId: plan.id,
-            planSessionIndex: sessionIndex + 1,
-            startAt: sessionStart,
-            endAt: sessionEnd,
-            status: appointmentStatus,
-            paymentStatus,
-            notes: input.appointmentNotes ?? null,
-            createdBy: input.createdBy ?? null,
-          },
-        });
-      }
-
-      return plan;
-    }, { timeout: 30_000, maxWait: 10_000 });
-
-    const savedPlan = await this.getById({
-      clinicId: input.clinicId,
-      id: createdPlan.id,
-    });
-
-    if (!savedPlan) {
-      throw new Error("No se pudo recuperar el plan de tratamiento recien creado.");
+    if (!patient) throw new Error("Paciente no encontrado en la clinica.");
+    if (!doctor) throw new Error("Doctor no encontrado en la clinica.");
+    if (!box) throw new Error("Box no encontrado en la clinica.");
+    if (treatments.length !== treatmentIds.length) {
+      throw new Error("Uno o mas tratamientos no existen.");
     }
 
-    return savedPlan;
+    const plan = await tx.treatmentPlan.create({
+      data: {
+        clinicId: input.clinicId,
+        patientId: input.patientId,
+        createdBy: input.createdBy ?? null,
+        name: normalizedName,
+        notes: input.notes?.trim() || null,
+        startsAt,
+        endsAt,
+        status:
+          appointmentStatus === "SCHEDULED" || appointmentStatus === "CONFIRMED"
+            ? "ACTIVE"
+            : "COMPLETED",
+      },
+    });
+
+    await tx.treatmentPlanTreatment.createMany({
+      data: treatmentIds.map((treatmentId, index) => ({
+        planId: plan.id,
+        treatmentId,
+        position: index,
+      })),
+    });
+
+    // PA11: salas y equipos que piden los tratamientos del plan (y el box, que no esté en mantención).
+    const required = await ResourceService.requirementsFor(tx, treatmentIds);
+    const boxDown = await ResourceService.boxInMaintenance(tx, input.boxId);
+    if (boxDown) throw new Error(`Conflicto de agenda: ${boxDown} está en mantención.`);
+
+    let firstAppointmentId: string | null = null;
+    for (let sessionIndex = 0; sessionIndex < input.totalSessions; sessionIndex += 1) {
+      const offsetMs = sessionIndex * input.frequencyDays * 86400000;
+      const sessionStart = new Date(input.firstSessionStartAt.getTime() + offsetMs);
+      const sessionEnd = new Date(sessionStart.getTime() + durationMs);
+
+      const conflict = await tx.appointment.findFirst({
+        where: {
+          clinicId: input.clinicId,
+          status: { in: [...CONFLICT_STATUSES] },
+          startAt: { lt: sessionEnd },
+          endAt: { gt: sessionStart },
+          OR: [
+            { doctorId: input.doctorId },
+            { boxId: input.boxId },
+            { patientId: input.patientId },
+          ],
+        },
+        select: { id: true },
+      });
+
+      if (conflict) {
+        throw new Error(
+          `Conflicto de agenda en la sesion ${sessionIndex + 1} (${sessionStart.toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Santiago" })}): el box, el profesional o el paciente ya tiene una cita. Cambia la hora, el box o la fecha de inicio.`
+        );
+      }
+      // Sesión 9 (B-11): ninguna sesión del plan cae en vacaciones aprobadas del profesional.
+      try {
+        await VacationsService.assertNotOnVacation(input.clinicId, input.doctorId, sessionStart, tx);
+      } catch (error) {
+        throw new Error(`Sesión ${sessionIndex + 1}: ${error instanceof Error ? error.message.replace(/^Conflicto: /, "") : "el profesional no atiende ese día"} Conflicto de agenda.`);
+      }
+
+      // PA17: una sesión grupal ocupa a su profesional y su box.
+      const group = await tx.groupSession.findFirst({
+        where: { clinicId: input.clinicId, status: "ACTIVE", startAt: { lt: sessionEnd }, endAt: { gt: sessionStart }, OR: [{ doctorId: input.doctorId }, { boxId: input.boxId }] },
+        select: { title: true },
+      });
+      if (group) throw new Error(`Conflicto de agenda en la sesion ${sessionIndex + 1}: choca con la sesión grupal «${group.title}».`);
+      const resources = await ResourceService.resolve(tx, { clinicId: input.clinicId, startAt: sessionStart, endAt: sessionEnd, required });
+      if (!resources.ok) throw new Error(`Sesión ${sessionIndex + 1}: ${resources.message}`);
+
+      const session = await tx.appointment.create({
+        data: {
+          ...(resources.resourceIds.length ? { resources: { create: resources.resourceIds.map((resourceId) => ({ resourceId })) } } : {}),
+          clinicId: input.clinicId,
+          patientId: input.patientId,
+          doctorId: input.doctorId,
+          boxId: input.boxId,
+          treatmentPlanId: plan.id,
+          planSessionIndex: sessionIndex + 1,
+          startAt: sessionStart,
+          endAt: sessionEnd,
+          status: appointmentStatus,
+          paymentStatus,
+          notes: input.appointmentNotes ?? null,
+          createdBy: input.createdBy ?? null,
+        },
+        select: { id: true },
+      });
+      firstAppointmentId ??= session.id;
+    }
+
+    return { id: plan.id, firstAppointmentId };
   }
 }

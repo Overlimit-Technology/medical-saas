@@ -168,6 +168,7 @@ const COMPUTE: Record<RuleKey, (c: Ctx) => Promise<DesiredTask[]>> = {
       where: {
         clinicId,
         startedAt: { lt: chileLocalToDate(today, "00:00"), gte: new Date(now.getTime() - 30 * 86400000) },
+        closedAt: null,
         observations: { none: { status: "FINAL" } },
       },
       select: { id: true, startedAt: true, doctorId: true, appointmentId: true, patient: { select: { id: true, firstName: true, lastName: true } } },

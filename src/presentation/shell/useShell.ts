@@ -26,6 +26,9 @@ export type ShellClinic = { id: string; name: string; city?: string | null };
 export const SHELL_REFRESH_EVENT = "zs-shell-refresh";
 export const refreshShell = () => window.dispatchEvent(new Event(SHELL_REFRESH_EVENT));
 
+/** Se había cerrado la sesión y la persona volvió a entrar sin salir de la pantalla: lo que falló se puede reintentar. */
+export const SESSION_BACK_EVENT = "zensya:session-back";
+
 export const ROLE_LABEL: Record<string, string> = { ADMIN: "Administrador", SECRETARY: "Secretaria", DOCTOR: "Profesional" };
 
 /** Datos de la estructura base: perfil, sedes, menú visible y contadores (se refrescan cada minuto). */

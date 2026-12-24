@@ -104,6 +104,8 @@ export default function StageRecords({
               records={state.records}
               patientName={patientName}
               clinicLogo={state.clinicLogo}
+              error={state.loadError}
+              onRetry={actions.reload}
               onEdit={actions.openEditForm}
             />
           </div>

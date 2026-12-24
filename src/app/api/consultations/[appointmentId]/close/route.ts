@@ -20,8 +20,9 @@ export async function POST(req: Request, { params }: { params: { appointmentId: 
       return NextResponse.json({ ok: false, error: "Faltan datos para cerrar la consulta." }, { status: 400 });
     }
 
-    const { draft, followUp, charge, outcome } = parsed.data;
+    const { visitId, draft: { baseVersion, ...draft }, followUp, charge, outcome } = parsed.data;
     const input: ConsultationClosureInput = {
+      visitId,
       draft,
       outcome,
       followUp: followUp ? { ...followUp, notes: followUp.notes ?? null } : null,
@@ -34,6 +35,7 @@ export async function POST(req: Request, { params }: { params: { appointmentId: 
       doctorId: session.userId,
       authorId: session.userId,
       input,
+      baseVersion,
     });
 
     if (patientId) {

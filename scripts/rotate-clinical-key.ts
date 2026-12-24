@@ -62,7 +62,8 @@ export const ROTATION_TABLES: Table[] = [
       ).map((r) => ({ id: r.id, value: r.text })),
     update: async (id, previous, next) => (await prisma.crmScheduledMessage.updateMany({ where: { id, text: previous }, data: { text: next } })).count,
   },
-  // Columnas cifradas que se agregaron después de PS09 (PA03, PA04 y GC04). Lista fija: los nombres no vienen de afuera.
+  // Columnas cifradas que se agregaron después de PS09. Toda columna cifrada nueva va aquí, o quedaría ilegible al cambiar
+  // la clave. Lista fija: los nombres no vienen de afuera.
   ...(
     [
       ["ClinicalRecordVersion", "diff"],
@@ -72,6 +73,16 @@ export const ROTATION_TABLES: Table[] = [
       ["ExamOrder", "reviewNote"],
       ["ExamResult", "values"],
       ["ExamResult", "notes"],
+      ["ClinicalVisit", "signedCopy"],
+      ["Prescription", "items"],
+      ["Prescription", "notes"],
+      ["AdverseEvent", "description"],
+      ["AdverseEvent", "immediateActions"],
+      ["AdverseEvent", "analysis"],
+      ["AdverseEvent", "correctiveActions"],
+      ["ImagingStudy", "dicomPatientEnc"],
+      ["ImagingAnnotation", "data"],
+      ["TeamChatGroupMessage", "textEnc"],
     ] as const
   ).map(([table, column]) => rawTable(table, column)),
 ];

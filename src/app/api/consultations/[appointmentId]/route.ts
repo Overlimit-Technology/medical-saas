@@ -6,6 +6,7 @@ import { canSeeClinical } from "@/lib/navigation";
 import { logClinicalAccess } from "@/server/audit/clinicalAccess";
 import { requireClinicalUnlock } from "@/server/clinical/clinicalPin";
 import { ClinicalAccessService } from "@/server/clinical/ClinicalAccessService";
+import { requireCareAccess } from "@/server/clinical/CareAccess";
 import { clinicalError, logEditThrottled } from "@/server/clinical/clinicalRoute";
 
 /** Un doctor solo entra a sus propias citas; el admin ve las de la sede. La secretaria no (datos clínicos). */
@@ -23,8 +24,10 @@ export async function GET(req: Request, { params }: { params: { appointmentId: s
     if (!canSeeClinical(session)) throw new Error("Acceso denegado.");
     await requireClinicalUnlock(session);
 
+    await requireCareAccess(session, await ConsultationsService.patientIdOf({ ...scopeFor(session), appointmentId: params.appointmentId }));
     const item = await ConsultationsService.bootstrap({
       ...scopeFor(session),
+      viewerId: session.userId,
       appointmentId: params.appointmentId,
     });
     await logClinicalAccess(session, "atencion", { appointment: params.appointmentId });
@@ -53,7 +56,7 @@ export async function PATCH(req: Request, { params }: { params: { appointmentId:
 
     const parsed = consultationDraftSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Borrador invalido." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "No se pudo leer lo escrito. Recarga la página." }, { status: 400 });
     }
 
     const { baseVersion, ...draft } = parsed.data;

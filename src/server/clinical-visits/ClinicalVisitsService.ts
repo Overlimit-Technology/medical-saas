@@ -34,6 +34,7 @@ export class ClinicalVisitsService {
 
     return prisma.clinicalVisit.findMany({
       where,
+      omit: { signedCopy: true },
       include: {
         patient: true,
         doctor: { include: { profile: true } },
@@ -61,6 +62,7 @@ export class ClinicalVisitsService {
         appointmentId,
         startedAt: input.startedAt ?? new Date(),
       },
+      omit: { signedCopy: true },
       include: {
         patient: true,
         doctor: { include: { profile: true } },

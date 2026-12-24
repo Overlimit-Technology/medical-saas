@@ -5,6 +5,7 @@ import { verifyPassword } from "@/lib/password";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { clinicalError } from "@/server/clinical/clinicalRoute";
 import { ClinicalAccessService } from "@/server/clinical/ClinicalAccessService";
+import { tellExported } from "@/server/clinical/CareAccess";
 import { AuditService } from "@/server/audit/AuditService";
 import { isRateLimitedShared } from "@/server/rateLimit/sharedRateLimit";
 import { buildPatientExport, PatientNotFoundError } from "@/server/patients/PatientDataExport";
@@ -17,7 +18,8 @@ const bodySchema = z.object({ secret: z.string().min(4).max(200) });
 /**
  * POST /api/patients/:id/export · Ley 21.719: todos los datos del paciente en un ZIP (JSON, con lo clínico descifrado).
  * Solo Administración. Pide el PIN clínico (o la contraseña si la persona no tiene PIN) en el mismo pedido,
- * queda en el Historial (Exportaciones) y en el registro de accesos de la ficha.
+ * queda en el Historial (Exportaciones) y en el registro de accesos de la ficha, y se avisa a quien atiende. Las notas
+ * de salud mental van solo con su fecha: las entrega quien las escribió.
  */
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
@@ -56,7 +58,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
     const actor = await prisma.user.findUnique({ where: { id: session.userId }, select: { email: true, profile: { select: { firstName: true, lastName: true } } } });
     const exportedBy = `${actor?.profile?.firstName ?? ""} ${actor?.profile?.lastName ?? ""}`.trim() || actor?.email || session.userId;
-    const result = await buildPatientExport({ clinicId: session.clinicId, patientId: params.id, exportedBy });
+    const result = await buildPatientExport({ clinicId: session.clinicId, patientId: params.id, userId: session.userId, exportedBy });
 
     await AuditService.record(
       {
@@ -84,6 +86,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       resourceId: params.id,
       req,
     });
+    await tellExported(session, params.id, result.patientName, result.reserved.map((r) => r.authorId));
 
     return new NextResponse(Buffer.from(result.zip), {
       headers: {

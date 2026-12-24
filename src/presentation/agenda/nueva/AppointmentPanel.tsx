@@ -8,6 +8,7 @@ import { chileMinutes, hhmm, labelDay, dateOf } from "./time";
 import QuickStart from "./QuickStart";
 import AppointmentConsents from "@/presentation/consents/AppointmentConsents";
 import AppointmentRecords from "@/presentation/clinical-records/AppointmentRecords";
+import CareGate from "@/presentation/clinical/CareGate";
 import { doctorName, patientName, visibleState, type AgendaAppointment, type AgendaContext } from "./types";
 
 type Mode = "acciones" | "cancelar" | "iniciar" | "fichas";
@@ -201,7 +202,12 @@ export default function AppointmentPanel({
       {mode === "iniciar" ? (
         <QuickStart appointmentId={a.id} onBack={() => setMode("acciones")} />
       ) : mode === "fichas" && ctx.can.clinical ? (
-        <AppointmentRecords appointmentId={a.id} patientId={a.patientId} patientName={patientName(a)} doctorName={doctorName(a)} onBack={() => setMode("acciones")} />
+        <div className="flex flex-col gap-4">
+          <button type="button" onClick={() => setMode("acciones")} className="self-start text-sm font-medium text-accent-strong hover:underline">Volver a la cita</button>
+          <CareGate patientId={a.patientId} name={patientName(a)}>
+            <AppointmentRecords appointmentId={a.id} patientId={a.patientId} patientName={patientName(a)} doctorName={doctorName(a)} />
+          </CareGate>
+        </div>
       ) : mode === "cancelar" ? (
         <div className="flex flex-col gap-5">
           <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">
@@ -324,6 +330,9 @@ export default function AppointmentPanel({
               ) : (
                 <Button variant="soft" icon={MessageCircleHeart} loading={busy === "survey"} fullWidth onClick={createSurvey}>Pedir su opinión</Button>
               )
+            ) : null}
+            {ctx.can.clinical && a.status === "COMPLETED" ? (
+              <Button icon={Stethoscope} fullWidth onClick={() => window.location.assign(`/atenciones/firmada/${a.id}`)}>Ver la atención</Button>
             ) : null}
             {ctx.can.clinical ? (
               <Button variant="ghost" icon={FileText} fullWidth onClick={() => setMode("fichas")}>Fichas de esta cita</Button>

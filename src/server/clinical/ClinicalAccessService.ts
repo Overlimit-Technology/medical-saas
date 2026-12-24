@@ -5,7 +5,7 @@
  */
 import { prisma } from "@/lib/prisma";
 
-export type ClinicalAccessAction = "OPEN" | "VIEW" | "EDIT" | "CLOSE" | "EXPORT" | "PIN_OK" | "PIN_FAIL" | "PIN_SET" | "LOCK";
+export type ClinicalAccessAction = "OPEN" | "VIEW" | "EDIT" | "CLOSE" | "EXPORT" | "PIN_OK" | "PIN_FAIL" | "PIN_SET" | "LOCK" | "REASON";
 
 export type ClinicalAccessEntry = {
   clinicId: string;

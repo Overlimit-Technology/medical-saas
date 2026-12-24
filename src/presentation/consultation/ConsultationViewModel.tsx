@@ -5,18 +5,22 @@ import { AuthRepositoryHttp } from "@/data/auth/AuthRepository";
 import { ConsultationsRepositoryHttp } from "@/data/consultations/ConsultationsRepository";
 import { GetCurrentSessionUseCase } from "@/domain/auth/usecases/GetCurrentSessionUseCase";
 import type {
+  ConsultationAllergies,
   ConsultationBootstrap,
   ConsultationClosureInput,
   ConsultationClosureResult,
   ConsultationDraft,
+  ConsultationPrescription,
   ConsultationSectionKey,
   ConsultationVisit,
   ConsultationVitalKey,
   PatientBackgroundData,
 } from "@/domain/consultations/entities/Consultation";
-import { ClinicalLockedClientError } from "@/data/consultations/ConsultationsRepository";
+import { ClinicalLockedClientError, NotInCareClientError } from "@/data/consultations/ConsultationsRepository";
 import { CLINICAL_UNLOCKED_EVENT } from "@/presentation/clinical/ClinicalLock";
 import { SPECIALTY_LABEL, type AttentionTypeDef } from "@/lib/clinical/attentionTypes";
+import { measureProblems, vitalProblems } from "@/lib/clinical/vitals";
+import { saysNoAllergies } from "@/lib/prescriptions/recognize";
 import {
   CloseConsultationUseCase,
   GetConsultationUseCase,
@@ -59,6 +63,15 @@ export type ClosureForm = {
   referralTechniques: string[];
   referralPriority: "normal" | "preferente" | "urgente";
   outcome: "COMPLETED" | "NO_SHOW";
+};
+
+/** Un valor imposible impide firmar: se dice cuál es, en qué paso está y, si se adivina, cómo queda bien. */
+export type SignProblem = {
+  id: string;
+  label: string;
+  problem: string;
+  stage: ConsultationStageKey;
+  fix: { label: string; vitals?: Partial<Record<ConsultationVitalKey, string>>; blocks?: Record<string, string> } | null;
 };
 
 const EMPTY_DRAFT: ConsultationDraft = { sections: {}, vitals: {}, blocks: {} };
@@ -105,6 +118,8 @@ export function useConsultationViewModel(appointmentId: string) {
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // La administración abre una consulta ajena con un motivo.
+  const [reasonFor, setReasonFor] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -114,8 +129,8 @@ export function useConsultationViewModel(appointmentId: string) {
   const [closure, setClosure] = useState<ClosureForm | null>(null);
   const [closing, setClosing] = useState(false);
   const [closeResult, setCloseResult] = useState<ConsultationClosureResult | null>(null);
-  // Lo que quedo firmado: se usa para mostrar e imprimir el documento final.
-  const [signedDraft, setSignedDraft] = useState<ConsultationDraft | null>(null);
+  // Recetas emitidas en esta cita: salen en el documento tal como se emitieron.
+  const [issued, setIssued] = useState<ConsultationPrescription[]>([]);
 
   // Contador de ediciones: dispara el autoguardado sin confundir la hidratacion
   // inicial del borrador con un cambio del profesional.
@@ -149,6 +164,7 @@ export function useConsultationViewModel(appointmentId: string) {
     const load = async () => {
       setLoading(true);
       setLoadError(null);
+      setReasonFor(null);
 
       try {
         const session = await useCases.session.execute();
@@ -166,10 +182,12 @@ export function useConsultationViewModel(appointmentId: string) {
         setVisit(data.visit);
         setAttention(data.attention.selected);
         setBackground(data.background);
+        setIssued(data.prescriptions);
         setClosure(buildInitialClosure(data));
       } catch (error) {
         // Con la ficha bloqueada no es un error: el candado la muestra y al desbloquear se recarga.
         if (error instanceof ClinicalLockedClientError) return;
+        if (!cancelled && error instanceof NotInCareClientError) return setReasonFor(error.patientId);
         if (!cancelled) {
           setLoadError(
             error instanceof Error ? error.message : "No se pudo cargar la consulta."
@@ -246,16 +264,17 @@ export function useConsultationViewModel(appointmentId: string) {
   }, [bootstrap, saveState, backgroundState, flushDraft, flushBackground]);
 
   useEffect(() => {
-    if (revision === 0 || !visit || !canWrite || isClosed) return;
+    // Mientras se firma no se autoguarda: la firma ya lleva todo lo escrito.
+    if (revision === 0 || !visit || !canWrite || isClosed || closing) return;
 
     setSaveState("pending");
     const timer = window.setTimeout(() => void flushDraft(), AUTOSAVE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [revision, visit, canWrite, isClosed, flushDraft]);
+  }, [revision, visit, canWrite, isClosed, closing, flushDraft]);
 
   // Aviso del navegador si se intenta salir con cambios sin confirmar.
   useEffect(() => {
-    if (saveState !== "pending" && saveState !== "saving") return;
+    if (saveState === "idle" || saveState === "saved") return;
 
     const handler = (event: BeforeUnloadEvent) => {
       event.preventDefault();
@@ -308,6 +327,13 @@ export function useConsultationViewModel(appointmentId: string) {
     []
   );
 
+  /** Al recetar se anotaron sus alergias: ya quedaron en la ficha; aquí se muestran y pasan a la atención de hoy. */
+  const noteAllergies = useCallback((text: string) => {
+    setBackground((current) => (current ? { ...current, allergies: text } : current));
+    setDraft((previous) => ({ ...previous, sections: { ...previous.sections, allergies: text } }));
+    setRevision((current) => current + 1);
+  }, []);
+
   const setSection = useCallback((key: ConsultationSectionKey, value: string) => {
     setDraft((previous) => ({
       ...previous,
@@ -333,7 +359,7 @@ export function useConsultationViewModel(appointmentId: string) {
       for (const [key, reading] of Object.entries(bootstrap.history.lastVitals)) {
         const vitalKey = key as ConsultationVitalKey;
         if (!vitals[vitalKey]?.trim() && reading) {
-          vitals[vitalKey] = String(reading.value);
+          vitals[vitalKey] = String(reading.value).replace(".", ",");
         }
       }
       return { ...previous, vitals };
@@ -364,6 +390,38 @@ export function useConsultationViewModel(appointmentId: string) {
     },
     [bootstrap, updateClosure]
   );
+
+  /** Sus alergias, de un solo lugar: el encabezado, la receta y el documento dicen lo mismo. */
+  const savedAllergies = bootstrap?.allergies.status;
+  const allergies = useMemo<ConsultationAllergies>(() => {
+    const text = (background?.allergies ?? "").trim();
+    if (text) return { text, status: saysNoAllergies(text) ? "none" : "recorded" };
+    return { text: "", status: savedAllergies === "unreadable" ? "unreadable" : "missing" };
+  }, [background?.allergies, savedAllergies]);
+
+  /** Valores imposibles: mientras haya uno no se firma. Cada uno dice en qué paso está. */
+  const problems = useMemo<SignProblem[]>(() => {
+    const keys = stagesFor(attention).map((item) => item.key);
+    const stageOf = (fieldId: string): ConsultationStageKey => {
+      const block = attention?.blocks.find((b) => b.fields.some((f) => f.id === fieldId));
+      const wanted: ConsultationStageKey = block?.step ? `step:${block.step}` : block?.placement ?? "module";
+      return keys.includes(wanted) ? wanted : keys.includes("module") ? "module" : keys[0];
+    };
+    return [
+      ...vitalProblems(draft.vitals).map((p) => {
+        const values = Object.values(p.fix ?? {});
+        return { id: p.label, label: p.label, problem: p.problem, stage: "assessment" as const, fix: p.fix ? { label: values.length > 1 ? "Darlas vuelta" : `Cambiar a ${values[0]}`, vitals: p.fix } : null };
+      }),
+      ...measureProblems(attention, draft.blocks).map((p) => ({ id: p.id, label: p.label, problem: p.problem, stage: stageOf(p.id), fix: p.fix ? { label: `Cambiar a ${p.fix}`, blocks: { [p.id]: p.fix } } : null })),
+    ];
+  }, [attention, draft.blocks, draft.vitals]);
+
+  const applyFix = useCallback((problem: SignProblem) => {
+    const { fix } = problem;
+    if (!fix) return;
+    setDraft((previous) => ({ ...previous, vitals: { ...previous.vitals, ...fix.vitals }, blocks: { ...(previous.blocks ?? {}), ...fix.blocks } }));
+    setRevision((current) => current + 1);
+  }, []);
 
   /** Traduce el formulario de cierre al contrato del dominio. */
   const buildClosureInput = useCallback((override?: ClosureForm["outcome"]): ConsultationClosureInput | { error: string } => {
@@ -428,13 +486,18 @@ export function useConsultationViewModel(appointmentId: string) {
     if (outcome === "COMPLETED") Object.assign(sections, closureSections(closure));
     const draft = { ...draftRef.current, sections };
 
-    return { draft, followUp, charge: null, outcome: outcome };
-  }, [bootstrap, closure]);
+    return { visitId: visit?.id ?? null, draft, followUp, charge: null, outcome };
+  }, [bootstrap, closure, visit]);
 
   const closeConsultation = useCallback(async (outcome?: ClosureForm["outcome"]) => {
     const input = buildClosureInput(outcome);
     if ("error" in input) {
       setActionError(input.error);
+      return;
+    }
+    // Un valor imposible no se firma. El servidor lo revisa otra vez.
+    if (input.outcome === "COMPLETED" && problems.length) {
+      setActionError("Hay un valor que no es posible. Corrígelo para firmar.");
       return;
     }
 
@@ -443,15 +506,16 @@ export function useConsultationViewModel(appointmentId: string) {
 
     try {
       const result = await useCases.close.execute(appointmentId, input);
-      setSignedDraft(input.draft);
       setCloseResult(result);
       setSaveState("saved");
     } catch (error) {
+      // Falta el PIN: el candado aparece encima y, al ponerlo, se firma de nuevo.
+      if (error instanceof ClinicalLockedClientError) return;
       setActionError(error instanceof Error ? error.message : "No se pudo cerrar la consulta.");
     } finally {
       setClosing(false);
     }
-  }, [appointmentId, buildClosureInput, useCases]);
+  }, [appointmentId, buildClosureInput, problems, useCases]);
 
   // ------------------------------------------------------------- navegacion
 
@@ -492,6 +556,7 @@ export function useConsultationViewModel(appointmentId: string) {
       isClosed,
       loading,
       loadError,
+      reasonFor,
       starting,
       actionError,
       saveState,
@@ -499,7 +564,9 @@ export function useConsultationViewModel(appointmentId: string) {
       closure,
       closing,
       closeResult,
-      signedDraft,
+      issued,
+      allergies,
+      problems,
     },
     actions: {
       startConsultation,
@@ -512,11 +579,15 @@ export function useConsultationViewModel(appointmentId: string) {
       toggleClosureList,
       applyFollowUpPreset,
       closeConsultation,
+      setIssued,
+      noteAllergies,
+      applyFix,
       flushDraft,
       goToStage,
       goNext,
       goPrevious,
       dismissError: () => setActionError(null),
+      reload: () => setReloadKey((k) => k + 1),
     },
   };
 }

@@ -3,6 +3,7 @@ import { requireClinicSession } from "@/server/auth/requireSession";
 import { canSeeClinical } from "@/lib/navigation";
 import { requireClinicalUnlock } from "@/server/clinical/clinicalPin";
 import { ClinicalAccessService } from "@/server/clinical/ClinicalAccessService";
+import { requireCareOfVisit } from "@/server/clinical/CareAccess";
 import { ClinicalHistoryService } from "@/server/clinical/ClinicalHistoryService";
 import { historyFail } from "@/server/clinical/historyHttp";
 import { MAX_IMAGING_BYTES, TOO_BIG_MESSAGE } from "@/server/imaging/fileSignature";
@@ -16,6 +17,7 @@ export async function GET(_req: Request, { params }: { params: { visitId: string
     const session = await requireClinicSession();
     if (!canSeeClinical(session)) throw new Error("Acceso denegado.");
     await requireClinicalUnlock(session);
+    await requireCareOfVisit(session, params.visitId);
     const { items } = await ClinicalHistoryService.listAttachments(session.clinicId, params.visitId);
     return NextResponse.json({ ok: true, items });
   } catch (error) {
@@ -29,6 +31,7 @@ export async function POST(req: Request, { params }: { params: { visitId: string
     const session = await requireClinicSession();
     if (!canSeeClinical(session)) throw new Error("Acceso denegado.");
     await requireClinicalUnlock(session);
+    await requireCareOfVisit(session, params.visitId);
     if (Number(req.headers.get("content-length") ?? 0) > MAX_IMAGING_BYTES + 1024 * 1024) return NextResponse.json({ ok: false, error: TOO_BIG_MESSAGE }, { status: 413 });
     const form = await req.formData();
     const file = form.get("file");

@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/server/auth/requireSession";
-import { requireFhirClinicSession } from "@/server/fhir/r4/access";
+import { requireFhirAuditSession } from "@/server/fhir/r4/access";
 import { fhirJsonResponse } from "@/server/fhir/r4/http";
 import { withFhirTransaction } from "@/server/fhir/r4/transaction";
 
@@ -89,7 +89,7 @@ export const GET = withFhirTransaction(
   },
   async (req: Request) => {
     // Acceso restringido: solo admin puede consultar bitacora HL7.
-    const session = await requireFhirClinicSession(req);
+    const session = await requireFhirAuditSession(req);
     requireRole(session.role, ["ADMIN"]);
 
     const { searchParams, origin } = new URL(req.url);

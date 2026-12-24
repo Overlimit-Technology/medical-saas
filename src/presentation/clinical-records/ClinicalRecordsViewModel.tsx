@@ -13,6 +13,7 @@ import type { FormTemplate } from "@/domain/form-templates/entities/FormTemplate
 import { GetFormTemplatesUseCase } from "@/domain/form-templates/usecases/FormTemplatesUseCases";
 import { useClinicBranding } from "@/presentation/common/useClinicBranding";
 import { useMySignature } from "@/presentation/common/useMySignature";
+import { CLINICAL_UNLOCKED_EVENT } from "@/presentation/clinical/ClinicalLock";
 
 export type { ClinicalRecord };
 export type TemplateOption = FormTemplate;
@@ -27,6 +28,7 @@ export function useClinicalRecordsViewModel(patientId: string, appointmentId?: s
   const { logoUrl: clinicLogo } = useClinicBranding();
   const { signatureUrl: mySignature } = useMySignature();
   const [records, setRecords] = useState<ClinicalRecord[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [templates, setTemplates] = useState<TemplateOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -53,7 +55,13 @@ export function useClinicalRecordsViewModel(patientId: string, appointmentId?: s
     };
   }, []);
 
-  const selectedTemplate = templates.find((template) => template.id === selectedTemplateId) ?? null;
+  // Una ficha hecha con una plantilla que ya no se usa se edita con los campos que trae.
+  const selectedTemplate = useMemo<TemplateOption | null>(() => {
+    const active = templates.find((template) => template.id === selectedTemplateId);
+    if (active || !editingRecord) return active ?? null;
+    const fields = [...editingRecord.values].sort((a, b) => a.field.position - b.field.position).map((v) => v.field);
+    return { id: editingRecord.template.id, name: editingRecord.template.name, includeLogo: editingRecord.template.includeLogo, fields } as unknown as TemplateOption;
+  }, [templates, selectedTemplateId, editingRecord]);
 
   const loadRecords = useCallback(async () => {
     try {
@@ -61,8 +69,10 @@ export function useClinicalRecordsViewModel(patientId: string, appointmentId?: s
         ? await getClinicalRecordsUseCase.execute(appointmentId)
         : await getClinicalRecordsByPatientUseCase.execute(patientId);
       setRecords(data);
-    } catch {
+      setLoadError(null);
+    } catch (error) {
       setRecords([]);
+      setLoadError(error instanceof Error ? error.message : "No se pudieron cargar las fichas.");
     }
   }, [appointmentId, patientId, getClinicalRecordsUseCase, getClinicalRecordsByPatientUseCase]);
 
@@ -81,6 +91,10 @@ export function useClinicalRecordsViewModel(patientId: string, appointmentId?: s
       setLoading(false);
     };
     void load();
+    // Al poner el PIN se cargan solas.
+    const onUnlock = () => void loadRecords();
+    window.addEventListener(CLINICAL_UNLOCKED_EVENT, onUnlock);
+    return () => window.removeEventListener(CLINICAL_UNLOCKED_EVENT, onUnlock);
   }, [loadRecords, loadTemplates]);
 
   useEffect(() => {
@@ -176,6 +190,7 @@ export function useClinicalRecordsViewModel(patientId: string, appointmentId?: s
   return {
     state: {
       records,
+      loadError,
       templates,
       loading,
       saving,
@@ -192,6 +207,7 @@ export function useClinicalRecordsViewModel(patientId: string, appointmentId?: s
         : mySignature,
     },
     actions: {
+      reload: () => void loadRecords(),
       openCreateForm,
       openEditForm,
       closeForm,

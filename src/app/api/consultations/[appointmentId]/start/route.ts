@@ -16,7 +16,7 @@ export async function POST(req: Request, { params }: { params: { appointmentId: 
 
     const parsed = consultationStartSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Elige el tipo de atencion." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Elige el tipo de atención." }, { status: 400 });
     }
 
     const { patientId, ...item } = await ConsultationsService.start({

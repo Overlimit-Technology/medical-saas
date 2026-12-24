@@ -8,6 +8,8 @@ export type SnapshotVisit = {
   date: string;
   professional: string;
   attention: string;
+  /** Área de salud mental si la nota es reservada para quien mira. */
+  reserved?: string | null;
   chiefComplaint: string;
   diagnosis: string;
   evolution: string;
@@ -44,6 +46,8 @@ export type ClinicalSnapshot = {
   treatments: Array<{ name: string; done: number; total: number }>;
   lastEvolution: { visitId: string; date: string; professional: string; attention: string; text: string } | null;
   visitsCount: number;
+  /** Notas de salud mental que existen y quien mira no puede leer: se avisa, para que nadie crea que vio todo. */
+  reserved: { count: number; area: string } | null;
   empty: boolean;
 };
 
@@ -109,6 +113,9 @@ export function buildClinicalSnapshot(input: SnapshotInput): ClinicalSnapshot {
       }
     : null;
 
+  const hidden = visits.filter((v) => v.reserved);
+  const reserved = hidden.length ? { count: hidden.length, area: Array.from(new Set(hidden.map((v) => v.reserved))).join(" y ") } : null;
+
   const exams = input.exams.slice(0, SNAPSHOT_LIMITS.exams);
   const treatments = input.plans.slice();
   const snapshot: ClinicalSnapshot = {
@@ -119,8 +126,9 @@ export function buildClinicalSnapshot(input: SnapshotInput): ClinicalSnapshot {
     treatments,
     lastEvolution,
     visitsCount: input.visits.length,
+    reserved,
     empty: false,
   };
-  snapshot.empty = !alerts.length && !diagnoses.length && !snapshot.medications.length && !exams.length && !treatments.length && !lastEvolution;
+  snapshot.empty = !alerts.length && !diagnoses.length && !snapshot.medications.length && !exams.length && !treatments.length && !lastEvolution && !reserved;
   return snapshot;
 }

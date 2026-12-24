@@ -32,6 +32,7 @@ import {
   Mail,
   Pencil,
   Phone,
+  Stethoscope,
   Trash2,
   Upload,
   ScanLine,
@@ -70,6 +71,8 @@ import PatientBudgets from "./budgets/PatientBudgets";
 import ExamOrdersPanel from "@/presentation/exams/ExamOrdersPanel";
 import PrescriptionsPanel from "@/presentation/prescriptions/PrescriptionsPanel";
 import ClinicalSnapshotButton from "@/presentation/clinical/ClinicalSnapshot";
+import ClinicalLock, { CLINICAL_UNLOCKED_EVENT } from "@/presentation/clinical/ClinicalLock";
+import CareGate, { CareBanner, CareReasons, useCare } from "@/presentation/clinical/CareGate";
 import { generatePatientPDF } from "./generatePatientPDF";
 import {
   APPOINTMENT_STATUS,
@@ -165,6 +168,10 @@ export default function FichaPaciente({ id }: { id: string }) {
     };
   }, [me]);
 
+  // Quién puede abrir lo clínico de esta persona: quien la atiende, o quien eligió un motivo.
+  const care = useCare(id, can.clinical);
+  const careVia = care.item?.via ?? null;
+
   const loadPatient = useCallback(async () => {
     setPatient((s) => ({ ...s, status: "loading" }));
     try {
@@ -246,6 +253,16 @@ export default function FichaPaciente({ id }: { id: string }) {
     if (tab === "documentos" && studies.status === "idle") void loadStudies();
     if (tab === "documentos" && can.plans && plans.status === "idle") void loadPlans();
   }, [tab, me, can, plans.status, payments.status, studies.status, loadPlans, loadPayments, loadStudies]);
+
+  // Al abrir con un motivo, o al poner el PIN, los estudios se vuelven a pedir: ahora sí vienen con su imagen.
+  useEffect(() => {
+    if (careVia === "reason") setStudies((s) => (s.status === "ready" && s.data.restricted ? { ...s, status: "idle" } : s));
+  }, [careVia]);
+  useEffect(() => {
+    const onUnlocked = () => setStudies((s) => (s.status === "error" ? { ...s, status: "idle" } : s));
+    window.addEventListener(CLINICAL_UNLOCKED_EVENT, onUnlocked);
+    return () => window.removeEventListener(CLINICAL_UNLOCKED_EVENT, onUnlocked);
+  }, []);
 
   const changeTab = (t: Tab) => {
     setTab(t);
@@ -359,7 +376,7 @@ export default function FichaPaciente({ id }: { id: string }) {
       <Card className="animate-rise">
         <div className="flex flex-wrap items-start gap-4">
           <Avatar name={fullName(p)} size={56} />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-56 sm:basis-80">
             <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">{fullName(p)}</h1>
             <p className="mt-1 text-sm text-ink-2">
               RUT {p.run}
@@ -387,7 +404,7 @@ export default function FichaPaciente({ id }: { id: string }) {
               <Button variant="secondary" icon={Pencil} onClick={() => setEditOpen(true)}>Editar datos</Button>
             ) : null}
             {can.edit ? <PortalAccess patientId={p.id} firstName={p.firstName} phone={p.phone ?? null} /> : null}
-            {can.clinical && (me?.role === "DOCTOR" || me?.role === "ADMIN") ? <ClinicalSnapshotButton patientId={p.id} /> : null}
+            {can.clinical ? <ClinicalSnapshotButton patientId={p.id} name={p.firstName} size="md" /> : null}
           </div>
         </div>
       </Card>
@@ -602,6 +619,13 @@ export default function FichaPaciente({ id }: { id: string }) {
         ) : null}
 
         {tab === "documentos" ? (
+          <ClinicalPart clinical={can.clinical}>
+          <CareBanner item={care.item} />
+          {can.clinical && care.status === "ready" && !care.allowed ? (
+            <Card className="mb-4">
+              <CareReasons name={p.firstName} what="sus exámenes, recetas y documentos clínicos" onPick={care.open} />
+            </Card>
+          ) : null}
           <Card padded={false} className="overflow-hidden">
             <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
               <CardHeader title="Documentos" description="Estudios de imagen, documentos emitidos y el resumen del paciente en PDF." />
@@ -626,34 +650,41 @@ export default function FichaPaciente({ id }: { id: string }) {
               <>
                 {studies.data.restricted ? (
                   <p className="mx-5 mt-3 flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm text-ink-2">
-                    <Lock className="h-4 w-4 shrink-0" aria-hidden /> Ves la lista de estudios. La imagen y la observación las ve el equipo clínico.
+                    <Lock className="h-4 w-4 shrink-0" aria-hidden /> Ves la lista de estudios. La imagen y la observación las ve quien atiende a esta persona.
                   </p>
                 ) : null}
                 <ImagingGallery items={studies.data.items} restricted={studies.data.restricted} onOpen={(s) => (s.imagingStudyId ? void openDicom(s.imagingStudyId) : setViewing(s))} onCompare={() => setComparing(true)} />
               </>
             )}
             <PatientDocuments
+              key={careVia ?? "sin-abrir"}
               patientId={p.id}
               appointments={appts.map((a) => ({ id: a.id, startAt: a.startAt }))}
               plans={plans.status === "ready" ? plans.data.filter((x) => x.status !== "CANCELLED").map((x) => ({ id: x.id, name: x.name })) : []}
             />
             {can.edit || can.clinical ? <PatientConsentsList patientId={p.id} canRevoke={can.edit || can.clinical} /> : null}
-            {can.clinical ? (
+            {can.clinical && care.allowed ? (
               <div className="border-t border-line px-5 py-4">
                 <ExamOrdersPanel patientId={p.id} patientName={fullName(p)} patientRun={p.run} />
               </div>
             ) : null}
-            {can.clinical ? (
+            {can.clinical && care.allowed ? (
               <div className="border-t border-line px-5 py-4">
                 <PrescriptionsPanel patientId={p.id} />
               </div>
             ) : null}
           </Card>
+          </ClinicalPart>
         ) : null}
 
         {tab === "clinica" && can.clinical ? (
-          citaFilter ? (
-            <Card>
+          <Card>
+            <CareGate patientId={p.id} name={p.firstName}>
+          {citaFilter ? (
+            <>
+              {appts.find((x) => x.id === citaFilter)?.status === "COMPLETED" ? (
+                <Button className="mb-4" icon={Stethoscope} onClick={() => router.push(`/atenciones/firmada/${citaFilter}`)}>Ver la atención</Button>
+              ) : null}
               <AppointmentRecords
                 appointmentId={citaFilter}
                 patientId={p.id}
@@ -670,12 +701,12 @@ export default function FichaPaciente({ id }: { id: string }) {
               <button type="button" onClick={() => changeTab("clinica")} className="mt-4 text-sm font-medium text-accent-strong hover:underline">
                 Ver toda la historia clínica
               </button>
-            </Card>
+            </>
           ) : (
-            <Card>
-              <HistoriaClinica patientId={p.id} patientName={fullName(p)} />
-            </Card>
-          )
+            <HistoriaClinica patientId={p.id} patientName={fullName(p)} />
+          )}
+            </CareGate>
+          </Card>
         ) : null}
       </div>
 
@@ -776,6 +807,11 @@ export default function FichaPaciente({ id }: { id: string }) {
       />
     </div>
   );
+}
+
+/** Lo clínico pide el PIN si la clínica lo usa; recepción ve lo suyo sin PIN. */
+function ClinicalPart({ clinical, children }: { clinical: boolean; children: React.ReactNode }) {
+  return clinical ? <ClinicalLock inline><div>{children}</div></ClinicalLock> : <>{children}</>;
 }
 
 function CitasTab({

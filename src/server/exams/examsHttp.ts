@@ -4,14 +4,24 @@ import { requireClinicSession } from "@/server/auth/requireSession";
 import { requireClinicalUnlock } from "@/server/clinical/clinicalPin";
 import { clinicalError } from "@/server/clinical/clinicalRoute";
 import { ClinicalAccessService } from "@/server/clinical/ClinicalAccessService";
+import { requireCareAccess } from "@/server/clinical/CareAccess";
+import { prisma } from "@/lib/prisma";
 import { StorageFullError, storageFullBody } from "@/server/storage/StorageService";
 import { ExamError } from "./ExamOrdersService";
 
-/** GC04 · Las órdenes y resultados de exámenes son clínicos: solo personal clínico y con el PIN de la ficha. */
-export async function examSession() {
+/**
+ * GC04 · Las órdenes y resultados de exámenes son clínicos: solo personal clínico, con el PIN de la ficha y de alguien a
+ * quien atiende. Cada ruta dice de quién es lo que abre; «catalog» es para listas sin datos de pacientes.
+ */
+export async function examSession(of: { patientId: string } | { orderId: string } | "catalog") {
   const session = await requireClinicSession();
   if (!canSeeClinical(session)) throw new Error("Acceso denegado.");
   await requireClinicalUnlock(session);
+  if (of !== "catalog") {
+    const patientId = "patientId" in of ? of.patientId : (await prisma.examOrder.findFirst({ where: { id: of.orderId, clinicId: session.clinicId }, select: { patientId: true } }))?.patientId;
+    // Una orden que no existe la rechaza el servicio con su propio mensaje.
+    if (patientId) await requireCareAccess(session, patientId);
+  }
   return session;
 }
 

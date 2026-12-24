@@ -87,7 +87,7 @@ export class ObservationsService {
       include: {
         patient: true,
         doctor: { include: { profile: true } },
-        clinicalVisit: true,
+        clinicalVisit: { omit: { signedCopy: true } },
       },
       orderBy: [{ effectiveAt: "desc" }, { createdAt: "desc" }],
     });
@@ -103,7 +103,7 @@ export class ObservationsService {
       include: {
         patient: true,
         doctor: { include: { profile: true } },
-        clinicalVisit: true,
+        clinicalVisit: { omit: { signedCopy: true } },
       },
     });
   }
@@ -137,7 +137,7 @@ export class ObservationsService {
       include: {
         patient: true,
         doctor: { include: { profile: true } },
-        clinicalVisit: true,
+        clinicalVisit: { omit: { signedCopy: true } },
       },
     });
   }
@@ -200,7 +200,7 @@ export class ObservationsService {
       include: {
         patient: true,
         doctor: { include: { profile: true } },
-        clinicalVisit: true,
+        clinicalVisit: { omit: { signedCopy: true } },
       },
     });
   }

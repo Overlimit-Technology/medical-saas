@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { requireClinicSession } from "@/server/auth/requireSession";
 import { ConsultationsService } from "@/server/consultations/ConsultationsService";
 import { requireClinicalUnlock } from "@/server/clinical/clinicalPin";
 import { clinicalError } from "@/server/clinical/clinicalRoute";
 import { ClinicalAccessService } from "@/server/clinical/ClinicalAccessService";
+import { requireCareAccess } from "@/server/clinical/CareAccess";
+import { canSeeClinical } from "@/lib/navigation";
 import { ExamOrdersService } from "@/server/exams/ExamOrdersService";
 import { buildClinicalSnapshot, type SnapshotExam } from "@/lib/clinical/clinicalSnapshot";
 
@@ -12,10 +14,11 @@ import { buildClinicalSnapshot, type SnapshotExam } from "@/lib/clinical/clinica
 export async function GET(req: Request, { params }: { params: { id: string } }) {
   try {
     const session = await requireClinicSession();
-    requireRole(session.role, ["DOCTOR", "ADMIN"]);
+    if (!canSeeClinical(session)) throw new Error("Acceso denegado.");
     await requireClinicalUnlock(session);
+    await requireCareAccess(session, params.id);
 
-    const item = await ConsultationsService.patientSummary({ clinicId: session.clinicId, patientId: params.id });
+    const item = await ConsultationsService.patientSummary({ clinicId: session.clinicId, patientId: params.id, viewerId: session.userId });
     // Exámenes (GC04): si la tabla todavía no existe en esta base, el resumen sale sin ellos.
     const exams: SnapshotExam[] = await ExamOrdersService.list(session.clinicId, params.id)
       .then((orders) =>

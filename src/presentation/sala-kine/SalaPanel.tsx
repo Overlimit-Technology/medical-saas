@@ -13,6 +13,7 @@ import { PackageMinus } from "lucide-react";
 import { openLowStock } from "@/presentation/inventory/api";
 import { Button, IconButton, Skeleton, cn, useToast } from "@/presentation/ui";
 import type { Values } from "@/lib/sala-kine/ficha";
+import { SESSION_BACK_EVENT } from "@/presentation/shell/useShell";
 import PinEntry from "./PinEntry";
 import ReplacementFlow from "./ReplacementFlow";
 import { Alerts, ClosedView, OpenForm, StartForm } from "./FichaForm";
@@ -110,6 +111,17 @@ export default function SalaPanel({ target, onTarget, onHide }: { target: string
     });
     return saving.current;
   }, [lockedOut]);
+
+  // Se había cerrado la sesión y volvió a entrar: se pone al día la lista y se guarda lo que quedó pendiente.
+  useEffect(() => {
+    const onBack = () => {
+      setError(null);
+      void load();
+      if (Object.keys(dirty.current).length) void flush();
+    };
+    window.addEventListener(SESSION_BACK_EVENT, onBack);
+    return () => window.removeEventListener(SESSION_BACK_EVENT, onBack);
+  }, [load, flush]);
 
   const show = useCallback((f: Ficha) => {
     const kept = rescued.current.get(keyOf(f));

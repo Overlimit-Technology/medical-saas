@@ -1,7 +1,7 @@
 // F-006 · Reglas de las recetas y vademécum (sin base de datos).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PrescriptionError, allergyWarnings, cleanItems, cleanNotes, itemLine, prescriptionControl, prescriptionText, searchVademecum } from "../src/lib/prescriptions/prescriptions";
+import { PrescriptionError, allergyMentions, allergyWarnings, cleanItems, cleanNotes, drugFacts, itemLine, prescriptionControl, prescriptionText, searchVademecum } from "../src/lib/prescriptions/prescriptions";
 import { VADEMECUM } from "../src/lib/prescriptions/vademecum";
 
 const item = (o: Record<string, unknown>) => ({ name: "Paracetamol", presentation: "comprimido 500 mg", dose: "1 comprimido", route: "Oral", frequency: "Cada 8 horas", duration: "Por 5 días", quantity: "15 comprimidos", instructions: "", ...o });
@@ -64,4 +64,33 @@ test("F-006: avisos de alergia por nombre y por grupo, sin falsos positivos comu
   assert.equal(allergyWarnings([{ name: "Cotrimoxazol (sulfametoxazol con trimetoprima)" }], "sulfas").length, 1);
   assert.deepEqual(allergyWarnings([{ name: "Ácido fólico" }], "ácido valproico"), [], "«ácido» solo no basta");
   assert.deepEqual(allergyWarnings([{ name: "Vitamina D3 (colecalciferol)" }], "vitamina C"), []);
+});
+
+test("alergias: reconoce el medicamento aunque lleve dosis, marca o un error de tipeo", () => {
+  const kinds = (name: string, allergies: string) => allergyWarnings([{ name }], allergies).map((w) => w.kind);
+  for (const [name, allergies] of [
+    ["Amoxicilina 500 mg", "Penicilina (anafilaxia)"], ["Clavinex 875 mg", "penisilina"], ["Amoxicilina", "PNC"], ["Cefadroxilo", "penicilina"],
+    ["Bactrim forte", "sulfas"], ["Dipirona gotas", "dipirona"], ["Captopril", "enalapril (angioedema)"], ["Mepivacaína 3 %", "anestesia local"], ["Amoxicilna 500", "penicilina"],
+  ] as const) assert.deepEqual(kinds(name, allergies), ["allergy"], `${name} con alergia a ${allergies}`);
+  for (const [name, allergies] of [
+    ["Paracetamol 1 g", "aspirina"], ["Sulfato ferroso 200 mg", "sulfas"], ["Losartán potásico 50 mg comprimidos recubiertos", "polvo, ácaros"], ["Vitamina C 1 g", "penicilina"], ["Omeprazol", "cefalea con ibuprofeno"],
+  ] as const) assert.deepEqual(kinds(name, allergies), [], `${name} con alergia a ${allergies}: aviso de más`);
+});
+
+test("alergias: si no reconoce el medicamento lo dice, nunca se queda en silencio", () => {
+  const [w] = allergyWarnings([{ name: "Marcarrara 20 mg" }], "penicilina");
+  assert.equal(w.kind, "unknown");
+  assert.match(w.reason, /No pudimos revisar alergias/);
+  assert.match(allergyWarnings([{ name: "Paracetamol + clorzoxazona" }], "penicilina")[0].reason, /clorzoxazona/, "en las combinaciones dice cuál falta");
+  assert.match(allergyWarnings([{ name: "Amoxicilna 500" }], "aspirina")[0].reason, /¿Quisiste decir Amoxicilina\?/);
+  assert.deepEqual(allergyWarnings([{ name: "Marcarrara" }], "Sin alergias conocidas"), [], "sin alergias no hay nada que revisar");
+});
+
+test("controlados: también con dosis o con la marca, y avisa si el medicamento se escribió en las indicaciones", () => {
+  assert.equal(drugFacts("Clonazepam 2 mg").control, "retenida");
+  assert.equal(drugFacts("Ravotril gotas").control, "retenida");
+  assert.equal(drugFacts("Concerta 18").control, "cheque");
+  assert.equal(prescriptionControl([{ name: "Paracetamol 500 mg" }, { name: "Morfina 10 mg/ml" }]), "cheque");
+  assert.equal(allergyMentions("Reposo. Tomar amoxicilina 500 mg cada 8 h y control", "penicilina").length, 1);
+  assert.deepEqual(allergyMentions("Evitar penicilina y derivados", "penicilina"), [], "decir que la evite no es recetarla");
 });

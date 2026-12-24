@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Printer } from "lucide-react";
 import { CLINICAL_LOCKED_EVENT } from "@/data/consultations/ConsultationsRepository";
+import { reservedText } from "@/lib/clinical/careReasons";
 
 type Summary = {
   patient: { fullName: string; run: string; age: number | null; gender: string | null; phone: string | null; email: string | null };
@@ -12,6 +13,7 @@ type Summary = {
     professional: string;
     specialty: string | null;
     attention: string;
+    reserved?: string | null;
     chiefComplaint: string;
     diagnosis: string;
     evolution: string;
@@ -70,7 +72,7 @@ export default function PatientClinicalSummary({ patientId }: { patientId: strin
     { label: "Alergias", value: background.allergies, alert: true },
     { label: "Enfermedades", value: background.diseases },
     { label: "Medicamentos", value: background.medications },
-    { label: "Cirugias", value: background.surgeries },
+    { label: "Cirugías", value: background.surgeries },
   ];
 
   return (
@@ -84,7 +86,7 @@ export default function PatientClinicalSummary({ patientId }: { patientId: strin
       <article className="print-target rounded-2xl border border-slate-200 bg-white px-8 py-7 text-slate-800 shadow-sm">
         <header className="flex items-end justify-between border-b-2 border-accent pb-4">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">Resumen clinico</p>
+            <p className="text-[11px] uppercase tracking-[0.16em] text-slate-400">Resumen clínico</p>
             <h1 className="font-display text-2xl font-bold text-slate-900">{patient.fullName}</h1>
             <p className="text-sm text-slate-500">
               RUN {patient.run}
@@ -112,7 +114,7 @@ export default function PatientClinicalSummary({ patientId }: { patientId: strin
             <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-accent-strong">Planes en curso</h2>
             <ul className="space-y-1 text-[13px]">
               {plans.map((plan) => (
-                <li key={plan.name}>{plan.name} · sesion {plan.done} de {plan.total}</li>
+                <li key={plan.name}>{plan.name} · sesión {plan.done} de {plan.total}</li>
               ))}
             </ul>
           </section>
@@ -120,7 +122,7 @@ export default function PatientClinicalSummary({ patientId }: { patientId: strin
 
         <section className="mt-6">
           <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-accent-strong">Atenciones ({visits.length})</h2>
-          {visits.length === 0 && <p className="text-sm text-slate-400">Aun no hay atenciones cerradas.</p>}
+          {visits.length === 0 && <p className="text-sm text-slate-400">Todavía no hay atenciones cerradas.</p>}
           <ol className="space-y-4">
             {visits.map((visit) => (
               <li key={visit.date} className="break-inside-avoid rounded-xl border border-slate-100 p-4">
@@ -131,14 +133,15 @@ export default function PatientClinicalSummary({ patientId }: { patientId: strin
                   {visit.professional}
                   {visit.specialty ? ` · ${visit.specialty}` : ""}
                 </p>
+                {visit.reserved ? <p className="mb-1 text-[13px] text-slate-500">{reservedText(visit.reserved)}</p> : null}
                 <dl className="space-y-1">
                   <Row label="Motivo" value={visit.chiefComplaint} />
-                  <Row label="Diagnostico" value={visit.diagnosis} />
-                  <Row label="Evolucion" value={visit.evolution} />
+                  <Row label="Diagnóstico" value={visit.diagnosis} />
+                  <Row label="Evolución" value={visit.evolution} />
                   <Row label="Receta" value={visit.prescription} />
                   <Row label="Indicaciones" value={visit.indications} />
                   <Row label="Plan" value={visit.carePlan} />
-                  <Row label="Derivacion" value={visit.referral} />
+                  <Row label="Derivación" value={visit.referral} />
                 </dl>
               </li>
             ))}
@@ -146,7 +149,7 @@ export default function PatientClinicalSummary({ patientId }: { patientId: strin
         </section>
 
         <p className="mt-8 text-[10px] text-slate-400">
-          Documento con datos sensibles (Ley 20.584). Su emision quedo registrada en el registro de accesos de la ficha.
+          Documento con datos sensibles (Ley 20.584). Su emisión quedó registrada en el registro de accesos de la ficha.
         </p>
       </article>
     </div>

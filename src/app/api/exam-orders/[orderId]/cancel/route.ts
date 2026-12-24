@@ -10,7 +10,7 @@ const schema = z.object({ reason: z.string().trim().min(3, "Escribe el motivo.")
 /** GC04 · Anula una orden sin resultados (queda con el motivo). */
 export async function POST(req: Request, { params }: { params: { orderId: string } }) {
   try {
-    const session = await examSession();
+    const session = await examSession({ orderId: params.orderId });
     const body = schema.safeParse(await req.json().catch(() => null));
     if (!body.success) return NextResponse.json({ ok: false, error: body.error.issues[0]?.message ?? "Escribe el motivo." }, { status: 400 });
     const order = await ExamOrdersService.cancel(session, { id: params.orderId, reason: body.data.reason });

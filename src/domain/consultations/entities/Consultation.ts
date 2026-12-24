@@ -13,6 +13,7 @@
  */
 
 import type { AttentionTypeDef, SpecialtyKey } from "@/lib/clinical/attentionTypes";
+import type { AttentionCopy } from "@/lib/clinical/attentionCopy";
 
 /** Secciones narrativas de la consulta. Se guardan como Observation STRING. */
 export type ConsultationSectionKey =
@@ -152,6 +153,8 @@ export type ConsultationVitalReading = {
 
 /** Consulta anterior del paciente, resumida para la linea de tiempo. */
 export type ConsultationTimelineEntry = {
+  /** Área de salud mental si la nota es reservada para quien mira: se ve que existió, no lo que dice. */
+  reserved?: string | null;
   id: string;
   startedAt: string;
   appointmentId: string | null;
@@ -226,9 +229,20 @@ export type ConsultationBootstrap = {
   catalog: ConsultationCatalog;
   attention: ConsultationAttention;
   background: PatientBackgroundData;
+  /** Alergias leídas de un solo lugar, igual que en la receta y en el documento. */
+  allergies: ConsultationAllergies;
+  /** Recetas de esta cita; las anuladas no salen en el documento. */
+  prescriptions: ConsultationPrescription[];
+  /** Lo ya firmado sobre esta misma cita, de lo más nuevo a lo más antiguo. */
+  signed: Array<{ visitId: string; signedAt: string }>;
   previousFields: Record<string, PreviousFieldValue>;
   consent: ConsultationConsent;
 };
+
+/** recorded = tiene; none = se preguntó y no tiene; missing = nadie lo ha anotado; unreadable = no se pudo leer. */
+export type ConsultationAllergies = { text: string; status: "recorded" | "none" | "missing" | "unreadable" };
+
+export type ConsultationPrescription = { text: string; voided: boolean };
 
 export type ConsultationStartInput = {
   attentionTypeKey: string;
@@ -268,6 +282,8 @@ export type ConsultationCharge = {
 };
 
 export type ConsultationClosureInput = {
+  /** La atención que se está firmando: un segundo clic no puede cerrar otra. */
+  visitId?: string | null;
   draft: ConsultationDraft;
   followUp: ConsultationFollowUp | null;
   charge: ConsultationCharge | null;
@@ -283,4 +299,6 @@ export type ConsultationClosureResult = {
   createdPlanId: string | null;
   chargeRegistered: boolean;
   warnings: string[];
+  /** Copia de lo firmado, tal como quedó guardada. null si el paciente no vino. */
+  document: AttentionCopy | null;
 };

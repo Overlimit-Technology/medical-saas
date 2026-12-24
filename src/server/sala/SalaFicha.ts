@@ -9,6 +9,7 @@ import type { AttentionTypeDef } from "@/lib/clinical/attentionTypes";
 import { SALA_TYPES, SESSION_KEY, isSalaType, missingToClose, shortSession, type Values } from "@/lib/sala-kine/ficha";
 import { BLOCK_SYSTEM, ConsultationsService } from "@/server/consultations/ConsultationsService";
 import { currentVersion } from "@/server/clinical/ClinicalVersions";
+import { patientAllergies } from "@/server/clinical/patientBackground";
 import { ClinicalHistoryService } from "@/server/clinical/ClinicalHistoryService";
 import { ConsentRequestService } from "@/server/consents/ConsentRequestService";
 import { decryptField } from "@/server/security/fieldCrypto";
@@ -45,11 +46,20 @@ async function previousOf(clinicId: string, patientId: string, appointmentId: st
   return last ? { at: last.startedAt.toISOString(), typeKey: last.attentionTypeKey, values: valuesOf(last.observations) } : null;
 }
 
-async function alertsOf(patientId: string) {
-  const row = await prisma.patientBackground.findUnique({ where: { patientId }, select: { data: true } });
-  if (!row) return { allergies: "", contraindications: "" };
-  const data = JSON.parse(decryptField(row.data)) as Record<string, string>;
-  return { allergies: data.allergies ?? "", contraindications: data.contraindications ?? "" };
+/** Sus alergias salen del mismo lugar que en la consulta. No poder leerlas se dice: no es lo mismo que no tener. */
+async function alertsOf(clinicId: string, patientId: string) {
+  const [allergies, row] = await Promise.all([
+    patientAllergies(clinicId, patientId),
+    prisma.patientBackground.findFirst({ where: { patientId, clinicId }, select: { data: true } }),
+  ]);
+  const unreadable = "No pudimos leerlas. Pregúntale y avísale a administración.";
+  let contraindications = "";
+  try {
+    contraindications = row ? ((JSON.parse(decryptField(row.data)) as Record<string, string>).contraindications ?? "") : "";
+  } catch {
+    contraindications = unreadable;
+  }
+  return { allergies: allergies.status === "unreadable" ? unreadable : allergies.text, contraindications };
 }
 
 function assertTypeAllowed(grant: SalaGrant, key: string) {
@@ -68,7 +78,7 @@ export const SalaFicha = {
       prisma.patient.findFirstOrThrow({ where: { id: grant.patientId, clinicId }, select: { firstName: true, lastName: true, birthDate: true } }),
       prisma.appointment.findFirstOrThrow({ where: { id: grant.appointmentId, clinicId }, select: { startAt: true, attentionTypeKey: true, doctorId: true } }),
       visitsOf(clinicId, grant.appointmentId),
-      alertsOf(grant.patientId),
+      alertsOf(clinicId, grant.patientId),
     ]);
     assertOwnDraft(grant, open);
     const limited = grant.mode === "limited";

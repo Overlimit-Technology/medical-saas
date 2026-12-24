@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, ClipboardList, FlaskConical, NotebookPen, Pill, Stethoscope } from "lucide-react";
+import { AlertTriangle, ClipboardList, FlaskConical, Lock, NotebookPen, Pill, Stethoscope } from "lucide-react";
 import { CLINICAL_LOCKED_EVENT } from "@/data/consultations/ConsultationsRepository";
 import { CLINICAL_UNLOCKED_EVENT } from "@/presentation/clinical/ClinicalLock";
+import CareGate from "@/presentation/clinical/CareGate";
+import { reservedText } from "@/lib/clinical/careReasons";
 import { Badge, Button, SidePanel } from "@/presentation/ui";
 import type { ClinicalSnapshot as Snapshot, SnapshotVisit } from "@/lib/clinical/clinicalSnapshot";
 
@@ -30,7 +32,17 @@ const rowClass = "flex w-full items-start justify-between gap-3 rounded-lg px-3 
  * exámenes, tratamientos en curso y la última evolución. Cada dato abre su registro aquí mismo. Pide el PIN y queda
  * en el registro de accesos (lo hace la ruta).
  */
-export function ClinicalSnapshotPanel({ patientId, open, onClose }: { patientId: string; open: boolean; onClose: () => void }) {
+export function ClinicalSnapshotPanel({ patientId, name, open, onClose }: { patientId: string; name?: string; open: boolean; onClose: () => void }) {
+  return (
+    <SidePanel open={open} onClose={onClose} width={680} title="Resumen clínico" description="Lo importante de la ficha de un vistazo. Toca un dato para ver su registro.">
+      <CareGate patientId={patientId} name={name} what="su resumen">
+        <SnapshotBody patientId={patientId} open={open} />
+      </CareGate>
+    </SidePanel>
+  );
+}
+
+function SnapshotBody({ patientId, open }: { patientId: string; open: boolean }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -63,7 +75,7 @@ export function ClinicalSnapshotPanel({ patientId, open, onClose }: { patientId:
   const s = data?.snapshot;
 
   return (
-    <SidePanel open={open} onClose={onClose} width={680} title="Resumen clínico" description="Lo importante de la ficha de un vistazo. Toca un dato para ver su registro.">
+    <>
       {error ? (
         <div className="flex flex-col items-start gap-2">
           <p role="alert" className="text-sm text-danger">{error}</p>
@@ -176,6 +188,14 @@ export function ClinicalSnapshotPanel({ patientId, open, onClose }: { patientId:
               </button>
             ) : null}
           </Section>
+          {s.reserved ? (
+            <p className="flex items-start gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm text-ink-2">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" aria-hidden />
+              <span>
+                {s.reserved.count === 1 ? "Hay una nota reservada" : `Hay ${s.reserved.count} notas reservadas`} de {s.reserved.area}. {s.reserved.count === 1 ? "La lee" : "Las lee"} quien atiende a la persona en salud mental.
+              </span>
+            </p>
+          ) : null}
           {s.visitsCount > 60 ? <p className="text-xs text-ink-3">Se revisaron las 60 atenciones más recientes de {s.visitsCount}.</p> : null}
         </div>
       )}
@@ -187,6 +207,7 @@ export function ClinicalSnapshotPanel({ patientId, open, onClose }: { patientId:
         title={detail?.kind === "visit" ? `Atención del ${day(detail.visit.date)}` : "Orden de examen"}
         description={detail?.kind === "visit" ? `${detail.visit.attention} · ${detail.visit.professional}` : undefined}
       >
+        {detail?.kind === "visit" && detail.visit.reserved ? <p className="mb-3 text-sm text-ink-3">{reservedText(detail.visit.reserved)}</p> : null}
         {detail?.kind === "visit" ? (
           <dl className="flex flex-col gap-3 text-sm">
             {(
@@ -212,7 +233,7 @@ export function ClinicalSnapshotPanel({ patientId, open, onClose }: { patientId:
           <ExamDetail patientId={patientId} examId={detail.examId} />
         ) : null}
       </SidePanel>
-    </SidePanel>
+    </>
   );
 }
 
@@ -257,14 +278,14 @@ function ExamDetail({ patientId, examId }: { patientId: string; examId: string }
 }
 
 /** Botón «Resumen clínico» que abre el panel. */
-export default function ClinicalSnapshotButton({ patientId, size = "sm", variant = "secondary" }: { patientId: string; size?: "sm" | "md"; variant?: "secondary" | "ghost" | "soft" }) {
+export default function ClinicalSnapshotButton({ patientId, name, size = "sm", variant = "secondary" }: { patientId: string; name?: string; size?: "sm" | "md"; variant?: "secondary" | "ghost" | "soft" }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button size={size} variant={variant} icon={Stethoscope} onClick={() => setOpen(true)}>
         Resumen clínico
       </Button>
-      <ClinicalSnapshotPanel patientId={patientId} open={open} onClose={() => setOpen(false)} />
+      <ClinicalSnapshotPanel patientId={patientId} name={name} open={open} onClose={() => setOpen(false)} />
     </>
   );
 }

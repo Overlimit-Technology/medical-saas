@@ -11,6 +11,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Delete, KeyRound, Loader2, Lock, ShieldCheck } from "lucide-react";
 import { CLINICAL_LOCKED_EVENT } from "@/data/consultations/ConsultationsRepository";
+import { SESSION_BACK_EVENT } from "@/presentation/shell/useShell";
 import { gsap, popIn, reduced } from "@/presentation/ui/fx";
 
 export const CLINICAL_UNLOCKED_EVENT = "zensya:clinical-unlocked";
@@ -18,7 +19,7 @@ export const CLINICAL_UNLOCKED_EVENT = "zensya:clinical-unlocked";
 type Status = { required?: boolean; hasPin: boolean; unlocked: boolean; blocked: boolean; idleSeconds: number };
 type Mode = "loading" | "open" | "pin" | "setup";
 
-const LockContext = createContext<{ lock: () => void }>({ lock: () => {} });
+const LockContext = createContext<{ lock: () => void; present: boolean }>({ lock: () => {}, present: false });
 export const useClinicalLock = () => useContext(LockContext);
 
 const WARN_SECONDS = 15;
@@ -33,7 +34,17 @@ async function api(method: "GET" | "POST" | "DELETE", body?: unknown) {
   return { ok: res.ok && Boolean(data?.ok), status: res.status, item: data?.item, error: data?.error, code: data?.code };
 }
 
-export default function ClinicalLock({ children }: { children: React.ReactNode }) {
+/**
+ * `inline` tapa solo su parte de la pantalla (una pestaña, un panel) y deja usar el resto de la app. Si más arriba ya
+ * hay un candado, no agrega otro.
+ */
+export default function ClinicalLock({ children, inline = false }: { children: React.ReactNode; inline?: boolean }) {
+  const { present } = useClinicalLock();
+  if (inline && present) return <>{children}</>;
+  return <Lockable inline={inline}>{children}</Lockable>;
+}
+
+function Lockable({ children, inline }: { children: React.ReactNode; inline: boolean }) {
   const [mode, setMode] = useState<Mode>("loading");
   const [mounted, setMounted] = useState(false);
   const [idleSeconds, setIdleSeconds] = useState(120);
@@ -105,9 +116,19 @@ export default function ClinicalLock({ children }: { children: React.ReactNode }
     [applyStatus]
   );
 
+  // Se había cerrado la sesión y volvió a entrar: si además venció el PIN, se pide; si no, se retoma lo que falló.
+  useEffect(() => {
+    const onBack = () =>
+      void api("GET").then((r) => {
+        if (r.item) (r.item.unlocked ? onUnlocked : applyStatus)(r.item);
+      });
+    window.addEventListener(SESSION_BACK_EVENT, onBack);
+    return () => window.removeEventListener(SESSION_BACK_EVENT, onBack);
+  }, [applyStatus, onUnlocked]);
+
   if (mode === "loading") {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center text-slate-400">
+      <div className={`flex items-center justify-center text-slate-400 ${inline ? "min-h-[120px]" : "min-h-[50vh]"}`}>
         <Loader2 className="animate-spin" size={22} />
       </div>
     );
@@ -116,7 +137,8 @@ export default function ClinicalLock({ children }: { children: React.ReactNode }
   const locked = mode !== "open";
 
   return (
-    <LockContext.Provider value={{ lock }}>
+    <LockContext.Provider value={{ lock, present: true }}>
+      <div className={inline ? "grid grid-cols-1 [&>*]:[grid-area:1/1]" : "contents"}>
       {mounted && (
         <div aria-hidden={locked} {...(locked ? ({ inert: "" } as Record<string, string>) : {})} className={locked ? "pointer-events-none select-none blur-md transition-[filter] duration-300" : "transition-[filter] duration-300"}>
           {children}
@@ -129,12 +151,12 @@ export default function ClinicalLock({ children }: { children: React.ReactNode }
           onClick={() => (lastActivity.current = Date.now())}
           className="animate-fade-in fixed bottom-5 right-5 z-[70] inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xl"
         >
-          <Lock size={13} /> La ficha se bloquea en {left} s · Seguir aqui
+          <Lock size={13} /> La ficha se bloquea en {left} s · Seguir aquí
         </button>
       )}
 
       {locked && (
-        <div className={`${mounted ? "fixed inset-0 z-[80] bg-slate-900/30" : "relative min-h-[70vh]"} flex items-center justify-center px-4`}>
+        <div className={`${inline ? "relative z-10 py-4" : mounted ? "fixed inset-0 z-[80] bg-slate-900/30" : "relative min-h-[70vh]"} flex items-center justify-center px-4`}>
           {mode === "pin" ? (
             <PinPad onUnlocked={onUnlocked} onNeedSetup={(blocked) => { setBlockedNotice(blocked); setMode("setup"); }} />
           ) : (
@@ -142,6 +164,7 @@ export default function ClinicalLock({ children }: { children: React.ReactNode }
           )}
         </div>
       )}
+      </div>
     </LockContext.Provider>
   );
 }
@@ -193,6 +216,8 @@ function PinPad({ onUnlocked, onNeedSetup }: { onUnlocked: (s: Status) => void; 
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Con el resto de la app a mano, lo que se escribe en otro campo no es el PIN.
+      if (e.target instanceof HTMLElement && e.target.closest("input,textarea,select,[contenteditable='true']")) return;
       if (/^\d$/.test(e.key)) press(e.key);
       else if (e.key === "Backspace") setPin((c) => c.slice(0, -1));
       else if (e.key === "Enter") void submit(pin);
@@ -209,7 +234,7 @@ function PinPad({ onUnlocked, onNeedSetup }: { onUnlocked: (s: Status) => void; 
       <h2 className="mt-4 text-lg font-semibold text-slate-900">Ficha bloqueada</h2>
       <p className="mt-1 text-sm text-slate-500">Ingresa tu PIN para seguir atendiendo.</p>
 
-      <div ref={dotsRef} className="mt-6 flex justify-center gap-2.5" aria-label={`${pin.length} digitos ingresados`}>
+      <div ref={dotsRef} className="mt-6 flex justify-center gap-2.5" aria-label={`${pin.length} dígitos ingresados`}>
         {Array.from({ length: 6 }, (_, i) => (
           <span
             key={i}
@@ -217,7 +242,7 @@ function PinPad({ onUnlocked, onNeedSetup }: { onUnlocked: (s: Status) => void; 
           />
         ))}
       </div>
-      <p className={`mt-3 min-h-[1.25rem] text-xs ${error ? "text-rose-600" : "text-slate-400"}`}>{error ?? "4 a 6 numeros"}</p>
+      <p className={`mt-3 min-h-[1.25rem] text-xs ${error ? "text-rose-600" : "text-slate-400"}`}>{error ?? "4 a 6 números"}</p>
 
       <div className="mt-3 grid grid-cols-3 gap-2.5">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
@@ -238,7 +263,7 @@ function PinPad({ onUnlocked, onNeedSetup }: { onUnlocked: (s: Status) => void; 
       </div>
 
       <button type="button" onClick={() => onNeedSetup(false)} className="mt-5 text-xs font-medium text-slate-400 underline-offset-2 hover:text-accent-strong hover:underline">
-        Olvide mi PIN
+        Olvidé mi PIN
       </button>
     </Card>
   );
@@ -283,15 +308,15 @@ function PinSetup({ blocked, onDone }: { blocked: boolean; onDone: (s: Status) =
       <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/12 text-accent-strong">
         {blocked ? <KeyRound size={20} /> : <ShieldCheck size={20} />}
       </span>
-      <h2 className="mt-4 text-lg font-semibold text-slate-900">{blocked ? "PIN bloqueado" : "Crea tu PIN clinico"}</h2>
+      <h2 className="mt-4 text-lg font-semibold text-slate-900">{blocked ? "PIN bloqueado" : "Crea tu PIN"}</h2>
       <p className="mt-1 text-sm text-slate-500">
         {blocked
-          ? "Hubo demasiados intentos. Confirma tu contrasena y elige un PIN nuevo."
+          ? "Hubo demasiados intentos. Confirma tu contraseña y elige un PIN nuevo."
           : "Lo pediremos al abrir fichas y cuando el equipo quede sin uso por 2 minutos."}
       </p>
       <form onSubmit={submit} className="mt-5 space-y-3 text-left">
         <label className="block">
-          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Tu contrasena</span>
+          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Tu contraseña</span>
           <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
         </label>
         <div className="grid grid-cols-2 gap-3">
@@ -300,11 +325,11 @@ function PinSetup({ blocked, onDone }: { blocked: boolean; onDone: (s: Status) =
             <input inputMode="numeric" autoComplete="off" type="password" required minLength={4} value={pin} onChange={(e) => setPin(digits(e.target.value))} className={`${input} tracking-[0.4em]`} />
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Repitelo</span>
+            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Repítelo</span>
             <input inputMode="numeric" autoComplete="off" type="password" required minLength={4} value={confirm} onChange={(e) => setConfirm(digits(e.target.value))} className={`${input} tracking-[0.4em]`} />
           </label>
         </div>
-        <p className="text-xs text-slate-400">4 a 6 numeros, sin repetidos ni correlativos (1234, 0000).</p>
+        <p className="text-xs text-slate-400">4 a 6 números, sin repetidos ni correlativos (1234, 0000).</p>
         {error && <p className="text-sm text-rose-600">{error}</p>}
         <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-3 text-sm font-semibold text-on-accent transition-all hover:bg-accent disabled:opacity-60">
           {busy && <Loader2 size={16} className="animate-spin" />} Guardar PIN y abrir la ficha

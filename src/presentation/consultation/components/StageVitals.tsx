@@ -7,7 +7,9 @@ import type {
   ConsultationVitalKey,
 } from "@/domain/consultations/entities/Consultation";
 import { CONSULTATION_STAGES, VITALS_LAYOUT } from "../consultation.constants";
+import { vitalProblems } from "@/lib/clinical/vitals";
 import { computeBmi, evaluateVital, formatRelative } from "../consultation.utils";
+import { ui } from "../consultation.ui";
 import StagePanel from "./StagePanel";
 import VitalCard from "./VitalCard";
 
@@ -41,6 +43,9 @@ export default function StageVitals({
   const hasPrevious = Object.keys(lastVitals).length > 0;
   const lastReading = Object.values(lastVitals)[0];
 
+  // Presión escrita al revés: cada número por separado es posible, los dos juntos no.
+  const reversed = vitalProblems(draft.vitals).find((p) => p.label === "Presión");
+
   const outOfRange = VITALS_LAYOUT.flatMap((group) => group.keys).filter((key) => {
     const flag = evaluateVital(key, draft.vitals[key]);
     return flag === "low" || flag === "high";
@@ -54,19 +59,17 @@ export default function StageVitals({
           <button
             type="button"
             onClick={onCopyPrevious}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition-all duration-200 hover:-translate-y-px hover:border-accent/50 hover:text-accent-strong"
+            className={ui.soft}
           >
-            <CopyPlus size={13} />
-            Traer los ultimos valores
+            <CopyPlus size={14} />
+            Traer los últimos valores
           </button>
         ) : null
       }
     >
       <div className="space-y-5">
         {hasPrevious && lastReading && (
-          <p className="text-xs text-slate-400">
-            La comparativa usa la ultima medicion registrada, de {formatRelative(lastReading.effectiveAt)}.
-          </p>
+          <p className={ui.help}>Se comparan con la última medición, de {formatRelative(lastReading.effectiveAt)}.</p>
         )}
 
         {VITALS_LAYOUT.map((group, groupIndex) => (
@@ -91,10 +94,10 @@ export default function StageVitals({
                 </div>
               ))}
 
-              {group.title === "Antropometria" && (
+              {group.keys.includes("height") && (
                 <div
                   className={`animate-rise-in flex flex-col justify-center rounded-2xl border p-3.5 transition-colors duration-300 ${
-                    bmi ? BMI_TONES[bmi.tone] : "border-dashed border-slate-200 bg-slate-50/50"
+                    bmi ? BMI_TONES[bmi.tone] : "border-dashed border-[#c3ced6] bg-[#f4f7f9]"
                   }`}
                   style={{ animationDelay: "160ms" }}
                 >
@@ -103,29 +106,41 @@ export default function StageVitals({
                   </p>
                   {bmi ? (
                     <>
-                      <p className="mt-2 text-2xl font-semibold tabular-nums">{bmi.value}</p>
+                      <p className="mt-2 text-2xl font-semibold tabular-nums">{String(bmi.value).replace(".", ",")}</p>
                       <p className="text-xs font-medium">{bmi.label}</p>
                     </>
                   ) : (
-                    <p className="mt-2 text-xs text-slate-400">
-                      Ingresa peso y talla para calcularlo.
-                    </p>
+                    <p className={`${ui.help} mt-2`}>Escribe peso y talla y se calcula solo.</p>
                   )}
                 </div>
               )}
             </div>
+            {group.keys.includes("systolicBp") && reversed ? (
+              <div role="alert" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-[#e5484d]/50 bg-[#fde4e4] px-4 py-2.5 text-[13.5px] text-[#b91c1c]">
+                <span>{reversed.problem}</span>
+                {reversed.fix && !readOnly ? (
+                  <button
+                    type="button"
+                    onClick={() => (Object.entries(reversed.fix!) as Array<[ConsultationVitalKey, string]>).forEach(([key, value]) => onVitalChange(key, value))}
+                    className="inline-flex min-h-9 items-center rounded-full border border-[#e5484d]/50 bg-white px-3 text-[13px] font-semibold hover:bg-[#fde4e4]"
+                  >
+                    Darlas vuelta
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ))}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm">
-          <p className="text-slate-500">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#f4f7f9] px-4 py-3 text-[14px]">
+          <p className="text-[#4a5c6d]">
             {measured === 0
               ? "Sin mediciones registradas en esta consulta."
               : `${measured} ${measured === 1 ? "medición registrada" : "mediciones registradas"}.`}
           </p>
           {outOfRange.length > 0 && (
-            <p className="animate-pop-in font-medium text-amber-700">
-              {outOfRange.length} fuera del rango de referencia
+            <p className="animate-pop-in font-medium text-amber-800">
+              {outOfRange.length} fuera de lo normal
             </p>
           )}
         </div>

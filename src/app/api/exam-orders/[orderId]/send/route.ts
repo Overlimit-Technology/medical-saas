@@ -11,7 +11,7 @@ const schema = z.object({ via: z.array(z.enum(["lab", "patient_email", "hand", "
 /** GC04 · Entrega la orden al paciente (en mano, correo o portal) o la envía al laboratorio por correo. */
 export async function POST(req: Request, { params }: { params: { orderId: string } }) {
   try {
-    const session = await examSession();
+    const session = await examSession({ orderId: params.orderId });
     const body = schema.safeParse(await req.json().catch(() => null));
     if (!body.success) return NextResponse.json({ ok: false, error: body.error.issues[0]?.message ?? "Elige cómo entregarla." }, { status: 400 });
     const order = await ExamOrdersService.send(session, { id: params.orderId, via: body.data.via });

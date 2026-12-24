@@ -3,9 +3,10 @@
  * de ediciones sin inundar la tabla (el autoguardado escribe cada pocos segundos).
  */
 import { NextResponse } from "next/server";
-import { ClinicalConflictError } from "@/server/clinical/ClinicalVersions";
+import { ClinicalConflictError, VisitClosedError } from "@/server/clinical/ClinicalVersions";
 import { prisma } from "@/lib/prisma";
 import { ClinicalLockedError } from "@/server/clinical/clinicalPin";
+import { CareAccessError, ReservedNoteError } from "@/server/clinical/CareAccess";
 import { ClinicalKeyError } from "@/server/security/fieldCrypto";
 import { classifyUnexpected } from "@/server/monitoring/scrub";
 import { currentRoute, reportError } from "@/server/monitoring/errorMonitor";
@@ -17,12 +18,17 @@ export function clinicalError(error: unknown, fallback: string) {
   if (error instanceof ClinicalLockedError) {
     return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: 423 });
   }
+  // No atiende a esta persona: la pantalla ofrece los motivos en vez de un error.
+  if (error instanceof CareAccessError) {
+    return NextResponse.json({ ok: false, error: error.message, code: error.code, patientId: error.patientId }, { status: error.status });
+  }
+  if (error instanceof ReservedNoteError) return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: error.status });
   // PS09: falta la clave, es inválida o no coincide con los datos: 503 con el aviso para el equipo.
   if (error instanceof ClinicalKeyError) {
     return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: 503 });
   }
   // PA03: otra persona editó el registro desde la versión que tenía la pantalla.
-  if (error instanceof ClinicalConflictError) {
+  if (error instanceof ClinicalConflictError || error instanceof VisitClosedError) {
     return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: 409 });
   }
   const unexpected = classifyUnexpected(error);

@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 /** F-006 · GET: recetas del paciente (con ?setup=1, además lo que necesita el armador). */
 export async function GET(req: Request, { params }: { params: { id: string } }) {
   try {
-    const session = await rxSession();
+    const session = await rxSession({ patientId: params.id });
     const setup = new URL(req.url).searchParams.get("setup") ? await PrescriptionsService.setup(session, params.id) : null;
     const items = await PrescriptionsService.list(session, params.id);
     await logRxAccess(session, params.id, "VIEW", null, req);
@@ -25,12 +25,13 @@ const schema = z.object({
   notes: z.string().max(4000).nullish(),
   acknowledgeAllergies: z.boolean().optional(),
   publish: z.boolean().optional(),
+  allergies: z.string().max(1000).nullish(),
 });
 
 /** F-006 · POST: emite la receta y su PDF. */
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
-    const session = await rxSession();
+    const session = await rxSession({ patientId: params.id });
     const body = schema.safeParse(await req.json().catch(() => null));
     if (!body.success) return NextResponse.json({ ok: false, error: "Revisa la receta." }, { status: 400 });
     const rx = await PrescriptionsService.create(session, { ...body.data, patientId: params.id });

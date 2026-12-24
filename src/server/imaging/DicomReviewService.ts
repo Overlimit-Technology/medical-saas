@@ -4,6 +4,7 @@ import { anonymizeDicom, AnonymizeError } from "@/lib/imaging/dicomAnonymize";
 import { canEditAnnotation, canShareStudy, portalCanSeeStudy, sanitizeAnnotation, type StoredAnnotation } from "@/lib/imaging/viewerAnnotations";
 import { professionalName } from "@/lib/people/professionalName";
 import { AuditService } from "@/server/audit/AuditService";
+import { requireCareAccess } from "@/server/clinical/CareAccess";
 import { decryptField, encryptField } from "@/server/security/fieldCrypto";
 import { DicomError } from "@/server/imaging/DicomService";
 import { openDicomStream } from "@/server/imaging/dicomStorage";
@@ -21,6 +22,7 @@ async function studyOf(actor: Actor, studyId: string) {
     select: { id: true, patientId: true, modalities: true, description: true, studyDate: true, status: true, portalSharedAt: true, portalSharedById: true, deletedAt: true },
   });
   if (!study) throw new DicomError("Estudio no encontrado.", 404, "DICOM_NOT_FOUND");
+  await requireCareAccess(actor, study.patientId);
   return study;
 }
 
@@ -169,6 +171,7 @@ export const DicomReviewService = {
       select: { storageKey: true, storageProvider: true, series: { select: { study: { select: { id: true, patientId: true } } } } },
     });
     if (!inst) throw new DicomError("Imagen no encontrada.", 404, "DICOM_NOT_FOUND");
+    await requireCareAccess(actor, inst.series.study.patientId);
     try {
       const result = anonymizeDicom(await readWhole(inst.storageKey, inst.storageProvider));
       await AuditService.record({

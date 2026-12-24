@@ -14,9 +14,8 @@ const querySchema = z.object({
 });
 
 /**
- * ADMIN: todas las boletas de la sede.
- * SECRETARY: solo las de profesionales con delegacion del SII vigente.
- * DOCTOR: solo las propias.
+ * Con permiso de Liquidaciones (o administracion): todas las boletas de la sede.
+ * DOCTOR: solo las propias. Nadie mas: traen montos que gana cada profesional.
  */
 export async function GET(req: Request) {
   try {
@@ -36,11 +35,10 @@ export async function GET(req: Request) {
 
     if (session.role === "ADMIN" || session.isSuperAdmin || session.permissions.includes("LIQUIDACIONES")) {
       invoices = await ProfessionalInvoicesService.list(base);
-    } else if (session.role === "SECRETARY") {
-      const all = await ProfessionalInvoicesService.list(base);
-      invoices = all.filter((invoice) => invoice.delegationActive);
-    } else {
+    } else if (session.role === "DOCTOR") {
       invoices = await ProfessionalInvoicesService.list({ ...base, doctorId: session.userId });
+    } else {
+      throw new Error("Acceso denegado.");
     }
 
     return NextResponse.json({ ok: true, data: { invoices, role: session.role } });

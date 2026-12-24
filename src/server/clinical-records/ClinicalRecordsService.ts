@@ -1,7 +1,9 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { diffValues, recordVersion } from "@/server/clinical/ClinicalVersions";
 import { formatChile } from "@/lib/chileTime";
 import { professionalName } from "@/lib/people/professionalName";
+import { AUTHOR_AREA, ReservedNoteError, reservedFor, type Viewer } from "@/server/clinical/CareAccess";
 
 type ValueInput = {
   fieldId: string;
@@ -19,56 +21,48 @@ type UpdateRecordInput = {
   values: ValueInput[];
 };
 
+const LIST_INCLUDE = {
+  template: { select: { id: true, name: true, includeLogo: true } },
+  doctor: { select: { id: true, profile: { select: { firstName: true, lastName: true, signatureUrl: true } }, ...AUTHOR_AREA } },
+  values: { include: { field: { select: { id: true, label: true, fieldType: true, position: true, isRequired: true, options: true } } } },
+} satisfies Prisma.ClinicalRecordInclude;
+
+type ListRow = Prisma.ClinicalRecordGetPayload<{ include: typeof LIST_INCLUDE }>;
+
+/** Cada ficha tal como la puede ver quien mira: la edita quien la escribió, y las de salud mental ajenas salen sin contenido. */
+async function forViewer(viewer: Viewer, rows: ListRow[]) {
+  if (!rows.length) return [];
+  const reserved = await reservedFor(viewer, rows[0].patientId);
+  return rows.map(({ doctor: { doctorProfile, ...doctor }, ...row }) => {
+    const area = reserved({ doctorId: row.doctorId, doctor: { doctorProfile } });
+    return {
+      ...row,
+      doctor,
+      canEdit: row.doctorId === viewer.userId,
+      reserved: area,
+      ...(area ? { template: { ...row.template, name: "Ficha reservada" }, values: [] } : {}),
+    };
+  });
+}
+
 export class ClinicalRecordsService {
-  static async listByAppointment(clinicId: string, appointmentId: string) {
-    return prisma.clinicalRecord.findMany({
-      where: { clinicId, appointmentId },
-      include: {
-        template: { select: { id: true, name: true, includeLogo: true } },
-        doctor: {
-          select: {
-            id: true,
-            profile: { select: { firstName: true, lastName: true, signatureUrl: true } },
-          },
-        },
-        values: {
-          include: {
-            field: {
-              select: { id: true, label: true, fieldType: true, position: true, isRequired: true, options: true },
-            },
-          },
-        },
-      },
-      orderBy: { createdAt: "desc" },
-    });
+  static async listByAppointment(viewer: Viewer, appointmentId: string) {
+    return forViewer(
+      viewer,
+      await prisma.clinicalRecord.findMany({ where: { clinicId: viewer.clinicId, appointmentId }, include: LIST_INCLUDE, orderBy: { createdAt: "desc" } }),
+    );
   }
 
-  static async listByPatient(clinicId: string, patientId: string) {
-    return prisma.clinicalRecord.findMany({
-      where: { clinicId, patientId },
-      include: {
-        template: { select: { id: true, name: true, includeLogo: true } },
-        doctor: {
-          select: {
-            id: true,
-            profile: { select: { firstName: true, lastName: true, signatureUrl: true } },
-          },
-        },
-        values: {
-          include: {
-            field: {
-              select: { id: true, label: true, fieldType: true, position: true, isRequired: true, options: true },
-            },
-          },
-        },
-      },
-      orderBy: { createdAt: "desc" },
-    });
+  static async listByPatient(viewer: Viewer, patientId: string) {
+    return forViewer(
+      viewer,
+      await prisma.clinicalRecord.findMany({ where: { clinicId: viewer.clinicId, patientId }, include: LIST_INCLUDE, orderBy: { createdAt: "desc" } }),
+    );
   }
 
-  static async getById(id: string, clinicId: string) {
-    const record = await prisma.clinicalRecord.findFirst({
-      where: { id, clinicId },
+  static async getById(viewer: Viewer, id: string) {
+    const found = await prisma.clinicalRecord.findFirst({
+      where: { id, clinicId: viewer.clinicId },
       include: {
         template: {
           include: { fields: { orderBy: { position: "asc" } } },
@@ -78,6 +72,7 @@ export class ClinicalRecordsService {
           select: {
             id: true,
             profile: { select: { firstName: true, lastName: true, signatureUrl: true } },
+            ...AUTHOR_AREA,
           },
         },
         values: {
@@ -87,8 +82,11 @@ export class ClinicalRecordsService {
         },
       },
     });
-    if (!record) throw new Error("Ficha clínica no encontrada.");
-    return record;
+    if (!found) throw new Error("Ficha clínica no encontrada.");
+    const { doctor: { doctorProfile, ...doctor }, ...record } = found;
+    const area = (await reservedFor(viewer, record.patientId))({ doctorId: record.doctorId, doctor: { doctorProfile } });
+    if (area) throw new ReservedNoteError(area);
+    return { ...record, doctor };
   }
 
   static async create(clinicId: string, doctorId: string, input: CreateRecordInput) {
@@ -185,6 +183,7 @@ export class ClinicalRecordsService {
       where: { id, clinicId },
     });
     if (!record) throw new Error("Ficha clínica no encontrada.");
+    if (record.doctorId !== doctorId) throw new Error("Solo quien escribió esta ficha puede cambiarla. Si falta algo, agrega una nueva.");
 
     return prisma.$transaction(async (tx) => {
       // PA03: la edición queda como versión (campos por su nombre, antes y después cifrados).

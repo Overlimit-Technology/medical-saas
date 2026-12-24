@@ -6,6 +6,7 @@ import { requireAction } from "@/server/auth/requireAction";
 import { prisma } from "@/lib/prisma";
 import { canSeeClinical } from "@/lib/navigation";
 import { logClinicalAccess } from "@/server/audit/clinicalAccess";
+import { careOf } from "@/server/clinical/CareAccess";
 import { storageKeyBelongsTo } from "@/server/imaging/fileSignature";
 import { hasImagingFile } from "@/server/imaging/serveImaging";
 import { StorageService } from "@/server/storage/StorageService";
@@ -78,8 +79,9 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       clinicalVisitId: item.clinicalVisitId,
     });
 
-    // Sin permiso clínico: solo la lista (nombre, fecha, quién lo subió, estado), sin imagen ni observación.
-    if (!canSeeClinical(session)) {
+    // Sin permiso clínico, o sin atender a esta persona: solo la lista (nombre, fecha, quién lo subió, estado), sin
+    // imagen ni observación.
+    if (!canSeeClinical(session) || !(await careOf(session, params.id)).allowed) {
       return NextResponse.json({ ok: true, restricted: true, items: items.map((item) => shape(item, true)) });
     }
     if (items.length) await logClinicalAccess(session, "imagenologia", { patient: params.id });

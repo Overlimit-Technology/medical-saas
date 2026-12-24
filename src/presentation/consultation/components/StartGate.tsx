@@ -15,6 +15,7 @@ import {
   UserRound,
 } from "lucide-react";
 import type { ConsultationBootstrap } from "@/domain/consultations/entities/Consultation";
+import { reservedText } from "@/lib/clinical/careReasons";
 import { formatDate, formatRelative, formatTime } from "../consultation.utils";
 import AttentionTypePicker, { type PickerType } from "./AttentionTypePicker";
 import AppointmentConsents from "@/presentation/consents/AppointmentConsents";
@@ -56,6 +57,27 @@ function ArrivalChip({ bootstrap }: Pick<Props, "bootstrap">) {
   );
 }
 
+/** Sus alergias, antes de empezar. Que nadie haya preguntado no es lo mismo que no tener. */
+function AllergyNote({ allergies }: { allergies: ConsultationBootstrap["allergies"] }) {
+  if (allergies.status === "recorded") {
+    return (
+      <div className="animate-rise-in mt-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3">
+        <p className="flex items-center gap-1.5 text-[13px] font-semibold text-rose-700">
+          <TriangleAlert size={14} /> Alergias
+        </p>
+        <p className="mt-1 text-sm text-rose-800">{allergies.text}</p>
+      </div>
+    );
+  }
+  if (allergies.status === "none") return <p className="mt-5 text-sm text-slate-600">Según su ficha, no tiene alergias conocidas.</p>;
+  return (
+    <p className="mt-5 flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <TriangleAlert size={15} className="mt-0.5 shrink-0" />
+      {allergies.status === "missing" ? "Nadie ha anotado si tiene alergias. Pregúntale al empezar." : "No pudimos leer sus alergias. Pregúntale y avísale a administración."}
+    </p>
+  );
+}
+
 /**
  * Antesala de la consulta. Muestra a quien se va a atender y por que, para que
  * abrir el encuentro sea una decision informada y no un clic mas.
@@ -75,7 +97,8 @@ export default function StartGate(props: Props) {
   const onConsents = useCallback((missing: string[]) => setMissingProcedure(missing), []);
   const canStart = Boolean(selectedType) && (!needsConsent || (consentChecked && signer.trim().length >= 2)) && missingProcedure.length === 0;
   const initials = `${patient.firstName.charAt(0)}${patient.lastName.charAt(0)}`.toUpperCase();
-  const lastVisit = history.timeline[0];
+  // La última que esta persona puede leer; si todas son reservadas, se dice.
+  const lastVisit = history.timeline.find((v) => !v.reserved) ?? history.timeline[0];
   const isCancelled = appointment.status === "CANCELLED";
   const isFinished = appointment.status === "COMPLETED" || appointment.status === "NO_SHOW";
 
@@ -92,7 +115,7 @@ export default function StartGate(props: Props) {
 
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/70">
-                Consulta clinica
+                Consulta clínica
               </p>
               <h1 className="mt-1 truncate text-3xl font-semibold">{patient.fullName}</h1>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/85">
@@ -158,33 +181,26 @@ export default function StartGate(props: Props) {
             )}
           </div>
 
-          {history.carriedAllergies?.trim() && (
-            <div className="animate-rise-in mt-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-rose-700">
-                <TriangleAlert size={13} /> Alergias registradas
-              </p>
-              <p className="mt-1 text-sm text-rose-800">{history.carriedAllergies}</p>
-            </div>
-          )}
+          <AllergyNote allergies={bootstrap.allergies} />
 
           {lastVisit && (
             <div className="mt-4 rounded-2xl border border-slate-100 px-4 py-3">
               <p className="text-[13px] font-semibold text-[#34465a]">
-                Ultima consulta · {formatRelative(lastVisit.startedAt)}
+                Última consulta · {formatRelative(lastVisit.startedAt)}
               </p>
               <p className="mt-1 text-sm text-slate-700">
-                {lastVisit.diagnosis ?? lastVisit.chiefComplaint ?? "Sin registro clínico"}
+                {lastVisit.reserved ? reservedText(lastVisit.reserved) : lastVisit.diagnosis ?? lastVisit.chiefComplaint ?? "Sin registro clínico"}
               </p>
             </div>
           )}
 
           {isCancelled ? (
             <p className="mt-6 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-              Esta cita esta cancelada. Reagendala desde la agenda para poder atenderla.
+              Esta cita está cancelada. Reagéndala desde la Agenda para poder atenderla.
             </p>
           ) : !canWrite ? (
             <p className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-              Solo el profesional que atiende puede iniciar la consulta. Estas viendo la ficha en
+              Solo el profesional que atiende puede iniciar la consulta. Estás viendo la ficha en
               modo lectura.
             </p>
           ) : (
@@ -192,7 +208,7 @@ export default function StartGate(props: Props) {
               {isFinished && (
                 <p className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
                   Esta cita ya figura como cerrada. Si necesitas complementarla, al iniciar se
-                  abrira una nueva consulta sobre la misma cita.
+                  abrirá una nueva consulta sobre la misma cita.
                 </p>
               )}
 

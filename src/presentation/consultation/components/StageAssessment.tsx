@@ -24,7 +24,7 @@ const EXAM_PHRASES = [
   "Buen estado general",
   "Sin signos de alarma",
   "Examen segmentario normal",
-  "Herida sin signos de infeccion",
+  "Herida sin signos de infección",
 ];
 
 export default function StageAssessment({
@@ -33,7 +33,7 @@ export default function StageAssessment({
   readOnly,
   onSectionChange,
 }: Props) {
-  const lastVisit = bootstrap.history.timeline[0];
+  const lastVisit = bootstrap.history.timeline.find((v) => !v.reserved);
 
   return (
     <StagePanel stage={stage}>
@@ -41,7 +41,7 @@ export default function StageAssessment({
         {lastVisit?.diagnosis && (
           <div className="animate-rise-in rounded-2xl border border-slate-100 bg-slate-50/70 px-4 py-3">
             <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#34465a]">
-              <NotebookPen size={11} /> Diagnostico de {formatRelative(lastVisit.startedAt)}
+              <NotebookPen size={11} /> Diagnóstico de {formatRelative(lastVisit.startedAt)}
             </p>
             <p className="mt-1 text-sm leading-relaxed text-slate-600">{lastVisit.diagnosis}</p>
           </div>

@@ -14,9 +14,9 @@ import { popIn } from "@/presentation/ui/fx";
 const KIND_LABEL: Record<AttentionFieldKind, string> = {
   text: "Texto corto",
   longtext: "Texto largo",
-  number: "Numero",
+  number: "Número",
   checkbox: "Si / no",
-  list: "Lista (una opcion)",
+  list: "Lista (una opción)",
   checklist: "Lista (varias)",
   scale: "Escala",
   date: "Fecha",
@@ -68,7 +68,7 @@ function initial(source: AttentionTypeDef | null, mode: Props["mode"]): Draft {
       durationMinutes: 45,
       color: COLORS[0],
       shared: false,
-      blocks: [{ id: uid("b"), title: "Datos de la sesion", fields: [{ id: uid("f"), label: "Observaciones", kind: "longtext" }] }],
+      blocks: [{ id: uid("b"), title: "Datos de la sesión", fields: [{ id: uid("f"), label: "Observaciones", kind: "longtext" }] }],
     };
   }
   return {
@@ -134,11 +134,11 @@ export default function AttentionTypeEditor({ source, mode, canShare, onClose, o
 
   return (
     <div className="fixed inset-0 z-[75] flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Tipo de atencion" className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Tipo de atención" className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
         <header className="flex items-center gap-3 border-b border-slate-100 px-6 py-4">
           <span className="h-3 w-3 rounded-full" style={{ background: draft.color }} />
           <h2 className="flex-1 text-base font-semibold text-slate-900">
-            {mode === "edit" ? "Editar tipo de atencion" : mode === "duplicate" ? "Duplicar tipo de atencion" : "Nuevo tipo de atencion"}
+            {mode === "edit" ? "Editar tipo de atención" : mode === "duplicate" ? "Duplicar tipo de atención" : "Nuevo tipo de atención"}
           </h2>
           <button type="button" onClick={onClose} aria-label="Cerrar" className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
             <X size={18} />
@@ -152,7 +152,7 @@ export default function AttentionTypeEditor({ source, mode, canShare, onClose, o
               <input value={draft.name} onChange={(e) => set("name", e.target.value)} placeholder="Ej: Drenaje linfatico" className={input} autoFocus />
             </label>
             <label className="block">
-              <span className={label}>Duracion</span>
+              <span className={label}>Duración</span>
               <div className="relative">
                 <input type="number" min={5} max={480} value={draft.durationMinutes} onChange={(e) => set("durationMinutes", Number(e.target.value) || 45)} className={`${input} pr-11`} />
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">min</span>
@@ -160,7 +160,7 @@ export default function AttentionTypeEditor({ source, mode, canShare, onClose, o
             </label>
           </div>
           <label className="block">
-            <span className={label}>Descripcion corta</span>
+            <span className={label}>Descripción corta</span>
             <input value={draft.description} onChange={(e) => set("description", e.target.value)} placeholder="Lo que se ve en la tarjeta" className={input} />
           </label>
 
@@ -205,7 +205,7 @@ export default function AttentionTypeEditor({ source, mode, canShare, onClose, o
             {draft.blocks.map((block, b) => (
               <section key={block.id} className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
                 <div className="flex items-center gap-2">
-                  <input value={block.title} onChange={(e) => setBlock(b, { title: e.target.value })} className={`${input} font-semibold`} aria-label="Titulo del bloque" />
+                  <input value={block.title} onChange={(e) => setBlock(b, { title: e.target.value })} className={`${input} font-semibold`} aria-label="Título del bloque" />
                   <IconBtn label="Subir bloque" onClick={() => set("blocks", move(draft.blocks, b, b - 1))}><ArrowUp size={14} /></IconBtn>
                   <IconBtn label="Bajar bloque" onClick={() => set("blocks", move(draft.blocks, b, b + 1))}><ArrowDown size={14} /></IconBtn>
                   <IconBtn label="Quitar bloque" onClick={() => set("blocks", draft.blocks.filter((_, i) => i !== b))}><Trash2 size={14} /></IconBtn>
@@ -243,9 +243,9 @@ export default function AttentionTypeEditor({ source, mode, canShare, onClose, o
                         {field.kind === "scale" && (
                           <span className="flex items-center gap-1.5 text-xs text-slate-500">
                             De
-                            <input type="number" value={field.min ?? 0} onChange={(e) => setField(b, f, { min: Number(e.target.value) })} className={`${input} w-16`} aria-label="Minimo" />
+                            <input type="number" value={field.min ?? 0} onChange={(e) => setField(b, f, { min: Number(e.target.value) })} className={`${input} w-16`} aria-label="Mínimo" />
                             a
-                            <input type="number" value={field.max ?? 10} onChange={(e) => setField(b, f, { max: Math.min(20, Number(e.target.value)) })} className={`${input} w-16`} aria-label="Maximo" />
+                            <input type="number" value={field.max ?? 10} onChange={(e) => setField(b, f, { max: Math.min(20, Number(e.target.value)) })} className={`${input} w-16`} aria-label="Máximo" />
                           </span>
                         )}
                         {field.kind !== "longtext" && (
@@ -270,7 +270,7 @@ export default function AttentionTypeEditor({ source, mode, canShare, onClose, o
               <input type="checkbox" checked={draft.shared} onChange={(e) => set("shared", e.target.checked)} className="mt-0.5 accent-[#50c9d5]" />
               <span>
                 <span className="font-semibold text-slate-800">Compartir con el equipo de la especialidad</span>
-                <span className="block text-xs text-slate-400">Los demas profesionales de esta especialidad en la sede tambien veran esta tarjeta.</span>
+                <span className="block text-xs text-slate-400">Los demás profesionales de esta especialidad en la sede también verán esta tarjeta.</span>
               </span>
             </label>
           )}

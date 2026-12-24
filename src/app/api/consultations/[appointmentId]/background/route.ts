@@ -13,7 +13,7 @@ export async function PUT(req: Request, { params }: { params: { appointmentId: s
     await requireClinicalUnlock(session);
 
     const parsed = patientBackgroundSchema.safeParse(await req.json().catch(() => null));
-    if (!parsed.success) return NextResponse.json({ ok: false, error: "Antecedentes invalidos." }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ ok: false, error: "No se pudieron leer los antecedentes. Recarga la página." }, { status: 400 });
 
     const { patientId, updatedAt } = await ConsultationsService.saveBackground({
       clinicId: session.clinicId,

@@ -18,11 +18,15 @@ import StageIntake from "./components/StageIntake";
 import StageModule from "./components/StageModule";
 import StageNote from "./components/StageNote";
 import StageRecords from "./components/StageRecords";
+import { HandwrittenRx } from "./components/RxNotes";
+import { ui } from "./consultation.ui";
 import ExamOrdersPanel from "@/presentation/exams/ExamOrdersPanel";
 import PrescriptionsPanel from "@/presentation/prescriptions/PrescriptionsPanel";
 import ClinicalSnapshotButton from "@/presentation/clinical/ClinicalSnapshot";
 import StageVitals from "./components/StageVitals";
 import StartGate from "./components/StartGate";
+import { OpenWithReason } from "@/presentation/clinical/CareGate";
+import SignedVisit from "@/presentation/clinical/SignedVisit";
 import { btnClass } from "@/presentation/ui/zs";
 
 type Props = {
@@ -57,6 +61,8 @@ export default function ConsultationConsole({ appointmentId }: Props) {
   // manda el conteo que trajo el servidor, para no mostrar la etapa vacia
   // cuando la cita si tiene fichas.
   const [observedRecords, setObservedRecords] = useState<number | null>(null);
+  // Cita ya firmada: se abre lo firmado, y escribir otra atención es una decisión aparte.
+  const [again, setAgain] = useState(false);
 
   const handleRecordsCount = useCallback((count: number) => setObservedRecords(count), []);
 
@@ -67,6 +73,8 @@ export default function ConsultationConsole({ appointmentId }: Props) {
 
   if (state.loading) return <ConsoleSkeleton />;
 
+  if (state.reasonFor) return <OpenWithReason patientId={state.reasonFor} onOpened={actions.reload} />;
+
   if (state.loadError || !state.bootstrap) {
     return (
       <div className="animate-rise-in mx-auto max-w-lg rounded-3xl border border-slate-100 bg-white p-8 text-center shadow-sm">
@@ -75,7 +83,7 @@ export default function ConsultationConsole({ appointmentId }: Props) {
         </span>
         <h1 className="mt-4 text-lg font-semibold text-slate-900">No se pudo abrir la consulta</h1>
         <p className="mt-1.5 text-sm text-slate-500">
-          {state.loadError ?? "La cita no esta disponible para tu usuario."}
+          {state.loadError ?? "La cita no está disponible para tu usuario."}
         </p>
         <Link
           href="/agenda"
@@ -92,7 +100,7 @@ export default function ConsultationConsole({ appointmentId }: Props) {
   if (state.closeResult) {
     return (
       <>
-        <ClosedSummary bootstrap={bootstrap} result={state.closeResult} attention={state.attention} draft={state.signedDraft} />
+        <ClosedSummary bootstrap={bootstrap} result={state.closeResult} />
         {state.visit?.id ? (
           <div className="mx-auto mt-4 max-w-3xl">
             <VisitAttachments visitId={state.visit.id} />
@@ -101,6 +109,9 @@ export default function ConsultationConsole({ appointmentId }: Props) {
       </>
     );
   }
+
+  const signed = bootstrap.signed[0];
+  if (!state.isStarted && signed && !again) return <SignedVisit id={signed.visitId} onAgain={state.canWrite ? () => setAgain(true) : undefined} />;
 
   if (!state.isStarted) {
     return (
@@ -134,6 +145,10 @@ export default function ConsultationConsole({ appointmentId }: Props) {
     observedRecords ??
     bootstrap.history.records.filter((record) => record.belongsToThisAppointment).length;
 
+  // Se receta en un solo lugar: medicina en «Diagnóstico y receta»; las demás especialidades, al terminar.
+  const rxStage = state.stages.some((s) => s.key === "diagnosis") ? "diagnosis" : "closure";
+  const prescriptions = <PrescriptionsPanel patientId={bootstrap.patient.id} appointmentId={appointmentId} onList={actions.setIssued} onAllergies={actions.noteAllergies} />;
+
   const nextStage = state.stages[state.stageIndex + 1];
   const previousStage = state.stages[state.stageIndex - 1];
 
@@ -146,6 +161,8 @@ export default function ConsultationConsole({ appointmentId }: Props) {
         saveState={state.saveState}
         isClosed={state.isClosed}
         background={state.background}
+        allergies={state.allergies}
+        problems={state.problems.length}
         history={bootstrap.history}
         stages={state.stages}
         current={state.stage}
@@ -260,28 +277,28 @@ export default function ConsultationConsole({ appointmentId }: Props) {
           </details>
         )}
 
-        {state.stage === "diagnosis" && <StageDiagnosis draft={state.draft} readOnly={readOnly} onSectionChange={actions.setSection} />}
+        {state.stage === "diagnosis" && <StageDiagnosis draft={state.draft} allergies={state.allergies.text} readOnly={readOnly} onSectionChange={actions.setSection} />}
 
-        {(state.stage === "diagnosis" || state.stage === "closure") && (
-          <details className="group rounded-[22px] border border-[#dce3e8] bg-[#ffffff] px-5 py-4">
-            <summary className="cursor-pointer list-none font-display text-[16px] font-bold text-[#0d1b2a]">
-              Receta con vademécum <span className="font-sans text-[13px] font-normal text-[#4a5c6d]">· opcional, copia la receta a la sección Receta</span>
-            </summary>
-            <div className="mt-4">
-              <PrescriptionsPanel
-                patientId={bootstrap.patient.id}
-                appointmentId={appointmentId}
-                onIssued={(text) => {
-                  if (readOnly) return;
-                  const prev = (state.draft.sections.prescription ?? "").trim();
-                  actions.setSection("prescription", prev ? `${prev}\n\n${text}` : text);
-                }}
-              />
-            </div>
-          </details>
+        {state.stage === rxStage && (
+          <HandwrittenRx section={state.draft.sections.prescription} issued={state.issued} readOnly={readOnly} onClear={() => actions.setSection("prescription", "")} />
         )}
 
-        {(state.stage === "diagnosis" || state.stage === "closure") && (
+        {state.stage === rxStage &&
+          (rxStage === "diagnosis" ? (
+            <section className={ui.card}>
+              <h3 className={`${ui.cardTitle} mb-4`}>Receta</h3>
+              {prescriptions}
+            </section>
+          ) : (
+            <details className="group rounded-[22px] border border-[#dce3e8] bg-[#ffffff] px-5 py-4">
+              <summary className="cursor-pointer list-none font-display text-[16px] font-bold text-[#0d1b2a]">
+                Receta <span className="font-sans text-[13px] font-normal text-[#4a5c6d]">· opcional</span>
+              </summary>
+              <div className="mt-4">{prescriptions}</div>
+            </details>
+          ))}
+
+        {state.stage === rxStage && (
           <details className="group rounded-[22px] border border-[#dce3e8] bg-[#ffffff] px-5 py-4">
             <summary className="cursor-pointer list-none font-display text-[16px] font-bold text-[#0d1b2a]">
               Órdenes de examen <span className="font-sans text-[13px] font-normal text-[#4a5c6d]">· opcional</span>
@@ -298,6 +315,11 @@ export default function ConsultationConsole({ appointmentId }: Props) {
             attention={state.attention}
             draft={state.draft}
             closure={closure}
+            issued={state.issued}
+            allergies={state.allergies}
+            problems={state.problems}
+            onGoTo={actions.goToStage}
+            onFix={actions.applyFix}
             readOnly={readOnly}
             closing={state.closing}
             error={state.actionError}
@@ -320,7 +342,7 @@ export default function ConsultationConsole({ appointmentId }: Props) {
 
       {/* Al terminar de llenar un paso largo, el siguiente queda a mano sin volver arriba. */}
       {!isLastStage && (
-        <div className="mt-8 flex items-center justify-between gap-3">
+        <div className="mt-8 flex items-center justify-between gap-3 max-sm:flex-col-reverse max-sm:items-stretch">
           {previousStage ? (
             <button type="button" onClick={actions.goPrevious} className={btnClass("quiet", "sm")}>
               <ArrowLeft size={15} /> {previousStage.label}

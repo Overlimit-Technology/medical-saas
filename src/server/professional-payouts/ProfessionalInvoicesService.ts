@@ -243,13 +243,14 @@ export class ProfessionalInvoicesService {
 
   /**
    * Registra el numero de la boleta emitida en el SII.
-   * Puede hacerlo el propio profesional, un ADMIN, o una SECRETARY si existe delegacion vigente.
+   * Puede hacerlo el propio profesional, administracion, o quien paga a profesionales si hay delegacion vigente.
    */
   static async markIssued(input: {
     clinicId: string;
     id: string;
     actorUserId: string;
-    actorRole: string;
+    canManage: boolean;
+    canIssueDelegated: boolean;
     invoiceNumber: string;
   }) {
     const number = input.invoiceNumber.trim();
@@ -261,10 +262,9 @@ export class ProfessionalInvoicesService {
     const isOwner = record.doctorId === input.actorUserId;
     const delegationUntil = record.doctor.doctorProfile?.siiDelegationUntil ?? null;
     const delegationActive = delegationUntil !== null && delegationUntil.getTime() > Date.now();
-    const isAdmin = input.actorRole === "ADMIN";
-    const isDelegate = input.actorRole === "SECRETARY" && delegationActive;
+    const isDelegate = input.canIssueDelegated && delegationActive;
 
-    if (!isOwner && !isAdmin && !isDelegate) {
+    if (!isOwner && !input.canManage && !isDelegate) {
       throw new Error("No tienes permiso para registrar esta boleta.");
     }
     if (record.status === "PAID" || record.status === "CANCELLED") {

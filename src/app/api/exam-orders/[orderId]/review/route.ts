@@ -10,7 +10,7 @@ const schema = z.object({ note: z.string().max(2000).nullish() });
 /** GC04 · El profesional marca el resultado como revisado (con una nota opcional, cifrada). */
 export async function POST(req: Request, { params }: { params: { orderId: string } }) {
   try {
-    const session = await examSession();
+    const session = await examSession({ orderId: params.orderId });
     const body = schema.safeParse(await req.json().catch(() => ({})));
     if (!body.success) return NextResponse.json({ ok: false, error: "Revisa la nota." }, { status: 400 });
     const order = await ExamOrdersService.review(session, { id: params.orderId, note: body.data.note });

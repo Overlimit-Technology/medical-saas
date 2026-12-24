@@ -12,7 +12,10 @@ import {
   allergyWarnings,
   cleanItems,
   cleanNotes,
+  correctedName,
+  drugFacts,
   drugKey,
+  normalize,
   posology,
   prescriptionControl,
   prescriptionText,
@@ -20,8 +23,11 @@ import {
   searchVademecum,
   splitAtVariable,
   vademecumEntry,
+  type DrugFacts,
   type RxItem,
+  type RxWarning,
 } from "@/lib/prescriptions/prescriptions";
+import { searchAliases, withCatalog } from "@/lib/prescriptions/recognize";
 import type { DrugControl } from "@/lib/prescriptions/vademecum";
 import { queryTerms, rankMedications } from "@/lib/prescriptions/ispCatalog";
 import { decryptField, encryptField } from "@/server/security/fieldCrypto";
@@ -29,6 +35,7 @@ import { renderDocumentPdf, type SignerInput } from "@/server/documents/document
 import { documentContext, imageBytes, savePatientDocument } from "@/server/documents/PatientDocumentsService";
 import { getEntitlements } from "@/server/plans/EntitlementsService";
 import { AuditService } from "@/server/audit/AuditService";
+import { allergiesOf, patientAllergies, writeBackground, type PatientAllergies } from "@/server/clinical/patientBackground";
 
 /**
  * F-006 · Recetas: se arman con el vademécum (Plus y Total; en Esencial y Consulta se escriben a mano), cada medicamento con
@@ -51,14 +58,37 @@ function readItems(raw: string): RxItem[] {
   }
 }
 
-async function patientAllergies(clinicId: string, patientId: string): Promise<string> {
-  const row = await prisma.patientBackground.findFirst({ where: { patientId, clinicId }, select: { data: true } });
-  if (!row?.data) return "";
-  try {
-    return String((JSON.parse(decryptField(row.data)) as { allergies?: string }).allergies ?? "");
-  } catch {
-    return "";
+/** Marca que no conocemos: el registro del ISP dice qué principio activo tiene y con qué receta se vende. */
+async function catalogRows(name: string) {
+  const first = normalize(name).split(" ").find((w) => w.length >= 4);
+  if (!first) return [];
+  const rows = await prisma.medication
+    .findMany({ where: { searchText: { startsWith: first } }, take: 40, select: { brandName: true, activeIngredient: true, saleCondition: true } })
+    .catch(() => []);
+  return rows.filter((r) => normalize(r.brandName).split(" ")[0] === first);
+}
+
+async function factsFor(names: string[]): Promise<(name: string) => DrugFacts> {
+  const known = new Map<string, DrugFacts>();
+  for (const name of Array.from(new Set(names))) {
+    const facts = drugFacts(name);
+    known.set(name, facts.unknown || facts.unsure ? withCatalog(facts, await catalogRows(name)) : facts);
   }
+  return (name) => known.get(name) ?? drugFacts(name);
+}
+
+/** Alergias y tipo de receta de cada medicamento. Lo que no se pudo revisar se dice: nunca pasa en silencio. */
+async function reviewOf(names: string[], allergies: PatientAllergies) {
+  const factsOf = await factsFor(names);
+  const warnings: RxWarning[] = allergies.status === "recorded" ? allergyWarnings(names.map((name) => ({ name })), allergies.text, factsOf) : [];
+  if (allergies.status === "missing") warnings.unshift({ item: "", kind: "unknown", reason: "No pudimos revisar alergias: nadie ha anotado si tiene." });
+  if (allergies.status === "unreadable") warnings.unshift({ item: "", kind: "unknown", reason: "No pudimos leer las alergias de su ficha. Pregúntale antes de recetar y avísale a administración." });
+  const notes = names.flatMap((item) => {
+    const facts = factsOf(item);
+    if (!facts.unknown && !facts.unsure) return [];
+    return [{ item, text: "No sabemos si necesita receta retenida o cheque: confírmalo tú.", suggestion: facts.suggestion ? correctedName(item, facts.suggestion) : null }];
+  });
+  return { warnings, notes, control: prescriptionControl(names.map((name) => ({ name })), factsOf) };
 }
 
 /** Receta solo quien atiende: rol profesional o alguien con perfil de profesional (p. ej. una dueña que atiende). */
@@ -103,7 +133,7 @@ async function searchIspCatalog(q: string, limit = 8) {
   return rankMedications(rows, q).slice(0, limit);
 }
 
-async function renderPdf(input: { clinicId: string; patientId: string; appointmentId: string | null; doctorId: string; actorId: string; number: number; items: RxItem[]; notes: string | null; control: DrugControl | null }) {
+async function renderPdf(input: { clinicId: string; patientId: string; appointmentId: string | null; doctorId: string; actorId: string; number: number; items: RxItem[]; notes: string | null; control: DrugControl | null; allergies: PatientAllergies }) {
   const template = await rxTemplate(input.clinicId, input.doctorId);
   const ctx = await documentContext({
     clinicId: input.clinicId,
@@ -133,6 +163,8 @@ async function renderPdf(input: { clinicId: string; patientId: string; appointme
       ...(ctx.values["paciente.edad"] ? [textBlock(`Edad: ${ctx.values["paciente.edad"]}`)] : []),
     ];
   }
+  // La farmacia y el paciente también la ven: es la última barrera.
+  blocks.push(textBlock(`Alergias: ${input.allergies.text.replace(/\s+/g, " ").slice(0, 300) || "no informadas"}`, input.allergies.status === "recorded"));
   if (input.control) blocks.push(textBlock(CONTROL_LABEL[input.control], true));
   const after: Block[] = [];
   const withNotes = input.items.filter((i) => i.instructions);
@@ -190,6 +222,15 @@ export const PrescriptionsService = {
     return { vademecum: planHasVademecum(ent.planKey), routes: ROUTES, frequencies: FREQUENCIES, durations: DURATIONS, allergies, canPrescribe };
   },
 
+  /** Revisión en vivo mientras se arma la receta. `allergies` es lo que se está anotando, si la ficha no tenía nada. */
+  async review(actor: Actor, patientId: string, input: { names: string[]; allergies?: string | null }) {
+    const patient = await prisma.patient.findFirst({ where: { id: patientId, clinicId: actor.clinicId }, select: { id: true } });
+    if (!patient) throw new PrescriptionError("Paciente no encontrado.", 404);
+    const saved = await patientAllergies(actor.clinicId, patientId);
+    const allergies = saved.status === "missing" && input.allergies?.trim() ? allergiesOf(input.allergies) : saved;
+    return { allergies: saved, ...(await reviewOf(input.names, allergies)) };
+  },
+
   /**
    * Buscador: vademécum y registro del ISP (Plus y Total) más los medicamentos que la sede ya recetó, cada uno con las posologías
    * que este profesional usó antes con él (las 3 más recientes y distintas).
@@ -222,6 +263,10 @@ export const PrescriptionsService = {
     }
     type Result = { name: string; group: string; forms: string[]; control: DrugControl | null; used: Omit<RxItem, "name" | "presentation" | "instructions">[]; source: "vademecum" | "isp" | "history" };
     const results: Result[] = fromCatalog.map((e) => ({ name: e.name, group: e.group, forms: e.forms, control: e.control ?? null, used: mine.get(drugKey(e.name))?.used ?? [], source: "vademecum" }));
+    // Marcas conocidas («ravo» → «Ravotril (Clonazepam)»): el nombre lleva su principio activo.
+    for (const a of withCatalog ? searchAliases(q) : []) {
+      results.unshift({ name: a.name, group: a.entry.group, forms: a.entry.forms, control: a.entry.control ?? null, used: mine.get(drugKey(a.name))?.used ?? [], source: "vademecum" });
+    }
     // Nombres comerciales del registro del ISP, con su condición de venta (receta retenida o cheque).
     for (const m of fromIsp) {
       const name = `${m.brandName} (${m.activeIngredient})`;
@@ -231,9 +276,9 @@ export const PrescriptionsService = {
     }
     for (const [key, m] of Array.from(mine.entries())) {
       if (results.some((r) => drugKey(r.name) === key)) continue;
-      const entry = vademecumEntry(m.name);
+      const facts = drugFacts(m.name);
       // En Básico solo aparecen los ya usados en la sede (sin el resto del vademécum).
-      results.push({ name: m.name, group: entry?.group ?? "Usado en la sede", forms: m.presentation ? [m.presentation] : [], control: entry?.control ?? null, used: m.used, source: "history" });
+      results.push({ name: m.name, group: vademecumEntry(m.name)?.group ?? facts.families[0] ?? "Usado en la sede", forms: m.presentation ? [m.presentation] : [], control: facts.control, used: m.used, source: "history" });
       if (results.length >= 15) break;
     }
     return results;
@@ -254,6 +299,7 @@ export const PrescriptionsService = {
       doctorId: r.doctorId,
       items: readItems(r.items),
       notes: dec(r.notes),
+      text: prescriptionText(readItems(r.items), dec(r.notes), r.number),
       control: r.control,
       documentId: r.documentId,
       appointmentId: r.appointmentId,
@@ -261,11 +307,25 @@ export const PrescriptionsService = {
     }));
   },
 
+  /** Recetas de cada cita, en el orden en que se emitieron: son las que salen en el documento de la atención. */
+  async forAppointments(clinicId: string, appointmentIds: string[]) {
+    const out = new Map<string, Array<{ text: string; voided: boolean }>>();
+    if (!appointmentIds.length) return out;
+    const rows = await prisma.prescription.findMany({ where: { clinicId, appointmentId: { in: appointmentIds } }, orderBy: { createdAt: "asc" }, select: { appointmentId: true, items: true, notes: true, number: true, voidedAt: true } });
+    for (const r of rows) out.set(r.appointmentId!, [...(out.get(r.appointmentId!) ?? []), { text: prescriptionText(readItems(r.items), dec(r.notes), r.number), voided: Boolean(r.voidedAt) }]);
+    return out;
+  },
+
+  async forAppointment(clinicId: string, appointmentId: string) {
+    return (await this.forAppointments(clinicId, [appointmentId])).get(appointmentId) ?? [];
+  },
+
   /**
    * Emite la receta. Si algún medicamento choca con las alergias registradas, pide confirmación (409 con los avisos);
-   * con `acknowledgeAllergies` se emite y queda en la auditoría que se recetó sabiendo el aviso.
+   * con `acknowledgeAllergies` se emite y queda en la auditoría que se recetó sabiendo el aviso. Lo mismo si algo no se
+   * pudo revisar. `allergies` anota las alergias en la ficha cuando nadie lo había hecho.
    */
-  async create(actor: Actor, input: { patientId: string; appointmentId?: string | null; items: unknown; notes?: unknown; acknowledgeAllergies?: boolean; publish?: boolean }) {
+  async create(actor: Actor, input: { patientId: string; appointmentId?: string | null; items: unknown; notes?: unknown; acknowledgeAllergies?: boolean; publish?: boolean; allergies?: string | null }) {
     await assertPrescriber(actor);
     const patient = await prisma.patient.findFirst({ where: { id: input.patientId, clinicId: actor.clinicId }, select: { id: true } });
     if (!patient) throw new PrescriptionError("Paciente no encontrado.", 404);
@@ -275,11 +335,15 @@ export const PrescriptionsService = {
       ? await prisma.appointment.findFirst({ where: { id: input.appointmentId, clinicId: actor.clinicId, patientId: input.patientId }, select: { id: true } })
       : null;
     if (input.appointmentId && !appointment) throw new PrescriptionError("La cita no es de este paciente.");
-    const warnings = allergyWarnings(items, await patientAllergies(actor.clinicId, input.patientId));
-    if (warnings.length && !input.acknowledgeAllergies) {
-      throw new PrescriptionError("Revisa las alergias del paciente antes de emitir.", 409, "ALLERGY", warnings);
+    let allergies = await patientAllergies(actor.clinicId, input.patientId);
+    if (allergies.status === "missing" && input.allergies?.trim()) {
+      await writeBackground({ clinicId: actor.clinicId, patientId: input.patientId, authorId: actor.userId, changes: { allergies: input.allergies } });
+      allergies = allergiesOf(input.allergies);
     }
-    const control = prescriptionControl(items);
+    const { warnings, control } = await reviewOf(items.map((i) => i.name), allergies);
+    if (warnings.length && !input.acknowledgeAllergies) {
+      throw new PrescriptionError("Revisa los avisos antes de emitir la receta.", 409, "ALLERGY", warnings);
+    }
 
     let rx: { id: string; number: number } | null = null;
     for (let attempt = 0; attempt < 4 && !rx; attempt++) {
@@ -312,24 +376,36 @@ export const PrescriptionsService = {
     }
     if (!rx) throw new PrescriptionError("No se pudo emitir la receta. Prueba de nuevo.", 409);
 
-    const { pdf, template } = await renderPdf({ clinicId: actor.clinicId, patientId: input.patientId, appointmentId: appointment?.id ?? null, doctorId: actor.userId, actorId: actor.userId, number: rx.number, items, notes, control });
-    const doc = await savePatientDocument({
-      clinicId: actor.clinicId,
-      patientId: input.patientId,
-      pdf,
-      title: `Receta N.º ${rx.number}`,
-      templateId: template?.id ?? null,
-      templateVersion: template?.version ?? null,
-      templateType: "PRESCRIPTION",
-      status: "ISSUED",
-      appointmentId: appointment?.id ?? null,
-      actor,
-      category: "PRESCRIPTION",
+    const { number } = rx;
+    const rxId = rx.id;
+    const issue = async () => {
+      const { pdf, template } = await renderPdf({ clinicId: actor.clinicId, patientId: input.patientId, appointmentId: appointment?.id ?? null, doctorId: actor.userId, actorId: actor.userId, number, items, notes, control, allergies });
+      const doc = await savePatientDocument({
+        clinicId: actor.clinicId,
+        patientId: input.patientId,
+        pdf,
+        title: `Receta N.º ${number}`,
+        templateId: template?.id ?? null,
+        templateVersion: template?.version ?? null,
+        templateType: "PRESCRIPTION",
+        status: "ISSUED",
+        appointmentId: appointment?.id ?? null,
+        actor,
+        category: "PRESCRIPTION",
+      });
+      await prisma.$transaction([
+        prisma.prescription.update({ where: { id: rxId }, data: { documentId: doc.id } }),
+        ...(input.publish ? [prisma.patientDocument.update({ where: { id: doc.id }, data: { portalVisible: true, sentAt: new Date(), sentVia: ["portal"] } })] : []),
+      ]);
+      return doc;
+    };
+    // Todo o nada: sin PDF no hay receta, así un reintento no deja dos.
+    const doc = await issue().catch(async (error) => {
+      await prisma.prescription.deleteMany({ where: { id: rxId, documentId: null } });
+      throw error;
     });
-    await prisma.$transaction([
-      prisma.prescription.update({ where: { id: rx.id }, data: { documentId: doc.id } }),
-      ...(input.publish ? [prisma.patientDocument.update({ where: { id: doc.id }, data: { portalVisible: true, sentAt: new Date(), sentVia: ["portal"] } })] : []),
-    ]);
+    const risky = warnings.filter((w) => w.kind === "allergy" && w.item).map((w) => w.item);
+    const unchecked = warnings.filter((w) => w.kind === "unknown");
     await AuditService.record({
       clinicId: actor.clinicId,
       actorId: actor.userId,
@@ -339,7 +415,8 @@ export const PrescriptionsService = {
       entityId: input.patientId,
       summary:
         `Emitió la receta N.º ${rx.number} (${items.length} ${items.length === 1 ? "medicamento" : "medicamentos"})` +
-        (warnings.length ? `, confirmando el aviso de alergia en ${warnings.map((w) => w.item).join(", ")}` : "") +
+        (risky.length ? `, confirmando el aviso de alergia en ${risky.join(", ")}` : "") +
+        (unchecked.length ? `, sin poder revisar alergias${unchecked.some((w) => !w.item) ? "" : ` en ${unchecked.map((w) => w.item).join(", ")}`}` : "") +
         (input.publish ? " y la publicó en el portal" : ""),
     });
     return { id: rx.id, number: rx.number, documentId: doc.id, text: prescriptionText(items, notes, rx.number), control, warnings };

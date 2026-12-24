@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, History, Plus, X } from "lucide-react";
 import type { AttentionField } from "@/lib/clinical/attentionTypes";
 import { parseJsonList, parsePortions } from "@/lib/clinical/nutrition";
+import { readMeasure } from "@/lib/clinical/vitals";
 import { FOOD_GROUPS, MEAL_TIMES } from "@/lib/clinical/nutritionTypes";
 import type { PreviousFieldValue } from "@/domain/consultations/entities/Consultation";
 import { formatRelative } from "../consultation.utils";
@@ -228,6 +229,7 @@ export default function AttentionFieldInput({ field, value, previous, readOnly, 
 
   const set = (next: string) => onChange(field.id, next);
   const id = `field-${field.id}`;
+  const measure = readMeasure(field, value);
 
   let control: React.ReactNode;
   switch (field.kind) {
@@ -247,7 +249,9 @@ export default function AttentionFieldInput({ field, value, previous, readOnly, 
             disabled={readOnly}
             placeholder={field.placeholder ?? (field.min !== undefined ? `${field.min} a ${field.max}` : "")}
             onChange={(e) => set(e.target.value.replace(/[^\d.,-]/g, ""))}
-            className={`${ui.input} tabular-nums ${field.unit ? "pr-[72px]" : ""}`}
+            aria-invalid={Boolean(measure.problem)}
+            aria-describedby={measure.problem ? `${id}-problem` : undefined}
+            className={`${ui.input} tabular-nums ${field.unit ? "pr-[72px]" : ""} ${measure.problem ? "!border-[#e5484d]" : ""}`}
           />
           {field.unit && <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] text-[#4a5c6d]">{field.unit}</span>}
         </div>
@@ -364,6 +368,16 @@ export default function AttentionFieldInput({ field, value, previous, readOnly, 
       </div>
       {field.help && <p className={`${ui.help} -mt-0.5 mb-2`}>{field.help}</p>}
       {control}
+      {measure.problem ? (
+        <div id={`${id}-problem`} role="alert" className="mt-1.5 flex flex-wrap items-center gap-2 text-[13px] text-[#b91c1c]">
+          <span>{measure.problem}</span>
+          {measure.fix && !readOnly ? (
+            <button type="button" onClick={() => set(measure.fix!)} className="inline-flex min-h-9 items-center rounded-full border border-[#e5484d]/50 bg-white px-3 text-[13px] font-semibold hover:bg-[#fde4e4]">
+              Cambiar a {measure.fix}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

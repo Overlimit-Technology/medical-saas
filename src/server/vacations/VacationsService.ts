@@ -160,9 +160,9 @@ export class VacationsService {
   }
 
   /** Lanza un error de conflicto si el profesional está de vacaciones aprobadas ese día (hora de Chile). */
-  static async assertNotOnVacation(clinicId: string, userId: string, startAt: Date) {
+  static async assertNotOnVacation(clinicId: string, userId: string, startAt: Date, db: Pick<typeof prisma, "vacationRequest"> = prisma) {
     const day = chileDateString(startAt);
-    const v = await prisma.vacationRequest.findFirst({
+    const v = await db.vacationRequest.findFirst({
       where: { clinicId, userId, status: "APPROVED", startDate: { lte: day }, endDate: { gte: day } },
       select: { startDate: true, endDate: true },
     });

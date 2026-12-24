@@ -9,6 +9,11 @@ export function apiError(error: unknown, fallback: string) {
   if (error instanceof ClinicalKeyError) {
     return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: 503 });
   }
+  // No atiende a esta persona: la pantalla ofrece los motivos en vez de un error.
+  if (error instanceof Error && (error.name === "CareAccessError" || error.name === "ReservedNoteError")) {
+    const e = error as Error & { status?: number; code?: string; patientId?: string };
+    return NextResponse.json({ ok: false, error: e.message, code: e.code, patientId: e.patientId }, { status: e.status ?? 403 });
+  }
   // PS12: errores del servicio de mensajería con su código (404 destinatario, 409 sin WhatsApp conectado…).
   if (error instanceof Error && (error.name === "MessagingError" || error.name === "MessagingSetupError")) {
     const status = (error as Error & { status?: number }).status ?? 400;

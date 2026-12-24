@@ -1,15 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { FilePlus2, FileText, History, Paperclip, PenLine } from "lucide-react";
+import { FilePlus2, FileText, History, Lock, Paperclip, PenLine } from "lucide-react";
 import { Button, Field, Select, SidePanel, Textarea } from "@/presentation/ui";
 import ImageViewerOverlay from "@/presentation/common/ImageViewerOverlay";
+import { announceLock } from "@/data/consultations/ConsultationsRepository";
+import { reservedText } from "@/lib/clinical/careReasons";
 
 type Fields = Record<string, { before: string; after: string }>;
-type Entry =
+type Entry = { reserved?: string | null } & (
   | { type: "version"; id: string; at: string; author: string; recordLabel: string; version: number; fields: Fields }
   | { type: "addendum"; id: string; at: string; author: string; recordLabel: string; text: string }
-  | { type: "attachment"; id: string; at: string; author: string; recordLabel: string; name: string; mimeType: string; url: string };
+  | { type: "attachment"; id: string; at: string; author: string; recordLabel: string; name: string; mimeType: string; url: string }
+);
 type Visit = { id: string; startedAt: string; label: string };
 
 const when = (iso: string) => new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
@@ -17,7 +20,7 @@ const short = (v: string) => (v.length > 280 ? `${v.slice(0, 280)}…` : v);
 
 /**
  * PA03 · «Historial de cambios» de la ficha: cada edición con quién, cuándo y qué cambió (antes → después), los
- * anexos a atenciones cerradas y los adjuntos. Solo personal clínico; el acceso queda registrado.
+ * correcciones a atenciones firmadas y los adjuntos. Solo personal clínico; el acceso queda registrado.
  */
 export default function ClinicalHistoryPanel({ patientId, open, onClose }: { patientId: string; open: boolean; onClose: () => void }) {
   const [items, setItems] = useState<Entry[] | null>(null);
@@ -35,6 +38,7 @@ export default function ClinicalHistoryPanel({ patientId, open, onClose }: { pat
     const res = await fetch(`/api/patients/${patientId}/clinical-history`, { cache: "no-store" }).catch(() => null);
     const json = await res?.json().catch(() => null);
     if (!json?.ok) {
+      announceLock(res?.status, json?.code);
       setItems([]);
       setError(json?.error ?? "No se pudo cargar el historial de cambios.");
       return;
@@ -57,36 +61,37 @@ export default function ClinicalHistoryPanel({ patientId, open, onClose }: { pat
     try {
       const res = await fetch(`/api/clinical-visits/${visitId}/addenda`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
       const json = await res.json().catch(() => null);
-      if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo guardar el anexo.");
+      announceLock(res.status, json?.code);
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? "No se pudo guardar la corrección.");
       setText("");
       setWriting(false);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar el anexo.");
+      setError(e instanceof Error ? e.message : "No se pudo guardar la corrección.");
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <SidePanel open={open} onClose={onClose} title="Historial de cambios" description="Cada edición de la ficha, los anexos y los adjuntos. Lo cerrado no se modifica: las correcciones quedan como anexo." width={640}>
+    <SidePanel open={open} onClose={onClose} title="Historial de cambios" description="Quién cambió qué en la ficha, y cuándo. Lo firmado no se modifica: lo que falte se agrega como corrección." width={640}>
       <div className="flex flex-col gap-4">
         {canAddendum && visits.length ? (
           writing ? (
             <div className="rounded-xl border border-line bg-surface-2 p-4">
               <Field label="Atención">
-                <Select value={visitId} onChange={setVisitId} ariaLabel="Atención del anexo" options={visits.map((v) => ({ value: v.id, label: `${when(v.startedAt)} · ${v.label}` }))} />
+                <Select value={visitId} onChange={setVisitId} ariaLabel="Atención que se corrige" options={visits.map((v) => ({ value: v.id, label: `${when(v.startedAt)} · ${v.label}` }))} />
               </Field>
-              <Field label="Anexo" className="mt-3" hint="Queda con tu nombre y la hora. La atención original se conserva tal como se cerró.">
+              <Field label="Qué hay que corregir o agregar" className="mt-3" hint="Queda con tu nombre y la hora. Lo firmado se conserva tal como estaba.">
                 <Textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} maxLength={8000} />
               </Field>
               <div className="mt-3 flex gap-2">
-                <Button size="sm" icon={PenLine} loading={saving} onClick={() => void save()}>Guardar anexo</Button>
+                <Button size="sm" icon={PenLine} loading={saving} onClick={() => void save()}>Guardar corrección</Button>
                 <Button size="sm" variant="secondary" onClick={() => setWriting(false)}>Cancelar</Button>
               </div>
             </div>
           ) : (
-            <Button variant="secondary" icon={FilePlus2} onClick={() => setWriting(true)} className="self-start">Agregar anexo a una atención cerrada</Button>
+            <Button variant="secondary" icon={FilePlus2} onClick={() => setWriting(true)} className="self-start">Corregir una atención firmada</Button>
           )
         ) : null}
         {error ? <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">{error}</p> : null}
@@ -103,9 +108,13 @@ export default function ClinicalHistoryPanel({ patientId, open, onClose }: { pat
                   <span>{when(e.at)} · {e.author}</span>
                 </p>
                 <p className="mt-1 text-sm font-semibold text-ink">
-                  {e.type === "version" ? `${e.recordLabel} · versión ${e.version}` : e.type === "addendum" ? `Anexo · ${e.recordLabel}` : `Adjunto · ${e.recordLabel}`}
+                  {e.type === "version" ? `${e.recordLabel} · versión ${e.version}` : e.type === "addendum" ? `Corrección · ${e.recordLabel}` : `Adjunto · ${e.recordLabel}`}
                 </p>
-                {e.type === "version" ? (
+                {e.reserved ? (
+                  <p className="mt-2 flex items-start gap-2 text-sm text-ink-3">
+                    <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {reservedText(e.reserved)}
+                  </p>
+                ) : e.type === "version" ? (
                   <dl className="mt-2 flex flex-col gap-2">
                     {Object.entries(e.fields).map(([field, d]) => (
                       <div key={field} className="text-sm">

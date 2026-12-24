@@ -110,10 +110,10 @@ test("anexo: no en una atención abierta; en una cerrada se guarda cifrado y apa
   const finalAfter = await prisma.observation.findMany({ where: { clinicalVisitId: visitId }, select: { id: true, valueString: true } });
   assert.deepEqual(finalAfter, finalBefore, "lo cerrado no cambia");
   await assert.rejects(ClinicalHistoryService.addAddendum({ clinicId: "seed_cm_clinic_norte", visitId, authorId: DOCTOR, text: "otra sede" }), (e) => e instanceof ClinicalHistoryError && e.status === 404);
-  const history = await ClinicalHistoryService.history(CENTRO, patientId);
+  const history = await ClinicalHistoryService.history(CENTRO, patientId, DOCTOR);
   assert.ok(history.some((h) => h.type === "addendum" && h.text.includes("irradiado")));
-  assert.equal(history.filter((h) => h.type === "version").length, 2);
-  assert.deepEqual((await ClinicalHistoryService.closedVisits(CENTRO, patientId)).map((v) => v.id), [visitId]);
+  assert.equal(history.filter((h) => h.type === "version").length, 3, "la propia, la de otra persona y la que siguió");
+  assert.deepEqual((await ClinicalHistoryService.closedVisits(CENTRO, patientId, DOCTOR)).map((v) => v.id), [visitId]);
 });
 
 test("adjunto: PDF privado en la atención, descuenta espacio y se lee por la ruta", async (t) => {

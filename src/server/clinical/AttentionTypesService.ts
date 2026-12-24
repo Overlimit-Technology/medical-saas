@@ -184,7 +184,7 @@ export class AttentionTypesService {
   /** Editar sube la version; las consultas ya registradas conservan su copia de la estructura. */
   static async update(params: { clinicId: string; userId: string; isAdmin: boolean; id: string; input: AttentionTypeInput }) {
     const row = await prisma.attentionType.findFirst({ where: { id: params.id, clinicId: params.clinicId, archivedAt: null } });
-    if (!row) throw new Error("Tipo de atencion no encontrado.");
+    if (!row) throw new Error("Tipo de atención no encontrado.");
     if (row.ownerUserId !== params.userId && !params.isAdmin) throw new Error("Solo quien creo este tipo puede editarlo.");
     const updated = await prisma.attentionType.update({
       where: { id: row.id },
@@ -205,7 +205,7 @@ export class AttentionTypesService {
 
   static async archive(params: { clinicId: string; userId: string; isAdmin: boolean; id: string }) {
     const row = await prisma.attentionType.findFirst({ where: { id: params.id, clinicId: params.clinicId, archivedAt: null } });
-    if (!row) throw new Error("Tipo de atencion no encontrado.");
+    if (!row) throw new Error("Tipo de atención no encontrado.");
     if (row.ownerUserId !== params.userId && !params.isAdmin) throw new Error("Solo quien creo este tipo puede eliminarlo.");
     await prisma.attentionType.update({ where: { id: row.id }, data: { archivedAt: new Date() } });
   }

@@ -257,6 +257,7 @@ export async function issueSession(user: DbUser, clinicId: string, authAt: numbe
       permissions: user.permissions ?? [],
       usesNewPlatform: user.usesNewPlatform ?? true,
       exp,
+      st: authAt,
       mustChangePassword: false,
       sv: user.sessionVersion ?? 0,
     },

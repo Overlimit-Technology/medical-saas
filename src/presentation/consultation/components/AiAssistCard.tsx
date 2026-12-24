@@ -40,7 +40,7 @@ export default function AiAssistCard({ appointmentId, value, readOnly, onSection
           <p className="text-xs text-slate-500">Dicta o pega lo conversado y la IA propone la nota. Tu revisas y firmas.</p>
         </div>
         <button type="button" disabled title="Proximamente" className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-400">
-          <Mic size={13} /> Grabar sesion
+          <Mic size={13} /> Grabar sesión
         </button>
         <button
           type="button"

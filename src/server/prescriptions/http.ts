@@ -3,7 +3,7 @@ import { PrescriptionError } from "@/lib/prescriptions/prescriptions";
 import { examSession, examFail } from "@/server/exams/examsHttp";
 import { ClinicalAccessService } from "@/server/clinical/ClinicalAccessService";
 
-/** F-006 · Las recetas son clínicas: mismo acceso que las órdenes de examen (personal clínico y PIN de la ficha). */
+/** F-006 · Las recetas son clínicas: mismo acceso que las órdenes de examen (personal clínico, PIN y atender a la persona). */
 export const rxSession = examSession;
 
 export function rxFail(error: unknown, fallback: string) {

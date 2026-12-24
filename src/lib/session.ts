@@ -1,5 +1,22 @@
 import crypto from "crypto";
 
+/** Sin uso, la sesión dura 8 horas. */
+export const SESSION_TTL_SECONDS = 60 * 60 * 8;
+/** Con uso se alarga sola, pero a las 16 horas de haber escrito la contraseña hay que escribirla de nuevo. */
+export const SESSION_LIMIT_SECONDS = 60 * 60 * 16;
+/** Alargarla por menos que esto no vale la pena. */
+const MIN_GAIN_SECONDS = 5 * 60;
+
+/**
+ * Hasta cuándo se alarga una sesión que se está usando, o null si no hay nada que ganar.
+ * Las que se abrieron antes de guardar `st` duraban siempre 8 horas: su inicio se calcula desde el vencimiento.
+ */
+export function renewedUntil(now: number, session: { exp: number; st?: number }, limit = Infinity) {
+  const startedAt = session.st ?? session.exp - SESSION_TTL_SECONDS;
+  const exp = Math.min(now + SESSION_TTL_SECONDS, startedAt + SESSION_LIMIT_SECONDS, limit);
+  return exp - session.exp >= MIN_GAIN_SECONDS ? { exp, startedAt } : null;
+}
+
 type SessionPayload = {
   userId: string;
   role: string;
@@ -7,6 +24,8 @@ type SessionPayload = {
   permissions?: string[];
   usesNewPlatform?: boolean;
   exp: number; // epoch seconds
+  /** Cuándo escribió la contraseña (epoch seconds): la sesión se alarga con el uso, pero no para siempre. */
+  st?: number;
   mustChangePassword?: boolean;
   /** PS08: versión de sesión de la persona; si cambia (nueva contraseña) la cookie deja de valer. */
   sv?: number;

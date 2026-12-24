@@ -7,8 +7,15 @@ import { ConsentRequestService } from "@/server/consents/ConsentRequestService";
 import { AttentionTypesService } from "@/server/clinical/AttentionTypesService";
 import { decryptField, encryptField } from "@/server/security/fieldCrypto";
 import { ensureClinicalKeyReady } from "@/server/security/clinicalCanary";
-import { ClinicalConflictError, assertNoConflict, diffValues, recordVersion } from "@/server/clinical/ClinicalVersions";
+import { ClinicalConflictError, VisitClosedError, assertNoConflict, diffValues, recordVersion } from "@/server/clinical/ClinicalVersions";
+import { CLOSED_VISIT, NO_SHOW_VISIT } from "@/server/clinical/visitState";
+import { imageBytes } from "@/server/documents/PatientDocumentsService";
 import { NOTE_FORMATS, fieldIdsOf, suggestType, type AttentionTypeDef } from "@/lib/clinical/attentionTypes";
+import { AUTHOR_AREA, ReservedNoteError, reservedFor } from "@/server/clinical/CareAccess";
+import { patientAllergies, writeBackground } from "@/server/clinical/patientBackground";
+import { PrescriptionsService } from "@/server/prescriptions/PrescriptionsService";
+import { attentionCopy, folioOf, handwrittenRx } from "@/lib/clinical/attentionCopy";
+import { measureProblems, readVital, vitalProblems } from "@/lib/clinical/vitals";
 import type {
   ConsultationBootstrap,
   ConsultationClosureInput,
@@ -74,6 +81,19 @@ type ServiceScope = {
   replacement?: boolean;
 };
 
+type Reserved = Awaited<ReturnType<typeof reservedFor>>;
+
+type SignScope = ServiceScope & {
+  appointmentId: string;
+  doctorId: string;
+  authorId: string;
+  input: ConsultationClosureInput;
+  /** Versión que tenía la pantalla: si otra persona escribió después, no se firma. */
+  baseVersion?: number | null;
+};
+
+type OpenVisit = { id: string; doctorId: string; startedAt: Date; attentionTypeKey: string | null; attentionSnapshot: unknown; blank: boolean };
+
 type ResolvedAppointment = Prisma.AppointmentGetPayload<{ include: typeof appointmentInclude }>;
 
 const appointmentInclude = {
@@ -84,7 +104,7 @@ const appointmentInclude = {
       id: true,
       email: true,
       profile: true,
-      doctorProfile: { select: { rut: true, specialty: true, profession: { select: { name: true } } } },
+      doctorProfile: { select: { rut: true, specialty: true, profession: { select: { name: true, slug: true } } } },
     },
   },
   clinic: { select: { name: true } },
@@ -125,27 +145,24 @@ function doctorLabel(doctor: {
   );
 }
 
+/** Un valor imposible no se firma: primero se corrige o se borra. */
+function assertPossible(draft: ConsultationDraft, type: AttentionTypeDef | null) {
+  const [bad] = [...vitalProblems(draft.vitals), ...measureProblems(type, draft.blocks)];
+  if (bad) throw new Error(`No se puede firmar. ${bad.label}: ${bad.problem}`);
+}
+
+/** La firma dibujada va dentro de la copia: si después la cambian o la borran, lo firmado queda igual. */
+async function signatureImage(url: string | null | undefined): Promise<string | null> {
+  if (!url) return null;
+  const bytes = await imageBytes(url);
+  // Si no se pudo bajar, o pesa tanto que repetirla en cada atención llenaría la base, queda su dirección.
+  if (!bytes || bytes.length > 200 * 1024) return url;
+  return `data:image/${bytes[0] === 0x89 ? "png" : "jpeg"};base64,${bytes.toString("base64")}`;
+}
+
 /** Recorta y normaliza un texto de seccion; "" significa borrar la seccion. */
 function normalizeSectionValue(value: string) {
   return value.trim().slice(0, SECTION_TEXT_MAX);
-}
-
-/**
- * Convierte el texto del formulario a numero, respetando coma decimal y el
- * rango de captura del signo vital. Un valor fuera de rango se descarta en vez
- * de guardarse mal: la UI ya avisa antes de llegar aca.
- */
-function parseVitalValue(key: ConsultationVitalKey, raw: string): number | null {
-  const normalized = raw.trim().replace(",", ".");
-  if (!normalized) return null;
-
-  const value = Number(normalized);
-  if (!Number.isFinite(value)) return null;
-
-  const meta = CONSULTATION_VITALS[key];
-  if (value < meta.min || value > meta.max) return null;
-
-  return Number(value.toFixed(meta.decimals));
 }
 
 export class ConsultationsService {
@@ -153,13 +170,19 @@ export class ConsultationsService {
 
   /** Todo lo que la consola necesita para abrirse, en una sola ida al servidor. */
   static async bootstrap(
-    scope: ServiceScope & { appointmentId: string }
+    scope: ServiceScope & { appointmentId: string; /** Quien mira: decide qué notas de salud mental puede leer. */ viewerId: string }
   ): Promise<ConsultationBootstrap> {
     const appointment = await this.resolveAppointment(scope);
     const patientId = appointment.patientId;
-    const visit = await this.findOpenVisit(scope.clinicId, appointment.id);
+    const reserved = await reservedFor({ clinicId: scope.clinicId, userId: scope.viewerId }, patientId);
+    // La atención completa es reservada: no se abre a medias.
+    const area = reserved({ doctorId: appointment.doctorId, doctor: appointment.doctor });
+    if (area) throw new ReservedNoteError(area);
+    const open = await this.findOpenVisit(scope.clinicId, appointment.id);
+    // Una atención sin cita que nunca se empezó a escribir parte de cero: tipo de atención y consentimiento.
+    const visit = open?.blank ? null : open;
 
-    const [draft, history, treatments, boxes, attentionList, backgroundRow, consentRow, lastTyped] = await Promise.all([
+    const [draft, history, treatments, boxes, attentionList, backgroundRow, consentRow, lastTyped, allergies, prescriptions, signed] = await Promise.all([
       visit
         ? this.readDraft(visit.id)
         : Promise.resolve<ConsultationDraft>({ sections: {}, vitals: {} }),
@@ -168,6 +191,7 @@ export class ConsultationsService {
         patientId,
         appointmentId: appointment.id,
         currentVisitId: visit?.id ?? null,
+        reserved,
       }),
       prisma.treatment.findMany({ where: { clinicId: scope.clinicId, isActive: true }, orderBy: { name: "asc" } }),
       prisma.box.findMany({
@@ -187,10 +211,15 @@ export class ConsultationsService {
         orderBy: { startedAt: "desc" },
         select: { attentionTypeKey: true },
       }),
+      patientAllergies(scope.clinicId, patientId),
+      PrescriptionsService.forAppointment(scope.clinicId, appointment.id),
+      this.signedVisits(scope.clinicId, appointment.id),
     ]);
-    const previousFields = await this.previousFieldValues(scope.clinicId, patientId, visit?.id ?? null);
+    const previousFields = await this.previousFieldValues(scope.clinicId, patientId, visit?.id ?? null, reserved);
 
     const background = this.readBackground(backgroundRow?.data, backgroundRow?.updatedAt ?? null, history);
+    // Las alergias salen de un solo lugar, igual que en la receta y en el documento.
+    background.allergies = allergies.text;
 
     // El motivo que se escribio al agendar llega precargado.
     const bookedReason = appointment.notes?.trim();
@@ -200,9 +229,7 @@ export class ConsultationsService {
 
     // Alergias y farmacos se arrastran solo si hoy todavia no se escribio nada:
     // el profesional siempre puede sobrescribirlos.
-    if (!draft.sections.allergies && (background.allergies || history.carriedAllergies)) {
-      draft.sections.allergies = background.allergies || history.carriedAllergies || "";
-    }
+    if (!draft.sections.allergies && allergies.text) draft.sections.allergies = allergies.text;
     if (!draft.sections.currentMedication && (background.medications || history.carriedMedication)) {
       draft.sections.currentMedication = background.medications || history.carriedMedication || "";
     }
@@ -260,6 +287,9 @@ export class ConsultationsService {
         }),
       },
       background,
+      allergies,
+      prescriptions,
+      signed,
       previousFields,
       consent: consentRow
         ? { id: consentRow.id, signerName: consentRow.signerName, grantedAt: consentRow.grantedAt.toISOString() }
@@ -271,46 +301,9 @@ export class ConsultationsService {
   static async saveBackground(
     scope: ServiceScope & { appointmentId: string; authorId: string; data: Omit<PatientBackgroundData, "updatedAt"> }
   ): Promise<{ patientId: string; updatedAt: string }> {
-    await ensureClinicalKeyReady();
     const appointment = await this.resolveAppointment(scope);
-    const clean = (value: string) => value.trim().slice(0, 4000);
-    const next: Record<string, string> = {
-      allergies: clean(scope.data.allergies),
-      diseases: clean(scope.data.diseases),
-      medications: clean(scope.data.medications),
-      surgeries: clean(scope.data.surgeries),
-    };
-    const row = await prisma.$transaction(
-      async (tx) => {
-        // PA03: los antecedentes también guardan su historial de cambios.
-        const prev = await tx.patientBackground.findUnique({ where: { patientId: appointment.patientId }, select: { data: true } });
-        let before: Record<string, string> = {};
-        try {
-          before = prev?.data ? (JSON.parse(decryptField(prev.data)) as Record<string, string>) : {};
-        } catch {
-          before = {};
-        }
-        // Una pantalla que no manda este campo no lo borra.
-        next.contraindications = scope.data.contraindications === undefined ? (before.contraindications ?? "") : clean(scope.data.contraindications);
-        const payload = encryptField(JSON.stringify(next));
-        const LABEL: Record<string, string> = { allergies: "Alergias", diseases: "Enfermedades", medications: "Medicamentos", surgeries: "Cirugías", contraindications: "Contraindicaciones" };
-        const byKey = diffValues(before, next, Object.keys(LABEL));
-        await recordVersion(tx, {
-          clinicId: scope.clinicId,
-          patientId: appointment.patientId,
-          recordType: "background",
-          recordId: appointment.patientId,
-          authorId: scope.authorId,
-          diff: Object.fromEntries(Object.entries(byKey).map(([k, d]) => [LABEL[k] ?? k, d])),
-        });
-        return tx.patientBackground.upsert({
-          where: { patientId: appointment.patientId },
-          update: { data: payload, updatedById: scope.authorId },
-          create: { clinicId: scope.clinicId, patientId: appointment.patientId, data: payload, updatedById: scope.authorId },
-        });
-      },
-      { timeout: 20_000, maxWait: 10_000 },
-    );
+    // Una pantalla que no manda las contraindicaciones no las borra.
+    const row = await writeBackground({ clinicId: scope.clinicId, patientId: appointment.patientId, authorId: scope.authorId, changes: scope.data });
     return { patientId: appointment.patientId, updatedAt: row.updatedAt.toISOString() };
   }
 
@@ -340,11 +333,11 @@ export class ConsultationsService {
     const appointment = await this.resolveAppointment(scope);
 
     if (appointment.status === "CANCELLED") {
-      throw new Error("La cita esta cancelada: no se puede iniciar la consulta.");
+      throw new Error("La cita está cancelada: no se puede iniciar la consulta.");
     }
 
     const existing = await this.findOpenVisit(scope.clinicId, appointment.id);
-    if (existing) {
+    if (existing && !existing.blank) {
       return { id: existing.id, startedAt: existing.startedAt.toISOString(), isClosed: false, patientId: appointment.patientId };
     }
 
@@ -354,7 +347,7 @@ export class ConsultationsService {
       key: scope.input.attentionTypeKey,
     });
     const type = resolved && scope.prepare ? scope.prepare(resolved) : resolved;
-    if (!type) throw new Error("Elige un tipo de atencion valido.");
+    if (!type) throw new Error("Elige un tipo de atención válido.");
 
     // PA04: los consentimientos que pide el tratamiento o el tipo de atención deben estar firmados antes de iniciar.
     const missingConsents = await ConsentRequestService.missingForStart(scope.clinicId, appointment.id, type.key);
@@ -380,18 +373,13 @@ export class ConsultationsService {
       });
     }
 
-    const visit = await prisma.clinicalVisit.create({
-      data: {
-        clinicId: scope.clinicId,
-        patientId: appointment.patientId,
-        doctorId: scope.doctorId,
-        appointmentId: appointment.id,
-        attentionTypeKey: type.key,
-        attentionSnapshot: type as never,
-        noteFormat: type.noteFormat,
-      },
-      select: { id: true, startedAt: true },
-    });
+    const structure = { attentionTypeKey: type.key, attentionSnapshot: type as never, noteFormat: type.noteFormat };
+    const visit = existing
+      ? await prisma.clinicalVisit.update({ where: { id: existing.id }, data: structure, select: { id: true, startedAt: true } })
+      : await prisma.clinicalVisit.create({
+          data: { clinicId: scope.clinicId, patientId: appointment.patientId, doctorId: scope.doctorId, appointmentId: appointment.id, ...structure },
+          select: { id: true, startedAt: true },
+        });
 
     // Confirmar la cita al abrirla evita que quede como SCHEDULED cuando el
     // paciente ya esta sentado al frente.
@@ -421,7 +409,8 @@ export class ConsultationsService {
     const visit = await this.findOpenVisit(scope.clinicId, appointment.id);
 
     if (!visit) {
-      throw new Error("La consulta no esta iniciada.");
+      if ((await this.signedVisits(scope.clinicId, appointment.id)).length) throw new VisitClosedError();
+      throw new Error("La consulta no está iniciada.");
     }
 
     const version = await this.persistDraft({
@@ -438,172 +427,231 @@ export class ConsultationsService {
     return { savedAt: new Date().toISOString(), patientId: appointment.patientId, version };
   }
 
-  /** Cierra la consulta y ejecuta lo acordado: control, plan y cobro. */
-  static async close(
-    scope: ServiceScope & {
-      appointmentId: string;
-      doctorId: string;
-      authorId: string;
-      input: ConsultationClosureInput;
-    }
-  ): Promise<ConsultationClosureResult> {
+  /**
+   * Firma la consulta: guarda lo escrito, agenda lo acordado y deja una copia del documento, todo junto o nada.
+   * Firmar otra vez (doble clic, dos pestañas, señal cortada) devuelve lo que ya quedó, sin repetir nada.
+   */
+  static async close(scope: SignScope): Promise<ConsultationClosureResult> {
+    await ensureClinicalKeyReady();
     const appointment = await this.resolveAppointment(scope);
-    const visit = await this.findOpenVisit(scope.clinicId, appointment.id);
+    const { visitId } = scope.input;
+    const already = visitId ? await this.signedResult(scope.clinicId, appointment.id, visitId) : null;
+    if (already) return already;
 
+    const visit = await this.findOpenVisit(scope.clinicId, appointment.id, visitId);
     if (!visit) {
-      throw new Error("La consulta no esta iniciada.");
+      if ((await this.signedVisits(scope.clinicId, appointment.id)).length) throw new VisitClosedError();
+      throw new Error("La consulta no está iniciada.");
     }
+    try {
+      return await this.sign(scope, appointment, visit);
+    } catch (error) {
+      // Dos firmas a la vez: la segunda la encuentra cerrada, o la hora del control ya tomada por la primera. Recibe lo mismo.
+      const stored = await this.signedResult(scope.clinicId, appointment.id, visit.id).catch(() => null);
+      if (stored) return stored;
+      throw error;
+    }
+  }
 
-    const { input } = scope;
-    const warnings: string[] = [];
-
-    // Una ausencia no agenda control ni cobra: la UI ya lo oculta, pero la
-    // regla vive aca para que la API sea coherente por si misma.
+  private static async sign(scope: SignScope, appointment: ResolvedAppointment, visit: OpenVisit): Promise<ConsultationClosureResult> {
+    const { clinicId, input } = scope;
+    const { patientId } = appointment;
+    const type = readSnapshot(visit.attentionSnapshot);
+    // Una ausencia no agenda control ni tiene documento.
     const isNoShow = input.outcome === "NO_SHOW";
-    const followUpRequest = isNoShow ? null : input.followUp;
-    const chargeRequest = isNoShow ? null : input.charge;
+    if (!isNoShow) assertPossible(input.draft, type);
 
-    // El borrador se guarda primero para que nada de lo escrito se pierda si
-    // una de las acciones posteriores falla.
-    await this.persistDraft({
-      clinicId: scope.clinicId,
-      patientId: appointment.patientId,
-      doctorId: visit.doctorId,
-      visitId: visit.id,
-      draft: input.draft,
-      type: readSnapshot(visit.attentionSnapshot),
-      authorId: scope.authorId,
-    });
+    // Lo escrito se guarda primero: si algo impide firmar, no se pierde.
+    await this.persistDraft({ clinicId, patientId, doctorId: visit.doctorId, visitId: visit.id, draft: input.draft, type, authorId: scope.authorId, baseVersion: scope.baseVersion });
 
-    // El control y el cobro van antes del cierre porque son los que pueden
-    // fallar (choque de agenda, tratamiento inexistente). Si algo revienta, la
-    // cita sigue abierta y el profesional puede corregir sin perder trabajo.
-    let followUpAppointmentId: string | null = null;
-    let createdPlanId: string | null = null;
-
-    if (followUpRequest) {
-      const startAt = new Date(followUpRequest.startAt);
-      if (Number.isNaN(startAt.valueOf())) {
-        throw new Error("La fecha del proximo control es invalida.");
-      }
-      if (startAt.getTime() <= Date.now()) {
-        throw new Error("El proximo control debe quedar en el futuro.");
-      }
-
-      const durationMinutes = Math.max(5, Math.min(480, followUpRequest.durationMinutes));
-      const endAt = new Date(startAt.getTime() + durationMinutes * 60000);
-
-      if (followUpRequest.mode === "single") {
-        const created = await AppointmentsService.create({
-          clinicId: scope.clinicId,
-          patientId: appointment.patientId,
-          doctorId: appointment.doctorId,
-          boxId: followUpRequest.boxId || appointment.boxId,
-          startAt,
-          endAt,
-          status: "SCHEDULED",
-          paymentStatus: "PENDING",
-          notes: followUpRequest.notes ?? null,
-          createdBy: scope.authorId,
-        });
-        followUpAppointmentId = created.id;
-      } else {
-        const plan = await TreatmentPlansService.createContinuous({
-          clinicId: scope.clinicId,
-          patientId: appointment.patientId,
-          createdBy: scope.authorId,
-          name: followUpRequest.name,
-          notes: followUpRequest.notes ?? null,
-          treatmentIds: followUpRequest.treatmentIds,
-          doctorId: appointment.doctorId,
-          boxId: followUpRequest.boxId || appointment.boxId,
-          firstSessionStartAt: startAt,
-          firstSessionEndAt: endAt,
-          totalSessions: followUpRequest.totalSessions,
-          frequencyDays: followUpRequest.frequencyDays,
-          appointmentNotes: followUpRequest.notes ?? null,
-          allowNoTreatments: true,
-        });
-        createdPlanId = plan.id;
-        followUpAppointmentId = plan.appointments[0]?.id ?? null;
-      }
-    }
-
-    // 1.4: el cobro ya no se escribe en la caja antigua (PaymentHistory). La cita queda por cobrar y se cobra en Caja.
-    const chargeRegistered = false;
-    if (chargeRequest) warnings.push("El cobro no se guardó aquí: regístralo en Caja, donde la cita aparece por cobrar.");
-
+    const followUp = isNoShow ? null : await this.prepareFollowUp(scope, appointment);
+    // Firma quien atendió, que en un reemplazo no es el profesional de la cita.
+    const doctor = visit.doctorId === appointment.doctorId ? appointment.doctor : await prisma.user.findUniqueOrThrow({ where: { id: visit.doctorId }, select: appointmentInclude.doctor.select });
+    const source = isNoShow ? null : await this.documentSource({ clinicId, visitId: visit.id, appointmentId: appointment.id, startAt: appointment.startAt, clinicName: appointment.clinic.name, patient: appointment.patient, doctor, type });
     const closedAt = new Date();
-    const nextStatus = input.outcome === "NO_SHOW" ? "NO_SHOW" : "COMPLETED";
+    const appointmentStatus = isNoShow ? ("NO_SHOW" as const) : ("COMPLETED" as const);
 
-    if (nextStatus === "COMPLETED") {
-      const snapshot = readSnapshot(visit.attentionSnapshot);
-      // Solo medicina (etapas clasicas, o consultas anteriores sin tipo) registra diagnostico.
-      const usesDiagnosis = snapshot ? Boolean(snapshot.classicStages) : true;
-      if (usesDiagnosis && !input.draft.sections?.diagnosis?.trim()) {
-        warnings.push("La atencion quedo cerrada sin diagnostico registrado.");
-      }
-    }
+    const result = await prisma.$transaction(
+      async (tx) => {
+        // Solo una firma gana.
+        const mine = await tx.clinicalVisit.updateMany({ where: { id: visit.id, closedAt: null }, data: { closedAt, closedById: scope.authorId } });
+        if (!mine.count) throw new VisitClosedError();
+        // El documento sale de lo guardado, no de la pantalla.
+        const saved = await this.readDraft(visit.id, tx);
+        if (!isNoShow) assertPossible(saved, type);
+        const next = await followUp?.write(tx);
+        // Todo lo escrito deja de ser borrador.
+        await tx.observation.updateMany({ where: { clinicalVisitId: visit.id, status: "PRELIMINARY" }, data: { status: "FINAL", issuedAt: closedAt } });
+        // Marca de cierre: deja constancia de cómo terminó aunque no se haya escrito nada.
+        await tx.observation.create({
+          data: {
+            clinicId,
+            patientId,
+            doctorId: visit.doctorId,
+            clinicalVisitId: visit.id,
+            status: "FINAL",
+            code: ENCOUNTER_OUTCOME_CODE,
+            codeSystem: CONSULTATION_SECTION_SYSTEM,
+            codeDisplay: ENCOUNTER_OUTCOME_LABEL,
+            categoryCode: "exam",
+            categorySystem: OBSERVATION_CATEGORY_SYSTEM,
+            categoryDisplay: "Exam",
+            valueType: "STRING",
+            valueString: appointmentStatus,
+            effectiveAt: closedAt,
+            issuedAt: closedAt,
+          },
+        });
+        await tx.appointment.update({ where: { id: appointment.id }, data: { status: appointmentStatus } });
 
-    await prisma.$transaction([
-      // Todo lo capturado deja de ser borrador y pasa a ser registro clinico.
-      prisma.observation.updateMany({
-        where: { clinicalVisitId: visit.id, status: "PRELIMINARY" },
-        data: { status: "FINAL", issuedAt: closedAt },
-      }),
-      // Marca de cierre. Ademas de dejar constancia del desenlace, garantiza
-      // que el encuentro tenga una observacion FINAL aunque no se haya escrito
-      // nada: es lo que permite distinguir una consulta cerrada de una abierta.
-      prisma.observation.create({
-        data: {
-          clinicId: scope.clinicId,
-          patientId: appointment.patientId,
-          doctorId: visit.doctorId,
-          clinicalVisitId: visit.id,
-          status: "FINAL",
-          code: ENCOUNTER_OUTCOME_CODE,
-          codeSystem: CONSULTATION_SECTION_SYSTEM,
-          codeDisplay: ENCOUNTER_OUTCOME_LABEL,
-          categoryCode: "exam",
-          categorySystem: OBSERVATION_CATEGORY_SYSTEM,
-          categoryDisplay: "Exam",
-          valueType: "STRING",
-          valueString: nextStatus,
-          effectiveAt: closedAt,
-          issuedAt: closedAt,
-        },
-      }),
-      prisma.appointment.update({
-        where: { id: appointment.id },
-        data: { status: nextStatus },
-      }),
-    ]);
+        const warnings: string[] = [];
+        // Solo medicina (etapas clásicas, o consultas anteriores sin tipo) registra diagnóstico.
+        if (!isNoShow && (type ? type.classicStages : true) && !saved.sections.diagnosis?.trim()) warnings.push("La atención quedó cerrada sin diagnóstico registrado.");
+        // 1.4: el cobro ya no se escribe en la caja antigua; la cita queda por cobrar en Caja.
+        if (!isNoShow && input.charge) warnings.push("El cobro no se guardó aquí: regístralo en Caja, donde la cita aparece por cobrar.");
+        const signed: ConsultationClosureResult = {
+          patientId,
+          appointmentStatus,
+          closedAt: closedAt.toISOString(),
+          followUpAppointmentId: next?.appointmentId ?? null,
+          createdPlanId: next?.planId ?? null,
+          chargeRegistered: false,
+          warnings,
+          document: source ? attentionCopy({ ...source, draft: saved }) : null,
+        };
+        await tx.clinicalVisit.update({ where: { id: visit.id }, data: { signedCopy: encryptField(JSON.stringify(signed)) }, select: { id: true } });
+        return signed;
+      },
+      { timeout: 30_000, maxWait: 10_000 },
+    );
 
+    await followUp?.after();
     await AuditService.log(
       "consultation.close",
       scope.authorId,
-      [
-        `appointment=${appointment.id}`,
-        `visit=${visit.id}`,
-        `outcome=${nextStatus}`,
-        `followUp=${followUpAppointmentId ?? "none"}`,
-        `plan=${createdPlanId ?? "none"}`,
-        `charge=${chargeRegistered ? "yes" : "no"}`,
-      ].join("; ")
+      [`appointment=${appointment.id}`, `visit=${visit.id}`, `outcome=${appointmentStatus}`, `followUp=${result.followUpAppointmentId ?? "none"}`, `plan=${result.createdPlanId ?? "none"}`].join("; ")
     );
+    return result;
+  }
 
+  /** Lo que respondió la firma de esa atención; null si no está firmada o se cerró antes de guardar copias. */
+  private static async signedResult(clinicId: string, appointmentId: string, visitId: string): Promise<ConsultationClosureResult | null> {
+    const row = await prisma.clinicalVisit.findFirst({ where: { id: visitId, clinicId, appointmentId }, select: { signedCopy: true } });
+    return row?.signedCopy ? (JSON.parse(decryptField(row.signedCopy)) as ConsultationClosureResult) : null;
+  }
+
+  /** Revisa el control o el plan acordado y devuelve cómo guardarlo junto con la firma. */
+  private static async prepareFollowUp(scope: SignScope, appointment: ResolvedAppointment) {
+    const request = scope.input.followUp;
+    if (!request) return null;
+    const startAt = new Date(request.startAt);
+    if (Number.isNaN(startAt.valueOf())) throw new Error("La fecha del próximo control no es válida.");
+    if (startAt.getTime() <= Date.now()) throw new Error("El próximo control debe quedar en el futuro.");
+    const endAt = new Date(startAt.getTime() + Math.max(5, Math.min(480, request.durationMinutes)) * 60000);
+    const common = { clinicId: scope.clinicId, patientId: appointment.patientId, doctorId: appointment.doctorId, boxId: request.boxId || appointment.boxId, createdBy: scope.authorId, notes: request.notes ?? null };
+
+    if (request.mode === "single") {
+      const { write, after } = await AppointmentsService.prepare({ ...common, startAt, endAt, status: "SCHEDULED", paymentStatus: "PENDING" });
+      let item: Awaited<ReturnType<typeof write>> | null = null;
+      return {
+        write: async (tx: Prisma.TransactionClient) => {
+          item = await write(tx);
+          return { appointmentId: item.id as string | null, planId: null as string | null };
+        },
+        after: async () => {
+          if (item) await after(item);
+        },
+      };
+    }
     return {
-      patientId: appointment.patientId,
-      appointmentStatus: nextStatus,
-      closedAt: closedAt.toISOString(),
-      followUpAppointmentId,
-      createdPlanId,
-      chargeRegistered,
-      warnings,
+      write: async (tx: Prisma.TransactionClient) => {
+        const plan = await TreatmentPlansService.writeContinuous(tx, { ...common, name: request.name, treatmentIds: request.treatmentIds, firstSessionStartAt: startAt, firstSessionEndAt: endAt, totalSessions: request.totalSessions, frequencyDays: request.frequencyDays, appointmentNotes: request.notes ?? null, allowNoTreatments: true });
+        return { appointmentId: plan.firstAppointmentId, planId: plan.id as string | null };
+      },
+      after: async () => {},
+    };
+  }
+
+  /** Todo lo que el documento necesita además de lo escrito. */
+  private static async documentSource(v: { clinicId: string; visitId: string; appointmentId: string | null; startAt: Date; clinicName: string; patient: ResolvedAppointment["patient"]; doctor: ResolvedAppointment["doctor"]; type: AttentionTypeDef | null }) {
+    const reserved = await reservedFor({ clinicId: v.clinicId, userId: v.doctor.id }, v.patient.id);
+    const [allergies, prescriptions, previousFields, signature] = await Promise.all([
+      patientAllergies(v.clinicId, v.patient.id),
+      v.appointmentId ? PrescriptionsService.forAppointment(v.clinicId, v.appointmentId) : [],
+      this.previousFieldValues(v.clinicId, v.patient.id, v.visitId, reserved),
+      signatureImage(v.doctor.profile?.signatureUrl),
+    ]);
+    return {
+      clinicName: v.clinicName,
+      startAt: v.startAt.toISOString(),
+      doctor: { name: doctorLabel(v.doctor), specialty: v.doctor.doctorProfile?.specialty ?? v.doctor.doctorProfile?.profession?.name ?? null, rut: v.doctor.doctorProfile?.rut ?? null, signature },
+      patient: { fullName: fullName([v.patient.firstName, v.patient.lastName, v.patient.secondLastName]), run: v.patient.run, age: ageFromBirthDate(v.patient.birthDate), gender: v.patient.gender },
+      attention: v.type,
+      allergies: allergies.status === "unreadable" ? "No se pudieron leer en la ficha" : allergies.text,
+      previousFields,
+      prescriptions,
+    };
+  }
+
+  /** Acepta la atención o su cita: el mismo enlace sirve desde la ficha, la agenda y Atenciones. */
+  static async signedVisitId(clinicId: string, id: string) {
+    const visit = await prisma.clinicalVisit.findFirst({ where: { clinicId, AND: [{ OR: [{ id }, { appointmentId: id }] }, CLOSED_VISIT] }, orderBy: { startedAt: "desc" }, select: { id: true } });
+    return visit?.id ?? null;
+  }
+
+  /** Una atención firmada, para leerla e imprimirla. Las anteriores a la copia se arman con sus registros, y se avisa. */
+  static async signedDocument(scope: { clinicId: string; visitId: string }) {
+    const visit = await prisma.clinicalVisit.findFirst({
+      where: { id: scope.visitId, clinicId: scope.clinicId, AND: [CLOSED_VISIT] },
+      select: {
+        id: true,
+        patientId: true,
+        appointmentId: true,
+        startedAt: true,
+        closedAt: true,
+        signedCopy: true,
+        attentionSnapshot: true,
+        patient: true,
+        doctor: { select: appointmentInclude.doctor.select },
+        clinic: { select: { name: true } },
+        appointment: { select: { startAt: true } },
+        observations: { where: { status: "FINAL" }, orderBy: { effectiveAt: "desc" }, take: 1, select: { effectiveAt: true } },
+        _count: { select: { observations: { where: { code: ENCOUNTER_OUTCOME_CODE, valueString: "NO_SHOW" } } } },
+      },
+    });
+    if (!visit) throw new Error("Atención no encontrada.");
+    const noShow = visit._count.observations > 0;
+    let document = visit.signedCopy ? (JSON.parse(decryptField(visit.signedCopy)) as ConsultationClosureResult).document : null;
+    const rebuilt = !document && !noShow;
+    if (rebuilt) {
+      const draft = await this.readDraft(visit.id, prisma, "FINAL");
+      const source = await this.documentSource({ clinicId: scope.clinicId, visitId: visit.id, appointmentId: visit.appointmentId, startAt: visit.appointment?.startAt ?? visit.startedAt, clinicName: visit.clinic.name, patient: visit.patient, doctor: visit.doctor, type: readSnapshot(visit.attentionSnapshot) });
+      // Las alergias que se anotaron ese día, no las de hoy.
+      document = attentionCopy({ ...source, allergies: draft.sections.allergies ?? "", draft });
+    }
+    return {
+      visitId: visit.id,
+      appointmentId: visit.appointmentId,
+      patientId: visit.patientId,
+      patientName: fullName([visit.patient.firstName, visit.patient.lastName]),
+      signed: { at: (visit.closedAt ?? visit.observations[0]?.effectiveAt ?? visit.startedAt).toISOString(), folio: folioOf(visit.appointmentId ?? visit.id) },
+      document,
+      rebuilt,
+      noShow,
     };
   }
 
   // ----------------------------------------------------------------- helpers
+
+  /** Atenciones ya firmadas sobre esta cita, de la más nueva a la más antigua. Una ausencia no tiene documento. */
+  private static async signedVisits(clinicId: string, appointmentId: string) {
+    const visits = await prisma.clinicalVisit.findMany({
+      where: { clinicId, appointmentId, AND: [CLOSED_VISIT, { NOT: NO_SHOW_VISIT }] },
+      orderBy: { startedAt: "desc" },
+      select: { id: true, startedAt: true, closedAt: true },
+    });
+    return visits.map((v) => ({ visitId: v.id, signedAt: (v.closedAt ?? v.startedAt).toISOString() }));
+  }
 
   private static async resolveAppointment(
     scope: ServiceScope & { appointmentId: string }
@@ -625,35 +673,21 @@ export class ConsultationsService {
   }
 
   /**
-   * Encuentro abierto de una cita: el ultimo que todavia conserva datos en
-   * borrador, o el ultimo creado si aun no se escribio nada. Un encuentro sin
-   * observaciones PRELIMINARY y con al menos una FINAL se considera cerrado.
+   * Atención abierta de una cita. Las firmadas antes de guardar la fecha se reconocen porque ya tienen algo definitivo.
+   * `blank`: se registró sin cita y nunca se empezó a escribir.
    */
-  private static async findOpenVisit(clinicId: string, appointmentId: string) {
-    const visits = await prisma.clinicalVisit.findMany({
-      where: { clinicId, appointmentId },
+  private static async findOpenVisit(clinicId: string, appointmentId: string, visitId?: string | null): Promise<OpenVisit | null> {
+    const visit = await prisma.clinicalVisit.findFirst({
+      where: { clinicId, appointmentId, closedAt: null, ...(visitId ? { id: visitId } : {}), observations: { none: { status: { not: "PRELIMINARY" } } } },
       orderBy: { startedAt: "desc" },
-      select: { id: true, doctorId: true, startedAt: true, attentionTypeKey: true, attentionSnapshot: true },
+      select: { id: true, doctorId: true, startedAt: true, attentionTypeKey: true, attentionSnapshot: true, _count: { select: { observations: true } } },
     });
-
-    if (visits.length === 0) return null;
-
-    const finalizedIds = await prisma.observation.findMany({
-      where: {
-        clinicalVisitId: { in: visits.map((visit) => visit.id) },
-        status: { not: "PRELIMINARY" },
-      },
-      select: { clinicalVisitId: true },
-      distinct: ["clinicalVisitId"],
-    });
-
-    const closed = new Set(finalizedIds.map((row) => row.clinicalVisitId));
-    return visits.find((visit) => !closed.has(visit.id)) ?? null;
+    return visit && { ...visit, blank: !visit.attentionTypeKey && !visit._count.observations };
   }
 
-  private static async readDraft(visitId: string): Promise<ConsultationDraft> {
-    const rows = await prisma.observation.findMany({
-      where: { clinicalVisitId: visitId, status: "PRELIMINARY" },
+  private static async readDraft(visitId: string, db: Pick<typeof prisma, "observation"> = prisma, status: "PRELIMINARY" | "FINAL" = "PRELIMINARY"): Promise<ConsultationDraft> {
+    const rows = await db.observation.findMany({
+      where: { clinicalVisitId: visitId, status },
       select: { code: true, codeSystem: true, valueString: true, valueQuantity: true },
     });
 
@@ -672,7 +706,7 @@ export class ConsultationsService {
 
       const vitalKey = vitalKeyFromCode(row.code);
       if (vitalKey && row.valueQuantity !== null) {
-        draft.vitals[vitalKey] = String(row.valueQuantity);
+        draft.vitals[vitalKey] = String(row.valueQuantity).replace(".", ",");
       }
     }
 
@@ -770,7 +804,7 @@ export class ConsultationsService {
       touchedCodes.push(meta.code);
       labelOf.set(meta.code, meta.label);
 
-      const value = parseVitalValue(rawKey, rawValue ?? "");
+      const { value } = readVital(rawKey, rawValue);
       if (value === null) continue;
       afterPlain[meta.code] = `${value} ${meta.unit}`.trim();
 
@@ -807,6 +841,9 @@ export class ConsultationsService {
     try {
       return await prisma.$transaction(
         async (tx) => {
+          // Firmada, ya no se escribe. Tomar la fila hace esperar a otro guardado de la misma atención.
+          const open = await tx.$queryRaw<Array<{ id: string }>>`SELECT "id" FROM "ClinicalVisit" WHERE "id" = ${params.visitId} AND "closedAt" IS NULL FOR UPDATE`;
+          if (!open.length) throw new VisitClosedError();
           // PA03: valores anteriores de los campos tocados, para la versión (se descifran solo en memoria).
           let diff = {};
           if (params.authorId) {
@@ -834,7 +871,7 @@ export class ConsultationsService {
   }
 
   /** Ultimo valor registrado de cada campo en atenciones cerradas anteriores. */
-  private static async previousFieldValues(clinicId: string, patientId: string, currentVisitId: string | null) {
+  private static async previousFieldValues(clinicId: string, patientId: string, currentVisitId: string | null, reserved: Reserved) {
     const rows = await prisma.observation.findMany({
       where: {
         clinicId,
@@ -845,10 +882,11 @@ export class ConsultationsService {
       },
       orderBy: { effectiveAt: "desc" },
       take: FIELDS_LOOKBACK_ROWS,
-      select: { code: true, valueString: true, effectiveAt: true },
+      select: { code: true, valueString: true, effectiveAt: true, clinicalVisit: { select: { doctorId: true, attentionSnapshot: true, doctor: { select: AUTHOR_AREA } } } },
     });
     const out: Record<string, PreviousFieldValue> = {};
     for (const row of rows) {
+      if (row.clinicalVisit && reserved(row.clinicalVisit)) continue;
       // La nota de la sesion no se muestra como "antes": cada sesion escribe la suya.
       if (out[row.code] || !row.valueString || row.code.startsWith("note.")) continue;
       out[row.code] = { value: decryptField(row.valueString), at: row.effectiveAt.toISOString() };
@@ -861,24 +899,28 @@ export class ConsultationsService {
    * (motivo, diagnostico o analisis, indicaciones, receta, plan y derivacion) y los planes en curso.
    * Sin codigos internos ni montos.
    */
-  static async patientSummary(scope: { clinicId: string; patientId: string }) {
+  static async patientSummary(scope: { clinicId: string; patientId: string; viewerId: string }) {
     const patient = await prisma.patient.findFirst({ where: { id: scope.patientId, clinicId: scope.clinicId } });
     if (!patient) throw new Error("Paciente no encontrado.");
+    const reserved = await reservedFor({ clinicId: scope.clinicId, userId: scope.viewerId }, patient.id);
 
     const SUMMARY_SECTIONS: ConsultationSectionKey[] = ["chiefComplaint", "diagnosis", "diagnosisCode", "prescription", "indications", "carePlan", "referral"];
     const codes = SUMMARY_SECTIONS.map((key) => CONSULTATION_SECTIONS[key].code);
 
-    const [backgroundRow, visits, plans] = await Promise.all([
+    const [backgroundRow, allergies, visits, plans] = await Promise.all([
       prisma.patientBackground.findUnique({ where: { patientId: patient.id } }),
+      patientAllergies(scope.clinicId, patient.id),
       prisma.clinicalVisit.findMany({
         where: { clinicId: scope.clinicId, patientId: patient.id, observations: { some: { status: "FINAL" } } },
         orderBy: { startedAt: "desc" },
         take: 60,
         select: {
           id: true,
+          appointmentId: true,
+          doctorId: true,
           startedAt: true,
           attentionSnapshot: true,
-          doctor: { select: { email: true, profile: true, doctorProfile: { select: { specialty: true } } } },
+          doctor: { select: { email: true, profile: true, ...AUTHOR_AREA } },
           observations: {
             where: {
               status: "FINAL",
@@ -901,6 +943,17 @@ export class ConsultationsService {
       carriedAllergies: null,
       carriedMedication: null,
     } as ConsultationHistory);
+    background.allergies = allergies.status === "unreadable" ? "No se pudieron leer en la ficha" : allergies.text;
+
+    // Las recetas son de la cita: si hubo más de una atención sobre ella, salen una sola vez.
+    const prescriptions = await PrescriptionsService.forAppointments(scope.clinicId, visits.flatMap((v) => v.appointmentId ?? []));
+    const printed = new Set<string>();
+    const rxOf = (appointmentId: string | null, section: string) => {
+      const issued = prescriptions.get(appointmentId ?? "") ?? [];
+      const own = appointmentId && !printed.has(appointmentId) ? issued.filter((p) => !p.voided).map((p) => p.text) : [];
+      if (appointmentId) printed.add(appointmentId);
+      return [...own, handwrittenRx(section, issued.map((p) => p.text))].filter(Boolean).join("\n\n");
+    };
 
     return {
       patient: {
@@ -914,12 +967,15 @@ export class ConsultationsService {
       background,
       visits: visits
         .map((visit) => {
+          // Nota de salud mental ajena: se ve que existió, no lo que dice. La receta sí, por seguridad.
+          const area = reserved(visit);
           const text = (key: ConsultationSectionKey) => {
+            if (area && key !== "prescription") return "";
             const raw = visit.observations.find((o) => o.codeSystem === CONSULTATION_SECTION_SYSTEM && o.code === CONSULTATION_SECTIONS[key].code)?.valueString;
             return raw ? decryptField(raw).trim() : "";
           };
           const snapshot = readSnapshot(visit.attentionSnapshot);
-          const note = snapshot ? NOTE_FORMATS[snapshot.noteFormat].fields : [];
+          const note = snapshot && !area ? NOTE_FORMATS[snapshot.noteFormat].fields : [];
           const noteLines = note
             .map((field) => {
               const raw = visit.observations.find((o) => o.codeSystem === BLOCK_SYSTEM && o.code === field.id)?.valueString;
@@ -931,17 +987,18 @@ export class ConsultationsService {
             date: visit.startedAt.toISOString(),
             professional: doctorLabel(visit.doctor),
             specialty: visit.doctor.doctorProfile?.specialty ?? null,
-            attention: snapshot?.name ?? "Consulta",
+            attention: area ? `Atención de ${area}` : snapshot?.name ?? "Consulta",
+            reserved: area,
             chiefComplaint: text("chiefComplaint"),
             diagnosis: [text("diagnosis"), text("diagnosisCode") && `CIE-10 ${text("diagnosisCode")}`].filter(Boolean).join(" · "),
             evolution: noteLines.join("\n"),
-            prescription: text("prescription"),
+            prescription: rxOf(visit.appointmentId, text("prescription")),
             indications: text("indications"),
             carePlan: text("carePlan"),
             referral: text("referral"),
           };
         })
-        .filter((v) => v.chiefComplaint || v.diagnosis || v.evolution || v.indications || v.prescription),
+        .filter((v) => v.reserved || v.chiefComplaint || v.diagnosis || v.evolution || v.indications || v.prescription),
       plans: plans.map((plan) => ({
         name: plan.name,
         done: plan.appointments.filter((a) => a.status === "COMPLETED").length,
@@ -1020,6 +1077,7 @@ export class ConsultationsService {
     patientId: string;
     appointmentId: string;
     currentVisitId: string | null;
+    reserved: Reserved;
   }): Promise<ConsultationHistory> {
     const { clinicId, patientId, currentVisitId } = params;
     const sectionCodes = [
@@ -1052,7 +1110,8 @@ export class ConsultationsService {
           appointmentId: true,
           doctorId: true,
           attentionTypeKey: true,
-          doctor: { select: { email: true, profile: true } },
+          attentionSnapshot: true,
+          doctor: { select: { email: true, profile: true, ...AUTHOR_AREA } },
           observations: {
             where: {
               OR: [
@@ -1128,8 +1187,9 @@ export class ConsultationsService {
           id: true,
           createdAt: true,
           appointmentId: true,
+          doctorId: true,
           template: { select: { name: true } },
-          doctor: { select: { email: true, profile: true } },
+          doctor: { select: { email: true, profile: true, ...AUTHOR_AREA } },
         },
       }),
       prisma.clinicalVisit.count({ where: { clinicId, patientId } }),
@@ -1184,17 +1244,21 @@ export class ConsultationsService {
     };
 
     return {
-      timeline: previousVisits.map((visit) => ({
+      timeline: previousVisits.map((visit) => {
+        const area = params.reserved(visit);
+        return {
         id: visit.id,
         startedAt: visit.startedAt.toISOString(),
         appointmentId: visit.appointmentId,
         doctorId: visit.doctorId,
         doctorName: doctorLabel(visit.doctor),
         attentionTypeKey: visit.attentionTypeKey ?? null,
-        chiefComplaint: sectionOf(visit.observations, "chiefComplaint"),
-        diagnosis: sectionOf(visit.observations, "diagnosis") ?? blockOf(visit.observations, "note.a"),
-        indications: sectionOf(visit.observations, "indications") ?? blockOf(visit.observations, "note.p"),
-      })),
+        reserved: area,
+        chiefComplaint: area ? null : sectionOf(visit.observations, "chiefComplaint"),
+        diagnosis: area ? null : sectionOf(visit.observations, "diagnosis") ?? blockOf(visit.observations, "note.a"),
+        indications: area ? null : sectionOf(visit.observations, "indications") ?? blockOf(visit.observations, "note.p"),
+        };
+      }),
       lastVitals,
       carriedAllergies: carried.allergies ?? null,
       carriedMedication: carried.currentMedication ?? null,
@@ -1221,7 +1285,7 @@ export class ConsultationsService {
       })),
       records: records.map((record) => ({
         id: record.id,
-        templateName: record.template.name,
+        templateName: params.reserved(record) ? "Ficha reservada" : record.template.name,
         createdAt: record.createdAt.toISOString(),
         doctorName: doctorLabel(record.doctor),
         belongsToThisAppointment: record.appointmentId === params.appointmentId,

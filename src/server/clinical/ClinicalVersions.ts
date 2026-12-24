@@ -25,6 +25,15 @@ export class ClinicalConflictError extends Error {
   }
 }
 
+/** La atención ya está firmada: no se edita. */
+export class VisitClosedError extends Error {
+  readonly status = 409;
+  readonly code = "VISIT_CLOSED";
+  constructor() {
+    super("Esta atención ya está firmada. Si falta algo, agrega una corrección.");
+  }
+}
+
 /** Campos que cambiaron entre dos estados (los vacíos cuentan como ""). Pura: sin base ni cifrado. */
 export function diffValues(before: Record<string, string>, after: Record<string, string>, only?: Iterable<string>): FieldDiff {
   const keys = only ? new Set(only) : new Set([...Object.keys(before), ...Object.keys(after)]);
