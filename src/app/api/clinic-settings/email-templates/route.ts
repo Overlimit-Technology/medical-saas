@@ -4,6 +4,7 @@ import { requireClinicSession, requireRole } from "@/server/auth/requireSession"
 import { prisma } from "@/lib/prisma";
 import { EMAIL_TEMPLATE_TYPES } from "@/domain/clinic-settings/entities/EmailTemplate";
 import { apiError } from "@/server/http/apiError";
+import { SurveyService } from "@/server/surveys/SurveyService";
 
 const saveSchema = z.object({
   eventType: z.enum(EMAIL_TEMPLATE_TYPES),
@@ -26,11 +27,11 @@ export async function GET() {
 
     const settings = await prisma.clinicSettings.findUnique({
       where: { clinicId: session.clinicId },
-      select: { id: true },
+      select: { id: true, satisfactionSurveyEnabled: true },
     });
 
     if (!settings) {
-      return NextResponse.json({ ok: true, items: [] });
+      return NextResponse.json({ ok: true, items: [], surveyEnabled: true });
     }
 
     const items = await prisma.emailTemplate.findMany({
@@ -39,7 +40,7 @@ export async function GET() {
       orderBy: { eventType: "asc" },
     });
 
-    return NextResponse.json({ ok: true, items });
+    return NextResponse.json({ ok: true, items, surveyEnabled: settings.satisfactionSurveyEnabled });
   } catch (error) {
     return apiError(error, "Error al cargar plantillas de email.");
   }
@@ -55,7 +56,7 @@ export async function PUT(request: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: "Datos invalidos.", details: parsed.error.flatten() },
+        { ok: false, error: "Datos inválidos.", details: parsed.error.flatten() },
         { status: 400 },
       );
     }
@@ -88,6 +89,8 @@ export async function PUT(request: Request) {
       },
       select: SELECT,
     });
+
+    if (parsed.data.eventType === "SATISFACTION_SURVEY") await SurveyService.setEnabled(session.clinicId, parsed.data.enabled, session.userId);
 
     return NextResponse.json({ ok: true, item });
   } catch (error) {

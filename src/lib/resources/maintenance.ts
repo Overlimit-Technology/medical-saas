@@ -3,8 +3,8 @@ import { addDaysToDateString, chileDateString } from "@/lib/chileTime";
 /** F-029 · Mantención de equipos (reglas puras). */
 
 export const MAINTENANCE_KINDS = [
-  { key: "PREVENTIVA", label: "Preventiva" },
-  { key: "CORRECTIVA", label: "Correctiva (reparación)" },
+  { key: "PREVENTIVA", label: "Revisión de rutina" },
+  { key: "CORRECTIVA", label: "Reparación" },
   { key: "CALIBRACION", label: "Calibración" },
 ] as const;
 export type MaintenanceKind = (typeof MAINTENANCE_KINDS)[number]["key"];

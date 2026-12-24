@@ -6,6 +6,7 @@ import { requireClinicSession, requireRole } from "@/server/auth/requireSession"
 import { DoctorsService } from "@/server/doctors/DoctorsService";
 import { VacationsService } from "@/server/vacations/VacationsService";
 import { HolidayService } from "@/server/holidays/HolidayService";
+import { weekOf } from "@/lib/clinic/hours";
 import { addDaysToDateString, chileDateString } from "@/lib/chileTime";
 import { MaintenanceService } from "@/server/resources/MaintenanceService";
 import { apiError } from "@/server/http/apiError";
@@ -26,7 +27,7 @@ export async function GET() {
     // Sesión 9 (B-11): vacaciones aprobadas de los profesionales (60 días atrás a 180 adelante).
     const today = chileDateString(new Date());
     const [clinic, boxes, doctors, vacations, closed, resources, maintenance] = await Promise.all([
-      prisma.clinic.findUnique({ where: { id: session.clinicId }, select: { openingTime: true, closingTime: true, name: true } }),
+      prisma.clinic.findUnique({ where: { id: session.clinicId }, select: { openingTime: true, closingTime: true, weeklyHours: true, name: true } }),
       prisma.box.findMany({ where: { clinicId: session.clinicId, isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
       isDoctor ? DoctorsService.listForUser(session.clinicId, session.userId) : DoctorsService.list(session.clinicId),
       VacationsService.approvedInRange(session.clinicId, addDaysToDateString(today, -60), addDaysToDateString(today, 180)),
@@ -53,6 +54,7 @@ export async function GET() {
         clinicName: clinic?.name ?? "",
         openingTime: clinic?.openingTime ?? "08:00",
         closingTime: clinic?.closingTime ?? "20:00",
+        week: weekOf(clinic),
         boxes: boxes.map((b) => ({ ...b, maintenance: resources.some((r) => r.boxId === b.id && r.status === "MAINTENANCE") })),
         // Mantención vencida: se avisa al elegir el equipo, sin impedirlo.
         resources: resources.filter((r) => r.kind !== "BOX").map(({ boxId: _b, ...r }) => (void _b, { ...r, overdue: maintenance.some((m) => m.id === r.id && m.state === "overdue") })),

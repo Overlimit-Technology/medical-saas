@@ -1,5 +1,7 @@
-import Perfiles from "@/presentation/perfiles/Perfiles";
+import RolesSettings from "@/presentation/settings/pages/RolesSettings";
 
-export default function PerfilesPage() {
-  return <Perfiles />;
+export const metadata = { title: "Cargos · Zensya" };
+
+export default function RolesPage() {
+  return <RolesSettings />;
 }

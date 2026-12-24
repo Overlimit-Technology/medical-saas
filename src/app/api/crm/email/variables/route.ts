@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { describeWeek, weekOf } from "@/lib/clinic/hours";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { eventErrorResponse } from "@/server/events/http";
 import { dateVars, eventVarDefs, promoVarDefs, STATIC_VARS, type VarDef } from "@/lib/crm/emailVariables";
@@ -23,7 +24,7 @@ export async function GET(req: Request) {
     const [clinic, events, promos] = await Promise.all([
       prisma.clinic.findUnique({
         where: { id: clinicId },
-        select: { name: true, address: true, city: true, phone: true, email: true, openingTime: true, closingTime: true, settings: { select: { bookingEnabled: true, bookingKey: true, googleReviewUrl: true } } },
+        select: { name: true, address: true, city: true, phone: true, email: true, openingTime: true, closingTime: true, weeklyHours: true, settings: { select: { bookingEnabled: true, bookingKey: true, googleReviewUrl: true } } },
       }),
       prisma.clinicEvent.findMany({
         where: { clinicId, status: "SCHEDULED", endAt: { gte: now } },
@@ -46,7 +47,7 @@ export async function GET(req: Request) {
       clinica_ciudad: clinic?.city ?? "",
       clinica_telefono: clinic?.phone ?? "",
       clinica_correo: clinic?.email ?? "",
-      clinica_horario: clinic?.openingTime && clinic?.closingTime ? `${clinic.openingTime} a ${clinic.closingTime}` : "",
+      clinica_horario: clinic?.openingTime && clinic?.closingTime ? describeWeek(weekOf(clinic)) : "",
     };
     const vars: VarDef[] = [
       ...STATIC_VARS.map((v) => (real[v.key] ? { ...v, sample: real[v.key] } : v)),

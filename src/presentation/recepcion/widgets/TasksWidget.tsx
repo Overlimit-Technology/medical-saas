@@ -103,7 +103,7 @@ export default function TasksWidget({ options }: { options: WidgetOptions["tasks
       <form onSubmit={add} className="flex shrink-0 items-center gap-2 rounded-full border border-white/80 bg-white/70 pl-3 pr-1 shadow-[inset_0_1px_2px_rgba(13,27,42,.06)] focus-within:border-accent">
         <Plus className="h-4 w-4 shrink-0 text-slate-500" />
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Nueva tarea: “Llamar a Juan mañana a las 10”" aria-label="Nueva tarea" className="h-9 min-w-0 flex-1 bg-transparent text-[13.5px] text-slate-900 outline-none placeholder:text-slate-500" />
-        {text.trim() ? <button type="submit" disabled={saving} className="h-7 rounded-full bg-accent px-3 text-[12.5px] font-medium text-[#080b04] disabled:opacity-50">Agregar</button> : null}
+        {text.trim() ? <button type="submit" disabled={saving} className="h-7 rounded-full bg-accent px-3 text-[12.5px] font-medium text-on-accent disabled:opacity-50">Agregar</button> : null}
       </form>
       {error && !tasks ? (
         <WidgetEmpty title="No pudimos cargar las tareas"><button type="button" className="font-medium text-accent-deep underline" onClick={() => void load()}>Reintentar</button></WidgetEmpty>
@@ -120,7 +120,7 @@ export default function TasksWidget({ options }: { options: WidgetOptions["tasks
               return (
                 <li key={t.id} className="group flex items-center gap-2.5 border-b border-[rgba(13,27,42,.07)] py-2 last:border-0">
                   <button type="button" role="checkbox" aria-checked={done} aria-label={done ? `Reabrir: ${t.title}` : `Completar: ${t.title}`} onClick={() => void toggle(t)}
-                    className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition ${done ? "border-accent bg-accent text-[#080b04]" : "border-slate-300 hover:border-accent"}`}>
+                    className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition ${done ? "border-accent bg-accent text-on-accent" : "border-slate-300 hover:border-accent"}`}>
                     {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : null}
                   </button>
                   <a href="/tareas" className="min-w-0 flex-1">

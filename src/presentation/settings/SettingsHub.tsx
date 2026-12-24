@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { AlertCircle, ArrowRight, ChevronRight, Search } from "lucide-react";
-import { EmptyState, IconBox, zs } from "@/presentation/ui/zs";
+import { EmptyState, zs } from "@/presentation/ui/zs";
 
 const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(" ");
 
@@ -46,52 +46,37 @@ function rank(item: SettingItem, q: string): number {
   return -1;
 }
 
-const TONE: Record<SettingTone, string> = {
-  on: "bg-accent-soft text-accent-strong",
-  off: "bg-slate-100 text-slate-500",
-  warn: "bg-[#fdf1dc] text-[#8a5a0b]",
-  info: "text-slate-500",
-};
+const TONE: Record<SettingTone, string> = { on: "text-accent-strong", off: "text-slate-500", warn: "text-[#8a5a0b]", info: "text-slate-500" };
 
-function StatusPill({ status, swatch }: { status?: SettingItem["status"]; swatch?: string | null }) {
+/** Cómo está hoy: «Encendida», «7 boxes». Es texto, no un botón. */
+function Status({ status, swatch }: { status?: SettingItem["status"]; swatch?: string | null }) {
   if (!status && !swatch) return null;
   return (
-    <span className="flex shrink-0 items-center gap-2">
-      {swatch ? <span className="h-3.5 w-3.5 rounded-full ring-2 ring-white" style={{ backgroundColor: swatch }} aria-hidden="true" /> : null}
-      {status ? (
-        <span
-          className={cx(
-            "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full text-[12px] font-medium tabular-nums",
-            status.tone === "info" ? "" : "px-2.5 py-0.5",
-            TONE[status.tone]
-          )}
-        >
-          {status.tone === "on" ? <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" /> : null}
-          {status.label}
-        </span>
-      ) : null}
+    <span className="flex max-w-[45%] shrink-0 items-center gap-2 text-[13.5px]">
+      {swatch ? <span className="h-3.5 w-3.5 shrink-0 rounded-full ring-2 ring-white" style={{ backgroundColor: swatch }} aria-hidden="true" /> : null}
+      {status ? <span className={cx("truncate tabular-nums", TONE[status.tone])}>{status.label}</span> : null}
     </span>
   );
 }
 
-function SettingRow({ item, active, option, where }: { item: SettingItem; active?: boolean; option?: { id: string; onHover: () => void }; where?: boolean }) {
+/** Una línea por ajuste. Al buscar (`option`) o con pocos (`detailed`) también dice para qué sirve. */
+function SettingRow({ item, active, option, where, detailed }: { item: SettingItem; active?: boolean; option?: { id: string; onHover: () => void }; where?: boolean; detailed?: boolean }) {
+  const Icon = item.icon;
   return (
-    <li
-      className="group border-t border-slate-200/70 first:border-t-0"
-      {...(option ? { id: option.id, role: "option", "aria-selected": Boolean(active), onMouseEnter: option.onHover } : {})}
-    >
+    <li {...(option ? { id: option.id, role: "option", "aria-selected": Boolean(active), onMouseEnter: option.onHover } : {})}>
       <Link
         href={item.href}
-        className={cx("-mx-3 flex min-w-0 items-center gap-3.5 rounded-2xl px-3 py-2.5 outline-none transition-colors hover:bg-accent/[0.06] focus-visible:bg-accent/[0.08] focus-visible:ring-2 focus-visible:ring-accent/40", active && "bg-accent/[0.08]")}
+        title={detailed ? undefined : item.description}
+        className={cx("group -mx-3 flex min-h-[46px] min-w-0 items-center gap-3 rounded-2xl px-3 py-1.5 outline-none transition-colors hover:bg-accent/[0.07] focus-visible:bg-accent/[0.08] focus-visible:ring-2 focus-visible:ring-accent/40", active && "bg-accent/[0.08]")}
       >
-        <IconBox icon={item.icon} size={38} />
+        <Icon className="h-5 w-5 shrink-0 text-accent-strong" strokeWidth={1.7} aria-hidden="true" />
         <span className="min-w-0 flex-1">
-          <b className="block font-display text-[15px] font-semibold text-slate-900">{item.title}</b>
-          <span className="block text-[13px] leading-snug text-slate-500">{item.description}</span>
-          {where ? <span className="block text-[12px] text-slate-500">{item.group}</span> : null}
+          <span className="block text-[15px] font-medium leading-snug text-slate-900">{item.title}</span>
+          {detailed ? <span className="block text-[14px] leading-snug text-slate-600">{item.description}</span> : null}
+          {where ? <span className="block text-[13px] text-slate-500">{item.group}</span> : null}
         </span>
-        <StatusPill status={item.status} swatch={item.swatch} />
-        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-accent-strong" strokeWidth={1.8} />
+        <Status status={item.status} swatch={item.swatch} />
+        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-accent-strong" strokeWidth={1.8} aria-hidden="true" />
       </Link>
     </li>
   );
@@ -99,9 +84,10 @@ function SettingRow({ item, active, option, where }: { item: SettingItem; active
 
 /**
  * Portada de Configuración: buscador, lo que espera una decisión y todos los ajustes a la vista, agrupados por
- * intención. Sin pasos intermedios: el primer clic en un ajuste ya lo abre.
+ * intención. Sin pasos intermedios: el primer clic en un ajuste ya lo abre. Con pocos ajustes, cada uno se explica.
  */
 export default function SettingsHub({ items, placeholder = "Buscar un ajuste…" }: { items: SettingItem[]; placeholder?: string }) {
+  const detailed = items.length <= 10;
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -188,7 +174,7 @@ export default function SettingsHub({ items, placeholder = "Buscar un ajuste…"
             </p>
             <ul id="settings-results" role="listbox" className="flex flex-col">
               {results.map((item, idx) => (
-                <SettingRow key={item.id} item={item} where active={idx === active} option={{ id: `setting-${item.id}`, onHover: () => setActive(idx) }} />
+                <SettingRow key={item.id} item={item} where detailed active={idx === active} option={{ id: `setting-${item.id}`, onHover: () => setActive(idx) }} />
               ))}
             </ul>
           </section>
@@ -216,13 +202,13 @@ export default function SettingsHub({ items, placeholder = "Buscar un ajuste…"
               ))}
             </section>
           ) : null}
-          <div className="gap-5 xl:columns-2">
+          <div className="gap-5 lg:columns-2">
             {groups.map(({ group, items: list }) => (
-              <section key={group} className={cx(zs.card, "mb-5 break-inside-avoid !py-5")} aria-label={group}>
-                <h2 className="mb-1.5 font-display text-[19px] font-bold tracking-[-0.3px] text-slate-900">{group}</h2>
+              <section key={group} className={cx(zs.card, "mb-5 break-inside-avoid !px-6 !py-4 max-sm:!px-[18px]")} aria-label={group}>
+                <h2 className="mb-1 font-display text-[17px] font-bold tracking-[-0.3px] text-slate-900">{group}</h2>
                 <ul className="flex flex-col">
                   {list.map((item) => (
-                    <SettingRow key={item.id} item={item} />
+                    <SettingRow key={item.id} item={item} detailed={detailed} />
                   ))}
                 </ul>
               </section>

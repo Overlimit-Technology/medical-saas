@@ -1,10 +1,10 @@
-import { cookies } from "next/headers";
-import PortalSettings from "@/presentation/portal-admin/PortalSettings";
-import { readMgSession } from "@/server/auth/mgSession";
+import PortalSettings from "@/presentation/settings/pages/PortalSettings";
+import { requireClinicSession } from "@/server/auth/requireSession";
 
+export const metadata = { title: "Portal del paciente · Zensya" };
 export const dynamic = "force-dynamic";
 
-export default async function PortalPacientePage() {
-  const session = await readMgSession(cookies().get("mg_session")?.value);
-  return <PortalSettings canEdit={session?.role === "ADMIN"} />;
+export default async function PortalPage() {
+  const session = await requireClinicSession();
+  return <PortalSettings canEdit={session.role === "ADMIN"} />;
 }

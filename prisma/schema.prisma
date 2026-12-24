@@ -340,6 +340,11 @@ model Clinic {
   taxId                 String?
   logo                  String?
   openingTime           String?             @default("08:00")
+  /// Horario por día: lista de 7 (0 = domingo) con {open, close} o null si no se atiende. Vacío = lunes a sábado
+  /// con openingTime/closingTime, que se mantienen con la apertura más temprana y el cierre más tarde.
+  weeklyHours           Json?
+  /// La sede cierra los feriados de Chile. En false los atiende (salvo los días que cierre a mano).
+  closedOnHolidays      Boolean             @default(true)
   // 3.2: minutos que tiene el paciente para pagar el abono antes de que la hora se libere (null = 30).
   depositHoldMinutes    Int?
   // 3.4: tolerancia en minutos para cruzar la cartola con los pagos anotados (null = 15).
@@ -945,6 +950,8 @@ model Treatment {
   // 3.2: abono al reservar en línea. FIXED = monto fijo en CLP; PERCENT = porcentaje del precio. null = sin abono.
   depositMode      String?
   depositValue     Int?
+  // La clínica dejó de ofrecerlo: no aparece para elegir, pero sigue en el historial de quienes se lo hicieron.
+  isActive         Boolean @default(true)
 
   clinic            Clinic?                  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patientTreatments PatientTreatment[]

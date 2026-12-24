@@ -13,7 +13,7 @@ export async function depositOptions(clinicId: string): Promise<DepositOptions |
   const conn = await activePaymentConnection(clinicId);
   if (!conn) return null;
   const [rows, clinic] = await Promise.all([
-    prisma.treatment.findMany({ where: { clinicId, depositMode: { not: null } }, select: { id: true, name: true, price: true, depositMode: true, depositValue: true }, orderBy: { name: "asc" } }),
+    prisma.treatment.findMany({ where: { clinicId, isActive: true, depositMode: { not: null } }, select: { id: true, name: true, price: true, depositMode: true, depositValue: true }, orderBy: { name: "asc" } }),
     prisma.clinic.findUnique({ where: { id: clinicId }, select: { depositHoldMinutes: true } }),
   ]);
   const treatments = rows

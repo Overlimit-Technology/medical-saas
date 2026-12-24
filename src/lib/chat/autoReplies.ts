@@ -34,8 +34,11 @@ export function isOutsideHours(date: Date, from: string, to: string): boolean {
   return !inside;
 }
 
-/** Devuelve la respuesta que corresponde o null si no hay ninguna. La palabra clave gana al horario. */
-export function pickAutoReply(text: string, now: Date, config: AutoReplyConfig): string | null {
+/**
+ * Devuelve la respuesta que corresponde o null si no hay ninguna. La palabra clave gana al horario.
+ * `closed`: si la sede está cerrada ahora según sus días y horario; sin ese dato, se usan las horas guardadas aquí.
+ */
+export function pickAutoReply(text: string, now: Date, config: AutoReplyConfig, closed?: boolean): string | null {
   const body = normalizeText(text);
   if (body) {
     for (const k of config.keywords) {
@@ -43,6 +46,6 @@ export function pickAutoReply(text: string, now: Date, config: AutoReplyConfig):
       if (word && body.includes(word)) return k.reply;
     }
   }
-  if (config.afterHours.enabled && isOutsideHours(now, config.afterHours.from, config.afterHours.to)) return config.afterHours.reply;
+  if (config.afterHours.enabled && (closed ?? isOutsideHours(now, config.afterHours.from, config.afterHours.to))) return config.afterHours.reply;
   return null;
 }

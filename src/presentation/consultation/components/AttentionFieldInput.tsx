@@ -134,7 +134,7 @@ function MealTimesInput({ value, readOnly, onChange }: { value: string; readOnly
               }}
               className="flex flex-1 items-center gap-2 text-left text-[14px] font-medium text-[#0d1b2a]"
             >
-              <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md border ${on ? "border-accent bg-accent text-[#080b04]" : "border-[#8c9aa8] bg-white"}`}>
+              <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md border ${on ? "border-accent bg-accent text-on-accent" : "border-[#8c9aa8] bg-white"}`}>
                 {on && <Check size={12} strokeWidth={3} />}
               </span>
               {m.label}

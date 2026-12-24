@@ -413,7 +413,7 @@ export const BudgetService = {
     const patient = await prisma.patient.findFirst({ where: { id: patientId, clinicId: s.clinicId }, select: { id: true } });
     if (!patient) throw new BudgetError("Paciente no encontrado.", 404);
     const [treatments, plans, settings] = await Promise.all([
-      prisma.treatment.findMany({ where: { clinicId: s.clinicId }, orderBy: { name: "asc" }, select: { id: true, name: true, price: true } }),
+      prisma.treatment.findMany({ where: { clinicId: s.clinicId, isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, price: true } }),
       prisma.treatmentPlan.findMany({
         where: { clinicId: s.clinicId, patientId, status: "ACTIVE" },
         orderBy: { startsAt: "desc" },

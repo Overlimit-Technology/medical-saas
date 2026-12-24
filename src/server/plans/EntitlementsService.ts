@@ -83,8 +83,8 @@ export async function requireFeature(clinicId: string, key: string) {
 /** Uso actual de la sede frente a sus topes. */
 export async function planUsage(clinicId: string) {
   const [professionals, supportUsers, boxes] = await Promise.all([
-    prisma.clinicMembership.count({ where: { clinicId, status: "ACTIVE", user: { role: "DOCTOR", isSuperAdmin: false } } }),
-    prisma.clinicMembership.count({ where: { clinicId, status: "ACTIVE", user: { role: "SECRETARY", isSuperAdmin: false } } }),
+    prisma.clinicMembership.count({ where: { clinicId, status: "ACTIVE", user: { role: "DOCTOR", isSuperAdmin: false, status: { not: "SUSPENDED" } } } }),
+    prisma.clinicMembership.count({ where: { clinicId, status: "ACTIVE", user: { role: "SECRETARY", isSuperAdmin: false, status: { not: "SUSPENDED" } } } }),
     prisma.box.count({ where: { clinicId, isActive: true } }),
   ]);
   return { professionals, supportUsers, boxes };

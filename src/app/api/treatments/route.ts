@@ -26,7 +26,7 @@ export async function GET() {
     const items = await TreatmentsService.list(session.clinicId);
     return NextResponse.json({ ok: true, items });
   } catch (error) {
-    return apiError(error, "Failed to load treatments");
+    return apiError(error, "No se pudieron cargar los tratamientos.");
   }
 }
 
@@ -39,7 +39,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = createTreatmentSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Invalid payload" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Revisa el nombre y el precio." }, { status: 400 });
     }
     const deposit = normalizeDeposit(parsed.data.depositMode, parsed.data.depositValue);
     if (!deposit.ok) return NextResponse.json({ ok: false, error: deposit.error }, { status: 400 });
@@ -47,8 +47,6 @@ export async function POST(req: Request) {
     const item = await TreatmentsService.create(session.clinicId, parsed.data);
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to create treatment";
-    const status = message.includes("existe") ? 409 : 400;
-    return NextResponse.json({ ok: false, error: message }, { status });
+    return apiError(error, "No se pudo agregar el tratamiento.");
   }
 }

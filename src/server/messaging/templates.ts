@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { createMessageTemplate, graphRequest, listMessageTemplates } from "@/server/chat-meta/metaGraph";
 import { findConnectionForTemplates, readConnectionToken } from "@/server/chat-meta/metaConnections";
-import { TEMPLATE_CATALOG, catalogByKey, catalogByName, metaTemplateComponents, templateProblems } from "@/server/messaging/catalog";
+import { TEMPLATES_IN_USE, TEMPLATE_CATALOG, catalogByKey, catalogByName, metaTemplateComponents, templateProblems } from "@/server/messaging/catalog";
 
 /** PS12 · Plantillas de utilidad por sede, su estado en Meta y la calidad del número. */
 
@@ -37,7 +37,7 @@ export async function ensureCatalog(clinicId: string) {
 
 async function templateConnection(clinicId: string) {
   const connection = await findConnectionForTemplates(clinicId);
-  if (!connection?.wabaId) throw new MessagingSetupError("Conecta primero WhatsApp en la sede (Configuración › Comunicaciones › CRM).", 409);
+  if (!connection?.wabaId) throw new MessagingSetupError("Conecta primero WhatsApp en la sede (Configuración › Conectar WhatsApp e Instagram).", 409);
   const token = readConnectionToken(connection);
   if (!token.ok) throw new MessagingSetupError(token.reason, 409);
   return { connection, token: token.token, wabaId: connection.wabaId };
@@ -81,6 +81,25 @@ export async function submitTemplate(clinicId: string, key: string) {
     // El texto enviado queda guardado: si el catálogo cambia después, se sabe qué aprobó Meta.
     data: { status: normStatus(created.status), metaTemplateId: created.id, body: cat.body, category: cat.category, submittedAt: new Date(), statusAt: new Date(), rejectedReason: null },
   });
+}
+
+/** Pide de una vez la aprobación de todos los textos en uso que falten. Uno que falle no frena a los demás. */
+export async function submitMissingTemplates(clinicId: string) {
+  const rows = await ensureCatalog(clinicId);
+  await templateConnection(clinicId); // sin WhatsApp conectado, un solo aviso claro
+  const failed: Array<{ key: string; error: string }> = [];
+  let sent = 0;
+  for (const key of TEMPLATES_IN_USE) {
+    const row = rows.find((r) => r.key === key);
+    if (row && ["APPROVED", "PENDING", "IN_APPEAL"].includes(row.status)) continue;
+    try {
+      await submitTemplate(clinicId, key);
+      sent++;
+    } catch (error) {
+      failed.push({ key, error: error instanceof Error ? error.message : "No se pudo enviar." });
+    }
+  }
+  return { sent, failed };
 }
 
 /** Webhook `message_template_status_update`: actualiza la plantilla en las sedes de esa WABA. */

@@ -23,4 +23,7 @@ export function getAiProvider(): AiProvider {
   return new GeminiProvider(apiKey);
 }
 
+/** Si hay IA de verdad detrás (no la simulada): Configuración lo dice en vez de prometer algo que no sale. */
+export const aiConnected = () => process.env.AI_PROVIDER?.trim().toLowerCase() !== "mock" && Boolean(process.env.GEMINI_API_KEY?.trim());
+
 export type { AiProvider, AiJsonRequest, AiJsonResponse } from "./types";

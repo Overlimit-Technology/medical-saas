@@ -1,6 +1,6 @@
-import ClinicDashboard from "@/presentation/dashboard/ClinicDashboard";
+import { redirect } from "next/navigation";
 
-// "Mi clínica": módulos y perfil de la sede. El panel personalizable del Administrador es el Inicio.
+/** «Mi clínica» quedó dentro de Configuración: los enlaces guardados siguen llegando. */
 export default function SedePage() {
-  return <ClinicDashboard />;
+  redirect("/configuracion/personalizacion");
 }

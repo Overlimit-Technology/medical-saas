@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarPlus, Repeat, Search, UserPlus, UserRound, X } from "lucide-react";
 import { Button, Chip, Field, Input, Select, DraftNotice, SidePanel, Textarea, formatCLP, useDraft } from "@/presentation/ui";
 import { refreshShell } from "@/presentation/shell/useShell";
-import { chileMinutes, dateOf, hhmm, labelDay, parseHHMM, toInstant } from "./time";
+import { chileMinutes, dateOf, dayBounds, hhmm, labelDay, parseHHMM, toInstant } from "./time";
 import { patientName, type AgendaAppointment, type AgendaContext } from "./types";
 
 export type FormPrefill = { date: string; minutes: number; doctorId?: string; boxId?: string; patient?: PatientHit };
@@ -34,8 +34,6 @@ export default function AppointmentForm({
   onClose: () => void;
   onSaved: (message: string, undo?: () => Promise<unknown>) => void;
 }) {
-  const openMin = parseHHMM(ctx.openingTime, 8 * 60);
-  const closeMin = parseHHMM(ctx.closingTime, 20 * 60);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<PatientHit[] | null>(null);
   const [patient, setPatient] = useState<PatientHit | null>(null);
@@ -46,6 +44,7 @@ export default function AppointmentForm({
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [duration, setDuration] = useState(30);
+  const { open: openMin, close: closeMin } = dayBounds(ctx, date || null);
   const [notes, setNotes] = useState("");
   // PA11: salas y equipos que reserva la cita (opcional).
   const [resourceIds, setResourceIds] = useState<string[]>([]);
@@ -107,8 +106,9 @@ export default function AppointmentForm({
     setOverbookOffer(null);
     if (editing) {
       setPatient({ id: editing.patient.id, firstName: editing.patient.firstName, lastName: editing.patient.lastName, run: editing.patient.run ?? "", phone: editing.patient.phone ?? null });
-      setDoctorId(editing.doctorId);
-      setBoxId(editing.boxId);
+      // Si ya no está en el equipo, o el box ya no se usa, hay que elegir de nuevo.
+      setDoctorId(ctx.doctors.some((d) => d.id === editing.doctorId) ? editing.doctorId : "");
+      setBoxId(ctx.boxes.some((b) => b.id === editing.boxId) ? editing.boxId : "");
       setDate(dateOf(editing.startAt));
       setTime(hhmm(chileMinutes(editing.startAt)));
       setDuration(Math.max(15, chileMinutes(editing.endAt) - chileMinutes(editing.startAt)));
@@ -179,8 +179,10 @@ export default function AppointmentForm({
   const slots = useMemo(() => {
     const out: string[] = [];
     for (let m = openMin; m < closeMin; m += 15) out.push(hhmm(m));
-    return out;
-  }, [openMin, closeMin]);
+    // Una cita tomada fuera del horario de ese día conserva su hora en la lista.
+    if (time && !out.includes(time)) out.push(time);
+    return out.sort();
+  }, [openMin, closeMin, time]);
 
   // QA sesión 10: citas de ese día, para marcar las horas en que el profesional o el box ya están ocupados.
   const [dayItems, setDayItems] = useState<AgendaAppointment[]>([]);

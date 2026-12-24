@@ -9,7 +9,7 @@ export type ProfessionValue = { professionId: string; professionName: string };
 
 const OTHER = "__other__";
 
-/** Selector de profesion: catalogo + "Otra" (texto libre que crea una profesion propia de la sede). */
+/** Selector de profesión: catalogo + "Otra" (texto libre que crea una profesion propia de la sede). */
 export function ProfessionSelect({
   value,
   onChange,
@@ -52,12 +52,12 @@ export function ProfessionSelect({
             onChange({ professionId: next, professionName: "" });
           }
         }}
-        ariaLabel="Profesion"
-        placeholder="Sin definir"
-        searchPlaceholder="Buscar profesion..."
+        ariaLabel="Profesión"
+        placeholder="Elige una"
+        searchPlaceholder="Buscar profesión…"
         emptyText="No hay profesiones que coincidan"
         options={[{ value: "", label: "Sin definir" }, ...options.map((option) => ({ value: option.id, label: option.name }))]}
-        otherOption={{ value: OTHER, label: "Otra..." }}
+        otherOption={{ value: OTHER, label: "Otra…" }}
       />
       {other && (
         <input

@@ -1305,3 +1305,14 @@ Pasa 5/5 en local. Todo lo creado en estas pruebas se borró.
 - Inventario: conteo mensual desde el celular, avisos, pedido por proveedor y recepción. Equipos: semáforo, «Ya se hizo la mantención», foto y certificado. Sucursales: tarjeta para agregar otra sede.
 - Migración aditiva `20261224180000_reportes_inventario_equipos` (aplicada solo en bases locales).
 - Pendiente: probar Power BI con una cuenta real y subir foto o certificado con Cloudinary configurado.
+
+## Configuración, página por página (24-12-2026, rama `rediseno-configuracion`)
+
+Rehechas todas las páginas de Configuración. Tipos y lint sin errores; `settingsServices` 11 de 11.
+
+Falta antes de publicar:
+- Compilar (`next build`) y repetir las pruebas que usan reserva y vacaciones: `bookingWaitlist`, `vacaciones`, `waitlist`, `selfService`, `holidays`, `groupSessions`, `appointmentAutomations`, `plans`, `payroll`.
+- Confirmar en la app que se guarda una cita al pasarla a otra persona después de sacar a alguien del equipo.
+- Ver Formularios de anuncios en computador y la portada de Configuración con una cuenta que no administra.
+- Liquidaciones no lista a quien salió del equipo en el mes: revisar si se le debe algún pago.
+- Aplicar en producción, con permiso, las migraciones `20261225090000_horario_por_dia` y `20261225100000_tratamiento_activo`.

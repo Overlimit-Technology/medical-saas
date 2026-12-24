@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { InboxConversation, InboxMessage } from "@/domain/messaging/entities";
+import { firstMessageTitle } from "@/lib/chat/firstMessages";
 import { CheckIcon, DoubleCheckIcon, DownloadIcon, ImageIcon, PauseIcon, PlayIcon, TemplateIcon } from "./icons";
 import { bodyText, formatBytes, formatDuration, mediaUrl, timeOf } from "./format";
 
@@ -95,7 +96,7 @@ export default function MessageBubble({
         {message.templateName && (
           <span className="tpl-tag">
             <TemplateIcon />
-            Plantilla · {message.templateName}
+            {firstMessageTitle(message.templateName)}
           </span>
         )}
         {message.attachments.map((attachment) => {

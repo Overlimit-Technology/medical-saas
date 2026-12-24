@@ -38,7 +38,7 @@ export class MaintenanceService {
       where: { id: resourceId, clinicId, isActive: true },
       select: { id: true, name: true, kind: true, brand: true, model: true, serialNumber: true, maintenanceEveryDays: true, createdAt: true, photoKey: true, box: { select: { name: true } } },
     });
-    if (!r) throw new ResourceError("No encontramos ese recurso.", 404);
+    if (!r) throw new ResourceError("No encontramos ese equipo.", 404);
     const history = await prisma.resourceMaintenance.findMany({
       where: { resourceId, clinicId },
       orderBy: { performedAt: "desc" },
@@ -62,7 +62,7 @@ export class MaintenanceService {
     actorId: string,
   ) {
     const r = await prisma.resource.findFirst({ where: { id: resourceId, clinicId, isActive: true }, select: { id: true, name: true, status: true } });
-    if (!r) throw new ResourceError("No encontramos ese recurso.", 404);
+    if (!r) throw new ResourceError("No encontramos ese equipo.", 404);
     if (input.performedAt.getTime() > Date.now() + 60_000) throw new ResourceError("La fecha de la mantención no puede ser futura.");
     const row = await prisma.resourceMaintenance.create({
       data: {

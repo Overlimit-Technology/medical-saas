@@ -37,6 +37,10 @@ type Summary = {
   boxes: number;
   treatments: number;
   team: number;
+  agreements: number;
+  /** «lunes a sábado» */
+  openDays: string;
+  planName: string | null;
   vacationsPending: number;
   bookingEnabled: boolean;
   incidentsEnabled: boolean;
@@ -79,16 +83,18 @@ function statusOf(id: string, s: Summary | null): SettingItem["status"] {
   switch (id) {
     case "clinic": return s.hasLogo ? null : { label: "Sin logo", tone: "info" };
     case "boxes": return { label: plural(s.boxes, "box", "boxes"), tone: "info" };
-    case "treatments": return { label: plural(s.treatments, "servicio", "servicios"), tone: "info" };
+    case "treatments": return { label: plural(s.treatments, "tratamiento", "tratamientos"), tone: "info" };
+    case "hours": return s.openDays ? { label: s.openDays[0].toUpperCase() + s.openDays.slice(1), tone: "info" } : null;
+    case "agreements": return s.agreements ? { label: plural(s.agreements, "convenio", "convenios"), tone: "info" } : null;
+    case "plan": return s.planName ? { label: s.planName, tone: "info" } : null;
     case "users": return { label: plural(s.team, "persona", "personas"), tone: "info" };
-    case "overbooking": return s.overbookingEnabled ? { label: `Hasta ${s.overbookingMaxPerDay} al día`, tone: "on" } : { label: "Apagado", tone: "off" };
+    case "changes": return s.overbookingEnabled ? { label: `Hasta ${s.overbookingMaxPerDay} extra al día`, tone: "info" } : { label: "Sin sobrecupos", tone: "off" };
     case "incidents": return onOff(s.incidentsEnabled, "Encendido", "Apagado");
     case "booking": return onOff(s.bookingEnabled, "Encendida", "Apagada");
     case "portal": return onOff(s.portalEnabled, "Encendido", "Apagado");
     case "clinical-ai": return onOff(s.clinicalAiEnabled, "Encendida", "Apagada");
     case "connections": return onOff(s.setup.whatsappConnected, "WhatsApp conectado", "Falta conectar");
-    case "mass": return onOff(s.massMessagingEnabled, "Encendidos", "Apagados");
-    case "shared-computer": return onOff(s.sharedSessionsEnabled, "Encendido", "Apagado");
+    case "promotions": return onOff(s.massMessagingEnabled, "Encendidas", "Apagadas");
     case "team-vacations": return s.vacationsPending > 0 ? { label: `${plural(s.vacationsPending, "solicitud", "solicitudes")} por aprobar`, tone: "warn" } : null;
     default: return null;
   }
@@ -102,7 +108,7 @@ function AdminSettings() {
   ];
   return (
     <View label="Configuración">
-      <PageHead tag="Configuración" title="¿Qué quieres" accent="cambiar?" lead="Todo está aquí. Búscalo o elígelo de la lista." />
+      <PageHead tag="Configuración" title="¿Qué quieres" accent="cambiar?" lead="Búscalo o elígelo. A la derecha ves cómo está hoy." />
       <SettingsHub items={items} placeholder="Buscar: logo, WhatsApp, precios, permisos…" />
       {/* Al final: llega después que la lista y arriba la empujaría justo al hacer clic. */}
       <SetupGuide />
@@ -117,7 +123,7 @@ function StaffSettings({ role }: { role: string | null }) {
       ? [{ id: "boleta", group: "Mi cuenta", title: "Mi boleta de honorarios", description: "Datos para emitir tu boleta del mes.", href: "/mi-cuenta?tab=boleta", icon: Receipt, keywords: "boleta sii honorarios" }]
       : []),
     { id: "my-payouts", group: "Mi cuenta", title: "Mis liquidaciones", description: "Lo que te corresponde cada mes.", href: "/mi-cuenta?tab=liquidaciones", icon: Coins, keywords: "pagos sueldo liquidacion" },
-    { id: "forms", group: "Trabajo clínico", title: "Fichas clínicas", description: "Plantillas que usas en tus consultas.", href: "/plantillas", icon: FileText, keywords: "plantillas formulario anamnesis" },
+    { id: "forms", group: "Trabajo clínico", title: "Fichas y documentos", description: "Tus recetas, órdenes e informes.", href: "/plantillas", icon: FileText, keywords: "plantillas formulario anamnesis" },
     { id: "notifications", group: "Trabajo clínico", title: "Notificaciones", description: "Avisos de citas, llegadas y mensajes.", href: "/notificaciones", icon: Bell, keywords: "avisos alertas" },
   ];
 

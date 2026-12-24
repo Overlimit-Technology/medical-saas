@@ -43,7 +43,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     const body = await req.json();
     const parsed = updateSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Revisa el nombre y las preguntas." }, { status: 400 });
     }
 
     const item = await FormTemplatesService.update(params.id, session.clinicId, { userId: session.userId, role: session.role }, parsed.data);

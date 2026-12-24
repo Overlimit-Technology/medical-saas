@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { uniqueFields } from "@/lib/uniqueFields";
 
 type CreateTreatmentInput = {
   name: string;
@@ -19,6 +20,8 @@ type UpdateTreatmentInput = {
   depositValue?: number | null;
 };
 
+const FIELDS = { id: true, name: true, price: true, fonasaCode: true, controlEveryDays: true, depositMode: true, depositValue: true } as const;
+
 function toNumber(value: { toString(): string } | number) {
   return Number(typeof value === "number" ? value : value.toString());
 }
@@ -33,12 +36,12 @@ function mapUniqueError(error: unknown): Error | null {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return null;
   if (error.code !== "P2002") return null;
 
-  const targets = Array.isArray(error.meta?.target) ? error.meta.target.map(String) : [];
+  const targets = uniqueFields(error);
   if (targets.includes("id")) {
     return new Error("El id del tratamiento ya existe.");
   }
   if (targets.includes("name")) {
-    return new Error("El nombre del tratamiento ya existe.");
+    return new Error("Ya existe un tratamiento con ese nombre.");
   }
   return new Error("Ya existe un tratamiento con esos datos.");
 }
@@ -106,16 +109,8 @@ export class TreatmentsService {
       await this.normalizeLegacyIds(tx, clinicId);
 
       return tx.treatment.findMany({
-        where: { clinicId },
-        select: {
-          id: true,
-          name: true,
-          price: true,
-          fonasaCode: true,
-          controlEveryDays: true,
-          depositMode: true,
-          depositValue: true,
-        },
+        where: { clinicId, isActive: true },
+        select: FIELDS,
       });
     });
 
@@ -138,29 +133,18 @@ export class TreatmentsService {
       try {
         const item = await prisma.$transaction(async (tx) => {
           await this.normalizeLegacyIds(tx, clinicId);
-          const nextId = await this.getNextNumericId(tx);
-
-          return tx.treatment.create({
-            data: {
-              id: nextId,
-              clinicId,
-              name: input.name.trim(),
-              price: input.price,
-              fonasaCode: input.fonasaCode || null,
-              controlEveryDays: input.controlEveryDays ?? null,
-              depositMode: input.depositMode ?? null,
-              depositValue: input.depositMode ? input.depositValue ?? null : null,
-            },
-            select: {
-              id: true,
-              name: true,
-              price: true,
-              fonasaCode: true,
-              controlEveryDays: true,
-              depositMode: true,
-              depositValue: true,
-            },
-          });
+          const data = {
+            name: input.name.trim(),
+            price: input.price,
+            fonasaCode: input.fonasaCode || null,
+            controlEveryDays: input.controlEveryDays ?? null,
+            depositMode: input.depositMode ?? null,
+            depositValue: input.depositMode ? input.depositValue ?? null : null,
+          };
+          // Si se había dejado de ofrecer uno con ese nombre, vuelve con los datos nuevos (conserva su historial).
+          const retired = await tx.treatment.findFirst({ where: { clinicId, name: data.name, isActive: false }, select: { id: true } });
+          if (retired) return tx.treatment.update({ where: { id: retired.id }, data: { ...data, isActive: true }, select: FIELDS });
+          return tx.treatment.create({ data: { ...data, id: await this.getNextNumericId(tx), clinicId }, select: FIELDS });
         });
 
         return {
@@ -201,15 +185,7 @@ export class TreatmentsService {
           ...(input.controlEveryDays !== undefined ? { controlEveryDays: input.controlEveryDays } : {}),
           ...(input.depositMode !== undefined ? { depositMode: input.depositMode, depositValue: input.depositMode ? input.depositValue ?? null : null } : {}),
         },
-        select: {
-          id: true,
-          name: true,
-          price: true,
-          fonasaCode: true,
-          controlEveryDays: true,
-          depositMode: true,
-          depositValue: true,
-        },
+        select: FIELDS,
       });
 
       return {
@@ -218,12 +194,16 @@ export class TreatmentsService {
       };
     } catch (error) {
       const mapped = mapUniqueError(error);
+      if (mapped && (await prisma.treatment.count({ where: { clinicId, name: input.name.trim(), isActive: false } }))) {
+        throw new Error(`«${input.name.trim()}» ya existe entre los que dejaste de ofrecer. Agrégalo de nuevo para recuperarlo.`);
+      }
       if (mapped) throw mapped;
       throw error;
     }
   }
 
-  static async remove(id: string, clinicId: string) {
+  /** Quita un tratamiento. Si ya se usó, deja de ofrecerse y el historial queda intacto. */
+  static async remove(id: string, clinicId: string): Promise<{ retired: boolean }> {
     const current = await prisma.treatment.findFirst({
       where: { id, clinicId },
       select: { id: true },
@@ -232,20 +212,19 @@ export class TreatmentsService {
       throw new Error("Tratamiento no encontrado.");
     }
 
-    try {
-      await prisma.treatment.delete({
-        where: { id },
-      });
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2003"
-      ) {
-        throw new Error(
-          "No se puede eliminar el tratamiento porque tiene atenciones o pagos asociados."
-        );
-      }
-      throw error;
+    const used = { treatmentId: id };
+    const counts = await Promise.all([
+      prisma.patientTreatment.count({ where: used }),
+      prisma.treatmentPlanTreatment.count({ where: used }),
+      prisma.saleItem.count({ where: used }),
+      prisma.budgetItem.count({ where: used }),
+      prisma.groupSession.count({ where: used }),
+    ]);
+    if (counts.some(Boolean)) {
+      await prisma.treatment.update({ where: { id }, data: { isActive: false } });
+      return { retired: true };
     }
+    await prisma.treatment.delete({ where: { id } });
+    return { retired: false };
   }
 }

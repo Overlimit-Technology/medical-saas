@@ -279,7 +279,7 @@ export default function NotificationsCenter() {
                   aria-selected={active}
                   onClick={() => setActiveFilter(filter.key)}
                   className={`inline-flex h-[38px] items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors ${
-                    active ? "bg-accent text-[#080b04]" : "text-slate-500 hover:text-slate-900"
+                    active ? "bg-accent text-on-accent" : "text-slate-500 hover:text-slate-900"
                   }`}
                 >
                   <Icon className="h-4 w-4" />

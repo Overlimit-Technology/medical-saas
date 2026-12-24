@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { requireAction } from "@/server/auth/requireAction";
@@ -26,7 +27,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
     const body = await req.json();
     const parsed = updateTreatmentSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Invalid payload" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Revisa el nombre y el precio." }, { status: 400 });
     }
     const deposit = normalizeDeposit(parsed.data.depositMode, parsed.data.depositValue);
     if (!deposit.ok) return NextResponse.json({ ok: false, error: deposit.error }, { status: 400 });
@@ -34,9 +35,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
     const item = await TreatmentsService.update(params.id, session.clinicId, parsed.data);
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to update treatment";
-    const status = message.includes("no encontrado") ? 404 : message.includes("existe") ? 409 : 400;
-    return NextResponse.json({ ok: false, error: message }, { status });
+    return apiError(error, "No se pudo guardar el tratamiento.");
   }
 }
 
@@ -46,16 +45,8 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     requireAction(session, "TREATMENTS", "delete");
     requireRole(session, ["ADMIN"], "TREATMENTS");
 
-    await TreatmentsService.remove(params.id, session.clinicId);
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, ...(await TreatmentsService.remove(params.id, session.clinicId)) });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to delete treatment";
-    const normalizedMessage = message.toLowerCase();
-    const status = normalizedMessage.includes("no encontrado")
-      ? 404
-      : normalizedMessage.includes("no se puede eliminar")
-        ? 409
-        : 400;
-    return NextResponse.json({ ok: false, error: message }, { status });
+    return apiError(error, "No se pudo quitar el tratamiento.");
   }
 }

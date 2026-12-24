@@ -12,7 +12,7 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
     const item = await PerfilesService.duplicate(session, params.id);
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
-    if (error instanceof Error && error.message === "Perfil no encontrado.") return NextResponse.json({ ok: false, error: error.message }, { status: 404 });
+    if (error instanceof Error && error.message === "No encontramos ese cargo.") return NextResponse.json({ ok: false, error: error.message }, { status: 404 });
     return apiError(error, "No se pudo duplicar el cargo.");
   }
 }

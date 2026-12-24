@@ -130,7 +130,9 @@ body::-webkit-scrollbar-thumb:hover,
   .zs-w[data-w="3"] { grid-column: 1 / -1; }
 }
 @container (max-width: 519px) {
-  .zs-dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 156px; gap: 12px; }
+  /* Celular: cada uno mide lo que tiene adentro (vacío es bajo) y, si es muy largo, se desliza. */
+  .zs-dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: 12px; }
+  .zs-dash-grid > .zs-w[data-h] { grid-row: auto; max-height: 520px; }
 }
 @container (max-width: 239px) {
   .zs-dash-grid { grid-template-columns: minmax(0, 1fr); }
@@ -625,6 +627,15 @@ body::-webkit-scrollbar-thumb:hover,
   background: var(--glass-bg-inner);
   border: 1px solid var(--glass-border-inner);
   box-shadow: var(--glass-highlight);
+}
+
+/* Configuración: sobre tarjetas blancas, los campos, los botones claros y los recuadros llevan borde a la vista. */
+.zs-settings :is([class~="border-white/80"], [class~="border-white/70"], [class~="border-white/60"]):not(:focus, :focus-within, [aria-expanded="true"], [aria-invalid="true"]) {
+  border-color: rgb(var(--slate-200) / 1);
+}
+.zs-settings .zs-inset {
+  background: rgb(var(--slate-50) / 0.8);
+  border: 1px solid rgb(var(--slate-200) / 0.8);
 }
 
 /* Microinteracciones: solo en lo que se puede usar. */

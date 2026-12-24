@@ -13,8 +13,6 @@ import {
   Italic,
   List,
   ListOrdered,
-  Heading2,
-  Heading3,
   Undo,
   Redo,
   Link2,
@@ -22,9 +20,6 @@ import {
   AlignCenter,
   AlignRight,
   Table2,
-  Rows3,
-  Columns3,
-  Trash2,
 } from "lucide-react";
 import type { EmailTemplateVariable } from "@/domain/clinic-settings/entities/EmailTemplate";
 
@@ -137,6 +132,8 @@ export default function WysiwygEditor({
     ],
     content: wrapVariables(content),
     immediatelyRender: false,
+    // Los botones siguen al cursor: negrita encendida, y los de la tabla solo dentro de una.
+    shouldRerenderOnTransaction: true,
     onUpdate({ editor: ed }) {
       onChangeRef.current(ed.getHTML());
     },
@@ -188,7 +185,7 @@ export default function WysiwygEditor({
 
   return (
     <div className="overflow-hidden rounded-2xl border border-line bg-surface focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
-      {/* Barra de formato: botones con nombre en el tooltip */}
+      {/* Barra de formato */}
       <div className="flex flex-wrap items-center gap-0.5 border-b border-line bg-surface-2 px-2 py-2">
         <ToolbarButton onClick={() => editor.chain().focus().toggleBold().run()} active={editor.isActive("bold")} title="Negrita (Ctrl+B)">
           <Bold className="h-4 w-4" />
@@ -199,11 +196,11 @@ export default function WysiwygEditor({
 
         <div className="mx-1 h-5 w-px bg-line" />
 
-        <ToolbarButton onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} active={editor.isActive("heading", { level: 2 })} title="Título">
-          <Heading2 className="h-4 w-4" />
+        <ToolbarButton onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} active={editor.isActive("heading", { level: 2 })} title="Título" wide>
+          Título
         </ToolbarButton>
-        <ToolbarButton onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} active={editor.isActive("heading", { level: 3 })} title="Subtítulo">
-          <Heading3 className="h-4 w-4" />
+        <ToolbarButton onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} active={editor.isActive("heading", { level: 3 })} title="Subtítulo" wide>
+          Subtítulo
         </ToolbarButton>
 
         <div className="mx-1 h-5 w-px bg-line" />
@@ -231,29 +228,9 @@ export default function WysiwygEditor({
 
         {tables ? (
           <>
-            <ToolbarButton onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} active={editor.isActive("table")} title="Insertar tabla (3 × 3, con fila de títulos)">
+            <ToolbarButton onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} active={editor.isActive("table")} title="Insertar tabla">
               <Table2 className="h-4 w-4" />
             </ToolbarButton>
-            {/* Siempre visibles: el editor no se vuelve a dibujar al mover el cursor; fuera de una tabla no hacen nada. */}
-            {(
-              <>
-                <ToolbarButton onClick={() => editor.chain().focus().addRowAfter().run()} title="Agregar fila debajo (con el cursor en la tabla)">
-                  <Rows3 className="h-4 w-4" />
-                </ToolbarButton>
-                <ToolbarButton onClick={() => editor.chain().focus().addColumnAfter().run()} title="Agregar columna a la derecha (con el cursor en la tabla)">
-                  <Columns3 className="h-4 w-4" />
-                </ToolbarButton>
-                <ToolbarButton onClick={() => editor.chain().focus().deleteRow().run()} title="Quitar esta fila (con el cursor en la tabla)">
-                  <span className="text-[11px] font-semibold">−F</span>
-                </ToolbarButton>
-                <ToolbarButton onClick={() => editor.chain().focus().deleteColumn().run()} title="Quitar esta columna (con el cursor en la tabla)">
-                  <span className="text-[11px] font-semibold">−C</span>
-                </ToolbarButton>
-                <ToolbarButton onClick={() => editor.chain().focus().deleteTable().run()} title="Quitar la tabla (con el cursor en la tabla)">
-                  <Trash2 className="h-4 w-4" />
-                </ToolbarButton>
-              </>
-            )}
             <div className="mx-1 h-5 w-px bg-line" />
           </>
         ) : null}
@@ -306,6 +283,16 @@ export default function WysiwygEditor({
         </ToolbarButton>
       </div>
 
+      {tables && editor.isActive("table") ? (
+        <div className="flex flex-wrap items-center gap-0.5 border-b border-line bg-accent-soft/50 px-2 py-1.5" role="group" aria-label="Cambiar la tabla">
+          <ToolbarButton wide onClick={() => editor.chain().focus().addRowAfter().run()}>+ Fila</ToolbarButton>
+          <ToolbarButton wide onClick={() => editor.chain().focus().addColumnAfter().run()}>+ Columna</ToolbarButton>
+          <ToolbarButton wide onClick={() => editor.chain().focus().deleteRow().run()}>Quitar fila</ToolbarButton>
+          <ToolbarButton wide onClick={() => editor.chain().focus().deleteColumn().run()}>Quitar columna</ToolbarButton>
+          <ToolbarButton wide onClick={() => editor.chain().focus().deleteTable().run()}>Quitar tabla</ToolbarButton>
+        </div>
+      ) : null}
+
       {/* Area de edicion */}
       <EditorContent editor={editor} />
 
@@ -337,12 +324,15 @@ function ToolbarButton({
   active,
   disabled,
   title,
+  wide,
   children,
 }: {
   onClick: () => void;
   active?: boolean;
   disabled?: boolean;
   title?: string;
+  /** Con texto en vez de ícono. */
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -353,7 +343,7 @@ function ToolbarButton({
       title={title}
       aria-label={title}
       aria-pressed={active}
-      className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+      className={`flex h-9 items-center justify-center rounded-lg transition-colors ${wide ? "px-2.5 text-[13.5px] font-medium" : "w-9"} ${
         active ? "bg-accent-soft text-accent-strong" : "text-ink-2 hover:bg-surface hover:text-ink"
       } ${disabled ? "cursor-not-allowed opacity-30" : ""}`}
     >

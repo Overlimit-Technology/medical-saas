@@ -5,7 +5,7 @@ import { PerfilesService } from "@/server/perfiles/PerfilesService";
 import { apiError } from "@/server/http/apiError";
 import { profileSchema } from "../schemas";
 
-const notFound = (e: unknown) => e instanceof Error && e.message === "Perfil no encontrado.";
+const notFound = (e: unknown) => e instanceof Error && e.message === "No encontramos ese cargo.";
 
 /** PATCH /api/perfiles/[id] -> edita el perfil y actualiza a quienes lo tienen. */
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
@@ -16,7 +16,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     const item = await PerfilesService.update(session, params.id, { ...parsed.data, answers: (parsed.data.answers ?? null) as Prisma.InputJsonValue | null });
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    if (notFound(error)) return NextResponse.json({ ok: false, error: "Perfil no encontrado." }, { status: 404 });
+    if (notFound(error)) return NextResponse.json({ ok: false, error: "No encontramos ese cargo." }, { status: 404 });
     return apiError(error, "No se pudo guardar el perfil.");
   }
 }
@@ -28,7 +28,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     await PerfilesService.remove(session, params.id);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    if (notFound(error)) return NextResponse.json({ ok: false, error: "Perfil no encontrado." }, { status: 404 });
+    if (notFound(error)) return NextResponse.json({ ok: false, error: "No encontramos ese cargo." }, { status: 404 });
     return apiError(error, "No se pudo borrar el perfil.");
   }
 }

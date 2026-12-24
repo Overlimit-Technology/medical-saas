@@ -27,11 +27,11 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     requireAction(session, "BOXES", "edit");
     requireRole(session, ["ADMIN"], "BOXES");
     const parsed = patchSchema.safeParse(await req.json().catch(() => null));
-    if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ ok: false, error: "Revisa los datos." }, { status: 400 });
     const item = await ResourceService.update(session.clinicId, params.id, parsed.data, session.userId);
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    return resourceFail(error, "No se pudo guardar el recurso.");
+    return resourceFail(error, "No se pudo guardar.");
   }
 }
 
@@ -44,6 +44,6 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     await ResourceService.remove(session.clinicId, params.id, session.userId);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return resourceFail(error, "No se pudo quitar el recurso.");
+    return resourceFail(error, "No se pudo quitar.");
   }
 }

@@ -357,7 +357,7 @@ export default function SalePanel({ open, prefill, onClose, onDone }: { open: bo
         <div className="flex flex-col items-center gap-3 py-10 text-center">
           <b className="font-display text-lg font-bold text-slate-900">La caja está cerrada</b>
           <p className="max-w-sm text-sm text-slate-500">Para cobrar, primero abre la caja con su monto inicial.</p>
-          <a href="/caja" className="inline-flex h-11 items-center rounded-full bg-accent px-5 font-display text-[15px] font-medium text-[#080b04]">Ir a abrir la caja</a>
+          <a href="/caja" className="inline-flex h-11 items-center rounded-full bg-accent px-5 font-display text-[15px] font-medium text-on-accent">Ir a abrir la caja</a>
         </div>
       ) : done ? (
         <div className="flex flex-col items-center gap-3 py-10 text-center">

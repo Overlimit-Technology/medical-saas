@@ -26,9 +26,9 @@ export async function recordLogin(userId: string, req: Request) {
       meta.ip ? prisma.auditLog.count({ where: { actorId: userId, action: "login", ip: meta.ip, userAgent: meta.userAgent } }) : Promise.resolve(1),
     ]);
     await inEachClinic(userId, async (clinicId) => {
-      await AuditService.record({ clinicId, actorId: userId, module: "auth", action: "login", summary: `Inició sesión${device ? ` desde ${device}` : ""}`, ...meta });
+      await AuditService.record({ clinicId, actorId: userId, module: "auth", action: "login", summary: `Entró${device ? ` desde ${device}` : ""}`, ...meta });
       if (before > 0 && known === 0) {
-        await AuditService.record({ clinicId, actorId: userId, module: "auth", action: "new_device", security: true, summary: `Ingresó desde un equipo o IP que no había usado${meta.ip ? ` (${meta.ip})` : ""}`, ...meta });
+        await AuditService.record({ clinicId, actorId: userId, module: "auth", action: "new_device", security: true, summary: "Entró desde un equipo o una conexión que no había usado", ...meta });
       }
     });
   } catch (error) {
@@ -43,7 +43,7 @@ export async function recordLoginFailed(email: string, req: Request) {
     if (!user) return;
     const meta = requestMeta(req);
     await inEachClinic(user.id, (clinicId) =>
-      AuditService.record({ clinicId, actorId: user.id, module: "auth", action: "login_failed", security: true, summary: "Intento de inicio de sesión con contraseña incorrecta", ...meta })
+      AuditService.record({ clinicId, actorId: user.id, module: "auth", action: "login_failed", security: true, summary: "Intentó entrar con una contraseña equivocada", ...meta })
     );
   } catch (error) {
     console.error("[audit] inicio fallido", error);

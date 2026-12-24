@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { WEEK_ORDER, dayRange, weekOf } from "@/lib/clinic/hours";
 import { apiError } from "@/server/http/apiError";
 import { requireClinicSession } from "@/server/auth/requireSession";
 
@@ -18,9 +19,9 @@ export async function GET() {
     }
     const clinicId = session.clinicId;
 
-    const [boxes, treatments, team, vacationsPending, settings, clinic, pricedTreatments, professionals, whatsapp, appointment] = await Promise.all([
+    const [boxes, treatments, team, vacationsPending, settings, clinic, pricedTreatments, professionals, whatsapp, appointment, agreements] = await Promise.all([
       prisma.box.count({ where: { clinicId, isActive: true } }),
-      prisma.treatment.count({ where: { clinicId } }),
+      prisma.treatment.count({ where: { clinicId, isActive: true } }),
       prisma.clinicMembership.count({ where: { clinicId, status: "ACTIVE" } }),
       prisma.vacationRequest.count({ where: { clinicId, status: "PENDING" } }),
       prisma.clinicSettings.findUnique({
@@ -38,13 +39,15 @@ export async function GET() {
           logoBase64: true,
         },
       }),
-      prisma.clinic.findUnique({ where: { id: clinicId }, select: { logo: true, address: true, phone: true } }),
+      prisma.clinic.findUnique({ where: { id: clinicId }, select: { logo: true, address: true, phone: true, planName: true, openingTime: true, closingTime: true, weeklyHours: true } }),
       // Guía «Deja lista tu clínica».
-      prisma.treatment.count({ where: { clinicId, price: { gt: 0 } } }),
+      prisma.treatment.count({ where: { clinicId, isActive: true, price: { gt: 0 } } }),
       prisma.clinicMembership.count({ where: { clinicId, status: "ACTIVE", user: { role: "DOCTOR" } } }),
       prisma.metaConnection.count({ where: { clinicId, channel: "WHATSAPP", status: "CONNECTED" } }),
       prisma.appointment.findFirst({ where: { clinicId }, select: { id: true } }),
+      prisma.agreement.count({ where: { clinicId, active: true } }),
     ]);
+    const week = weekOf(clinic);
     const hasLogo = Boolean(clinic?.logo || settings?.logoBase64);
 
     return NextResponse.json({
@@ -54,6 +57,9 @@ export async function GET() {
         boxes,
         treatments,
         team,
+        agreements,
+        openDays: dayRange(WEEK_ORDER.filter((d) => week[d])),
+        planName: clinic?.planName ?? null,
         vacationsPending,
         bookingEnabled: settings?.bookingEnabled ?? false,
         incidentsEnabled: settings?.incidentsEnabled ?? false,

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { aiConnected } from "@/server/ai";
 import { AuditService } from "@/server/audit/AuditService";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 
@@ -12,7 +13,7 @@ export async function GET() {
     const session = await requireClinicSession();
     requireRole(session.role, ["ADMIN"]);
     const s = await prisma.clinicSettings.findUnique({ where: { clinicId: session.clinicId }, select: { clinicalAiEnabled: true } });
-    return NextResponse.json({ ok: true, enabled: s?.clinicalAiEnabled === true });
+    return NextResponse.json({ ok: true, enabled: s?.clinicalAiEnabled === true, ready: aiConnected() });
   } catch (error) {
     return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : "No se pudo cargar." }, { status: 400 });
   }

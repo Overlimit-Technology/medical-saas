@@ -386,6 +386,12 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-256 | «Se está acabando» lo aprieta cualquier persona del equipo, sin permiso de inventario; solo ve nombres de insumos. A los 3 días sin pedido se avisa a Administración. Motivo: quien nota que falta algo casi nunca es quien lo compra. |
 | D-257 | Recibir un pedido suma stock y deja el gasto **por pagar**, no pagado. Motivo: zensya no sabe cuándo ni cómo se pagó. |
 | D-258 | **Equipos**: «por vencer» son 30 días; la tarea se crea 7 días antes. La mantención vencida avisa al agendar y no lo impide. Foto y certificado son archivos privados. Motivo: el semáforo da tiempo de coordinar sin llenar Tareas. |
+| D-259 | «Días y horario»: cada día con su hora y los feriados con un solo interruptor, sin lista. Reserva, agenda, IA, correos y reportes usan el mismo horario. Migración `20261225090000_horario_por_dia`. |
+| D-260 | Un box o tratamiento ya usado no se borra: deja de ofrecerse, conserva su historial y vuelve al agregarlo con el mismo nombre. Migración `20261225100000_tratamiento_activo`. |
+| D-261 | En permisos se muestran solo los que hacen algo (21 de 64). |
+| D-262 | La contraseña y el PIN cifrados no salen de la base si nadie los pide (`src/lib/prisma.ts`). |
+| D-263 | Quien sale del equipo libera su cupo del plan, sus citas quedan en una columna propia de la Agenda y la administración puede devolverle el acceso. Una cuenta suspendida por Zensya no se reactiva desde la clínica. |
+| D-264 | Al reservar o cambiar una hora, vacaciones y sede se leen por la misma conexión de la operación (antes podía esperar 20 s y fallar). |
 
 ## CRM · Comentarios de Instagram · 2026-12-06
 

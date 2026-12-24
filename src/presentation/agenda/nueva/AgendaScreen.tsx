@@ -15,8 +15,8 @@ import WaitlistPanel, { useWaitlistCount } from "./WaitlistPanel";
 import GroupSessionPanel, { GroupSessionForm } from "./GroupSessionPanel";
 import TimeGrid, { type Column } from "./TimeGrid";
 import { useConfirm } from "@/presentation/common/dialogs";
-import { addDays, chileMinutes, dateOf, labelDay, labelMonth, labelWeekday, dayNumber, mondayOf, parseHHMM, rangeFor, todayStr, toInstant } from "./time";
-import { STATUS_FILTERS, patientName, visibleState, type AgendaAppointment, type AgendaContext, type AgendaEventBlock, type AgendaGroupSession, type AgendaView, type LaneMode } from "./types";
+import { addDays, chileMinutes, dateOf, dayBounds, labelDay, labelMonth, labelWeekday, dayNumber, mondayOf, rangeFor, todayStr, toInstant } from "./time";
+import { STATUS_FILTERS, doctorName, patientName, visibleState, type AgendaAppointment, type AgendaContext, type AgendaEventBlock, type AgendaGroupSession, type AgendaView, type LaneMode } from "./types";
 
 const VIEW_LABEL: Record<AgendaView, string> = { dia: "Día", semana: "Semana", mes: "Mes" };
 const PREF_KEY = "zs-agenda-prefs";
@@ -173,8 +173,8 @@ export default function AgendaScreen() {
       .catch(() => undefined);
   }, [openId, opened, status]);
 
-  const openMin = ctx ? parseHHMM(ctx.openingTime, 8 * 60) : 8 * 60;
-  const closeMin = ctx ? parseHHMM(ctx.closingTime, 20 * 60) : 20 * 60;
+  // En la vista de un día manda el horario de ese día; en la semana, desde que abre el primero hasta que cierra el último.
+  const { open: openMin, close: closeMin } = dayBounds(ctx, view === "dia" ? date : null);
   // Ampliar el horario si hay citas fuera de él (para no esconderlas).
   const bounds = useMemo(() => {
     let o = openMin;
@@ -232,8 +232,21 @@ export default function AgendaScreen() {
         };
       });
     }
+    // Citas de alguien que salió del equipo, o de un box que se quitó: van primero para que no se pierdan.
+    const gone = (kind: "doc" | "box", known: { id: string }[], idOf: (x: { doctorId: string; boxId: string }) => string, nameOf: (a: AgendaAppointment) => string): Column[] => {
+      const groupsToday = dayGroups(date);
+      const names = new Map<string, string>();
+      for (const a of list) if (a.status !== "CANCELLED" && !known.some((k) => k.id === idOf(a))) names.set(idOf(a), nameOf(a));
+      for (const g of groupsToday) if (!known.some((k) => k.id === idOf(g)) && !names.has(idOf(g))) names.set(idOf(g), kind === "doc" ? g.doctorName : g.boxName);
+      return Array.from(names, ([id, title]) => {
+        const items = list.filter((a) => idOf(a) === id);
+        const pending = items.filter((a) => new Date(a.startAt) > now && (a.status === "SCHEDULED" || a.status === "CONFIRMED")).length;
+        const label = kind === "doc" ? "Ya no está en el equipo" : "Este box ya no se usa";
+        return { id: `${kind}:${id}`, title, subtitle: pending ? `${pending === 1 ? "1 cita" : `${pending} citas`} por reasignar` : label, date, items, events: [], groups: groupsToday.filter((g) => idOf(g) === id), blockedLabel: label, gone: true };
+      });
+    };
     if (laneMode === "box") {
-      return ctx.boxes
+      const lanes = ctx.boxes
         .filter((b) => !boxFilter || b.id === boxFilter)
         .map((b) => ({
           id: `box:${b.id}`,
@@ -245,9 +258,10 @@ export default function AgendaScreen() {
           groups: dayGroups(date).filter((g) => g.boxId === b.id),
           blockedLabel: closedToday ?? (b.maintenance ? "En mantención" : undefined),
         }));
+      return boxFilter ? lanes : [...gone("box", ctx.boxes, (x) => x.boxId, (a) => a.box.name), ...lanes];
     }
     const onVacation = (userId: string) => (ctx.vacations ?? []).some((v) => v.userId === userId && v.startDate <= date && v.endDate >= date);
-    return ctx.doctors
+    const lanes = ctx.doctors
       .filter((d) => !doctorFilter || d.id === doctorFilter)
       .map((d) => ({
         id: `doc:${d.id}`,
@@ -259,6 +273,8 @@ export default function AgendaScreen() {
         groups: dayGroups(date).filter((g) => g.doctorId === d.id),
         blockedLabel: closedToday ?? (onVacation(d.id) ? "De vacaciones" : undefined),
       }));
+    // Quien atiende solo ve lo suyo: para esa persona, los demás no «salieron del equipo».
+    return doctorFilter || ctx.me.role === "DOCTOR" ? lanes : [...gone("doc", ctx.doctors, (x) => x.doctorId, doctorName), ...lanes];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctx, view, date, laneMode, doctorFilter, boxFilter, items, events, groups, statusFilter]);
 
@@ -281,6 +297,7 @@ export default function AgendaScreen() {
 
   /** F-017: arrastrar el bloque de una sesión grupal mueve la sesión y las citas de sus inscritos. */
   const onMoveGroup = async (g: AgendaGroupSession, col: Column, startMin: number) => {
+    if (col.gone && !col.groups?.includes(g)) return void toast({ tone: "error", message: `${col.title}: ${col.blockedLabel?.toLowerCase()}. Elige otra columna.` });
     const dur = chileMinutes(g.endAt) - chileMinutes(g.startAt);
     const body: { startAt: string; endAt: string; doctorId?: string; boxId?: string } = {
       startAt: toInstant(col.date, startMin).toISOString(),
@@ -321,6 +338,7 @@ export default function AgendaScreen() {
   };
 
   const onMove = async (a: AgendaAppointment, col: Column, startMin: number) => {
+    if (col.gone && !col.items.includes(a)) return void toast({ tone: "error", message: `${col.title}: ${col.blockedLabel?.toLowerCase()}. Elige otra columna.` });
     const dur = chileMinutes(a.endAt) - chileMinutes(a.startAt);
     const targetDate = col.date;
     const body: { startAt: string; endAt: string; doctorId?: string; boxId?: string; isOverbook?: boolean } = {
@@ -492,14 +510,14 @@ export default function AgendaScreen() {
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-950" role="status">
           <CalendarDays className="h-4 w-4" aria-hidden />
           <span className="font-semibold">
-            {ctx.closedConflicts.length === 1 ? "1 cita quedó en un feriado o cierre:" : `${ctx.closedConflicts.length} citas quedaron en un feriado o cierre:`}
+            {ctx.closedConflicts.length === 1 ? "1 cita quedó en un día cerrado:" : `${ctx.closedConflicts.length} citas quedaron en días cerrados:`}
           </span>
-          {ctx.closedConflicts.slice(0, 6).map((a) => (
+          {ctx.closedConflicts.slice(0, 3).map((a) => (
             <button key={a.id} type="button" onClick={() => setOpenId(a.id)} className="rounded-full bg-surface px-2.5 py-0.5 text-ink hover:underline" title={a.closedName}>
               {labelDay(dateOf(a.startAt))} · {a.patientName}
             </button>
           ))}
-          {ctx.closedConflicts.length > 6 ? <Link href="/configuracion/feriados" className="font-medium underline">Ver todas</Link> : null}
+          {ctx.closedConflicts.length > 3 ? <Link href="/configuracion/horario?ver=citas" className="font-medium underline">Ver todas</Link> : null}
         </div>
       ) : null}
 

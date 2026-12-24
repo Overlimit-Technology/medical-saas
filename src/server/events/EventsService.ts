@@ -574,7 +574,7 @@ export class EventsService {
           await tx.crmLeadNote.create({ data: { leadId: known.id, text: `Se inscribió en «${e.title}» (${when}).` } });
         } else {
           // Primera etapa del embudo principal (CRM fase 1: una sede puede tener varios embudos).
-          const column = await tx.leadColumn.findFirst({ where: { clinicId: e.clinicId }, orderBy: [{ pipeline: { isDefault: "desc" } }, { position: "asc" }], select: { id: true } });
+          const column = await tx.leadColumn.findFirst({ where: { clinicId: e.clinicId }, orderBy: [{ pipeline: { isDefault: "desc" } }, { position: "asc" }], select: { id: true, name: true } });
           if (column) {
             const lead = await tx.crmLead.create({
               data: {
@@ -586,7 +586,7 @@ export class EventsService {
                 email: email ?? "",
                 mainNote: `Se inscribió en el evento «${e.title}» (${when}).`,
                 tags: [`Evento: ${e.title}`],
-                activities: { create: { type: "created", toValue: "Nuevo Lead", userName: "Inscripción a evento" } },
+                activities: { create: { type: "created", toValue: column.name, userName: "Inscripción a evento" } },
               },
               select: { id: true },
             });

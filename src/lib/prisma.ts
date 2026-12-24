@@ -16,9 +16,9 @@ dotenv.config();
 function createPrismaClient(adapter: PrismaPg) {
   return new PrismaClient({
     adapter,
-    // Seguridad: passwordHash nunca se devuelve por defecto (ni con include ni por relaciones).
-    // Solo el login y el cambio de contrasena lo leen, con select explicito.
-    omit: { user: { passwordHash: true }, patientAccount: { passwordHash: true } },
+    // Seguridad: ni la contraseña ni el PIN cifrados se devuelven por defecto (ni con include ni por relaciones).
+    // Solo los lee quien los comprueba, con select explicito. El PIN tiene 4 a 6 números: cifrado también se adivina.
+    omit: { user: { passwordHash: true, clinicalPinHash: true }, patientAccount: { passwordHash: true } },
     // log: ["query", "error", "warn"], // opcional para debug
   });
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { describeWeek, weekOf } from "@/lib/clinic/hours";
 import { htmlToText, infoLinks, joinPages, WEBSITE_KNOWLEDGE_MAX } from "@/lib/ai/websiteText";
 import { BookingService } from "@/server/booking/BookingService";
 import { configuredAppOrigin } from "@/server/http/trustedOrigin";
@@ -22,13 +23,13 @@ const clp = (n: number) => `$${Math.round(n).toLocaleString("es-CL")}`;
 
 export async function clinicKnowledge(clinicId: string, opts: { includeBookingLink?: boolean } = {}) {
   const [clinic, settings, treatments, doctors] = await Promise.all([
-    prisma.clinic.findUnique({ where: { id: clinicId }, select: { name: true, city: true, address: true, phone: true, email: true, openingTime: true, closingTime: true } }),
+    prisma.clinic.findUnique({ where: { id: clinicId }, select: { name: true, city: true, address: true, phone: true, email: true, openingTime: true, closingTime: true, weeklyHours: true } }),
     prisma.clinicSettings.findUnique({
       where: { clinicId },
       select: { bookingEnabled: true, bookingKey: true, crmQuickReplies: true, websiteUrl: true, websiteKnowledge: true },
     }),
     prisma.treatment.findMany({
-      where: { clinicId },
+      where: { clinicId, isActive: true },
       select: { name: true, price: true, depositMode: true, depositValue: true },
       orderBy: { name: "asc" },
       take: MAX_TREATMENTS,
@@ -47,7 +48,7 @@ export async function clinicKnowledge(clinicId: string, opts: { includeBookingLi
       clinic?.address ? `Dirección: ${clinic.address}` : null,
       clinic?.phone ? `Teléfono: ${clinic.phone}` : null,
       clinic?.email ? `Correo: ${clinic.email}` : null,
-      clinic?.openingTime && clinic?.closingTime ? `Horario de atención: ${clinic.openingTime} a ${clinic.closingTime}` : null,
+      clinic?.openingTime && clinic?.closingTime ? `Horario de atención: ${describeWeek(weekOf(clinic))}` : null,
       settings?.websiteUrl ? `Sitio web: ${settings.websiteUrl}` : null,
       bookingLink ? `Reserva en línea: ${bookingLink}` : null,
     ]

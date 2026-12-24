@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     await PerfilesService.assign(session, parsed.data.userId, parsed.data.profileId);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    if (error instanceof Error && error.message === "Perfil no encontrado.") return NextResponse.json({ ok: false, error: error.message }, { status: 404 });
+    if (error instanceof Error && error.message === "No encontramos ese cargo.") return NextResponse.json({ ok: false, error: error.message }, { status: 404 });
     return apiError(error, "No se pudo asignar el perfil.");
   }
 }

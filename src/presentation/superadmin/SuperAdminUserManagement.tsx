@@ -184,11 +184,11 @@ export default function SuperAdminUserManagement() {
           </p>
         </div>
         <Link
-          href="/configuracion/sede"
+          href="/configuracion"
           className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-ink shadow-sm transition hover:border-line hover:bg-surface-2"
         >
           <ArrowLeft size={16} />
-          Volver a Mi clínica
+          Volver a Configuración
         </Link>
       </div>
 

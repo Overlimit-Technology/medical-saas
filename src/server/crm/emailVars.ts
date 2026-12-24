@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { dateVars, eventValues, fmtDia, fmtFecha, fmtFechaCorta, fmtFechaSinDia, fmtHora, keysIn, promoValues, STATIC_VARS } from "@/lib/crm/emailVariables";
 import type { EmailDesign } from "@/lib/crm/emailDesign";
+import { describeWeek, weekOf } from "@/lib/clinic/hours";
 
 /**
  * Valores de las variables de un correo (ver `src/lib/crm/emailVariables.ts`). Se calculan solo las que el
@@ -26,13 +27,13 @@ const fullName = (first?: string | null, last?: string | null) => [first, last].
 export async function clinicVars(clinicId: string, keys: Set<string>): Promise<Record<string, string>> {
   const out: Record<string, string> = { ...dateVars() };
   if (Array.from(keys).some((k) => k.startsWith("clinica_"))) {
-    const c = await prisma.clinic.findUnique({ where: { id: clinicId }, select: { address: true, city: true, phone: true, email: true, openingTime: true, closingTime: true } });
+    const c = await prisma.clinic.findUnique({ where: { id: clinicId }, select: { address: true, city: true, phone: true, email: true, openingTime: true, closingTime: true, weeklyHours: true } });
     Object.assign(out, {
       clinica_direccion: c?.address ?? "",
       clinica_ciudad: c?.city ?? "",
       clinica_telefono: c?.phone ?? "",
       clinica_correo: c?.email ?? "",
-      clinica_horario: c?.openingTime && c?.closingTime ? `${c.openingTime} a ${c.closingTime}` : "",
+      clinica_horario: c?.openingTime && c?.closingTime ? describeWeek(weekOf(c)) : "",
     });
   }
   const eventSlugs = new Set<string>();

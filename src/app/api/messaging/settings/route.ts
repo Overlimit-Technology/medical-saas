@@ -4,15 +4,15 @@ import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { prisma } from "@/lib/prisma";
 import { AuditService } from "@/server/audit/AuditService";
-import { TEMPLATE_CATALOG } from "@/server/messaging/catalog";
-import { ensureCatalog, refreshQuality, submitTemplate, syncTemplateStatuses } from "@/server/messaging/templates";
+import { TEMPLATES_IN_USE, catalogByKey } from "@/server/messaging/catalog";
+import { ensureCatalog, refreshQuality, submitMissingTemplates, submitTemplate, syncTemplateStatuses } from "@/server/messaging/templates";
 import { WhatsAppQuota } from "@/server/messaging/whatsappQuota";
 import { currentBlockers, summarizeFallbacks } from "@/lib/messaging/channelStatus";
 import { usageLabel } from "@/lib/messaging/whatsappQuota";
 
 export const dynamic = "force-dynamic";
 
-/** PS12 · Configuración › Comunicaciones › Mensajería (solo Administración). */
+/** Configuración › Avisos automáticos, y los plazos de Cancelaciones y sobrecupos (solo Administración). */
 async function snapshot(clinicId: string) {
   const since = new Date(Date.now() - 30 * 86_400_000);
   const [connection, templates, settings, last30, fallbacks, quota] = await Promise.all([
@@ -38,7 +38,8 @@ async function snapshot(clinicId: string) {
       otherProfessional: settings?.allowRescheduleToOtherProfessional ?? false,
     },
     quietHours: settings?.crmQuietStart && settings?.crmQuietEnd ? { start: settings.crmQuietStart, end: settings.crmQuietEnd } : null,
-    templates: TEMPLATE_CATALOG.map((cat) => {
+    templates: TEMPLATES_IN_USE.map((key) => {
+      const cat = catalogByKey(key)!;
       const row = templates.find((t) => t.key === cat.key);
       return {
         key: cat.key,
@@ -46,6 +47,8 @@ async function snapshot(clinicId: string) {
         label: cat.label,
         body: cat.body,
         variables: cat.variables,
+        example: cat.example,
+        buttons: cat.buttons?.map((b) => b.text) ?? [],
         transactional: cat.transactional,
         status: row?.status ?? "NOT_SUBMITTED",
         rejectedReason: row?.rejectedReason ?? null,
@@ -74,6 +77,7 @@ export async function GET() {
 const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("sync") }),
   z.object({ action: z.literal("quality") }),
+  z.object({ action: z.literal("submitAll") }),
   z.object({ action: z.literal("submit"), key: z.string().min(1).max(60) }),
   // PA02 · Con cuántas horas de anticipación sale el recordatorio de cita (24 = «el día anterior»).
   z.object({ action: z.literal("reminder"), hours: z.union([z.literal(2), z.literal(4), z.literal(12), z.literal(24), z.literal(48), z.literal(72)]) }),
@@ -88,7 +92,15 @@ export async function POST(req: Request) {
     const parsed = actionSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     const input = parsed.data;
+    let review: Awaited<ReturnType<typeof submitMissingTemplates>> | undefined;
     if (input.action === "sync") await syncTemplateStatuses(session.clinicId);
+    else if (input.action === "submitAll") {
+      review = await submitMissingTemplates(session.clinicId);
+      await AuditService.record(
+        { clinicId: session.clinicId, actorId: session.userId, module: "configuracion", action: "templates_submitted", entityType: "whatsapp_template", entityId: "todas", summary: `Pidió a WhatsApp la aprobación de ${review.sent} mensajes` },
+        req,
+      );
+    }
     else if (input.action === "quality") await refreshQuality(session.clinicId);
     else if (input.action === "reminder") {
       await prisma.clinicSettings.upsert({
@@ -122,7 +134,7 @@ export async function POST(req: Request) {
         req,
       );
     }
-    return NextResponse.json({ ok: true, ...(await snapshot(session.clinicId)) });
+    return NextResponse.json({ ok: true, ...(review ? { review } : {}), ...(await snapshot(session.clinicId)) });
   } catch (error) {
     return apiError(error, "No se pudo actualizar la mensajería.");
   }

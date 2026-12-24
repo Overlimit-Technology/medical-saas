@@ -1,12 +1,7 @@
-import { Suspense } from "react";
-import ApiSettings from "@/presentation/settings/ApiSettings";
+import ConnectSettings from "@/presentation/settings/pages/ConnectSettings";
 
-export const metadata = { title: "API y webhooks" };
+export const metadata = { title: "Conectar otros programas · Zensya" };
 
-export default function ApiSettingsPage() {
-  return (
-    <Suspense fallback={null}>
-      <ApiSettings />
-    </Suspense>
-  );
+export default function ConnectPage() {
+  return <ConnectSettings />;
 }

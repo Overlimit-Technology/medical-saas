@@ -15,6 +15,7 @@ import type {
   WhatsAppTemplate,
 } from "@/domain/messaging/entities";
 import { isReplyOverdue } from "@/domain/messaging/inboxRules";
+import { firstMessageTitle } from "@/lib/chat/firstMessages";
 import ConversationList, { EMPTY_FILTERS, filterConversations, isSnoozed, type ListFilters } from "./ConversationList";
 import ChatPane from "./ChatPane";
 import ContactPanel from "./ContactPanel";
@@ -365,7 +366,7 @@ export default function MessagingInbox({ replyTargetMinutes, headerTools }: { re
       setTemplates(await repo.templates());
     } catch (error) {
       setTemplates([]);
-      setTemplatesError(errorText(error, "No se pudieron cargar las plantillas."));
+      setTemplatesError(errorText(error, "No pudimos cargar tus textos."));
     }
   }, [repo]);
 
@@ -374,10 +375,10 @@ export default function MessagingInbox({ replyTargetMinutes, headerTools }: { re
     try {
       const item = await repo.sendTemplate({ conversationId: selected.id, templateName: template.name, language: template.language, params, clientMessageId: newClientMessageId() });
       await afterSend(selected.id, item);
-      toast({ message: `Plantilla ${template.name} enviada`, tone: "success" });
+      toast({ message: `«${firstMessageTitle(template.name)}» enviado.`, tone: "success" });
       return true;
     } catch (error) {
-      toast({ message: errorText(error, "No se pudo enviar la plantilla."), tone: "error" });
+      toast({ message: errorText(error, "No se pudo enviar el texto."), tone: "error" });
       return false;
     }
   };

@@ -4,6 +4,7 @@ import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
 import { publicWaitlistEnabled } from "@/server/booking/bookingWaitlist";
 import { reportError } from "@/server/monitoring/errorMonitor";
 import { depositOptions } from "@/server/payments/DepositService";
+import { clinicHoursText } from "@/server/holidays/hoursText";
 
 export const dynamic = "force-dynamic";
 
@@ -15,10 +16,11 @@ export async function GET(req: Request, { params }: { params: { key: string } })
     }
 
     const clinic = await BookingService.resolveClinic(params.key);
-    const [doctors, waitlist, deposits] = await Promise.all([
+    const [doctors, waitlist, deposits, hours] = await Promise.all([
       BookingService.listDoctors(clinic.clinicId),
       publicWaitlistEnabled(clinic.clinicId),
       depositOptions(clinic.clinicId).catch(() => null),
+      clinicHoursText(clinic.clinicId),
     ]);
 
     return NextResponse.json({
@@ -27,8 +29,7 @@ export async function GET(req: Request, { params }: { params: { key: string } })
         name: clinic.name,
         address: clinic.address,
         phone: clinic.phone,
-        openingTime: clinic.openingTime,
-        closingTime: clinic.closingTime,
+        hours,
         slotMinutes: clinic.slotMinutes,
       },
       doctors,

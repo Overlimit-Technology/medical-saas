@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { requireClinicSession } from "@/server/auth/requireSession";
-import PaymentsSettings from "@/presentation/payments/PaymentsSettings";
+import PaymentsSettings from "@/presentation/settings/pages/PaymentsSettings";
 
-export const metadata = { title: "Pagos en línea · Configuración · Zensya" };
+export const metadata = { title: "Pagos por internet · Zensya" };
 
 /** 3.1 · Configuración › Pagos: conectar Mercado Pago (y luego Klap). Solo administración. */
 export default async function PagosPage({ searchParams }: { searchParams: { ok?: string; error?: string } }) {

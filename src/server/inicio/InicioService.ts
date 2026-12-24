@@ -1,6 +1,7 @@
 import type { AppointmentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { addDaysToDateString, chileDateString } from "@/lib/chileTime";
+import { openMinutesBetween, weekOf } from "@/lib/clinic/hours";
 import { canUseCaja } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
 import { VacationsService } from "@/server/vacations/VacationsService";
@@ -18,11 +19,6 @@ import { sumRows } from "@/lib/cash/moneyRows";
 const personName = (p: { firstName: string; lastName: string } | null | undefined, fallback = "") =>
   p ? `${p.firstName} ${p.lastName}`.trim() : fallback;
 
-const minutesOf = (hhmm: string | null | undefined, fallback: number) => {
-  if (!hhmm || !/^\d{1,2}:\d{2}$/.test(hhmm)) return fallback;
-  const [h, m] = hhmm.split(":").map(Number);
-  return h * 60 + m;
-};
 
 export const appointmentSelect = {
   id: true,
@@ -141,7 +137,7 @@ export async function getInicio(session: ShellSession, firstName: string, now = 
 
   const clinic = await prisma.clinic.findUnique({
     where: { id: session.clinicId },
-    select: { name: true, city: true, openingTime: true, closingTime: true },
+    select: { name: true, city: true, openingTime: true, closingTime: true, weeklyHours: true },
   });
 
   // Sesión 8: Inicio según el perfil (cargo) de la persona en esta sede.
@@ -288,9 +284,7 @@ export async function getInicio(session: ShellSession, firstName: string, now = 
     ]);
 
   // Ocupación de boxes hoy: minutos agendados / (boxes activos × horario de la sede).
-  const openMin = minutesOf(clinic?.openingTime, 8 * 60);
-  const closeMin = minutesOf(clinic?.closingTime, 20 * 60);
-  const capacity = boxes * Math.max(0, closeMin - openMin);
+  const capacity = boxes * openMinutesBetween(weekOf(clinic), today, today);
   const bookedMin = todayAppointments
     .filter((a) => a.status !== "NO_SHOW")
     .reduce((s, a) => s + Math.max(0, (a.endAt.getTime() - a.startAt.getTime()) / 60000), 0);

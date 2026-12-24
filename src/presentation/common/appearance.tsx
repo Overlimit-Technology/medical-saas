@@ -120,7 +120,7 @@ export function AppearanceButton({ rail, className, onHover, onLeave }: { rail: 
                         value.theme === id ? "border-accent bg-accent/15" : "border-slate-200 hover:border-accent"
                       )}
                     >
-                      <span className={cx("grid h-9 w-9 place-items-center rounded-xl", value.theme === id ? "bg-accent text-[#080b04]" : "bg-slate-100 text-slate-600")}>
+                      <span className={cx("grid h-9 w-9 place-items-center rounded-xl", value.theme === id ? "bg-accent text-on-accent" : "bg-slate-100 text-slate-600")}>
                         <Icon className="h-[18px] w-[18px]" strokeWidth={1.9} />
                       </span>
                       <span className="min-w-0">

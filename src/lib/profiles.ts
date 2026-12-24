@@ -150,6 +150,21 @@ export function proposeFromTemplate(key: TemplateKey) {
   return proposeProfile(t.answers, t.extra ?? []);
 }
 
+/** Cargos listos para usar, en palabras simples. Los ofrecen «Cargos» y «Agregar persona». */
+export type PresetKey = TemplateKey | "PROFESIONAL";
+export const ROLE_PRESETS: { key: PresetKey; name: string; hint: string }[] = [
+  { key: "PROFESIONAL", name: "Profesional que atiende", hint: "Ve su agenda, atiende y escribe fichas." },
+  { key: "RECEPCION", name: "Recepción", hint: "Agenda, recibe, cobra y responde mensajes. No ve fichas clínicas." },
+  { key: "COORDINADOR", name: "Coordinación", hint: "Organiza la agenda, los boxes, los precios y al equipo. No ve fichas clínicas." },
+  { key: "CONTADOR", name: "Contabilidad", hint: "Ve la caja y los reportes, y prepara el pago a profesionales." },
+  { key: "MARKETING", name: "Marketing", hint: "Responde las redes sociales y sigue a los interesados." },
+];
+
+export function roleFromPreset(key: PresetKey): Proposal {
+  if (key !== "PROFESIONAL") return proposeFromTemplate(key);
+  return proposeProfile({ name: "", atiende: true, clinica: true, pacientes: "no", dinero: "no", equipo: false });
+}
+
 /** "Así verá Zensya esta persona": el menú que tendría con ese perfil (mismo cálculo que la barra lateral). */
 export function previewMenu(p: { baseRole: string; permissions: readonly string[]; hiddenModules?: readonly string[] }) {
   return modulesFor({ role: p.baseRole, permissions: p.permissions, hiddenModules: p.hiddenModules ?? [] }).map((m) => ({ key: m.key, label: m.label, group: m.group }));

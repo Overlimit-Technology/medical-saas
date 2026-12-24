@@ -6,7 +6,7 @@ import { requireAction } from "@/server/auth/requireAction";
 import { BoxesService } from "@/server/boxes/BoxesService";
 
 const boxSchema = z.object({
-  name: z.string().min(1),
+  name: z.string().trim().min(1).max(60),
 });
 
 export async function GET() {
@@ -15,7 +15,7 @@ export async function GET() {
     const items = await BoxesService.list(session.clinicId);
     return NextResponse.json({ ok: true, items });
   } catch (error) {
-    return apiError(error, "Failed to load boxes");
+    return apiError(error, "No se pudieron cargar los boxes.");
   }
 }
 
@@ -28,12 +28,12 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = boxSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Invalid payload" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Escribe el nombre del box." }, { status: 400 });
     }
 
     const item = await BoxesService.create(session.clinicId, parsed.data.name);
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
-    return apiError(error, "Failed to create box");
+    return apiError(error, "No se pudo agregar el box.");
   }
 }

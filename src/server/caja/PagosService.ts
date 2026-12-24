@@ -19,7 +19,7 @@ function toNumber(value: { toString(): string } | number) {
 export class PagosService {
   static async listTreatments(clinicId: string) {
     const items = await prisma.treatment.findMany({
-      where: { clinicId },
+      where: { clinicId, isActive: true },
       orderBy: { name: "asc" },
       select: {
         id: true,

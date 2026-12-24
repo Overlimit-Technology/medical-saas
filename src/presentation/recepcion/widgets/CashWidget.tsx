@@ -39,7 +39,7 @@ export default function CashWidget({ options }: { options: WidgetOptions["cash"]
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
         <StatusPill tone="off">Cerrada</StatusPill>
-        <p className="text-[13px] text-slate-500">Abre la caja para cobrar y registrar egresos.</p>
+        <p className="text-[13px] text-slate-500">Ábrela para empezar a cobrar.</p>
         <a href="/caja" className={btnClass("primary", "sm")}><Lock className="h-3.5 w-3.5" />Abrir caja</a>
       </div>
     );
@@ -47,16 +47,16 @@ export default function CashWidget({ options }: { options: WidgetOptions["cash"]
   const last = (data.movements ?? []).filter((m) => !m.voided).slice(0, options.movements);
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
-      <div className="flex shrink-0 items-end justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex shrink-0 flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-[230px]">
           <StatusPill tone="ok">Abierta · {data.shift.holderName}</StatusPill>
           <b className="mt-1.5 block font-display text-[30px] font-bold leading-none tracking-[-1px] tabular-nums text-slate-900">{formatCLP(data.expected?.CASH ?? 0)}</b>
           <span className="mt-1 block text-[12.5px] text-slate-500">en efectivo · cobrado {formatCLP(data.totals?.income ?? 0)} en {data.totals?.sales ?? 0} {data.totals?.sales === 1 ? "cobro" : "cobros"}</span>
         </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
-          <a href="/caja" className={btnClass("primary", "sm", "!h-8 !px-3 !text-[13px]")}><Wallet className="h-3.5 w-3.5" />Cobrar</a>
-          <a href="/caja" className={btnClass("quiet", "sm", "!h-8 !px-3 !text-[13px]")}><ArrowUpRight className="h-3.5 w-3.5" />Egreso</a>
-          <a href="/caja" className={btnClass("quiet", "sm", "!h-8 !px-3 !text-[13px]")}><Lock className="h-3.5 w-3.5" />Cerrar</a>
+        <div className="flex flex-wrap gap-1.5">
+          <a href="/caja?nuevo=1" className={btnClass("primary", "sm", "!h-8 !px-3 !text-[13px]")}><Wallet className="h-3.5 w-3.5" />Cobrar</a>
+          <a href="/caja" className={btnClass("quiet", "sm", "!h-8 !px-3 !text-[13px]")}><ArrowUpRight className="h-3.5 w-3.5" />Sacar dinero</a>
+          <a href="/caja" className={btnClass("quiet", "sm", "!h-8 !px-3 !text-[13px]")}><Lock className="h-3.5 w-3.5" />Cerrar caja</a>
         </div>
       </div>
       {last.length ? (

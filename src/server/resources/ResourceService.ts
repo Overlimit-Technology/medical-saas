@@ -138,7 +138,7 @@ export class ResourceService {
     const name = input.name.trim();
     if (!name) throw new ResourceError("Escribe un nombre.");
     const dup = await prisma.resource.findFirst({ where: { clinicId, name }, select: { id: true, isActive: true } });
-    if (dup?.isActive) throw new ResourceError("Ya hay un recurso con ese nombre.", 409);
+    if (dup?.isActive) throw new ResourceError("Ya tienes uno con ese nombre.", 409);
     const r = dup
       ? await prisma.resource.update({ where: { id: dup.id }, data: { isActive: true, kind: input.kind, status: "ACTIVE", notes: input.notes?.trim() || null } })
       : await prisma.resource.create({ data: { clinicId, name, kind: input.kind, notes: input.notes?.trim() || null } });
@@ -164,13 +164,13 @@ export class ResourceService {
     actorId: string,
   ) {
     const cur = await prisma.resource.findFirst({ where: { id, clinicId, isActive: true } });
-    if (!cur) throw new ResourceError("No encontramos ese recurso.", 404);
+    if (!cur) throw new ResourceError("No encontramos ese equipo.", 404);
     const data: Prisma.ResourceUpdateInput = {};
     if (input.name !== undefined && input.name.trim() !== cur.name) {
-      if (cur.kind === "BOX") throw new ResourceError("El nombre de un box se cambia en Configuración › Boxes.");
+      if (cur.kind === "BOX") throw new ResourceError("El nombre de un box se cambia en Configuración › Boxes y salas.");
       const name = input.name.trim();
       if (!name) throw new ResourceError("Escribe un nombre.");
-      if (await prisma.resource.findFirst({ where: { clinicId, name, id: { not: id } }, select: { id: true } })) throw new ResourceError("Ya hay un recurso con ese nombre.", 409);
+      if (await prisma.resource.findFirst({ where: { clinicId, name, id: { not: id } }, select: { id: true } })) throw new ResourceError("Ya tienes uno con ese nombre.", 409);
       data.name = name;
     }
     if (input.status !== undefined) data.status = input.status;
@@ -180,8 +180,8 @@ export class ResourceService {
     if (input.serialNumber !== undefined) data.serialNumber = input.serialNumber?.trim() || null;
     if (input.maintenanceEveryDays !== undefined) data.maintenanceEveryDays = input.maintenanceEveryDays;
     if (input.units !== undefined && input.units !== cur.units) {
-      if (cur.kind === "BOX") throw new ResourceError("Un box es siempre una sola unidad.");
-      if (!Number.isInteger(input.units) || input.units < 1 || input.units > 50) throw new ResourceError("Las unidades van de 1 a 50.");
+      if (cur.kind === "BOX") throw new ResourceError("Un box es siempre uno solo.");
+      if (!Number.isInteger(input.units) || input.units < 1 || input.units > 50) throw new ResourceError("Puede haber entre 1 y 50 iguales.");
       data.units = input.units;
     }
     const r = await prisma.resource.update({ where: { id }, data });
@@ -198,10 +198,10 @@ export class ResourceService {
   /** Quitar: si tiene citas futuras queda inactivo y no se ofrece; los boxes se quitan desde Boxes. */
   static async remove(clinicId: string, id: string, actorId: string) {
     const cur = await prisma.resource.findFirst({ where: { id, clinicId, isActive: true } });
-    if (!cur) throw new ResourceError("No encontramos ese recurso.", 404);
-    if (cur.kind === "BOX") throw new ResourceError("Los boxes se quitan en Configuración › Boxes.");
+    if (!cur) throw new ResourceError("No encontramos ese equipo.", 404);
+    if (cur.kind === "BOX") throw new ResourceError("Los boxes se quitan en Configuración › Boxes y salas.");
     const future = await prisma.appointmentResource.count({ where: { resourceId: id, appointment: { startAt: { gt: new Date() }, status: { in: [...BUSY_STATUSES] } } } });
-    if (future > 0) throw new ResourceError(`Hay ${future} citas futuras con «${cur.name}». Muévelas o cámbiales el recurso antes de quitarlo.`, 409);
+    if (future > 0) throw new ResourceError(`${future === 1 ? "Queda 1 cita" : `Quedan ${future} citas`} con «${cur.name}». Muévelas o elígeles otro antes de quitarlo.`, 409);
     await prisma.$transaction([
       prisma.treatmentResource.deleteMany({ where: { resourceId: id } }),
       prisma.resource.update({ where: { id }, data: { isActive: false } }),
@@ -212,7 +212,7 @@ export class ResourceService {
   /** Tratamientos de la sede con los recursos que pide cada uno (agrupados por alternativa). */
   static async treatmentRequirements(clinicId: string) {
     const treatments = await prisma.treatment.findMany({
-      where: { clinicId },
+      where: { clinicId, isActive: true },
       select: { id: true, name: true, resources: { select: { slot: true, resourceId: true, resource: { select: { name: true, isActive: true } } }, orderBy: { slot: "asc" } } },
       orderBy: { name: "asc" },
     });
@@ -233,16 +233,16 @@ export class ResourceService {
     const clean = requirements.map((ids) => Array.from(new Set(ids.filter(Boolean)))).filter((ids) => ids.length > 0);
     const all = Array.from(new Set(clean.flat()));
     const valid = await prisma.resource.findMany({ where: { id: { in: all }, clinicId, isActive: true }, select: { id: true, kind: true, name: true } });
-    if (valid.length !== all.length) throw new ResourceError("Uno de los recursos no existe en esta sede.");
+    if (valid.length !== all.length) throw new ResourceError("Uno de los equipos ya no existe.");
     if (valid.some((r) => r.kind === "BOX")) throw new ResourceError("El box se elige al agendar: aquí van salas y equipos.");
     // Un recurso puede estar en un solo requisito del tratamiento (la tabla es única por tratamiento y recurso).
-    if (clean.flat().length !== all.length) throw new ResourceError("Un recurso aparece en dos requisitos del mismo tratamiento.");
+    if (clean.flat().length !== all.length) throw new ResourceError("El mismo equipo no puede ir dos veces.");
     await prisma.$transaction([
       prisma.treatmentResource.deleteMany({ where: { treatmentId } }),
       prisma.treatmentResource.createMany({ data: clean.flatMap((ids, i) => ids.map((resourceId) => ({ treatmentId, resourceId, slot: i + 1 }))) }),
     ]);
     const label = clean.map((ids) => ids.map((id) => valid.find((v) => v.id === id)?.name ?? "").join(" o ")).join(", ");
-    await AuditService.record({ clinicId, actorId, module: "configuracion", action: "treatment_resources", entityType: "treatment", entityId: treatmentId, summary: `Recursos de «${t.name}»: ${label || "ninguno"}` });
+    await AuditService.record({ clinicId, actorId, module: "configuracion", action: "treatment_resources", entityType: "treatment", entityId: treatmentId, summary: label ? `«${t.name}» ahora ocupa: ${label}` : `«${t.name}» ya no ocupa ningún equipo ni sala` });
   }
 
   /** Requisitos de un conjunto de tratamientos (para una sesión de plan). */
@@ -339,7 +339,7 @@ export class ResourceService {
 
   /**
    * Ocupación por recurso en un rango: minutos de citas activas o atendidas sobre la capacidad
-   * (`dayMinutes` × `workingDays`). Los boxes cuentan sus citas por `boxId`.
+   * (los minutos que atiende la sede en el rango). Los boxes cuentan sus citas por `boxId`.
    */
   static async occupancy(clinicId: string, start: Date, end: Date, capacityMinutes: number) {
     await this.syncBoxes(clinicId);

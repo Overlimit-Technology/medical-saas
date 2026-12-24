@@ -1,12 +1,14 @@
 import { prisma } from "@/lib/prisma";
-import { addDaysToDateString, chileDateString, chileLocalToDate } from "@/lib/chileTime";
+import { addDaysToDateString, chileDateString, chileLocalToDate, weekdayOf } from "@/lib/chileTime";
+import { holidaysBetween } from "@/lib/clinic/feriados";
+import { DAY_NAMES, describeWeek, isDayHours, mainHours, savedWeek, weekOf, widestHours, type DayHours, type WeekHours } from "@/lib/clinic/hours";
 import { AuditService } from "@/server/audit/AuditService";
 import { professionalName } from "@/lib/people/professionalName";
 
 /**
- * PA01 · Días cerrados de una sede: feriados de Chile (nacionales y de su región), menos los que la sede marca como
- * día de trabajo, más sus cierres propios. Lo usan la reserva online, la agenda y la lista de espera (por medio de
- * `BookingService.computeSlots`).
+ * PA01 · Cuándo atiende una sede: su horario de cada día de la semana, menos los feriados de Chile (nacionales y de
+ * su región) y sus cierres propios, más los días que abre por excepción. Lo usan la reserva por internet, la agenda y
+ * la lista de espera (por medio de `BookingService.computeSlots`).
  */
 export class HolidayError extends Error {
   constructor(
@@ -38,21 +40,37 @@ export const CHILE_REGIONS: Array<{ code: string; name: string }> = [
   { code: "CL-MA", name: "Magallanes y de la Antártica Chilena" },
 ];
 const REGION_CODES = new Set(CHILE_REGIONS.map((r) => r.code));
+const MAX_RANGE_DAYS = 62;
 
-export type ClosedDay = { date: string; name: string; kind: "holiday" | "closure" };
+export type ClosedDay = { date: string; name: string; kind: "holiday" | "closure" | "weekday" };
+export type ClinicCalendar = {
+  /** Días cerrados del rango, con su motivo. */
+  closed: Map<string, ClosedDay>;
+  /** Horario de ese día, o null si no se atiende. */
+  hoursOn: (date: string) => DayHours | null;
+};
 type Db = Pick<typeof prisma, "holiday" | "clinicClosure" | "clinic">;
+const CLINIC_HOURS = { regionCode: true, openingTime: true, closingTime: true, weeklyHours: true, closedOnHolidays: true } as const;
 
 /** Regla pura: combina feriados, excepciones y cierres de la sede en un mapa día → motivo. */
 export function mergeClosedDays(
   holidays: Array<{ date: string; name: string; regionCode: string }>,
   closures: Array<{ date: string; kind: string; name: string | null }>,
   regionCode: string | null,
+  /** Semana guardada por la sede: sus días sin horario también quedan cerrados. */
+  weekly?: { week: WeekHours; from: string; to: string } | null,
 ): Map<string, ClosedDay> {
   const out = new Map<string, ClosedDay>();
+  if (weekly) {
+    for (let d = weekly.from; d <= weekly.to; d = addDaysToDateString(d, 1)) {
+      const w = weekdayOf(d);
+      if (!weekly.week[w]) out.set(d, { date: d, name: `Los ${DAY_NAMES[w]}${w === 0 || w === 6 ? "s" : ""} no se atiende`, kind: "weekday" });
+    }
+  }
   for (const h of holidays) {
     if (h.regionCode && h.regionCode !== regionCode) continue;
     const prev = out.get(h.date);
-    out.set(h.date, { date: h.date, name: prev ? `${prev.name} · ${h.name}` : h.name, kind: "holiday" });
+    out.set(h.date, { date: h.date, name: prev?.kind === "holiday" ? `${prev.name} · ${h.name}` : h.name, kind: "holiday" });
   }
   for (const c of closures) {
     if (c.kind === "OPEN") out.delete(c.date);
@@ -62,14 +80,28 @@ export function mergeClosedDays(
 }
 
 export const HolidayService = {
-  /** Días cerrados de la sede entre dos fechas (inclusive), con su nombre. */
-  async closedDays(clinicId: string, from: string, to: string, db: Db = prisma): Promise<Map<string, ClosedDay>> {
-    const [clinic, holidays, closures] = await Promise.all([
-      db.clinic.findUnique({ where: { id: clinicId }, select: { regionCode: true } }),
-      db.holiday.findMany({ where: { date: { gte: from, lte: to } }, select: { date: true, name: true, regionCode: true }, orderBy: [{ date: "asc" }, { regionCode: "asc" }] }),
+  /** Qué días atiende la sede entre dos fechas (inclusive) y a qué horas. */
+  async calendar(clinicId: string, from: string, to: string, db: Db = prisma): Promise<ClinicCalendar> {
+    const [clinic, stored, closures] = await Promise.all([
+      db.clinic.findUnique({ where: { id: clinicId }, select: CLINIC_HOURS }),
+      db.holiday.findMany({ where: { date: { gte: from, lte: to } }, select: { date: true, name: true, regionCode: true } }),
       db.clinicClosure.findMany({ where: { clinicId, date: { gte: from, lte: to } }, select: { date: true, kind: true, name: true } }),
     ]);
-    return mergeClosedDays(holidays, closures, clinic?.regionCode ?? null);
+    const week = weekOf(clinic);
+    const saved = savedWeek(clinic);
+    const holidays = clinic?.closedOnHolidays === false ? [] : holidaysBetween(from, to, stored);
+    const closed = mergeClosedDays(holidays, closures, clinic?.regionCode ?? null, saved ? { week: saved, from, to } : null);
+    const opened = new Set(closures.filter((c) => c.kind === "OPEN").map((c) => c.date));
+    return {
+      closed,
+      // Un día abierto por excepción (un domingo, por ejemplo) usa el horario habitual de la sede.
+      hoursOn: (date) => (closed.has(date) ? null : week[weekdayOf(date)] ?? (opened.has(date) ? mainHours(week) : null)),
+    };
+  },
+
+  /** Días cerrados de la sede entre dos fechas (inclusive), con su nombre. */
+  async closedDays(clinicId: string, from: string, to: string, db: Db = prisma): Promise<Map<string, ClosedDay>> {
+    return (await this.calendar(clinicId, from, to, db)).closed;
   },
 
   /** Agenda: no se agenda ni se mueve una cita a un día cerrado de la sede (409 «Conflicto: …»). */
@@ -78,31 +110,75 @@ export const HolidayService = {
     const closed = (await this.closedDays(clinicId, day, day)).get(day);
     if (closed) {
       throw new Error(
-        `Conflicto: la sede no atiende ese día (${closed.name}). Si se trabaja, márcalo en Configuración › Feriados y cierres.`,
+        `Conflicto: la sede no atiende ese día (${closed.name}). Si ese día atienden, ábrelo en Configuración › Días y horario.`,
       );
     }
   },
 
-  /** Configuración › Horarios › Feriados: feriados del año (con la marca de la sede) y cierres propios. */
+  /** Configuración › Días y horario: la semana, los feriados del año (con la marca de la sede) y los días que cambió. */
   async yearView(clinicId: string, year: number) {
     const from = `${year}-01-01`;
     const to = `${year}-12-31`;
-    const [clinic, holidays, closures] = await Promise.all([
-      prisma.clinic.findUnique({ where: { id: clinicId }, select: { regionCode: true } }),
-      prisma.holiday.findMany({ where: { year }, orderBy: [{ date: "asc" }, { regionCode: "asc" }] }),
+    const [clinic, stored, closures] = await Promise.all([
+      prisma.clinic.findUnique({ where: { id: clinicId }, select: CLINIC_HOURS }),
+      prisma.holiday.findMany({ where: { year }, select: { date: true, name: true, regionCode: true } }),
       prisma.clinicClosure.findMany({ where: { clinicId, date: { gte: from, lte: to } }, orderBy: { date: "asc" } }),
     ]);
-    const regionCode = clinic?.regionCode ?? null;
-    const opened = new Set(closures.filter((c) => c.kind === "OPEN").map((c) => c.date));
+    const regionCode = clinic?.regionCode && REGION_CODES.has(clinic.regionCode) ? clinic.regionCode : null;
+    const opened = closures.filter((c) => c.kind === "OPEN").map((c) => c.date);
     return {
+      week: weekOf(clinic),
+      weekSaved: savedWeek(clinic) !== null,
+      closedOnHolidays: clinic?.closedOnHolidays !== false,
       regionCode,
       regions: CHILE_REGIONS,
-      sources: Array.from(new Set(holidays.map((h) => h.source))),
-      holidays: holidays
+      holidays: holidaysBetween(from, to, stored)
         .filter((h) => !h.regionCode || h.regionCode === regionCode)
-        .map((h) => ({ date: h.date, name: h.name, regional: Boolean(h.regionCode), worked: opened.has(h.date) })),
+        .map((h) => ({ date: h.date, name: h.name, regional: Boolean(h.regionCode), worked: opened.includes(h.date) })),
+      opened,
       closures: closures.filter((c) => c.kind === "CLOSED").map((c) => ({ id: c.id, date: c.date, name: c.name })),
     };
+  },
+
+  /** Guarda qué días se atiende y a qué horas. Devuelve las citas que quedaron en un día que ya no se atiende. */
+  async setWeek(clinicId: string, input: unknown, actorId: string) {
+    const raw = Array.isArray(input) && input.length === 7 ? input : null;
+    if (!raw || raw.some((d) => d !== null && !isDayHours(d))) throw new HolidayError("Revisa las horas: la de cierre tiene que ser después de la de apertura.");
+    const week = savedWeek({ weeklyHours: raw });
+    if (!week) throw new HolidayError("Deja al menos un día de atención.");
+    const { open, close } = widestHours(week);
+    await prisma.clinic.update({ where: { id: clinicId }, data: { weeklyHours: week as never, openingTime: open, closingTime: close } });
+    await AuditService.record({ clinicId, actorId, module: "configuracion", action: "clinic_hours", entityType: "clinic", entityId: clinicId, summary: `Horario de atención: ${describeWeek(week)}` });
+  },
+
+  /** La sede cierra (o atiende) todos los feriados de Chile. */
+  async setHolidaysClosed(clinicId: string, closed: boolean, actorId: string) {
+    await prisma.clinic.update({ where: { id: clinicId }, data: { closedOnHolidays: closed } });
+    await AuditService.record({ clinicId, actorId, module: "configuracion", action: "clinic_holidays", entityType: "clinic", entityId: clinicId, summary: closed ? "La sede cierra los feriados" : "La sede atiende los feriados" });
+  },
+
+  /** Cierra varios días seguidos (vacaciones de la clínica). Devuelve las citas que habría que mover. */
+  async closeRange(clinicId: string, input: { from: string; to: string; name?: string | null }, actorId: string) {
+    if (input.to < input.from) throw new HolidayError("El último día tiene que ser después del primero.");
+    const days: string[] = [];
+    for (let d = input.from; d <= input.to; d = addDaysToDateString(d, 1)) {
+      days.push(d);
+      if (days.length > MAX_RANGE_DAYS) throw new HolidayError(`Puedes cerrar hasta ${MAX_RANGE_DAYS} días de una vez.`);
+    }
+    const name = input.name?.trim() || null;
+    await prisma.$transaction([
+      prisma.clinicClosure.deleteMany({ where: { clinicId, date: { in: days } } }),
+      prisma.clinicClosure.createMany({ data: days.map((date) => ({ clinicId, date, kind: "CLOSED", name, createdById: actorId })) }),
+    ]);
+    await AuditService.record({ clinicId, actorId, module: "configuracion", action: "clinic_closure", entityType: "clinic", entityId: clinicId, summary: `Cierre de la sede del ${input.from} al ${input.to}${name ? ` (${name})` : ""}` });
+    return this.appointmentsOn(clinicId, input.from, input.to);
+  },
+
+  /** Vuelve atrás todos los cambios hechos a mano entre dos fechas (cierres y días abiertos). */
+  async clearRange(clinicId: string, from: string, to: string, actorId: string) {
+    const r = await prisma.clinicClosure.deleteMany({ where: { clinicId, date: { gte: from, lte: to } } });
+    if (!r.count) throw new HolidayError("No hay cambios en esos días.", 404);
+    await AuditService.record({ clinicId, actorId, module: "configuracion", action: "clinic_closure_removed", entityType: "clinic", entityId: clinicId, summary: `Quitó los cambios del ${from} al ${to}` });
   },
 
   async setRegion(clinicId: string, regionCode: string | null, actorId: string) {

@@ -7,7 +7,7 @@ import { BoxesService } from "@/server/boxes/BoxesService";
 import { prisma } from "@/lib/prisma";
 
 const boxSchema = z.object({
-  name: z.string().min(1),
+  name: z.string().trim().min(1).max(60),
 });
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
@@ -17,11 +17,11 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       where: { id: params.id, clinicId: session.clinicId },
     });
     if (!item) {
-      return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "No encontramos ese box." }, { status: 404 });
     }
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    return apiError(error, "Failed to load box");
+    return apiError(error, "No se pudo cargar el box.");
   }
 }
 
@@ -34,13 +34,13 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     const body = await req.json();
     const parsed = boxSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Invalid payload" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Escribe el nombre del box." }, { status: 400 });
     }
 
     const item = await BoxesService.update(params.id, session.clinicId, parsed.data.name);
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    return apiError(error, "Failed to update box");
+    return apiError(error, "No se pudo cambiar el box.");
   }
 }
 
@@ -53,6 +53,6 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     const result = await BoxesService.remove(params.id, session.clinicId);
     return NextResponse.json({ ok: true, result });
   } catch (error) {
-    return apiError(error, "Failed to delete box");
+    return apiError(error, "No se pudo quitar el box.");
   }
 }

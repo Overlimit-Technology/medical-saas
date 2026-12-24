@@ -24,7 +24,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 // ─── Definir campos ──────────────────────────────────────────────────────────
-export function FieldsManager({ open, defs, onClose, onSaved, inline = false }: { open: boolean; defs: FieldDef[]; onClose: () => void; onSaved: (d: FieldDef[]) => void; /** En Configuración: dentro de la página, sin panel lateral. */ inline?: boolean }) {
+export function FieldsManager({ open, defs, onClose, onSaved }: { open: boolean; defs: FieldDef[]; onClose: () => void; onSaved: (d: FieldDef[]) => void }) {
   const toast = useToast();
   const [items, setItems] = useState<Array<FieldDef & { optionsText: string }>>([]);
   const [busy, setBusy] = useState(false);
@@ -84,18 +84,6 @@ export function FieldsManager({ open, defs, onClose, onSaved, inline = false }: 
       <p className="mt-3 text-[12px] leading-relaxed text-slate-500">Si quitas un campo, sus valores guardados no se borran: vuelven a verse si lo agregas otra vez con el mismo nombre.</p>
     </>
   );
-  if (inline) {
-    return (
-      <div>
-        {content}
-        <div className="mt-3">
-          <button type="button" className={btnClass("primary", "sm", "!h-9")} disabled={busy} onClick={() => void save()}>
-            {busy ? "Guardando…" : "Guardar campos"}
-          </button>
-        </div>
-      </div>
-    );
-  }
   return (
     <SidePanel
       open={open}

@@ -1,4 +1,5 @@
 import { addDaysToDateString, chileDateString, chileLocalToDate, weekdayOf } from "@/lib/chileTime";
+import type { WeekHours } from "@/lib/clinic/hours";
 
 /** Fecha de hoy en Chile (YYYY-MM-DD). */
 export const todayStr = () => chileDateString(new Date());
@@ -21,6 +22,12 @@ export const parseHHMM = (v: string, fallback: number) => {
   const m = /^(\d{1,2}):(\d{2})/.exec(v ?? "");
   return m ? Number(m[1]) * 60 + Number(m[2]) : fallback;
 };
+
+/** Desde y hasta qué hora se atiende ese día (Configuración › Días y horario). Sin fecha, lo que cubre toda la semana. */
+export function dayBounds(ctx: { openingTime: string; closingTime: string; week?: WeekHours } | null, dateStr: string | null) {
+  const day = dateStr ? ctx?.week?.[weekdayOf(dateStr)] : null;
+  return { open: parseHHMM(day?.open ?? ctx?.openingTime ?? "", 8 * 60), close: parseHHMM(day?.close ?? ctx?.closingTime ?? "", 20 * 60) };
+}
 
 /** Instante a partir de fecha local y minutos del día. */
 export const toInstant = (dateStr: string, minutes: number) => chileLocalToDate(dateStr, hhmm(minutes));

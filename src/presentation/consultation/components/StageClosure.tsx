@@ -153,7 +153,7 @@ export default function StageClosure({
                       on ? "border-accent bg-accent-mist" : "border-[#c3ced6] bg-white hover:border-accent"
                     }`}
                   >
-                    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${on ? "bg-accent text-[#080b04]" : "bg-[#e8edf1] text-[#34465a]"}`}>
+                    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${on ? "bg-accent text-on-accent" : "bg-[#e8edf1] text-[#34465a]"}`}>
                       <option.icon size={17} />
                     </span>
                     <span className="min-w-0">
@@ -325,7 +325,7 @@ export default function StageClosure({
                     type="button"
                     disabled={closing}
                     onClick={() => onClose("COMPLETED")}
-                    className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-accent px-4 font-display text-[14px] font-semibold text-[#080b04] disabled:opacity-60"
+                    className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-accent px-4 font-display text-[14px] font-semibold text-on-accent disabled:opacity-60"
                   >
                     {closing ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />} Sí, firmar
                   </button>
@@ -351,7 +351,7 @@ export default function StageClosure({
                   type="button"
                   disabled={locked}
                   onClick={() => setConfirm("sign")}
-                  className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent px-5 font-display text-[15px] font-semibold text-[#080b04] transition-transform hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50"
+                  className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent px-5 font-display text-[15px] font-semibold text-on-accent transition-transform hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50"
                 >
                   <PenLine size={17} /> Firmar y cerrar
                 </button>

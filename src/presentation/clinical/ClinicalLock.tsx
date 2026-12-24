@@ -231,7 +231,7 @@ function PinPad({ onUnlocked, onNeedSetup }: { onUnlocked: (s: Status) => void; 
           type="button"
           onClick={() => void submit(pin)}
           disabled={pin.length < 4 || busy}
-          className="flex h-14 items-center justify-center rounded-2xl bg-accent text-sm font-semibold text-[#080b04] transition-all hover:bg-accent disabled:bg-slate-100 disabled:text-slate-400"
+          className="flex h-14 items-center justify-center rounded-2xl bg-accent text-sm font-semibold text-on-accent transition-all hover:bg-accent disabled:bg-slate-100 disabled:text-slate-400"
         >
           {busy ? <Loader2 size={18} className="animate-spin" /> : "Entrar"}
         </button>
@@ -306,7 +306,7 @@ function PinSetup({ blocked, onDone }: { blocked: boolean; onDone: (s: Status) =
         </div>
         <p className="text-xs text-slate-400">4 a 6 numeros, sin repetidos ni correlativos (1234, 0000).</p>
         {error && <p className="text-sm text-rose-600">{error}</p>}
-        <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-3 text-sm font-semibold text-[#080b04] transition-all hover:bg-accent disabled:opacity-60">
+        <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-3 text-sm font-semibold text-on-accent transition-all hover:bg-accent disabled:opacity-60">
           {busy && <Loader2 size={16} className="animate-spin" />} Guardar PIN y abrir la ficha
         </button>
       </form>

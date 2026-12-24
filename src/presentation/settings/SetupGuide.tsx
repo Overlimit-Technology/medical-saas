@@ -56,7 +56,7 @@ export default function SetupGuide({ closable = false }: { closable?: boolean })
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h2 id="setup-guide" className="font-display text-[19px] font-bold tracking-[-0.3px] text-slate-900">Deja lista tu clínica</h2>
-          <p className="text-[13px] text-slate-500">{done} de {steps.length} listos. Cada paso se marca solo.</p>
+          <p className="text-[14px] text-slate-600">{done} de {steps.length} listos. Cada paso se marca solo.</p>
         </div>
         {closable ? (
           <button type="button" onClick={close} aria-label="Cerrar la guía" title="Cerrar. Queda al final de Configuración." className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900">
@@ -80,8 +80,8 @@ export default function SetupGuide({ closable = false }: { closable?: boolean })
               <Link href={s.href} className="group -mx-2 flex items-center gap-3 rounded-2xl px-2 py-2 outline-none transition-colors hover:bg-accent/[0.06] focus-visible:ring-2 focus-visible:ring-accent/50">
                 <span className={cx("h-6 w-6 shrink-0 rounded-full border-2", s.id === next?.id ? "border-accent" : "border-slate-300")} aria-hidden="true" />
                 <span className="min-w-0 flex-1">
-                  <b className="block text-[14px] font-semibold text-slate-900">{s.title}</b>
-                  <span className="block text-[12.5px] text-slate-500">{s.why}</span>
+                  <b className="block text-[15px] font-semibold text-slate-900">{s.title}</b>
+                  <span className="block text-[14px] text-slate-600">{s.why}</span>
                 </span>
                 <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5" strokeWidth={1.8} />
               </Link>

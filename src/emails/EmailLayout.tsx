@@ -108,13 +108,13 @@ export function EmailLayout({ previewText, clinicName, footerNote, children }: E
             ) : null}
             <Hr className="em-border" style={{ borderColor: t.border, margin: "0 0 12px" }} />
             <Text className="em-muted" style={footerText}>
-              Este mensaje fue enviado automaticamente por ZENSYA. No respondas a este correo: la casilla no es
-              revisada. Si necesitas ayuda, contacta directamente a tu clinica.
+              Este mensaje fue enviado automáticamente por ZENSYA. No respondas a este correo: la casilla no es
+              revisada. Si necesitas ayuda, contacta directamente a tu clínica.
             </Text>
             <Text className="em-muted" style={footerText}>
-              Privacidad: este correo puede contener informacion personal y confidencial dirigida solo a su
+              Privacidad: este correo puede contener información personal y confidencial dirigida solo a su
               destinatario, protegida por la Ley 19.628, la Ley 20.584 y la Ley 21.719. Si lo recibiste por error,
-              eliminalo y avisa a la clinica; no lo reenvies ni compartas su contenido.
+              elimínalo y avisa a la clínica; no lo reenvíes ni compartas su contenido.
             </Text>
           </Section>
         </Container>

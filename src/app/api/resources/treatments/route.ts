@@ -28,10 +28,10 @@ export async function PUT(req: Request) {
     requireAction(session, "BOXES", "edit");
     requireRole(session, ["ADMIN"], "BOXES");
     const parsed = putSchema.safeParse(await req.json().catch(() => null));
-    if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ ok: false, error: "Revisa los datos." }, { status: 400 });
     await ResourceService.setTreatmentRequirements(session.clinicId, parsed.data.treatmentId, parsed.data.requirements, session.userId);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return resourceFail(error, "No se pudieron guardar los recursos del tratamiento.");
+    return resourceFail(error, "No se pudo guardar.");
   }
 }

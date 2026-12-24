@@ -17,18 +17,18 @@ function Row({ a }: { a: ReceptionAppointment }) {
   const disabled = busy === a.id;
   return (
     <li className="zs-glass-inner rounded-[16px] px-3.5 py-3">
-      <div className="flex items-start justify-between gap-2">
-        <a href={`/agenda?cita=${a.id}`} className="min-w-0">
-          <span className="block font-display text-[15px] font-bold tabular-nums text-slate-900">{hhmm(a.startAt)}</span>
-          <span className="block truncate text-[14px] font-medium text-slate-900 hover:underline">{a.patientName}</span>
-          <span className="block truncate text-[12px] text-slate-500">{a.boxName}</span>
-        </a>
-        <StatusPill tone={STAGE[a.stage].tone}>{STAGE[a.stage].label}</StatusPill>
-      </div>
+      <a href={`/agenda?cita=${a.id}`} className="block">
+        <span className="flex items-center justify-between gap-2">
+          <span className="font-display text-[15px] font-bold tabular-nums text-slate-900">{hhmm(a.startAt)}</span>
+          <StatusPill tone={STAGE[a.stage].tone}>{STAGE[a.stage].label}</StatusPill>
+        </span>
+        <span className="mt-1 line-clamp-2 text-[14px] font-medium text-slate-900 hover:underline">{a.patientName}</span>
+        <span className="block truncate text-[12px] text-slate-500">{a.boxName}</span>
+      </a>
       {can.reception || can.charge ? (
         <div className="mt-2.5 flex flex-wrap gap-1.5">
           {can.reception && a.stage === "SCHEDULED" ? <button type="button" disabled={disabled} className={mini} onClick={() => void act(a.id, "confirm")}><CalendarCheck2 className="h-3.5 w-3.5" />Confirmar</button> : null}
-          {can.reception && open ? <button type="button" disabled={disabled} className={`${mini} !border-accent !bg-accent !text-[#080b04]`} onClick={() => void act(a.id, "arrive")}><DoorOpen className="h-3.5 w-3.5" />Paciente llegó</button> : null}
+          {can.reception && open ? <button type="button" disabled={disabled} className={`${mini} !border-accent !bg-accent !text-on-accent`} onClick={() => void act(a.id, "arrive")}><DoorOpen className="h-3.5 w-3.5" />Paciente llegó</button> : null}
           {can.reception && open && started ? <button type="button" disabled={disabled} className={mini} onClick={() => void act(a.id, "noshow")}><UserX className="h-3.5 w-3.5" />No vino</button> : null}
           {can.charge && a.paymentStatus === "PENDING" && a.stage !== "CANCELLED" && a.stage !== "NO_SHOW" && (a.arrivedAt || started) ? <button type="button" className={mini} onClick={() => charge(a.id)}><Wallet className="h-3.5 w-3.5" />Cobrar</button> : null}
           {can.reception && open ? <a className={mini} href={`/agenda?cita=${a.id}`}><CalendarClock className="h-3.5 w-3.5" />Reagendar o cancelar</a> : null}

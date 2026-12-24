@@ -8,25 +8,25 @@ import { emailTheme as t } from "./theme";
 
 type TypeConfig = { title: string; preview: string; footerNote?: string };
 
-/** Titulo y vista previa de cada tipo de correo editable por la clinica. */
+/** Titulo y vista previa de cada tipo de correo editable por la clínica. */
 export const TEMPLATE_EMAIL_CONFIG: Record<EmailTemplateType, TypeConfig> = {
-  APPOINTMENT_CONFIRMATION: { title: "Tu cita fue agendada", preview: "Los datos de tu cita ya estan confirmados." },
-  APPOINTMENT_REMINDER: { title: "Recordatorio de tu cita", preview: "Te recordamos tu cita programada para manana." },
-  APPOINTMENT_CANCELLATION: { title: "Tu cita fue cancelada", preview: "Tu cita fue cancelada por la clinica." },
+  APPOINTMENT_CONFIRMATION: { title: "Tu cita fue agendada", preview: "Los datos de tu cita ya están confirmados." },
+  APPOINTMENT_REMINDER: { title: "Recordatorio de tu cita", preview: "Revisa el día, la hora y con quién es." },
+  APPOINTMENT_CANCELLATION: { title: "Tu cita fue cancelada", preview: "Tu cita fue cancelada por la clínica." },
   PATIENT_WELCOME: { title: "Te damos la bienvenida", preview: "Tu registro como paciente fue creado." },
   USER_WELCOME: {
     title: "Tu cuenta fue creada",
-    preview: "Ya puedes ingresar con tu contrasena temporal.",
-    footerNote: "Por seguridad, nunca compartas tu contrasena y cambiala al ingresar por primera vez.",
+    preview: "Ya puedes ingresar con tu contraseña temporal.",
+    footerNote: "Por seguridad, nunca compartas tu contraseña y cámbiala al ingresar por primera vez.",
   },
-  PAYMENT_UPDATE: { title: "Actualizacion de tu tratamiento", preview: "Se actualizo el estado de tu pago." },
-  PROFESSIONAL_PAYOUT: { title: "Resumen de liquidacion", preview: "Tu resumen de liquidacion mensual." },
+  PAYMENT_UPDATE: { title: "Actualización de tu tratamiento", preview: "Se actualizó el estado de tu pago." },
+  PROFESSIONAL_PAYOUT: { title: "Resumen de liquidación", preview: "Tu resumen de liquidación mensual." },
   INTERNAL_ALERT: {
     title: "Alerta interna",
-    preview: "Se genero una alerta interna en el sistema.",
+    preview: "Se generó una alerta interna en el sistema.",
     footerNote: "Mensaje solo para usuarios internos del sistema.",
   },
-  SATISFACTION_SURVEY: { title: "Como fue tu atencion?", preview: "Cuentanos como te fue. Son dos preguntas." },
+  SATISFACTION_SURVEY: { title: "¿Cómo fue tu atención?", preview: "Cuéntanos cómo te fue. Son dos preguntas." },
 };
 
 export type TemplateEmailProps = {
@@ -38,7 +38,7 @@ export type TemplateEmailProps = {
 };
 
 /**
- * Renderiza el cuerpo (plantilla por defecto o editada por la clinica) dentro del layout comun.
+ * Renderiza el cuerpo (plantilla por defecto o editada por la clínica) dentro del layout comun.
  * Cuerpo HTML: variables ya escapadas. Cuerpo de texto: React escapa al renderizar.
  */
 export function TemplateEmail({ eventType, content, clinicName, cta }: TemplateEmailProps) {
@@ -58,7 +58,7 @@ export function TemplateEmail({ eventType, content, clinicName, cta }: TemplateE
               key={i}
               rows={block.rows.map((row) => ({
                 ...row,
-                mono: /contrasena|clave|password/i.test(row.label),
+                mono: /contraseña|clave|password/i.test(row.label),
               }))}
             />
           ) : (
@@ -75,7 +75,7 @@ export function TemplateEmail({ eventType, content, clinicName, cta }: TemplateE
       )}
       {cta ? <CtaButton href={cta.url}>{cta.label}</CtaButton> : null}
       {eventType === "USER_WELCOME" ? (
-        <Callout>Si no esperabas este correo, ignoralo y avisa al administrador de tu clinica.</Callout>
+        <Callout>Si no esperabas este correo, ignóralo y avísale a tu clínica.</Callout>
       ) : null}
     </EmailLayout>
   );

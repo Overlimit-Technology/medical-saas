@@ -38,97 +38,98 @@ export const EMAIL_TEMPLATE_META: Record<
   { label: string; description: string; variables: EmailTemplateVariable[] }
 > = {
   APPOINTMENT_CONFIRMATION: {
-    label: "Confirmacion de cita",
-    description: "Se envia al paciente cuando se agenda una nueva cita.",
+    label: "Confirmación de cita",
+    description: "Se envía al paciente cuando se agenda una nueva cita.",
     variables: [
-      { key: "patientName", label: "Nombre paciente", example: "Juan Perez" },
-      { key: "doctorName", label: "Nombre profesional", example: "Dr. Maria Lopez" },
+      { key: "patientName", label: "Nombre del paciente", example: "Juan Pérez" },
+      { key: "doctorName", label: "Nombre del profesional", example: "Dr. María López" },
       { key: "dateTime", label: "Fecha y hora", example: "15 de enero 2026, 10:30" },
-      { key: "clinicName", label: "Nombre clinica", example: "Clinica Dental Central" },
+      { key: "clinicName", label: "Nombre de la clínica", example: "Clínica Dental Central" },
     ],
   },
   APPOINTMENT_REMINDER: {
     label: "Recordatorio de cita",
-    description: "Se envia automaticamente 24 horas antes de la cita.",
+    description: "Se envía antes de la cita.",
     variables: [
-      { key: "patientName", label: "Nombre paciente", example: "Juan Perez" },
-      { key: "doctorName", label: "Nombre profesional", example: "Dr. Maria Lopez" },
+      { key: "patientName", label: "Nombre del paciente", example: "Juan Pérez" },
+      { key: "doctorName", label: "Nombre del profesional", example: "Dr. María López" },
       { key: "dateTime", label: "Fecha y hora", example: "15 de enero 2026, 10:30" },
-      { key: "clinicName", label: "Nombre clinica", example: "Clinica Dental Central" },
+      { key: "clinicName", label: "Nombre de la clínica", example: "Clínica Dental Central" },
     ],
   },
   APPOINTMENT_CANCELLATION: {
-    label: "Cancelacion de cita",
-    description: "Se envia al paciente cuando su cita es cancelada por la clinica.",
+    label: "Cancelación de cita",
+    description: "Se envía al paciente cuando su cita es cancelada por la clínica.",
     variables: [
-      { key: "patientName", label: "Nombre paciente", example: "Juan Perez" },
-      { key: "doctorName", label: "Nombre profesional", example: "Dr. Maria Lopez" },
+      { key: "patientName", label: "Nombre del paciente", example: "Juan Pérez" },
+      { key: "doctorName", label: "Nombre del profesional", example: "Dr. María López" },
       { key: "dateTime", label: "Fecha y hora", example: "15 de enero 2026, 10:30" },
-      { key: "clinicName", label: "Nombre clinica", example: "Clinica Dental Central" },
+      { key: "clinicName", label: "Nombre de la clínica", example: "Clínica Dental Central" },
       { key: "reason", label: "Motivo", example: "Reagendamiento por fuerza mayor" },
     ],
   },
   PATIENT_WELCOME: {
     label: "Bienvenida paciente",
-    description: "Se envia al paciente cuando es registrado en el sistema.",
+    description: "Se envía al paciente cuando es registrado en el sistema.",
     variables: [
       { key: "firstName", label: "Nombre", example: "Juan" },
-      { key: "clinicName", label: "Nombre clinica", example: "Clinica Dental Central" },
+      { key: "clinicName", label: "Nombre de la clínica", example: "Clínica Dental Central" },
     ],
   },
   USER_WELCOME: {
     label: "Bienvenida usuario",
-    description: "Se envia al profesional o secretaria cuando se crea su cuenta.",
+    description: "Se envía al profesional o secretaria cuando se crea su cuenta.",
     variables: [
-      { key: "name", label: "Nombre completo", example: "Maria Lopez" },
-      { key: "email", label: "Email / usuario", example: "maria@clinica.cl" },
-      { key: "password", label: "Contrasena temporal", example: "abc123" },
-      { key: "clinics", label: "Sedes asignadas", example: "Santiago, Vina del Mar" },
+      { key: "name", label: "Nombre completo", example: "María López" },
+      { key: "email", label: "Correo para entrar", example: "maria@clinica.cl" },
+      { key: "password", label: "Contraseña provisoria", example: "abc123" },
+      { key: "clinics", label: "Sedes donde trabaja", example: "Santiago, Viña del Mar" },
+      { key: "clinicName", label: "Nombre de la clínica", example: "Clínica Dental Central" },
     ],
   },
   PAYMENT_UPDATE: {
-    label: "Actualizacion de pago",
-    description: "Se envia al paciente cuando se actualiza el estado de un tratamiento/pago.",
+    label: "Actualización de pago",
+    description: "Se envía al paciente cuando se actualiza el estado de un tratamiento/pago.",
     variables: [
-      { key: "patientName", label: "Nombre paciente", example: "Juan Perez" },
+      { key: "patientName", label: "Nombre del paciente", example: "Juan Pérez" },
       { key: "treatmentName", label: "Tratamiento", example: "Ortodoncia" },
       { key: "amount", label: "Monto", example: "$150.000" },
       { key: "status", label: "Estado", example: "Pagado" },
-      { key: "clinicName", label: "Nombre clinica", example: "Clinica Dental Central" },
+      { key: "clinicName", label: "Nombre de la clínica", example: "Clínica Dental Central" },
     ],
   },
   PROFESSIONAL_PAYOUT: {
-    label: "Liquidacion mensual",
-    description: "Se envia al profesional con el resumen de su liquidacion del mes.",
+    label: "Liquidación mensual",
+    description: "Se envía al profesional con el resumen de su liquidación del mes.",
     variables: [
-      { key: "professionalName", label: "Nombre profesional", example: "Dr. Maria Lopez" },
+      { key: "professionalName", label: "Nombre del profesional", example: "Dr. María López" },
       { key: "month", label: "Mes", example: "enero de 2026" },
-      { key: "clinicName", label: "Nombre clinica", example: "Clinica Dental Central" },
+      { key: "clinicName", label: "Nombre de la clínica", example: "Clínica Dental Central" },
       { key: "grossAmount", label: "Total recaudado", example: "$1.500.000" },
-      { key: "clinicRetention", label: "Retencion clinica", example: "$450.000" },
-      { key: "siiRetention", label: "Retencion SII", example: "$157.500" },
+      { key: "clinicRetention", label: "Parte de la clínica", example: "$450.000" },
+      { key: "siiRetention", label: "Retención del SII", example: "$157.500" },
       { key: "netAmount", label: "Total a pagar", example: "$892.500" },
     ],
   },
   INTERNAL_ALERT: {
     label: "Alerta interna",
-    description: "Se envia al personal interno cuando ocurre un evento relevante.",
+    description: "Se envía al personal interno cuando ocurre un evento relevante.",
     variables: [
-      { key: "recipientName", label: "Nombre destinatario", example: "Ana Garcia" },
-      { key: "eventType", label: "Tipo de evento", example: "Cita creada" },
-      { key: "message", label: "Detalle", example: "Nueva cita agendada para manana" },
-      { key: "actorLabel", label: "Generada por", example: "Administrador" },
-      { key: "clinicName", label: "Nombre clinica", example: "Clinica Dental Central" },
+      { key: "recipientName", label: "Nombre de quien lo recibe", example: "Ana García" },
+      { key: "eventType", label: "Qué pasó", example: "Cita creada" },
+      { key: "message", label: "Detalle", example: "Nueva cita agendada para mañana" },
+      { key: "actorLabel", label: "Quién lo hizo", example: "Administrador" },
+      { key: "clinicName", label: "Nombre de la clínica", example: "Clínica Dental Central" },
     ],
   },
   SATISFACTION_SURVEY: {
-    label: "Encuesta de satisfaccion",
-    description: "Se envia al paciente el dia de su atencion, solo si acepto recibir comunicaciones. El boton del correo abre la encuesta.",
+    label: "Encuesta de satisfacción",
+    description: "Se envía al paciente el día de su atención, solo si aceptó recibir comunicaciones. El botón del correo abre la encuesta.",
     variables: [
-      { key: "patientName", label: "Nombre paciente", example: "Juan Perez" },
-      { key: "doctorName", label: "Nombre profesional", example: "Dr. Maria Lopez" },
-      { key: "dateTime", label: "Fecha de la atencion", example: "15 de enero 2026" },
-      { key: "clinicName", label: "Nombre clinica", example: "Clinica Dental Central" },
+      { key: "patientName", label: "Nombre del paciente", example: "Juan Pérez" },
+      { key: "doctorName", label: "Nombre del profesional", example: "Dr. María López" },
+      { key: "dateTime", label: "Fecha de la atención", example: "15 de enero 2026" },
+      { key: "clinicName", label: "Nombre de la clínica", example: "Clínica Dental Central" },
     ],
   },
 };
@@ -145,22 +146,22 @@ Profesional: {{doctorName}}
 Fecha y hora: {{dateTime}}
 Sede: {{clinicName}}
 
-Si necesitas cancelar o reagendar, por favor contactanos.
+Si necesitas cancelar o reagendar, por favor contáctanos.
 
 Saludos,
 Equipo {{clinicName}}`,
   },
   APPOINTMENT_REMINDER: {
-    subject: "Recuerda tu cita manana en {{clinicName}}",
+    subject: "Recordatorio de tu cita en {{clinicName}}",
     body: `Hola {{patientName}},
 
-Te recordamos que tienes una cita programada para manana.
+Te recordamos tu próxima cita.
 
 Profesional: {{doctorName}}
 Fecha y hora: {{dateTime}}
 Sede: {{clinicName}}
 
-Si no puedes asistir, por favor avisanos con anticipacion.
+Si no puedes asistir, por favor avísanos con anticipación.
 
 Saludos,
 Equipo {{clinicName}}`,
@@ -176,7 +177,7 @@ Profesional: {{doctorName}}
 Sede: {{clinicName}}
 Motivo: {{reason}}
 
-Si necesitas reagendar, contacta a la clinica.`,
+Si necesitas reagendar, contacta a la clínica.`,
   },
   PATIENT_WELCOME: {
     subject: "Bienvenido a {{clinicName}}",
@@ -184,7 +185,7 @@ Si necesitas reagendar, contacta a la clinica.`,
 
 Tu registro como paciente fue creado correctamente en {{clinicName}}.
 
-Si necesitas ayuda, contacta a la clinica.
+Si necesitas ayuda, contacta a la clínica.
 
 Saludos,
 Equipo {{clinicName}}`,
@@ -198,32 +199,32 @@ Tu cuenta fue creada por el administrador.
 
 Sedes asignadas: {{clinics}}
 Usuario: {{email}}
-Contrasena temporal: {{password}}
+Contraseña temporal: {{password}}
 
-Por seguridad, cambia tu contrasena al iniciar sesion.`,
+Por seguridad, cambia tu contraseña al iniciar sesión.`,
   },
   PAYMENT_UPDATE: {
     subject: "Estado de tu tratamiento/pago en {{clinicName}}",
     body: `Hola {{patientName}},
 
-Se actualizo el estado de tu tratamiento.
+Se actualizó el estado de tu tratamiento.
 
 Tratamiento: {{treatmentName}}
 Monto: {{amount}}
 Estado: {{status}}
 Sede: {{clinicName}}
 
-Si tienes dudas, contacta a la clinica.`,
+Si tienes dudas, contacta a la clínica.`,
   },
   PROFESSIONAL_PAYOUT: {
-    subject: "Liquidacion {{month}} - {{clinicName}}",
+    subject: "Liquidación {{month}} - {{clinicName}}",
     body: `Hola {{professionalName}},
 
-Te compartimos tu resumen de liquidacion del mes de {{month}}.
+Te compartimos tu resumen de liquidación del mes de {{month}}.
 
 Total recaudado: {{grossAmount}}
-Retencion clinica: {{clinicRetention}}
-Retencion SII: {{siiRetention}}
+Retención clínica: {{clinicRetention}}
+Retención SII: {{siiRetention}}
 Total estimado a pagar: {{netAmount}}
 
 Sede: {{clinicName}}`,
@@ -232,7 +233,7 @@ Sede: {{clinicName}}`,
     subject: "[Alerta interna] {{eventType}}",
     body: `Hola {{recipientName}},
 
-Se genero una alerta interna.
+Se generó una alerta interna.
 
 Sede: {{clinicName}}
 Tipo: {{eventType}}
@@ -242,14 +243,35 @@ Generada por: {{actorLabel}}
 Este mensaje es solo para usuarios internos del sistema.`,
   },
   SATISFACTION_SURVEY: {
-    subject: "¿Como fue tu atencion en {{clinicName}}?",
+    subject: "¿Cómo fue tu atención en {{clinicName}}?",
     body: `Hola {{patientName}},
 
 Gracias por atenderte con {{doctorName}} el {{dateTime}}.
 
-Nos ayudaria mucho saber como te fue. Son dos preguntas y toma menos de un minuto.
+Nos ayudaría mucho saber cómo te fue. Son dos preguntas y toma menos de un minuto.
 
 Saludos,
 Equipo {{clinicName}}`,
   },
 };
+
+/** El recordatorio antiguo decía «mañana» aunque saliera 2 o 3 días antes. */
+const OLD_REMINDER = {
+  subject: "Recuerda tu cita manana en {{clinicName}}",
+  body: "Hola {{patientName}}, Te recordamos que tienes una cita programada para manana. Profesional: {{doctorName}} Fecha y hora: {{dateTime}} Sede: {{clinicName}} Si no puedes asistir, por favor avisanos con anticipacion. Saludos, Equipo {{clinicName}}",
+};
+const plain = (v: string) =>
+  v
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+
+/** ¿La clínica escribió su propio texto? Quien guardó el nuestro tal cual (por encender o apagar) recibe siempre el vigente. */
+export function isOwnText(type: EmailTemplateType, t: { subject: string; body: string }): boolean {
+  const ours = type === "APPOINTMENT_REMINDER" ? [DEFAULT_TEMPLATES[type], OLD_REMINDER] : [DEFAULT_TEMPLATES[type]];
+  return !ours.some((d) => plain(d.subject) === plain(t.subject) && plain(d.body) === plain(t.body));
+}

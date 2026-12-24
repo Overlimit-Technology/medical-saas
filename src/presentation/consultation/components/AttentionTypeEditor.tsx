@@ -177,7 +177,7 @@ export default function AttentionTypeEditor({ source, mode, canShare, onClose, o
               <span className={label}>Formato de nota</span>
               <div className="flex flex-wrap gap-1.5">
                 {NOTE_FORMAT_KEYS.map((f) => (
-                  <button key={f} type="button" onClick={() => set("noteFormat", f)} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${draft.noteFormat === f ? "border-[#50c9d5] bg-[#50c9d5] text-[#080b04]" : "border-slate-200 text-slate-500 hover:border-slate-300"}`}>
+                  <button key={f} type="button" onClick={() => set("noteFormat", f)} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${draft.noteFormat === f ? "border-[#50c9d5] bg-[#50c9d5] text-on-accent" : "border-slate-200 text-slate-500 hover:border-slate-300"}`}>
                     {NOTE_FORMATS[f].label}
                   </button>
                 ))}
@@ -282,7 +282,7 @@ export default function AttentionTypeEditor({ source, mode, canShare, onClose, o
             <button type="button" onClick={onClose} className="rounded-full border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:border-slate-300">
               Cancelar
             </button>
-            <button type="button" onClick={() => void save()} disabled={busy || draft.name.trim().length < 2} className="inline-flex items-center gap-2 rounded-full bg-[#50c9d5] px-5 py-2.5 text-sm font-semibold text-[#080b04] hover:bg-[#45bcc8] disabled:opacity-50">
+            <button type="button" onClick={() => void save()} disabled={busy || draft.name.trim().length < 2} className="inline-flex items-center gap-2 rounded-full bg-[#50c9d5] px-5 py-2.5 text-sm font-semibold text-on-accent hover:bg-[#45bcc8] disabled:opacity-50">
               {busy && <Loader2 size={15} className="animate-spin" />} Guardar tipo
             </button>
           </div>

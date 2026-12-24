@@ -3,6 +3,7 @@
 import { CheckCircle2, Loader2, MessageCircle, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { WhatsAppTemplate } from "@/domain/messaging/entities";
+import { firstMessageData, firstMessageTitle } from "@/lib/chat/firstMessages";
 import { cn } from "@/presentation/ui/cn";
 import { btnClass } from "@/presentation/ui/zs";
 
@@ -86,12 +87,12 @@ export default function WhatsAppCampaign({ campaignId, embedded = false }: { cam
         embedded ? (
           <p className="mt-3 flex items-center gap-2 text-[13px] text-slate-500">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-            {busy ? "Cargando plantillas y pacientes…" : null}
+            {busy ? "Cargando textos y pacientes…" : null}
           </p>
         ) : (
           <button type="button" className={btnClass("quiet", "sm", "mt-3 !h-8")} disabled={busy} onClick={() => void load()}>
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
-            Cargar plantillas y pacientes
+            Elegir texto y pacientes
           </button>
         )
       ) : (
@@ -104,7 +105,7 @@ export default function WhatsAppCampaign({ campaignId, embedded = false }: { cam
         >
           <fieldset disabled={busy} className="flex flex-col gap-3">
             <label className="flex flex-col gap-1 font-medium text-slate-600">
-              Plantilla aprobada
+              Texto aprobado
               <select
                 value={templateKey}
                 className={input}
@@ -115,15 +116,15 @@ export default function WhatsAppCampaign({ campaignId, embedded = false }: { cam
                   setParams(Array.from({ length: item?.variableCount ?? 0 }, () => ""));
                 }}
               >
-                <option value="">Selecciona una plantilla</option>
+                <option value="">Elige un texto</option>
                 {options.templates.map((item) => (
                   <option key={`${item.name}|${item.language}`} value={`${item.name}|${item.language}`}>
-                    {item.name} ({item.language})
+                    {firstMessageTitle(item.name)}
                   </option>
                 ))}
               </select>
             </label>
-            {options.templates.length === 0 ? <p className="text-slate-500">No hay plantillas de marketing aprobadas para esta sede.</p> : null}
+            {options.templates.length === 0 ? <p className="text-slate-500">Todavía no tienes promociones aprobadas. Se agregan en Configuración › Respuestas guardadas.</p> : null}
             {template ? (
               <figure className="rounded-2xl bg-accent-mist/50 p-3">
                 <figcaption className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Vista previa del mensaje</figcaption>
@@ -132,7 +133,7 @@ export default function WhatsAppCampaign({ campaignId, embedded = false }: { cam
             ) : null}
             {params.map((value, index) => (
               <label key={index} className="flex flex-col gap-1 font-medium text-slate-600">
-                Variable {index + 1}
+                {template ? firstMessageData(template.name, template.body, params.length)[index] : null}
                 <input
                   required
                   value={value}

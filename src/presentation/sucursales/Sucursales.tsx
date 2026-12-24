@@ -239,7 +239,7 @@ export default function Sucursales() {
                         {going === c.clinicId + "/inicio" ? "Cambiando…" : "Ir a esta sede"}
                       </Button>
                     )}
-                    <Button size="sm" variant="secondary" onClick={() => void (c.active ? window.location.assign("/configuracion/sede") : goTo(c.clinicId, "/configuracion/sede"))} disabled={going !== null}>
+                    <Button size="sm" variant="secondary" onClick={() => void (c.active ? window.location.assign("/configuracion/personalizacion") : goTo(c.clinicId, "/configuracion/personalizacion"))} disabled={going !== null}>
                       Editar datos
                     </Button>
                   </div>

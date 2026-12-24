@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { describeWeek, weekOf } from "@/lib/clinic/hours";
 import { addDaysToDateString } from "@/lib/chileTime";
 import { alertsOf, leadersOf, totalsOf, type BranchKpis, type BranchRow } from "@/lib/sucursales/compare";
 import { getReportes, type Periodo } from "@/server/reportes/ReportesService";
@@ -50,7 +51,7 @@ export async function getSucursales(userId: string, activeClinicId: string, peri
   const [clinics, reports, boxes, team, patients, upcoming] = await Promise.all([
     prisma.clinic.findMany({
       where: { id: { in: clinicIds } },
-      select: { id: true, name: true, city: true, address: true, phone: true, openingTime: true, closingTime: true },
+      select: { id: true, name: true, city: true, address: true, phone: true, openingTime: true, closingTime: true, weeklyHours: true },
     }),
     Promise.all(clinicIds.map((id) => getReportes(id, periodo, now))),
     prisma.box.groupBy({ by: ["clinicId"], where: { clinicId: { in: clinicIds }, isActive: true }, _count: { _all: true } }),
@@ -89,7 +90,7 @@ export async function getSucursales(userId: string, activeClinicId: string, peri
       city: c.city,
       address: c.address,
       phone: c.phone,
-      hours: c.openingTime && c.closingTime ? `${c.openingTime} a ${c.closingTime}` : null,
+      hours: c.openingTime && c.closingTime ? describeWeek(weekOf(c)) : null,
       boxes: countIn(boxes, id),
       team: team.filter((m) => m.clinicId === id).length,
       patients: countIn(patients, id),

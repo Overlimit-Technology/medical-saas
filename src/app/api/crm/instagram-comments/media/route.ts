@@ -16,7 +16,7 @@ export async function GET() {
       select: { instagramAccountId: true, accessTokenEnc: true },
     });
     if (!connection?.instagramAccountId) {
-      return NextResponse.json({ ok: false, error: "Conecta Instagram en Configuración > CRM para elegir publicaciones." }, { status: 409 });
+      return NextResponse.json({ ok: false, error: "Conecta tu Instagram en Configuración para elegir publicaciones." }, { status: 409 });
     }
     const token = readConnectionToken(connection);
     if (!token.ok) return NextResponse.json({ ok: false, error: token.reason }, { status: 409 });

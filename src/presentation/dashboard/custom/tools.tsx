@@ -496,7 +496,7 @@ export function FilesWidget({ widget, span, onUpdate, interactive }: { widget: W
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="zs-press ml-auto inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-[12px] font-semibold text-[#080b04] transition hover:shadow-[0_8px_18px_rgb(var(--rd-accent)/.35)]"
+              className="zs-press ml-auto inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-[12px] font-semibold text-on-accent transition hover:shadow-[0_8px_18px_rgb(var(--rd-accent)/.35)]"
             >
               <UploadCloud className="h-3.5 w-3.5" strokeWidth={1.9} />
               Subir
@@ -518,7 +518,7 @@ export function FilesWidget({ widget, span, onUpdate, interactive }: { widget: W
             files.length || uploads.length ? "py-2" : "flex-1 flex-col justify-center py-4 text-center"
           )}
         >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-[#080b04] transition-transform duration-300 group-hover/drop:-translate-y-0.5">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-on-accent transition-transform duration-300 group-hover/drop:-translate-y-0.5">
             <UploadCloud className="h-[18px] w-[18px]" strokeWidth={1.9} />
           </span>
           <span className="min-w-0 text-[12.5px] leading-snug text-slate-600">
@@ -551,7 +551,7 @@ export function FilesWidget({ widget, span, onUpdate, interactive }: { widget: W
             <span className="block truncate">{ask[0].name}{ask.length > 1 ? ` · y ${ask.length - 1} más` : ""}</span>
           </span>
           <span className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-            <button type="button" onClick={() => answer(true)} className="zs-press rounded-full bg-accent px-3 py-1.5 text-[12px] font-semibold text-[#080b04] hover:shadow-[0_8px_18px_rgb(var(--rd-accent)/.35)]">
+            <button type="button" onClick={() => answer(true)} className="zs-press rounded-full bg-accent px-3 py-1.5 text-[12px] font-semibold text-on-accent hover:shadow-[0_8px_18px_rgb(var(--rd-accent)/.35)]">
               Sí, mostrar
             </button>
             {ask.length > 1 ? (

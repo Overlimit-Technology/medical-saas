@@ -37,7 +37,7 @@ export function ProfessionalPayoutEmail(p: ProfessionalPayoutEmailProps) {
         ]}
       />
       <CtaButton href={p.invoiceUrl}>Generar mi boleta</CtaButton>
-      <Callout>Si necesitas revisar el detalle, por favor contacta a la clinica.</Callout>
+      <Callout>Si necesitas revisar el detalle, por favor contacta a la clínica.</Callout>
     </EmailLayout>
   );
 }

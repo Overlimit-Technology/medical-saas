@@ -269,7 +269,7 @@ export const WaitlistService = {
 
   /** El cupo sigue libre para ese profesional (horario, vacaciones, eventos, boxes y citas). */
   async slotStillFree(slot: FreedSlot, db: Parameters<typeof BookingService.computeSlots>[0] = prisma) {
-    const clinic = await BookingService.clinicById(slot.clinicId).catch(() => null);
+    const clinic = await BookingService.clinicById(slot.clinicId, db as never).catch(() => null);
     if (!clinic) return false;
     const minutes = Math.round((slot.endAt.getTime() - slot.startAt.getTime()) / 60_000);
     const slots = await BookingService.computeSlots(db, { ...clinic, slotMinutes: 5 }, {

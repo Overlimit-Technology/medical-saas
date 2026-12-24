@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Check, GripVertical, Minus, Plus, RotateCcw, Settings2, SlidersHorizontal, Trash2, Building2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Building2, Check, GripVertical, Plus, RotateCcw, Settings2, SlidersHorizontal, X } from "lucide-react";
 import { GRID_COLS, MAX_ROWS, WIDGETS, normalizeWidget, type PanelLayout, type PanelWidget, type WidgetKey } from "@/lib/reception/widgets";
 import ChargePanel from "@/presentation/caja/ChargePanel";
 import { useConfirm } from "@/presentation/common/dialogs";
-import { SidePanel } from "@/presentation/ui";
-import { Loading, Notice, PageHead, View, btnClass, zs } from "@/presentation/ui/zs";
+import { Choice, SettingPage } from "@/presentation/settings/kit";
+import { Button, SidePanel } from "@/presentation/ui";
+import { Loading, Notice, PageHead, View, zs } from "@/presentation/ui/zs";
 import { toast } from "@/presentation/ui/toast";
 import { useReceptionData } from "./useReceptionData";
 import WidgetOptionsForm from "./WidgetOptionsForm";
@@ -15,6 +16,8 @@ import { ReceptionContext } from "./widgets/shared";
 
 type Meta = { source: "mine" | "clinic" | "factory"; canSetClinicDefault: boolean; available: WidgetKey[] };
 const cx = (...p: Array<string | false | null | undefined>) => p.filter(Boolean).join(" ");
+const WIDTHS = ["Angosto", "Mediano", "Ancho", "Todo el ancho"];
+const HEIGHTS = ["Bajo", "Medio", "Alto", "Muy alto"];
 const greeting = () => {
   const h = Number(new Intl.DateTimeFormat("es-CL", { hour: "numeric", hourCycle: "h23", timeZone: "America/Santiago" }).format(new Date()));
   return h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches";
@@ -31,7 +34,7 @@ export default function ReceptionPanel({ firstName, clinicDefault = false }: { f
   const [layout, setLayout] = useState<PanelLayout | null>(null);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const [editing, setEditing] = useState(clinicDefault);
+  const [editing, setEditing] = useState(false);
   const [gallery, setGallery] = useState(false);
   const [optionsFor, setOptionsFor] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -77,7 +80,7 @@ export default function ReceptionPanel({ firstName, clinicDefault = false }: { f
     return () => window.clearTimeout(timer.current);
   }, [layout, scope, clinicDefault]);
 
-  const resize = (id: string, dw: number, dh: number) => change((ws) => ws.map((w) => (w.id === id ? normalizeWidget({ ...w, w: w.w + dw, h: w.h + dh }) : w)));
+  const resize = (id: string, size: { w?: number; h?: number }) => change((ws) => ws.map((w) => (w.id === id ? normalizeWidget({ ...w, ...size }) : w)));
   const remove = (id: string) => change((ws) => ws.filter((w) => w.id !== id));
   const add = (key: WidgetKey) => {
     change((ws) => [...ws, normalizeWidget({ id: `${key}-${Date.now().toString(36)}`, key, ...WIDGETS[key].defaultSpan, options: {} })]);
@@ -106,9 +109,9 @@ export default function ReceptionPanel({ firstName, clinicDefault = false }: { f
 
   const reset = async () => {
     const ok = await confirm({
-      title: clinicDefault ? "¿Volver al panel de fábrica?" : "¿Restablecer tu panel?",
-      message: clinicDefault ? "El equipo que no haya personalizado su panel verá el de fábrica." : "Vuelve al panel predeterminado. Se pierden tus widgets y ajustes.",
-      confirmLabel: "Sí, restablecer",
+      title: clinicDefault ? "¿Volver a la pantalla original?" : "¿Volver a tu panel original?",
+      message: clinicDefault ? "Se pierden los cambios que hiciste aquí. Quienes armaron su propia pantalla la conservan." : "Se pierden los cambios que hiciste en tu panel.",
+      confirmLabel: "Volver a la original",
       tone: "danger",
     });
     if (!ok) return;
@@ -120,63 +123,55 @@ export default function ReceptionPanel({ firstName, clinicDefault = false }: { f
       setLayout(json.data.layout);
       setMeta((m) => (m ? { ...m, source: json.data.source } : m));
       setSaveState("idle");
-      toast("Panel restablecido");
-    } else toast("No se pudo restablecer. Prueba de nuevo.");
+      toast("Listo, volvió a la original");
+    } else toast("No se pudo cambiar. Prueba de nuevo.");
   };
 
   const makeClinicDefault = async () => {
     if (!layout) return;
-    const ok = await confirm({ title: "¿Usar este panel para toda la clínica?", message: "Lo verá quien no haya personalizado el suyo. Cada persona puede cambiarlo después.", confirmLabel: "Sí, usar para todos" });
+    const ok = await confirm({ title: "¿Usar este panel para toda la clínica?", message: "Lo verán quienes no hayan armado el suyo. Después cada persona puede cambiarlo.", confirmLabel: "Usar para todos" });
     if (!ok) return;
     const res = await fetch("/api/recepcion/layout?scope=clinic", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(layout) }).catch(() => null);
-    toast(res?.ok ? "Listo: es el panel predeterminado de la clínica" : "No se pudo guardar. Prueba de nuevo.");
+    toast(res?.ok ? "Listo: es el panel con el que parte tu equipo" : "No se pudo guardar. Prueba de nuevo.");
   };
 
   const missing = meta ? meta.available.filter((k) => !layout?.widgets.some((w) => w.key === k)) : [];
   const optionsWidget = layout?.widgets.find((w) => w.id === optionsFor) ?? null;
   const today = new Intl.DateTimeFormat("es-CL", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Santiago" }).format(new Date());
 
-  return (
-    <ReceptionContext.Provider value={reception}>
-      <View label="Inicio">
-        <PageHead
-          tag={clinicDefault ? "Configuración" : today.charAt(0).toUpperCase() + today.slice(1)}
-          title={clinicDefault ? "Panel de" : `${greeting()},`}
-          accent={clinicDefault ? "recepción" : firstName || undefined}
-          lead={clinicDefault ? "Este es el panel que ve el equipo la primera vez. Cada persona puede después armar el suyo." : editing ? "Arrastra para ordenar, cambia el tamaño y elige qué ver. Se guarda solo." : "Tu día en una pantalla: quién llega, quién espera y qué falta."}
-          actions={
-            <>
-              {editing ? (
-                <>
-                  <span className="text-[13px] text-slate-500" role="status">{saveState === "saving" ? "Guardando…" : saveState === "saved" ? "Guardado" : saveState === "error" ? "No se pudo guardar" : ""}</span>
-                  <button type="button" className={btnClass("quiet", "sm")} onClick={() => setGallery(true)} disabled={!missing.length}><Plus className="h-4 w-4" />Agregar widget</button>
-                  <button type="button" className={btnClass("quiet", "sm")} onClick={() => void reset()}><RotateCcw className="h-4 w-4" />Restablecer</button>
-                  {!clinicDefault && meta?.canSetClinicDefault ? <button type="button" className={btnClass("quiet", "sm")} onClick={() => void makeClinicDefault()}><Building2 className="h-4 w-4" />Usar para toda la clínica</button> : null}
-                  {!clinicDefault ? <button type="button" className={btnClass("primary", "sm")} onClick={() => setEditing(false)}><Check className="h-4 w-4" />Listo</button> : null}
-                </>
-              ) : (
-                <button type="button" className={btnClass("quiet", "sm")} onClick={() => setEditing(true)}><SlidersHorizontal className="h-4 w-4" />Editar panel</button>
-              )}
-            </>
-          }
-        />
+  const optionsIndex = layout?.widgets.findIndex((w) => w.id === optionsFor) ?? -1;
+  const optionsDef = optionsWidget ? WIDGETS[optionsWidget.key] : null;
 
+  const actions = editing ? (
+    <>
+      {missing.length ? <Button size="sm" variant="secondary" icon={Plus} onClick={() => setGallery(true)}>Agregar</Button> : null}
+      <Button size="sm" variant="ghost" icon={RotateCcw} onClick={() => void reset()}>Volver a la original</Button>
+      {!clinicDefault && meta?.canSetClinicDefault ? <Button size="sm" variant="ghost" icon={Building2} onClick={() => void makeClinicDefault()}>Usar para toda la clínica</Button> : null}
+      <Button size="sm" icon={Check} onClick={() => setEditing(false)}>Listo</Button>
+    </>
+  ) : (
+    <Button size={clinicDefault ? "md" : "sm"} variant={clinicDefault ? "primary" : "secondary"} icon={SlidersHorizontal} disabled={!layout} onClick={() => setEditing(true)}>Editar</Button>
+  );
+  const howTo = "Arrastra para ordenar. En «Cambiar» eliges el tamaño y lo que muestra. Se guarda solo.";
+
+  const content = (
+    <>
         {loadError ? (
-          <Notice tone="err">No pudimos cargar tu panel. <button type="button" className="font-semibold underline" onClick={() => void load()}>Reintentar</button></Notice>
+          <Notice tone="err">No se pudo cargar. <button type="button" className="font-semibold underline" onClick={() => void load()}>Reintentar</button></Notice>
         ) : !layout ? (
           <Loading shape="cards" />
         ) : !layout.widgets.length ? (
           <div className={zs.card}>
             <div className="flex flex-col items-center gap-3 py-8 text-center">
-              <b className="font-display text-lg font-bold text-slate-900">Tu panel está vacío</b>
-              <p className="text-sm text-slate-500">Agrega los widgets que quieras ver al entrar.</p>
-              <button type="button" className={btnClass("primary", "sm")} onClick={() => { setEditing(true); setGallery(true); }}><Plus className="h-4 w-4" />Agregar widget</button>
+              <b className="font-display text-lg font-bold text-slate-900">Esta pantalla está vacía</b>
+              <p className="text-[15px] text-slate-600">Agrega lo que quieras ver al entrar.</p>
+              <Button icon={Plus} onClick={() => { setEditing(true); setGallery(true); }}>Agregar</Button>
             </div>
           </div>
         ) : (
           <div className="zs-dash-wrap">
             <div className="zs-dash-grid">
-              {layout.widgets.map((w, index) => {
+              {layout.widgets.map((w) => {
                 const def = WIDGETS[w.key];
                 const view = WIDGET_VIEW[w.key];
                 const Icon = view.icon;
@@ -199,26 +194,11 @@ export default function ReceptionPanel({ firstName, clinicDefault = false }: { f
                       <h2 className="min-w-0 flex-1 truncate font-display text-[16px] font-bold tracking-[-0.3px] text-slate-900">{def.title}</h2>
                       {editing ? (
                         <div className="flex shrink-0 items-center gap-1" onPointerDown={(e) => e.stopPropagation()}>
-                          <div className="flex items-center rounded-full border border-white/80 bg-white/80 text-slate-600" role="group" aria-label={`Ancho de ${def.title}`}>
-                            <button type="button" className="grid h-7 w-7 place-items-center disabled:opacity-30" disabled={w.w <= def.minSpan.w} onClick={() => resize(w.id, -1, 0)} aria-label="Más angosto"><Minus className="h-3 w-3" /></button>
-                            <span className="px-0.5 text-[11px] font-semibold tabular-nums" title="Ancho × alto">{w.w}×{w.h}</span>
-                            <button type="button" className="grid h-7 w-7 place-items-center disabled:opacity-30" disabled={w.w >= GRID_COLS} onClick={() => resize(w.id, 1, 0)} aria-label="Más ancho"><Plus className="h-3 w-3" /></button>
-                          </div>
-                          <div className="flex items-center rounded-full border border-white/80 bg-white/80 text-slate-600" role="group" aria-label={`Alto de ${def.title}`}>
-                            <button type="button" className="grid h-7 w-7 place-items-center disabled:opacity-30" disabled={w.h <= def.minSpan.h} onClick={() => resize(w.id, 0, -1)} aria-label="Más bajo"><Minus className="h-3 w-3" /></button>
-                            <span className="text-[11px] font-semibold">alto</span>
-                            <button type="button" className="grid h-7 w-7 place-items-center disabled:opacity-30" disabled={w.h >= MAX_ROWS} onClick={() => resize(w.id, 0, 1)} aria-label="Más alto"><Plus className="h-3 w-3" /></button>
-                          </div>
-                          <button type="button" className="grid h-7 w-7 place-items-center rounded-full border border-white/80 bg-white/80 text-[11px] font-bold text-slate-600 disabled:opacity-30" disabled={index === 0} onClick={() => nudge(w.id, -1)} aria-label="Mover antes">←</button>
-                          <button type="button" className="grid h-7 w-7 place-items-center rounded-full border border-white/80 bg-white/80 text-[11px] font-bold text-slate-600 disabled:opacity-30" disabled={index === layout.widgets.length - 1} onClick={() => nudge(w.id, 1)} aria-label="Mover después">→</button>
-                          <button type="button" className="grid h-7 w-7 place-items-center rounded-full border border-white/80 bg-white/80 text-slate-600 hover:text-slate-900" onClick={() => setOptionsFor(w.id)} aria-label={`Opciones de ${def.title}`}><Settings2 className="h-3.5 w-3.5" /></button>
-                          <button type="button" className="grid h-7 w-7 place-items-center rounded-full border border-white/80 bg-white/80 text-[#b91c1c]" onClick={() => remove(w.id)} aria-label={`Quitar ${def.title}`}><Trash2 className="h-3.5 w-3.5" /></button>
+                          <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 hover:border-accent hover:text-slate-900" onClick={() => setOptionsFor(w.id)} aria-label={`Cambiar ${def.title}`}><Settings2 className="h-4 w-4" aria-hidden />Cambiar</button>
+                          <button type="button" className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 hover:text-danger" onClick={() => remove(w.id)} aria-label={`Quitar ${def.title}`} title="Quitar"><X className="h-4 w-4" /></button>
                         </div>
                       ) : (
-                        <>
-                          {w.key !== "kpis" ? <button type="button" className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-white/80 hover:text-slate-900" onClick={() => setOptionsFor(w.id)} aria-label={`Opciones de ${def.title}`}><Settings2 className="h-4 w-4" /></button> : null}
-                          {view.href ? <a href={view.href} className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/80 bg-white/70 text-slate-600 hover:border-accent hover:text-slate-900" aria-label={`Abrir ${def.title}`}><ArrowUpRight className="h-4 w-4" /></a> : null}
-                        </>
+                        view.href ? <a href={view.href} className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/80 bg-white/70 text-slate-600 hover:border-accent hover:text-slate-900" aria-label={`Abrir ${def.title}`}><ArrowUpRight className="h-4 w-4" /></a> : null
                       )}
                     </header>
                     <div className={cx("flex min-h-0 flex-1 flex-col", editing && "pointer-events-none select-none opacity-70")}>
@@ -230,9 +210,34 @@ export default function ReceptionPanel({ firstName, clinicDefault = false }: { f
             </div>
           </div>
         )}
-      </View>
+    </>
+  );
 
-      <SidePanel open={gallery} onClose={() => setGallery(false)} title="Agregar widget" description="Solo aparecen los que tu cargo puede usar." width={420}>
+  return (
+    <ReceptionContext.Provider value={reception}>
+      {clinicDefault ? (
+        <SettingPage id="reception-panel" wide lead={editing ? howTo : "Lo primero que ve recepción al entrar. Después cada persona puede armar la suya."} state={saveState} actions={actions}>
+          {content}
+        </SettingPage>
+      ) : (
+        <View label="Inicio">
+          <PageHead
+            tag={today.charAt(0).toUpperCase() + today.slice(1)}
+            title={`${greeting()},`}
+            accent={firstName || undefined}
+            lead={editing ? howTo : "Tu día en una pantalla: quién llega, quién espera y qué falta."}
+            actions={
+              <>
+                {editing ? <span className="text-[13px] text-slate-500" role="status">{saveState === "saving" ? "Guardando…" : saveState === "saved" ? "Guardado" : saveState === "error" ? "No se pudo guardar" : ""}</span> : null}
+                {actions}
+              </>
+            }
+          />
+          {content}
+        </View>
+      )}
+
+      <SidePanel open={gallery} onClose={() => setGallery(false)} title="Agregar a la pantalla" description={clinicDefault ? "Cada persona verá solo lo que su cargo permite." : "Aparece lo que tu cargo permite."} width={420}>
         {missing.length ? (
           <ul className="flex flex-col gap-2.5">
             {missing.map((k) => {
@@ -252,17 +257,25 @@ export default function ReceptionPanel({ firstName, clinicDefault = false }: { f
             })}
           </ul>
         ) : (
-          <p className="text-sm text-slate-500">Ya tienes todos los widgets disponibles en tu panel.</p>
+          <p className="text-sm text-slate-500">Ya está todo en la pantalla.</p>
         )}
       </SidePanel>
 
-      <SidePanel open={Boolean(optionsWidget)} onClose={() => setOptionsFor(null)} title={optionsWidget ? `Opciones de ${WIDGETS[optionsWidget.key].title}` : ""} description="Los cambios se aplican y se guardan al tiro." width={420}>
-        {optionsWidget ? (
-          <WidgetOptionsForm
-            widget={optionsWidget}
-            doctors={reception.data?.doctors ?? []}
-            onChange={(options) => change((ws) => ws.map((w) => (w.id === optionsWidget.id ? normalizeWidget({ ...w, options }) : w)))}
-          />
+      <SidePanel open={editing && Boolean(optionsWidget)} onClose={() => setOptionsFor(null)} title={optionsDef?.title ?? ""} description="Los cambios se ven y se guardan al tiro." width={420}>
+        {optionsWidget && optionsDef ? (
+          <div className="flex flex-col gap-6">
+            <Choice label="Ancho" value={optionsWidget.w} options={WIDTHS.map((label, i) => ({ value: i + 1, label })).filter((o) => o.value >= optionsDef.minSpan.w && o.value <= GRID_COLS)} onChange={(w) => resize(optionsWidget.id, { w })} />
+            <Choice label="Alto" value={optionsWidget.h} options={HEIGHTS.map((label, i) => ({ value: i + 1, label })).filter((o) => o.value >= optionsDef.minSpan.h && o.value <= MAX_ROWS)} onChange={(h) => resize(optionsWidget.id, { h })} />
+            <WidgetOptionsForm
+              widget={optionsWidget}
+              doctors={reception.data?.doctors ?? []}
+              onChange={(options) => change((ws) => ws.map((w) => (w.id === optionsWidget.id ? normalizeWidget({ ...w, options }) : w)))}
+            />
+            <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4">
+              <Button size="sm" variant="secondary" icon={ArrowLeft} disabled={optionsIndex <= 0} onClick={() => nudge(optionsWidget.id, -1)}>Mover antes</Button>
+              <Button size="sm" variant="secondary" icon={ArrowRight} disabled={!layout || optionsIndex >= layout.widgets.length - 1} onClick={() => nudge(optionsWidget.id, 1)}>Mover después</Button>
+            </div>
+          </div>
         ) : null}
       </SidePanel>
 

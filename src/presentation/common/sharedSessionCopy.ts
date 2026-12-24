@@ -8,6 +8,3 @@ export const SHARED_RISK_POINTS = [
   "Activalo solo en equipos de uso interno de la clinica, nunca en equipos personales o publicos.",
   "Cada activacion, cambio, bloqueo y cierre queda registrado en la auditoria.",
 ];
-
-export const SHARED_ADMIN_WARNING =
-  "Al habilitar esta opcion, los equipos de la sede podran mantener varias sesiones abiertas y permitir cambios rapidos entre profesionales. Aumenta el riesgo de acceso indebido a datos clinicos si un equipo queda desatendido. Cada equipo debe activarse ademas por el usuario que lo enciende, quien acepta los riesgos con su contrasena.";

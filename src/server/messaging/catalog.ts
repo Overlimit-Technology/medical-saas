@@ -159,6 +159,12 @@ export const TEMPLATE_CATALOG: CatalogTemplate[] = [
   },
 ];
 
+/**
+ * Los que la app envía hoy. Los otros tres (confirmación, documento y enlace de pago) no los manda nadie:
+ * no se muestran en Configuración ni se piden aprobar.
+ */
+export const TEMPLATES_IN_USE: TemplateKey[] = ["recordatorio_cita", "encuesta", "oferta_lista_espera", "cita_cancelada", "firma_consentimiento", "presupuesto_enviado"];
+
 export const catalogByKey = (key: string) => TEMPLATE_CATALOG.find((t) => t.key === key) ?? null;
 export const catalogByName = (name: string) => TEMPLATE_CATALOG.find((t) => t.name === name) ?? null;
 

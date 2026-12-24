@@ -1,5 +1,8 @@
 import { prisma } from "@/lib/prisma";
-import { pickAutoReply, type AutoReplyConfig } from "@/lib/chat/autoReplies";
+import { chileMinutesAt, pickAutoReply, type AutoReplyConfig } from "@/lib/chat/autoReplies";
+import { chileDateString } from "@/lib/chileTime";
+import { toMinutes } from "@/lib/clinic/hours";
+import { HolidayService } from "@/server/holidays/HolidayService";
 import { MetaChatService } from "./MetaChatService";
 
 /** Lee la configuración guardada; si no hay o está mal formada, no responde nada. */
@@ -16,12 +19,21 @@ export function parseAutoReplyConfig(value: unknown): AutoReplyConfig | null {
   return { keywords, afterHours };
 }
 
+/** La sede está cerrada ahora: fuera de su horario, un día que no atiende o un feriado (Configuración › Días y horario). */
+export async function isClinicClosed(clinicId: string, now = new Date()): Promise<boolean> {
+  const day = chileDateString(now);
+  const hours = (await HolidayService.calendar(clinicId, day, day)).hoursOn(day);
+  const at = chileMinutesAt(now);
+  return !hours || at < toMinutes(hours.open) || at >= toMinutes(hours.close);
+}
+
 /** Se llama por cada mensaje entrante nuevo. Errores no frenan la ingesta: quedan en el log. Devuelve true si respondió. */
 export async function dispatchAutoReply(clinicId: string, conversationId: string, text: string): Promise<boolean> {
   const settings = await prisma.clinicSettings.findUnique({ where: { clinicId }, select: { autoReplies: true } });
   const config = parseAutoReplyConfig(settings?.autoReplies);
   if (!config) return false;
-  const reply = pickAutoReply(text, new Date(), config);
+  const now = new Date();
+  const reply = pickAutoReply(text, now, config, config.afterHours.enabled ? await isClinicClosed(clinicId, now) : undefined);
   if (!reply) return false;
   return (await MetaChatService.sendAutoReply({ clinicId, conversationId, text: reply })) !== null;
 }

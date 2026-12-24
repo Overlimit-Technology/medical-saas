@@ -4,6 +4,7 @@ import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { uniqueFields } from "@/lib/uniqueFields";
 import { generatePassword, hashPassword } from "@/lib/password";
 import { normalizeId } from "@/lib/normalize";
 import { ClinicsService } from "@/server/clinics/ClinicsService";
@@ -13,6 +14,8 @@ import { DoctorsService } from "@/server/doctors/DoctorsService";
 import { sendEmail } from "@/server/notifications/email";
 import { resolveEmailTemplate } from "@/server/notifications/emailTemplates";
 import { normalizePermissions } from "@/lib/permissions";
+import { AuditService } from "@/server/audit/AuditService";
+import { TeamService } from "@/server/team/TeamService";
 
 const userCreateSchema = z.object({
   email: z.string().email(),
@@ -37,7 +40,7 @@ async function ensureRutAvailable(rut: string) {
     select: { id: true },
   });
   if (existingDoctor) {
-    throw new Error("El RUN ya está registrado.");
+    throw new Error("Ese RUT ya está registrado en otra persona.");
   }
 
   const profiles = await prisma.userProfile.findMany({
@@ -48,24 +51,22 @@ async function ensureRutAvailable(rut: string) {
     (profile) => normalizeId(profile.rut ?? "") === normalized
   );
   if (existsInProfiles) {
-    throw new Error("El RUN ya está registrado.");
+    throw new Error("Ese RUT ya está registrado en otra persona.");
   }
 }
 
 function getUserCreationErrorMessage(error: unknown) {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-    const target = Array.isArray(error.meta?.target)
-      ? error.meta.target.join(", ").toLowerCase()
-      : String(error.meta?.target ?? "").toLowerCase();
+    const target = uniqueFields(error).join(", ").toLowerCase();
 
     if (target.includes("email")) {
-      return "Ya existe un usuario con ese correo.";
+      return "Ya existe una persona con ese correo.";
     }
     if (target.includes("rut")) {
-      return "El RUN ya está registrado.";
+      return "Ese RUT ya está registrado en otra persona.";
     }
 
-    return "Ya existe un usuario con esos datos.";
+    return "Ya existe una persona con esos datos.";
   }
 
   if (error instanceof Error) {
@@ -183,6 +184,13 @@ export async function POST(req: Request) {
       clinicIds.map((clinicId) => ClinicsService.selectActiveClinic(session.userId, clinicId))
     );
     const clinicLabels = await resolveClinicLabels(clinicIds);
+    const former = await TeamService.formerWith(session.clinicId, parsed.data);
+    if (former) {
+      return NextResponse.json(
+        { ok: false, error: `${former} ya estuvo en el equipo. Al final de esta página, en «Ya no están en el equipo», toca «Volver a darle acceso».` },
+        { status: 409 }
+      );
+    }
     await ensureRutAvailable(parsed.data.rut);
     // PS03: tope de profesionales (Esencial 5, Consulta 20) y de usuarios de apoyo (Esencial 1, Consulta 3) en cada sede elegida.
     await assertCanAddMember(clinicIds, parsed.data.role);
@@ -250,10 +258,14 @@ export async function POST(req: Request) {
       console.error("[users] correo de bienvenida:", error);
       // QA sesión 10: decir qué pasó y qué hacer (la clave temporal solo viaja por correo).
       throw new Error(
-        `No agregamos a ${parsed.data.firstName}: no pudimos enviarle el correo con su clave. Revisa que el correo esté bien escrito y que el envío de correos esté configurado (Configuración → Comunicaciones), y vuelve a intentarlo.`
+        `No agregamos a ${parsed.data.firstName}: no pudimos enviarle el correo con su clave. Revisa que esté bien escrito y vuelve a intentarlo. Si sigue fallando, escríbenos a hola@zensya.cl.`
       );
     }
 
+    await AuditService.record(
+      { clinicId: session.clinicId, actorId: session.userId, module: "usuarios", action: "user_added", entityType: "User", entityId: item.id, security: true, summary: `Agregó al equipo a ${parsed.data.firstName} ${parsed.data.lastName}` },
+      req
+    );
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
     const message = getUserCreationErrorMessage(error);

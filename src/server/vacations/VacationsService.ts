@@ -152,8 +152,8 @@ export class VacationsService {
   // ── Bloqueo de agenda (B-11) ──────────────────────────────────────────────
 
   /** Vacaciones aprobadas que tocan el rango de días [from, to] (AAAA-MM-DD, inclusive). */
-  static async approvedInRange(clinicId: string, from: string, to: string) {
-    return prisma.vacationRequest.findMany({
+  static async approvedInRange(clinicId: string, from: string, to: string, db: Pick<typeof prisma, "vacationRequest"> = prisma) {
+    return db.vacationRequest.findMany({
       where: { clinicId, status: "APPROVED", startDate: { lte: to }, endDate: { gte: from } },
       select: { userId: true, startDate: true, endDate: true },
     });

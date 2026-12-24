@@ -4,6 +4,7 @@ import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { uniqueFields } from "@/lib/uniqueFields";
 import { generatePassword } from "@/lib/password";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { resolveClinicLabels } from "@/server/clinics/clinicDisplay";
@@ -56,9 +57,7 @@ async function sendWelcomeEmail(
 
 function getDoctorCreationErrorMessage(error: unknown) {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-    const target = Array.isArray(error.meta?.target)
-      ? error.meta.target.join(", ").toLowerCase()
-      : String(error.meta?.target ?? "").toLowerCase();
+    const target = uniqueFields(error).join(", ").toLowerCase();
 
     if (target.includes("email")) {
       return "Ya existe un usuario con ese correo.";

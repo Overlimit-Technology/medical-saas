@@ -1,5 +1,6 @@
-import BoxDetail from "@/presentation/boxes/detail/BoxDetail";
+import { redirect } from "next/navigation";
 
-export default function BoxDetailPage({ params }: { params: { id: string } }) {
-  return <BoxDetail boxId={params.id} />;
+/** La ficha de un box ya no existe: todo se cambia en la lista. */
+export default function BoxDetailPage() {
+  redirect("/configuracion/boxes");
 }

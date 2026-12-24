@@ -371,7 +371,7 @@ export const InventoryService = {
   async treatmentSupplies(session: SessionContext) {
     if (!inventoryAccess(session).view) throw new Error("Acceso denegado: necesitas el permiso Inventario.");
     const rows = await prisma.treatment.findMany({
-      where: { clinicId: session.clinicId },
+      where: { clinicId: session.clinicId, isActive: true },
       orderBy: { name: "asc" },
       select: { id: true, name: true, supplies: { select: { quantity: true, product: { select: { id: true, name: true, unit: true } } } } },
     });

@@ -22,6 +22,7 @@ const createSchema = z.object({
   // PA07: texto del documento (HTML del editor con {{datos}}). Los tipos de texto no necesitan campos.
   body: z.string().max(200_000).nullable().optional(),
   fields: z.array(fieldSchema).default([]),
+  replaces: z.string().max(60).nullable().optional(),
 });
 
 export async function GET(req: Request) {
@@ -51,7 +52,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = createSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Revisa el nombre y las preguntas." }, { status: 400 });
     }
 
     const item = await FormTemplatesService.create(
@@ -62,7 +63,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Error al crear plantilla.";
-    const status = message.includes("existe") || message.includes("Unique") ? 409 : message.includes("Solo los") ? 403 : 400;
+    const status = message.includes("existe") || message.includes("Unique") ? 409 : message.includes("Solo los") || message.includes("No puedes") ? 403 : 400;
     return NextResponse.json({ ok: false, error: message }, { status });
   }
 }

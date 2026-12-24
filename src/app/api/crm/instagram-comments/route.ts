@@ -7,12 +7,12 @@ import { MAX_CAMPAIGNS, MAX_KEYWORDS, META_PRIVATE_REPLY_HOURLY_CAP, parseCommen
 
 const campaignSchema = z.object({
   id: z.string().trim().min(1).max(40),
-  name: z.string().trim().min(1, "Ponle nombre a cada campaña.").max(80),
+  name: z.string().trim().min(1, "Escribe la palabra que la gente comenta.").max(80),
   enabled: z.boolean(),
   mediaIds: z.array(z.string().regex(/^\d{1,32}$/)).max(50),
-  keywords: z.array(z.string().trim().min(1).max(60)).min(1, "Cada campaña necesita al menos una palabra clave.").max(MAX_KEYWORDS),
+  keywords: z.array(z.string().trim().min(1).max(60)).min(1, "Escribe al menos una palabra.").max(MAX_KEYWORDS),
   wholeWord: z.boolean(),
-  dmText: z.string().trim().min(1, "Cada campaña necesita el mensaje privado.").max(1000),
+  dmText: z.string().trim().min(1, "Escribe el mensaje privado.").max(1000),
   publicReplies: z.array(z.string().trim().min(1).max(300)).max(5),
 });
 
@@ -69,7 +69,7 @@ export async function PUT(req: Request) {
     }
     const ids = parsed.data.campaigns.map((c) => c.id);
     if (new Set(ids).size !== ids.length) {
-      return NextResponse.json({ ok: false, error: "Hay campañas repetidas." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Hay respuestas repetidas. Recarga la página." }, { status: 400 });
     }
     await prisma.clinicSettings.upsert({
       where: { clinicId: session.clinicId },

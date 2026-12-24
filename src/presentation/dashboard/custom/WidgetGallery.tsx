@@ -267,7 +267,7 @@ export default function WidgetGallery({
                     onClick={() => setGroup(g)}
                     className={cx(
                       "h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-medium transition-colors",
-                      group === g ? "border-accent bg-accent text-[#080b04]" : "border-white/80 bg-white/70 text-slate-600 hover:border-accent hover:bg-white"
+                      group === g ? "border-accent bg-accent text-on-accent" : "border-white/80 bg-white/70 text-slate-600 hover:border-accent hover:bg-white"
                     )}
                   >
                     {g === "all" ? "Todo" : GROUP_LABEL[g]}
@@ -342,7 +342,7 @@ export function SizeGlyph({ span, active }: { span: Span; active?: boolean }) {
             width={5.6}
             height={6}
             rx={1.4}
-            className={on ? (active ? "fill-[#080b04]" : "fill-accent-deep") : active ? "fill-[#080b04]/20" : "fill-slate-300"}
+            className={on ? (active ? "fill-on-accent" : "fill-accent-deep") : active ? "fill-on-accent/20" : "fill-slate-300"}
           />
         );
       })}
@@ -384,7 +384,7 @@ export function SpanPicker({ chart, span, onChange }: { chart: ChartType; span: 
               onClick={() => set({ w: p.w, h: p.h })}
               className={cx(
                 "inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors",
-                active ? "border-accent bg-accent text-[#080b04]" : "border-white/80 bg-white/70 text-slate-600 hover:border-accent hover:bg-white"
+                active ? "border-accent bg-accent text-on-accent" : "border-white/80 bg-white/70 text-slate-600 hover:border-accent hover:bg-white"
               )}
             >
               <SizeGlyph span={p} active={active} />

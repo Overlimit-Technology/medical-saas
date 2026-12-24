@@ -9,6 +9,7 @@ import {
   NOTE_FORMAT_KEYS,
   SPECIALTY_LABEL,
   findDefaultType,
+  specialtyFor,
   type AttentionBlock,
   type AttentionTypeDef,
   type NoteFormat,
@@ -78,11 +79,22 @@ export const AttentionSchemasService = {
     return applySchema(def, map.get(def.key));
   },
 
+  /** Especialidades de quienes atienden en la sede, para mostrar primero esas fichas. */
+  async specialtiesInUse(clinicId: string) {
+    const people = await prisma.clinicMembership.findMany({
+      where: { clinicId, status: "ACTIVE", user: { doctorProfile: { isNot: null } } },
+      select: { user: { select: { doctorProfile: { select: { specialty: true, profession: { select: { slug: true } } } } } } },
+    });
+    const profiles = people.map((p) => p.user.doctorProfile).filter((d) => d?.profession?.slug || d?.specialty?.trim());
+    return new Set(profiles.map((d) => specialtyFor(d?.profession?.slug, d?.specialty)));
+  },
+
   /** Lista para administración: cada tipo de fábrica con su especialidad y si la sede lo ajustó. */
   async list(clinicId: string) {
+    const inUse = await this.specialtiesInUse(clinicId);
     const rows = await prisma.attentionSchema.findMany({
       where: { clinicId },
-      select: { typeKey: true, version: true, active: true, blocks: true, updatedAt: true, updatedById: true },
+      select: { typeKey: true, version: true, active: true, blocks: true, durationMinutes: true, updatedAt: true, updatedById: true },
     });
     const byKey = new Map(rows.map((r) => [r.typeKey, r]));
     const who = await namesOf(rows.map((r) => r.updatedById));
@@ -93,6 +105,8 @@ export const AttentionSchemasService = {
         key: t.key,
         specialty: t.specialty,
         specialtyLabel: SPECIALTY_LABEL[t.specialty],
+        inUse: inUse.has(t.specialty),
+        minutes: (row?.active && row.durationMinutes) || t.durationMinutes,
         name: t.name,
         description: t.description,
         classicStages: Boolean(t.classicStages),
@@ -212,7 +226,7 @@ export const AttentionSchemasService = {
           version: next,
           active: false,
           blocks: factory.blocks as never,
-          summary: "Vuelve a la ficha de fábrica",
+          summary: "Volvió a la ficha original",
           createdById: actor.userId,
         },
       });
@@ -225,7 +239,7 @@ export const AttentionSchemasService = {
       action: "attention_schema_reset",
       entityType: "attention_type",
       entityId: key,
-      summary: `Volvió a la ficha de fábrica «${SPECIALTY_LABEL[factory.specialty]} · ${factory.name}» (versión ${version})`,
+      summary: `Volvió a la ficha original «${SPECIALTY_LABEL[factory.specialty]} · ${factory.name}» (versión ${version})`,
     });
     return this.get(actor.clinicId, key);
   },

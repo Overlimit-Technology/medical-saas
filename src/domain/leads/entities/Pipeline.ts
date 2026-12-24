@@ -34,10 +34,10 @@ export type LeadsCrmData = {
 };
 
 export const DEFAULT_COLUMNS: PipelineColumn[] = [
-  { id: "col_nuevo", name: "Nuevo Lead", color: "#818cf8", position: 0 },
+  { id: "col_nuevo", name: "Nuevo interesado", color: "#818cf8", position: 0 },
   { id: "col_contactado", name: "Contactado", color: "#f59e0b", position: 1 },
-  { id: "col_negociacion", name: "En Negociacion", color: "#3b82f6", position: 2 },
-  { id: "col_propuesta", name: "Propuesta Enviada", color: "#8b5cf6", position: 3 },
+  { id: "col_negociacion", name: "En conversación", color: "#3b82f6", position: 2 },
+  { id: "col_propuesta", name: "Presupuesto enviado", color: "#8b5cf6", position: 3 },
   { id: "col_ganado", name: "Ganado", color: "#10b981", position: 4 },
   { id: "col_perdido", name: "Perdido", color: "#ef4444", position: 5 },
 ];

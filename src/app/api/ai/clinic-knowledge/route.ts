@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
 import { assertClinicWritable, requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { clinicKnowledge, WebsiteKnowledgeError, WebsiteKnowledgeService } from "@/server/ai/clinicKnowledge";
+import { aiConnected } from "@/server/ai";
 import { isAiRateLimited } from "@/server/ai/rateLimit";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ export async function GET() {
     const session = await requireClinicSession();
     requireRole(session.role, ["ADMIN"]);
     const [context, website] = await Promise.all([clinicKnowledge(session.clinicId), WebsiteKnowledgeService.status(session.clinicId)]);
-    return NextResponse.json({ ok: true, context, website });
+    return NextResponse.json({ ok: true, context, website, ready: aiConnected() });
   } catch (error) {
     return apiError(error, "No se pudo cargar lo que sabe la IA.");
   }

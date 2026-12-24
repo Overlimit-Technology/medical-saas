@@ -12,8 +12,8 @@ import {
   chileLocalToDate,
   formatChileDateTime,
   formatChileTime,
-  weekdayOf,
 } from "@/lib/chileTime";
+import { toMinutes } from "@/lib/clinic/hours";
 
 const BLOCKING_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
 export const MIN_LEAD_MINUTES = 120;
@@ -24,8 +24,6 @@ const MAX_SLOTS = 300;
  * seguidas y con una base lejana pasan los 5 s por defecto de Prisma. Se da más margen (PA15).
  */
 export const SLOT_TRANSACTION = { maxWait: 10_000, timeout: 20_000 } as const;
-// Lunes a sabado. Aun no existe configuracion de dias de atencion por sede.
-const OPEN_WEEKDAYS = new Set([1, 2, 3, 4, 5, 6]);
 const ALLOWED_SLOT_MINUTES = [15, 20, 30, 45, 60];
 
 export type PublicClinic = {
@@ -61,12 +59,6 @@ export type BookingPatientInput = {
 export class BookingError extends Error {}
 
 type Db = Pick<typeof prisma, "appointment" | "box" | "user" | "patient" | "clinicEvent">;
-
-function timeToMinutes(value: string | null | undefined, fallback: number) {
-  const match = /^(\d{1,2}):(\d{2})$/.exec(value ?? "");
-  if (!match) return fallback;
-  return Number(match[1]) * 60 + Number(match[2]);
-}
 
 function minutesToTime(total: number) {
   return `${`${Math.floor(total / 60)}`.padStart(2, "0")}:${`${total % 60}`.padStart(2, "0")}`;
@@ -115,8 +107,8 @@ export class BookingService {
   }
 
   /** PA15: datos de la sede para calcular horas al reagendar (no exige la reserva online encendida). */
-  static async clinicById(clinicId: string): Promise<PublicClinic> {
-    const clinic = await prisma.clinic.findUnique({
+  static async clinicById(clinicId: string, db: Pick<typeof prisma, "clinic"> = prisma): Promise<PublicClinic> {
+    const clinic = await db.clinic.findUnique({
       where: { id: clinicId },
       select: { id: true, name: true, address: true, phone: true, openingTime: true, closingTime: true, isActive: true, settings: { select: { bookingSlotMinutes: true } } },
     });
@@ -165,6 +157,7 @@ export class BookingService {
       .sort((a, b) => a.name.localeCompare(b.name, "es"));
   }
 
+  /** Todo se consulta por `db`: dentro de una transacción, usar otra conexión puede dejarla esperando a sí misma. */
   static async computeSlots(
     db: Db,
     clinic: PublicClinic,
@@ -186,13 +179,13 @@ export class BookingService {
     const maxDate = addDaysToDateString(today, MAX_DAYS_AHEAD);
     const days = Math.max(1, Math.min(options.days ?? 7, 14));
 
-    // PA01: feriados (nacionales y de la región de la sede) y cierres propios no se ofrecen.
-    const closed = await HolidayService.closedDays(clinic.clinicId, fromDate, addDaysToDateString(fromDate, days - 1), db as never);
+    // Configuración › Días y horario: solo los días que la sede atiende, cada uno con sus horas (sin feriados ni cierres).
+    const calendar = await HolidayService.calendar(clinic.clinicId, fromDate, addDaysToDateString(fromDate, days - 1), db as never);
     const dates: string[] = [];
     for (let i = 0; i < days; i++) {
       const date = addDaysToDateString(fromDate, i);
       if (date > maxDate) break;
-      if (OPEN_WEEKDAYS.has(weekdayOf(date)) && !closed.has(date)) dates.push(date);
+      if (calendar.hoursOn(date)) dates.push(date);
     }
     if (dates.length === 0) return [];
 
@@ -216,7 +209,7 @@ export class BookingService {
       // Los eventos de la clínica ocupan su sala y a quien los dirige.
       EventsService.busyIntervals(db, clinic.clinicId, rangeStart, rangeEnd),
       // Sesión 9 (B-11): los días de vacaciones aprobadas del profesional no se ofrecen.
-      VacationsService.approvedInRange(clinic.clinicId, dates[0], dates[dates.length - 1]),
+      VacationsService.approvedInRange(clinic.clinicId, dates[0], dates[dates.length - 1], db as unknown as typeof prisma),
       // PA17: las sesiones grupales ocupan a su profesional y su box (sus cupos no se ofrecen como horas sueltas).
       (db as unknown as typeof prisma).groupSession.findMany({
         where: { clinicId: clinic.clinicId, status: "ACTIVE", startAt: { lt: rangeEnd }, endAt: { gt: rangeStart } },
@@ -229,14 +222,14 @@ export class BookingService {
     busy.push(...sessions);
     const onVacation = (doctorId: string, date: string) => vacations.some((v) => v.userId === doctorId && v.startDate <= date && v.endDate >= date);
 
-    const open = timeToMinutes(clinic.openingTime, 8 * 60);
-    const close = timeToMinutes(clinic.closingTime, 20 * 60);
     const step = clinic.slotMinutes;
     const length = options.durationMinutes && options.durationMinutes > 0 ? Math.min(options.durationMinutes, 8 * 60) : step;
     const slots: BookingSlot[] = [];
 
     for (const date of dates) {
-      for (let minute = open; minute + length <= close; minute += step) {
+      const hours = calendar.hoursOn(date)!;
+      const close = toMinutes(hours.close);
+      for (let minute = toMinutes(hours.open); minute + length <= close; minute += step) {
         const time = minutesToTime(minute);
         const startAt = chileLocalToDate(date, time);
         if (startAt < earliest) continue;

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { addDaysToDateString, chileDateString, chileStartOfDay, weekdayOf } from "@/lib/chileTime";
+import { addDaysToDateString, chileDateString, chileStartOfDay } from "@/lib/chileTime";
+import { openMinutesBetween, weekOf } from "@/lib/clinic/hours";
 import { hasPermission } from "@/lib/permissions";
 import { hasFeature } from "@/lib/plans/entitlements";
 import {
@@ -21,19 +22,14 @@ import { loadFacts } from "./panelFacts";
  * Sedes: la actual; quien es de Administración ve además las otras donde tiene acceso (nunca una sede por la URL).
  */
 
-type Clinic = { id: string; name: string; openingTime: string | null; closingTime: string | null };
-
-const minutesOf = (v: string | null, fallback: number) => {
-  const m = /^(\d{1,2}):(\d{2})/.exec(v ?? "");
-  return m ? Number(m[1]) * 60 + Number(m[2]) : fallback;
-};
+type Clinic = { id: string; name: string; openingTime: string | null; closingTime: string | null; weeklyHours: unknown };
 
 async function scope(session: SessionContext, get: (k: string) => string | null, now: Date) {
   const isAdmin = session.role === "ADMIN" || session.isSuperAdmin === true;
   const mine = isAdmin ? await adminClinicIds(session.userId) : [];
   const ids = [session.clinicId, ...mine.filter((id) => id !== session.clinicId)];
   const [rows, plan] = await Promise.all([
-    prisma.clinic.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, openingTime: true, closingTime: true } }),
+    prisma.clinic.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, openingTime: true, closingTime: true, weeklyHours: true } }),
     getEntitlements(session.clinicId),
   ]);
   const clinics = ids.flatMap((id) => rows.filter((r) => r.id === id));
@@ -61,9 +57,7 @@ async function gather(clinics: Clinic[], range: { from: string; to: string }) {
 async function occupancyOf(clinics: Clinic[], visits: VisitFact[], f: PanelFilters) {
   if (splitsExpenses(f) || !clinics.length) return null;
   const boxes = await prisma.box.groupBy({ by: ["clinicId"], where: { clinicId: { in: clinics.map((c) => c.id) }, isActive: true }, _count: { _all: true } });
-  let days = 0;
-  for (let d = f.from; d <= f.to; d = addDaysToDateString(d, 1)) if (weekdayOf(d) !== 0 && (!f.weekday || String(weekdayOf(d)) === f.weekday)) days += 1;
-  const capacity = clinics.reduce((a, c) => a + (boxes.find((b) => b.clinicId === c.id)?._count._all ?? 0) * Math.max(0, minutesOf(c.closingTime, 1200) - minutesOf(c.openingTime, 480)) * days, 0);
+  const capacity = clinics.reduce((a, c) => a + (boxes.find((b) => b.clinicId === c.id)?._count._all ?? 0) * openMinutesBetween(weekOf(c), f.from, f.to, f.weekday ? Number(f.weekday) : undefined), 0);
   const booked = visits.filter((v) => v.status !== "CANCELLED" && v.status !== "NO_SHOW").reduce((a, v) => a + v.minutes, 0);
   return capacity > 0 ? Math.min(100, Math.round((booked / capacity) * 100)) : null;
 }

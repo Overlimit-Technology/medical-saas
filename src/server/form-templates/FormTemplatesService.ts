@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import type { FormFieldType, TemplateType, Prisma } from "@prisma/client";
+import { Prisma, type FormFieldType, type TemplateType } from "@prisma/client";
 import { TEXT_DOCUMENT_TYPES, unknownVariables, type DocumentTemplateType } from "@/lib/documents/documentTemplate";
 
 type FieldInput = {
@@ -18,6 +18,8 @@ type CreateTemplateInput = {
   templateType?: TemplateType;
   body?: string | null;
   fields: FieldInput[];
+  /** Documento que este viene a reemplazar: se archiva en el mismo paso y sus fichas quedan como estaban. */
+  replaces?: string | null;
 };
 
 type UpdateTemplateInput = {
@@ -47,6 +49,12 @@ function checkBody(body: string | null | undefined) {
   if (!body) return;
   const unknown = unknownVariables(body);
   if (unknown.length) throw new Error(`Datos desconocidos en el texto: ${unknown.map((k) => `{{${k}}}`).join(", ")}. Elige los datos desde la lista.`);
+}
+
+/** El nombre repetido, dicho para que se entienda. */
+function friendly(error: unknown): never {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw new Error("Ya existe un documento con ese nombre. Ponle otro.");
+  throw error;
 }
 
 type Tx = Prisma.TransactionClient;
@@ -106,7 +114,7 @@ function canModify(template: { ownerDoctorId: string | null; templateType: Templ
 
 export class FormTemplatesService {
   static async list(clinicId: string, actor: Actor, templateType?: TemplateType) {
-    return prisma.formTemplate.findMany({
+    const rows = await prisma.formTemplate.findMany({
       where: {
         ...visibilityFilter(clinicId, actor, templateType),
         isActive: true,
@@ -114,9 +122,11 @@ export class FormTemplatesService {
       include: {
         fields: { orderBy: { position: "asc" } },
         _count: { select: { clinicalRecords: true } },
+        ownerDoctor: { select: { profile: { select: { firstName: true, lastName: true } } } },
       },
       orderBy: { name: "asc" },
     });
+    return rows.map(({ ownerDoctor, ...t }) => ({ ...t, owner: ownerDoctor?.profile ? `${ownerDoctor.profile.firstName} ${ownerDoctor.profile.lastName}`.trim() : null }));
   }
 
   static async getById(id: string, clinicId: string) {
@@ -137,32 +147,38 @@ export class FormTemplatesService {
     // PA04: un consentimiento con texto se firma a distancia o en tableta (puede haber varios, uno por procedimiento).
     const textMode = isTextType(templateType) || (templateType === "CONSENT" && hasText(input.body));
     if (textMode ? !hasText(input.body) : !input.fields.length) {
-      throw new Error(textMode ? "Escribe el texto del documento." : "Debe incluir al menos un campo.");
+      throw new Error(textMode ? "Escribe el texto del documento." : "Agrega al menos una pregunta.");
     }
     checkBody(input.body);
 
     if (ADMIN_ONLY_TYPES.includes(templateType) && actor.role !== "ADMIN") {
-      throw new Error("Solo los administradores pueden crear este tipo de plantilla.");
+      throw new Error("Solo los administradores pueden crear este documento.");
     }
+    const old = input.replaces ? await prisma.formTemplate.findFirst({ where: { id: input.replaces, clinicId, templateType, isActive: true } }) : null;
+    if (input.replaces && !old) throw new Error("El documento que quieres cambiar ya no está.");
+    if (old && !canModify(old, actor)) throw new Error("No puedes modificar este documento.");
 
     if (SINGLE_TYPES.includes(templateType) && !textMode) {
       const existing = await prisma.formTemplate.findFirst({
-        where: { clinicId, templateType, isActive: true, body: null },
+        where: { clinicId, templateType, isActive: true, body: null, ...(old ? { id: { not: old.id } } : {}) },
       });
       if (existing) {
-        throw new Error("Ya existe una plantilla de este tipo para la clínica.");
+        throw new Error("Ya existe un documento de este tipo. Ábrelo para cambiarlo.");
       }
     }
 
-    const ownerDoctorId = actor.role === "DOCTOR" && DOCTOR_TYPES.includes(templateType) ? actor.userId : null;
+    const ownerDoctorId = old ? old.ownerDoctorId : actor.role === "DOCTOR" && DOCTOR_TYPES.includes(templateType) ? actor.userId : null;
+    // El archivado conserva su nombre (aparece en las fichas ya llenadas); en los de un profesional no se puede repetir.
+    const name = old?.ownerDoctorId && old.name === input.name.trim() ? `${old.name} (${old.version + 1})` : input.name.trim();
 
     return prisma.$transaction(
       async (tx) => {
+        if (old) await tx.formTemplate.update({ where: { id: old.id }, data: { isActive: false } });
         const created = await tx.formTemplate.create({
           data: {
             clinicId,
             ownerDoctorId,
-            name: input.name.trim(),
+            name,
             description: input.description?.trim() || null,
             includeLogo: input.includeLogo ?? true,
             templateType,
@@ -187,7 +203,7 @@ export class FormTemplatesService {
         return created;
       },
       { timeout: 20_000, maxWait: 10_000 },
-    );
+    ).catch(friendly);
   }
 
   static async update(id: string, clinicId: string, actor: Actor, input: UpdateTemplateInput) {
@@ -196,12 +212,12 @@ export class FormTemplatesService {
       include: { _count: { select: { clinicalRecords: true } } },
     });
     if (!template) throw new Error("Plantilla no encontrada.");
-    if (!canModify(template, actor)) throw new Error("No puedes modificar esta plantilla.");
+    if (!canModify(template, actor)) throw new Error("No puedes modificar este documento.");
     if (input.body !== undefined) {
       if ((isTextType(template.templateType) || template.body) && !hasText(input.body)) throw new Error("Escribe el texto del documento.");
       checkBody(input.body);
     }
-    if (input.fields && !input.fields.length && !isTextType(template.templateType)) throw new Error("Debe incluir al menos un campo.");
+    if (input.fields && !input.fields.length && !isTextType(template.templateType)) throw new Error("Agrega al menos una pregunta.");
 
     const hasRecords = template._count.clinicalRecords > 0;
     // PA07: cambiar nombre, texto o campos crea una versión nueva (activar o quitar el logo no).
@@ -233,7 +249,7 @@ export class FormTemplatesService {
           return updated;
         },
         { timeout: 20_000, maxWait: 10_000 },
-      );
+      ).catch(friendly);
     }
 
     return prisma.$transaction(
@@ -275,7 +291,7 @@ export class FormTemplatesService {
         return updated;
       },
       { timeout: 20_000, maxWait: 10_000 },
-    );
+    ).catch(friendly);
   }
 
   /** PA07: versiones guardadas de la plantilla (la más reciente primero). */
@@ -289,7 +305,7 @@ export class FormTemplatesService {
       where: { templateId: id },
       orderBy: { version: "desc" },
       take: 50,
-      select: { version: true, name: true, createdAt: true, createdById: true },
+      select: { version: true, name: true, body: true, createdAt: true, createdById: true },
     });
   }
 
@@ -299,7 +315,7 @@ export class FormTemplatesService {
       include: { _count: { select: { clinicalRecords: true } } },
     });
     if (!template) throw new Error("Plantilla no encontrada.");
-    if (!canModify(template, actor)) throw new Error("No puedes eliminar esta plantilla.");
+    if (!canModify(template, actor)) throw new Error("No puedes eliminar este documento.");
 
     if (template._count.clinicalRecords > 0) {
       await prisma.formTemplate.update({

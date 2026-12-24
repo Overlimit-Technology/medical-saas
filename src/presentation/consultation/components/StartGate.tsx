@@ -260,7 +260,7 @@ export default function StartGate(props: Props) {
                 type="button"
                 onClick={() => selectedType && onStart(selectedType.key, needsConsent ? signer.trim() : null)}
                 disabled={starting || !canStart}
-                className="group relative mt-6 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-accent px-6 py-4 text-base font-semibold text-[#080b04] shadow-lg shadow-accent/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-accent hover:shadow-xl hover:shadow-accent/35 disabled:translate-y-0 disabled:cursor-wait disabled:bg-accent/60 disabled:shadow-none"
+                className="group relative mt-6 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-accent px-6 py-4 text-base font-semibold text-on-accent shadow-lg shadow-accent/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-accent hover:shadow-xl hover:shadow-accent/35 disabled:translate-y-0 disabled:cursor-wait disabled:bg-accent/60 disabled:shadow-none"
               >
                 {starting ? (
                   <>

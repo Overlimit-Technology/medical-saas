@@ -143,7 +143,7 @@ export default function ConsultationHeader({
           >
             <ArrowLeft size={18} />
           </Link>
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent font-display text-[14px] font-bold text-[#080b04]">{initials}</div>
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent font-display text-[14px] font-bold text-on-accent">{initials}</div>
           <div className="min-w-0 max-w-[340px] shrink">
             <h1 className="truncate font-display text-[19px] font-bold leading-tight tracking-[-0.4px] text-[#0d1b2a]">{patient.fullName}</h1>
             <p className="mt-0.5 flex flex-wrap gap-x-2 text-[13px] text-[#4a5c6d]">
@@ -214,7 +214,7 @@ export default function ConsultationHeader({
                     >
                       <span
                         className={`grid h-7 w-7 place-items-center rounded-full text-[12.5px] font-semibold tabular-nums ${
-                          isCurrent ? "bg-accent text-[#080b04]" : covered ? "bg-accent-soft text-accent-deep" : "border border-[#c3ced6] bg-white text-[#4a5c6d]"
+                          isCurrent ? "bg-accent text-on-accent" : covered ? "bg-accent-soft text-accent-deep" : "border border-[#c3ced6] bg-white text-[#4a5c6d]"
                         }`}
                       >
                         {covered && !isCurrent ? <Check size={14} strokeWidth={3} /> : index + 1}

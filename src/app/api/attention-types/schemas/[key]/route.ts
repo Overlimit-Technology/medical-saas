@@ -45,6 +45,6 @@ export async function DELETE(req: Request, { params }: { params: { key: string }
     const item = await AttentionSchemasService.reset({ clinicId: session.clinicId, userId: session.userId }, decodeURIComponent(params.key), base);
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    return schemaFail(error, "No se pudo volver a la ficha de fábrica.");
+    return schemaFail(error, "No se pudo volver a la ficha original.");
   }
 }

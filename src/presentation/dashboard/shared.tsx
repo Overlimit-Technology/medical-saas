@@ -87,7 +87,7 @@ export function StatCard({
     <div
       className={`animate-card-in rounded-[var(--radius-card)] p-5 ${
         highlighted
-          ? "border border-white/70 bg-gradient-to-br from-accent to-accent-2 text-[#080b04] shadow-[0_14px_32px_-12px_rgb(var(--rd-accent)/.55)]"
+          ? "border border-white/70 bg-gradient-to-br from-accent to-accent-2 text-on-accent shadow-[0_14px_32px_-12px_rgb(var(--rd-accent)/.55)]"
           : "zs-glass zs-lift"
       }`}
       style={{ animationDelay: `${delay}ms` }}
@@ -95,30 +95,30 @@ export function StatCard({
       <div className="flex items-center justify-between">
         <p
           className={`text-xs font-medium uppercase tracking-wide ${
-            highlighted ? "text-[#080b04]/75" : "text-slate-500"
+            highlighted ? "text-on-accent/75" : "text-slate-500"
           }`}
         >
           {label}
         </p>
         <div
           className={`flex h-8 w-8 items-center justify-center rounded-lg ${
-            highlighted ? "bg-white/35 text-[#080b04]" : iconColor
+            highlighted ? "bg-white/35 text-on-accent" : iconColor
           }`}
         >
           <Icon size={16} />
         </div>
       </div>
-      <p className={`mt-3 text-2xl font-bold ${highlighted ? "text-[#080b04]" : "text-slate-900"}`}>
+      <p className={`mt-3 text-2xl font-bold ${highlighted ? "text-on-accent" : "text-slate-900"}`}>
         <CountText text={String(value)} />
       </p>
       {delta ? (
         <div className="mt-1">
           <DeltaBadge
             value={delta}
-            positiveClassName={highlighted ? "text-[#080b04]" : "text-accent-deep"}
+            positiveClassName={highlighted ? "text-on-accent" : "text-accent-deep"}
             negativeClassName={highlighted ? "text-[#7a1010]" : "text-[var(--err-text)]"}
           />
-          <span className={`ml-1 text-[10px] ${highlighted ? "text-[#080b04]/70" : "text-slate-500"}`}>
+          <span className={`ml-1 text-[10px] ${highlighted ? "text-on-accent/70" : "text-slate-500"}`}>
             vs mes anterior
           </span>
         </div>

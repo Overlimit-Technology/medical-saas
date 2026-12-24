@@ -14,10 +14,10 @@ export type ColumnInput = { name: string; color: string; probability?: number | 
 
 /** Etapas con que nace un embudo nuevo (y el principal de una sede sin etapas). */
 const DEFAULT_STAGES = [
-  { name: "Nuevo Lead", color: "#818cf8" },
+  { name: "Nuevo interesado", color: "#818cf8" },
   { name: "Contactado", color: "#f59e0b" },
-  { name: "En Negociacion", color: "#3b82f6" },
-  { name: "Propuesta Enviada", color: "#8b5cf6" },
+  { name: "En conversación", color: "#3b82f6" },
+  { name: "Presupuesto enviado", color: "#8b5cf6" },
   { name: "Ganado", color: "#10b981" },
   { name: "Perdido", color: "#ef4444" },
 ];

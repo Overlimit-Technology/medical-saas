@@ -1,5 +1,6 @@
 import { professionalName } from "@/lib/people/professionalName";
 import type { BadgeTone } from "@/presentation/ui";
+import type { WeekHours } from "@/lib/clinic/hours";
 
 export type AgendaStatus = "SCHEDULED" | "CONFIRMED" | "COMPLETED" | "NO_SHOW" | "CANCELLED";
 
@@ -38,8 +39,11 @@ export const patientVia = (via: string | null | undefined) => (via && VIA[via] ?
 
 export type AgendaContext = {
   clinicName: string;
+  /** Apertura más temprana y cierre más tarde de la semana. */
   openingTime: string;
   closingTime: string;
+  /** Horario de cada día (0 domingo … 6 sábado); null = no se atiende. */
+  week?: WeekHours;
   boxes: { id: string; name: string; maintenance?: boolean }[];
   /** PA11: salas y equipos reservables de la sede (los boxes van aparte). */
   resources?: { id: string; name: string; kind: "ROOM" | "EQUIPMENT"; status: "ACTIVE" | "MAINTENANCE"; overdue?: boolean }[];
@@ -48,7 +52,7 @@ export type AgendaContext = {
   /** Vacaciones aprobadas (días AAAA-MM-DD, inclusive): bloquean el carril del profesional. */
   vacations: { userId: string; startDate: string; endDate: string }[];
   /** PA01: feriados y cierres de la sede (no se agenda; la agenda muestra el nombre). */
-  closedDays?: { date: string; name: string; kind: "holiday" | "closure" }[];
+  closedDays?: { date: string; name: string; kind: "holiday" | "closure" | "weekday" }[];
   /** PA01: citas vigentes en esos días (próximos 180), para moverlas. */
   closedConflicts?: { id: string; startAt: string; patientName: string; doctorName: string; closedName: string }[];
   can: { edit: boolean; caja: boolean; patients: boolean; clinical: boolean; attend: boolean };

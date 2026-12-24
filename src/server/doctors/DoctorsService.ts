@@ -186,14 +186,16 @@ export class DoctorsService {
       await this.assertClinicsManageable(requesterUserId, input.clinicIds);
     }
 
+    // Recepción y administración no tienen ficha de profesional: sus datos viven en el perfil.
+    const attends = Boolean(await prisma.doctorProfile.findUnique({ where: { userId }, select: { id: true } }));
     const professionChange =
-      input.professionId !== undefined || input.professionName?.trim()
+      attends && (input.professionId !== undefined || input.professionName?.trim())
         ? await ProfessionsService.resolve(
             input.clinicIds?.length ? input.clinicIds : [clinicId],
             input
           )
         : undefined;
-    if (input.professionId === null && !input.professionName?.trim()) {
+    if (attends && input.professionId === null && !input.professionName?.trim()) {
       await prisma.doctorProfile.update({ where: { userId }, data: { professionId: null } });
     } else if (professionChange) {
       await prisma.doctorProfile.update({ where: { userId }, data: { professionId: professionChange.id } });
@@ -209,18 +211,18 @@ export class DoctorsService {
         select: { id: true },
       });
       if (exists) {
-        throw new Error("El RUN ya está registrado.");
+        throw new Error("Ese RUT ya está registrado en otra persona.");
       }
 
-      await prisma.doctorProfile.update({
-        where: { userId },
-        data: {
-          rut: input.rut,
-          rutNormalized,
-          specialty: input.specialty ?? undefined,
-        },
-      });
-    } else if (input.specialty !== undefined) {
+      if (attends) {
+        await prisma.doctorProfile.update({ where: { userId }, data: { rut: input.rut, rutNormalized } });
+      } else {
+        const taken = await prisma.userProfile.findMany({ where: { rut: { not: null }, NOT: { userId } }, select: { rut: true } });
+        if (taken.some((p) => normalizeId(p.rut ?? "") === rutNormalized)) throw new Error("Ese RUT ya está registrado en otra persona.");
+        await prisma.userProfile.update({ where: { userId }, data: { rut: input.rut } });
+      }
+    }
+    if (attends && input.specialty !== undefined) {
       await prisma.doctorProfile.update({
         where: { userId },
         data: { specialty: input.specialty ?? null },
@@ -233,7 +235,7 @@ export class DoctorsService {
         data: {
           firstName: input.firstName ?? undefined,
           lastName: input.lastName ?? undefined,
-          phone: input.phone ?? null,
+          phone: input.phone === undefined ? undefined : input.phone || null,
         },
       });
     }
@@ -270,7 +272,7 @@ export class DoctorsService {
       });
       await prisma.user.update({
         where: { id: userId },
-        data: { status: "SUSPENDED" },
+        data: { status: "SUSPENDED", sessionVersion: { increment: 1 } },
       });
       return { softDeleted: true };
     };

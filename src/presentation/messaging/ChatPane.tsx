@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { snoozeUntil } from "./ConversationList";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Select from "@/presentation/common/Select";
 import { CHANNEL_META, type InboxConversation, type InboxMessage, type InboxStatus, type TeamMember, type WhatsAppTemplate } from "@/domain/messaging/entities";
+import { firstMessageData, firstMessageTitle } from "@/lib/chat/firstMessages";
 import { OUTBOUND_ATTACHMENT_RULES, formatRemaining, isReplyOverdue, validateOutboundAttachment } from "@/domain/messaging/inboxRules";
 import ScheduledMessages from "./ScheduledMessages";
 import MessageBubble from "./MessageBubble";
@@ -252,12 +254,11 @@ export default function ChatPane(props: Props) {
     [props.templates]
   );
   const selectedTemplate = approved.find((item) => `${item.name}|${item.language}` === templateKey) ?? approved[0] ?? null;
+  // Qué dato pide cada espacio del texto: «Nombre» viene escrito.
+  const asked = useMemo(() => (selectedTemplate ? firstMessageData(selectedTemplate.name, selectedTemplate.body, selectedTemplate.variableCount) : []), [selectedTemplate]);
   useEffect(() => {
-    if (!selectedTemplate) return;
-    setParams((current) =>
-      Array.from({ length: selectedTemplate.variableCount }, (_value, index) => current[index] ?? (index === 0 ? first : ""))
-    );
-  }, [selectedTemplate, first]);
+    setParams(asked.map((label, index) => (label === "Nombre" || (index === 0 && label === "Dato 1") ? first : "")));
+  }, [asked, first]);
 
   const send = async () => {
     const text = draft.trim();
@@ -297,7 +298,7 @@ export default function ChatPane(props: Props) {
   const sendTemplate = async () => {
     if (!selectedTemplate || sending) return;
     if (params.some((value) => !value.trim())) {
-      props.onError(`Completa las ${selectedTemplate.variableCount} variables de la plantilla.`);
+      props.onError(`Falta completar: ${asked.filter((_label, index) => !params[index]?.trim()).join(", ")}.`);
       return;
     }
     setSending(true);
@@ -468,9 +469,8 @@ export default function ChatPane(props: Props) {
             <div className="expired" role="note">
               <LockIcon />
               <span>
-                <b>La ventana de 24 horas de WhatsApp está cerrada.</b>
-                El último mensaje del paciente fue {sinceLabel(conversation.lastInboundAt, new Date(props.now))}. Para volver a escribirle, envía una plantilla aprobada. Cuando
-                responda, la ventana se abre otra vez.
+                <b>Pasaron más de 24 horas desde su último mensaje.</b>
+                Escribió {sinceLabel(conversation.lastInboundAt, new Date(props.now))}. Mientras no responda, WhatsApp solo deja enviarle un texto aprobado.
               </span>
             </div>
             {props.templatesError ? (
@@ -478,36 +478,39 @@ export default function ChatPane(props: Props) {
                 <span>{props.templatesError}</span>
               </div>
             ) : props.templates === null ? (
-              <span className="hint">Cargando plantillas aprobadas…</span>
+              <span className="hint">Cargando tus textos…</span>
             ) : approved.length === 0 ? (
               <div className="alert warn">
-                <span>No hay plantillas aprobadas. Créalas en Configuración &gt; CRM &gt; Plantillas de WhatsApp.</span>
+                <span>
+                  Todavía no tienes textos aprobados. <Link href="/configuracion/respuestas" className="font-semibold underline">Agregar uno</Link>
+                </span>
               </div>
             ) : (
               <>
                 <div className="tplpick">
                   <div className="field zsel">
-                    <span id="tpl-pick-l">Plantilla aprobada</span>
+                    <span id="tpl-pick-l">¿Qué le envías?</span>
                     <Select
-                      ariaLabel="Plantilla aprobada"
+                      ariaLabel="Texto para enviar"
                       value={selectedTemplate ? `${selectedTemplate.name}|${selectedTemplate.language}` : ""}
                       onChange={setTemplateKey}
                       options={approved.map((item) => ({
                         value: `${item.name}|${item.language}`,
-                        label: `${item.name} · ${item.category === "MARKETING" ? "Marketing" : "Utilidad"}`,
+                        label: firstMessageTitle(item.name),
+                        hint: item.category === "MARKETING" ? "Promoción" : undefined,
                       }))}
                     />
                   </div>
                   <button type="button" className="btn btn-p btn-l" onClick={sendTemplate} disabled={sending || !selectedTemplate}>
                     <SendIcon />
-                    Enviar plantilla
+                    Enviar
                   </button>
                 </div>
                 {selectedTemplate && selectedTemplate.variableCount > 0 && (
                   <div className="tplvars">
                     {params.map((value, index) => (
                       <label key={index} className="field">
-                        <span>Variable {`{{${index + 1}}}`}</span>
+                        <span>{asked[index] ?? `Dato ${index + 1}`}</span>
                         <input
                           value={value}
                           onChange={(event) => setParams((current) => current.map((item, i) => (i === index ? event.target.value : item)))}
@@ -519,7 +522,7 @@ export default function ChatPane(props: Props) {
                 )}
                 {selectedTemplate && (
                   <div className="tplprev">
-                    <small>Vista previa</small>
+                    <small>Así le llega</small>
                     {fillTemplate(selectedTemplate.body, params)}
                   </div>
                 )}

@@ -15,7 +15,7 @@ const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(
 
 /** Fondo y trazo de cada color (texto/icono con contraste sobre su fondo). */
 export const ICON_TONE: Record<IconColor, { label: string; box: string; swatch: string }> = {
-  turquesa: { label: "Turquesa", box: "bg-accent text-[#080b04]", swatch: "rgb(var(--rd-accent))" },
+  turquesa: { label: "Turquesa", box: "bg-accent text-on-accent", swatch: "rgb(var(--rd-accent))" },
   oscuro: { label: "Turquesa oscuro", box: "bg-accent-strong text-white", swatch: "rgb(var(--rd-accent-strong))" },
   marino: { label: "Azul marino", box: "bg-[#0d1b2a] text-white", swatch: "#0d1b2a" },
   aqua: { label: "Aqua", box: "bg-accent-2 text-[#0d1b2a]", swatch: "rgb(var(--rd-accent-2))" },
@@ -240,7 +240,7 @@ export function IconPicker({ value, fallback, onChange }: { value: WidgetIcon | 
               onClick={() => setCategory(c.id)}
               className={cx(
                 "zs-press rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                category === c.id ? "border-accent bg-accent text-[#080b04]" : "border-white/80 bg-white/70 text-slate-600 hover:border-accent hover:bg-white"
+                category === c.id ? "border-accent bg-accent text-on-accent" : "border-white/80 bg-white/70 text-slate-600 hover:border-accent hover:bg-white"
               )}
             >
               {c.label}
@@ -306,7 +306,7 @@ export function IconPicker({ value, fallback, onChange }: { value: WidgetIcon | 
               role="radio"
               aria-checked={current.size === s}
               onClick={() => set({ size: s })}
-              className={cx("zs-press rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors", current.size === s ? "bg-accent text-[#080b04]" : "text-slate-600 hover:bg-white")}
+              className={cx("zs-press rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors", current.size === s ? "bg-accent text-on-accent" : "text-slate-600 hover:bg-white")}
             >
               {ICON_PX[s].label}
             </button>

@@ -20,7 +20,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   try {
     const session = await requireClinicSession();
     if (session.role === "DOCTOR" && session.userId !== params.id) {
-      return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
+      return NextResponse.json({ ok: false, error: "No tienes acceso a esta información." }, { status: 403 });
     }
 
     const item = await prisma.user.findFirst({
@@ -36,12 +36,12 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     });
 
     if (!item) {
-      return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "No encontramos a esa persona." }, { status: 404 });
     }
 
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    return apiError(error, "Failed to load doctor");
+    return apiError(error, "No se pudieron cargar los datos.");
   }
 }
 
@@ -53,15 +53,13 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     const body = await req.json();
     const parsed = doctorUpdateSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Invalid payload" }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Revisa los datos: hay uno que no es válido." }, { status: 400 });
     }
 
     const item = await DoctorsService.update(params.id, session.clinicId, parsed.data, session.userId);
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to update doctor";
-    const status = message.includes("exists") ? 409 : 400;
-    return NextResponse.json({ ok: false, error: message }, { status });
+    return apiError(error, "No se pudieron guardar los datos.");
   }
 }
 
@@ -73,6 +71,6 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     const result = await DoctorsService.remove(params.id, session.clinicId);
     return NextResponse.json({ ok: true, result });
   } catch (error) {
-    return apiError(error, "Failed to delete doctor");
+    return apiError(error, "No se pudo quitar a esa persona.");
   }
 }

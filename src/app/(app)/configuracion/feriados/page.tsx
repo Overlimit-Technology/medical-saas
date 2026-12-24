@@ -1,6 +1,6 @@
-import HolidaysSettings from "@/presentation/settings/HolidaysSettings";
+import { redirect } from "next/navigation";
 
-// PA01 · Feriados de Chile y cierres propios de la sede.
+/** Los feriados y cierres viven ahora en Días y horario. Se conserva la dirección antigua. */
 export default function FeriadosPage() {
-  return <HolidaysSettings />;
+  redirect("/configuracion/horario");
 }

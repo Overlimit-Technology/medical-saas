@@ -8,7 +8,7 @@ import { useReception } from "./shared";
 /** Indicadores del día: citas, confirmadas, por confirmar, en sala, no asistieron y por cobrar. */
 export default function KpisWidget() {
   const { data, status } = useReception();
-  if (status === "loading" || !data) return <div className="grid h-full grid-cols-3 gap-3 sm:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <Skel key={i} className="h-full min-h-[64px] rounded-2xl" />)}</div>;
+  if (status === "loading" || !data) return <div className="grid h-full grid-cols-2 gap-3 sm:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <Skel key={i} className="h-full min-h-[64px] rounded-2xl" />)}</div>;
   const k = data.kpis;
   const items: Array<{ label: string; value: number; icon: LucideIcon; href: string; alert?: boolean }> = [
     { label: "Citas de hoy", value: k.total, icon: CalendarDays, href: "/agenda" },
@@ -19,7 +19,7 @@ export default function KpisWidget() {
     ...(k.toCharge !== null ? [{ label: "Por cobrar", value: k.toCharge, icon: Wallet, href: "/caja", alert: k.toCharge > 0 }] : []),
   ];
   return (
-    <div className="grid h-full grid-cols-3 gap-3 [@container(min-width:720px)]:grid-cols-6" style={{ containerType: "inline-size" }}>
+    <div className="grid h-full grid-cols-2 gap-3 [@container(min-width:420px)]:grid-cols-3 [@container(min-width:720px)]:grid-cols-6" style={{ containerType: "inline-size" }}>
       {items.map(({ label, value, icon: Icon, href, alert }) => (
         <a key={label} href={href} className="zs-glass-inner zs-lift flex min-w-0 flex-col justify-between rounded-[16px] px-3.5 py-3">
           <span className="flex items-center gap-1.5 truncate text-[12px] font-medium text-slate-500">

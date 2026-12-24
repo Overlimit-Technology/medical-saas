@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { prisma } from "@/lib/prisma";
 import {
   DEFAULT_TEMPLATES,
+  isOwnText,
   type EmailTemplateType,
 } from "@/domain/clinic-settings/entities/EmailTemplate";
 import { renderEmail } from "@/emails/render";
@@ -64,19 +65,24 @@ export async function resolveEmailTemplate(
     });
 
     if (template) {
-      subject = template.subject;
-      body = template.body;
       enabled = template.enabled;
-      customized = true;
+      if (isOwnText(eventType, template)) {
+        subject = template.subject;
+        body = template.body;
+        customized = true;
+      }
     }
   }
 
-  const content = buildTemplateContent(subject, body, variables);
+  // Todo aviso puede nombrar a la clínica, aunque quien lo envía no mande ese dato.
+  const clinic = variables.clinicName ? null : await prisma.clinic.findUnique({ where: { id: clinicId }, select: { name: true } });
+  const data = { clinicName: clinic?.name ?? "", ...variables };
+  const content = buildTemplateContent(subject, body, data);
   const rendered = await renderEmail(
     createElement(TemplateEmail, {
       eventType,
       content,
-      clinicName: options.clinicName ?? variables.clinicName,
+      clinicName: options.clinicName ?? data.clinicName,
       cta: options.cta,
     }),
   );

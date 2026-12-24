@@ -1,11 +1,10 @@
-import { cookies } from "next/headers";
-import Doctors from "@/presentation/doctors/Doctors";
-import { readMgSession } from "@/server/auth/mgSession";
+import TeamSettings from "@/presentation/settings/pages/TeamSettings";
+import { requireClinicSession } from "@/server/auth/requireSession";
 
+export const metadata = { title: "Equipo · Zensya" };
 export const dynamic = "force-dynamic";
 
-export default async function UsersPage() {
-  // Los equipos los crea y borra solo el admin (igual que la API /api/team-categories).
-  const session = await readMgSession(cookies().get("mg_session")?.value);
-  return <Doctors canEditTeams={session?.role === "ADMIN"} />;
+export default async function TeamPage() {
+  const session = await requireClinicSession();
+  return <TeamSettings admin={session.role === "ADMIN" || session.isSuperAdmin === true} me={session.userId} />;
 }

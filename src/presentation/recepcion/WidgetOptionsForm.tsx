@@ -54,7 +54,7 @@ export default function WidgetOptionsForm({ widget, doctors, onChange }: { widge
         <Field label="Profesional">
           <Select value={o.doctorId ?? ""} onChange={(v) => set({ doctorId: v || null })} ariaLabel="Profesional" options={[{ value: "", label: "Todos" }, ...doctors.map((d) => ({ value: d.id, label: d.name }))]} />
         </Field>
-        <Check label="Sonido al llegar o llamar a un paciente" hint="Suena solo en este panel mientras esté abierto." checked={o.sound} onChange={(v) => set({ sound: v })} />
+        <Check label="Sonido al llegar o llamar a un paciente" hint="Suena mientras esta pantalla esté abierta." checked={o.sound} onChange={(v) => set({ sound: v })} />
       </div>
     );
   }
@@ -62,8 +62,8 @@ export default function WidgetOptionsForm({ widget, doctors, onChange }: { widge
     const o = optionsOf("tasks", widget.options);
     return (
       <div className="flex flex-col gap-5">
-        <Field label="Filtro al abrir">
-          <Select value={o.filter} onChange={(v) => set({ filter: v })} ariaLabel="Filtro al abrir" options={[{ value: "today", label: "Hoy" }, { value: "overdue", label: "Atrasadas" }, { value: "done", label: "Completadas" }]} />
+        <Field label="Qué muestra primero">
+          <Select value={o.filter} onChange={(v) => set({ filter: v })} ariaLabel="Qué muestra primero" options={[{ value: "today", label: "Hoy" }, { value: "overdue", label: "Atrasadas" }, { value: "done", label: "Completadas" }]} />
         </Field>
         <Field label="De quién">
           <Select value={o.scope} onChange={(v) => set({ scope: v })} ariaLabel="De quién" options={[{ value: "mine", label: "Mis tareas" }, { value: "team", label: "Las del equipo" }]} />
@@ -83,5 +83,5 @@ export default function WidgetOptionsForm({ widget, doctors, onChange }: { widge
     const o = optionsOf("chats", widget.options);
     return <Check label="Mostrar solo conversaciones con mensajes sin leer" checked={o.unreadOnly} onChange={(v) => set({ unreadOnly: v })} />;
   }
-  return <p className="text-sm text-slate-500">Este widget no tiene opciones.</p>;
+  return null;
 }

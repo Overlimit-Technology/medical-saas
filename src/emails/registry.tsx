@@ -99,7 +99,7 @@ export function getEmailSamples(): EmailSample[] {
     element: (
       <ManualEmail
         subject="Aviso importante para los pacientes"
-        text={"Estimados pacientes,\n\nLa clinica atendera con horario reducido el proximo viernes.\n\nGracias por su comprension."}
+        text={"Estimados pacientes,\n\nLa clínica atenderá con horario reducido el próximo viernes.\n\nGracias por su comprensión."}
       />
     ),
   });

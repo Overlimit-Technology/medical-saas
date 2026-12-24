@@ -295,7 +295,7 @@ export default function DoctorDashboard() {
                       {appt.status !== "CANCELLED" && (
                         <Link
                           href={`/consultation/${appt.id}`}
-                          className="inline-flex items-center rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-[#080b04] transition-all hover:-translate-y-px hover:bg-accent"
+                          className="inline-flex items-center rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-on-accent transition-all hover:-translate-y-px hover:bg-accent"
                         >
                           {appt.status === "COMPLETED" ? "Ver ficha" : "Atender"}
                         </Link>
@@ -310,25 +310,25 @@ export default function DoctorDashboard() {
       </div>
 
       {/* Monthly summary card */}
-      <div className="rounded-[var(--radius-card)] border border-white/70 bg-gradient-to-br from-accent to-accent-2 p-6 text-[#080b04] shadow-[0_14px_32px_-12px_rgb(var(--rd-accent)/.55)] animate-card-in" style={{ animationDelay: "480ms" }}>
-        <p className="text-sm font-medium text-[#080b04]/80 mb-3">Mi resumen del mes</p>
+      <div className="rounded-[var(--radius-card)] border border-white/70 bg-gradient-to-br from-accent to-accent-2 p-6 text-on-accent shadow-[0_14px_32px_-12px_rgb(var(--rd-accent)/.55)] animate-card-in" style={{ animationDelay: "480ms" }}>
+        <p className="text-sm font-medium text-on-accent/80 mb-3">Mi resumen del mes</p>
         <div className="grid grid-cols-3 gap-4">
           <div>
             <p className="text-2xl font-bold">{kpis.monthAppointments}</p>
-            <p className="text-xs text-[#080b04]/70">Citas totales</p>
+            <p className="text-xs text-on-accent/70">Citas totales</p>
           </div>
           <div>
             <p className="text-2xl font-bold">{formatCurrency(kpis.revenue)}</p>
-            <p className="text-xs text-[#080b04]/70">Ingresos</p>
+            <p className="text-xs text-on-accent/70">Ingresos</p>
           </div>
           <div>
             <p className="text-2xl font-bold">{kpis.totalPatients}</p>
-            <p className="text-xs text-[#080b04]/70">Pacientes atendidos</p>
+            <p className="text-xs text-on-accent/70">Pacientes atendidos</p>
           </div>
         </div>
         <div className="mt-4 pt-4 border-t border-white/50 flex items-center gap-2">
-          <TrendingUp size={14} className="text-[#080b04]/70" />
-          <span className="text-xs text-[#080b04]/70">
+          <TrendingUp size={14} className="text-on-accent/70" />
+          <span className="text-xs text-on-accent/70">
             {kpis.monthAppointmentsDelta} citas vs mes anterior · {kpis.revenueDelta} ingresos
           </span>
         </div>

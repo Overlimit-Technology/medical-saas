@@ -12,8 +12,7 @@ type ClinicInfo = {
   name: string;
   address: string | null;
   phone: string | null;
-  openingTime: string;
-  closingTime: string;
+  hours: string;
   slotMinutes: number;
 };
 type Slot = {
@@ -505,7 +504,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
             </span>
           ) : null}
           <span className="flex items-center gap-1.5">
-            <Clock className="h-3.5 w-3.5" /> {clinic.openingTime} a {clinic.closingTime}, lunes a sabado
+            <Clock className="h-3.5 w-3.5 shrink-0" /> {clinic.hours.charAt(0).toUpperCase() + clinic.hours.slice(1)}
           </span>
         </div>
       </header>

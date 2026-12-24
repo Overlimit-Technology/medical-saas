@@ -15,6 +15,8 @@ export type Column = {
   items: AgendaAppointment[];
   date: string;
   blockedLabel?: string;
+  /** Profesional o box que ya no está: sus citas siguen a la vista para pasarlas a otra columna. */
+  gone?: boolean;
   /** Eventos de la clínica que ocupan este carril (su sala o quien lo dirige). */
   events?: AgendaEventBlock[];
   /** PA17: sesiones grupales de este carril (un bloque con sus inscritos). */

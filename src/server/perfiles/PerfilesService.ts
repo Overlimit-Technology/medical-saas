@@ -57,7 +57,7 @@ function clean(input: ProfileInput) {
   const name = input.name.trim();
   if (!name) throw new Error("Ponle un nombre al cargo, por ejemplo \"Contador\".");
   if (name.length > 60) throw new Error("El nombre del cargo es muy largo (máximo 60 caracteres).");
-  if (input.baseRole !== "SECRETARY" && input.baseRole !== "DOCTOR") throw new Error("Rol base inválido.");
+  if (input.baseRole !== "SECRETARY" && input.baseRole !== "DOCTOR") throw new Error("Elige si atiende pacientes o trabaja en recepción.");
   const homeVariant = (Object.keys(HOME_VARIANTS) as HomeVariant[]).includes(input.homeVariant as HomeVariant) ? input.homeVariant : "recepcion";
   const hidden = Array.from(new Set((input.hiddenModules ?? []).filter((k) => NAV_MODULES.some((m) => m.key === k && !ALWAYS_VISIBLE.has(m.key)))));
   return {
@@ -130,7 +130,7 @@ export class PerfilesService {
     requireAdmin(s);
     const data = clean(input);
     const exists = await prisma.accessProfile.findFirst({ where: { clinicId: s.clinicId, name: data.name } });
-    if (exists) throw new Error(`Ya existe un perfil "${data.name}" en esta sede.`);
+    if (exists) throw new Error(`Ya tienes un cargo «${data.name}».`);
     const p = await prisma.accessProfile.create({
       data: { ...data, actions: toJson(data.actions), clinicId: s.clinicId, template: input.template ?? null, answers: input.answers ?? undefined, createdById: s.userId },
     });
@@ -141,10 +141,10 @@ export class PerfilesService {
   static async update(s: AdminSession, id: string, input: ProfileInput) {
     requireAdmin(s);
     const current = await prisma.accessProfile.findFirst({ where: { id, clinicId: s.clinicId } });
-    if (!current) throw new Error("Perfil no encontrado.");
+    if (!current) throw new Error("No encontramos ese cargo.");
     const data = clean(input);
     if (data.name !== current.name && (await prisma.accessProfile.findFirst({ where: { clinicId: s.clinicId, name: data.name } }))) {
-      throw new Error(`Ya existe un perfil "${data.name}" en esta sede.`);
+      throw new Error(`Ya tienes un cargo «${data.name}».`);
     }
     const p = await prisma.$transaction(async (tx) => {
       const updated = await tx.accessProfile.update({ where: { id }, data: { ...data, actions: toJson(data.actions), answers: input.answers ?? undefined } });
@@ -163,7 +163,7 @@ export class PerfilesService {
   static async remove(s: AdminSession, id: string) {
     requireAdmin(s);
     const current = await prisma.accessProfile.findFirst({ where: { id, clinicId: s.clinicId } });
-    if (!current) throw new Error("Perfil no encontrado.");
+    if (!current) throw new Error("No encontramos ese cargo.");
     // Las personas conservan sus permisos actuales; solo dejan de estar ligadas al perfil.
     await prisma.accessProfile.delete({ where: { id } });
     await audit("profile.delete", s, `perfil=${id}`, `Eliminó el cargo «${current.name}»`, { type: "profile", id });
@@ -172,14 +172,14 @@ export class PerfilesService {
   /** Asigna (o quita, con profileId null) el perfil a una persona del equipo de esta sede. */
   static async assign(s: AdminSession, userId: string, profileId: string | null) {
     requireAdmin(s);
-    if (userId === s.userId) throw new Error("No puedes cambiar tu propio perfil.");
+    if (userId === s.userId) throw new Error("No puedes cambiar tu propio cargo.");
     const member = await prisma.clinicMembership.findFirst({
       where: { userId, clinicId: s.clinicId, status: "ACTIVE" },
       select: { user: { select: { role: true, isSuperAdmin: true } } },
     });
     if (!member) throw new Error("Esa persona no es del equipo de esta sede.");
     if (member.user.role === "ADMIN" || member.user.isSuperAdmin) {
-      throw new Error("Un Administrador ya tiene todos los permisos: no se le asigna un perfil.");
+      throw new Error("Administración ya puede hacer todo: no necesita un cargo.");
     }
     if (!profileId) {
       await prisma.user.update({ where: { id: userId }, data: { accessProfileId: null } });
@@ -187,7 +187,7 @@ export class PerfilesService {
       return;
     }
     const p = await prisma.accessProfile.findFirst({ where: { id: profileId, clinicId: s.clinicId } });
-    if (!p) throw new Error("Perfil no encontrado.");
+    if (!p) throw new Error("No encontramos ese cargo.");
     await prisma.user.update({ where: { id: userId }, data: { accessProfileId: p.id, role: p.baseRole, permissions: p.permissions, actions: toJson(normalizeActions(p.actions)), customAccess: false } });
     await audit("profile.assign", s, `usuario=${userId} perfil=${p.id}`, `Asignó el cargo «${p.name}» a ${await userName(userId)}`, { type: "user", id: userId });
   }
@@ -196,7 +196,7 @@ export class PerfilesService {
   static async duplicate(s: AdminSession, id: string) {
     requireAdmin(s);
     const src = await prisma.accessProfile.findFirst({ where: { id, clinicId: s.clinicId } });
-    if (!src) throw new Error("Perfil no encontrado.");
+    if (!src) throw new Error("No encontramos ese cargo.");
     let name = `${src.name} (copia)`.slice(0, 60);
     for (let n = 2; await prisma.accessProfile.findFirst({ where: { clinicId: s.clinicId, name } }); n++) {
       name = `${src.name} (copia ${n})`.slice(0, 60);
@@ -230,7 +230,7 @@ export class PerfilesService {
       select: { user: { select: { role: true, isSuperAdmin: true } } },
     });
     if (!member) throw new Error("Esa persona no es del equipo de esta sede.");
-    if (member.user.role === "ADMIN" || member.user.isSuperAdmin) throw new Error("Un Administrador ya tiene todos los permisos.");
+    if (member.user.role === "ADMIN" || member.user.isSuperAdmin) throw new Error("Administración ya puede hacer todo.");
     const permissions = enforceLegalMinimum(member.user.role, input.permissions);
     const actions = normalizeActions(input.actions);
     await prisma.user.update({ where: { id: userId }, data: { permissions, actions: toJson(actions), customAccess: true } });

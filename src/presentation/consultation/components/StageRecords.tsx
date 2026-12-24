@@ -47,7 +47,7 @@ export default function StageRecords({
     >
       {state.loading ? (
         <div className="flex items-center gap-2 text-sm text-slate-400">
-          <Loader2 size={15} className="animate-spin" /> Cargando plantillas...
+          <Loader2 size={15} className="animate-spin" /> Cargando…
         </div>
       ) : state.isFormOpen && state.selectedTemplate ? (
         <div className="animate-stage-in">
@@ -76,7 +76,7 @@ export default function StageRecords({
             </p>
             {state.templates.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-400">
-                Esta clinica aun no tiene plantillas de ficha. Creala en Plantillas de formulario.
+                Tu clínica todavía no tiene informes. Se agregan en Configuración › Fichas y documentos.
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">

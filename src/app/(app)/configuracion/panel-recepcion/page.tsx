@@ -1,6 +1,8 @@
 import ReceptionPanel from "@/presentation/recepcion/ReceptionPanel";
 
-// El Administrador define aquí el panel de inicio por defecto del equipo de la clínica.
+export const metadata = { title: "Pantalla de recepción · Zensya" };
+
+/** Administración define aquí la pantalla con la que parte recepción. */
 export default function PanelRecepcionPage() {
   return <ReceptionPanel clinicDefault />;
 }

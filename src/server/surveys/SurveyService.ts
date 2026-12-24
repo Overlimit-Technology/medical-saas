@@ -306,6 +306,8 @@ export class SurveyService {
       create: { clinicId, satisfactionSurveyEnabled: enabled },
       update: { satisfactionSurveyEnabled: enabled },
     });
+    // El correo de la encuesta tenía su propio interruptor: ahora los dos dicen siempre lo mismo.
+    await prisma.emailTemplate.updateMany({ where: { eventType: "SATISFACTION_SURVEY", clinicSettings: { clinicId } }, data: { enabled } });
     await AuditService.log("survey.config", userId, `clinic=${clinicId} enabled=${enabled}`).catch(() => undefined);
   }
 }

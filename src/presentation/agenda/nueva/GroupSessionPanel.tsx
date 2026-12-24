@@ -7,7 +7,7 @@ import { CalendarClock, CalendarX2, UserMinus, UserPlus, UsersRound } from "luci
 import { Button, DateField, Field, Input, Select, SidePanel, Textarea, useToast } from "@/presentation/ui";
 import { useConfirm } from "@/presentation/common/dialogs";
 import { refreshShell } from "@/presentation/shell/useShell";
-import { chileMinutes, dateOf, hhmm, labelDay, parseHHMM, toInstant } from "./time";
+import { chileMinutes, dateOf, dayBounds, hhmm, labelDay, toInstant } from "./time";
 import type { AgendaContext, AgendaGroupSession } from "./types";
 
 /**
@@ -31,9 +31,8 @@ async function send(url: string, method: string, body?: unknown) {
   return j;
 }
 
-function timeOptions(ctx: AgendaContext) {
-  const open = parseHHMM(ctx.openingTime, 8 * 60);
-  const close = parseHHMM(ctx.closingTime, 20 * 60);
+function timeOptions(ctx: AgendaContext, date: string) {
+  const { open, close } = dayBounds(ctx, date || null);
   const out: Array<{ value: string; label: string }> = [];
   for (let m = open; m < close; m += 15) out.push({ value: String(m), label: hhmm(m) });
   return out;
@@ -95,7 +94,7 @@ function GroupSessionPanelInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.id]);
 
-  const times = useMemo(() => timeOptions(ctx), [ctx]);
+  const times = useMemo(() => timeOptions(ctx, edit.date), [ctx, edit.date]);
   if (!session) return <SidePanel open={false} onClose={onClose} title="">{null}</SidePanel>;
   const s = session;
   const taken = s.capacity - s.seatsLeft;
@@ -289,8 +288,8 @@ export function GroupSessionForm({
   onClose: () => void;
   onCreated: (id: string, day: string) => void;
 }) {
-  const times = useMemo(() => timeOptions(ctx), [ctx]);
   const [f, setF] = useState({ title: "", doctorId: "", boxId: "", date: defaultDate, minutes: "", duration: "60", capacity: "6", notes: "", online: false });
+  const times = useMemo(() => timeOptions(ctx, f.date), [ctx, f.date]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

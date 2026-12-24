@@ -7,32 +7,35 @@ export const AUDIT_MODULES = ["auth", "ficha", "pipeline", "campanas", "configur
 export type AuditModule = (typeof AUDIT_MODULES)[number];
 
 export const MODULE_LABEL: Record<AuditModule, string> = {
-  auth: "Inicio de sesión",
+  auth: "Entradas a Zensya",
   ficha: "Fichas clínicas",
-  pipeline: "Pipeline del CRM",
+  pipeline: "Interesados y ventas",
   campanas: "Campañas",
   configuracion: "Configuración",
-  usuarios: "Usuarios y permisos",
+  usuarios: "Equipo y permisos",
   agenda: "Agenda",
   caja: "Caja",
-  datos: "Exportaciones",
+  datos: "Descargas",
 };
 
 /** Acciones con nombre propio. Las que no están aquí se muestran tal cual. */
 export const ACTION_LABEL: Record<string, string> = {
-  login: "Inició sesión",
-  login_failed: "Inicio de sesión fallido",
-  logout: "Cerró sesión",
-  new_device: "Ingreso desde equipo o IP nuevos",
+  login: "Entró a Zensya",
+  login_failed: "No pudo entrar",
+  logout: "Salió de Zensya",
+  new_device: "Entró desde un equipo nuevo",
   password_changed: "Cambió su contraseña",
   record_viewed: "Abrió una ficha clínica",
   record_saved: "Guardó en una ficha clínica",
-  export: "Exportó datos",
-  export_denied: "Exportación rechazada (PIN o contraseña)",
+  export: "Descargó datos",
+  export_denied: "No pudo descargar (clave equivocada)",
   settings_changed: "Cambió la configuración",
   permissions_changed: "Cambió permisos",
-  profile_changed: "Cambió un perfil o cargo",
-  user_changed: "Cambió un usuario",
+  profile_changed: "Cambió un cargo",
+  user_changed: "Cambió a una persona del equipo",
+  user_added: "Agregó a una persona al equipo",
+  user_removed: "Sacó a una persona del equipo",
+  user_restored: "Devolvió el acceso a una persona",
   campaign_created: "Creó una campaña",
   campaign_changed: "Editó una campaña",
   campaign_sent: "Envió una campaña",
@@ -45,18 +48,18 @@ export const ACTION_LABEL: Record<string, string> = {
   prescription_voided: "Anuló una receta",
   adverse_event_updated: "Revisó o cerró un incidente",
   resource_maintenance: "Registró una mantención de equipo",
-  api_key_created: "Creó una llave de API",
-  api_key_revoked: "Revocó una llave de API",
-  api_read: "Lectura por la API",
-  webhook_created: "Agregó un webhook",
-  webhook_paused: "Pausó un webhook",
-  webhook_resumed: "Reactivó un webhook",
-  webhook_deleted: "Eliminó un webhook",
+  api_key_created: "Dio acceso a otro programa",
+  api_key_revoked: "Cortó el acceso de otro programa",
+  api_read: "Otro programa leyó datos",
+  webhook_created: "Agregó un aviso a otro programa",
+  webhook_paused: "Pausó un aviso a otro programa",
+  webhook_resumed: "Reactivó un aviso a otro programa",
+  webhook_deleted: "Eliminó un aviso a otro programa",
   // Pipeline (vienen de la actividad de cada interesado)
   created: "Creó un interesado",
   moved: "Movió de etapa",
   converted: "Pasó a paciente",
-  merged: "Fusionó contactos",
+  merged: "Juntó contactos repetidos",
   note: "Agregó una nota",
   edited: "Editó un interesado",
   archived: "Archivó un interesado",
@@ -98,4 +101,26 @@ export function deviceLabel(userAgent: string | null | undefined): string | null
   const browser = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Navegador";
   const os = /Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS X/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "";
   return os ? `${browser} en ${os}` : browser;
+}
+
+const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+/** «2026-12-30» → «30 de diciembre»: lo guardado queda igual y solo cambia cómo se lee. */
+export function readableSummary(text: string, today = new Date()): string {
+  return text.replace(/\b(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b/g, (_, y: string, m: string, d: string) =>
+    `${Number(d)} de ${MONTHS[Number(m) - 1]}${Number(y) === today.getFullYear() ? "" : ` de ${y}`}`,
+  );
+}
+
+/** Junta lo que la misma persona repitió seguido, para no llenar la pantalla de líneas iguales. */
+export function groupRepeated<T extends Pick<AuditRow, "actorName" | "summary" | "action">>(rows: T[]): { row: T; times: number; first: T }[] {
+  const out: { row: T; times: number; first: T }[] = [];
+  for (const row of rows) {
+    const last = out[out.length - 1];
+    if (last && last.row.actorName === row.actorName && last.row.summary === row.summary && last.row.action === row.action) {
+      last.times += 1;
+      last.first = row;
+    } else out.push({ row, times: 1, first: row });
+  }
+  return out;
 }

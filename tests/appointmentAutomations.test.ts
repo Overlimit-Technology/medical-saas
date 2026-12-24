@@ -130,7 +130,7 @@ test("cancelada: avisa al equipo; apagada no actúa; la cita borrada deja el reg
   const off = await rule({ name: "Apagada", trigger: "cancelled", action: "task", config: {} });
   await AppointmentAutomationService.update(CENTRO, off.id, { enabled: false }, ACTOR);
   const p = await newPatient(4);
-  const a = await AppointmentsService.create({ clinicId: CENTRO, patientId: p.id, doctorId: DOCTOR, boxId: BOX, ...(await evening(8)) });
+  const a = await AppointmentsService.create({ clinicId: CENTRO, patientId: p.id, doctorId: DOCTOR, boxId: BOX, ...(await evening(8, "20:00")) });
   await AppointmentsService.update(a.id, CENTRO, { status: "CANCELLED" });
   const alert = await prisma.internalAlert.findFirst({ where: { clinicId: CENTRO, referenceId: a.id, title: { contains: "Aviso cancelación" } } });
   assert.ok(alert, "se creó el aviso interno");

@@ -29,3 +29,10 @@ export function formatRun(value: string): string {
   const body = clean.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   return `${body}-${clean.slice(-1)}`;
 }
+
+/** Aviso para quien lo escribe. Solo si parece un RUT: hay quienes usan otro documento. */
+export function runProblem(value: string): string | null {
+  const text = value.trim();
+  if (!/^[\d.\s]+-?\s*[\dkK]$/.test(text) || isValidRun(text)) return null;
+  return "Revisa el RUT: el último dígito no calza.";
+}

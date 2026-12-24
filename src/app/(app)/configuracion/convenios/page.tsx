@@ -1,4 +1,4 @@
-import AgreementsSettings from "@/presentation/agreements/AgreementsSettings";
+import AgreementsSettings from "@/presentation/settings/pages/AgreementsSettings";
 
 export const metadata = { title: "Convenios · Zensya" };
 

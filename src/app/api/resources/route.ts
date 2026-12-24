@@ -16,7 +16,7 @@ export async function GET() {
     const items = await ResourceService.list(session.clinicId);
     return NextResponse.json({ ok: true, items, canEdit: canPerform(session, "BOXES", "edit") });
   } catch (error) {
-    return resourceFail(error, "No se pudieron cargar los recursos.");
+    return resourceFail(error, "No pudimos cargar los equipos.");
   }
 }
 
@@ -29,10 +29,10 @@ export async function POST(req: Request) {
     requireAction(session, "BOXES", "create");
     requireRole(session, ["ADMIN"], "BOXES");
     const parsed = createSchema.safeParse(await req.json().catch(() => null));
-    if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ ok: false, error: "Revisa los datos." }, { status: 400 });
     const item = await ResourceService.create(session.clinicId, parsed.data, session.userId);
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
-    return resourceFail(error, "No se pudo crear el recurso.");
+    return resourceFail(error, "No se pudo agregar.");
   }
 }

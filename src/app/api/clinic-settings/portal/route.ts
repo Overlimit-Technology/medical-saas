@@ -61,7 +61,7 @@ export async function PATCH(req: Request) {
     requireRole(session.role, ["ADMIN"]);
 
     const parsed = patchSchema.safeParse(await req.json());
-    if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ ok: false, error: "Revisa los datos e intenta otra vez." }, { status: 400 });
     const { enabled, slug } = parsed.data;
     // PS03: activar el portal del paciente es de Total (apagarlo siempre se puede).
     if (enabled === true) {
@@ -75,7 +75,7 @@ export async function PATCH(req: Request) {
     if (slug !== undefined) {
       if (!isValidPortalSlug(slug)) {
         return NextResponse.json(
-          { ok: false, error: "Usa de 3 a 40 letras minusculas, numeros o guiones, sin empezar ni terminar con guion (y que no sea app, www, api, admin, staging, preview ni dev)." },
+          { ok: false, error: "Ese nombre no se puede usar. Prueba con el de tu clínica, por ejemplo: clinica-los-robles." },
           { status: 400 }
         );
       }
@@ -83,12 +83,12 @@ export async function PATCH(req: Request) {
         where: { portalSlug: slug, NOT: { clinicId: session.clinicId } },
         select: { id: true },
       });
-      if (taken) return NextResponse.json({ ok: false, error: "Ese enlace ya lo usa otra clinica." }, { status: 400 });
+      if (taken) return NextResponse.json({ ok: false, error: "Ese nombre ya lo usa otra clínica. Prueba agregando la comuna." }, { status: 400 });
     }
 
     const current = await prisma.clinicSettings.findUnique({ where: { clinicId: session.clinicId }, select: { portalSlug: true } });
     if (enabled === true && !current?.portalSlug && !slug) {
-      return NextResponse.json({ ok: false, error: "Elige primero el enlace del portal." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Falta el nombre que va en el enlace." }, { status: 400 });
     }
 
     const data = {

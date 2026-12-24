@@ -205,7 +205,7 @@ test("integración: tope de boxes, funcionalidad fuera del plan y excepción", a
   assert.equal(await prisma.box.count({ where: { clinicId } }), 5, "no se creó el sexto");
   await assert.rejects(
     () => requireFeature(clinicId!, "waitlist"),
-    (e: unknown) => e instanceof PlanLimitError && e.status === 403 && /desde el plan Pro/.test(e.message),
+    (e: unknown) => e instanceof PlanLimitError && e.status === 403 && /desde el plan Plus/.test(e.message),
   );
 
   // Excepción del super-admin: 6 boxes y lista de espera.

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { addDaysToDateString, weekdayOf } from "@/lib/chileTime";
+import { addDaysToDateString } from "@/lib/chileTime";
+import { openMinutesBetween, weekOf, type WeekHours } from "@/lib/clinic/hours";
 import { dayRange, todayString } from "@/server/shell/ShellService";
 import { ResourceService } from "@/server/resources/ResourceService";
 import { sumRows } from "@/lib/cash/moneyRows";
@@ -15,10 +16,6 @@ import { campaignStats, type OriginRow } from "@/lib/reportes/campaigns";
 export type Periodo = "semana" | "mes" | "trimestre";
 const DAYS: Record<Periodo, number> = { semana: 7, mes: 30, trimestre: 90 };
 
-const minutesOf = (hhmm: string | null | undefined, fallback: number) => {
-  const m = /^(\d{1,2}):(\d{2})/.exec(hhmm ?? "");
-  return m ? Number(m[1]) * 60 + Number(m[2]) : fallback;
-};
 const personName = (p: { firstName: string; lastName: string } | null | undefined, fallback = "") =>
   p ? `${p.firstName} ${p.lastName}`.trim() : fallback;
 
@@ -26,13 +23,6 @@ type Range = { from: string; to: string; start: Date; end: Date };
 
 function rangeOf(fromStr: string, toStrInclusive: string): Range {
   return { from: fromStr, to: toStrInclusive, start: dayRange(fromStr).start, end: dayRange(toStrInclusive).end };
-}
-
-/** Días de atención del rango: se excluyen los domingos (supuesto simple, anotado en decisiones.md). */
-function workingDays(r: Range) {
-  let n = 0;
-  for (let d = r.from; d <= r.to; d = addDaysToDateString(d, 1)) if (weekdayOf(d) !== 0) n += 1;
-  return n;
 }
 
 async function attendedPatients(clinicId: string, r: Range) {
@@ -44,7 +34,7 @@ async function attendedPatients(clinicId: string, r: Range) {
   return rows.map((x) => x.patientId);
 }
 
-async function metrics(clinicId: string, r: Range, boxes: number, dayMinutes: number) {
+async function metrics(clinicId: string, r: Range, boxes: number, week: WeekHours) {
   const [money, spent, byStatus, booked, perDoctor] = await Promise.all([
     // Fase 5: lo cobrado sale del mismo cálculo que Inicio (caja por turno); antes solo se leía la caja antigua.
     loadMoneyRows(clinicId, r.start, r.end),
@@ -77,7 +67,7 @@ async function metrics(clinicId: string, r: Range, boxes: number, dayMinutes: nu
   const completed = count("COMPLETED");
   const noShow = count("NO_SHOW");
   const bookedMin = booked.reduce((s, a) => s + Math.max(0, (a.endAt.getTime() - a.startAt.getTime()) / 60000), 0);
-  const capacity = boxes * dayMinutes * workingDays(r);
+  const capacity = boxes * openMinutesBetween(week, r.from, r.to);
   return {
     income,
     expense,
@@ -125,16 +115,17 @@ export async function getReportes(clinicId: string, periodo: Periodo, now = new 
   const previous = rangeOf(addDaysToDateString(current.from, -n), addDaysToDateString(current.from, -1));
 
   const [clinic, boxes] = await Promise.all([
-    prisma.clinic.findUnique({ where: { id: clinicId }, select: { openingTime: true, closingTime: true } }),
+    prisma.clinic.findUnique({ where: { id: clinicId }, select: { openingTime: true, closingTime: true, weeklyHours: true } }),
     prisma.box.count({ where: { clinicId, isActive: true } }),
   ]);
-  const dayMinutes = Math.max(0, minutesOf(clinic?.closingTime, 20 * 60) - minutesOf(clinic?.openingTime, 8 * 60));
+  // La capacidad sale del horario de cada día (Configuración › Días y horario); los feriados no se descuentan.
+  const week = weekOf(clinic);
   const [cur, prev, byResource, campaigns] = await Promise.all([
-    metrics(clinicId, current, boxes, dayMinutes),
-    metrics(clinicId, previous, boxes, dayMinutes),
+    metrics(clinicId, current, boxes, week),
+    metrics(clinicId, previous, boxes, week),
     // PA11: ocupación por box, sala y equipo en el período (misma capacidad que la ocupación de boxes).
     // La ocupación por recurso es un detalle: si falla, el resto del reporte se muestra igual (y queda en el registro).
-    ResourceService.occupancy(clinicId, current.start, current.end, dayMinutes * workingDays(current)).catch((error) => {
+    ResourceService.occupancy(clinicId, current.start, current.end, openMinutesBetween(week, current.from, current.to)).catch((error) => {
       console.error("[reportes] no se pudo calcular la ocupación por recurso", error);
       return [];
     }),
