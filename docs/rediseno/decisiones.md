@@ -408,6 +408,7 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-278 | «Atención sin cita» crea la cita a esta hora y entra directo a la consulta (`openWalkIn`). Si la persona ya tenía hora hoy con ese profesional, usa esa. Dos toques no crean dos. |
 | D-279 | **La sesión se alarga mientras se usa** (toques o teclado): se cierra tras 8 horas sin uso y, como tope, 16 horas después de poner la contraseña. Si se cierra, la contraseña se pide encima de la pantalla y lo escrito sigue ahí; nada clínico se guarda en el navegador (`SessionKeeper`). |
 | D-280 | **La descarga de datos del paciente** (Ley 21.719) respeta las notas reservadas: van con su fecha y el nombre de quien las escribió, que es quien las entrega. Se avisa a quien atiende a la persona y a quien escribió esas notas. Ahora incluye también las respuestas de las fichas con plantilla y los exámenes de cada orden, que faltaban. |
+| D-281 | **El «Resumen PDF» de la ficha** no trae lo escrito en las consultas: eso se imprime desde el documento de cada una. La página que lo hacía mostraba la nota de la agenda y, si no había, decía «Sin notas clínicas» aunque la consulta estuviera firmada. |
 
 ## CRM · Comentarios de Instagram · 2026-12-06
 

@@ -71,7 +71,7 @@ function Chip({ tone, icon: Icon, title, children }: { tone: "red" | "amber" | "
     teal: "bg-accent-soft text-accent-deep",
   };
   return (
-    <span title={title} className={`inline-flex max-w-[320px] items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-medium ${tones[tone]}`}>
+    <span title={title} className={`inline-flex max-w-[min(320px,100%)] items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-medium ${tones[tone]}`}>
       <Icon size={13} className="shrink-0" />
       <span className="truncate">{children}</span>
     </span>
@@ -134,6 +134,10 @@ export default function ConsultationHeader({
   const plan = history?.plans.find((p) => p.status === "ACTIVE");
   const next = stages[currentIndex + 1];
   const isFirst = currentIndex === 0;
+  // Los nombres de los pasos mandan. Si no caben junto a los botones, los botones se acortan o se van: cada paso se toca
+  // directo y al final de la página siempre está «Siguiente».
+  const long = stages.length > 4;
+  const roomy = long ? "max-[1799px]:hidden" : "max-[1499px]:hidden";
 
   // En el celular no caben todos los pasos: se deja a la vista el actual.
   const stepsRef = useRef<HTMLElement>(null);
@@ -233,7 +237,7 @@ export default function ConsultationHeader({
                 const covered = stage.key === "records" ? recordsCount > 0 : stageProgress(stage.key, draft, type).isCovered;
                 return (
                   <li key={stage.key} className="flex items-center gap-1">
-                    {index > 0 && <span aria-hidden className={`h-px w-3 min-[1500px]:w-4 ${index <= currentIndex ? "bg-accent" : "bg-[#dce3e8]"}`} />}
+                    {index > 0 && <span aria-hidden className={`h-px ${long ? "w-1.5" : "w-3"} min-[1500px]:w-4 ${index <= currentIndex ? "bg-accent" : "bg-[#dce3e8]"}`} />}
                     <button
                       type="button"
                       onClick={() => onSelect(stage.key)}
@@ -256,17 +260,17 @@ export default function ConsultationHeader({
               })}
             </ol>
           </nav>
-          {/* En el celular se avanza con los botones del final de cada paso. */}
-          <div className="flex shrink-0 items-center gap-2 max-sm:hidden">
+          <div className={`flex shrink-0 items-center gap-2 ${long ? "max-[1499px]:hidden" : "max-sm:hidden"}`}>
             {!isFirst && (
-              <button type="button" onClick={onPrevious} className={btnClass("quiet", "sm")} aria-label="Paso anterior">
-                <ArrowLeft size={15} /> Anterior
-              </button>
+              <span className={roomy}>
+                <button type="button" onClick={onPrevious} className={btnClass("quiet", "sm")} aria-label="Paso anterior">
+                  <ArrowLeft size={15} /> Anterior
+                </button>
+              </span>
             )}
             {next && (
               <button type="button" onClick={onNext} className={btnClass("primary", "sm")}>
-                {/* En un notebook no alcanza para los pasos y la palabra: la flecha ya lo dice. */}
-                <span className="max-[1499px]:hidden">Siguiente:</span> {next.label} <ArrowRight size={15} />
+                <span className={roomy}>Siguiente:</span> {next.label} <ArrowRight size={15} />
               </button>
             )}
           </div>

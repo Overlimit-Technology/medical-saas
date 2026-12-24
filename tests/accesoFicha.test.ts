@@ -9,6 +9,8 @@ import { prisma } from "../src/lib/prisma";
 import { CareAccessError, ReservedNoteError, careOf, openWithReason, requireCareAccess, requireCareOfVisit, reservedFor, tellExported } from "../src/server/clinical/CareAccess";
 import { ClinicalHistoryService } from "../src/server/clinical/ClinicalHistoryService";
 import { buildPatientExport } from "../src/server/patients/PatientDataExport";
+import { ClinicalRecordsService } from "../src/server/clinical-records/ClinicalRecordsService";
+import { PatientDocumentsService } from "../src/server/documents/PatientDocumentsService";
 import { encryptField } from "../src/server/security/fieldCrypto";
 import { closeBusForTests } from "../src/server/realtime/bus";
 
@@ -123,6 +125,43 @@ test("las notas de salud mental las lee quien las escribió o atiende a la perso
   assert.equal(reserved?.reserved, "Psicología");
   assert.equal(reserved?.label, "Atención de Psicología", "se ve que existe, no de qué se trató");
   assert.equal(seen.find((v) => v.id === id.medVisit)?.reserved, null);
+});
+
+test("los informes y las fichas con preguntas de psicología también quedan reservados; una receta no", async () => {
+  const doc = (who: Who, templateType: "REPORT" | "PRESCRIPTION", title: string) =>
+    prisma.patientDocument.create({ data: { clinicId: id.clinic, patientId: id.patient, templateType, title, storageKey: `${tag}/${title}`, storageProvider: "local", sizeBytes: 1, createdById: id[who] } });
+  const report = await doc("psico", "REPORT", "Informe por duelo");
+  const rx = await doc("psico", "PRESCRIPTION", "Receta de sertralina");
+  const other = await doc("medica", "REPORT", "Informe de control");
+  const template = await prisma.formTemplate.create({ data: { clinicId: id.clinic, name: "Ingreso psicológico", fields: { create: { label: "Motivo", fieldType: "TEXT", position: 1 } } } as never, include: { fields: true } });
+  const sheet = await prisma.clinicalRecord.create({ data: { clinicId: id.clinic, patientId: id.patient, doctorId: id.psico, templateId: template.id, values: { create: { fieldId: template.fields[0].id, value: "Duelo reciente" } } } });
+  try {
+    const actor = (who: Who) => ({ userId: id[who], role: who === "jefa" ? "ADMIN" : "DOCTOR", clinical: true });
+    const list = async (who: Who) => new Map((await PatientDocumentsService.list(id.clinic, id.patient, actor(who))).map((d) => [d.id, d]));
+    for (const who of ["medica", "jefa"] as const) {
+      const seen = await list(who);
+      assert.equal(seen.get(report.id)?.title, "Informe reservado de Psicología", `${who}: ni el título cuenta de qué se trata`);
+      assert.ok(seen.get(report.id)?.reserved);
+      assert.equal(seen.get(rx.id)?.title, "Receta de sertralina", "quien atiende necesita saber qué toma");
+      assert.equal(seen.get(other.id)?.reserved, null);
+      await assert.rejects(PatientDocumentsService.get(id.clinic, id.patient, report.id, actor(who)), (e) => (e as { status?: number }).status === 403, who);
+
+      const [row] = await ClinicalRecordsService.listByPatient(as(who), id.patient);
+      assert.equal(row.reserved, "Psicología");
+      assert.equal(row.template.name, "Ficha reservada");
+      assert.deepEqual(row.values, []);
+      await assert.rejects(ClinicalRecordsService.getById(as(who), sheet.id), ReservedNoteError, who);
+    }
+    assert.equal((await list("psico")).get(report.id)?.title, "Informe por duelo");
+    assert.equal((await PatientDocumentsService.get(id.clinic, id.patient, report.id, actor("psico"))).id, report.id);
+    assert.equal((await ClinicalRecordsService.getById(as("psico"), sheet.id)).values[0].value, "Duelo reciente");
+    const boss = await buildPatientExport({ clinicId: id.clinic, patientId: id.patient, userId: id.jefa, exportedBy: "jefa" });
+    assert.doesNotMatch(Object.values(unzipSync(boss.zip)).map((f) => strFromU8(f)).join("\n"), /duelo/i, "la descarga tampoco lo cuenta, ni en el título");
+  } finally {
+    await prisma.patientDocument.deleteMany({ where: { id: { in: [report.id, rx.id, other.id] } } });
+    await prisma.clinicalRecord.delete({ where: { id: sheet.id } });
+    await prisma.formTemplate.delete({ where: { id: template.id } });
+  }
 });
 
 test("la descarga de datos del paciente tampoco entrega las notas de salud mental, pero dice a quién pedírselas", async () => {

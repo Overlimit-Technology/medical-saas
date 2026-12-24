@@ -1317,15 +1317,16 @@ Rehechas todas las páginas de Configuración. Ver D-259 a D-269.
 
 ## Seguridad de la ficha y la consulta (24-12-2026, rama `seguridad-ficha`)
 
-Quién lee la ficha, y la consulta de punta a punta. Ver D-270 a D-280. Sin publicar.
+Quién lee la ficha, y la consulta de punta a punta. Ver D-270 a D-281. Sin publicar.
 
 - **Visto en la app local (compilada), en computador:**
   - Medicina: «Atención sin cita» abre la consulta; 387 de temperatura y 1,72 de talla no dejan firmar y se corrigen con un toque; la receta frena la amoxicilina por alergia a penicilina y dice qué no pudo revisar; firmar con doble clic guarda una sola atención, un control y una receta; la atención firmada se abre desde la cita, Atenciones, la Agenda y la ficha; una corrección queda con nombre y hora; impresión en PDF.
   - Administración y kinesiología abren una ficha ajena solo con motivo, y le llega el aviso a quien atiende. Las notas de psicología quedan cerradas para administración, medicina, kinesiología, nutrición y dermatología; se ve que existen.
   - `/api/fhir/r4/*`, boletas, pacientes del día y todo lo clínico, probado con 9 cargos.
   - Sesión cerrada a mitad de una consulta, con «Editar datos» a medio llenar (celular), en la sala kine y con otra cuenta en otra pestaña: se vuelve a entrar encima y lo escrito sigue ahí.
+  - Cabecera de la consulta en 1280, 1366, 1536 y 1920 px: caben los nombres de los 4 o 5 pasos y ninguna etiqueta se monta sobre otra. «Resumen PDF» de la ficha, sin el nombre antiguo ni estados en inglés.
 - **En celular (390 px):** Atenciones, los pasos de la consulta, la atención firmada, la ficha y la tarjeta de motivos.
-- **Pruebas:** `accesoFicha`, `atencionFirmada`, `signosVitales`, `sesionRenovada`, `prescriptions`, `patientExport`, `clinicalHistory` y las de sala, liquidaciones, vacaciones, accesos e imágenes pasan en la base local. Siguen fallando 6 de antes: `exams` (1), `groupSessions` (3) y `resources` (2).
+- **Pruebas:** `accesoFicha`, `atencionFirmada`, `signosVitales`, `sesionRenovada`, `prescriptions`, `patientExport`, `clinicalHistory` y las de sala, liquidaciones, vacaciones, accesos e imágenes pasan en la base local. Siguen fallando 6 de antes: `exams` (1), `groupSessions` (3) y `resources` (2). También pasan las de tareas, menú, navegación y encuestas. `securityAccess` no se pudo correr: sus cuentas `*.seed@medigest.test` no existen en la base local; en su lugar se recorrió lo mismo con 9 cargos.
 - **Migración aditiva:** `20261226100000_atencion_firmada` (3 columnas en `ClinicalVisit`). Aplicarla antes de publicar.
 - **Al publicar:** cargar el registro del ISP (`scripts/import-vademecum.ts --apply`): en producción no hay medicamentos cargados, y sin él la revisión se apoya solo en la lista propia.
 - **Lo confirma un abogado de salud:** quién lee las notas de salud mental, los motivos, la firma electrónica, la descarga de datos y la sala kine.

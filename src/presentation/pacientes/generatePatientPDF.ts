@@ -2,6 +2,8 @@ import jsPDF from "jspdf";
 import type { PatientDetail, PatientAppointment } from "@/domain/patients/entities/Patient";
 import type { PatientTreatmentItem } from "./types";
 import { professionalName } from "@/lib/people/professionalName";
+import { SEX_LABEL, sexOf } from "@/lib/crm/contacts";
+import { APPOINTMENT_STATUS } from "./types";
 
 type ImagingStudy = {
   id: string;
@@ -16,11 +18,9 @@ type ImagingStudy = {
 
 const C = {
   indigo:   [79,  70,  229] as [number, number, number],
-  violet:   [109, 40,  217] as [number, number, number],
   white:    [255, 255, 255] as [number, number, number],
   slate900: [15,  23,  42 ] as [number, number, number],
   slate500: [100, 116, 139] as [number, number, number],
-  slate300: [203, 213, 225] as [number, number, number],
   slate100: [241, 245, 249] as [number, number, number],
   slate50:  [248, 250, 252] as [number, number, number],
 };
@@ -157,7 +157,7 @@ export function generatePatientPDF({
   function emptyState(text: string) {
     doc.setFont("helvetica", "italic");
     doc.setFontSize(8.5);
-    doc.setTextColor(...C.slate300);
+    doc.setTextColor(...C.slate500);
     doc.text(text, ML + 3, y);
     y += 8;
   }
@@ -176,13 +176,13 @@ export function generatePatientPDF({
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7);
       doc.setTextColor(...C.slate500);
-      doc.text("Documento generado automaticamente por MediGest · Confidencial", ML, PH - 4);
-      doc.text(`Pagina ${p} de ${total}`, PW - MR, PH - 4, { align: "right" });
+      doc.text("Generado con Zensya · Confidencial", ML, PH - 4);
+      doc.text(`Página ${p} de ${total}`, PW - MR, PH - 4, { align: "right" });
     }
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // PAGE 1 — Resumen clinico
+  // Resumen del paciente
   // ═══════════════════════════════════════════════════════════════════════════
 
   // Header bar
@@ -191,7 +191,7 @@ export function generatePatientPDF({
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
   doc.setTextColor(...C.white);
-  doc.text("Resumen Clinico del Paciente", ML, 12);
+  doc.text("Resumen del paciente", ML, 12);
 
   const dateStr = new Date().toLocaleDateString("es-CL", {
     day: "2-digit",
@@ -221,45 +221,36 @@ export function generatePatientPDF({
   y += 12;
 
   labelValue("RUN", patient.run, col1, y);
-  labelValue("Edad", age !== null ? `${age} anos` : "-", col2, y);
+  labelValue("Edad", age !== null ? `${age} años` : "-", col2, y);
   y += 12;
 
-  labelValue("Telefono", patient.phone ?? "-", col1, y);
-  labelValue("Email", patient.email ?? "-", col2, y);
+  labelValue("Teléfono", patient.phone ?? "-", col1, y);
+  labelValue("Correo", patient.email ?? "-", col2, y);
   y += 12;
 
   const address = [patient.address, patient.city].filter(Boolean).join(", ");
-  labelValue("Direccion", address || "-", col1, y);
+  labelValue("Dirección", address || "-", col1, y);
 
-  const gender = patient.gender ? patient.gender : "-";
-  labelValue("Sexo", gender, col2, y);
+  const sex = sexOf(patient.gender);
+  labelValue("Sexo", sex ? SEX_LABEL[sex] : "-", col2, y);
   y += 14;
 
   // ── Historial de consultas ─────────────────────────────────────────────────
 
-  sectionHeader("Historial de consultas");
+  sectionHeader("Citas");
 
   if (appointments.length === 0) {
-    emptyState("Sin consultas registradas.");
+    emptyState("Todavía no tiene citas.");
   } else {
-    const aWidths = [40, 30, 35, 75];
-    tableHeader(["N° Cita", "Estado", "Fecha", "Medico a cargo"], aWidths);
-
-    const statusMap: Record<string, string> = {
-      COMPLETED: "Completada",
-      CANCELLED: "Cancelada",
-      NO_SHOW: "No asistio",
-      CONFIRMED: "Confirmada",
-      PENDING: "Agendada",
-    };
+    const aWidths = [45, 45, 90];
+    tableHeader(["Fecha", "Estado", "Con"], aWidths);
 
     appointments.forEach((appt, idx) => {
       const doctor = professionalName(appt.doctor, "-");
       tableRow(
         [
-          appt.id.slice(-9).toUpperCase(),
-          statusMap[appt.status] ?? appt.status,
           new Date(appt.startAt).toLocaleDateString("es-CL"),
+          APPOINTMENT_STATUS[appt.status]?.label ?? "-",
           doctor,
         ],
         aWidths,
@@ -272,10 +263,10 @@ export function generatePatientPDF({
   // ── Imagenologia ──────────────────────────────────────────────────────────
 
   ensureSpace(20);
-  sectionHeader("Estudios de imagenologia");
+  sectionHeader("Imágenes");
 
   if (studies.length === 0) {
-    emptyState("Sin estudios de imagenologia registrados.");
+    emptyState("Todavía no tiene imágenes.");
   } else {
     const iWidths = [65, 32, 55, 28];
     tableHeader(["Estudio", "Fecha", "Profesional", "Estado"], iWidths);
@@ -301,7 +292,7 @@ export function generatePatientPDF({
   sectionHeader("Tratamientos");
 
   if (treatments.length === 0) {
-    emptyState("Sin tratamientos registrados.");
+    emptyState("Todavía no tiene tratamientos.");
   } else {
     const tWidths = [70, 30, 45, 35];
     tableHeader(["Tratamiento", "Estado", "Avance", "Inicio"], tWidths);
@@ -325,91 +316,9 @@ export function generatePatientPDF({
     y += 4;
   }
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // PAGE 2 — Vitacora del profesional
-  // ═══════════════════════════════════════════════════════════════════════════
-
-  doc.addPage();
-
-  // Header bar
-  doc.setFillColor(...C.violet);
-  doc.rect(0, 0, PW, 18, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  doc.setTextColor(...C.white);
-  doc.text("Vitacora del Profesional", ML, 12);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.text(
-    `${patient.firstName} ${patient.lastName} · ${patient.run}`,
-    PW - MR,
-    12,
-    { align: "right" }
-  );
-
-  y = 28;
-
-  const completedAppts = appointments.filter((a) => a.status === "COMPLETED");
-
-  if (completedAppts.length === 0) {
-    doc.setFont("helvetica", "italic");
-    doc.setFontSize(9);
-    doc.setTextColor(...C.slate500);
-    doc.text(
-      "Sin consultas completadas. Las notas clinicas estaran disponibles",
-      ML + 3,
-      y
-    );
-    y += 5;
-    doc.text("cuando se registren las consultas del paciente.", ML + 3, y);
-  } else {
-    completedAppts.forEach((appt, idx) => {
-      ensureSpace(28);
-
-      const doctor = professionalName(appt.doctor, "-");
-
-      const dateLabel = new Date(appt.startAt).toLocaleDateString("es-CL", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-      });
-
-      // Card background
-      doc.setFillColor(250, 248, 255);
-      doc.setDrawColor(221, 214, 254);
-      doc.setLineWidth(0.3);
-      doc.roundedRect(ML, y, CW, 24, 2, 2, "FD");
-
-      // Accent left bar
-      doc.setFillColor(...C.violet);
-      doc.rect(ML, y, 3, 24, "F");
-
-      // Consulta label
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(8);
-      doc.setTextColor(...C.violet);
-      doc.text(`Consulta ${String(idx + 1).padStart(2, "0")}`, ML + 7, y + 6.5);
-
-      // Date + doctor
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8);
-      doc.setTextColor(...C.slate500);
-      doc.text(dateLabel, ML + 7, y + 12);
-      doc.text(`Dr./Dra. ${doctor}`, col2, y + 12);
-
-      // Notes
-      const notes = appt.notes?.trim();
-      doc.setFont("helvetica", notes ? "normal" : "italic");
-      doc.setFontSize(8.5);
-      doc.setTextColor(notes ? C.slate900[0] : C.slate300[0], notes ? C.slate900[1] : C.slate300[1], notes ? C.slate900[2] : C.slate300[2]);
-      const notesText = notes ?? "Sin notas clinicas registradas para esta consulta.";
-      const noteLines = doc.splitTextToSize(notesText, CW - 14);
-      doc.text(noteLines[0] as string, ML + 7, y + 18.5);
-
-      y += 28;
-    });
-  }
+  // Lo escrito en cada consulta no va aquí: se imprime desde su documento firmado.
+  ensureSpace(10);
+  emptyState("Lo escrito en cada consulta se imprime desde su documento, en Historia clínica.");
 
   // ── Footers on every page ─────────────────────────────────────────────────
 
@@ -421,5 +330,5 @@ export function generatePatientPDF({
     .toLowerCase()
     .replace(/\s+/g, "-");
   const dateSlug = new Date().toISOString().slice(0, 10);
-  doc.save(`resumen-clinico-${slug}-${dateSlug}.pdf`);
+  doc.save(`resumen-${slug}-${dateSlug}.pdf`);
 }
