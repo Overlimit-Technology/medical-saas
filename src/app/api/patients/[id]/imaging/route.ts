@@ -9,6 +9,9 @@ import { logClinicalAccess } from "@/server/audit/clinicalAccess";
 import { careOf } from "@/server/clinical/CareAccess";
 import { storageKeyBelongsTo } from "@/server/imaging/fileSignature";
 import { hasImagingFile } from "@/server/imaging/serveImaging";
+import { ImagingReadingService } from "@/server/imaging/ImagingReadingService";
+import { acceptThumb } from "@/lib/imaging/thumbnail";
+import { encryptField } from "@/server/security/fieldCrypto";
 import { StorageService } from "@/server/storage/StorageService";
 import { IMAGING_KINDS } from "@/server/imaging/fileSignature";
 import { PHOTO_CONSENT_CODE, PHOTO_CONSENT_MESSAGE, hasPhotoConsent } from "@/server/consents/PhotoConsent";
@@ -35,6 +38,10 @@ const createSchema = z.object({
   treatmentPlanId: z.string().max(40).nullable().optional(),
   appointmentId: z.string().max(40).nullable().optional(),
   clinicalVisitId: z.string().max(40).nullable().optional(),
+  /** Miniatura JPG que dibuja el navegador: la galería no baja la foto completa. */
+  thumbnail: z.string().max(100_000).nullable().optional(),
+  /** Informe en PDF que venía en el CD: el estudio al que pertenece. */
+  reportOfStudyId: z.string().max(40).nullable().optional(),
 });
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
@@ -42,27 +49,35 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], ["PATIENTS", "CLINICAL_VISITS"]);
 
-    const items = await prisma.patientImaging.findMany({
+    const rows = await prisma.patientImaging.findMany({
       where: { patientId: params.id, clinicId: session.clinicId },
       orderBy: { studiedAt: "desc" },
+      omit: { thumbnail: true },
     });
+    // El informe del CD no es una imagen aparte: va con su estudio.
+    const present = new Set(rows.map((r) => r.imagingStudyId).filter(Boolean));
+    const reports = new Map(rows.filter((r) => r.reportOfStudyId && present.has(r.reportOfStudyId)).map((r) => [r.reportOfStudyId!, r]));
+    const items = rows.filter((r) => !r.reportOfStudyId || !present.has(r.reportOfStudyId));
 
     // PA18: resumen de los estudios DICOM (modalidad, series e imágenes) para la lista.
     const studyIds = items.map((i) => i.imagingStudyId).filter((x): x is string => Boolean(x));
     const studies = studyIds.length
       ? await prisma.imagingStudy.findMany({
           where: { id: { in: studyIds }, clinicId: session.clinicId, deletedAt: null },
-          select: { id: true, modalities: true, seriesCount: true, instanceCount: true, status: true },
+          select: { id: true, modalities: true, description: true, seriesCount: true, instanceCount: true, status: true, portalSharedAt: true },
         })
       : [];
     const studyById = new Map(studies.map((s) => [s.id, s]));
 
     // PA14: nunca se entrega la dirección real del archivo; solo la ruta autenticada que lo sirve.
-    const shape = (item: (typeof items)[number], restricted: boolean) => ({
+    const file = (item: (typeof rows)[number]) => (hasImagingFile(item) ? `/api/patients/${params.id}/imaging/${item.id}/file` : null);
+    const shape = (item: (typeof items)[number], restricted: boolean, readings?: Awaited<ReturnType<typeof ImagingReadingService.latest>>) => ({
       imagingStudyId: item.imagingStudyId,
       dicom: item.imagingStudyId && studyById.get(item.imagingStudyId)
-        ? (({ modalities, seriesCount, instanceCount, status }) => ({ modalities, seriesCount, instanceCount, status }))(studyById.get(item.imagingStudyId)!)
+        ? (({ modalities, seriesCount, instanceCount, status, portalSharedAt }) => ({ modalities, seriesCount, instanceCount, status, shared: Boolean(portalSharedAt) }))(studyById.get(item.imagingStudyId)!)
         : null,
+      reading: readings?.get(item.id) ?? null,
+      reportUrl: !restricted && item.imagingStudyId && reports.has(item.imagingStudyId) ? file(reports.get(item.imagingStudyId)!) : null,
       id: item.id,
       studyName: item.studyName,
       doctorName: item.doctorName,
@@ -70,7 +85,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       studiedAt: item.studiedAt,
       hasFile: hasImagingFile(item),
       mimeType: restricted ? null : item.mimeType,
-      imageUrl: !restricted && hasImagingFile(item) ? `/api/patients/${params.id}/imaging/${item.id}/file` : null,
+      imageUrl: restricted ? null : file(item),
       observation: restricted ? null : item.observation,
       kind: item.kind,
       zone: restricted ? null : item.zone,
@@ -82,10 +97,11 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     // Sin permiso clínico, o sin atender a esta persona: solo la lista (nombre, fecha, quién lo subió, estado), sin
     // imagen ni observación.
     if (!canSeeClinical(session) || !(await careOf(session, params.id)).allowed) {
-      return NextResponse.json({ ok: true, restricted: true, items: items.map((item) => shape(item, true)) });
+      return NextResponse.json({ ok: true, restricted: true, canRead: false, items: items.map((item) => shape(item, true)) });
     }
     if (items.length) await logClinicalAccess(session, "imagenologia", { patient: params.id });
-    return NextResponse.json({ ok: true, restricted: false, items: items.map((item) => shape(item, false)) });
+    const [readings, canRead] = await Promise.all([ImagingReadingService.latest(session.clinicId, items.map((i) => i.id)), ImagingReadingService.canWrite(session)]);
+    return NextResponse.json({ ok: true, restricted: false, canRead, items: items.map((item) => shape(item, false, readings)) });
   } catch (error) {
     return apiError(error, "Error al cargar imagenología");
   }
@@ -122,15 +138,20 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       return NextResponse.json({ ok: false, code: PHOTO_CONSENT_CODE, error: PHOTO_CONSENT_MESSAGE }, { status: 409 });
     }
     // Los vínculos tienen que ser de este paciente y esta sede.
-    const [plan, appt, visit] = await Promise.all([
+    const [reportOf, plan, appt, visit] = await Promise.all([
+      d.reportOfStudyId ? prisma.imagingStudy.findFirst({ where: { id: d.reportOfStudyId, patientId: patient.id, clinicId: session.clinicId, deletedAt: null }, select: { id: true } }) : null,
       d.treatmentPlanId ? prisma.treatmentPlan.findFirst({ where: { id: d.treatmentPlanId, patientId: patient.id, clinicId: session.clinicId }, select: { id: true } }) : null,
       d.appointmentId ? prisma.appointment.findFirst({ where: { id: d.appointmentId, patientId: patient.id, clinicId: session.clinicId }, select: { id: true } }) : null,
       d.clinicalVisitId ? prisma.clinicalVisit.findFirst({ where: { id: d.clinicalVisitId, patientId: patient.id, clinicId: session.clinicId }, select: { id: true } }) : null,
     ]);
+    if (d.reportOfStudyId && (!reportOf || file?.mimeType !== "application/pdf")) {
+      return NextResponse.json({ ok: false, error: "El informe tiene que ser un PDF de un estudio de este paciente." }, { status: 400 });
+    }
     if ((d.treatmentPlanId && !plan) || (d.appointmentId && !appt) || (d.clinicalVisitId && !visit)) {
       return NextResponse.json({ ok: false, error: "El tratamiento, la cita o la atención no son de este paciente." }, { status: 400 });
     }
 
+    const thumb = acceptThumb(d.thumbnail);
     const item = await prisma.patientImaging.create({
       data: {
         clinicId: session.clinicId,
@@ -150,7 +171,10 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         treatmentPlanId: plan?.id ?? null,
         appointmentId: appt?.id ?? null,
         clinicalVisitId: visit?.id ?? null,
+        thumbnail: thumb ? encryptField(thumb) : null,
+        reportOfStudyId: reportOf?.id ?? null,
       },
+      select: { id: true },
     });
 
     if (file) await StorageService.attach(session.clinicId, file.storageKey, { ownerType: "PatientImaging", ownerId: item.id });

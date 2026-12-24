@@ -60,7 +60,10 @@ type Delegate = { findMany(args: unknown): Promise<Row[]> };
 const CONTENT: Partial<Record<(typeof EXPORT_SECTIONS)[number]["model"], object>> = {
   ClinicalRecord: { template: { select: { name: true } }, values: { select: { value: true, field: { select: { label: true } } } } },
   ExamOrder: { items: true },
+  PatientImaging: { readings: { orderBy: { createdAt: "asc" }, select: { text: true, authorName: true, createdAt: true } } },
 };
+/** Lo que no aporta a la persona y pesa: la miniatura es la misma imagen, más chica. */
+const WITHOUT: Partial<Record<(typeof EXPORT_SECTIONS)[number]["model"], object>> = { PatientImaging: { thumbnail: true } };
 
 /** De qué nota es cada fila, para saber si es reservada. */
 const NOTE_OF: Partial<Record<(typeof EXPORT_SECTIONS)[number]["model"], (row: Row) => unknown>> = {
@@ -129,7 +132,8 @@ export async function buildPatientExport(input: { clinicId: string; patientId: s
   const sections: ExportSection[] = [];
   for (const s of EXPORT_SECTIONS) {
     const include = CONTENT[s.model];
-    const rows = await delegateOf(s.model).findMany({ where: { patientId: patient.id }, take: MAX_ROWS + 1, ...(include ? { include } : {}) });
+    const omit = WITHOUT[s.model];
+    const rows = await delegateOf(s.model).findMany({ where: { patientId: patient.id }, take: MAX_ROWS + 1, ...(include ? { include } : {}), ...(omit ? { omit } : {}) });
     const truncated = rows.length > MAX_ROWS;
     const open = (row: Row) => {
       const note = reserved.get(String(NOTE_OF[s.model]?.(row)));

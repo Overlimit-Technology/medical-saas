@@ -131,12 +131,14 @@ export const DicomReviewService = {
   async priorStudies(actor: Actor, studyId: string) {
     const study = await studyOf(actor, studyId);
     const rows = await prisma.imagingStudy.findMany({
-      where: { clinicId: actor.clinicId, patientId: study.patientId, id: { not: study.id }, deletedAt: null, status: { in: ["READY", "PARTIAL"] }, ...(study.modalities.length ? { modalities: { hasSome: study.modalities } } : {}) },
+      where: { clinicId: actor.clinicId, patientId: study.patientId, id: { not: study.id }, deletedAt: null, status: { in: ["READY", "PARTIAL"] } },
       orderBy: [{ studyDate: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
-      take: 30,
+      take: 40,
       select: { id: true, description: true, studyDate: true, modalities: true, seriesCount: true, instanceCount: true },
     });
-    return rows.map((r) => ({ ...r, studyDate: r.studyDate?.toISOString() ?? null }));
+    // Primero los del mismo tipo: casi siempre se compara radiografía con radiografía.
+    const same = (r: { modalities: string[] }) => !study.modalities.length || r.modalities.some((m) => study.modalities.includes(m));
+    return [...rows.filter(same), ...rows.filter((r) => !same(r))].map((r) => ({ ...r, sameType: same(r), studyDate: r.studyDate?.toISOString() ?? null }));
   },
 
   // ── Compartir con el paciente ──────────────────────────────────────────────────────────────────────────────────

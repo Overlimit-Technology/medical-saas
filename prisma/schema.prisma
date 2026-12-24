@@ -1331,12 +1331,34 @@ model PatientImaging {
   clinicalVisitId String?
   /// PA18: el estudio DICOM que representa esta fila de la lista (kind DICOM).
   imagingStudyId  String?  @unique
+  /// Miniatura JPG (base64) de la foto o radiografía, cifrada. Los estudios DICOM usan la de su primera serie.
+  thumbnail       String?
+  /// Informe en PDF que venía en el mismo CD: el estudio al que pertenece. Se abre desde ese estudio.
+  reportOfStudyId String?
 
-  clinic  Clinic  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  clinic   Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient  Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  readings ImagingReading[]
 
   @@index([clinicId, patientId, studiedAt])
   @@index([clinicId, patientId, kind, zone])
+  @@index([reportOfStudyId])
+}
+
+/// Lectura de una imagen o estudio escrita por un profesional. Nunca se edita ni se borra: cada cambio es una versión
+/// nueva y la vigente es la última. El texto va cifrado con la clave clínica.
+model ImagingReading {
+  id               String   @id @default(cuid())
+  clinicId         String
+  patientImagingId String
+  text             String
+  authorId         String
+  authorName       String
+  createdAt        DateTime @default(now())
+
+  imaging PatientImaging @relation(fields: [patientImagingId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, patientImagingId, createdAt])
 }
 
 /// PS04 · Cada archivo guardado por la sede (imágenes, DICOM, documentos, adjuntos, firmas). El uso de la sede es la
@@ -1391,6 +1413,8 @@ model ImagingSeries {
   bodyPart          String?
   seriesNumber      Int?
   instanceCount     Int      @default(0)
+  /// Miniatura JPG (base64) de una imagen de la serie, cifrada. Se crea al importar o la primera vez que se abre.
+  thumbnail         String?
   createdAt         DateTime @default(now())
 
   study     ImagingStudy      @relation(fields: [studyId], references: [id], onDelete: Cascade)

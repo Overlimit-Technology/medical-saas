@@ -8,6 +8,7 @@ import { AuditService } from "@/server/audit/AuditService";
 import { requireCareAccess } from "@/server/clinical/CareAccess";
 import { decryptField, encryptField } from "@/server/security/fieldCrypto";
 import { StorageService } from "@/server/storage/StorageService";
+import { openThumb } from "@/server/imaging/thumbs";
 import { deleteDicomFile, dicomProvider, dicomStorageKey, dicomStudyFolder, dicomUploadTicket, readDicomHead } from "@/server/imaging/dicomStorage";
 
 /**
@@ -327,8 +328,10 @@ export const DicomService = {
   async manifest(actor: Actor, studyId: string) {
     const study = await loadStudy(actor, studyId);
     await requireCareAccess(actor, study.patientId);
-    const [patient, series] = await Promise.all([
+    const [patient, row, report, series] = await Promise.all([
       prisma.patient.findFirst({ where: { id: study.patientId, clinicId: actor.clinicId }, select: { id: true, firstName: true, lastName: true, run: true } }),
+      prisma.patientImaging.findUnique({ where: { imagingStudyId: study.id }, select: { id: true } }),
+      prisma.patientImaging.findFirst({ where: { clinicId: actor.clinicId, patientId: study.patientId, reportOfStudyId: study.id }, orderBy: { createdAt: "desc" }, select: { id: true } }),
       prisma.imagingSeries.findMany({
         where: { studyId: study.id, instanceCount: { gt: 0 } },
         orderBy: [{ seriesNumber: "asc" }, { createdAt: "asc" }],
@@ -338,6 +341,7 @@ export const DicomService = {
           description: true,
           bodyPart: true,
           seriesNumber: true,
+          thumbnail: true,
           instances: { orderBy: [{ instanceNumber: "asc" }, { uploadedAt: "asc" }], select: { id: true, instanceNumber: true, frames: true, rows: true, columns: true } },
         },
       }),
@@ -360,12 +364,16 @@ export const DicomService = {
       status: study.status,
       matchScore: study.matchScore,
       dicomPatient,
+      /** Fila de la ficha (para la lectura) y el informe que venía en el CD. */
+      imagingId: row?.id ?? null,
+      reportUrl: report ? `/api/patients/${study.patientId}/imaging/${report.id}/file` : null,
       series: series.map((s) => ({
         id: s.id,
         modality: s.modality,
         description: s.description,
         bodyPart: s.bodyPart,
         seriesNumber: s.seriesNumber,
+        thumb: openThumb(s.thumbnail),
         instances: s.instances.map((i) => ({ id: i.id, number: i.instanceNumber, frames: i.frames, rows: i.rows, columns: i.columns })),
       })),
     };

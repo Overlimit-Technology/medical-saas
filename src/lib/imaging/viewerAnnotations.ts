@@ -6,15 +6,15 @@
 
 /** Herramientas de medición y anotación que se guardan por estudio. Nombre de Cornerstone → nombre visible. */
 export const ANNOTATION_TOOLS = {
-  Length: "Longitud",
+  Length: "Distancia",
   Angle: "Ángulo",
-  CobbAngle: "Ángulo de Cobb",
-  EllipticalROI: "Elipse",
-  RectangleROI: "Rectángulo",
-  PlanarFreehandROI: "Mano alzada",
-  Probe: "Sonda HU",
-  ArrowAnnotate: "Flecha con texto",
-  Label: "Texto",
+  CobbAngle: "Ángulo de columna (Cobb)",
+  EllipticalROI: "Área redonda",
+  RectangleROI: "Área rectangular",
+  PlanarFreehandROI: "Área a mano",
+  Probe: "Densidad",
+  ArrowAnnotate: "Flecha con nota",
+  Label: "Nota",
 } as const;
 export type AnnotationToolName = keyof typeof ANNOTATION_TOOLS;
 export const isAnnotationTool = (name: unknown): name is AnnotationToolName => typeof name === "string" && Object.prototype.hasOwnProperty.call(ANNOTATION_TOOLS, name);
