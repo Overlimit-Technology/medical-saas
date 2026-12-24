@@ -209,6 +209,12 @@ test("integración: comisión por convenio, ajustes, aprobar, reabrir, boleta y 
   assert.deepEqual([row.liquidation.bonusAmount, row.liquidation.deductionAmount, row.liquidation.advanceAmount], [2600, 1000, 5000]);
   assert.equal(row.liquidation.invoiceAmount, invoiceAmount);
   assert.equal(row.liquidation.payableAmount, invoiceAmount - siiAmount - 5000);
+  // Cada profesional ve lo suyo, con la misma cuenta que administración.
+  const mine = (await P.myPayroll(doctor, month))!;
+  assert.equal(mine.status, "OPEN");
+  assert.deepEqual(mine.liquidation, row.liquidation);
+  assert.deepEqual(mine.items.map((i) => i.grossAmount).sort(), [30000, 50000]);
+  assert.equal((await P.myPayroll(otherDoctor, month))?.liquidation.grossAmount ?? 0, 0);
 
   // Aprobar congela; no se ajusta lo aprobado.
   const approved = await P.approve(admin, month, doctor.userId);
@@ -225,6 +231,8 @@ test("integración: comisión por convenio, ajustes, aprobar, reabrir, boleta y 
   row = (await P.getPayroll(admin, month)).rows.find((r) => r.doctorId === doctor.userId)!;
   assert.equal(row.frozen!.invoiceAmount, invoiceAmount, "congelada");
   assert.equal(row.liquidation.commissionAmount, 30000, "lo vivo sí cambia");
+  const mineApproved = (await P.myPayroll(doctor, month))!;
+  assert.deepEqual([mineApproved.status, mineApproved.liquidation.invoiceAmount, mineApproved.sessionCount, mineApproved.items.length], ["APPROVED", invoiceAmount, 2, 0]);
 
   // Reabrir, anular el descuento y volver a aprobar.
   await P.reopen(admin, month, doctor.userId);

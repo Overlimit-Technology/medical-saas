@@ -143,7 +143,7 @@ export default function Liquidaciones() {
                         <button type="button" onClick={() => toggle(r.doctorId)} aria-expanded={isOpen} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-surface-2">
                           <div className="min-w-0 flex-1">
                             <p className="truncate font-medium text-ink">{r.name}</p>
-                            <p className="truncate text-sm text-ink-2">{r.specialty || "Profesional"}</p>
+                            <p className="truncate text-sm text-ink-2">{r.former ? "Ya no está en el equipo" : r.specialty || "Profesional"}</p>
                           </div>
                           <span className="text-sm tabular-nums text-ink-2">{r.sessionCount} {r.sessionCount === 1 ? "sesión" : "sesiones"}</span>
                           <span className="w-28 text-right font-semibold tabular-nums text-ink">{formatCLP(r.grossAmount)}</span>

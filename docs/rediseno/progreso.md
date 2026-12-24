@@ -1308,11 +1308,8 @@ Pasa 5/5 en local. Todo lo creado en estas pruebas se borró.
 
 ## Configuración, página por página (24-12-2026, rama `rediseno-configuracion`)
 
-Rehechas todas las páginas de Configuración. Tipos y lint sin errores; `settingsServices` 11 de 11.
+Rehechas todas las páginas de Configuración. Ver D-259 a D-269.
 
-Falta antes de publicar:
-- Compilar (`next build`) y repetir las pruebas que usan reserva y vacaciones: `bookingWaitlist`, `vacaciones`, `waitlist`, `selfService`, `holidays`, `groupSessions`, `appointmentAutomations`, `plans`, `payroll`.
-- Confirmar en la app que se guarda una cita al pasarla a otra persona después de sacar a alguien del equipo.
-- Ver Formularios de anuncios en computador y la portada de Configuración con una cuenta que no administra.
-- Liquidaciones no lista a quien salió del equipo en el mes: revisar si se le debe algún pago.
-- Aplicar en producción, con permiso, las migraciones `20261225090000_horario_por_dia` y `20261225100000_tratamiento_activo`.
+- **Visto en la app local:** cada página en computador, y la portada con administración, coordinación, recepción y profesional. Una cita de alguien que salió se reasigna y queda guardada. Liquidaciones muestra a quien salió con lo que se le debe, y «Mis liquidaciones» del profesional da el mismo monto que administración. Menú con «Configuración» fija en notebook (1366 × 768) y celular.
+- **Pruebas:** pasan, salvo dos que dependen de la base local: `selfService` «en tiempo real» (la base local no reparte avisos entre conexiones) y `appointmentAutomations` «sin confirmar X horas antes» (cuenta también las citas de la clínica demo; ya fallaba en la versión publicada). Correrlas de a una: en paralelo sobre la misma clínica se cruzan.
+- **Antes de publicar, con permiso:** aplicar en producción `20261225090000_horario_por_dia` y `20261225100000_tratamiento_activo` (solo agregan columnas).

@@ -83,6 +83,16 @@ type ProfessionalPayoutDoctorRow = ProfessionalPayoutRow & {
   email: string;
 };
 
+/** Con algo que pagar en el mes fuera de las atenciones cobradas: ventas de la caja, bonos o anticipos, y boletas. */
+async function idsWithMoney(clinicId: string, month: string, from: Date, to: Date) {
+  const [sales, adjustments, invoices] = await Promise.all([
+    prisma.saleItem.findMany({ where: { doctorId: { not: null }, sale: { clinicId, status: { notIn: ["VOIDED", "REFUNDED"] }, createdAt: { gte: from, lt: to } } }, select: { doctorId: true }, distinct: ["doctorId"] }),
+    prisma.payoutAdjustment.findMany({ where: { clinicId, month, voidedAt: null }, select: { doctorId: true }, distinct: ["doctorId"] }),
+    prisma.professionalInvoice.findMany({ where: { clinicId, month }, select: { doctorId: true } }),
+  ]);
+  return [...sales, ...adjustments, ...invoices].map((r) => r.doctorId).filter((id): id is string => Boolean(id));
+}
+
 export class ProfessionalPayoutsService {
   /** Lo cobrado por las atenciones de cada profesional en el mes (GC03 lo usa como base del modo «cobrado − clínica»). */
   static async getMonthlyPayoutRows(
@@ -95,35 +105,9 @@ export class ProfessionalPayoutsService {
     const { from, to } = parseMonthBounds(month);
     const now = new Date();
 
-    const [settings, doctors, payments] = await Promise.all([
+    const [settings, withMoney, payments] = await Promise.all([
       ClinicSettingsService.getProfessionalPayoutSettings(clinicId),
-      prisma.user.findMany({
-        where: {
-          role: "DOCTOR",
-          status: "ACTIVE",
-          clinicMemberships: {
-            some: {
-              clinicId,
-              status: "ACTIVE",
-            },
-          },
-        },
-        select: {
-          id: true,
-          email: true,
-          profile: {
-            select: {
-              firstName: true,
-              lastName: true,
-            },
-          },
-          doctorProfile: {
-            select: {
-              specialty: true,
-            },
-          },
-        },
-      }),
+      idsWithMoney(clinicId, month, from, to),
       prisma.paymentHistory.findMany({
         where: {
           status: "PAID",
@@ -198,6 +182,25 @@ export class ProfessionalPayoutsService {
       payoutMap.set(doctorId, current);
     }
 
+    // Quienes están en el equipo, y quienes ya salieron pero tienen algo que cobrar del mes.
+    const doctors = await prisma.user.findMany({
+      where: {
+        role: "DOCTOR",
+        OR: [
+          { status: "ACTIVE", clinicMemberships: { some: { clinicId, status: "ACTIVE" } } },
+          { id: { in: [...Array.from(payoutMap.keys()), ...withMoney] } },
+        ],
+      },
+      select: {
+        id: true,
+        email: true,
+        status: true,
+        profile: { select: { firstName: true, lastName: true } },
+        doctorProfile: { select: { specialty: true } },
+        clinicMemberships: { where: { clinicId, status: "ACTIVE" }, select: { id: true } },
+      },
+    });
+
     const professionals: ProfessionalPayoutDoctorRow[] = doctors.map((doctor) => {
       const summary = payoutMap.get(doctor.id);
       const treatments = Array.from(summary?.treatments.values() ?? []).map((item) => ({
@@ -217,6 +220,7 @@ export class ProfessionalPayoutsService {
         email: doctor.email,
         name: buildDoctorName(doctor),
         specialty: doctor.doctorProfile?.specialty?.trim() ?? "",
+        former: doctor.status !== "ACTIVE" || !doctor.clinicMemberships.length,
         sessionCount: summary?.sessionCount ?? 0,
         grossAmount: Number((summary?.grossAmount ?? 0).toFixed(2)),
         treatments,
@@ -241,6 +245,7 @@ export class ProfessionalPayoutsService {
         doctorId: professional.doctorId,
         name: professional.name,
         specialty: professional.specialty,
+        former: professional.former,
         sessionCount: professional.sessionCount,
         grossAmount: professional.grossAmount,
         treatments: professional.treatments,
@@ -283,6 +288,12 @@ export class ProfessionalPayoutsService {
         continue;
       }
       const professional = professionals.find((p) => p.doctorId === row.doctorId);
+      if (row.former) {
+        // Ya no puede entrar a subir su boleta: el correo la llevaría a una página cerrada.
+        skippedCount += 1;
+        errors.push(`${row.name} ya no está en el equipo: descarga su liquidación y mándasela aparte.`);
+        continue;
+      }
       const recipientEmail = professional?.email.trim() ?? "";
       if (!recipientEmail) {
         skippedCount += 1;

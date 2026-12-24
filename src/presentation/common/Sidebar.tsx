@@ -196,7 +196,8 @@ export default function Sidebar({
     badge: m.counter ? counters?.[m.counter] ?? 0 : 0,
     badgeTone: m.counterTone ?? "accent",
   });
-  const allItems = shell.modules.map((m) => toItem(m));
+  // La del CRM lleva a la misma Configuración: en el buscador basta una.
+  const allItems = shell.modules.filter((m) => m.key !== "crmAjustes").map((m) => toItem(m));
   const view = useMemo(() => (shell.ctx ? buildMenu(shell.ctx, shell.menu) : null), [shell.ctx, shell.menu]);
   // Los accesos fijados se ven en los dos menús (Clínica y CRM), siempre arriba.
   const pinnedItems: NavItem[] = (view?.pinned ?? []).map((p) =>
@@ -307,7 +308,7 @@ export default function Sidebar({
         style={swapStyle(index)}
         className={cx(
           "group relative z-[1] flex items-center rounded-full text-[14px] font-medium leading-5 outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-accent/60",
-          rail ? "mx-auto h-11 w-11 shrink-0 justify-center" : "h-11 gap-3 pl-1.5 pr-3",
+          rail ? "mx-auto h-11 w-11 shrink-0 justify-center" : "h-11 shrink-0 gap-3 pl-1.5 pr-3 lg:[@media(max-height:820px)]:h-[38px]",
           active || hovered === item.href ? "text-slate-900" : "text-slate-600",
           swap && "zs-ws-swap"
         )}
@@ -405,8 +406,11 @@ export default function Sidebar({
 
   const footerBtn = cx(
     "flex items-center rounded-full text-[14px] font-medium text-slate-600 transition-colors duration-300 hover:bg-white/80 hover:text-slate-900",
-    rail ? "mx-auto h-11 w-11 justify-center" : "h-11 w-full gap-3 pl-1.5 pr-3"
+    rail ? "mx-auto h-11 w-11 justify-center" : "h-11 w-full gap-3 pl-1.5 pr-3 lg:[@media(max-height:820px)]:h-[38px]"
   );
+  const settings = view?.settings ?? null;
+  const inSettings = settings !== null && selectedHref === settings.href;
+  const SettingsIcon = iconFor(settings?.icon ?? "Settings");
 
   return (
     <>
@@ -599,6 +603,27 @@ export default function Sidebar({
 
           {/* Perfil y sesion */}
           <div className={cx("relative flex flex-col gap-0.5 border-t border-white/70 pb-3 pt-3", rail ? "px-2" : "px-3")}>
+            {settings ? (
+              <Link
+                href={settings.href}
+                aria-current={inSettings ? "page" : undefined}
+                aria-label={rail ? settings.label : undefined}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                  if (pathname !== settings.href) setPending(settings.href);
+                  setTip(null);
+                  setQuery("");
+                }}
+                onMouseEnter={showTip(settings.label)}
+                onMouseLeave={hideTip}
+                className={cx(footerBtn, inSettings && "bg-white/90 text-slate-900 shadow-[0_8px_22px_-10px_rgba(13,27,42,.35)]")}
+              >
+                <span className={cx("grid h-8 w-8 shrink-0 place-items-center rounded-full", inSettings && "bg-accent text-on-accent shadow-[0_6px_16px_-6px_rgb(var(--rd-accent)/.9)]")}>
+                  <SettingsIcon className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                </span>
+                {!rail && <span className="zs-label-in min-w-0 flex-1 text-left">{settings.label}</span>}
+              </Link>
+            ) : null}
             {shell.profile ? (
               <button type="button" onClick={editMenu} className={footerBtn} onMouseEnter={showTip("Personalizar menú")} onMouseLeave={hideTip} aria-label="Personalizar menú">
                 <span className="grid h-8 w-8 shrink-0 place-items-center">

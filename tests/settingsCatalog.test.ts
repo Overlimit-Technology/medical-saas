@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { canAccessRoute, modulesFor } from "../src/lib/navigation";
+import { sharedSettings } from "../src/lib/settings/access";
 import { ELSEWHERE, LEGACY_CRM_SECTIONS, PANEL_SLUGS, SETTING_GROUPS, SETTINGS, legacySettingHref, settingForSlug } from "../src/lib/settings/catalog";
 import { setupSteps } from "../src/lib/settings/setup";
 
@@ -31,6 +32,23 @@ test("cada ajuste tiene una pantalla real que Administración puede abrir (2 cli
 test("los ajustes de la sede son solo de Administración", () => {
   const recepcion = { role: "SECRETARY", permissions: ["AGENDA", "LEADS", "CHAT_META", "BOXES", "TREATMENTS"] };
   for (const slug of PANEL_SLUGS) assert.equal(canAccessRoute(`/configuracion/${slug}`, recepcion), false, slug);
+});
+
+test("quien no administra ve solo ajustes que puede abrir", () => {
+  const ids = (role: string, permissions: string[]) => {
+    const ctx = { role, permissions };
+    const s = sharedSettings(ctx);
+    const list = [...s.settings, ...s.elsewhere];
+    for (const d of list) assert.equal(canAccessRoute(d.href.split("?")[0], ctx), true, `${d.title} es un botón muerto`);
+    return list.map((d) => d.id).sort();
+  };
+  assert.deepEqual(ids("SECRETARY", ["AGENDA", "PATIENTS", "CAJA", "LEADS"]), []);
+  assert.deepEqual(ids("SECRETARY", ["USERS", "TREATMENTS", "BOXES"]), ["boxes", "resources", "team-vacations", "treatments", "users"]);
+  assert.deepEqual(ids("DOCTOR", ["AGENDA", "CLINICAL_VISITS"]), ["forms"]);
+  // Y tiene por dónde llegar: quien puede cambiar algo de la clínica ve «Configuración» en su menú.
+  const menu = (role: string, permissions: string[]) => modulesFor({ role, permissions }).some((m) => m.key === "configuracion");
+  assert.ok(menu("DOCTOR", ["AGENDA", "CLINICAL_VISITS"]) && menu("SECRETARY", ["TREATMENTS"]) && !menu("SECRETARY", ["AGENDA"]));
+  for (const slug of ["personalizacion", "pagos", "plan", "historial"]) assert.equal(canAccessRoute(`/configuracion/${slug}`, { role: "SECRETARY", permissions: ["BOXES", "TREATMENTS"] }), false, slug);
 });
 
 test("sin palabras técnicas en títulos ni descripciones", () => {

@@ -325,7 +325,7 @@ export function useLiquidacionesViewModel() {
 
   useEffect(() => {
     if (!emailFeedback) return;
-    const timeout = window.setTimeout(() => setEmailFeedback(null), 5000);
+    const timeout = window.setTimeout(() => setEmailFeedback(null), 15000);
     return () => window.clearTimeout(timeout);
   }, [emailFeedback]);
 
@@ -525,8 +525,8 @@ export function useLiquidacionesViewModel() {
                 : "success",
             message:
               result.warning && result.failedCount > 0
-                ? `Envio de boletas: ${pieces.join(", ")}. ${result.warning}`
-                : `Envio de boletas completado: ${pieces.join(", ")}.`,
+                ? `Envío de boletas: ${pieces.join(", ")}. ${result.warning}`
+                : `Envío de boletas completado: ${pieces.join(", ")}.${result.warning ? ` ${result.warning}` : ""}`,
           });
         } catch (sendError) {
           setEmailFeedback({

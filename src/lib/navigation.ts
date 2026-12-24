@@ -299,8 +299,8 @@ export const NAV_MODULES: NavModule[] = [
     icon: "Settings",
     group: "administracion",
     description: "Datos de la sede, boxes, tratamientos, reserva online y correos",
-    // Sesión 9: también quien administra boxes o tratamientos (p. ej. perfil Coordinador clínico).
-    canAccess: (ctx) => isAdmin(ctx) || (ctx.role !== "DOCTOR" && (perm(ctx, "BOXES") || perm(ctx, "TREATMENTS"))),
+    // También quien puede cambiar algo de la clínica: boxes o tratamientos (coordinación) y las fichas (profesionales).
+    canAccess: (ctx) => isAdmin(ctx) || ctx.role === "DOCTOR" || perm(ctx, "BOXES") || perm(ctx, "TREATMENTS"),
   },
 
   // ─── CRM (contactabilidad): su propio menú, al pasar a "CRM" en el encabezado del menú lateral ───
@@ -542,6 +542,10 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/configuracion/convenios", check: isAdmin },
   { prefix: "/configuracion/panel-recepcion", check: isAdmin },
   { prefix: "/configuracion/api", check: isAdmin },
+  { prefix: "/configuracion/personalizacion", check: isAdmin },
+  { prefix: "/configuracion/pagos", check: isAdmin },
+  { prefix: "/configuracion/plan", check: isAdmin },
+  { prefix: "/configuracion/historial", check: isAdmin },
   // Cada ajuste de la sede con pantalla propia: solo administración.
   ...PANEL_SLUGS.map((slug): RouteRule => ({ prefix: `/configuracion/${slug}`, check: isAdmin })),
   { prefix: "/configuracion", check: () => true },

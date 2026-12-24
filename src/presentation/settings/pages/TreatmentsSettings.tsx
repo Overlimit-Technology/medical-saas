@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { Plus, Search, Trash2 } from "lucide-react";
 import { FONASA_CODES, FONASA_CODE_PATTERN, fonasaLabel } from "@/lib/fonasa";
 import type { Treatment } from "@/domain/treatments/entities/Treatment";
+import { LinkIfAllowed } from "@/presentation/shell/LinkIfAllowed";
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
 import { Button, Field, Input, Select, formatCLP, normalizeText } from "@/presentation/ui";
 import { AutoInput, Choice, ItemList, ItemRow, SettingCard, SettingPage, SettingWait, request, useSetting, withCurrent } from "../kit";
@@ -139,7 +139,7 @@ function Editor({ item: t, update, remove }: { item: Treatment; update: (patch: 
       <div className="flex flex-col gap-3">
         <Choice
           label="¿Pedir un abono al reservar por internet?"
-          hint={<>Si no lo pagan a tiempo, la hora se libera. Funciona si tienes <Link href="/configuracion/pagos" className="font-semibold text-accent-strong hover:underline">pagos por internet</Link>.</>}
+          hint={<>Si no lo pagan a tiempo, la hora se libera. Funciona si tienes <LinkIfAllowed href="/configuracion/pagos">pagos por internet</LinkIfAllowed>.</>}
           value={mode}
           options={[{ value: "", label: "No" }, { value: "FIXED", label: "Un monto fijo" }, { value: "PERCENT", label: "Una parte del precio" }]}
           onChange={(v) => void update(v ? { depositMode: v, depositValue: v === "PERCENT" ? 30 : Math.max(1000, Math.round((t.price * 0.3) / 1000) * 1000) } : { depositMode: null, depositValue: null })}

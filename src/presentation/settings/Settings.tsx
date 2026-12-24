@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Bell, CalendarDays, Coins, FileText, Receipt, UserCircle } from "lucide-react";
-import { ProfileRepositoryHttp } from "@/data/profile/ProfileRepository";
-import { GetMyProfileUseCase } from "@/domain/profile/usecases/ProfileUseCases";
+import { useEffect, useState } from "react";
+import { Bell, CalendarDays, Coins, Receipt, UserCircle } from "lucide-react";
+import type { AccessContext } from "@/lib/navigation";
+import { sharedSettings } from "@/lib/settings/access";
 import { ELSEWHERE, SETTINGS } from "@/lib/settings/catalog";
+import { useShellContext } from "@/presentation/shell/useShell";
+import { ErrorState } from "@/presentation/ui";
 import { Loading, PageHead, View } from "@/presentation/ui/zs";
 import SettingsHub, { type SettingItem } from "./SettingsHub";
 import SetupGuide from "./SetupGuide";
@@ -12,25 +14,20 @@ import { settingIcon } from "./settingIcons";
 
 /** Configuración: una sola para toda la app (clínica y CRM). El mapa de ajustes está en `src/lib/settings/catalog.ts`. */
 export default function Settings() {
-  const getMyProfileUseCase = useMemo(() => new GetMyProfileUseCase(new ProfileRepositoryHttp()), []);
-  const [role, setRole] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    getMyProfileUseCase
-      .execute()
-      .then((profile) => setRole(profile.role))
-      .catch(() => setRole(null))
-      .finally(() => setLoading(false));
-  }, [getMyProfileUseCase]);
-
-  if (loading) return <Loading shape="cards" />;
-  return role === "ADMIN" ? <AdminSettings /> : <StaffSettings role={role} />;
+  const shell = useShellContext();
+  const ctx = shell?.ctx;
+  if (!ctx) return shell?.profileError ? <ErrorState title="No pudimos abrir Configuración" description="Revisa tu conexión e intenta de nuevo." onRetry={() => void shell.retryProfile()} /> : <Loading shape="cards" />;
+  return ctx.role === "ADMIN" || ctx.isSuperAdmin ? <AdminSettings /> : <StaffSettings ctx={ctx} />;
 }
 
 const PERSONAL: SettingItem[] = [
   { id: "me", group: "Mi cuenta", title: "Mis datos y foto", description: "Nombre, correo, teléfono y contraseña.", href: "/mi-cuenta", icon: UserCircle, keywords: "perfil nombre foto contraseña clave correo cuenta" },
   { id: "my-vacations", group: "Mi cuenta", title: "Mis vacaciones", description: "Pide días y revisa cuántos te quedan.", href: "/mi-cuenta?tab=vacaciones", icon: CalendarDays, keywords: "vacaciones dias libres ausencia permiso" },
+];
+
+const DOCTOR_ONLY: SettingItem[] = [
+  { id: "boleta", group: "Mi cuenta", title: "Mi boleta de honorarios", description: "Datos para emitir tu boleta del mes.", href: "/mi-cuenta?tab=boleta", icon: Receipt, keywords: "boleta sii honorarios" },
+  { id: "my-payouts", group: "Mi cuenta", title: "Mis liquidaciones", description: "Lo que te corresponde cada mes.", href: "/mi-cuenta?tab=liquidaciones", icon: Coins, keywords: "pagos sueldo liquidacion" },
 ];
 
 type Summary = {
@@ -116,20 +113,20 @@ function AdminSettings() {
   );
 }
 
-function StaffSettings({ role }: { role: string | null }) {
+/** Quien no administra: lo suyo, y de la clínica solo lo que su cargo le deja cambiar. */
+function StaffSettings({ ctx }: { ctx: AccessContext }) {
+  const shared = sharedSettings(ctx);
   const items: SettingItem[] = [
     ...PERSONAL,
-    ...(role === "DOCTOR"
-      ? [{ id: "boleta", group: "Mi cuenta", title: "Mi boleta de honorarios", description: "Datos para emitir tu boleta del mes.", href: "/mi-cuenta?tab=boleta", icon: Receipt, keywords: "boleta sii honorarios" }]
-      : []),
-    { id: "my-payouts", group: "Mi cuenta", title: "Mis liquidaciones", description: "Lo que te corresponde cada mes.", href: "/mi-cuenta?tab=liquidaciones", icon: Coins, keywords: "pagos sueldo liquidacion" },
-    { id: "forms", group: "Trabajo clínico", title: "Fichas y documentos", description: "Tus recetas, órdenes e informes.", href: "/plantillas", icon: FileText, keywords: "plantillas formulario anamnesis" },
-    { id: "notifications", group: "Trabajo clínico", title: "Notificaciones", description: "Avisos de citas, llegadas y mensajes.", href: "/notificaciones", icon: Bell, keywords: "avisos alertas" },
+    ...(ctx.role === "DOCTOR" ? DOCTOR_ONLY : []),
+    { id: "notifications", group: "Mi cuenta", title: "Notificaciones", description: "Avisos de citas, llegadas y mensajes.", href: "/notificaciones", icon: Bell, keywords: "avisos alertas" },
+    ...shared.settings.map((d) => ({ ...d, group: "La clínica", icon: settingIcon(d.icon) })),
+    ...shared.elsewhere.map(({ where, ...d }) => ({ ...d, group: where, icon: settingIcon(d.icon), searchOnly: true })),
   ];
 
   return (
     <View label="Configuración">
-      <PageHead tag="Configuración" title="Tus" accent="ajustes" lead="Lo tuyo, en un solo lugar." />
+      <PageHead tag="Configuración" title="Tus" accent="ajustes" lead={shared.settings.length ? "Lo tuyo, y lo que puedes cambiar en la clínica." : "Lo tuyo, en un solo lugar."} />
       <SettingsHub items={items} />
     </View>
   );

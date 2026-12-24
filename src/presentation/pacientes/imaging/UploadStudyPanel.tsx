@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { FileImage, ShieldCheck, Upload } from "lucide-react";
+import { LinkIfAllowed } from "@/presentation/shell/LinkIfAllowed";
 import { Button, Field, Input, Select, SidePanel, Textarea } from "@/presentation/ui";
 import type { TreatmentPlanItem } from "../types";
 
@@ -238,7 +238,7 @@ export default function UploadStudyPanel({
             {full ? (
               <>
                 {" "}
-                <Link href="/configuracion/plan" className="font-semibold underline">Ver el plan</Link>
+                <LinkIfAllowed href="/configuracion/plan" className="font-semibold underline" otherwise="Avísale a administración.">Ver el plan</LinkIfAllowed>
               </>
             ) : null}
           </p>

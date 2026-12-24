@@ -392,6 +392,11 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-262 | La contraseña y el PIN cifrados no salen de la base si nadie los pide (`src/lib/prisma.ts`). |
 | D-263 | Quien sale del equipo libera su cupo del plan, sus citas quedan en una columna propia de la Agenda y la administración puede devolverle el acceso. Una cuenta suspendida por Zensya no se reactiva desde la clínica. |
 | D-264 | Al reservar o cambiar una hora, vacaciones y sede se leen por la misma conexión de la operación (antes podía esperar 20 s y fallar). |
+| D-265 | **Liquidaciones** incluye a quien salió del equipo si tiene algo por pagar ese mes (atenciones, ventas, bonos, anticipos o boleta). No se le manda el correo, porque ya no puede entrar: la administración le envía su liquidación aparte. |
+| D-266 | En Configuración, quien no administra ve solo lo que puede abrir (`src/lib/settings/access.ts`): boxes, tratamientos, equipo y fichas según su permiso. Los profesionales también la tienen en el menú, porque ahí están sus fichas y documentos. «Mis liquidaciones» y «Mi boleta» son solo de profesionales. |
+| D-267 | «Configuración» va fija al pie del menú, en Clínica y en CRM, y no se puede fijar arriba. Motivo: en un notebook quedaba escondida bajo el resto del menú. |
+| D-268 | «Mis liquidaciones» del profesional usa la misma cuenta que revisa administración (`myPayroll`): comisiones, bonos, descuentos, anticipos y retención. Antes de aprobarse dice «En revisión» y no muestra los motivos de los ajustes; aprobada, el monto queda fijo. |
+| D-269 | Los enlaces a pantallas que un cargo no abre usan `LinkIfAllowed`: en vez de llevar a «No tienes acceso», dicen a quién pedírselo. |
 
 ## CRM · Comentarios de Instagram · 2026-12-06
 

@@ -26,6 +26,7 @@ type Row = {
   doctorId: string;
   name: string;
   specialty: string;
+  former: boolean;
   sessionCount: number;
   liquidation: Liquidation;
   frozen: Liquidation | null;
@@ -200,6 +201,7 @@ export default function PayrollReview({ month, monthLabel, onChange }: { month: 
                     <tr key={r.doctorId}>
                       <td className="px-5 py-3">
                         <span className="font-medium text-ink">{r.name}</span>
+                        {r.former ? <span className="block text-xs text-warning">Ya no está en el equipo: mándale su liquidación aparte.</span> : null}
                         <span className="block text-xs text-ink-3">
                           {r.sessionCount} atenciones · {l.payMode === "COMMISSION" ? "por comisiones" : "cobrado − clínica"}
                         </span>

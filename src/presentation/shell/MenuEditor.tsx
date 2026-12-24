@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { ArrowLeft, Eye, EyeOff, Lock, Pin, PinOff, Plus, Search } from "lucide-react";
 import { destinationsFor, searchDestinations } from "@/lib/destinations";
-import { GROUP_LABEL, GROUP_OF, MAX_PINNED, buildMenu, isLocked, moveModule, movePinned, toggleHidden, togglePin, type MenuLayout } from "@/lib/menu";
+import { GROUP_LABEL, GROUP_OF, MAX_PINNED, SETTINGS_HREF, buildMenu, isLocked, moveModule, movePinned, toggleHidden, togglePin, type MenuLayout } from "@/lib/menu";
 import type { AccessContext, ModuleKey, Workspace } from "@/lib/navigation";
 import { screenIcon as glyph } from "./screenIcons";
 
@@ -41,7 +41,7 @@ export default function MenuEditor({ ctx, value, onChange, workspace }: { ctx: A
   latest.current = value;
 
   const view = useMemo(() => buildMenu(ctx, value), [ctx, value]);
-  const options = useMemo(() => destinationsFor(ctx).filter((d) => !value.pinned.includes(d.href)), [ctx, value.pinned]);
+  const options = useMemo(() => destinationsFor(ctx).filter((d) => d.href !== SETTINGS_HREF && !value.pinned.includes(d.href)), [ctx, value.pinned]);
   const found = searchDestinations(options, query);
   const full = value.pinned.length >= MAX_PINNED;
 

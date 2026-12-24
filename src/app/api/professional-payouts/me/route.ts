@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession } from "@/server/auth/requireSession";
-import { ProfessionalPayoutsService } from "@/server/professional-payouts/ProfessionalPayoutsService";
+import { myPayroll } from "@/server/professional-payouts/PayrollService";
 
 export const dynamic = "force-dynamic";
 
 const monthSchema = z.object({
-  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes invalido. Usa el formato YYYY-MM."),
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Elige un mes válido."),
 });
 
 export async function GET(req: Request) {
@@ -21,27 +21,13 @@ export async function GET(req: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: parsed.error.issues[0]?.message ?? "Mes invalido." },
+        { ok: false, error: parsed.error.issues[0]?.message ?? "Elige un mes válido." },
         { status: 400 },
       );
     }
 
-    const data = await ProfessionalPayoutsService.getMonthlyPayouts(
-      session.clinicId,
-      parsed.data.month,
-    );
-
-    // Filter to only the current user's data
-    const myRow = data.professionals.find((p) => p.doctorId === session.userId) ?? null;
-
-    return NextResponse.json({
-      ok: true,
-      data: {
-        settings: data.settings,
-        professional: myRow,
-      },
-    });
+    return NextResponse.json({ ok: true, data: await myPayroll(session, parsed.data.month) });
   } catch (error) {
-    return apiError(error, "No se pudo cargar tu liquidacion.");
+    return apiError(error, "No se pudo cargar tu liquidación.");
   }
 }

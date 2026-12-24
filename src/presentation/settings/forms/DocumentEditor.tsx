@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { SeparatorHorizontal, Trash2 } from "lucide-react";
 import { TEMPLATE_VARIABLES, type FieldType } from "@/domain/form-templates/entities/FormTemplate";
 import { DOCUMENT_VARIABLES, type DocumentTemplateType } from "@/lib/documents/documentTemplate";
+import { LinkIfAllowed } from "@/presentation/shell/LinkIfAllowed";
 import WysiwygEditor, { type WysiwygEditorApi } from "@/presentation/common/WysiwygEditor";
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
 import { useClinicBranding } from "@/presentation/common/useClinicBranding";
@@ -152,7 +152,7 @@ export default function DocumentEditor({ type, doc, admin, onBack, onSaved, onRe
             <Field label="Nombre" hint="Así aparece para el equipo y arriba del documento."><Input value={draft.name} maxLength={120} autoFocus={!doc} placeholder={def.placeholder} onChange={(e) => set({ name: e.target.value })} /></Field>
             <ToggleRow
               title="Poner el logo de la clínica"
-              hint={!brand.loading && !brand.logoUrl ? <>Todavía no subes tu logo. <Link href="/configuracion/personalizacion" className="font-semibold text-accent-strong hover:underline" onClick={(e) => e.stopPropagation()}>Súbelo aquí</Link></> : undefined}
+              hint={!brand.loading && !brand.logoUrl ? <>La clínica todavía no tiene logo. <LinkIfAllowed href="/configuracion/personalizacion" otherwise="Lo sube administración.">Súbelo aquí</LinkIfAllowed></> : undefined}
               checked={draft.includeLogo}
               onChange={(includeLogo) => set({ includeLogo })}
             />

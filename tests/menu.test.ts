@@ -52,7 +52,15 @@ test("Inicio y Configuración no se pueden ocultar", () => {
   assert.equal(toggleHidden(EMPTY_MENU, "inicio"), EMPTY_MENU);
   assert.equal(toggleHidden(EMPTY_MENU, "configuracion"), EMPTY_MENU);
   assert.deepEqual(readMenu({ version: 1, pinned: [], hidden: ["inicio", "configuracion", "caja"], order: [] })?.hidden, ["caja"]);
-  assert.ok(keys(buildMenu(admin, { ...EMPTY_MENU, hidden: ["inicio", "configuracion"] })).includes("configuracion"));
+  assert.equal(buildMenu(admin, { ...EMPTY_MENU, hidden: ["inicio", "configuracion"] }).settings?.key, "configuracion");
+});
+
+test("Configuración va fija al pie: una sola vez, aunque alguien la hubiera fijado arriba", () => {
+  const v = buildMenu(admin, readMenu({ version: 1, pinned: ["/configuracion", "/caja"], hidden: [], order: [] })!);
+  assert.equal(v.settings?.href, "/configuracion");
+  assert.deepEqual(v.pinned.map((p) => p.href), ["/caja"]);
+  assert.ok(!keys(v).some((k) => k === "configuracion" || k === "crmAjustes"));
+  assert.equal(buildMenu({ role: "SECRETARY", permissions: ["AGENDA"] }, EMPTY_MENU).settings, null);
 });
 
 test("Incidentes no va en el menú, pero se puede fijar", () => {

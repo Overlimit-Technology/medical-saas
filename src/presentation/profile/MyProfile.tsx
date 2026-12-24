@@ -44,8 +44,8 @@ export default function MyProfile() {
       { id: "datos", label: "Mis datos", icon: UserCircle },
       { id: "vacaciones", label: "Vacaciones", icon: CalendarDays },
     ];
-    if (role === "DOCTOR") list.push({ id: "boleta", label: "Mi boleta", icon: Receipt });
-    if (role === "DOCTOR" || role === "SECRETARY") list.push({ id: "liquidaciones", label: "Liquidaciones", icon: Coins });
+    // Solo se liquida a profesionales: a los demás cargos les saldría siempre vacío.
+    if (role === "DOCTOR") list.push({ id: "boleta", label: "Mi boleta", icon: Receipt }, { id: "liquidaciones", label: "Liquidaciones", icon: Coins });
     list.push({ id: "seguridad", label: "Seguridad", icon: ShieldCheck });
     if (role === "ADMIN" || role === "SECRETARY") list.push({ id: "pantalla", label: "Modo privado", icon: EyeOff });
     return list;
@@ -57,7 +57,7 @@ export default function MyProfile() {
 
   return (
     <View label="Mi perfil">
-      <PageHead tag="Mi perfil" title="Tu cuenta," accent="en un solo lugar" lead="Tus datos, tus vacaciones, tus pagos y la seguridad de tu cuenta." />
+      <PageHead tag="Mi perfil" title="Tu cuenta," accent="en un solo lugar" lead={`Tus datos, tus vacaciones${role === "DOCTOR" ? ", tus pagos" : ""} y la seguridad de tu cuenta.`} />
       {loading ? (
         <Loading shape="form" />
       ) : (

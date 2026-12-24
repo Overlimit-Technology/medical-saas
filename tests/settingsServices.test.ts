@@ -14,6 +14,7 @@ import { FormTemplatesService } from "../src/server/form-templates/FormTemplates
 import { HolidayError, HolidayService } from "../src/server/holidays/HolidayService";
 import { resolveEmailTemplate } from "../src/server/notifications/emailTemplates";
 import { planUsage } from "../src/server/plans/EntitlementsService";
+import { addAdjustment, getPayroll } from "../src/server/professional-payouts/PayrollService";
 import { TeamService } from "../src/server/team/TeamService";
 import { TreatmentsService } from "../src/server/treatments/TreatmentsService";
 
@@ -55,6 +56,7 @@ after(async () => {
     await prisma.clinicalRecord.deleteMany({ where: { clinicId } });
     await prisma.formTemplate.deleteMany({ where: { clinicId } });
     await prisma.resource.deleteMany({ where: { clinicId } });
+    await prisma.payoutAdjustment.deleteMany({ where: { clinicId } });
     await prisma.auditLog.deleteMany({ where: { clinicId } }).catch(() => undefined);
     await prisma.patient.deleteMany({ where: { clinicId } });
     await prisma.clinic.delete({ where: { id: clinicId } });
@@ -138,6 +140,14 @@ test("equipo: quien sale libera su cupo, sus citas quedan avisadas y puede volve
   assert.deepEqual(await TeamService.remove(nadia, me), { softDeleted: true });
   assert.equal((await planUsage(ids.clinic)).professionals, 1, "deja libre su cupo del plan");
   assert.equal((await DoctorsService.list(ids.clinic)).some((d) => d.id === nadia), false);
+  // Lo que se le debe del mes sigue en Liquidaciones, aunque ya no esté; otro mes, sin nada suyo, no aparece.
+  const pay = { userId: ids.admin, clinicId: ids.clinic, role: "ADMIN", permissions: [] };
+  const paid = async (month: string) => (await getPayroll(pay, month)).rows.map((r) => [r.name, r.former, r.liquidation.payableAmount]);
+  await addAdjustment(pay, { doctorId: nadia, month: "2026-03", kind: "BONUS", mode: "AMOUNT", value: 10000, reason: "Turno extra" });
+  const march = await paid("2026-03");
+  assert.deepEqual(march.map((r) => r.slice(0, 2)).sort(), [["Dora Prueba", false], ["Nadia Prueba", true]]);
+  assert.ok(Number(march.find((r) => r[0] === "Nadia Prueba")![2]) > 0);
+  assert.deepEqual((await paid("2026-02")).map((r) => r[0]), ["Dora Prueba"]);
   assert.deepEqual(await TeamService.former(ids.clinic), [{ id: nadia, name: "Nadia Prueba", job: "Profesional", upcoming: 1, nextAppointmentId: appt.id }]);
   assert.equal(await TeamService.formerWith(ids.clinic, { email: `${tag}-NADIA@prueba.local`, rut: "1-9" }), "Nadia Prueba", "reconoce el correo");
   assert.equal(await TeamService.formerWith(ids.clinic, { email: "otra@prueba.local", rut: `${tag}5` }), "Nadia Prueba", "reconoce el RUT");

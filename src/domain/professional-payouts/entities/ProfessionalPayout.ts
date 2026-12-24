@@ -14,6 +14,8 @@ export type ProfessionalPayoutRow = {
   doctorId: string;
   name: string;
   specialty: string;
+  /** Ya no está en el equipo, pero hay algo suyo que pagar en el mes. */
+  former?: boolean;
   sessionCount: number;
   grossAmount: number;
   treatments: ProfessionalPayoutTreatmentBreakdown[];

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LinkIfAllowed } from "@/presentation/shell/LinkIfAllowed";
 import { formatBytes, type StorageUsage } from "@/lib/storage/storageLimits";
 
 /** PS04 · Barra del espacio de la sede. `compact`: una línea, para Ficha › Documentos. */
@@ -26,9 +26,9 @@ export function StorageUsageBar({ usage, compact = false }: { usage: StorageUsag
         <div className="min-w-[80px] flex-1">{bar}</div>
         <span className="shrink-0 tabular-nums">{text}</span>
         {usage.level >= 80 ? (
-          <Link href="/configuracion/plan" className="shrink-0 font-semibold text-accent-strong hover:underline">
+          <LinkIfAllowed href="/configuracion/plan" className="shrink-0 font-semibold text-accent-strong hover:underline" otherwise={<b className="shrink-0">{usage.level === 100 ? "Lleno" : "Casi lleno"}</b>}>
             {usage.level === 100 ? "Lleno · ver plan" : "Ver plan"}
-          </Link>
+          </LinkIfAllowed>
         ) : null}
       </div>
     );

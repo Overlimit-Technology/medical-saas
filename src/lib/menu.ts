@@ -53,6 +53,10 @@ export const GROUP_OF: Record<ModuleKey, MenuGroup> = {
 
 export const MAX_PINNED = 12;
 
+/** Configuración va fija al pie del menú, en Clínica y en CRM: siempre a la vista y una sola vez. */
+export const SETTINGS_HREF = "/configuracion";
+const isSettings = (key: ModuleKey) => key === "configuracion" || key === "crmAjustes";
+
 export type MenuLayout = {
   version: 1;
   /** Direcciones fijadas arriba, en orden (pantallas del menú o cualquier otra). */
@@ -83,7 +87,7 @@ export function readMenu(raw: unknown): MenuLayout | null {
   const { pinned, hidden, order } = parsed.data;
   return {
     version: 1,
-    pinned: uniq(pinned.filter((h) => DESTINATION_BY_HREF.has(h))).slice(0, MAX_PINNED),
+    pinned: uniq(pinned.filter((h) => DESTINATION_BY_HREF.has(h) && h !== SETTINGS_HREF)).slice(0, MAX_PINNED),
     hidden: uniq(hidden.filter(isKey)).filter((k) => !ALWAYS_VISIBLE.has(k)),
     order: uniq(order.filter(isKey)),
   };
@@ -115,7 +119,7 @@ export function applyOrder<T extends { key: ModuleKey }>(items: T[], order: read
 
 export type MenuEntry = { href: string; label: string; icon: string; module: Module | null };
 export type MenuSection = { group: MenuGroup; workspace: Workspace; items: Module[] };
-export type MenuView = { pinned: MenuEntry[]; sections: MenuSection[]; hidden: Module[] };
+export type MenuView = { pinned: MenuEntry[]; sections: MenuSection[]; hidden: Module[]; settings: Module | null };
 
 /** El menú tal como se dibuja: fijados, grupos en orden y lo oculto (para poder volver a mostrarlo). */
 export function buildMenu(ctx: AccessContext, layout: MenuLayout): MenuView {
@@ -131,10 +135,10 @@ export function buildMenu(ctx: AccessContext, layout: MenuLayout): MenuView {
     });
   const pinnedHrefs = new Set(pinned.map((p) => p.href));
   const hiddenKeys = new Set<ModuleKey>(layout.hidden.filter((k) => !ALWAYS_VISIBLE.has(k)));
-  const rest = applyOrder(all, layout.order).filter((m) => !pinnedHrefs.has(m.href));
+  const rest = applyOrder(all, layout.order).filter((m) => !pinnedHrefs.has(m.href) && !isSettings(m.key));
   const shown = rest.filter((m) => !hiddenKeys.has(m.key));
   // El inicio del CRM se va si no queda ninguna sección del CRM a la vista.
-  const crmLeft = shown.some((m) => m.workspace === "crm" && m.key !== "crmInicio") || pinned.some((p) => p.module?.workspace === "crm");
+  const crmLeft = all.some((m) => m.key === "crmAjustes") || shown.some((m) => m.workspace === "crm" && m.key !== "crmInicio") || pinned.some((p) => p.module?.workspace === "crm");
   const visible = shown.filter((m) => m.key !== "crmInicio" || crmLeft);
   return {
     pinned,
@@ -143,6 +147,7 @@ export function buildMenu(ctx: AccessContext, layout: MenuLayout): MenuView {
       return { group, workspace: items[0]?.workspace ?? (group.startsWith("crm") ? ("crm" as const) : ("clinica" as const)), items };
     }).filter((s) => s.items.length > 0),
     hidden: rest.filter((m) => hiddenKeys.has(m.key)),
+    settings: all.find((m) => m.key === "configuracion") ?? null,
   };
 }
 

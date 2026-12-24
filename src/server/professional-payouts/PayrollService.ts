@@ -67,11 +67,17 @@ export type PayrollAdjustmentView = {
   createdAt: string;
 };
 
+/** Lo que atendió en el mes, por tratamiento. */
+export type PayrollItem = { name: string; sessionCount: number; grossAmount: number };
+
 export type PayrollRow = {
   doctorId: string;
   name: string;
   specialty: string;
+  /** Ya no está en el equipo, pero hay algo suyo que pagar en el mes. */
+  former: boolean;
   sessionCount: number;
+  items: PayrollItem[];
   liquidation: Liquidation;
   adjustments: PayrollAdjustmentView[];
   /** Boleta del mes (GC09) si existe. */
@@ -87,11 +93,15 @@ async function cajaByDoctor(clinicId: string, month: string) {
   const { gte, lt } = monthBounds(month);
   const items = await prisma.saleItem.findMany({
     where: { doctorId: { not: null }, sale: { clinicId, status: { notIn: ["VOIDED", "REFUNDED"] }, createdAt: { gte, lt } } },
-    select: { doctorId: true, total: true, quantity: true, commissionAmount: true },
+    select: { doctorId: true, description: true, total: true, quantity: true, commissionAmount: true },
   });
-  const out = new Map<string, { gross: number; commission: number; units: number }>();
+  const out = new Map<string, { gross: number; commission: number; units: number; items: Map<string, PayrollItem> }>();
   for (const i of items) {
-    const row = out.get(i.doctorId!) ?? { gross: 0, commission: 0, units: 0 };
+    const row = out.get(i.doctorId!) ?? { gross: 0, commission: 0, units: 0, items: new Map<string, PayrollItem>() };
+    const item = row.items.get(i.description) ?? { name: i.description, sessionCount: 0, grossAmount: 0 };
+    item.sessionCount += i.quantity;
+    item.grossAmount += i.total;
+    row.items.set(i.description, item);
     row.gross += i.total;
     row.commission += i.commissionAmount;
     row.units += i.quantity;
@@ -134,12 +144,38 @@ function frozenOf(inv: {
 export async function getPayroll(s: PayrollSession, month: string) {
   requireManage(s);
   requireMonth(month);
+  return payrollOf(s.clinicId, month);
+}
+
+export type MyPayroll = {
+  status: "OPEN" | "APPROVED" | "PAID";
+  sessionCount: number;
+  liquidation: Liquidation;
+  /** Vacío si ya no suma lo aprobado, porque hubo cobros después. */
+  items: PayrollItem[];
+};
+
+/** Lo de uno mismo en el mes, con la misma cuenta que ve administración. Los motivos de cada ajuste van en la liquidación aprobada. */
+export async function myPayroll(s: Pick<PayrollSession, "userId" | "clinicId">, month: string): Promise<MyPayroll | null> {
+  requireMonth(month);
+  const row = (await payrollOf(s.clinicId, month)).rows.find((r) => r.doctorId === s.userId);
+  if (!row) return null;
+  const liquidation = row.frozen ?? row.liquidation;
+  return {
+    status: row.invoice?.status === "PAID" ? "PAID" : row.approved ? "APPROVED" : "OPEN",
+    sessionCount: row.sessionCount,
+    liquidation,
+    items: row.items.reduce((a, i) => a + i.grossAmount, 0) === liquidation.grossAmount ? row.items : [],
+  };
+}
+
+async function payrollOf(clinicId: string, month: string) {
   const [{ settings, professionals }, caja, rules, adjustments, invoices] = await Promise.all([
-    ProfessionalPayoutsService.getMonthlyPayoutRows(s.clinicId, month),
-    cajaByDoctor(s.clinicId, month),
-    prisma.commissionRule.findMany({ where: { clinicId: s.clinicId }, select: { doctorId: true } }),
-    prisma.payoutAdjustment.findMany({ where: { clinicId: s.clinicId, month, voidedAt: null }, orderBy: { createdAt: "asc" } }),
-    prisma.professionalInvoice.findMany({ where: { clinicId: s.clinicId, month } }),
+    ProfessionalPayoutsService.getMonthlyPayoutRows(clinicId, month),
+    cajaByDoctor(clinicId, month),
+    prisma.commissionRule.findMany({ where: { clinicId }, select: { doctorId: true } }),
+    prisma.payoutAdjustment.findMany({ where: { clinicId, month, voidedAt: null }, orderBy: { createdAt: "asc" } }),
+    prisma.professionalInvoice.findMany({ where: { clinicId, month } }),
   ]);
   const withRules = new Set(rules.map((r) => r.doctorId));
   const rows: PayrollRow[] = professionals.map((p) => {
@@ -159,7 +195,9 @@ export async function getPayroll(s: PayrollSession, month: string) {
       doctorId: p.doctorId,
       name: p.name,
       specialty: p.specialty,
-      sessionCount: commissionMode ? (c?.units ?? 0) : p.sessionCount,
+      former: Boolean(p.former),
+      sessionCount: approved && inv ? inv.sessionCount : commissionMode ? (c?.units ?? 0) : p.sessionCount,
+      items: commissionMode ? Array.from(c?.items.values() ?? []) : p.treatments.map(({ name, sessionCount, grossAmount }) => ({ name, sessionCount, grossAmount })),
       liquidation,
       adjustments: adj.map((a) => ({
         id: a.id,
