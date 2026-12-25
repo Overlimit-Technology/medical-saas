@@ -50,6 +50,13 @@ test("crons: nunca corrió, atrasado y correcto", () => {
   assert.equal(item(g, "messaging-queue").status, "warn");
 });
 
+test("de noche los avisos frecuentes no se revisan: eso no es un atraso", () => {
+  const at = (iso: string) => ({ lastStatus: "OK", lastAt: new Date(iso), lastOkAt: new Date(iso) });
+  const jobs = new Map(allJobsOk).set("waitlist", at("2026-12-12T00:50:00Z")); // 21:50 en Chile
+  assert.equal(item(evaluateReadiness(input({ jobs, now: new Date("2026-12-12T09:30:00Z") })), "waitlist").status, "ok", "06:30");
+  assert.equal(item(evaluateReadiness(input({ jobs, now: new Date("2026-12-12T12:00:00Z") })), "waitlist").status, "fail", "09:00");
+});
+
 test("feriados, clave clínica, IA simulada y correo en simulación", () => {
   const g = evaluateReadiness(
     input({

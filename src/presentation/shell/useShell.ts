@@ -95,6 +95,21 @@ export function useShell() {
     };
   }, [loadProfile, loadSummary]);
 
+  // Mientras la app está abierta, los avisos que ya tocan («2 horas antes», abonos vencidos…) salen a su hora.
+  useEffect(() => {
+    const check = () => {
+      const hour = new Date().getHours();
+      // De noche no se avisa a nadie, y una pestaña olvidada no mantiene despierta la base.
+      if (hour >= 7 && hour < 22) void fetch("/api/avisos/al-dia", { method: "POST", keepalive: true }).catch(() => undefined);
+    };
+    const first = window.setTimeout(check, 15_000 + Math.random() * 15_000);
+    const timer = window.setInterval(check, 5 * 60_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
+  }, []);
+
   /** El menú inicial de la persona (el de su cargo) y el que usa hoy. */
   const initialMenu = useMemo(() => profileMenu(profile?.accessProfile), [profile]);
   const menu = profile?.menuLayout ?? initialMenu;

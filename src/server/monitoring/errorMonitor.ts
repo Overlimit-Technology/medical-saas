@@ -107,6 +107,16 @@ export async function reportError(error: unknown, ctx: ErrorContext): Promise<vo
   }
 }
 
+/**
+ * Guarda el error antes de responder. En el servidor el proceso se congela apenas sale la respuesta, así que un
+ * registro «en segundo plano» casi nunca alcanzaba a escribirse. Con tope, para no dejar a nadie esperando.
+ */
+export async function reportErrorNow(error: unknown, ctx: ErrorContext, maxMs = 1_500): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([reportError(error, ctx), new Promise<void>((done) => { timer = setTimeout(done, maxMs); })]);
+  clearTimeout(timer);
+}
+
 /** Ruta del pedido en curso, si se puede saber (Vercel manda x-matched-path). */
 export function currentRoute(): string | null {
   try {

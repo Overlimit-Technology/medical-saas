@@ -1,4 +1,5 @@
-# Programador externo de los crons frecuentes del CRM (Fase 0.2, D-190).
+# Respaldo de los procesos frecuentes (Fase 0.2, D-190). Desde D-284 los corre la app: Vercel cada 15 minutos
+# (`schedules` de vercel.json) y las pantallas abiertas del equipo. GitHub suele llegar con horas de atraso.
 # Vercel Hobby solo permite crons diarios, así que crm-flows (cada 5 min) y crm-scheduled (idealmente cada
 # minuto) se llaman desde aquí. GitHub ejecuta `schedule` solo en la rama por defecto y cada 5 min como mínimo.
 # No hace nada hasta definir en el repositorio la variable CRON_BASE_URL (p. ej. https://app.zensya.cl)

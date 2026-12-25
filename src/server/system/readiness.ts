@@ -3,6 +3,7 @@
  * La evaluación es pura (recibe el entorno, las últimas corridas y los conteos) para poder probarla sin base;
  * `loadReadiness` junta los datos reales. Nunca devuelve valores de variables: solo si están o no.
  */
+import { formatChile } from "@/lib/chileTime";
 
 export type ReadinessStatus = "ok" | "warn" | "fail";
 export type ReadinessItem = { key: string; label: string; status: ReadinessStatus; detail: string };
@@ -49,12 +50,13 @@ export const EXPECTED_JOBS: { name: string; label: string; everyMinutes: number;
   { name: "appointment-reminders", label: "Recordatorios del día anterior", everyMinutes: 24 * 60, via: "Vercel" },
   { name: "satisfaction-surveys", label: "Encuestas de satisfacción", everyMinutes: 24 * 60, via: "Vercel" },
   { name: "payables-due", label: "Cuentas por pagar", everyMinutes: 24 * 60, via: "Vercel" },
-  { name: "appointment-reminders-hourly", label: "Recordatorios «N horas antes»", everyMinutes: 5, via: "GitHub" },
-  { name: "crm-scheduled", label: "Mensajes programados", everyMinutes: 5, via: "GitHub" },
-  { name: "crm-flows", label: "Automatizaciones del CRM", everyMinutes: 5, via: "GitHub" },
-  { name: "messaging-queue", label: "Mensajes en espera", everyMinutes: 5, via: "GitHub" },
-  { name: "waitlist", label: "Lista de espera", everyMinutes: 5, via: "GitHub" },
-  { name: "appointment-automations", label: "Tareas automáticas de citas", everyMinutes: 5, via: "GitHub" },
+  { name: "appointment-reminders-hourly", label: "Recordatorios «N horas antes»", everyMinutes: 15, via: "Vercel cada 15 minutos y la app abierta" },
+  { name: "crm-scheduled", label: "Mensajes programados", everyMinutes: 15, via: "Vercel cada 15 minutos y la app abierta" },
+  { name: "crm-flows", label: "Automatizaciones del CRM", everyMinutes: 15, via: "Vercel cada 15 minutos y la app abierta" },
+  { name: "messaging-queue", label: "Mensajes en espera", everyMinutes: 15, via: "Vercel cada 15 minutos y la app abierta" },
+  { name: "waitlist", label: "Lista de espera", everyMinutes: 15, via: "Vercel cada 15 minutos y la app abierta" },
+  { name: "payments", label: "Abonos vencidos", everyMinutes: 15, via: "Vercel cada 15 minutos y la app abierta" },
+  { name: "appointment-automations", label: "Tareas automáticas de citas", everyMinutes: 15, via: "Vercel cada 15 minutos y la app abierta" },
 ];
 
 export type ReadinessInput = {
@@ -131,7 +133,9 @@ export function evaluateReadiness(input: ReadinessInput): ReadinessGroup[] {
     items: EXPECTED_JOBS.map((j) => {
       const run = input.jobs.get(j.name);
       // Margen: dos intervalos y media hora para los diarios (Vercel puede correrlos con atraso).
-      const limitMs = (j.everyMinutes * 2 + (j.everyMinutes >= 60 ? 30 : 0)) * 60_000;
+      // Los frecuentes corren de 7 a 22 h: de noche y al partir el día se espera la última corrida de ayer.
+      const hour = Number(formatChile(now, "time").slice(0, 2));
+      const limitMs = (j.everyMinutes >= 60 ? j.everyMinutes * 2 + 30 : hour < 8 || hour >= 22 ? 11 * 60 : j.everyMinutes * 3) * 60_000;
       if (!run) return { key: j.name, label: j.label, status: "fail" as const, detail: `Nunca ha corrido (lo llama ${j.via}).` };
       const okAge = run.lastOkAt ? now.getTime() - run.lastOkAt.getTime() : Infinity;
       if (okAge <= limitMs) return { key: j.name, label: j.label, status: "ok" as const, detail: `Correcto ${ago(okAge)}` };

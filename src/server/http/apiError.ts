@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { ClinicalKeyError } from "@/server/security/fieldCrypto";
 import { classifyUnexpected } from "@/server/monitoring/scrub";
-import { currentRoute, reportError } from "@/server/monitoring/errorMonitor";
+import { currentRoute, reportErrorNow } from "@/server/monitoring/errorMonitor";
 
 /** Respuesta de error con el código correcto: 401 sin sesión, 403 sin permiso, 400 en lo demás. */
-export function apiError(error: unknown, fallback: string) {
+export async function apiError(error: unknown, fallback: string) {
   // PS09: problema con la clave de cifrado clínico (falta, inválida o no coincide).
   if (error instanceof ClinicalKeyError) {
     return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: 503 });
@@ -36,14 +36,14 @@ export function apiError(error: unknown, fallback: string) {
   const unexpected = classifyUnexpected(error);
   if (unexpected && !unexpected.report) return NextResponse.json({ ok: false, error: unexpected.message }, { status: unexpected.status });
   if (unexpected?.report) {
-    void reportError(error, { source: "api", route: currentRoute() ?? fallback, status: 500 });
+    await reportErrorNow(error, { source: "api", route: currentRoute() ?? fallback, status: 500 });
     return NextResponse.json({ ok: false, error: `${fallback} Ya quedó registrado para revisarlo.` }, { status: 500 });
   }
   const message = error instanceof Error ? error.message : fallback;
   const lower = message.toLowerCase();
   // QA sesión 10: si falta un servicio externo (p. ej. la base del chat), no mostrar el texto técnico.
   if (lower.includes("mongodb") || lower.includes("mongoserver") || lower.includes("econnrefused")) {
-    void reportError(error, { source: "api", route: currentRoute() ?? fallback, status: 503 });
+    await reportErrorNow(error, { source: "api", route: currentRoute() ?? fallback, status: 503 });
     return NextResponse.json(
       { ok: false, error: "Esta sección no está disponible en este momento. Inténtalo más tarde o avísale al administrador." },
       { status: 503 }

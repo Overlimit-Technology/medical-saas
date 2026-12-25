@@ -20,5 +20,13 @@
       "path": "/api/cron/google-reviews",
       "schedule": "0 10 * * *"
     }
-  ]
+  ],
+  "schedules": {
+    "al-dia": {
+      "schedule": "*/15 7-21 * * *",
+      "timezone": "America/Santiago",
+      "path": "/api/cron/al-dia",
+      "requestMethod": "GET"
+    }
+  }
 }

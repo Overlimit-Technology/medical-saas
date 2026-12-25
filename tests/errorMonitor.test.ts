@@ -63,11 +63,11 @@ test("errorFingerprint: agrupa el mismo error aunque cambien los números", () =
 });
 
 test("apiError: un TypeError responde 500 genérico, sin el texto técnico", async () => {
-  const res = apiError(new TypeError("Cannot read properties of undefined (reading 'rut')"), "No se pudo guardar.");
+  const res = await apiError(new TypeError("Cannot read properties of undefined (reading 'rut')"), "No se pudo guardar.");
   assert.equal(res.status, 500);
   const body = await res.json();
   assert.ok(!String(body.error).includes("Cannot read"), body.error);
-  const business = apiError(new Error("La cita ya fue cobrada."), "x");
+  const business = await apiError(new Error("La cita ya fue cobrada."), "x");
   assert.equal(business.status, 400);
   assert.equal((await business.json()).error, "La cita ya fue cobrada.");
 });

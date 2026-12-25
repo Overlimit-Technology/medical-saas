@@ -54,8 +54,9 @@ export function safeErrorMessage(err: unknown): string {
 export async function runJob<T extends JobOutcome>(
   name: string,
   fn: () => Promise<T>,
-  options: { lockMs?: number } = {},
+  options: { lockMs?: number; /** Si no hubo nada que hacer, no suma una fila: actualiza la de la última hora. */ quiet?: boolean } = {},
 ): Promise<JobResult<T>> {
+  if (options.quiet) return runQuietly(name, fn, options.lockMs);
   const holder = randomUUID();
   const run = await prisma.jobRun.create({ data: { name } });
   const gotLock = await acquireJobLock(name, holder, options.lockMs);
@@ -88,6 +89,37 @@ export async function runJob<T extends JobOutcome>(
       .update({ where: { id: run.id }, data: { status: "FAILED", finishedAt: new Date(), error } })
       .catch(() => undefined);
     return { status: "FAILED", runId: run.id, error };
+  } finally {
+    await releaseJobLock(name, holder).catch(() => undefined);
+  }
+}
+
+const QUIET_ROW_MS = 60 * 60_000;
+
+/** Para lo que se revisa cada pocos minutos: deja constancia de lo que hizo y de los errores, sin llenar el registro. */
+async function runQuietly<T extends JobOutcome>(name: string, fn: () => Promise<T>, lockMs?: number): Promise<JobResult<T>> {
+  const holder = randomUUID();
+  if (!(await acquireJobLock(name, holder, lockMs))) return { status: "SKIPPED", runId: "" };
+  const startedAt = new Date();
+  try {
+    const result = await fn();
+    const failed = result.failed ?? 0;
+    const status = failed > 0 ? "PARTIAL" : "OK";
+    const data = { status, startedAt, finishedAt: new Date(), processed: result.processed, failed, detail: (result.detail ?? undefined) as Prisma.InputJsonValue | undefined };
+    if (!result.processed && !failed) {
+      const last = await prisma.jobRun.findFirst({ where: { name, status: "OK", processed: 0, startedAt: { gte: new Date(startedAt.getTime() - QUIET_ROW_MS) } }, orderBy: { startedAt: "desc" }, select: { id: true } });
+      if (last) {
+        await prisma.jobRun.update({ where: { id: last.id }, data });
+        return { status, runId: last.id, result };
+      }
+    }
+    const run = await prisma.jobRun.create({ data: { name, ...data }, select: { id: true } });
+    return { status, runId: run.id, result };
+  } catch (err) {
+    const error = safeErrorMessage(err);
+    await reportError(err, { source: "cron", route: name });
+    const run = await prisma.jobRun.create({ data: { name, status: "FAILED", startedAt, finishedAt: new Date(), error }, select: { id: true } }).catch(() => null);
+    return { status: "FAILED", runId: run?.id ?? "", error };
   } finally {
     await releaseJobLock(name, holder).catch(() => undefined);
   }

@@ -9,12 +9,12 @@ import { ClinicalLockedError } from "@/server/clinical/clinicalPin";
 import { CareAccessError, ReservedNoteError } from "@/server/clinical/CareAccess";
 import { ClinicalKeyError } from "@/server/security/fieldCrypto";
 import { classifyUnexpected } from "@/server/monitoring/scrub";
-import { currentRoute, reportError } from "@/server/monitoring/errorMonitor";
+import { currentRoute, reportErrorNow } from "@/server/monitoring/errorMonitor";
 import { ClinicalAccessService, type ClinicalAccessEntry } from "@/server/clinical/ClinicalAccessService";
 
 const EDIT_LOG_WINDOW_MS = 5 * 60 * 1000;
 
-export function clinicalError(error: unknown, fallback: string) {
+export async function clinicalError(error: unknown, fallback: string) {
   if (error instanceof ClinicalLockedError) {
     return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: 423 });
   }
@@ -34,7 +34,7 @@ export function clinicalError(error: unknown, fallback: string) {
   const unexpected = classifyUnexpected(error);
   if (unexpected && !unexpected.report) return NextResponse.json({ ok: false, error: unexpected.message }, { status: unexpected.status });
   if (unexpected?.report) {
-    void reportError(error, { source: "api", route: currentRoute() ?? fallback, status: 500 });
+    await reportErrorNow(error, { source: "api", route: currentRoute() ?? fallback, status: 500 });
     return NextResponse.json({ ok: false, error: `${fallback} Ya quedó registrado para revisarlo.` }, { status: 500 });
   }
   const message = error instanceof Error ? error.message : fallback;
