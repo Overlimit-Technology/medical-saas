@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowUpRight,
@@ -100,13 +100,17 @@ const MEASURES: Array<{ tool: AnnotationToolName; label: string; icon: typeof Ru
   { tool: "Length", label: "Distancia", icon: Ruler },
   { tool: "Angle", label: "Ángulo", icon: Triangle },
   { tool: "CobbAngle", label: "Ángulo de columna", icon: ArrowUpRight },
+  { tool: "EllipticalROI", label: "Área", icon: Circle },
+  { tool: "Probe", label: "Densidad", icon: Thermometer, scanner: true },
+  { tool: "ArrowAnnotate", label: "Nota", icon: StickyNote },
+];
+/** Un solo botón «Área»; al tocarlo aparecen las tres formas. */
+const AREAS: Array<{ tool: AnnotationToolName; label: string; icon: typeof Ruler }> = [
   { tool: "EllipticalROI", label: "Área redonda", icon: Circle },
   { tool: "RectangleROI", label: "Área rectangular", icon: Square },
   { tool: "PlanarFreehandROI", label: "Área a mano", icon: Spline },
-  { tool: "Probe", label: "Densidad", icon: Thermometer, scanner: true },
-  { tool: "ArrowAnnotate", label: "Flecha con nota", icon: ArrowUpRight },
-  { tool: "Label", label: "Nota", icon: StickyNote },
 ];
+const isArea = (tool: unknown) => AREAS.some((a) => a.tool === tool);
 const SPEEDS = [
   { fps: 5, label: "Lento" },
   { fps: 12, label: "Normal" },
@@ -1300,9 +1304,16 @@ export default function DicomViewer({
                 </>
               ) : row === "measure" ? (
                 <>
-                  {MEASURES.filter((m) => !m.scanner || scanner).map((m) => (
-                    <Option key={m.tool} icon={m.icon} label={m.label} on={tool === m.tool} onClick={() => choose(m.tool)} />
-                  ))}
+                  {MEASURES.filter((m) => !m.scanner || scanner).map((m) => {
+                    const area = isArea(m.tool);
+                    const on = area ? isArea(tool) : tool === m.tool;
+                    return (
+                      <Fragment key={m.tool}>
+                        <Option icon={m.icon} label={m.label} on={on} onClick={() => (area && on ? undefined : choose(m.tool))} />
+                        {area && on ? AREAS.map((a) => <Option key={a.tool} mini icon={a.icon} label={a.label} on={tool === a.tool} onClick={() => choose(a.tool)} />) : null}
+                      </Fragment>
+                    );
+                  })}
                   <span className="h-6 w-px shrink-0 bg-white/20" aria-hidden />
                   <Option icon={Eraser} label="Borrar" on={tool === "Eraser"} onClick={() => choose("Eraser")} title="Toca la medida que quieres borrar" />
                   <Option icon={Undo2} label="Deshacer" onClick={undo} />

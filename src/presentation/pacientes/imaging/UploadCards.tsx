@@ -80,9 +80,12 @@ export function StudyCard({ item, firstName, disabled, onChange, onRemove }: { i
       {study.institution ? <p className="truncate text-sm text-ink-3">{study.institution}</p> : null}
 
       {match.level === "ok" ? (
-        <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-success">
-          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden /> Es de {firstName}
-          {reasons ? <span className="font-normal text-ink-3">· {reasons}</span> : null}
+        <p className="mt-1.5 flex items-start gap-1.5 text-sm">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
+          <span className="text-ink-3">
+            <b className="font-medium text-success">Es de {firstName}</b>
+            {reasons ? ` · ${reasons}` : ""}
+          </span>
         </p>
       ) : (
         <div className={cn("mt-2 rounded-xl px-3 py-2.5 text-sm", item.on ? "bg-success-soft" : match.level === "warn" ? "bg-warning-soft" : "bg-danger-soft")}>

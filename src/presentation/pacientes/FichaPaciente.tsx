@@ -560,8 +560,8 @@ export default function FichaPaciente({ id }: { id: string }) {
             {tab === "imagenes" ? (
               <div className="flex flex-col gap-5">
                 <Card>
-                  <CardHeader title="Imágenes" description="Radiografías, escáner, fotos y exámenes en PDF. Toca una para abrirla." />
                   <PatientImages
+                    heading={{ title: "Imágenes", description: "Radiografías, escáner, fotos y exámenes en PDF. Toca una para abrirla." }}
                     key={careVia ?? "sin-abrir"}
                     patient={{ id: p.id, run: p.run ?? null, firstName: p.firstName, lastName: p.lastName, secondLastName: p.secondLastName ?? null, birthDate: p.birthDate ?? null, gender: p.gender ?? null }}
                     plans={plans.status === "ready" ? plans.data.filter((x) => x.status === "ACTIVE").map((x) => ({ id: x.id, name: x.name })) : []}

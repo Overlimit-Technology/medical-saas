@@ -46,6 +46,7 @@ export default function PatientImages({
   visitId,
   compact = false,
   title,
+  heading,
   onLoaded,
 }: {
   patient: FichaPatient & { id: string };
@@ -59,6 +60,8 @@ export default function PatientImages({
   compact?: boolean;
   /** Con título va en su propia tarjeta. */
   title?: string;
+  /** Encabezado de la pestaña, con los botones al lado. */
+  heading?: { title: string; description: string };
   onLoaded?: (count: number) => void;
 }) {
   const toast = useToast();
@@ -182,6 +185,14 @@ export default function PatientImages({
     </Button>
   ) : null;
 
+  const compare =
+    zones.length && !restricted ? (
+      <Button size="sm" variant="secondary" icon={Columns2} onClick={() => setComparing(zones[0])}>
+        Antes y después
+      </Button>
+    ) : null;
+  const filters = !compact && items.length > 4 && families.length > 1;
+
   const meta = (s: ImagingStudy) => [familyOf(s) === "Fotos" ? "Foto" : imageTypeName(s), chileShortDate(s.studiedAt), s.dicom && s.dicom.instanceCount > 1 ? `${s.dicom.instanceCount} imágenes` : null].filter((x) => x && x !== titleOf(s)).join(" · ");
   const cover = (s: ImagingStudy) => {
     const isFile = !s.imagingStudyId && s.imageUrl && s.mimeType !== "application/pdf";
@@ -191,7 +202,7 @@ export default function PatientImages({
     return (
       <span className={cn("absolute inset-0 grid place-items-center", photo || !src ? "bg-surface-2" : "bg-black")}>
         {/* eslint-disable-next-line @next/next/no-img-element -- miniatura privada en base64 */}
-        {src ? <img src={src} alt="" loading="lazy" decoding="async" className={cn("h-full w-full", photo ? "object-cover" : "object-contain")} /> : <Icon className={cn("text-ink-3", compact ? "h-5 w-5" : "h-9 w-9")} aria-hidden />}
+        {src ? <img src={src} alt="" loading="lazy" decoding="async" className={cn("absolute inset-0 h-full w-full", photo ? "object-cover" : "object-contain")} /> : <Icon className={cn("text-ink-3", compact ? "h-5 w-5" : "h-9 w-9")} aria-hidden />}
         {opening === s.id ? (
           <span className="absolute inset-0 grid place-items-center bg-black/60">
             <Loader2 className="h-6 w-6 animate-spin text-white" aria-hidden />
@@ -224,10 +235,24 @@ export default function PatientImages({
         });
       }}
     >
-      {items.length || compact ? (
+      {heading ? (
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-[220px] flex-1">
+            <h3 className="font-display text-lg font-bold leading-snug tracking-[-0.3px] text-ink">{heading.title}</h3>
+            <p className="mt-0.5 text-sm text-ink-2">{heading.description}</p>
+          </div>
+          {items.length ? (
+            <div className="flex flex-wrap gap-2">
+              {compare}
+              {upload}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {(items.length || compact) && (!heading || filters) ? (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {title ? <h3 className="mr-auto text-sm font-semibold text-ink">{title}</h3> : null}
-          {!compact && items.length > 4 && families.length > 1 ? (
+          {filters ? (
             <>
               <Chip label="Todas" count={items.length} selected={!filter} onClick={() => setFilter(null)} />
               {families.map(([f, n]) => (
@@ -235,14 +260,12 @@ export default function PatientImages({
               ))}
             </>
           ) : null}
-          <div className={cn("flex flex-wrap gap-2", !compact && "ml-auto")}>
-            {zones.length && !restricted ? (
-              <Button size="sm" variant="secondary" icon={Columns2} onClick={() => setComparing(zones[0])}>
-                Antes y después
-              </Button>
-            ) : null}
-            {upload}
-          </div>
+          {heading ? null : (
+            <div className={cn("flex flex-wrap gap-2", !compact && "ml-auto")}>
+              {compare}
+              {upload}
+            </div>
+          )}
         </div>
       ) : null}
       {canEdit && storage && storage.level >= 80 ? (

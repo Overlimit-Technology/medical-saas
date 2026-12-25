@@ -55,20 +55,24 @@ export function ensureCornerstone(): Promise<Cs> {
       // Trazos y letras más grandes que los de fábrica: se leen desde la silla y se agarran con el dedo.
       const touch = window.matchMedia?.("(pointer: coarse)").matches;
       const style = tools.annotation.config.style;
+      const base = style.getDefaultToolStyles() as { global?: object };
       style.setDefaultToolStyles({
-        ...style.getDefaultToolStyles(),
-        color: "rgb(80, 201, 213)",
-        colorHighlighted: "rgb(255, 214, 102)",
-        colorSelected: "rgb(255, 214, 102)",
-        colorLocked: "rgb(190, 205, 214)",
-        lineWidth: touch ? "3" : "2",
-        textBoxFontFamily: "Lexend, 'Segoe UI', system-ui, sans-serif",
-        textBoxFontSize: touch ? "17px" : "15px",
-        textBoxColor: "rgb(255, 255, 255)",
-        textBoxColorHighlighted: "rgb(255, 214, 102)",
-        textBoxColorSelected: "rgb(255, 214, 102)",
-        textBoxColorLocked: "rgb(225, 232, 236)",
-        textBoxBackground: "rgba(8, 11, 4, 0.72)",
+        ...base,
+        global: {
+          ...base.global,
+          color: "rgb(80, 201, 213)",
+          colorHighlighted: "rgb(255, 214, 102)",
+          colorSelected: "rgb(255, 214, 102)",
+          colorLocked: "rgb(190, 205, 214)",
+          lineWidth: touch ? "3" : "2",
+          textBoxFontFamily: "Lexend, 'Segoe UI', system-ui, sans-serif",
+          textBoxFontSize: touch ? "17px" : "15px",
+          textBoxColor: "rgb(255, 255, 255)",
+          textBoxColorHighlighted: "rgb(255, 214, 102)",
+          textBoxColorSelected: "rgb(255, 214, 102)",
+          textBoxColorLocked: "rgb(225, 232, 236)",
+          textBoxBackground: "rgba(8, 11, 4, 0.72)",
+        },
       } as never);
       // Trae por adelantado los cortes vecinos: pasar las imágenes no se queda pegado.
       (tools.utilities.stackContextPrefetch as unknown as { setConfiguration: (c: object) => void }).setConfiguration({ maxImagesToPrefetch: 40, minBefore: 4, maxAfter: 12, directionExtraImages: 16, preserveExistingPool: false });

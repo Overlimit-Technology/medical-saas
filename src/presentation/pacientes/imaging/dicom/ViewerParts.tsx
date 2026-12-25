@@ -29,13 +29,14 @@ export function MainButton({ icon: Icon, label, on, onClick, dot, disabled, expa
 }
 
 /** Opción de la fila que abre cada botón principal. */
-export function Option({ icon: Icon, label, on, onClick, disabled, title }: { icon?: LucideIcon; label: string; on?: boolean; onClick: () => void; disabled?: boolean; title?: string }) {
+export function Option({ icon: Icon, label, on, onClick, disabled, title, mini }: { icon?: LucideIcon; label: string; on?: boolean; onClick: () => void; disabled?: boolean; title?: string; /** Solo el dibujo: para variantes de un botón que ya tiene nombre. */ mini?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      title={title}
+      title={title ?? (mini ? label : undefined)}
+      aria-label={mini ? label : undefined}
       aria-pressed={on}
       className={cn(
         "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#50C9D5] disabled:opacity-40",
@@ -43,7 +44,7 @@ export function Option({ icon: Icon, label, on, onClick, disabled, title }: { ic
       )}
     >
       {Icon ? <Icon className="h-4 w-4" aria-hidden /> : null}
-      {label}
+      {mini ? null : label}
     </button>
   );
 }

@@ -57,5 +57,11 @@ export function studyTitle(description: string | null | undefined, modalities: s
   const d = (description ?? "").trim();
   if (!d || /^(estudio( dicom)?|study|unnamed|sin descripci[oó]n)$/i.test(d)) return studyTypeName(modalities);
   // Los centros escriben todo en mayúsculas: se baja a minúscula normal y se respeta lo que ya venía bien.
-  return d === d.toUpperCase() && /[A-ZÁÉÍÓÚÑ]{4}/.test(d) ? d.charAt(0) + d.slice(1).toLowerCase() : d;
+  if (d !== d.toUpperCase() || !/[A-ZÁÉÍÓÚÑ]{4}/.test(d)) return d;
+  const text = d.toLowerCase().replace(/[a-záéíóúñü0-9]+/g, (w) => (SIGLAS.has(w) ? w.toUpperCase() : TILDES[w] ?? w));
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/** Siglas que se leen como tales y partes del cuerpo que los equipos escriben sin tilde. */
+const SIGLAS = new Set(["tc", "rm", "tac", "ap", "pa", "t1", "t2", "pet", "uci", "dr", "cr"]);
+const TILDES: Record<string, string> = { torax: "tórax", craneo: "cráneo", munon: "muñón", muneca: "muñeca", clavicula: "clavícula", falange: "falange", cadera: "cadera", panoramica: "panorámica", mamografia: "mamografía", radiografia: "radiografía", ecografia: "ecografía", oseo: "óseo", rx: "Rx" };

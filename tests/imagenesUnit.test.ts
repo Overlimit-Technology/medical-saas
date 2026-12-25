@@ -11,15 +11,15 @@ function jpgWithNotes({ turn, date, little = true }: { turn?: number; date?: str
   const tiff: number[] = [];
   const u16 = (n: number) => (little ? [n & 255, n >> 8] : [n >> 8, n & 255]);
   const u32 = (n: number) => (little ? [...u16(n & 0xffff), ...u16(n >>> 16)] : [...u16(n >>> 16), ...u16(n & 0xffff)]);
-  const text = date ? [...Buffer.from(`${date} 10:20:30\0`, "latin1")] : [];
+  const text = date ? [...Array.from(Buffer.from(`${date} 10:20:30\0`, "latin1"))] : [];
   const main = [...(turn ? [[0x0112, 3, 1, [...u16(turn), 0, 0]]] : []), ...(date ? [[0x8769, 4, 1, null]] : [])] as Array<[number, number, number, number[] | null]>;
   const mainSize = 2 + main.length * 12 + 4;
   const exifAt = 8 + mainSize;
-  tiff.push(...Buffer.from(little ? "II" : "MM"), ...u16(42), ...u32(8), ...u16(main.length));
+  tiff.push(...Array.from(Buffer.from(little ? "II" : "MM")), ...u16(42), ...u32(8), ...u16(main.length));
   for (const [tag, type, count, value] of main) tiff.push(...u16(tag), ...u16(type), ...u32(count), ...(value ?? u32(exifAt)));
   tiff.push(...u32(0));
   if (date) tiff.push(...u16(1), ...u16(0x9003), ...u16(2), ...u32(text.length), ...u32(exifAt + 18), ...u32(0), ...text);
-  const body = [...Buffer.from("Exif\0\0", "latin1"), ...tiff];
+  const body = [...Array.from(Buffer.from("Exif\0\0", "latin1")), ...tiff];
   const size = body.length + 2;
   return new Uint8Array([0xff, 0xd8, 0xff, 0xe1, size >> 8, size & 255, ...body, 0xff, 0xda, 0, 2, 1, 2, 0xff, 0xd9]);
 }
@@ -84,6 +84,7 @@ test("en pantalla van palabras, no siglas", () => {
   assert.equal(studyTypeName(["CT", "SR", "SC"]), "Escáner");
   assert.equal(studyTypeName(["CR", "DX"]), "Radiografía");
   assert.equal(studyTitle("RODILLA DERECHA", ["CR"]), "Rodilla derecha");
+  assert.equal(studyTitle("TC TORAX AP", ["CT"]), "TC tórax AP");
   assert.equal(studyTitle("", ["MR"]), "Resonancia");
   assert.equal(studyTitle("Estudio DICOM", ["US"]), "Ecografía");
   assert.equal(imageTypeName({ kind: "EXAM_PDF" }), "Examen en PDF");

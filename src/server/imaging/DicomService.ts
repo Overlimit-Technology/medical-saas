@@ -330,7 +330,7 @@ export const DicomService = {
     const study = await loadStudy(actor, studyId);
     await requireCareAccess(actor, study.patientId);
     const [patient, row, report, series] = await Promise.all([
-      prisma.patient.findFirst({ where: { id: study.patientId, clinicId: actor.clinicId }, select: { id: true, firstName: true, lastName: true, run: true } }),
+      prisma.patient.findFirst({ where: { id: study.patientId, clinicId: actor.clinicId }, select: { id: true, firstName: true, lastName: true, secondLastName: true, run: true } }),
       prisma.patientImaging.findUnique({ where: { imagingStudyId: study.id }, select: { id: true } }),
       prisma.patientImaging.findFirst({ where: { clinicId: actor.clinicId, patientId: study.patientId, reportOfStudyId: study.id, removedAt: null }, orderBy: { createdAt: "desc" }, select: { id: true } }),
       prisma.imagingSeries.findMany({
@@ -356,7 +356,7 @@ export const DicomService = {
     return {
       id: study.id,
       patientId: study.patientId,
-      patientName: patient ? `${patient.firstName} ${patient.lastName}`.trim() : "",
+      patientName: patient ? [patient.firstName, patient.lastName, patient.secondLastName].filter(Boolean).join(" ") : "",
       patientRun: patient?.run ?? null,
       description: study.description,
       studyDate: study.studyDate,
