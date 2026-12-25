@@ -315,7 +315,7 @@ export class DashboardMetrics {
   private imaging(w: Which) {
     return this.load(`imaging:${w}`, () =>
       prisma.patientImaging.findMany({
-        where: { clinicId: this.clinicId, studiedAt: { gte: this.win[w].from, lt: this.win[w].to } },
+        where: { clinicId: this.clinicId, removedAt: null, studiedAt: { gte: this.win[w].from, lt: this.win[w].to } },
         select: { studiedAt: true, status: true },
       })
     );

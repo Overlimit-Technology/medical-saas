@@ -25,6 +25,8 @@ export default function ReadingPanel({
   about,
   measures,
   keys,
+  note,
+  phrases = PHRASES,
   draft,
   onDraft,
   onSaved,
@@ -39,8 +41,12 @@ export default function ReadingPanel({
   reportUrl: string | null;
   /** Qué se está leyendo: «Radiografía · 12 dic 2026». */
   about: string;
-  measures: MeasureItem[];
+  /** null = en esta imagen no se mide (una foto o un PDF). */
+  measures: MeasureItem[] | null;
   keys: KeyItem[];
+  /** Nota que se escribió al subirla. */
+  note?: string | null;
+  phrases?: string[];
   /** null = no se está escribiendo. */
   draft: string | null;
   onDraft: (text: string | null) => void;
@@ -169,7 +175,7 @@ export default function ReadingPanel({
               className="mt-2 w-full resize-y rounded-2xl border border-white/35 bg-white px-3.5 py-3 text-[15px] leading-6 text-[#0d1b2a] outline-none placeholder:text-[#6b7f8d] focus:border-[#50C9D5] focus:ring-2 focus:ring-[#50C9D5]/50"
             />
             <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Frases para agregar">
-              {PHRASES.map((p) => (
+              {phrases.map((p) => (
                 <button key={p} type="button" onClick={() => add(p)} className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-white/10 px-3 text-xs text-white/90 hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#50C9D5]">
                   <Plus className="h-3.5 w-3.5" aria-hidden /> {p}
                 </button>
@@ -204,6 +210,13 @@ export default function ReadingPanel({
           <p className="text-sm text-white/75">Todavía no hay una lectura. La escribe un profesional de salud.</p>
         ) : null}
 
+        {note ? (
+          <div>
+            <p className="text-sm font-semibold">Nota al subirla</p>
+            <p className="mt-1 whitespace-pre-wrap text-sm text-white/85">{note}</p>
+          </div>
+        ) : null}
+
         {items && items.length > 1 ? (
           <div>
             <button type="button" aria-expanded={older} onClick={() => setOlder((v) => !v)} className="flex min-h-[40px] items-center gap-1 text-sm text-white/80 hover:text-white">
@@ -224,6 +237,7 @@ export default function ReadingPanel({
           </div>
         ) : null}
 
+        {measures ? (
         <section>
           <p className="flex items-center gap-1.5 text-sm font-semibold">
             <Ruler className="h-4 w-4" aria-hidden /> Medidas y notas
@@ -252,6 +266,7 @@ export default function ReadingPanel({
             <p className="mt-1 text-sm text-white/65">Toca «Medir» y dibuja sobre la imagen: se guarda sola con tu nombre.</p>
           )}
         </section>
+        ) : null}
 
         {keys.length ? (
           <section>

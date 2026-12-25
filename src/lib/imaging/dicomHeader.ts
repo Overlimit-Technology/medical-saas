@@ -27,6 +27,23 @@ export function isViewableSopClass(sopClassUid: string | null | undefined): bool
   return !BLOCKED_SOP_PREFIXES.some((p) => sopClassUid === p || sopClassUid.startsWith(p));
 }
 
+/** Informe del radiólogo guardado como PDF dentro de un archivo DICOM. */
+export const isEncapsulatedPdf = (sopClassUid: string | null | undefined) => sopClassUid === "1.2.840.10008.5.1.4.1.1.104.1";
+/** Informe en un formato propio de los centros de imágenes: Zensya no lo muestra, pero hay que decirlo. */
+export const isStructuredReport = (sopClassUid: string | null | undefined) => Boolean(sopClassUid?.startsWith("1.2.840.10008.5.1.4.1.1.88."));
+
+/** Saca el PDF que viene dentro del archivo DICOM, o null si no hay uno de verdad. */
+export function encapsulatedPdf(bytes: Uint8Array): Uint8Array | null {
+  try {
+    const el = dicomParser.parseDicom(bytes).elements.x00420011;
+    if (!el || el.length <= 5) return null;
+    const pdf = bytes.slice(el.dataOffset, el.dataOffset + el.length);
+    return String.fromCharCode(...Array.from(pdf.subarray(0, 5))) === "%PDF-" ? pdf : null;
+  } catch {
+    return null;
+  }
+}
+
 export type DicomPatient = { name: string | null; id: string | null; otherIds: string[]; birthDate: string | null; sex: string | null };
 
 export type DicomHeader = {

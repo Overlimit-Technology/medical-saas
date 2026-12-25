@@ -31,7 +31,7 @@ export async function GET(req: Request, { params }: { params: { id: string; imag
     }
 
     const row = await prisma.patientImaging.findFirst({
-      where: { id: params.imagingId, patientId: params.id, clinicId: session.clinicId },
+      where: { id: params.imagingId, patientId: params.id, clinicId: session.clinicId, removedAt: null },
       select: imagingFileSelect,
     });
     if (!row) return NextResponse.json({ ok: false, error: "Estudio no encontrado." }, { status: 404 });

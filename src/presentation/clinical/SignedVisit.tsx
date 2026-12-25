@@ -6,6 +6,7 @@ import { ArrowLeft, CheckCircle2, FilePen, FileX2, Info, Lock, PenLine, Printer,
 import { Button, Card, EmptyState, ErrorState, Field, Skeleton, Textarea, useToast } from "@/presentation/ui";
 import { announceLock } from "@/data/consultations/ConsultationsRepository";
 import VisitAttachments from "@/presentation/clinical-history/VisitAttachments";
+import PatientImages from "@/presentation/pacientes/imaging/PatientImages";
 import AttentionDocument, { type Correction } from "@/presentation/consultation/components/AttentionDocument";
 import { CLINICAL_UNLOCKED_EVENT } from "@/presentation/clinical/ClinicalLock";
 import { NOT_IN_CARE, OpenWithReason } from "@/presentation/clinical/CareGate";
@@ -124,6 +125,7 @@ export default function SignedVisit({ id, onAgain }: { id: string; onAgain?: () 
               <EmptyState icon={UserX} title="No vino" description="La cita se cerró como ausencia, así que no tiene documento." />
             </Card>
           )}
+          <PatientImages compact readOnly visitId={item.visitId} patient={{ id: item.patientId, firstName: item.patientName, lastName: "", run: null, birthDate: null, gender: null }} title="Imágenes de esta atención" />
           <VisitAttachments visitId={item.visitId} />
         </div>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { X, type LucideIcon } from "lucide-react";
+import { Copy, Undo2, UserX, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/presentation/ui/cn";
 
 /** Piezas del visor de imágenes. Siempre oscuro: colores fijos, sin depender del tema de la clínica. */
@@ -138,6 +138,23 @@ export function SheetRow({ icon: Icon, label, detail, onClick, disabled, checked
         </span>
       )}
     </button>
+  );
+}
+
+/** Por qué se quita. Un toque basta: no se borra y se puede deshacer. */
+const REMOVE_REASONS: Array<{ reason: string; icon: LucideIcon; detail: string }> = [
+  { reason: "Es de otra persona", icon: UserX, detail: "Súbela después en la ficha que corresponde" },
+  { reason: "Está repetida", icon: Copy, detail: "Queda la otra" },
+  { reason: "Se subió por error", icon: Undo2, detail: "No era para la ficha" },
+];
+export function RemoveSheet({ busy, onPick, onClose }: { busy: boolean; onPick: (reason: string) => void; onClose: () => void }) {
+  return (
+    <Sheet title="¿Por qué la quitas?" onClose={onClose}>
+      {REMOVE_REASONS.map((r) => (
+        <SheetRow key={r.reason} icon={r.icon} label={r.reason} detail={r.detail} disabled={busy} onClick={() => onPick(r.reason)} />
+      ))}
+      <p className="px-2 pb-1 pt-2 text-xs text-[#4a5b68]">No se borra: queda en el historial con tu nombre y la puedes devolver con «Deshacer».</p>
+    </Sheet>
   );
 }
 

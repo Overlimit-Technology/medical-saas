@@ -5,6 +5,7 @@ import { DicomReviewService } from "@/server/imaging/DicomReviewService";
 import PortalConsents from "@/presentation/portal/PortalConsents";
 import { ConsentRequestService } from "@/server/consents/ConsentRequestService";
 import ZensyaLogo from "@/presentation/portal/ZensyaLogo";
+import { studyTitle } from "@/lib/imaging/modality";
 import { capFirst, shortDate } from "@/presentation/portal/format";
 import { PortalService, requirePortalPage } from "@/server/portal/PortalService";
 import { PatientDocumentsService } from "@/server/documents/PatientDocumentsService";
@@ -73,9 +74,9 @@ export default async function PortalDocumentos({ params }: { params: { slug: str
                   <ScanLine size={18} strokeWidth={1.8} />
                 </span>
                 <div>
-                  <b>{st.description ?? "Estudio de imágenes"}</b>
+                  <b>{studyTitle(st.description, st.modalities)}</b>
                   <span className="small">
-                    {st.studyDate ? shortDate(new Date(st.studyDate)) : "Sin fecha"} · {st.modalities.join(", ")} · {st.instanceCount} imágenes
+                    {st.studyDate ? shortDate(new Date(st.studyDate)) : "Sin fecha"} · {st.instanceCount} {st.instanceCount === 1 ? "imagen" : "imágenes"}
                   </span>
                 </div>
                 <span className="st ok">Disponible</span>
@@ -99,7 +100,6 @@ export default async function PortalDocumentos({ params }: { params: { slug: str
                   <span className="small">
                     {shortDate(doc.studiedAt)} · {doc.doctorName}
                   </span>
-                  {doc.observation ? <p className="small">{doc.observation}</p> : null}
                 </div>
                 <span className={`st ${doc.fileUrl ? "ok" : "warn"}`}>
                   {doc.fileUrl ? "Disponible" : capFirst(doc.status)}

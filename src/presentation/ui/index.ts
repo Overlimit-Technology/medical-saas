@@ -6,6 +6,7 @@ export { Button, IconButton } from "./Button";
 export type { ButtonProps, ButtonVariant, ButtonSize, IconButtonProps } from "./Button";
 export { Field, Input, Textarea } from "./Field";
 export { DateField } from "./DateField";
+export { Switch } from "./Switch";
 export type { DateFieldProps } from "./DateField";
 export { Chip, ActionChip, Badge, CountBadge } from "./Chip";
 export type { BadgeTone } from "./Chip";

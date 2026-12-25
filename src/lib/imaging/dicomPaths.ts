@@ -25,16 +25,25 @@ export function isIgnoredMediaFile(path: string): boolean {
   return IGNORED_EXT.test(p);
 }
 
+/** Lo que además de las imágenes médicas interesa de un CD o de lo que se elige: el informe en PDF y las fotos. */
+export const isPdfPath = (path: string) => /\.pdf$/i.test(path);
+export const isPicturePath = (path: string) => /\.(jpe?g|png|webp|heic|heif)$/i.test(path);
+export function isIgnoredUpload(path: string): boolean {
+  if (!isPdfPath(path) && !isPicturePath(path)) return isIgnoredMediaFile(path);
+  // «._informe.pdf» y la carpeta __MACOSX son restos de Mac, no archivos de verdad.
+  return isIgnoredMediaFile(path.replace(/\.[a-z0-9]+$/i, ""));
+}
+
 /**
  * Ruta de una entrada de ZIP saneada, o null si hay que descartarla: absolutas, con «..», con letra de unidad,
  * carpetas, o archivos de visores del CD.
  */
-export function safeZipPath(name: string): string | null {
+export function safeZipPath(name: string, ignored: (path: string) => boolean = isIgnoredMediaFile): string | null {
   const p = name.replace(/\\/g, "/");
   if (!p || p.endsWith("/")) return null;
   if (p.startsWith("/") || /^[A-Za-z]:/.test(p)) return null;
   const parts = p.split("/");
   if (parts.some((x) => x === ".." || x === ".")) return null;
-  if (isIgnoredMediaFile(p)) return null;
+  if (ignored(p)) return null;
   return parts.filter(Boolean).join("/");
 }

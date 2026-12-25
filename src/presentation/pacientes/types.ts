@@ -80,7 +80,17 @@ export type ImagingStudy = {
   treatmentPlanId?: string | null;
   /** PA18: estudio DICOM de la fila (se abre en el visor) y su resumen. */
   imagingStudyId?: string | null;
-  dicom?: { modalities: string[]; seriesCount: number; instanceCount: number; status: string } | null;
+  dicom?: { modalities: string[]; seriesCount: number; instanceCount: number; status: string; shared?: boolean } | null;
+  /** Última lectura del profesional. */
+  reading?: { id: string; text: string; authorName: string; createdAt: string } | null;
+  /** Informe en PDF que venía con el estudio. */
+  reportUrl?: string | null;
+  /** El paciente lo ve en su portal. */
+  shared?: boolean;
+  /** La subió quien está mirando. */
+  mine?: boolean;
+  appointmentId?: string | null;
+  clinicalVisitId?: string | null;
 };
 
 export type Me = { role: string | null; permissions: string[]; isSuperAdmin: boolean };

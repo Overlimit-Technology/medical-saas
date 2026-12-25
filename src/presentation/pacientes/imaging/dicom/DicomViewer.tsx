@@ -35,6 +35,7 @@ import {
   StickyNote,
   SunMedium,
   Thermometer,
+  Trash2,
   Triangle,
   Undo2,
   X,
@@ -47,7 +48,7 @@ import type { Scale } from "@/lib/imaging/scale";
 import { ANNOTATION_TOOLS, imageIdFor, imageRefOf, toCornerstoneAnnotation, volumeSuitability, type AnnotationToolName, type StoredAnnotation } from "@/lib/imaging/viewerAnnotations";
 import { canUsePlanes, drawThumb, ensureCornerstone, forgetImages, measureValue, scaleOf, TOOL_CLASS, toolConfig, type Cs, type CsTools } from "./cornerstone";
 import ReadingPanel from "./ReadingPanel";
-import { MainButton, Option, Question, SeriesStrip, Sheet, SheetGroup, SheetRow, Slider, TextQuestion, type StripItem } from "./ViewerParts";
+import { MainButton, Option, Question, RemoveSheet, SeriesStrip, Sheet, SheetGroup, SheetRow, Slider, TextQuestion, type StripItem } from "./ViewerParts";
 
 /**
  * Visor de imágenes médicas, a pantalla completa dentro de la app.
@@ -154,7 +155,23 @@ function failText(e: unknown): string {
   return "La imagen viene en un formato que el navegador no puede mostrar. Pídele al centro el estudio sin comprimir.";
 }
 
-export default function DicomViewer({ study, onClose, mode = "clinic", portalSlug }: { study: ViewerStudy; onClose: () => void; mode?: "clinic" | "portal"; portalSlug?: string }) {
+export default function DicomViewer({
+  study,
+  onClose,
+  mode = "clinic",
+  portalSlug,
+  onRemove,
+  onChanged,
+}: {
+  study: ViewerStudy;
+  onClose: () => void;
+  mode?: "clinic" | "portal";
+  portalSlug?: string;
+  /** Quita el estudio de la ficha. Falla con un mensaje para mostrar. */
+  onRemove?: (reason: string) => Promise<void>;
+  /** Se guardó una lectura o cambió lo que ve el paciente. */
+  onChanged?: () => void;
+}) {
   const portal = mode === "portal";
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -206,6 +223,7 @@ export default function DicomViewer({ study, onClose, mode = "clinic", portalSlu
   const [more, setMore] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [help, setHelp] = useState(false);
+  const [removing, setRemoving] = useState<"ask" | "busy" | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [ask, setAsk] = useState<{ title: string; initial: string; resolve: (v: string | null) => void } | null>(null);
@@ -1112,6 +1130,7 @@ export default function DicomViewer({ study, onClose, mode = "clinic", portalSlu
       if (e.key === "Escape") {
         e.stopPropagation();
         if (help) setHelp(false);
+        else if (removing) setRemoving(null);
         else if (more) setMore(false);
         else if (planes) exitPlanes();
         else if (!document.fullscreenElement) void requestClose();
@@ -1144,7 +1163,7 @@ export default function DicomViewer({ study, onClose, mode = "clinic", portalSlu
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [act, active, ask, choose, closing, exitPlanes, help, infos, more, planes, portal, requestClose, toggleFullscreen, toggleKey, undo, viewport, zoomBy]);
+  }, [act, active, ask, choose, closing, exitPlanes, help, infos, more, planes, portal, removing, requestClose, toggleFullscreen, toggleKey, undo, viewport, zoomBy]);
 
   // Al cerrar se apaga todo, al final, cuando ya nadie lo usa.
   useEffect(() => {
@@ -1461,7 +1480,10 @@ export default function DicomViewer({ study, onClose, mode = "clinic", portalSlu
               })}
               draft={draft}
               onDraft={setDraft}
-              onSaved={() => flash("ok", "Lectura guardada en la ficha.")}
+              onSaved={() => {
+                flash("ok", "Lectura guardada en la ficha.");
+                onChanged?.();
+              }}
               onJump={(uid) => {
                 const a = savedRef.current.get(uid);
                 if (a) void jumpTo(a.ref.instanceId, a.ref.frame);
@@ -1511,7 +1533,20 @@ export default function DicomViewer({ study, onClose, mode = "clinic", portalSlu
                   <SheetRow icon={Download} label="Descargar para otro centro" detail="Archivo original, sin datos del paciente" onClick={() => void downloadOriginal()} />
                 </>
               ) : null}
-              <SheetRow icon={Share2} label="El paciente lo ve en su portal" detail={share?.sharedAt ? `Desde el ${dateCl(share.sharedAt)}${share.sharedBy ? `, por ${share.sharedBy}` : ""}` : "Solo para mirar. No ve tu lectura ni las medidas"} checked={Boolean(share?.sharedAt)} disabled={!share} onClick={() => void setShared(!share?.sharedAt)} />
+              <SheetRow icon={Share2} label="El paciente lo ve en su portal" detail={share?.sharedAt ? `Desde el ${dateCl(share.sharedAt)}${share.sharedBy ? `, por ${share.sharedBy}` : ""}` : study.reportUrl ? "Ve las imágenes y el informe del centro, no tu lectura" : "Solo para mirar. No ve tu lectura ni las medidas"} checked={Boolean(share?.sharedAt)} disabled={!share} onClick={() => void setShared(!share?.sharedAt)} />
+            </SheetGroup>
+          ) : null}
+          {onRemove && !portal ? (
+            <SheetGroup title="Corregir">
+              <SheetRow
+                icon={Trash2}
+                label="Quitar de la ficha"
+                detail="Si es de otra persona o está repetida"
+                onClick={() => {
+                  setMore(false);
+                  setRemoving("ask");
+                }}
+              />
             </SheetGroup>
           ) : null}
           <SheetGroup title="Pantalla">
@@ -1529,6 +1564,20 @@ export default function DicomViewer({ study, onClose, mode = "clinic", portalSlu
             </span>
           </SheetGroup>
         </Sheet>
+      ) : null}
+
+      {removing && onRemove ? (
+        <RemoveSheet
+          busy={removing === "busy"}
+          onClose={() => setRemoving(null)}
+          onPick={(reason) => {
+            setRemoving("busy");
+            onRemove(reason).catch((e) => {
+              setRemoving(null);
+              flash("error", e instanceof Error ? e.message : "No se pudo quitar.");
+            });
+          }}
+        />
       ) : null}
 
       {help ? (

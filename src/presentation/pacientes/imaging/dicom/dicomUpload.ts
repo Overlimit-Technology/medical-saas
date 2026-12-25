@@ -50,6 +50,8 @@ export async function importStudy(input: {
   group: ScannedPatient;
   study: ScannedStudy;
   overrideReason?: string | null;
+  /** Cita y atención desde donde se sube. */
+  links?: { appointmentId?: string | null; clinicalVisitId?: string | null };
   signal?: AbortSignal;
   onProgress: (p: UploadProgress) => void;
 }) {
@@ -71,6 +73,7 @@ export async function importStudy(input: {
     totalBytes: Math.max(1, study.totalBytes),
     instanceCount: all.length,
     overrideReason: input.overrideReason ?? null,
+    ...input.links,
   });
 
   const existing = new Set(started.existingSops);

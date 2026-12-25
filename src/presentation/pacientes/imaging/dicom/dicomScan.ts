@@ -1,14 +1,23 @@
 "use client";
 
-import { DICOM_MAX_INSTANCE_BYTES, ZIP_MAX_ENTRIES, ZIP_MAX_RATIO, ZIP_MAX_TOTAL_BYTES, isIgnoredMediaFile, safeZipPath } from "@/lib/imaging/dicomPaths";
-import { isViewableSopClass, parseDicomHeader, type DicomHeader, type DicomPatient } from "@/lib/imaging/dicomHeader";
+import { DICOM_MAX_INSTANCE_BYTES, ZIP_MAX_ENTRIES, ZIP_MAX_RATIO, ZIP_MAX_TOTAL_BYTES, isIgnoredUpload, isPdfPath, isPicturePath, safeZipPath } from "@/lib/imaging/dicomPaths";
+import { encapsulatedPdf, isEncapsulatedPdf, isStructuredReport, isViewableSopClass, parseDicomHeader, type DicomHeader, type DicomPatient } from "@/lib/imaging/dicomHeader";
+import { sniffFile } from "@/lib/imaging/picture";
 
 /**
- * PA18 · Lado del navegador del importador: reunir archivos (carpeta, CD/USB, ZIP o arrastrar), leer solo los
- * encabezados y agruparlos por paciente, estudio y serie. Nada sale del equipo en este paso.
+ * Reúne lo que la persona eligió (carpeta, CD o USB, ZIP, archivos sueltos o arrastrados) y dice qué es: estudios de
+ * imágenes agrupados por paciente, fotos y PDF. Lee solo los encabezados y nada sale del equipo en este paso.
  */
 
-export type SourceFile = { path: string; size: number; read: () => Promise<Uint8Array>; head: (n: number) => Promise<Uint8Array> };
+export type SourceFile = {
+  path: string;
+  size: number;
+  /** Se eligió este archivo, no una carpeta: si es una foto, se guarda aunque venga junto a un CD. */
+  loose?: boolean;
+  /** Fecha del archivo (de la foto), si se sabe. */
+  modified?: number;
+  read: () => Promise<Uint8Array>; head: (n: number) => Promise<Uint8Array>;
+};
 export type ScannedInstance = { file: SourceFile; header: DicomHeader };
 export type ScannedSeries = { uid: string; modality: string | null; description: string | null; number: number | null; instances: ScannedInstance[] };
 export type ScannedStudy = {
@@ -23,12 +32,24 @@ export type ScannedStudy = {
   totalBytes: number;
 };
 export type ScannedPatient = { key: string; patient: DicomPatient; studies: ScannedStudy[] };
-export type ScanResult = { groups: ScannedPatient[]; skipped: number; notDicom: number };
+export type ScanResult = {
+  groups: ScannedPatient[];
+  /** Fotos y radiografías en JPG, PNG o WebP. */
+  pictures: SourceFile[];
+  /** PDF; con `studyUid` si venía dentro de un estudio. */
+  pdfs: Array<{ file: SourceFile; studyUid: string | null }>;
+  /** Fotos del iPhone que este navegador quizás no pueda abrir. */
+  heic: SourceFile[];
+  /** Informes en un formato que Zensya no muestra. */
+  closedReports: number;
+};
 
-export function fromFile(file: File, path?: string): SourceFile {
+export function fromFile(file: File, path?: string, loose = false): SourceFile {
   return {
     path: path ?? ((file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name),
     size: file.size,
+    loose,
+    modified: file.lastModified || undefined,
     read: async () => new Uint8Array(await file.arrayBuffer()),
     head: async (n) => new Uint8Array(await file.slice(0, n).arrayBuffer()),
   };
@@ -47,7 +68,7 @@ export async function filesFromDirectoryHandle(dir: FileSystemDirectoryHandle, p
     if (entry.kind === "directory") {
       if (/^(__MACOSX|viewer|dicomviewer|program files)$/i.test(entry.name)) continue;
       out.push(...(await filesFromDirectoryHandle(entry as FileSystemDirectoryHandle, path)));
-    } else if (!isIgnoredMediaFile(path)) {
+    } else if (!isIgnoredUpload(path)) {
       out.push(fromFile(await (entry as FileSystemFileHandle).getFile(), path));
     }
   }
@@ -63,9 +84,9 @@ export async function filesFromDataTransfer(items: DataTransferItemList): Promis
   const walk = async (entry: FileSystemEntry, prefix: string): Promise<void> => {
     const path = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (entry.isFile) {
-      if (isIgnoredMediaFile(path) && !/\.zip$/i.test(path)) return;
+      if (isIgnoredUpload(path)) return;
       const file = await new Promise<File>((res, rej) => (entry as FileSystemFileEntry).file(res, rej));
-      out.push(fromFile(file, path));
+      out.push(fromFile(file, path, !prefix));
       return;
     }
     const reader = (entry as FileSystemDirectoryEntry).createReader();
@@ -96,7 +117,7 @@ export async function filesFromZip(zip: SourceFile, freeBytes: number | null): P
       {
         filter: (f) => {
           if (problem) return false;
-          if (!safeZipPath(f.name)) return false;
+          if (!safeZipPath(f.name, isIgnoredUpload)) return false;
           entries += 1;
           total += f.originalSize;
           if (entries > ZIP_MAX_ENTRIES) problem = `El ZIP tiene más de ${ZIP_MAX_ENTRIES} archivos.`;
@@ -111,7 +132,7 @@ export async function filesFromZip(zip: SourceFile, freeBytes: number | null): P
   });
   if (problem) throw new Error(problem);
   return Object.entries(result)
-    .map(([name, bytes]) => ({ name: safeZipPath(name), bytes }))
+    .map(([name, bytes]) => ({ name: safeZipPath(name, isIgnoredUpload), bytes }))
     .filter((x): x is { name: string; bytes: Uint8Array } => Boolean(x.name))
     .map((x) => fromBytes(`${zip.path}/${x.name}`, x.bytes));
 }
@@ -133,27 +154,31 @@ const patientKey = (p: DicomPatient) => [p.id ?? "", (p.name ?? "").toUpperCase(
 export async function scanFiles(files: SourceFile[], onProgress?: (done: number, total: number) => void): Promise<ScanResult> {
   const groups = new Map<string, ScannedPatient>();
   const seen = new Set<string>();
-  let skipped = 0;
-  let notDicom = 0;
+  const pictures: SourceFile[] = [];
+  const pdfs: ScanResult["pdfs"] = [];
+  const heic: SourceFile[] = [];
+  let closedReports = 0;
   let done = 0;
-  const queue = files.filter((f) => !isIgnoredMediaFile(f.path));
-  skipped += files.length - queue.length;
+  const queue = files.filter((f) => !isIgnoredUpload(f.path));
 
   const work = async (f: SourceFile) => {
     try {
+      // Por su contenido, no por su nombre: una foto puede llegar sin extensión y un PDF con otra.
+      const type = f.loose || isPdfPath(f.path) || isPicturePath(f.path) ? sniffFile(await f.head(16)) : "other";
+      if (type === "pdf") return void pdfs.push({ file: f, studyUid: null });
+      if (type === "heic") return void heic.push(f);
+      if (type === "jpg" || type === "png" || type === "webp") return void pictures.push(f);
       const h = await readHeader(f);
-      if (!h || !h.studyInstanceUid || !h.seriesInstanceUid || !h.sopInstanceUid) {
-        notDicom += 1;
+      if (!h || !h.studyInstanceUid || !h.sopInstanceUid || seen.has(h.sopInstanceUid)) return; // no es una imagen, o está dos veces
+      if (isEncapsulatedPdf(h.sopClassUid)) {
+        const pdf = encapsulatedPdf(await f.read());
+        seen.add(h.sopInstanceUid);
+        if (pdf) pdfs.push({ file: fromBytes(`${f.path}/Informe.pdf`, pdf), studyUid: h.studyInstanceUid });
+        else closedReports += 1;
         return;
       }
-      if (!isViewableSopClass(h.sopClassUid) || f.size > DICOM_MAX_INSTANCE_BYTES) {
-        skipped += 1;
-        return;
-      }
-      if (seen.has(h.sopInstanceUid)) {
-        skipped += 1; // la misma imagen dos veces en el medio
-        return;
-      }
+      if (isStructuredReport(h.sopClassUid)) return void (closedReports += 1);
+      if (!h.seriesInstanceUid || !isViewableSopClass(h.sopClassUid) || f.size > DICOM_MAX_INSTANCE_BYTES) return;
       seen.add(h.sopInstanceUid);
       const key = patientKey(h.patient);
       let g = groups.get(key);
@@ -176,7 +201,7 @@ export async function scanFiles(files: SourceFile[], onProgress?: (done: number,
       study.totalBytes += f.size;
       if (h.modality && !study.modalities.includes(h.modality)) study.modalities.push(h.modality);
     } catch {
-      notDicom += 1;
+      /* archivo que no se pudo leer: no es una imagen */
     } finally {
       done += 1;
       onProgress?.(done, queue.length);
@@ -200,7 +225,11 @@ export async function scanFiles(files: SourceFile[], onProgress?: (done: number,
       for (const se of s.series) se.instances.sort((a, b) => (a.header.instanceNumber ?? 0) - (b.header.instanceNumber ?? 0));
     }
   }
-  return { groups: Array.from(groups.values()), skipped, notDicom };
+  const found = Array.from(groups.values());
+  // Los JPG de un CD son los íconos de su visor. Solo cuentan si se eligieron a propósito o si no venía nada más.
+  const own = (f: SourceFile) => f.loose || found.length === 0;
+  const byPath = (a: SourceFile, b: SourceFile) => a.path.localeCompare(b.path, "es", { numeric: true });
+  return { groups: found, pictures: pictures.filter(own).sort(byPath), pdfs: pdfs.sort((a, b) => byPath(a.file, b.file)), heic: heic.filter(own), closedReports };
 }
 
 /** Separa los ZIP del resto y los descomprime. */

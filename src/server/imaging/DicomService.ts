@@ -148,6 +148,7 @@ export const DicomService = {
           kind: "DICOM",
           studiedAt: data.studyDate ?? new Date(),
           imagingStudyId: studyId,
+          uploadedById: actor.userId,
           appointmentId: data.appointmentId,
           clinicalVisitId: data.clinicalVisitId,
         },
@@ -331,7 +332,7 @@ export const DicomService = {
     const [patient, row, report, series] = await Promise.all([
       prisma.patient.findFirst({ where: { id: study.patientId, clinicId: actor.clinicId }, select: { id: true, firstName: true, lastName: true, run: true } }),
       prisma.patientImaging.findUnique({ where: { imagingStudyId: study.id }, select: { id: true } }),
-      prisma.patientImaging.findFirst({ where: { clinicId: actor.clinicId, patientId: study.patientId, reportOfStudyId: study.id }, orderBy: { createdAt: "desc" }, select: { id: true } }),
+      prisma.patientImaging.findFirst({ where: { clinicId: actor.clinicId, patientId: study.patientId, reportOfStudyId: study.id, removedAt: null }, orderBy: { createdAt: "desc" }, select: { id: true } }),
       prisma.imagingSeries.findMany({
         where: { studyId: study.id, instanceCount: { gt: 0 } },
         orderBy: [{ seriesNumber: "asc" }, { createdAt: "asc" }],

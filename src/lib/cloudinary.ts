@@ -293,6 +293,21 @@ export function signDicomUpload(publicId: string) {
   };
 }
 
+/**
+ * Firma de UNA subida directa del navegador de un PDF que no cabe en una petición al servidor (4,5 MB). Queda privado y
+ * en el mismo tipo de recurso que los demás PDF (`image`), así se lee por la misma ruta.
+ */
+export function signPrivatePdfUpload(publicId: string) {
+  ensureCloudinaryConfig();
+  const timestamp = Math.round(Date.now() / 1000);
+  const params = { overwrite: "false", public_id: publicId, timestamp, type: "authenticated" };
+  const signature = cloudinary.utils.api_sign_request(params, process.env.CLOUDINARY_API_SECRET!);
+  return {
+    url: `https://api.cloudinary.com/v1_1/${process.env.CLOUDINARY_CLOUD_NAME!.trim()}/image/upload`,
+    fields: { ...params, timestamp: String(timestamp), signature, api_key: process.env.CLOUDINARY_API_KEY!.trim() },
+  };
+}
+
 /** URL de descarga firmada (5 minutos) de una instancia DICOM privada. Solo la usa el servidor. */
 export function dicomDownloadUrl(publicId: string) {
   ensureCloudinaryConfig();

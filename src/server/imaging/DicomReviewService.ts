@@ -146,7 +146,11 @@ export const DicomReviewService = {
     if (!canShareStudy(actor)) throw new DicomError("Solo un profesional o un administrador puede compartir estudios con el paciente.", 403, "DICOM_SHARE_FORBIDDEN");
     const study = await studyOf(actor, studyId);
     if (shared && study.status !== "READY" && study.status !== "PARTIAL") throw new DicomError("El estudio aún no termina de subirse.", 409, "DICOM_NOT_READY");
-    await prisma.imagingStudy.update({ where: { id: study.id }, data: shared ? { portalSharedAt: new Date(), portalSharedById: actor.userId } : { portalSharedAt: null, portalSharedById: null } });
+    await prisma.$transaction([
+      prisma.imagingStudy.update({ where: { id: study.id }, data: shared ? { portalSharedAt: new Date(), portalSharedById: actor.userId } : { portalSharedAt: null, portalSharedById: null } }),
+      // El informe que venía en el CD va con sus imágenes: se muestran o se esconden juntos.
+      prisma.patientImaging.updateMany({ where: { clinicId: actor.clinicId, reportOfStudyId: study.id, removedAt: null }, data: { sharedAt: shared ? new Date() : null } }),
+    ]);
     await AuditService.record({
       clinicId: actor.clinicId,
       actorId: actor.userId,

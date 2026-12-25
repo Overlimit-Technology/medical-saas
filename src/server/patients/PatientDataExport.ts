@@ -64,6 +64,8 @@ const CONTENT: Partial<Record<(typeof EXPORT_SECTIONS)[number]["model"], object>
 };
 /** Lo que no aporta a la persona y pesa: la miniatura es la misma imagen, más chica. */
 const WITHOUT: Partial<Record<(typeof EXPORT_SECTIONS)[number]["model"], object>> = { PatientImaging: { thumbnail: true } };
+/** Lo que se quitó de la ficha no es de esta persona (o estaba repetido): no sale en sus datos. */
+const ONLY: Partial<Record<(typeof EXPORT_SECTIONS)[number]["model"], object>> = { PatientImaging: { removedAt: null } };
 
 /** De qué nota es cada fila, para saber si es reservada. */
 const NOTE_OF: Partial<Record<(typeof EXPORT_SECTIONS)[number]["model"], (row: Row) => unknown>> = {
@@ -133,7 +135,7 @@ export async function buildPatientExport(input: { clinicId: string; patientId: s
   for (const s of EXPORT_SECTIONS) {
     const include = CONTENT[s.model];
     const omit = WITHOUT[s.model];
-    const rows = await delegateOf(s.model).findMany({ where: { patientId: patient.id }, take: MAX_ROWS + 1, ...(include ? { include } : {}), ...(omit ? { omit } : {}) });
+    const rows = await delegateOf(s.model).findMany({ where: { patientId: patient.id, ...ONLY[s.model] }, take: MAX_ROWS + 1, ...(include ? { include } : {}), ...(omit ? { omit } : {}) });
     const truncated = rows.length > MAX_ROWS;
     const open = (row: Row) => {
       const note = reserved.get(String(NOTE_OF[s.model]?.(row)));

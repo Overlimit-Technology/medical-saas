@@ -4,38 +4,24 @@ import { interestLabels } from "@/lib/events/audience";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CONSENT_ORIGIN_LABEL, type ConsentOrigin } from "@/lib/consent/consent";
 import { useRouter } from "next/navigation";
-import dynamic from "next/dynamic";
-import ImageViewerOverlay from "@/presentation/common/ImageViewerOverlay";
-import DicomImportPanel from "./imaging/dicom/DicomImportPanel";
 import { PatientExportCard } from "./PatientExportCard";
-import type { ViewerStudy } from "./imaging/dicom/DicomViewer";
-import { useFeature } from "@/presentation/plans/PlanGate";
 import SentMessagesCard from "@/presentation/pacientes/SentMessagesCard";
 import PatientAgreementsCard from "@/presentation/agreements/PatientAgreementsCard";
-import { StorageUsageBar } from "@/presentation/storage/StorageUsageBar";
-import UploadStudyPanel from "./imaging/UploadStudyPanel";
-import ImagingGallery from "./imaging/ImagingGallery";
+import PatientImages from "./imaging/PatientImages";
 import PatientDocuments from "./documents/PatientDocuments";
 import PatientConsentsList from "@/presentation/consents/PatientConsentsList";
-import BeforeAfterOverlay from "./imaging/BeforeAfterOverlay";
 import { canPerform } from "@/lib/permissions";
-import type { StorageUsage } from "@/lib/storage/storageLimits";
 import {
   ArrowLeft,
   CalendarPlus,
   ClipboardList,
   FileDown,
-  FileImage,
-  FileText,
   Lock,
-  Maximize2,
   Mail,
   Pencil,
   Phone,
   Stethoscope,
   Trash2,
-  Upload,
-  ScanLine,
   Wallet,
 } from "lucide-react";
 import {
@@ -51,7 +37,6 @@ import {
   List,
   ListRow,
   ProgressBar,
-  SidePanel,
   Skeleton,
   SkeletonRows,
   cn,
@@ -71,7 +56,7 @@ import PatientBudgets from "./budgets/PatientBudgets";
 import ExamOrdersPanel from "@/presentation/exams/ExamOrdersPanel";
 import PrescriptionsPanel from "@/presentation/prescriptions/PrescriptionsPanel";
 import ClinicalSnapshotButton from "@/presentation/clinical/ClinicalSnapshot";
-import ClinicalLock, { CLINICAL_UNLOCKED_EVENT } from "@/presentation/clinical/ClinicalLock";
+import ClinicalLock from "@/presentation/clinical/ClinicalLock";
 import CareGate, { CareBanner, CareReasons, useCare } from "@/presentation/clinical/CareGate";
 import { generatePatientPDF } from "./generatePatientPDF";
 import {
@@ -89,7 +74,7 @@ import {
 import AppointmentRecords from "@/presentation/clinical-records/AppointmentRecords";
 import { professionalName } from "@/lib/people/professionalName";
 
-type Tab = "resumen" | "citas" | "tratamientos" | "pagos" | "documentos" | "clinica";
+type Tab = "resumen" | "citas" | "tratamientos" | "pagos" | "imagenes" | "documentos" | "clinica";
 type Load<T> = { status: "idle" | "loading" | "error" | "ready"; data: T };
 
 const doctorLabel = (a: FichaAppointment) => professionalName(a.doctor);
@@ -98,9 +83,6 @@ function fileNumber(p: PatientDetail) {
   const d = new Date(p.createdAt);
   return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}-${p.id.slice(-4).toUpperCase()}`;
 }
-
-// PA18: Cornerstone solo en el navegador y solo cuando se abre un estudio.
-const DicomViewer = dynamic(() => import("./imaging/dicom/DicomViewer"), { ssr: false });
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { cache: "no-store" });
@@ -126,31 +108,8 @@ export default function FichaPaciente({ id }: { id: string }) {
   const [treatments, setTreatments] = useState<Load<PatientTreatmentItem[]>>({ status: "idle", data: [] });
   const [plans, setPlans] = useState<Load<TreatmentPlanItem[]>>({ status: "idle", data: [] });
   const [payments, setPayments] = useState<Load<PaymentItem[]>>({ status: "idle", data: [] });
-  const [studies, setStudies] = useState<Load<{ items: ImagingStudy[]; restricted: boolean }>>({ status: "idle", data: { items: [], restricted: true } });
   const [editOpen, setEditOpen] = useState(false);
   const [charging, setCharging] = useState<string | null>(null);
-  const [uploadOpen, setUploadOpen] = useState(false);
-  // PA18: importador y visor DICOM.
-  const dicomFeature = useFeature("dicom");
-  const [dicomOpen, setDicomOpen] = useState(false);
-  const [dicomStudy, setDicomStudy] = useState<ViewerStudy | null>(null);
-  const openDicom = useCallback(async (studyId: string) => {
-    try {
-      const j = await getJson<{ study: ViewerStudy }>(`/api/imaging/dicom/studies/${studyId}`);
-      if (!j.study.series.length) {
-        toast({ tone: "info", message: "Este estudio todavía no tiene imágenes. Vuelve a importarlo." });
-        return;
-      }
-      setDicomStudy(j.study);
-    } catch {
-      toast({ tone: "error", message: "No se pudo abrir el estudio DICOM." });
-    }
-  }, [toast]);
-  const [viewing, setViewing] = useState<ImagingStudy | null>(null);
-  const [zoomed, setZoomed] = useState(false);
-  const closeZoom = useCallback(() => setZoomed(false), []);
-  const [comparing, setComparing] = useState(false);
-  const closeCompare = useCallback(() => setComparing(false), []);
   const [pdfBusy, setPdfBusy] = useState(false);
 
   const can = useMemo(() => {
@@ -212,24 +171,6 @@ export default function FichaPaciente({ id }: { id: string }) {
     }
   }, [id]);
 
-  const [storage, setStorage] = useState<StorageUsage | null>(null);
-  const loadStorage = useCallback(() => {
-    getJson<{ usage: StorageUsage }>("/api/storage/usage")
-      .then((j) => setStorage(j.usage))
-      .catch(() => setStorage(null));
-  }, []);
-
-  const loadStudies = useCallback(async () => {
-    loadStorage();
-    setStudies((s) => ({ ...s, status: "loading" }));
-    try {
-      const json = await getJson<{ items: ImagingStudy[]; restricted?: boolean }>(`/api/patients/${id}/imaging`);
-      setStudies({ status: "ready", data: { items: json.items, restricted: json.restricted !== false } });
-    } catch {
-      setStudies((s) => ({ ...s, status: "error" }));
-    }
-  }, [id, loadStorage]);
-
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => r.json())
@@ -250,19 +191,8 @@ export default function FichaPaciente({ id }: { id: string }) {
     if (!me) return;
     if (tab === "tratamientos" && can.plans && plans.status === "idle") void loadPlans();
     if (tab === "pagos" && can.caja && payments.status === "idle") void loadPayments();
-    if (tab === "documentos" && studies.status === "idle") void loadStudies();
-    if (tab === "documentos" && can.plans && plans.status === "idle") void loadPlans();
-  }, [tab, me, can, plans.status, payments.status, studies.status, loadPlans, loadPayments, loadStudies]);
-
-  // Al abrir con un motivo, o al poner el PIN, los estudios se vuelven a pedir: ahora sí vienen con su imagen.
-  useEffect(() => {
-    if (careVia === "reason") setStudies((s) => (s.status === "ready" && s.data.restricted ? { ...s, status: "idle" } : s));
-  }, [careVia]);
-  useEffect(() => {
-    const onUnlocked = () => setStudies((s) => (s.status === "error" ? { ...s, status: "idle" } : s));
-    window.addEventListener(CLINICAL_UNLOCKED_EVENT, onUnlocked);
-    return () => window.removeEventListener(CLINICAL_UNLOCKED_EVENT, onUnlocked);
-  }, []);
+    if ((tab === "documentos" || tab === "imagenes") && can.plans && plans.status === "idle") void loadPlans();
+  }, [tab, me, can, plans.status, payments.status, loadPlans, loadPayments]);
 
   const changeTab = (t: Tab) => {
     setTab(t);
@@ -315,7 +245,7 @@ export default function FichaPaciente({ id }: { id: string }) {
     if (!p) return;
     setPdfBusy(true);
     try {
-      const items = studies.status === "ready" ? studies.data.items : (await getJson<{ items: ImagingStudy[] }>(`/api/patients/${p.id}/imaging`).catch(() => ({ items: [] }))).items;
+      const { items } = await getJson<{ items: ImagingStudy[] }>(`/api/patients/${p.id}/imaging`).catch(() => ({ items: [] as ImagingStudy[] }));
       generatePatientPDF({ patient: p, appointments: p.appointments ?? [], treatments: treatments.data, studies: items });
     } finally {
       setPdfBusy(false);
@@ -360,7 +290,8 @@ export default function FichaPaciente({ id }: { id: string }) {
     { key: "citas", label: "Citas", show: true, count: appts.length },
     { key: "tratamientos", label: "Tratamientos", show: true, count: activeTreatments.length || undefined },
     { key: "pagos", label: "Pagos", show: can.caja, count: toCharge.length || undefined },
-    { key: "documentos", label: "Documentos", show: true },
+    { key: "imagenes", label: "Imágenes y exámenes", show: true },
+    { key: "documentos", label: "Documentos y recetas", show: true },
     { key: "clinica", label: "Historia clínica", show: can.clinical },
   ];
 
@@ -618,62 +549,50 @@ export default function FichaPaciente({ id }: { id: string }) {
           </div>
         ) : null}
 
-        {tab === "documentos" ? (
+        {tab === "imagenes" || tab === "documentos" ? (
           <ClinicalPart clinical={can.clinical}>
-          <CareBanner item={care.item} />
-          {can.clinical && care.status === "ready" && !care.allowed ? (
-            <Card className="mb-4">
-              <CareReasons name={p.firstName} what="sus exámenes, recetas y documentos clínicos" onPick={care.open} />
-            </Card>
-          ) : null}
-          <Card padded={false} className="overflow-hidden">
-            <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
-              <CardHeader title="Documentos" description="Estudios de imagen, documentos emitidos y el resumen del paciente en PDF." />
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="secondary" icon={FileDown} loading={pdfBusy} onClick={() => void downloadPdf()}>Resumen PDF</Button>
-                {can.edit && dicomFeature.allowed ? <Button size="sm" variant="secondary" icon={ScanLine} onClick={() => setDicomOpen(true)}>Importar estudio DICOM</Button> : null}
-                {can.edit ? <Button size="sm" icon={Upload} onClick={() => setUploadOpen(true)}>Subir estudio</Button> : null}
-              </div>
-            </div>
-            {can.edit && storage ? (
-              <div className="px-5 pt-3">
-                <StorageUsageBar usage={storage} compact />
-              </div>
+            <CareBanner item={care.item} />
+            {can.clinical && care.status === "ready" && !care.allowed ? (
+              <Card className="mb-4">
+                <CareReasons name={p.firstName} what={tab === "imagenes" ? "sus imágenes y exámenes" : "sus recetas y documentos clínicos"} onPick={care.open} />
+              </Card>
             ) : null}
-            {studies.status === "loading" || studies.status === "idle" ? (
-              <div className="p-5"><SkeletonRows rows={3} label="Cargando documentos" /></div>
-            ) : studies.status === "error" ? (
-              <ErrorState compact onRetry={() => void loadStudies()} />
-            ) : studies.data.items.length === 0 ? (
-              <EmptyState compact icon={FileImage} title="Sin estudios todavía" description="Sube radiografías, ecografías u otros exámenes para tenerlos a mano." />
-            ) : (
-              <>
-                {studies.data.restricted ? (
-                  <p className="mx-5 mt-3 flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm text-ink-2">
-                    <Lock className="h-4 w-4 shrink-0" aria-hidden /> Ves la lista de estudios. La imagen y la observación las ve quien atiende a esta persona.
-                  </p>
+            {tab === "imagenes" ? (
+              <div className="flex flex-col gap-5">
+                <Card>
+                  <CardHeader title="Imágenes" description="Radiografías, escáner, fotos y exámenes en PDF. Toca una para abrirla." />
+                  <PatientImages
+                    key={careVia ?? "sin-abrir"}
+                    patient={{ id: p.id, run: p.run ?? null, firstName: p.firstName, lastName: p.lastName, secondLastName: p.secondLastName ?? null, birthDate: p.birthDate ?? null, gender: p.gender ?? null }}
+                    plans={plans.status === "ready" ? plans.data.filter((x) => x.status === "ACTIVE").map((x) => ({ id: x.id, name: x.name })) : []}
+                  />
+                </Card>
+                {can.clinical && care.allowed ? (
+                  <Card>
+                    <ExamOrdersPanel patientId={p.id} patientName={fullName(p)} patientRun={p.run} />
+                  </Card>
                 ) : null}
-                <ImagingGallery items={studies.data.items} restricted={studies.data.restricted} onOpen={(s) => (s.imagingStudyId ? void openDicom(s.imagingStudyId) : setViewing(s))} onCompare={() => setComparing(true)} />
-              </>
+              </div>
+            ) : (
+              <Card padded={false} className="overflow-hidden">
+                <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
+                  <CardHeader title="Documentos y recetas" description="Certificados, consentimientos, recetas y el resumen de la persona en PDF." />
+                  <Button size="sm" variant="secondary" icon={FileDown} loading={pdfBusy} onClick={() => void downloadPdf()}>Resumen en PDF</Button>
+                </div>
+                <PatientDocuments
+                  key={careVia ?? "sin-abrir"}
+                  patientId={p.id}
+                  appointments={appts.map((a) => ({ id: a.id, startAt: a.startAt }))}
+                  plans={plans.status === "ready" ? plans.data.filter((x) => x.status !== "CANCELLED").map((x) => ({ id: x.id, name: x.name })) : []}
+                />
+                {can.edit || can.clinical ? <PatientConsentsList patientId={p.id} canRevoke={can.edit || can.clinical} /> : null}
+                {can.clinical && care.allowed ? (
+                  <div className="border-t border-line px-5 py-4">
+                    <PrescriptionsPanel patientId={p.id} />
+                  </div>
+                ) : null}
+              </Card>
             )}
-            <PatientDocuments
-              key={careVia ?? "sin-abrir"}
-              patientId={p.id}
-              appointments={appts.map((a) => ({ id: a.id, startAt: a.startAt }))}
-              plans={plans.status === "ready" ? plans.data.filter((x) => x.status !== "CANCELLED").map((x) => ({ id: x.id, name: x.name })) : []}
-            />
-            {can.edit || can.clinical ? <PatientConsentsList patientId={p.id} canRevoke={can.edit || can.clinical} /> : null}
-            {can.clinical && care.allowed ? (
-              <div className="border-t border-line px-5 py-4">
-                <ExamOrdersPanel patientId={p.id} patientName={fullName(p)} patientRun={p.run} />
-              </div>
-            ) : null}
-            {can.clinical && care.allowed ? (
-              <div className="border-t border-line px-5 py-4">
-                <PrescriptionsPanel patientId={p.id} />
-              </div>
-            ) : null}
-          </Card>
           </ClinicalPart>
         ) : null}
 
@@ -727,83 +646,6 @@ export default function FichaPaciente({ id }: { id: string }) {
           void loadPatient();
           if (payments.status !== "idle") void loadPayments();
         }}
-      />
-      <UploadStudyPanel
-        open={uploadOpen}
-        patientId={p.id}
-        patientName={fullName(p)}
-        uploaderName={me?.name || (me?.role === "DOCTOR" ? "Profesional" : "Recepción")}
-        plans={plans.status === "ready" ? plans.data.filter((x) => x.status === "ACTIVE") : []}
-        zones={Array.from(new Set((studies.status === "ready" ? studies.data.items : []).map((x) => x.zone).filter((z): z is string => Boolean(z))))}
-        onClose={() => setUploadOpen(false)}
-        onSaved={() => {
-          setUploadOpen(false);
-          toast({ tone: "success", message: "Estudio guardado en la ficha." });
-          void loadStudies();
-        }}
-      />
-      <DicomImportPanel
-        open={dicomOpen}
-        patient={{ id: p.id, run: p.run ?? null, firstName: p.firstName, lastName: p.lastName, secondLastName: p.secondLastName ?? null, birthDate: p.birthDate ?? null, gender: p.gender ?? null }}
-        freeBytes={storage && storage.limitBytes > 0 ? Math.max(0, storage.limitBytes - storage.usedBytes - storage.reservedBytes) : null}
-        onClose={() => setDicomOpen(false)}
-        onDone={() => {
-          toast({ tone: "success", message: "Estudio DICOM guardado en la ficha." });
-          void loadStudies();
-        }}
-      />
-      {dicomStudy ? <DicomViewer study={dicomStudy} onClose={() => setDicomStudy(null)} /> : null}
-      <BeforeAfterOverlay open={comparing} items={studies.status === "ready" ? studies.data.items : []} onClose={closeCompare} />
-      <SidePanel open={Boolean(viewing)} onClose={() => { setZoomed(false); setViewing(null); }} title={viewing?.studyName ?? "Estudio"} description={viewing ? `${chileShortDate(viewing.studiedAt)} · ${viewing.doctorName}` : undefined} width={640}>
-        {viewing ? (
-          <div className="flex flex-col gap-4">
-            {viewing.imageUrl && viewing.mimeType === "application/pdf" ? (
-              <button type="button" onClick={() => setZoomed(true)} className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 px-4 py-5 text-left text-sm text-ink-2 transition hover:border-ink-3">
-                <FileText className="h-6 w-6 shrink-0 text-ink-3" aria-hidden /> Documento PDF. Ábrelo para leerlo aquí mismo.
-              </button>
-            ) : viewing.imageUrl ? (
-              <button type="button" onClick={() => setZoomed(true)} className="block overflow-hidden rounded-xl border border-line" aria-label="Ver imagen en grande">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={viewing.imageUrl} alt={`Imagen del estudio ${viewing.studyName}`} className="w-full object-contain" />
-              </button>
-            ) : (
-              <p className="text-sm text-ink-2">Este estudio no tiene imagen adjunta.</p>
-            )}
-            {viewing.observation ? (
-              <div>
-                <h3 className="text-sm font-semibold text-ink">Observación</h3>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-ink-2">{viewing.observation}</p>
-              </div>
-            ) : null}
-            {viewing.imageUrl ? (
-              <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" icon={Maximize2} onClick={() => setZoomed(true)}>{viewing.mimeType === "application/pdf" ? "Abrir documento" : "Ver en grande"}</Button>
-                {can.download ? (
-                  <Button
-                    variant="secondary"
-                    icon={FileDown}
-                    onClick={() => {
-                      // Descarga en la misma pestaña (la ruta responde como adjunto).
-                      const a = document.createElement("a");
-                      a.href = `${viewing.imageUrl}?download=1`;
-                      a.download = "";
-                      a.click();
-                    }}
-                  >
-                    Descargar
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-      </SidePanel>
-      <ImageViewerOverlay
-        open={zoomed && Boolean(viewing?.imageUrl)}
-        src={viewing?.imageUrl ?? null}
-        title={viewing?.studyName ?? "Estudio"}
-        mimeType={viewing?.mimeType}
-        onClose={closeZoom}
       />
     </div>
   );

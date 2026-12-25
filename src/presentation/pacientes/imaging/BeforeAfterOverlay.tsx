@@ -12,7 +12,7 @@ import { comparableZones } from "./zones";
  * PA14 · «Antes y después»: dos fotos de la misma zona, una sobre otra, con un deslizador para revelar la otra.
  * Superposición dentro de la app (sin pestaña nueva). Esc cierra y el foco vuelve a donde estaba.
  */
-export default function BeforeAfterOverlay({ open, items, onClose }: { open: boolean; items: ImagingStudy[]; onClose: () => void }) {
+export default function BeforeAfterOverlay({ open, items, start, onClose }: { open: boolean; items: ImagingStudy[]; /** Zona con la que parte. */ start?: string | null; onClose: () => void }) {
   const zones = useMemo(() => comparableZones(items), [items]);
   const [zone, setZone] = useState("");
   const photos = useMemo(
@@ -25,8 +25,8 @@ export default function BeforeAfterOverlay({ open, items, onClose }: { open: boo
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (open) setZone((z) => (z && zones.includes(z) ? z : zones[0] ?? ""));
-  }, [open, zones]);
+    if (open) setZone((z) => (start && zones.includes(start) ? start : z && zones.includes(z) ? z : zones[0] ?? ""));
+  }, [open, zones, start]);
   useEffect(() => {
     setBeforeId(photos[0]?.id ?? "");
     setAfterId(photos[photos.length - 1]?.id ?? "");
@@ -88,13 +88,13 @@ export default function BeforeAfterOverlay({ open, items, onClose }: { open: boo
         {before && after ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={after.imageUrl!} alt={`Después: ${after.studyName}`} draggable={false} className="absolute inset-0 m-auto max-h-full max-w-full object-contain" />
+            <img src={after.imageUrl!} alt={`Después: ${after.studyName}`} draggable={false} className="absolute inset-0 h-full w-full object-contain" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={before.imageUrl!}
               alt={`Antes: ${before.studyName}`}
               draggable={false}
-              className="absolute inset-0 m-auto max-h-full max-w-full object-contain"
+              className="absolute inset-0 h-full w-full bg-slate-950 object-contain"
               style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}
             />
             <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-white/80" style={{ left: `${pos}%` }} aria-hidden />

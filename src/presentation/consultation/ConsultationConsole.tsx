@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import VisitAttachments from "@/presentation/clinical-history/VisitAttachments";
+import PatientImages from "@/presentation/pacientes/imaging/PatientImages";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, ArrowRight, Loader2, X } from "lucide-react";
 import { useConsultationViewModel } from "./ConsultationViewModel";
@@ -333,10 +334,11 @@ export default function ConsultationConsole({ appointmentId }: Props) {
         )}
       </div>
 
-      {/* PA03: exámenes en PDF o imágenes que trae el paciente, guardados en privado con la atención. */}
+      {/* Lo que trae la persona (CD, fotos, exámenes en PDF) y lo que ya tenía, sin salir de la consulta. */}
       {state.visit?.id ? (
-        <div className="mt-6">
-          <VisitAttachments visitId={state.visit.id} readOnly={readOnly} />
+        <div className="mt-6 flex flex-col gap-4">
+          <PatientImages compact readOnly={readOnly} patient={bootstrap.patient} links={{ appointmentId, clinicalVisitId: state.visit.id }} title="Imágenes y exámenes" />
+          <VisitAttachments visitId={state.visit.id} />
         </div>
       ) : null}
 

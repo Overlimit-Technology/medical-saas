@@ -7,12 +7,12 @@ import { imagingFileResponse, imagingFileSelect, loadImagingBytes } from "@/serv
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-/** PA14 · El paciente ve SUS estudios desde el portal: solo los de su ficha en esa sede. */
+/** PA14 · El paciente ve SUS estudios desde el portal: los de su ficha en esa sede que el equipo decidió mostrarle. */
 export async function GET(_req: Request, { params }: { params: { slug: string; id: string } }) {
   try {
     const ctx = await requirePortalApi(params.slug);
     const row = await prisma.patientImaging.findFirst({
-      where: { id: params.id, patientId: ctx.patient.id, clinicId: ctx.clinic.clinicId },
+      where: { id: params.id, patientId: ctx.patient.id, clinicId: ctx.clinic.clinicId, sharedAt: { not: null }, removedAt: null },
       select: imagingFileSelect,
     });
     if (!row) return NextResponse.json({ ok: false, error: "Documento no encontrado." }, { status: 404 });

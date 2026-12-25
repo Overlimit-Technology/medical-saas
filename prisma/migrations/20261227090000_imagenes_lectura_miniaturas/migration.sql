@@ -1,8 +1,16 @@
 -- Imágenes de la ficha: miniaturas, lectura escrita por el profesional e informe que venía en el CD.
--- Solo agrega: tres columnas que parten vacías y una tabla nueva.
+-- Solo agrega: columnas que parten vacías y una tabla nueva.
 ALTER TABLE "ImagingSeries" ADD COLUMN "thumbnail" TEXT;
 ALTER TABLE "PatientImaging" ADD COLUMN "thumbnail" TEXT;
 ALTER TABLE "PatientImaging" ADD COLUMN "reportOfStudyId" TEXT;
+ALTER TABLE "PatientImaging" ADD COLUMN "uploadedById" TEXT;
+ALTER TABLE "PatientImaging" ADD COLUMN "sharedAt" TIMESTAMP(3);
+ALTER TABLE "PatientImaging" ADD COLUMN "removedAt" TIMESTAMP(3);
+ALTER TABLE "PatientImaging" ADD COLUMN "removedById" TEXT;
+ALTER TABLE "PatientImaging" ADD COLUMN "removedReason" TEXT;
+
+-- Desde ahora el equipo decide qué ve el paciente en su portal. Lo que ya veía, lo sigue viendo.
+UPDATE "PatientImaging" SET "sharedAt" = "createdAt" WHERE "imagingStudyId" IS NULL;
 
 CREATE TABLE "ImagingReading" (
     "id" TEXT NOT NULL,

@@ -291,10 +291,12 @@ export class PortalService {
   }
 
   static async documents(ctx: PortalContext) {
+    // Solo lo que el equipo decidió mostrar. La observación y la lectura son del equipo clínico y no salen aquí; los
+    // estudios de imágenes tienen su propia lista (DicomReviewService.portalStudies).
     const rows = await prisma.patientImaging.findMany({
-      where: { clinicId: ctx.clinic.clinicId, patientId: ctx.patient.id },
+      where: { clinicId: ctx.clinic.clinicId, patientId: ctx.patient.id, sharedAt: { not: null }, removedAt: null, imagingStudyId: null },
       orderBy: { studiedAt: "desc" },
-      select: { id: true, studyName: true, doctorName: true, status: true, imageUrl: true, storageKey: true, mimeType: true, observation: true, studiedAt: true },
+      select: { id: true, studyName: true, doctorName: true, status: true, imageUrl: true, storageKey: true, mimeType: true, studiedAt: true },
     });
     // PA14: el archivo se ve solo por la ruta autenticada del portal (nunca la dirección real).
     return rows.map(({ imageUrl, storageKey, ...row }) => ({

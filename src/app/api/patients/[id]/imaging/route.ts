@@ -3,6 +3,8 @@ import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { requireAction } from "@/server/auth/requireAction";
+import { canPerform } from "@/lib/permissions";
+import { canShareStudy } from "@/lib/imaging/viewerAnnotations";
 import { prisma } from "@/lib/prisma";
 import { canSeeClinical } from "@/lib/navigation";
 import { logClinicalAccess } from "@/server/audit/clinicalAccess";
@@ -10,6 +12,7 @@ import { careOf } from "@/server/clinical/CareAccess";
 import { storageKeyBelongsTo } from "@/server/imaging/fileSignature";
 import { hasImagingFile } from "@/server/imaging/serveImaging";
 import { ImagingReadingService } from "@/server/imaging/ImagingReadingService";
+import { PatientImagingService } from "@/server/imaging/PatientImagingService";
 import { acceptThumb } from "@/lib/imaging/thumbnail";
 import { encryptField } from "@/server/security/fieldCrypto";
 import { StorageService } from "@/server/storage/StorageService";
@@ -18,7 +21,8 @@ import { PHOTO_CONSENT_CODE, PHOTO_CONSENT_MESSAGE, hasPhotoConsent } from "@/se
 
 const createSchema = z.object({
   studyName: z.string().min(1),
-  doctorName: z.string().min(1),
+  /** Quién lo agregó. Si no viene, el nombre de quien tiene la sesión. */
+  doctorName: z.string().min(1).max(120).optional(),
   status: z.enum(["pendiente", "completado"]).default("pendiente"),
   // PA14: el archivo se sube antes por /api/imaging/upload, que devuelve estos datos (nunca una URL pública).
   file: z
@@ -42,6 +46,8 @@ const createSchema = z.object({
   thumbnail: z.string().max(100_000).nullable().optional(),
   /** Informe en PDF que venía en el CD: el estudio al que pertenece. */
   reportOfStudyId: z.string().max(40).nullable().optional(),
+  /** El paciente lo ve en su portal. Lo decide quien puede leer la ficha. */
+  shared: z.boolean().optional(),
 });
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
@@ -50,7 +56,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     requireRole(session, ["ADMIN"], ["PATIENTS", "CLINICAL_VISITS"]);
 
     const rows = await prisma.patientImaging.findMany({
-      where: { patientId: params.id, clinicId: session.clinicId },
+      where: { patientId: params.id, clinicId: session.clinicId, removedAt: null },
       orderBy: { studiedAt: "desc" },
       omit: { thumbnail: true },
     });
@@ -92,16 +98,22 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       treatmentPlanId: item.treatmentPlanId,
       appointmentId: item.appointmentId,
       clinicalVisitId: item.clinicalVisitId,
+      /** El paciente lo ve en su portal. */
+      shared: item.imagingStudyId ? Boolean(studyById.get(item.imagingStudyId)?.portalSharedAt) : Boolean(item.sharedAt),
+      mine: item.uploadedById === session.userId,
     });
 
     // Sin permiso clínico, o sin atender a esta persona: solo la lista (nombre, fecha, quién lo subió, estado), sin
     // imagen ni observación.
+    const edit = canPerform(session, "PATIENTS", "edit");
     if (!canSeeClinical(session) || !(await careOf(session, params.id)).allowed) {
-      return NextResponse.json({ ok: true, restricted: true, canRead: false, items: items.map((item) => shape(item, true)) });
+      return NextResponse.json({ ok: true, restricted: true, may: { edit, export: false, share: false, read: false }, items: items.map((item) => shape(item, true)) });
     }
     if (items.length) await logClinicalAccess(session, "imagenologia", { patient: params.id });
-    const [readings, canRead] = await Promise.all([ImagingReadingService.latest(session.clinicId, items.map((i) => i.id)), ImagingReadingService.canWrite(session)]);
-    return NextResponse.json({ ok: true, restricted: false, canRead, items: items.map((item) => shape(item, false, readings)) });
+    const [readings, read] = await Promise.all([ImagingReadingService.latest(session.clinicId, items.map((i) => i.id)), ImagingReadingService.canWrite(session)]);
+    // Lo que esta persona puede hacer aquí: la pantalla muestra solo esos botones.
+    const may = { edit, export: canPerform(session, "PATIENTS", "export"), share: canShareStudy({ role: session.role, canSeeClinical: true }), read };
+    return NextResponse.json({ ok: true, restricted: false, may, items: items.map((item) => shape(item, false, readings)) });
   } catch (error) {
     return apiError(error, "Error al cargar imagenología");
   }
@@ -157,7 +169,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         clinicId: session.clinicId,
         patientId: params.id,
         studyName: parsed.data.studyName,
-        doctorName: parsed.data.doctorName,
+        doctorName: parsed.data.doctorName ?? (await PatientImagingService.nameOf(session.userId)),
         status: parsed.data.status,
         imageUrl: null,
         storageKey: file?.storageKey ?? null,
@@ -173,6 +185,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         clinicalVisitId: visit?.id ?? null,
         thumbnail: thumb ? encryptField(thumb) : null,
         reportOfStudyId: reportOf?.id ?? null,
+        uploadedById: session.userId,
+        sharedAt: d.shared && canSeeClinical(session) ? new Date() : null,
       },
       select: { id: true },
     });

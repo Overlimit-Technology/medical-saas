@@ -1335,6 +1335,13 @@ model PatientImaging {
   thumbnail       String?
   /// Informe en PDF que venía en el mismo CD: el estudio al que pertenece. Se abre desde ese estudio.
   reportOfStudyId String?
+  uploadedById    String?
+  /// El paciente lo ve en su portal desde esta fecha. Null = solo el equipo clínico (por defecto).
+  sharedAt        DateTime?
+  /// Se quitó de la ficha (era de otra persona, estaba repetida…). No se borra: queda guardada con quién y por qué.
+  removedAt       DateTime?
+  removedById     String?
+  removedReason   String?
 
   clinic   Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patient  Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)

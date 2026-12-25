@@ -40,7 +40,7 @@ async function readerOf(actor: Actor) {
 
 async function rowOf(actor: Actor, imagingId: string, patientId?: string) {
   const row = await prisma.patientImaging.findFirst({
-    where: { id: imagingId, clinicId: actor.clinicId, ...(patientId ? { patientId } : {}) },
+    where: { id: imagingId, clinicId: actor.clinicId, removedAt: null, ...(patientId ? { patientId } : {}) },
     select: { id: true, patientId: true, studyName: true, imagingStudyId: true },
   });
   if (!row) throw new DicomError("Imagen no encontrada.", 404, "IMAGING_NOT_FOUND");
@@ -102,7 +102,7 @@ export const ImagingReadingService = {
   /** Miniaturas de varias filas de una vez (la ruta ya comprobó que puede leer la ficha). */
   async thumbs(clinicId: string, patientId: string, imagingIds: string[]): Promise<Record<string, string>> {
     const rows = await prisma.patientImaging.findMany({
-      where: { clinicId, patientId, id: { in: imagingIds.slice(0, THUMBS_PER_REQUEST) } },
+      where: { clinicId, patientId, removedAt: null, id: { in: imagingIds.slice(0, THUMBS_PER_REQUEST) } },
       select: { id: true, thumbnail: true, imagingStudyId: true },
     });
     const studyIds = rows.map((r) => r.imagingStudyId).filter((x): x is string => Boolean(x));

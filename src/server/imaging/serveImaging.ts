@@ -43,7 +43,8 @@ function safeFileName(name: string, mime: string) {
 
 /** Respuesta con el archivo: privada, sin caché compartida, sin que el navegador adivine el tipo. */
 export function imagingFileResponse(file: { buffer: Buffer; mime: string }, studyName: string, disposition: "inline" | "attachment" = "inline") {
-  return new NextResponse(new Uint8Array(file.buffer), {
+  // En flujo: una respuesta completa de más de 4,5 MB la corta el servidor de producción.
+  return new NextResponse(new Blob([new Uint8Array(file.buffer)]).stream(), {
     status: 200,
     headers: {
       "Content-Type": file.mime,
