@@ -1,5 +1,6 @@
 import type { AppointmentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { BLANK_VISIT } from "@/server/clinical/visitState";
 import { addDaysToDateString, chileDateString, chileLocalToDate } from "@/lib/chileTime";
 import { canUseCaja, type AccessContext } from "@/lib/navigation";
 import { hasPermission } from "@/lib/permissions";
@@ -100,6 +101,7 @@ export async function getShellSummary(session: ShellSession, now = new Date()) {
               startedAt: { gte: new Date(now.getTime() - 30 * 86400000) },
               closedAt: null,
               observations: { none: { status: "FINAL" } },
+              NOT: BLANK_VISIT,
             },
           })
         : Promise.resolve(0),

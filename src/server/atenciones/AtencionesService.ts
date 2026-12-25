@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { CLOSED_VISIT, NO_SHOW_VISIT } from "@/server/clinical/visitState";
+import { BLANK_VISIT, CLOSED_VISIT, NO_SHOW_VISIT } from "@/server/clinical/visitState";
 import { appointmentSelect, serializeAppointment } from "@/server/inicio/InicioService";
 import { dayRange, todayString, type ShellSession } from "@/server/shell/ShellService";
 
@@ -20,7 +20,7 @@ export async function getAtenciones(session: ShellSession, now = new Date()) {
       select: appointmentSelect,
     }),
     prisma.clinicalVisit.findMany({
-      where: { clinicId: session.clinicId, doctorId: session.userId, startedAt: { gte: since }, closedAt: null, observations: { none: { status: "FINAL" } } },
+      where: { clinicId: session.clinicId, doctorId: session.userId, startedAt: { gte: since }, closedAt: null, observations: { none: { status: "FINAL" } }, NOT: BLANK_VISIT },
       orderBy: { startedAt: "desc" },
       take: 50,
       select: { id: true, startedAt: true, appointmentId: true, patientId: true, patient: { select: { firstName: true, lastName: true } } },

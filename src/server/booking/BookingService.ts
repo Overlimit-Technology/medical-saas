@@ -44,6 +44,8 @@ export type BookingSlot = {
   time: string;
   startAt: string;
   endAt: string;
+  /** Solo al agendar desde la consulta: un box que está libre a esa hora. */
+  boxId?: string;
 };
 
 export type BookingPatientInput = {
@@ -169,15 +171,18 @@ export class BookingService {
       excludeAppointmentId?: string;
       /** PA15: largo de la cita que se mueve (por defecto, el bloque de la reserva). */
       durationMinutes?: number;
+      /** Control que se acuerda en la consulta: puede ser hoy mismo o en varios meses, y tiene que servirle al paciente. */
+      inside?: { horizonDays: number; patientId: string; boxId?: string };
     }
   ): Promise<BookingSlot[]> {
     const now = new Date();
     const today = chileDateString(now);
-    const earliest = new Date(now.getTime() + MIN_LEAD_MINUTES * 60_000);
+    const { inside } = options;
+    const earliest = new Date(now.getTime() + (inside ? 0 : MIN_LEAD_MINUTES) * 60_000);
 
     const fromDate = options.fromDate && options.fromDate >= today ? options.fromDate : today;
-    const maxDate = addDaysToDateString(today, MAX_DAYS_AHEAD);
-    const days = Math.max(1, Math.min(options.days ?? 7, 14));
+    const maxDate = addDaysToDateString(today, inside?.horizonDays ?? MAX_DAYS_AHEAD);
+    const days = Math.max(1, Math.min(options.days ?? 7, inside ? 400 : 14));
 
     // Configuración › Días y horario: solo los días que la sede atiende, cada uno con sus horas (sin feriados ni cierres).
     const calendar = await HolidayService.calendar(clinic.clinicId, fromDate, addDaysToDateString(fromDate, days - 1), db as never);
@@ -194,7 +199,7 @@ export class BookingService {
 
     // Consultas independientes en paralelo (con una base lejana, en serie tardaban varios segundos).
     const [allDoctors, boxes, busy, events, vacations, sessions] = await Promise.all([
-      this.listDoctors(clinic.clinicId, db),
+      inside && options.doctorId ? Promise.resolve([{ id: options.doctorId }]) : this.listDoctors(clinic.clinicId, db),
       db.box.findMany({ where: { clinicId: clinic.clinicId, isActive: true, NOT: { resource: { is: { status: "MAINTENANCE" } } } }, select: { id: true } }),
       db.appointment.findMany({
         where: {
@@ -204,7 +209,7 @@ export class BookingService {
           endAt: { gt: rangeStart },
           ...(options.excludeAppointmentId ? { id: { not: options.excludeAppointmentId } } : {}),
         },
-        select: { doctorId: true, boxId: true, startAt: true, endAt: true },
+        select: { doctorId: true, boxId: true, startAt: true, endAt: true, patientId: true },
       }),
       // Los eventos de la clínica ocupan su sala y a quien los dirige.
       EventsService.busyIntervals(db, clinic.clinicId, rangeStart, rangeEnd),
@@ -218,8 +223,8 @@ export class BookingService {
     ]);
     const doctors = options.doctorId ? allDoctors.filter((d) => d.id === options.doctorId) : allDoctors;
     if (doctors.length === 0 || boxes.length === 0) return [];
-    busy.push(...events.map((e) => ({ doctorId: e.hostId ?? "", boxId: e.boxId ?? "", startAt: e.startAt, endAt: e.endAt })));
-    busy.push(...sessions);
+    busy.push(...events.map((e) => ({ doctorId: e.hostId ?? "", boxId: e.boxId ?? "", startAt: e.startAt, endAt: e.endAt, patientId: "" })));
+    busy.push(...sessions.map((s) => ({ ...s, patientId: "" })));
     const onVacation = (doctorId: string, date: string) => vacations.some((v) => v.userId === doctorId && v.startDate <= date && v.endDate >= date);
 
     const step = clinic.slotMinutes;
@@ -229,15 +234,20 @@ export class BookingService {
     for (const date of dates) {
       const hours = calendar.hoursOn(date)!;
       const close = toMinutes(hours.close);
+      const dayStart = chileLocalToDate(date, "00:00");
+      const dayEnd = chileLocalToDate(addDaysToDateString(date, 1), "00:00");
+      const busyToday = busy.filter((item) => item.startAt < dayEnd && item.endAt > dayStart);
       for (let minute = toMinutes(hours.open); minute + length <= close; minute += step) {
         const time = minutesToTime(minute);
         const startAt = chileLocalToDate(date, time);
         if (startAt < earliest) continue;
         const endAt = new Date(startAt.getTime() + length * 60_000);
 
-        const overlapping = busy.filter((item) => item.startAt < endAt && item.endAt > startAt);
+        const overlapping = busyToday.filter((item) => item.startAt < endAt && item.endAt > startAt);
+        if (inside && overlapping.some((item) => item.patientId === inside.patientId)) continue;
         const busyBoxes = new Set(overlapping.map((item) => item.boxId));
-        if (boxes.every((box) => busyBoxes.has(box.id))) continue;
+        const freeBoxes = boxes.filter((box) => !busyBoxes.has(box.id));
+        if (!freeBoxes.length) continue;
 
         for (const doctor of doctors) {
           if (overlapping.some((item) => item.doctorId === doctor.id)) continue;
@@ -248,8 +258,10 @@ export class BookingService {
             time,
             startAt: startAt.toISOString(),
             endAt: endAt.toISOString(),
+            // El mismo box de hoy si está libre; si no, cualquiera que lo esté.
+            ...(inside ? { boxId: (freeBoxes.find((box) => box.id === inside.boxId) ?? freeBoxes[0]).id } : {}),
           });
-          if (slots.length >= MAX_SLOTS) return slots;
+          if (!inside && slots.length >= MAX_SLOTS) return slots;
         }
       }
     }

@@ -8,10 +8,34 @@ import { z } from "zod";
  * signo vital los resuelve ConsultationsService, que es quien conoce el
  * vocabulario clinico.
  */
+const freeSlotSchema = z.object({ startAt: z.string().min(1).max(40), boxId: z.string().min(1).max(40) });
+
+/** Lo acordado para después, tal como está en pantalla. Se guarda para no perderlo si se recarga. */
+const closureDraftSchema = z
+  .object({
+    next: z.enum(["none", "single", "plan"]),
+    after: z.number().int().min(0).max(800).nullable(),
+    slot: freeSlotSchema.nullable(),
+    minutes: z.number().int().min(5).max(480),
+    notes: z.string().max(250),
+    total: z.number().int().min(2).max(90),
+    every: z.number().int().min(1).max(60),
+    objective: z.string().max(200),
+    techniques: z.array(z.string().max(80)).max(40),
+    sessions: z.array(freeSlotSchema).max(90),
+    referTo: z.string().max(80),
+    referReason: z.string().max(1000),
+    referPriority: z.enum(["normal", "preferente", "urgente"]),
+    referSessions: z.number().int().min(0).max(90),
+    referTechniques: z.array(z.string().max(80)).max(40),
+  })
+  .partial();
+
 export const consultationDraftSchema = z.object({
   sections: z.record(z.string(), z.string()).default({}),
   vitals: z.record(z.string(), z.string()).default({}),
   blocks: z.record(z.string().max(80), z.string().max(8000)).default({}),
+  closure: closureDraftSchema.optional(),
   /** PA03: versión que tenía la pantalla; si otra persona editó después, 409. */
   baseVersion: z.number().int().min(0).nullable().optional(),
 });
@@ -50,6 +74,8 @@ const followUpPlanSchema = z.object({
   totalSessions: z.coerce.number().int().min(2).max(90),
   frequencyDays: z.coerce.number().int().min(1).max(60),
   treatmentIds: z.array(z.string().min(1)).default([]),
+  /** Horas elegidas entre las libres; sin ellas se calculan con la frecuencia. */
+  sessions: z.array(freeSlotSchema).min(2).max(90).optional(),
   notes: followUpNotes,
 });
 
@@ -71,3 +97,5 @@ export const consultationClosureSchema = z.object({
   charge: chargeSchema.nullable().default(null),
   outcome: z.enum(["COMPLETED", "NO_SHOW"]).default("COMPLETED"),
 });
+
+export const consultationTypeSchema = z.object({ attentionTypeKey: z.string().min(1).max(80) });

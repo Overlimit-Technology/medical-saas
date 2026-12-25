@@ -106,7 +106,8 @@ export function candidateWhere(rule: Pick<Rule, "clinicId" | "trigger" | "offset
     case "no_show":
       return { ...base, status: "NO_SHOW", updatedAt: { gte: since }, startAt: { gte: new Date(now.getTime() - LOOKBACK_MS) } };
     case "completed":
-      return { ...base, status: "COMPLETED", updatedAt: { gte: since }, endAt: { lte: new Date(now.getTime() - off), gte: new Date(now.getTime() - LOOKBACK_MS - off) } };
+      // Sin espera, corre apenas se firma, aunque la cita terminara más tarde en la agenda.
+      return { ...base, status: "COMPLETED", updatedAt: { gte: since }, endAt: { ...(off ? { lte: new Date(now.getTime() - off) } : {}), gte: new Date(now.getTime() - LOOKBACK_MS - off) } };
     case "payment_pending":
       return { ...base, status: "COMPLETED", paymentStatus: "PENDING", endAt: { lte: new Date(now.getTime() - off), gte: maxDate(new Date(rule.activeSince.getTime() - off), new Date(now.getTime() - 30 * 86_400_000)) } };
     case "consent_unsigned":

@@ -4,14 +4,13 @@ import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useRef, useState } from "react";
 import { Check, History, Plus, X } from "lucide-react";
 import type { AttentionField } from "@/lib/clinical/attentionTypes";
-import { parseJsonList, parsePortions } from "@/lib/clinical/nutrition";
+import { displayValue, parseMeals } from "@/lib/clinical/fieldText";
+import { parseJsonList } from "@/lib/clinical/nutrition";
 import { readMeasure } from "@/lib/clinical/vitals";
-import { FOOD_GROUPS, MEAL_TIMES } from "@/lib/clinical/nutritionTypes";
+import { MEAL_TIMES } from "@/lib/clinical/nutritionTypes";
 import type { PreviousFieldValue } from "@/domain/consultations/entities/Consultation";
 import { formatRelative } from "../consultation.utils";
-import { summarizeFaceMap } from "@/lib/clinical/faceMap";
 import FaceMapInput from "./FaceMapInput";
-import { summarizeOdontogram } from "@/lib/clinical/odontogram";
 import OdontogramInput from "./OdontogramInput";
 import { ui } from "../consultation.ui";
 
@@ -25,24 +24,13 @@ type Props = {
 
 const numberFormat = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 });
 
+export { displayValue };
 export const parseList = (value: string): string[] => parseJsonList(value);
 
 /** Campos que ocupan toda la fila de la tarjeta. */
 export function isFullWidthField(field: AttentionField) {
   if (field.width === "half") return false;
   return field.width === "full" || ["longtext", "checklist", "scale", "chips", "mealtimes", "portions", "facemap", "odontogram"].includes(field.kind);
-}
-
-const mealLabel = (key: string) => MEAL_TIMES.find((m) => m.key === key)?.label ?? key;
-
-function parseMeals(value: string): Record<string, string> {
-  if (!value) return {};
-  try {
-    const parsed = JSON.parse(value);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, string>) : {};
-  } catch {
-    return {};
-  }
 }
 
 /** Lista de etiquetas: se escribe y Enter, o se toca una sugerencia. */
@@ -155,39 +143,6 @@ function MealTimesInput({ value, readOnly, onChange }: { value: string; readOnly
       })}
     </div>
   );
-}
-
-/** Texto corto de un valor guardado, para el "antes" y los resúmenes. */
-export function displayValue(field: AttentionField, value: string) {
-  if (!value) return "";
-  if (field.kind === "checklist" || field.kind === "chips") return parseList(value).join(", ");
-  if (field.kind === "mealtimes") {
-    return Object.entries(parseMeals(value))
-      .map(([k, t]) => `${mealLabel(k)} ${t}`)
-      .join(" · ");
-  }
-  if (field.kind === "facemap") return summarizeFaceMap(value);
-  if (field.kind === "odontogram") return summarizeOdontogram(value);
-  if (field.kind === "portions") {
-    const table = parsePortions(value);
-    return Object.entries(table)
-      .map(([meal, row]) => {
-        const parts = FOOD_GROUPS.filter((g) => (row?.[g.key] ?? 0) > 0).map((g) => `${row![g.key]} ${g.label.toLowerCase()}`);
-        return parts.length ? `${mealLabel(meal)}: ${parts.join(", ")}` : "";
-      })
-      .filter(Boolean)
-      .join("\n");
-  }
-  if (field.kind === "checkbox") return value === "true" ? "Sí" : "No";
-  if (field.kind === "number" || field.kind === "scale") {
-    const n = Number(value.replace(",", "."));
-    return Number.isFinite(n) ? `${numberFormat.format(n)}${field.unit ? ` ${field.unit}` : field.kind === "scale" ? `/${field.max ?? 10}` : ""}` : value;
-  }
-  if (field.kind === "date") {
-    const d = new Date(`${value}T12:00:00`);
-    return Number.isNaN(d.valueOf()) ? value : d.toLocaleDateString("es-CL", { dateStyle: "medium" });
-  }
-  return value;
 }
 
 function PreviousChip({ field, value, previous }: { field: AttentionField; value: string; previous?: PreviousFieldValue }) {

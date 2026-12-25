@@ -1,5 +1,6 @@
 import { Prisma, type UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { BLANK_VISIT } from "@/server/clinical/visitState";
 import { addDaysToDateString, chileDateString, chileLocalToDate } from "@/lib/chileTime";
 import { RULES, ruleMeta, shortName, type RuleKey, type TaskTypeKey } from "@/lib/tasks/catalog";
 import { SURVEY_LOW_SCORE } from "@/lib/surveys";
@@ -170,6 +171,7 @@ const COMPUTE: Record<RuleKey, (c: Ctx) => Promise<DesiredTask[]>> = {
         startedAt: { lt: chileLocalToDate(today, "00:00"), gte: new Date(now.getTime() - 30 * 86400000) },
         closedAt: null,
         observations: { none: { status: "FINAL" } },
+        NOT: BLANK_VISIT,
       },
       select: { id: true, startedAt: true, doctorId: true, appointmentId: true, patient: { select: { id: true, firstName: true, lastName: true } } },
     });

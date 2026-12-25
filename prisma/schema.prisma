@@ -629,6 +629,11 @@ model Patient {
   city                  String?
   emergencyContactName  String?
   emergencyContactPhone String?
+  // Decreto 41 (ficha clínica): ocupación, sistema de salud y representante legal. Opcionales.
+  occupation            String?
+  healthInsurance       String?
+  legalGuardianName     String?
+  legalGuardianRun      String?
   isActive              Boolean   @default(true)
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
@@ -1053,6 +1058,8 @@ model ClinicalVisit {
   closedById        String?
   // Cifrado: resultado de la firma y copia del documento, que no cambia aunque después cambie la ficha.
   signedCopy        String?
+  // Cifrado: lo acordado para después (control, sesiones, derivación) mientras se atiende. Se borra al firmar.
+  closureDraft      String?
 
   clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patient      Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)

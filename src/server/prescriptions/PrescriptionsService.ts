@@ -27,6 +27,7 @@ import {
   type RxItem,
   type RxWarning,
 } from "@/lib/prescriptions/prescriptions";
+import { prescriberStatus } from "@/lib/prescriptions/prescribers";
 import { searchAliases, withCatalog } from "@/lib/prescriptions/recognize";
 import type { DrugControl } from "@/lib/prescriptions/vademecum";
 import { queryTerms, rankMedications } from "@/lib/prescriptions/ispCatalog";
@@ -91,11 +92,16 @@ async function reviewOf(names: string[], allergies: PatientAllergies) {
   return { warnings, notes, control: prescriptionControl(names.map((name) => ({ name })), factsOf) };
 }
 
-/** Receta solo quien atiende: rol profesional o alguien con perfil de profesional (p. ej. una dueña que atiende). */
-async function assertPrescriber(actor: Actor) {
-  if (actor.role === "DOCTOR") return;
-  const profile = await prisma.doctorProfile.findFirst({ where: { userId: actor.userId }, select: { id: true } });
-  if (!profile) throw new PrescriptionError("Solo un profesional que atiende puede emitir recetas.", 403);
+/**
+ * Receta solo quien atiende (rol profesional o perfil de profesional, p. ej. una dueña que atiende) y tiene una
+ * profesión que puede recetar. Sin profesión anotada no se bloquea: se pide completarla.
+ */
+async function assertPrescriber(actor: Actor): Promise<"yes" | "unknown"> {
+  const profile = await prisma.doctorProfile.findFirst({ where: { userId: actor.userId }, select: { specialty: true, profession: { select: { slug: true, name: true } } } });
+  if (!profile && actor.role !== "DOCTOR") throw new PrescriptionError("Solo un profesional que atiende puede emitir recetas.", 403);
+  const status = prescriberStatus(profile);
+  if (status === "no") throw new PrescriptionError("Tu profesión no emite recetas de medicamentos. Lo que recomiendes escríbelo en las indicaciones.", 403);
+  return status;
 }
 
 async function rxTemplate(clinicId: string, doctorId: string) {
@@ -211,15 +217,13 @@ export const PrescriptionsService = {
   async setup(actor: Actor, patientId: string) {
     const patient = await prisma.patient.findFirst({ where: { id: patientId, clinicId: actor.clinicId }, select: { id: true } });
     if (!patient) throw new PrescriptionError("Paciente no encontrado.", 404);
-    const [ent, allergies, canPrescribe] = await Promise.all([
+    const [ent, allergies, prescriber] = await Promise.all([
       getEntitlements(actor.clinicId),
       patientAllergies(actor.clinicId, patientId),
-      assertPrescriber(actor).then(
-        () => true,
-        () => false,
-      ),
+      assertPrescriber(actor).catch(() => "no" as const),
     ]);
-    return { vademecum: planHasVademecum(ent.planKey), routes: ROUTES, frequencies: FREQUENCIES, durations: DURATIONS, allergies, canPrescribe };
+    // `askProfession`: no sabemos su profesión; puede recetar, pero se le pide completarla.
+    return { vademecum: planHasVademecum(ent.planKey), routes: ROUTES, frequencies: FREQUENCIES, durations: DURATIONS, allergies, canPrescribe: prescriber !== "no", askProfession: prescriber === "unknown" };
   },
 
   /** Revisión en vivo mientras se arma la receta. `allergies` es lo que se está anotando, si la ficha no tenía nada. */

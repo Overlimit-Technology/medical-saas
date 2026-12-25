@@ -14,6 +14,7 @@
 
 import type { AttentionTypeDef, SpecialtyKey } from "@/lib/clinical/attentionTypes";
 import type { AttentionCopy } from "@/lib/clinical/attentionCopy";
+import type { Closure, FreeSlot } from "@/lib/clinical/closure";
 
 /** Secciones narrativas de la consulta. Se guardan como Observation STRING. */
 export type ConsultationSectionKey =
@@ -52,6 +53,8 @@ export type ConsultationDraft = {
   vitals: Partial<Record<ConsultationVitalKey, string>>;
   /** Campos del tipo de atencion y de la nota (SOAP, DAP, BIRP o libre), por id de campo. */
   blocks?: Record<string, string>;
+  /** Lo acordado para después (control, sesiones, derivación). */
+  closure?: Partial<Closure>;
 };
 
 /** Antecedentes generales del paciente: se arrastran a todas las fichas y se editan en cualquiera. */
@@ -162,6 +165,9 @@ export type ConsultationTimelineEntry = {
   doctorName: string;
   /** Tipo de atencion con que se abrio (ej. "nutricion.control"); null en las antiguas. */
   attentionTypeKey: string | null;
+  attentionName: string | null;
+  /** Firmada: se puede abrir su documento. */
+  signed: boolean;
   chiefComplaint: string | null;
   diagnosis: string | null;
   indications: string | null;
@@ -225,6 +231,12 @@ export type ConsultationBootstrap = {
   patient: ConsultationPatient;
   visit: ConsultationVisit | null;
   draft: ConsultationDraft;
+  /** Secciones que puso el sistema (motivo de la reserva, alergias): se guardan con el primer cambio. */
+  prefilled: ConsultationSectionKey[];
+  /** Versión guardada que se está viendo: si otra persona escribe después, se avisa. */
+  version: number;
+  /** Lo que se había elegido para después de la atención. */
+  closure: Partial<Closure> | null;
   history: ConsultationHistory;
   catalog: ConsultationCatalog;
   attention: ConsultationAttention;
@@ -269,6 +281,8 @@ export type ConsultationFollowUpPlan = {
   totalSessions: number;
   frequencyDays: number;
   treatmentIds: string[];
+  /** Horas elegidas entre las libres. */
+  sessions?: FreeSlot[];
   notes: string | null;
 };
 

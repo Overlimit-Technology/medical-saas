@@ -1,5 +1,6 @@
 import type { AppointmentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { BLANK_VISIT } from "@/server/clinical/visitState";
 import { addDaysToDateString, chileDateString } from "@/lib/chileTime";
 import { openMinutesBetween, weekOf } from "@/lib/clinic/hours";
 import { canUseCaja } from "@/lib/navigation";
@@ -173,6 +174,7 @@ export async function getInicio(session: ShellSession, firstName: string, now = 
           startedAt: { gte: new Date(now.getTime() - 30 * 86400000) },
           closedAt: null,
           observations: { none: { status: "FINAL" } },
+          NOT: BLANK_VISIT,
         },
         orderBy: { startedAt: "desc" },
         take: 6,

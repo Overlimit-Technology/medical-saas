@@ -89,6 +89,8 @@ export type CreateContinuousTreatmentPlanInput = {
   paymentStatus?: string | null;
   /** Planes clinicos (kine, psicologia...) sin tratamientos de cobro asociados. */
   allowNoTreatments?: boolean;
+  /** Horas ya elegidas entre las libres. Si vienen, no se calculan con la frecuencia. */
+  sessions?: Array<{ startAt: Date; boxId: string }>;
 };
 
 function toNumber(value: { toString(): string } | number) {
@@ -281,7 +283,8 @@ export class TreatmentPlansService {
     const paymentStatus = toPaymentStatus(input.paymentStatus) ?? "PENDING";
 
     const startsAt = input.firstSessionStartAt;
-    const endsAt = new Date(input.firstSessionEndAt.getTime() + (input.totalSessions - 1) * input.frequencyDays * 86400000);
+    const chosen = input.sessions?.length ? input.sessions : null;
+    const endsAt = new Date((chosen ? chosen[chosen.length - 1].startAt.getTime() + durationMs : input.firstSessionEndAt.getTime() + (input.totalSessions - 1) * input.frequencyDays * 86400000));
 
     const [patient, doctor, box, treatments] = await Promise.all([
       tx.patient.findFirst({
@@ -316,6 +319,10 @@ export class TreatmentPlansService {
     if (!patient) throw new Error("Paciente no encontrado en la clinica.");
     if (!doctor) throw new Error("Doctor no encontrado en la clinica.");
     if (!box) throw new Error("Box no encontrado en la clinica.");
+    if (chosen) {
+      const ids = Array.from(new Set(chosen.map((s) => s.boxId)));
+      if ((await tx.box.count({ where: { id: { in: ids }, clinicId: input.clinicId, isActive: true } })) !== ids.length) throw new Error("Box no encontrado en la clinica.");
+    }
     if (treatments.length !== treatmentIds.length) {
       throw new Error("Uno o mas tratamientos no existen.");
     }
@@ -350,9 +357,11 @@ export class TreatmentPlansService {
     if (boxDown) throw new Error(`Conflicto de agenda: ${boxDown} está en mantención.`);
 
     let firstAppointmentId: string | null = null;
-    for (let sessionIndex = 0; sessionIndex < input.totalSessions; sessionIndex += 1) {
+    const total = chosen?.length ?? input.totalSessions;
+    for (let sessionIndex = 0; sessionIndex < total; sessionIndex += 1) {
       const offsetMs = sessionIndex * input.frequencyDays * 86400000;
-      const sessionStart = new Date(input.firstSessionStartAt.getTime() + offsetMs);
+      const sessionStart = chosen?.[sessionIndex].startAt ?? new Date(input.firstSessionStartAt.getTime() + offsetMs);
+      const boxId = chosen?.[sessionIndex].boxId ?? input.boxId;
       const sessionEnd = new Date(sessionStart.getTime() + durationMs);
 
       const conflict = await tx.appointment.findFirst({
@@ -363,7 +372,7 @@ export class TreatmentPlansService {
           endAt: { gt: sessionStart },
           OR: [
             { doctorId: input.doctorId },
-            { boxId: input.boxId },
+            { boxId },
             { patientId: input.patientId },
           ],
         },
@@ -384,7 +393,7 @@ export class TreatmentPlansService {
 
       // PA17: una sesión grupal ocupa a su profesional y su box.
       const group = await tx.groupSession.findFirst({
-        where: { clinicId: input.clinicId, status: "ACTIVE", startAt: { lt: sessionEnd }, endAt: { gt: sessionStart }, OR: [{ doctorId: input.doctorId }, { boxId: input.boxId }] },
+        where: { clinicId: input.clinicId, status: "ACTIVE", startAt: { lt: sessionEnd }, endAt: { gt: sessionStart }, OR: [{ doctorId: input.doctorId }, { boxId }] },
         select: { title: true },
       });
       if (group) throw new Error(`Conflicto de agenda en la sesion ${sessionIndex + 1}: choca con la sesión grupal «${group.title}».`);
@@ -397,7 +406,7 @@ export class TreatmentPlansService {
           clinicId: input.clinicId,
           patientId: input.patientId,
           doctorId: input.doctorId,
-          boxId: input.boxId,
+          boxId,
           treatmentPlanId: plan.id,
           planSessionIndex: sessionIndex + 1,
           startAt: sessionStart,
