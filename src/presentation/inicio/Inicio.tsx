@@ -11,7 +11,6 @@ import {
   ClipboardPen,
   CreditCard,
   Globe,
-  Mic,
   Percent,
   Stethoscope,
   TrendingUp,
@@ -362,7 +361,7 @@ function DoctorHome({ d, now }: { d: DoctorData; now: Date }) {
       <div className="zs-stagger flex flex-wrap gap-2">
         {next ? (
           <span style={{ ["--i" as string]: 0 }}>
-            <ActionChip tone="accent" icon={Stethoscope} href={`/atenciones/${next.id}`} label={`Próximo: ${chileTime(next.startAt)} · ${next.patientName}`} />
+            <ActionChip tone="accent" icon={Stethoscope} href={`/atenciones/${next.id}?atender=1`} label={`Próximo: ${chileTime(next.startAt)} · ${next.patientName}`} />
           </span>
         ) : null}
         {d.openRecords.length ? (
@@ -370,9 +369,6 @@ function DoctorHome({ d, now }: { d: DoctorData; now: Date }) {
             <ActionChip tone="danger" icon={ClipboardPen} href="#fichas" label={`${d.openRecords.length} ${d.openRecords.length === 1 ? "ficha" : "fichas"} sin cerrar`} />
           </span>
         ) : null}
-        <span style={{ ["--i" as string]: 2 }}>
-          <ActionChip icon={Mic} href={next ? `/atenciones/${next.id}?dictar=1` : "/dictado"} label="Dictar por voz" />
-        </span>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
@@ -387,8 +383,7 @@ function DoctorHome({ d, now }: { d: DoctorData; now: Date }) {
                   <p className="text-sm text-ink-2">{chileTime(next.startAt)} a {chileTime(next.endAt)} · {next.boxName}{next.arrived ? " · ya llegó" : ""}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button icon={Stethoscope} onClick={() => window.location.assign(`/atenciones/${next.id}`)}>Atender</Button>
-                  <Button variant="secondary" icon={Mic} onClick={() => window.location.assign(`/atenciones/${next.id}?dictar=1`)}>Atender y dictar</Button>
+                  <Button icon={Stethoscope} onClick={() => window.location.assign(`/atenciones/${next.id}?atender=1`)}>Atender</Button>
                 </div>
               </div>
             </Card>
@@ -415,7 +410,7 @@ function DoctorHome({ d, now }: { d: DoctorData; now: Date }) {
                       trailing={
                         <span className="flex items-center gap-2">
                           <Badge tone={st.tone} dot className="hidden sm:inline-flex">{st.label}</Badge>
-                          {open ? <Button size="sm" variant="soft" onClick={() => window.location.assign(`/atenciones/${a.id}`)}>Atender</Button> : null}
+                          {open ? <Button size="sm" variant="soft" onClick={() => window.location.assign(`/atenciones/${a.id}?atender=1`)}>Atender</Button> : null}
                         </span>
                       }
                     />

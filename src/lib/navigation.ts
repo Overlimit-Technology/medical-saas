@@ -20,6 +20,8 @@ export type AccessContext = {
   hiddenModules?: readonly string[];
   /** La clínica encendió el Registro de incidentes: recién ahí aparece en el menú. */
   incidentsEnabled?: boolean;
+  /** La IA está conectada: sin ella el dictado no escribe nada, así que no se ofrece. */
+  dictationEnabled?: boolean;
 };
 
 export type ModuleKey =
@@ -433,7 +435,7 @@ const MOBILE_TABS: Record<Role, ModuleKey[]> = {
 export function modulesFor(ctx: AccessContext) {
   // El perfil puede ocultar módulos del menú (nunca un Inicio ni Configuración); ocultar no quita el permiso.
   const hidden = ctx.hiddenModules ?? [];
-  const visible = NAV_MODULES.filter((m) => (!m.offMenu || (m.key === "eventosAdversos" && ctx.incidentsEnabled === true)) && m.canAccess(ctx) && (ALWAYS_VISIBLE.has(m.key) || !hidden.includes(m.key)));
+  const visible = NAV_MODULES.filter((m) => (m.key !== "dictado" || ctx.dictationEnabled === true) && (!m.offMenu || (m.key === "eventosAdversos" && ctx.incidentsEnabled === true)) && m.canAccess(ctx) && (ALWAYS_VISIBLE.has(m.key) || !hidden.includes(m.key)));
   // El inicio del CRM aparece solo si queda alguna sección del CRM que mostrar.
   const crmSections = visible.some((m) => m.workspace === "crm" && m.key !== "crmInicio");
   return visible

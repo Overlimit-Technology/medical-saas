@@ -33,10 +33,10 @@ export function HandwrittenRx({ section, issued, readOnly, onClear }: { section:
   const text = handwrittenRx(section, issued.map((p) => p.text));
   if (!text) return null;
   return (
-    <div className="mb-4 rounded-2xl border border-[#e8a020]/50 bg-[#fcefd6] px-4 py-3 text-[14px] text-[#0d1b2a]">
+    <div className="mb-3 rounded-2xl border border-[#e8a020]/50 bg-[#fcefd6] px-4 py-3 text-[14px] text-[#0d1b2a]">
       <p className="font-semibold">Hay una receta escrita a mano, sin revisión de alergias</p>
       <p className="mt-1 whitespace-pre-line">{text}</p>
-      <p className="mt-1.5 text-[13px] text-[#4a5c6d]">Hazla con «Nueva receta» para que se revise y salga con tu firma. Si la dejas, el documento dirá que nadie la revisó.</p>
+      <p className="mt-1.5 text-[13px] text-[#4a5c6d]">Hazla con «Recetar» para que se revise y salga con tu firma. Si la dejas, el documento dirá que nadie la revisó.</p>
       {!readOnly ? (
         <button type="button" onClick={onClear} className={`${btnClass("quiet", "sm")} mt-2`}>
           Quitarla

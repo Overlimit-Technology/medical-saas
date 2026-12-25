@@ -174,7 +174,7 @@ export default function SpecialtyForm({ typeKey, onBack }: { typeKey: string; on
                       {f.kind === "scale" ? <Choice label="¿Qué escala?" value={`${f.min ?? 0}-${f.max ?? 10}`} options={SCALES.some((s) => s.value === `${f.min ?? 0}-${f.max ?? 10}`) ? SCALES : [...SCALES, { value: `${f.min ?? 0}-${f.max ?? 10}`, label: `De ${f.min ?? 0} a ${f.max ?? 10}` }]} onChange={(v) => { const [min, max] = v.split("-").map(Number); set({ min, max }); }} /> : null}
                       {f.showIf ? (
                         <p className="text-[14.5px] leading-relaxed text-ink-2">
-                          Aparece solo si «{draft.blocks.flatMap((x) => x.fields).find((x) => x.id === f.showIf?.id)?.label ?? "una pregunta que ya no está"}» es «{f.showIf.value}».{" "}
+                          Aparece solo si «{draft.blocks.flatMap((x) => x.fields).find((x) => x.id === f.showIf?.id)?.label ?? "una pregunta que ya no está"}» es «{[f.showIf.value].flat().join("» o «")}».{" "}
                           <button type="button" className="font-semibold text-accent-strong hover:underline" onClick={() => set({ showIf: undefined })}>Mostrarla siempre</button>
                         </p>
                       ) : null}

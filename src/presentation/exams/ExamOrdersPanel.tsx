@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Ban, CheckCheck, FileText, FlaskConical, Paperclip, Plus, Send, Settings2, X } from "lucide-react";
 import { CLINICAL_LOCKED_EVENT } from "@/data/consultations/ConsultationsRepository";
 import { CLINICAL_UNLOCKED_EVENT } from "@/presentation/clinical/ClinicalLock";
+import { ui } from "@/presentation/consultation/consultation.ui";
 import { Badge, Button, EmptyState, Field, Input, Select, SidePanel, Textarea, usePrompt, useToast } from "@/presentation/ui";
 import { FhirImportError, formatRun, normalizeRun, parseFhirLab } from "@/lib/exams/fhirLabImport";
 
@@ -11,6 +12,7 @@ type ResultValue = { name: string; value: string; unit: string | null; range: st
 type Order = {
   id: string;
   number: number;
+  appointmentId: string | null;
   status: "REQUESTED" | "SENT" | "RESULT_RECEIVED" | "REVIEWED" | "CANCELLED";
   statusLabel: string;
   doctorName: string;
@@ -60,7 +62,23 @@ async function call<T>(url: string, init?: { method?: string; json?: unknown; fo
  * entregar o enviar al laboratorio, adjuntar resultados (PDF o valores, también parciales, confirmando que son de este
  * paciente), revisarlos y anular. Lo usan la consulta (con la cita) y la ficha.
  */
-export default function ExamOrdersPanel({ patientId, patientName, patientRun, appointmentId }: { patientId: string; patientName: string; patientRun?: string | null; appointmentId?: string | null }) {
+export default function ExamOrdersPanel({
+  patientId,
+  patientName,
+  patientRun,
+  appointmentId,
+  card = false,
+  readOnly = false,
+}: {
+  patientId: string;
+  patientName: string;
+  patientRun?: string | null;
+  appointmentId?: string | null;
+  /** Tarjeta de la consulta: a la vista solo lo de hoy; lo anterior se abre al lado. */
+  card?: boolean;
+  /** Se ve lo pedido, sin pedir ni cambiar nada. */
+  readOnly?: boolean;
+}) {
   const toast = useToast();
   const prompt = usePrompt();
   const [orders, setOrders] = useState<Order[] | null>(null);
@@ -71,6 +89,7 @@ export default function ExamOrdersPanel({ patientId, patientName, patientRun, ap
   const [resulting, setResulting] = useState<Order | null>(null);
   const [viewing, setViewing] = useState<{ id: string; title: string } | null>(null);
   const [config, setConfig] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   const load = useCallback(async () => {
     const r = await call<{ items: Order[]; setup: Setup }>(`/api/patients/${patientId}/exam-orders?setup=1`);
@@ -106,6 +125,134 @@ export default function ExamOrdersPanel({ patientId, patientName, patientRun, ap
     replace(r.data.order);
   };
 
+  const rows = (items: Order[]) => (
+    <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">
+      {items.map((o) => (
+        <li key={o.id} className="flex flex-col gap-2 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-ink">N.º {o.number}</span>
+            <Badge tone={TONE[o.status]}>{o.status === "RESULT_RECEIVED" && o.progress.partial ? `Resultado parcial (${o.progress.done} de ${o.progress.total})` : o.statusLabel}</Badge>
+            {o.results.some((r) => r.outOfRange) ? (
+              <Badge tone="danger">
+                <AlertTriangle className="mr-1 inline h-3 w-3" aria-hidden />
+                Fuera de rango
+              </Badge>
+            ) : null}
+            <span className="text-xs text-ink-3">
+              {day(o.createdAt)} · {o.doctorName}
+              {o.labName ? ` · ${o.labName}` : ""}
+              {o.sentVia.length ? ` · entregada: ${o.sentVia.map((v) => VIA[v] ?? v).join(", ")}` : ""}
+            </span>
+          </div>
+          <p className="text-sm text-ink-2">{o.items.map((i) => `${i.resulted ? "✓ " : ""}${i.name}${i.code ? ` (${i.code})` : ""}`).join(" · ")}</p>
+          {o.indications ? <p className="whitespace-pre-wrap text-xs text-ink-3">Indicaciones: {o.indications}</p> : null}
+          {o.results.map((r) => (
+            <div key={r.id} className="rounded-lg bg-surface-2 px-3 py-2 text-xs text-ink-2">
+              <p className="font-medium text-ink">
+                Resultado del {day(r.createdAt)} · {r.createdBy}
+                {r.itemIds.length < o.items.length ? ` · ${o.items.filter((i) => r.itemIds.includes(i.id)).map((i) => i.name).join(", ")}` : ""}
+              </p>
+              {r.values.length ? (
+                <table className="mt-1 w-full text-left">
+                  <tbody>
+                    {r.values.map((v, k) => (
+                      <tr key={k} className={v.flag ? "font-semibold text-danger" : ""}>
+                        <td className="py-0.5 pr-2">{v.name}</td>
+                        <td className="py-0.5 pr-2 tabular-nums">
+                          {v.value} {v.unit ?? ""}
+                        </td>
+                        <td className="py-0.5 pr-2 text-ink-3">{v.range ?? ""}</td>
+                        <td className="py-0.5">{v.flag ? FLAG[v.flag] : ""}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : null}
+              {r.notes ? <p className="mt-1 whitespace-pre-wrap">{r.notes}</p> : null}
+              {r.documentId ? (
+                <button type="button" className="mt-1 inline-flex items-center gap-1 font-medium text-accent-strong hover:underline" onClick={() => setViewing({ id: r.documentId!, title: `Resultado · orden N.º ${o.number}` })}>
+                  <FileText className="h-3.5 w-3.5" aria-hidden /> Ver PDF del resultado
+                </button>
+              ) : null}
+            </div>
+          ))}
+          {o.reviewedAt ? <p className="text-xs text-success">Revisada el {day(o.reviewedAt)} por {o.reviewedBy}{o.reviewNote ? `: ${o.reviewNote}` : ""}</p> : null}
+          {o.cancelReason ? <p className="text-xs text-ink-3">Anulada: {o.cancelReason}</p> : null}
+          <div className="flex flex-wrap gap-1.5">
+            {o.documentId ? <Button size="sm" variant="ghost" icon={FileText} onClick={() => setViewing({ id: o.documentId!, title: `Orden de examen N.º ${o.number}` })}>Orden</Button> : null}
+            {!readOnly && (o.status === "REQUESTED" || o.status === "SENT") ? <Button size="sm" variant="secondary" icon={Send} onClick={() => setSending(o)}>Entregar o enviar</Button> : null}
+            {!readOnly && o.status !== "CANCELLED" ? <Button size="sm" variant="secondary" icon={Paperclip} onClick={() => setResulting(o)}>Adjuntar resultado</Button> : null}
+            {!readOnly && o.status === "RESULT_RECEIVED" ? <Button size="sm" icon={CheckCheck} onClick={() => void review(o)}>Marcar revisada</Button> : null}
+            {!readOnly && (o.status === "REQUESTED" || o.status === "SENT") ? <Button size="sm" variant="ghost" icon={Ban} onClick={() => void cancel(o)}>Anular</Button> : null}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+
+  const panels = (
+    <>
+      <CreateOrderPanel open={creating} setup={setup} patientId={patientId} appointmentId={appointmentId ?? null} onClose={() => setCreating(false)} onCreated={(o) => { setOrders((l) => [o, ...(l ?? [])]); setCreating(false); }} />
+      <SendOrderPanel order={sending} hasLabEmail={Boolean(sending?.labId && setup?.labs.find((l) => l.id === sending.labId)?.email)} onClose={() => setSending(null)} onDone={(o) => { replace(o); setSending(null); }} />
+      <ResultPanel order={resulting} patientId={patientId} patientName={patientName} patientRun={patientRun ?? null} onClose={() => setResulting(null)} onDone={(o) => { replace(o); setResulting(null); }} />
+      <ConfigPanel open={config} setup={setup} onClose={() => setConfig(false)} onChange={() => void load()} />
+      <SidePanel open={Boolean(viewing)} onClose={() => setViewing(null)} width={760} title={viewing?.title ?? "Documento"}>
+        {viewing ? <iframe src={`/api/patients/${patientId}/documents/${viewing.id}/file`} title={viewing.title} className="h-[70vh] w-full rounded-xl border border-line bg-white" /> : null}
+      </SidePanel>
+    </>
+  );
+
+  if (card) {
+    const today = (orders ?? []).filter((o) => o.appointmentId === appointmentId);
+    const earlier = (orders ?? []).filter((o) => o.appointmentId !== appointmentId);
+    const waiting = earlier.filter((o) => o.status === "RESULT_RECEIVED").length;
+    if (!error && orders && !orders.length && readOnly) return null;
+    return (
+      <section aria-labelledby="exam-orders" className={`${ui.card} !p-4`}>
+        <div className="flex min-h-9 items-center justify-between gap-2">
+          <h2 id="exam-orders" className={ui.cardTitle}>Exámenes</h2>
+          {readOnly ? null : (
+            <button type="button" onClick={() => setCreating(true)} disabled={!setup} className={ui.soft}>
+              <Plus size={14} aria-hidden /> Pedir examen
+            </button>
+          )}
+        </div>
+        {error ? <p role="alert" className="mt-2 text-[13.5px] text-danger">{error}</p> : null}
+        {!orders && !error ? <p className="mt-2 text-[13.5px] text-ink-3">Cargando exámenes…</p> : null}
+        {today.length ? (
+          <ul className="mt-2 flex flex-col gap-2">
+            {today.map((o) => (
+              <li key={o.id} className="rounded-xl bg-surface-2 px-3 py-2.5 text-[13.5px]">
+                <p className={o.status === "CANCELLED" ? "text-ink-3 line-through" : "font-semibold text-ink"}>{o.items.map((i) => i.name).join(" · ")}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+                  <span className="text-ink-3">N.º {o.number} · {o.statusLabel}</span>
+                  {o.documentId ? <button type="button" onClick={() => setViewing({ id: o.documentId!, title: `Orden de examen N.º ${o.number}` })} className="min-h-8 font-semibold text-accent-strong hover:underline">Ver PDF</button> : null}
+                  {!readOnly && (o.status === "REQUESTED" || o.status === "SENT") ? <button type="button" onClick={() => setSending(o)} className="min-h-8 font-semibold text-accent-strong hover:underline">Entregar</button> : null}
+                  {!readOnly && (o.status === "REQUESTED" || o.status === "SENT") ? <button type="button" onClick={() => void cancel(o)} className="min-h-8 font-medium text-ink-2 hover:text-ink hover:underline">Anular</button> : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {earlier.length ? (
+          <button type="button" onClick={() => setShowAll(true)} className={`mt-2 min-h-8 text-[13px] font-semibold hover:underline ${waiting ? "text-warning" : "text-accent-strong"}`}>
+            {waiting ? (waiting === 1 ? "Hay 1 resultado por revisar" : `Hay ${waiting} resultados por revisar`) : `Ver los anteriores (${earlier.length})`}
+          </button>
+        ) : null}
+        <SidePanel
+          open={showAll}
+          onClose={() => setShowAll(false)}
+          width={620}
+          title="Exámenes anteriores"
+          footer={readOnly ? undefined : <Button variant="ghost" icon={Settings2} disabled={!setup} onClick={() => setConfig(true)}>Exámenes y laboratorios que se ofrecen</Button>}
+        >
+          {rows(earlier)}
+        </SidePanel>
+        {panels}
+      </section>
+    );
+  }
+
   return (
     <section aria-labelledby="exam-orders" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -113,8 +260,8 @@ export default function ExamOrdersPanel({ patientId, patientName, patientRun, ap
           <FlaskConical className="h-4 w-4 text-ink-3" aria-hidden /> Órdenes de examen
         </h3>
         <div className="flex gap-1.5">
-          <Button size="sm" variant="ghost" icon={Settings2} onClick={() => setConfig(true)} disabled={!setup}>Catálogo y laboratorios</Button>
-          <Button size="sm" icon={Plus} onClick={() => setCreating(true)} disabled={!setup}>Orden de examen</Button>
+          <Button size="sm" variant="ghost" icon={Settings2} onClick={() => setConfig(true)} disabled={!setup}>Exámenes y laboratorios</Button>
+          <Button size="sm" icon={Plus} onClick={() => setCreating(true)} disabled={!setup}>Pedir examen</Button>
         </div>
       </div>
       {error ? (
@@ -124,77 +271,9 @@ export default function ExamOrdersPanel({ patientId, patientName, patientRun, ap
       ) : !orders.length ? (
         <EmptyState compact icon={FlaskConical} title="Sin órdenes de examen" />
       ) : (
-        <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">
-          {orders.map((o) => (
-            <li key={o.id} className="flex flex-col gap-2 px-4 py-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-ink">N.º {o.number}</span>
-                <Badge tone={TONE[o.status]}>{o.status === "RESULT_RECEIVED" && o.progress.partial ? `Resultado parcial (${o.progress.done} de ${o.progress.total})` : o.statusLabel}</Badge>
-                {o.results.some((r) => r.outOfRange) ? (
-                  <Badge tone="danger">
-                    <AlertTriangle className="mr-1 inline h-3 w-3" aria-hidden />
-                    Fuera de rango
-                  </Badge>
-                ) : null}
-                <span className="text-xs text-ink-3">
-                  {day(o.createdAt)} · {o.doctorName}
-                  {o.labName ? ` · ${o.labName}` : ""}
-                  {o.sentVia.length ? ` · entregada: ${o.sentVia.map((v) => VIA[v] ?? v).join(", ")}` : ""}
-                </span>
-              </div>
-              <p className="text-sm text-ink-2">{o.items.map((i) => `${i.resulted ? "✓ " : ""}${i.name}${i.code ? ` (${i.code})` : ""}`).join(" · ")}</p>
-              {o.indications ? <p className="whitespace-pre-wrap text-xs text-ink-3">Indicaciones: {o.indications}</p> : null}
-              {o.results.map((r) => (
-                <div key={r.id} className="rounded-lg bg-surface-2 px-3 py-2 text-xs text-ink-2">
-                  <p className="font-medium text-ink">
-                    Resultado del {day(r.createdAt)} · {r.createdBy}
-                    {r.itemIds.length < o.items.length ? ` · ${o.items.filter((i) => r.itemIds.includes(i.id)).map((i) => i.name).join(", ")}` : ""}
-                  </p>
-                  {r.values.length ? (
-                    <table className="mt-1 w-full text-left">
-                      <tbody>
-                        {r.values.map((v, k) => (
-                          <tr key={k} className={v.flag ? "font-semibold text-danger" : ""}>
-                            <td className="py-0.5 pr-2">{v.name}</td>
-                            <td className="py-0.5 pr-2 tabular-nums">
-                              {v.value} {v.unit ?? ""}
-                            </td>
-                            <td className="py-0.5 pr-2 text-ink-3">{v.range ?? ""}</td>
-                            <td className="py-0.5">{v.flag ? FLAG[v.flag] : ""}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  ) : null}
-                  {r.notes ? <p className="mt-1 whitespace-pre-wrap">{r.notes}</p> : null}
-                  {r.documentId ? (
-                    <button type="button" className="mt-1 inline-flex items-center gap-1 font-medium text-accent-strong hover:underline" onClick={() => setViewing({ id: r.documentId!, title: `Resultado · orden N.º ${o.number}` })}>
-                      <FileText className="h-3.5 w-3.5" aria-hidden /> Ver PDF del resultado
-                    </button>
-                  ) : null}
-                </div>
-              ))}
-              {o.reviewedAt ? <p className="text-xs text-success">Revisada el {day(o.reviewedAt)} por {o.reviewedBy}{o.reviewNote ? `: ${o.reviewNote}` : ""}</p> : null}
-              {o.cancelReason ? <p className="text-xs text-ink-3">Anulada: {o.cancelReason}</p> : null}
-              <div className="flex flex-wrap gap-1.5">
-                {o.documentId ? <Button size="sm" variant="ghost" icon={FileText} onClick={() => setViewing({ id: o.documentId!, title: `Orden de examen N.º ${o.number}` })}>Orden</Button> : null}
-                {o.status === "REQUESTED" || o.status === "SENT" ? <Button size="sm" variant="secondary" icon={Send} onClick={() => setSending(o)}>Entregar o enviar</Button> : null}
-                {o.status !== "CANCELLED" ? <Button size="sm" variant="secondary" icon={Paperclip} onClick={() => setResulting(o)}>Adjuntar resultado</Button> : null}
-                {o.status === "RESULT_RECEIVED" ? <Button size="sm" icon={CheckCheck} onClick={() => void review(o)}>Marcar revisada</Button> : null}
-                {o.status === "REQUESTED" || o.status === "SENT" ? <Button size="sm" variant="ghost" icon={Ban} onClick={() => void cancel(o)}>Anular</Button> : null}
-              </div>
-            </li>
-          ))}
-        </ul>
+        rows(orders)
       )}
-
-      <CreateOrderPanel open={creating} setup={setup} patientId={patientId} appointmentId={appointmentId ?? null} onClose={() => setCreating(false)} onCreated={(o) => { setOrders((l) => [o, ...(l ?? [])]); setCreating(false); }} />
-      <SendOrderPanel order={sending} hasLabEmail={Boolean(sending?.labId && setup?.labs.find((l) => l.id === sending.labId)?.email)} onClose={() => setSending(null)} onDone={(o) => { replace(o); setSending(null); }} />
-      <ResultPanel order={resulting} patientId={patientId} patientName={patientName} patientRun={patientRun ?? null} onClose={() => setResulting(null)} onDone={(o) => { replace(o); setResulting(null); }} />
-      <ConfigPanel open={config} setup={setup} onClose={() => setConfig(false)} onChange={() => void load()} />
-      <SidePanel open={Boolean(viewing)} onClose={() => setViewing(null)} width={760} title={viewing?.title ?? "Documento"}>
-        {viewing ? <iframe src={`/api/patients/${patientId}/documents/${viewing.id}/file`} title={viewing.title} className="h-[70vh] w-full rounded-xl border border-line bg-white" /> : null}
-      </SidePanel>
+      {panels}
     </section>
   );
 }
@@ -241,7 +320,7 @@ function CreateOrderPanel({ open, setup, patientId, appointmentId, onClose, onCr
       onClose={onClose}
       width={620}
       title="Orden de examen"
-      description="Se genera el PDF con la plantilla de orden de la sede (o una simple) y queda en Ficha › Documentos › Exámenes."
+      description="Queda en PDF, con tu nombre, en los documentos de la persona."
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>

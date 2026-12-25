@@ -19,6 +19,10 @@ export default function AppShell({ children, aside }: { children: React.ReactNod
   const shell = useShell();
   const pathname = usePathname() ?? "";
   const [collapsed, setCollapsed] = useState(false);
+  // Al atender, la pantalla es para la persona: el menú parte angosto. Abrirlo ahí no cambia cómo se ve en el resto.
+  const inVisit = /^\/atenciones\/(?!firmada)[^/]+/.test(pathname);
+  const [visitOpen, setVisitOpen] = useState(false);
+  const narrow = inVisit ? !visitOpen : collapsed;
   const [more, setMore] = useState(false);
   const [search, setSearch] = useState(false);
 
@@ -30,6 +34,7 @@ export default function AppShell({ children, aside }: { children: React.ReactNod
   useEffect(() => setMore(false), [pathname]);
 
   const toggleCollapsed = () => {
+    if (inVisit) return setVisitOpen((v) => !v);
     setCollapsed((v) => {
       try {
         window.localStorage.setItem(COLLAPSE_KEY, v ? "0" : "1");
@@ -52,10 +57,10 @@ export default function AppShell({ children, aside }: { children: React.ReactNod
       <aside
         className={cn(
           "hidden shrink-0 border-r border-line bg-surface transition-[width] duration-slow ease-out md:block",
-          collapsed ? "w-[76px]" : "w-[264px]",
+          narrow ? "w-[76px]" : "w-[264px]",
         )}
       >
-        <SidebarContent shell={shell} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} onOpenSearch={() => setSearch(true)} />
+        <SidebarContent shell={shell} collapsed={narrow} onToggleCollapsed={toggleCollapsed} onOpenSearch={() => setSearch(true)} />
       </aside>
 
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-28 pt-5 sm:px-6 md:px-8 md:pb-8 md:pt-8 xl:pr-20">

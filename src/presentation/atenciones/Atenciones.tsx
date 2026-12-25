@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ClipboardCheck, FilePenLine, Mic, Search, Stethoscope, UserPlus } from "lucide-react";
+import { ClipboardCheck, FilePenLine, Search, Stethoscope, UserPlus } from "lucide-react";
 import {
   Avatar,
   Badge,
@@ -30,7 +30,8 @@ function stateOf(a: Appt, now: Date): { label: string; tone: "neutral" | "accent
   return { label: "Por llegar", tone: "neutral" };
 }
 
-const attendUrl = (id: string, dictar = false) => `/atenciones/${id}${dictar ? "?dictar=1" : ""}`;
+/** Entra directo a escribir: ya se eligió atender. */
+const attendUrl = (id: string) => `/atenciones/${id}?atender=1`;
 const signedUrl = (id: string) => `/atenciones/firmada/${id}`;
 
 /** Atender a alguien sin cita, o continuar una atención que quedó sin ella. Entra directo; devuelve el error, o null. */
@@ -126,7 +127,6 @@ export default function Atenciones() {
                 </div>
                 <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                   <Button size="lg" icon={Stethoscope} onClick={() => window.location.assign(attendUrl(next.id))}>Atender</Button>
-                  <Button size="lg" variant="secondary" icon={Mic} onClick={() => window.location.assign(attendUrl(next.id, true))}>Atender y dictar</Button>
                 </div>
               </div>
             </Card>

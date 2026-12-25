@@ -1,124 +1,92 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { History, Lock } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Plus } from "lucide-react";
 import type { ConsultationSectionKey } from "@/domain/consultations/entities/Consultation";
 import { CONSULTATION_SECTIONS } from "@/domain/consultations/entities/ConsultationCodes";
 import { ui } from "../consultation.ui";
+
+/** Área de texto que crece con lo escrito: nunca se escribe dentro de una ventana de tres líneas. */
+export function GrowArea({ value, rows = 2, className = ui.textarea, ...rest }: Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "value"> & { value: string }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const fit = () => {
+      const node = ref.current;
+      if (!node) return;
+      node.style.height = "auto";
+      node.style.height = `${node.scrollHeight + 2}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [value]);
+  return <textarea ref={ref} rows={rows} value={value} className={`${className} overflow-hidden`} {...rest} />;
+}
+
+/** Frases de un toque. Con el campo ya escrito aparecen solo mientras se está en él, para no llenar la pantalla. */
+export function QuickPhrases({ phrases, value, onChange }: { phrases: string[] | undefined; value: string; onChange: (value: string) => void }) {
+  const left = (phrases ?? []).filter((p) => !value.toLowerCase().includes(p.toLowerCase()));
+  if (!left.length) return null;
+  const text = value.trim();
+  return (
+    <div className={`mt-2 flex-wrap gap-1.5 ${text ? "hidden group-focus-within:flex" : "flex"}`}>
+      {left.map((phrase) => (
+        // El clic no saca del campo: se pueden tocar varias seguidas.
+        <button key={phrase} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => onChange(text ? `${text}${/[.,;:]$/.test(text) ? " " : ". "}${phrase}` : phrase)} className={ui.quick}>
+          <Plus size={12} aria-hidden /> {phrase}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 type Props = {
   sectionKey: ConsultationSectionKey;
   value: string;
   readOnly: boolean;
-  /** El texto viene arrastrado de una consulta anterior y aun no se edita. */
-  inherited?: boolean;
-  /** Frases de un toque para no escribir lo mismo cada vez. */
-  quickPhrases?: string[];
-  /** Reemplaza el texto de ayuda del campo (por ejemplo, segun la especialidad). */
+  /** Cómo se llama en pantalla. Sin él, el nombre que sale en el documento. */
+  label?: string;
+  /** La tarjeta ya lleva el nombre: se lee solo con lector de pantalla. */
+  hideLabel?: boolean;
+  rows?: number;
+  phrases?: string[];
   placeholder?: string;
+  maxLength?: number;
   onChange: (key: ConsultationSectionKey, value: string) => void;
 };
 
-/**
- * Campo narrativo de la consulta. Crece con el texto para que el profesional
- * nunca escriba dentro de una ventana de tres lineas.
- */
-export default function SectionField({
-  sectionKey,
-  value,
-  readOnly,
-  inherited = false,
-  quickPhrases,
-  placeholder,
-  onChange,
-}: Props) {
+/** Un campo de texto de la consulta. */
+export default function SectionField({ sectionKey, value, readOnly, label, hideLabel, rows, phrases, placeholder, maxLength, onChange }: Props) {
   const meta = CONSULTATION_SECTIONS[sectionKey];
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const isSingleLine = meta.rows === 1;
-
-  useEffect(() => {
-    const node = textareaRef.current;
-    if (!node || isSingleLine) return;
-
-    node.style.height = "auto";
-    node.style.height = `${Math.max(node.scrollHeight, Math.min(meta.rows, 4) * 24 + 20)}px`;
-  }, [value, meta.rows, isSingleLine]);
-
-  const appendPhrase = (phrase: string) => {
-    const separator = value.trim() ? (value.trim().endsWith(".") ? " " : ". ") : "";
-    onChange(sectionKey, `${value.trim()}${separator}${phrase}`);
-  };
-
-  const fieldClassName = isSingleLine ? ui.input : ui.textarea;
-
+  const id = `section-${sectionKey}`;
   return (
-    <div className="group">
-      <div className="mb-1.5 flex flex-wrap items-center gap-2">
-        <label
-          htmlFor={`section-${sectionKey}`}
-          className={ui.label}
-        >
-          {meta.label}
-        </label>
-
-        {meta.isPrivate && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#e8edf1] px-2 py-0.5 text-[11.5px] font-medium text-[#34465a]">
-            <Lock size={11} /> Interna
-          </span>
-        )}
-
-        {inherited && (
-          <span className="animate-pop-in inline-flex items-center gap-1 rounded-full bg-[#fcefd6] px-2 py-0.5 text-[11.5px] font-medium text-[#8a5a0b]">
-            <History size={11} /> De la consulta anterior
-          </span>
-        )}
-
-        {value.trim() && (
-          <span className="ml-auto text-[11.5px] tabular-nums text-[#8c9aa8]">
-            {value.trim().length}
-          </span>
-        )}
-      </div>
-
-      <p className={`${ui.help} -mt-0.5 mb-2`}>{meta.hint}</p>
-
-      {isSingleLine ? (
-        <input
-          id={`section-${sectionKey}`}
-          type="text"
-          value={value}
-          disabled={readOnly}
-          placeholder={placeholder ?? meta.placeholder}
-          onChange={(event) => onChange(sectionKey, event.target.value)}
-          className={fieldClassName}
-        />
-      ) : (
-        <textarea
-          id={`section-${sectionKey}`}
-          ref={textareaRef}
-          value={value}
-          rows={meta.rows}
-          disabled={readOnly}
-          placeholder={placeholder ?? meta.placeholder}
-          onChange={(event) => onChange(sectionKey, event.target.value)}
-          className={`${fieldClassName} overflow-hidden`}
-        />
-      )}
-
-      {quickPhrases && quickPhrases.length > 0 && !readOnly && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {quickPhrases.map((phrase) => (
-            <button
-              key={phrase}
-              type="button"
-              onClick={() => appendPhrase(phrase)}
-              className={ui.quick}
-            >
-              + {phrase}
-            </button>
-          ))}
-        </div>
-      )}
+    <div className="group min-w-0">
+      <label htmlFor={id} className={hideLabel ? "sr-only" : `mb-1.5 block ${ui.label}`}>
+        {label ?? meta.label}
+      </label>
+      <GrowArea id={id} value={value} rows={rows} maxLength={maxLength} disabled={readOnly} placeholder={placeholder ?? meta.placeholder} onChange={(e) => onChange(sectionKey, e.target.value)} />
+      {readOnly ? null : <QuickPhrases phrases={phrases} value={value} onChange={(v) => onChange(sectionKey, v)} />}
     </div>
   );
+}
+
+/** Algo que se usa de vez en cuando: queda como «+ Nombre» hasta que se toca o ya tiene algo escrito. */
+export function Optional({ label, filled, readOnly, children }: { label: string; filled: boolean; readOnly: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(filled);
+  const box = useRef<HTMLDivElement>(null);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!open || !asked.current) return;
+    asked.current = false;
+    box.current?.querySelector<HTMLElement>("textarea,input")?.focus();
+  }, [open]);
+  if (!open && !filled) {
+    if (readOnly) return null;
+    return (
+      <button type="button" onClick={() => { asked.current = true; setOpen(true); }} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[13.5px] font-medium text-accent-deep transition-colors hover:bg-accent-mist">
+        <Plus size={14} aria-hidden /> {label}
+      </button>
+    );
+  }
+  return <div ref={box} className="basis-full">{children}</div>;
 }

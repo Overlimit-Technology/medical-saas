@@ -8,6 +8,7 @@ import { loadMoneyRows } from "@/server/cash/moneyRowsService";
 import { sumRows } from "@/lib/cash/moneyRows";
 import { VacationsService } from "@/server/vacations/VacationsService";
 import { TareasService } from "@/server/tareas/TareasService";
+import { aiConnected } from "@/server/ai";
 import { incidentsEnabled } from "@/server/quality/AdverseEventsService";
 import { EventsService } from "@/server/events/EventsService";
 
@@ -122,6 +123,7 @@ export async function getShellSummary(session: ShellSession, now = new Date()) {
   return {
     today,
     incidentsEnabled: incidents,
+    dictationEnabled: aiConnected(),
     counters: {
       agendaUnconfirmed,
       cajaPending: pending.length,

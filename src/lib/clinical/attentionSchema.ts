@@ -165,14 +165,14 @@ function validateField(rf: Record<string, unknown>, ctx: Ctx, blockTitle: string
   if (rf.showIf !== undefined && rf.showIf !== null) {
     const si = rf.showIf as { id?: unknown; value?: unknown };
     const targetId = schemaFieldId(ctx.typeKey, text(si.id, 80));
-    const value = text(si.value, 60);
+    // Puede depender de una respuesta o de varias («Moderado» o «Alto»).
+    const values = (Array.isArray(si.value) ? si.value : [si.value]).map((v) => text(v, 60)).filter(Boolean);
     const target = seen.get(targetId);
     if (!target) throw new AttentionSchemaError(`«${label}» solo puede depender de un campo que esté antes.`);
-    if (!value) throw new AttentionSchemaError(`Falta el valor del que depende «${label}».`);
-    if ((target.kind === "list" || target.kind === "checklist") && !(target.options ?? []).includes(value)) {
-      throw new AttentionSchemaError(`«${value}» no es una opción de «${target.label}».`);
-    }
-    field.showIf = { id: targetId, value };
+    if (!values.length) throw new AttentionSchemaError(`Falta el valor del que depende «${label}».`);
+    const unknown = target.kind === "list" || target.kind === "checklist" ? values.find((v) => !(target.options ?? []).includes(v)) : undefined;
+    if (unknown) throw new AttentionSchemaError(`«${unknown}» no es una opción de «${target.label}».`);
+    field.showIf = { id: targetId, value: values.length > 1 ? values : values[0] };
   }
   return field;
 }

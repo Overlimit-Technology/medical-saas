@@ -67,9 +67,12 @@ export const COMPLAINT_PHRASES: Record<SpecialtyKey, string[]> = {
   fonoaudiologia: ["Retraso del lenguaje", "Dificultad para pronunciar", "Disfonía", "Dificultad para tragar", "Tartamudez", "Pérdida auditiva"],
 };
 
+/** Hallazgos de un toque para el examen físico. */
+export const EXAM_PHRASES = ["Buen estado general", "Sin signos de alarma", "Examen segmentario normal", "Herida sin signos de infección"];
+
 /** Indicaciones al paciente: texto de ayuda y frases de un toque por especialidad. */
 export const INDICATIONS_BY_SPECIALTY: Record<SpecialtyKey, { placeholder: string; phrases: string[] }> = {
-  medicina: { placeholder: "Reposo relativo 48 h, control si aparece fiebre...", phrases: ["Reposo relativo 48 h", "Control si aparece fiebre", "Tomar abundante agua"] },
+  medicina: { placeholder: "Reposo relativo 48 h, control si aparece fiebre...", phrases: ["Reposo relativo 48 h", "Tomar abundante agua", "Consultar en urgencias si empeora", "Volver si aparece fiebre", "Seguir con el tratamiento indicado"] },
   kinesiologia: {
     placeholder: "Ejercicios para la casa, frío o calor local, qué evitar...",
     phrases: ["Ejercicios en casa 2 veces al día", "Calor local 20 min", "Hielo 15 min si se inflama", "Evitar cargar peso", "Volver si aumenta el dolor"],

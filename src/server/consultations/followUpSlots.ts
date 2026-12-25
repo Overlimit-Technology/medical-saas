@@ -1,6 +1,6 @@
 import { addDaysToDateString, chileDateString, weekdayOf } from "@/lib/chileTime";
 import { toMinutes } from "@/lib/clinic/hours";
-import { weekdaysFor, type FreeSlot } from "@/lib/clinical/closure";
+import { weekdaysFor, type FreeDay, type FreeSlot } from "@/lib/clinical/closure";
 import { prisma } from "@/lib/prisma";
 import { BookingService, type BookingSlot } from "@/server/booking/BookingService";
 
@@ -9,7 +9,6 @@ import { BookingService, type BookingSlot } from "@/server/booking/BookingServic
  * los feriados y las vacaciones. Así, al firmar, la hora elegida no choca.
  */
 export type SlotSearch = { clinicId: string; doctorId: string; patientId: string; /** El box de hoy: se prefiere. */ boxId: string; minutes: number; /** Desde qué día. */ from: string; /** Hora parecida (HH:MM). */ near: string };
-export type FreeDay = { date: string; slots: Array<FreeSlot & { time: string }> };
 
 const HORIZON_DAYS = 400;
 /** Cuántos días seguidos se revisan buscando hora. */

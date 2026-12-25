@@ -2,6 +2,8 @@ import { formatChile } from "@/lib/chileTime";
 
 /** Una hora libre de verdad: el profesional, el paciente y ese box están desocupados. */
 export type FreeSlot = { startAt: string; boxId: string };
+/** Un día con horas libres, para elegir otra. */
+export type FreeDay = { date: string; slots: Array<FreeSlot & { time: string }> };
 
 /**
  * Lo que se acuerda para después de la atención. Se guarda mientras se atiende (cifrado) y se agenda al firmar, junto
@@ -45,6 +47,13 @@ export const emptyClosure = (minutes: number): Closure => ({
   referSessions: 0,
   referTechniques: [],
 });
+
+/** Lo guardado a medio elegir, completo. Una hora que ya pasó no sirve: se vuelve a buscar. */
+export function readClosure(saved: Partial<Closure> | null | undefined, minutes: number, now = Date.now()): Closure {
+  const c = { ...emptyClosure(Math.min(480, Math.max(5, Math.round(minutes)))), ...(saved ?? {}) };
+  const ahead = (slot: FreeSlot) => new Date(slot.startAt).getTime() > now;
+  return { ...c, slot: c.slot && ahead(c.slot) ? c.slot : null, sessions: c.sessions.every(ahead) ? c.sessions : [] };
+}
 
 /** Cada cuánto se repite una sesión. La clave son los días que viajan al plan. */
 export const FREQUENCIES: Array<{ every: number; label: string }> = [

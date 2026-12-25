@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Ban, Copy, FileText, Pill, Plus, Search, Trash2 } from "lucide-react";
 import { CLINICAL_LOCKED_EVENT } from "@/data/consultations/ConsultationsRepository";
 import { CLINICAL_UNLOCKED_EVENT } from "@/presentation/clinical/ClinicalLock";
+import { ui } from "@/presentation/consultation/consultation.ui";
 import { Badge, Button, EmptyState, Field, Input, Select, SidePanel, Textarea, usePrompt, useToast } from "@/presentation/ui";
 
 type RxItem = { name: string; presentation: string; dose: string; route: string; frequency: string; duration: string; quantity: string; instructions: string };
@@ -23,7 +24,7 @@ type Rx = {
   voided: { at: string; by: string; reason: string | null } | null;
 };
 type Allergies = { text: string; status: "recorded" | "none" | "missing" | "unreadable" };
-type Setup = { vademecum: boolean; routes: string[]; frequencies: string[]; durations: string[]; allergies: Allergies; canPrescribe: boolean };
+type Setup = { vademecum: boolean; routes: string[]; frequencies: string[]; durations: string[]; allergies: Allergies; canPrescribe: boolean; askProfession: boolean };
 type Warning = { item: string; reason: string; kind: "allergy" | "unknown"; suggestion?: string | null };
 type Review = { allergies: Allergies; warnings: Warning[]; notes: Array<{ item: string; text: string; suggestion: string | null }>; control: "retenida" | "cheque" | null };
 
@@ -60,11 +61,17 @@ async function call<T>(url: string, init?: { method?: string; json?: unknown }):
 export default function PrescriptionsPanel({
   patientId,
   appointmentId,
+  card = false,
+  readOnly = false,
   onList,
   onAllergies,
 }: {
   patientId: string;
   appointmentId?: string | null;
+  /** Tarjeta de la consulta: a la vista solo lo de hoy; lo anterior se abre al lado. */
+  card?: boolean;
+  /** Se ve lo recetado, sin emitir ni anular. */
+  readOnly?: boolean;
   onList?: (issued: Array<{ text: string; voided: boolean }>) => void;
   /** Se anotaron las alergias al recetar: la consulta muestra lo mismo que quedó en la ficha. */
   onAllergies?: (text: string) => void;
@@ -76,6 +83,7 @@ export default function PrescriptionsPanel({
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<{ items: RxItem[]; notes: string } | null>(null);
   const [viewing, setViewing] = useState<Rx | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const listRef = useRef(onList);
   listRef.current = onList;
 
@@ -104,61 +112,63 @@ export default function PrescriptionsPanel({
     void load();
   };
 
-  return (
-    <section aria-labelledby="prescriptions" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="prescriptions" className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <Pill className="h-4 w-4 text-ink-3" aria-hidden /> Recetas
-        </h3>
-        {setup?.canPrescribe ? (
-          <Button size="sm" icon={Plus} onClick={() => setDraft({ items: [{ ...EMPTY }], notes: "" })}>
-            Nueva receta
-          </Button>
-        ) : null}
-      </div>
-      {error ? (
-        <p role="alert" className="text-sm text-danger">{error}</p>
-      ) : !list ? (
-        <p className="text-sm text-ink-3">Cargando recetas…</p>
-      ) : !list.length ? (
-        <EmptyState compact icon={Pill} title="Sin recetas" description={setup?.canPrescribe ? undefined : "Las emite el profesional que atiende."} />
-      ) : (
-        <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">
-          {list.map((rx) => (
-            <li key={rx.id} className="flex flex-col gap-1.5 px-4 py-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-ink">N.º {rx.number}</span>
-                <span className="text-xs text-ink-3">{when(rx.createdAt)} · {rx.doctor}</span>
-                {appointmentId && rx.appointmentId === appointmentId && !rx.voided ? <Badge tone="accent">De esta cita</Badge> : null}
-                {rx.voided ? <Badge tone="warning">Anulada</Badge> : null}
-                {rx.control && !rx.voided ? <Badge tone="neutral">{CONTROL[rx.control]}</Badge> : null}
-              </div>
-              <p className={rx.voided ? "text-sm text-ink-3 line-through" : "text-sm text-ink-2"}>
-                {rx.items.map((i) => [i.name, i.presentation].filter(Boolean).join(" ")).join(" · ")}
-              </p>
-              {rx.voided?.reason ? <p className="text-xs text-ink-3">Anulada por {rx.voided.by}: {rx.voided.reason}</p> : null}
-              <div className="flex flex-wrap gap-1.5">
-                {rx.documentId ? (
-                  <Button size="sm" variant="ghost" icon={FileText} onClick={() => setViewing(rx)}>
-                    Ver PDF
-                  </Button>
-                ) : null}
-                {setup?.canPrescribe ? (
-                  <Button size="sm" variant="ghost" icon={Copy} onClick={() => setDraft({ items: rx.items.map((i) => ({ ...EMPTY, ...i })), notes: rx.notes ?? "" })}>
-                    Repetir
-                  </Button>
-                ) : null}
-                {!rx.voided && setup?.canPrescribe ? (
-                  <Button size="sm" variant="ghost" icon={Ban} onClick={() => void voidRx(rx)}>
-                    Anular
-                  </Button>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+  const can = Boolean(setup?.canPrescribe) && !readOnly;
+  const start = () => setDraft({ items: [{ ...EMPTY }], notes: "" });
 
+  const rows = (items: Rx[]) => (
+    <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">
+      {items.map((rx) => (
+        <li key={rx.id} className="flex flex-col gap-1.5 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-ink">N.º {rx.number}</span>
+            <span className="text-xs text-ink-3">{when(rx.createdAt)} · {rx.doctor}</span>
+            {!card && appointmentId && rx.appointmentId === appointmentId && !rx.voided ? <Badge tone="accent">De esta cita</Badge> : null}
+            {rx.voided ? <Badge tone="warning">Anulada</Badge> : null}
+            {rx.control && !rx.voided ? <Badge tone="neutral">{CONTROL[rx.control]}</Badge> : null}
+          </div>
+          <p className={rx.voided ? "text-sm text-ink-3 line-through" : "text-sm text-ink-2"}>
+            {rx.items.map((i) => [i.name, i.presentation].filter(Boolean).join(" ")).join(" · ")}
+          </p>
+          {rx.voided?.reason ? <p className="text-xs text-ink-3">Anulada por {rx.voided.by}: {rx.voided.reason}</p> : null}
+          <div className="flex flex-wrap gap-1.5">
+            {rx.documentId ? (
+              <Button size="sm" variant="ghost" icon={FileText} onClick={() => setViewing(rx)}>
+                Ver PDF
+              </Button>
+            ) : null}
+            {can ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={Copy}
+                onClick={() => {
+                  setShowAll(false);
+                  setDraft({ items: rx.items.map((i) => ({ ...EMPTY, ...i })), notes: rx.notes ?? "" });
+                }}
+              >
+                Repetir
+              </Button>
+            ) : null}
+            {!rx.voided && can ? (
+              <Button size="sm" variant="ghost" icon={Ban} onClick={() => void voidRx(rx)}>
+                Anular
+              </Button>
+            ) : null}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+
+  const profession =
+    can && setup?.askProfession ? (
+      <p className="text-[13px] leading-snug text-ink-2">
+        Falta tu profesión en <a href="/mi-cuenta" className="font-semibold text-accent-strong hover:underline">Mi cuenta</a>. Anótala: la receta la firma quien puede recetar.
+      </p>
+    ) : null;
+
+  const panels = (
+    <>
       {setup ? (
         <Builder
           open={Boolean(draft)}
@@ -179,6 +189,81 @@ export default function PrescriptionsPanel({
       <SidePanel open={Boolean(viewing)} onClose={() => setViewing(null)} width={760} title={viewing ? `Receta N.º ${viewing.number}` : "Receta"}>
         {viewing?.documentId ? <iframe src={`/api/patients/${patientId}/documents/${viewing.documentId}/file`} title={`Receta N.º ${viewing.number}`} className="h-[70vh] w-full rounded-xl border border-line bg-white" /> : null}
       </SidePanel>
+    </>
+  );
+
+  if (card) {
+    const today = (list ?? []).filter((rx) => rx.appointmentId === appointmentId);
+    const earlier = (list ?? []).filter((rx) => rx.appointmentId !== appointmentId);
+    // Quien no receta y no tiene nada que mirar aquí no ve la tarjeta.
+    if (!error && list && !list.length && !can) return null;
+    return (
+      <section aria-labelledby="prescriptions" className={`${ui.card} !p-4`}>
+        <div className="flex min-h-9 items-center justify-between gap-2">
+          <h2 id="prescriptions" className={ui.cardTitle}>Receta</h2>
+          {can ? (
+            <button type="button" onClick={start} className={ui.soft}>
+              <Plus size={14} aria-hidden /> {today.some((rx) => !rx.voided) ? "Otra receta" : "Recetar"}
+            </button>
+          ) : null}
+        </div>
+        {error ? <p role="alert" className="mt-2 text-[13.5px] text-danger">{error}</p> : null}
+        {!list && !error ? <p className="mt-2 text-[13.5px] text-ink-3">Cargando recetas…</p> : null}
+        {profession ? <div className="mt-2">{profession}</div> : null}
+        {today.length ? (
+          <ul className="mt-2 flex flex-col gap-2">
+            {today.map((rx) => (
+              <li key={rx.id} className="rounded-xl bg-surface-2 px-3 py-2.5 text-[13.5px]">
+                {rx.items.map((i, k) => (
+                  <p key={k} className={rx.voided ? "text-ink-3 line-through" : "text-ink"}>
+                    <b className="font-semibold">{[i.name, i.presentation].filter(Boolean).join(" ")}</b> {posology(i)}
+                  </p>
+                ))}
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+                  <span className="text-ink-3">N.º {rx.number}{rx.voided ? " · Anulada" : ""}</span>
+                  {rx.documentId ? <button type="button" onClick={() => setViewing(rx)} className="min-h-8 font-semibold text-accent-strong hover:underline">Ver PDF</button> : null}
+                  {!rx.voided && can ? <button type="button" onClick={() => void voidRx(rx)} className="min-h-8 font-medium text-ink-2 hover:text-ink hover:underline">Anular</button> : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {earlier.length ? (
+          <button type="button" onClick={() => setShowAll(true)} className="mt-2 min-h-8 text-[13px] font-semibold text-accent-strong hover:underline">
+            {can ? "Ver o repetir las anteriores" : "Ver las anteriores"} ({earlier.length})
+          </button>
+        ) : null}
+        <SidePanel open={showAll} onClose={() => setShowAll(false)} width={560} title="Recetas anteriores">
+          {rows(earlier)}
+        </SidePanel>
+        {panels}
+      </section>
+    );
+  }
+
+  return (
+    <section aria-labelledby="prescriptions" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="prescriptions" className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <Pill className="h-4 w-4 text-ink-3" aria-hidden /> Recetas
+        </h3>
+        {can ? (
+          <Button size="sm" icon={Plus} onClick={start}>
+            Nueva receta
+          </Button>
+        ) : null}
+      </div>
+      {profession}
+      {error ? (
+        <p role="alert" className="text-sm text-danger">{error}</p>
+      ) : !list ? (
+        <p className="text-sm text-ink-3">Cargando recetas…</p>
+      ) : !list.length ? (
+        <EmptyState compact icon={Pill} title="Sin recetas" description={can ? undefined : "Las emite el profesional que atiende."} />
+      ) : (
+        rows(list)
+      )}
+      {panels}
     </section>
   );
 }

@@ -35,8 +35,10 @@ export type AttentionField = {
   carry?: boolean;
   /** Ancho en la grilla: "full" ocupa toda la fila. */
   width?: "half" | "full";
-  /** Solo se muestra si otro campo tiene (o incluye, si es lista) este valor. */
-  showIf?: { id: string; value: string };
+  /** Solo se muestra si otro campo tiene (o incluye, si es lista) este valor, o alguno de ellos. */
+  showIf?: { id: string; value: string | string[] };
+  /** No siempre se pregunta: queda detrás de «Más preguntas». */
+  more?: boolean;
 };
 
 export type AttentionBlock = {

@@ -5,13 +5,12 @@ import { BellRing, CalendarCheck2, CalendarX2, Clock3, Copy, CreditCard, DoorOpe
 import { Avatar, Badge, Button, Chip, Field, SidePanel, SuccessCheck, Textarea, useToast } from "@/presentation/ui";
 import { refreshShell } from "@/presentation/shell/useShell";
 import { chileMinutes, hhmm, labelDay, dateOf } from "./time";
-import QuickStart from "./QuickStart";
 import AppointmentConsents from "@/presentation/consents/AppointmentConsents";
 import AppointmentRecords from "@/presentation/clinical-records/AppointmentRecords";
 import CareGate from "@/presentation/clinical/CareGate";
 import { doctorName, patientName, visibleState, type AgendaAppointment, type AgendaContext } from "./types";
 
-type Mode = "acciones" | "cancelar" | "iniciar" | "fichas";
+type Mode = "acciones" | "cancelar" | "fichas";
 
 const CANCEL_REASONS = ["Lo pidió el paciente", "No pudo venir", "Lo decidió la clínica", "Error al agendar"];
 
@@ -199,9 +198,7 @@ export default function AppointmentPanel({
         ) : undefined
       }
     >
-      {mode === "iniciar" ? (
-        <QuickStart appointmentId={a.id} onBack={() => setMode("acciones")} />
-      ) : mode === "fichas" && ctx.can.clinical ? (
+      {mode === "fichas" && ctx.can.clinical ? (
         <div className="flex flex-col gap-4">
           <button type="button" onClick={() => setMode("acciones")} className="self-start text-sm font-medium text-accent-strong hover:underline">Volver a la cita</button>
           <CareGate patientId={a.patientId} name={patientName(a)}>
@@ -299,12 +296,8 @@ export default function AppointmentPanel({
               </Button>
             ) : null}
             {ctx.can.attend && active ? (
-              ctx.me.role === "DOCTOR" && a.doctorId === ctx.me.id ? (
-                // El profesional elige la plantilla aqui mismo y entra directo a la consulta abierta.
-                <Button icon={Stethoscope} fullWidth onClick={() => setMode("iniciar")}>Iniciar cita</Button>
-              ) : (
-                <Button icon={Stethoscope} fullWidth onClick={() => window.location.assign(`/atenciones/${a.id}`)}>Atender</Button>
-              )
+              // Quien atiende entra directo a escribir; administración mira.
+              <Button icon={Stethoscope} fullWidth onClick={() => window.location.assign(`/atenciones/${a.id}${ctx.me.role === "DOCTOR" && a.doctorId === ctx.me.id ? "?atender=1" : ""}`)}>Atender</Button>
             ) : null}
             {ctx.can.caja && a.status !== "CANCELLED" && a.paymentStatus === "PENDING" ? (
               <Button variant="soft" icon={CreditCard} fullWidth onClick={() => onCharge(a.id)}>Cobrar</Button>

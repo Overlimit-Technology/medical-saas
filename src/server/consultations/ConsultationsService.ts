@@ -15,6 +15,7 @@ import { imageBytes } from "@/server/documents/PatientDocumentsService";
 import { chileDateString } from "@/lib/chileTime";
 import { NOTE_FORMATS, fieldIdsOf, suggestType, type AttentionTypeDef } from "@/lib/clinical/attentionTypes";
 import { carryOver } from "@/lib/clinical/changeType";
+import { ATTENTION_CONSENT_TEXT } from "@/lib/clinical/consentText";
 import type { Closure } from "@/lib/clinical/closure";
 import { AUTHOR_AREA, ReservedNoteError, reservedFor } from "@/server/clinical/CareAccess";
 import { patientAllergies, writeBackground } from "@/server/clinical/patientBackground";
@@ -59,12 +60,6 @@ export const BLOCK_SYSTEM = "urn:zensya:block";
 const FIELDS_LOOKBACK_ROWS = 400;
 
 const EMPTY_BACKGROUND: PatientBackgroundData = { allergies: "", diseases: "", medications: "", surgeries: "", updatedAt: null };
-
-/** Texto que queda guardado junto a cada consentimiento de atencion. */
-export const ATTENTION_CONSENT_TEXT =
-  "El paciente fue informado sobre su estado de salud, la atención que se le realizará, sus objetivos, " +
-  "alternativas y riesgos, y acepta recibirla. Sus datos clínicos se guardan cifrados y solo los ve el " +
-  "equipo que lo atiende (Ley 20.584).";
 
 const readSnapshot = (value: unknown) => (value && typeof value === "object" ? (value as AttentionTypeDef) : null);
 

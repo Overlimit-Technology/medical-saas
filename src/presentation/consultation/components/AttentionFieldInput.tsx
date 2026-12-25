@@ -149,6 +149,14 @@ function PreviousChip({ field, value, previous }: { field: AttentionField; value
   if (!previous || !field.carry) return null;
   const before = displayValue(field, previous.value);
   if (!before) return null;
+  // Igual que la última vez: puede ser un dato traído que hoy nadie revisó.
+  if (value && value === previous.value) {
+    return (
+      <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-[#fcefd6] px-2 py-0.5 text-[11.5px] font-medium text-[#8a5a0b]" title={`Es lo mismo que se registró ${formatRelative(previous.at)}. Si hoy cambió, corrígelo.`}>
+        <History size={11} className="shrink-0" /> Igual que la última vez
+      </span>
+    );
+  }
   let delta: React.ReactNode = null;
   if ((field.kind === "number" || field.kind === "scale") && value) {
     const a = Number(previous.value.replace(",", "."));

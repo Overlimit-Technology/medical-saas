@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { Calculator, History, Sparkles, Wand2 } from "lucide-react";
+import { useState } from "react";
+import { Calculator, History, Plus, Sparkles, Wand2 } from "lucide-react";
 import type { ConsultationBootstrap, ConsultationDraft, PatientBackgroundData } from "@/domain/consultations/entities/Consultation";
 import type { AttentionBlock, AttentionField, AttentionTypeDef } from "@/lib/clinical/attentionTypes";
 import {
@@ -17,23 +17,20 @@ import {
   type PortionTable,
 } from "@/lib/clinical/nutrition";
 import { FOOD_GROUPS, MEAL_TIMES } from "@/lib/clinical/nutritionTypes";
-import { riseIn } from "@/presentation/ui/fx";
 import { ui } from "../consultation.ui";
 import AttentionFieldInput, { isFullWidthField } from "./AttentionFieldInput";
 
 type Props = {
   type: AttentionTypeDef;
+  /** Los que van en esta parte de la pantalla. */
+  blocks: AttentionBlock[];
   bootstrap: ConsultationBootstrap;
   draft: ConsultationDraft;
   readOnly: boolean;
-  /** "intake": junto a los antecedentes. "main": evaluación de hoy. "closure": al final (minuta). */
-  placement?: "intake" | "main" | "closure";
-  /** En flujos guiados, el paso a mostrar. Tiene prioridad sobre `placement`. */
-  step?: string;
-  background?: PatientBackgroundData | null;
-  /** Una columna (por ejemplo en el cierre, que ya tiene el documento al lado). */
-  single?: boolean;
-  onBlockChange: (id: string, value: string) => void;
+  background: PatientBackgroundData | null;
+  /** Texto del botón que repite lo anterior. */
+  repeatLabel?: string;
+  onChange: (values: Record<string, string>) => void;
 };
 
 const fmt = (n: number, d = 1) => new Intl.NumberFormat("es-CL", { maximumFractionDigits: d }).format(n);
@@ -44,14 +41,6 @@ const TONE: Record<string, string> = {
   warn: "bg-[#fcefd6] text-[#8a5a0b]",
   high: "bg-[#fde4e4] text-[#b91c1c]",
 };
-
-/** Bloque ancho (ocupa las dos columnas): tablas, horarios, cálculos, diagramas (rostro, odontograma) o muchos campos. */
-function isWideBlock(block: AttentionBlock) {
-  return (
-    block.fields.length >= 7 ||
-    block.fields.some((f) => f.kind === "portions" || f.kind === "mealtimes" || f.kind === "facemap" || f.kind === "odontogram" || f.id === "body.weight")
-  );
-}
 
 // ------------------------------------------------------------------ cálculos
 
@@ -65,18 +54,14 @@ function CalcBox({ title, children }: { title: React.ReactNode; children: React.
 }
 
 /** IMC, gasto y sugerencia de kcal y macros mientras la nutricionista mide. */
-function NutritionCalc({ bootstrap, draft, readOnly, onBlockChange }: { bootstrap: ConsultationBootstrap; draft: ConsultationDraft; readOnly: boolean; onBlockChange: Props["onBlockChange"] }) {
+function NutritionCalc({ bootstrap, draft, readOnly, onChange }: Pick<Props, "bootstrap" | "draft" | "readOnly" | "onChange">) {
   const r = nutritionFromBlocks(draft.blocks, bootstrap.patient, bootstrap.previousFields);
   const { patient } = bootstrap;
   const s = r.suggestion;
 
   const apply = () => {
     if (!s) return;
-    onBlockChange("nutri.strategy", s.strategy);
-    onBlockChange("nutri.kcalTarget", String(s.kcal));
-    onBlockChange("nutri.protein", String(s.protein));
-    onBlockChange("nutri.carbs", String(s.carbs));
-    onBlockChange("nutri.fat", String(s.fat));
+    onChange({ "nutri.strategy": s.strategy, "nutri.kcalTarget": String(s.kcal), "nutri.protein": String(s.protein), "nutri.carbs": String(s.carbs), "nutri.fat": String(s.fat) });
   };
 
   return (
@@ -138,7 +123,7 @@ function NutritionCalc({ bootstrap, draft, readOnly, onBlockChange }: { bootstra
 
 // ------------------------------------------------------------------ porciones
 
-function PortionsTable({ field, value, draft, readOnly, onBlockChange }: { field: AttentionField; value: string; draft: ConsultationDraft; readOnly: boolean; onBlockChange: Props["onBlockChange"] }) {
+function PortionsTable({ field, value, draft, readOnly, onChange }: { field: AttentionField; value: string } & Pick<Props, "draft" | "readOnly" | "onChange">) {
   const table = parsePortions(value);
   const meals = mealsFrom(draft.blocks?.["nutri.meals"]);
   const target = toNumber(draft.blocks?.["nutri.kcalTarget"]);
@@ -149,7 +134,7 @@ function PortionsTable({ field, value, draft, readOnly, onBlockChange }: { field
     const n = raw === "" ? 0 : Math.max(0, Math.min(10, Number(raw.replace(",", "."))));
     if (!Number.isFinite(n)) return;
     const next: PortionTable = { ...table, [meal]: { ...(table[meal as keyof PortionTable] ?? {}), [group]: n } };
-    onBlockChange(field.id, JSON.stringify(next));
+    onChange({ [field.id]: JSON.stringify(next) });
   };
 
   const diff = target ? kcal - target : null;
@@ -162,8 +147,8 @@ function PortionsTable({ field, value, draft, readOnly, onBlockChange }: { field
           <button
             type="button"
             disabled={!target}
-            title={target ? "" : "Define las kilocalorías en Mediciones"}
-            onClick={() => onBlockChange(field.id, JSON.stringify(suggestPortions(meals, target!)))}
+            title={target ? "" : "Primero anota las calorías al día, en Mediciones"}
+            onClick={() => onChange({ [field.id]: JSON.stringify(suggestPortions(meals, target!)) })}
             className={ui.soft}
           >
             <Sparkles size={13} /> Sugerir distribución
@@ -224,9 +209,9 @@ function PortionsTable({ field, value, draft, readOnly, onBlockChange }: { field
             )}
           </>
         ) : (
-          " · define las kcal en Mediciones para comparar"
+          " · anota las calorías al día en Mediciones para comparar"
         )}
-        . Las filas son los tiempos de comida marcados en el paso 1.
+        . Las filas son las comidas que marcaste más arriba.
       </p>
     </div>
   );
@@ -234,116 +219,98 @@ function PortionsTable({ field, value, draft, readOnly, onBlockChange }: { field
 
 // ------------------------------------------------------------------ bloques
 
-function BlockCard({ block, type, bootstrap, draft, readOnly, background, wide, onBlockChange }: { block: AttentionBlock; wide: boolean } & Omit<Props, "placement" | "step" | "single">) {
-  const empty = block.fields.every((f) => !draft.blocks?.[f.id]);
-  const useExample = () => {
-    if (!block.example) return;
-    for (const [id, value] of Object.entries(block.example.values)) {
-      if (!draft.blocks?.[id]) onBlockChange(id, value);
-    }
-  };
+function BlockCard({ block, type, bootstrap, draft, readOnly, background, onChange }: { block: AttentionBlock } & Omit<Props, "blocks" | "repeatLabel">) {
+  const [all, setAll] = useState(false);
+  const values = draft.blocks ?? {};
+  const empty = block.fields.every((f) => !values[f.id]);
   const fichaAllergies = (background?.allergies ?? "").trim();
 
+  const applies = (field: AttentionField) => {
+    if (values[field.id]) return true;
+    // El sexo solo se pregunta si la ficha no lo tiene.
+    if (field.id === "nutri.sex") return !bootstrap.patient.gender;
+    if (!field.showIf) return true;
+    const other = values[field.showIf.id] ?? "";
+    const chosen = [other, ...parseJsonList(other)];
+    return [field.showIf.value].flat().some((v) => chosen.includes(v));
+  };
+  const fields = block.fields.filter(applies);
+  // Primero lo que casi siempre se usa; lo demás queda a un toque.
+  const hidden = all ? [] : fields.filter((f) => f.more && !values[f.id]);
+  const shown = fields.filter((f) => !hidden.includes(f));
+
   return (
-    <section data-block className={`${ui.card} ${wide ? "lg:col-span-2" : ""}`}>
+    <section className={ui.card} aria-label={block.title}>
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <h3 className={ui.cardTitle}>{block.title}</h3>
           {block.description && <p className={ui.cardHint}>{block.description}</p>}
         </div>
         {block.example && !readOnly && empty && (
-          <button type="button" onClick={useExample} className={ui.soft}>
+          <button type="button" onClick={() => onChange(block.example!.values)} className={ui.soft}>
             <Sparkles size={13} /> {block.example.label}
           </button>
         )}
       </div>
-      <div className={`mt-5 grid gap-x-5 gap-y-5 sm:grid-cols-2 ${wide ? "xl:grid-cols-3" : ""}`}>
-        {block.fields.map((field) => {
-          const value = draft.blocks?.[field.id] ?? "";
-          // El sexo solo se pregunta si la ficha no lo tiene.
-          if (field.id === "nutri.sex" && bootstrap.patient.gender && !value) return null;
-          if (field.showIf) {
-            const other = draft.blocks?.[field.showIf.id] ?? "";
-            const visible = other === field.showIf.value || parseJsonList(other).includes(field.showIf.value);
-            if (!visible && !value) return null;
-          }
+      <div className={`mt-4 grid gap-x-5 gap-y-5 sm:grid-cols-2 ${shown.length > 5 ? "2xl:grid-cols-3" : ""}`}>
+        {shown.map((field) => {
+          const value = values[field.id] ?? "";
           const span = isFullWidthField(field) ? "col-span-full" : "";
           if (field.kind === "portions") {
             return (
               <div key={field.id} className={span}>
-                <PortionsTable field={field} value={value} draft={draft} readOnly={readOnly} onBlockChange={onBlockChange} />
+                <PortionsTable field={field} value={value} draft={draft} readOnly={readOnly} onChange={onChange} />
               </div>
             );
           }
           const extra =
             !readOnly && field.id === "nutri.allergies" && !value && fichaAllergies && !/^sin /i.test(fichaAllergies) ? (
-              <button type="button" onClick={() => onBlockChange(field.id, JSON.stringify(parseJsonList(fichaAllergies)))} className={`${ui.soft} mt-2`}>
+              <button type="button" onClick={() => onChange({ [field.id]: JSON.stringify(parseJsonList(fichaAllergies)) })} className={`${ui.soft} mt-2`}>
                 <History size={13} /> Usar las de la ficha: {fichaAllergies}
               </button>
             ) : !readOnly && field.id === "nutri.stageGoals" ? (
-              <button type="button" onClick={() => onBlockChange(field.id, JSON.stringify(suggestStageGoals(draft.blocks)))} className={`${ui.soft} mt-2`}>
+              <button type="button" onClick={() => onChange({ [field.id]: JSON.stringify(suggestStageGoals(values)) })} className={`${ui.soft} mt-2`}>
                 <Sparkles size={13} /> Sugerir metas según lo conversado
               </button>
             ) : null;
           return (
-            <div key={field.id} className={span}>
-              <AttentionFieldInput field={field} value={value} previous={bootstrap.previousFields[field.id]} readOnly={readOnly} onChange={onBlockChange} />
+            <div key={field.id} className={`min-w-0 ${span}`}>
+              <AttentionFieldInput field={field} value={value} previous={bootstrap.previousFields[field.id]} readOnly={readOnly} onChange={(id, v) => onChange({ [id]: v })} />
               {extra}
             </div>
           );
         })}
       </div>
+      {hidden.length > 0 && !readOnly ? (
+        <button type="button" onClick={() => setAll(true)} className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[13.5px] font-medium text-accent-deep transition-colors hover:bg-accent-mist">
+          <Plus size={14} aria-hidden /> Más preguntas ({hidden.length})
+        </button>
+      ) : null}
       {block.fields.some((f) => f.id === "body.weight") && type.specialty === "nutricion" && (
-        <NutritionCalc bootstrap={bootstrap} draft={draft} readOnly={readOnly} onBlockChange={onBlockChange} />
+        <NutritionCalc bootstrap={bootstrap} draft={draft} readOnly={readOnly} onChange={onChange} />
       )}
     </section>
   );
 }
 
-/** Bloques del tipo de atención, en una grilla de dos columnas, con el valor de la última vez al lado. */
-export default function StageModule({ type, bootstrap, draft, readOnly, placement = "main", step, background, single, onBlockChange }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
-  const blocks = type.blocks.filter((b) =>
-    step ? b.step === step : placement === "main" ? !b.placement && !b.step : b.placement === placement
-  );
-  useEffect(() => riseIn(ref.current?.querySelectorAll("[data-block]")), [type.key, step]);
-
-  const carried = blocks.flatMap((b) => b.fields).filter((f) => f.carry && bootstrap.previousFields[f.id]);
-  const pending = carried.filter((f) => !draft.blocks?.[f.id]);
-  const copyPrevious = () => {
-    for (const field of pending) onBlockChange(field.id, bootstrap.previousFields[field.id].value);
-  };
-
-  if (blocks.length === 0) return null;
-
+/** Los datos propios del tipo de atención, con el valor de la última vez al lado. */
+export default function AttentionBlocks({ blocks, repeatLabel = "Traer lo de la última vez", ...rest }: Props) {
+  const { bootstrap, draft, readOnly, onChange } = rest;
+  if (!blocks.length) return null;
+  const pending = blocks.flatMap((b) => b.fields).filter((f) => f.carry && bootstrap.previousFields[f.id] && !draft.blocks?.[f.id]);
   return (
-    <div ref={ref} className="space-y-4">
+    <>
       {pending.length > 0 && !readOnly && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-accent/60 bg-accent-mist px-4 py-2.5">
           <p className="text-[13.5px] text-accent-deep">
-            {pending.length === 1 ? "Hay 1 dato" : `Hay ${pending.length} datos`} de la atención anterior que puedes traer.
+            {pending.length === 1 ? "Hay 1 dato" : `Hay ${pending.length} datos`} de la última vez. Al traerlos quedan marcados, para que cambies lo que sea distinto hoy.
           </p>
-          <button type="button" onClick={copyPrevious} className={ui.soft}>
-            <History size={13} /> {placement === "closure" ? "Repetir la minuta anterior" : "Traer lo de la última vez"}
+          <button type="button" onClick={() => onChange(Object.fromEntries(pending.map((f) => [f.id, bootstrap.previousFields[f.id].value])))} className={ui.soft}>
+            <History size={13} /> {repeatLabel}
           </button>
         </div>
       )}
-      {/* dense: una tarjeta angosta que viene después rellena el hueco que deja una ancha. */}
-      <div className={`grid gap-4 ${single ? "" : "lg:grid-flow-row-dense lg:grid-cols-2"}`}>
-        {blocks.map((block) => (
-          <BlockCard
-            key={block.id}
-            block={block}
-            type={type}
-            bootstrap={bootstrap}
-            draft={draft}
-            readOnly={readOnly}
-            background={background}
-            wide={!single && isWideBlock(block)}
-            onBlockChange={onBlockChange}
-          />
-        ))}
-      </div>
-    </div>
+      {blocks.map((block) => <BlockCard key={block.id} block={block} {...rest} />)}
+    </>
   );
 }
