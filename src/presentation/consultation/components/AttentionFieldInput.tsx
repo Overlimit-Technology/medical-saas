@@ -30,6 +30,8 @@ export const parseList = (value: string): string[] => parseJsonList(value);
 /** Campos que ocupan toda la fila de la tarjeta. */
 export function isFullWidthField(field: AttentionField) {
   if (field.width === "half") return false;
+  // Con opciones largas, media columna las deja una debajo de otra.
+  if (field.kind === "list" && (field.options ?? []).join("").length > 60) return true;
   return field.width === "full" || ["longtext", "checklist", "scale", "chips", "mealtimes", "portions", "facemap", "odontogram"].includes(field.kind);
 }
 

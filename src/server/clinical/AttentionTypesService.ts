@@ -33,6 +33,9 @@ const fieldSchema = z.object({
   help: z.string().max(200).optional(),
   carry: z.boolean().optional(),
   width: z.enum(["half", "full"]).optional(),
+  showIf: z.object({ id: z.string().min(1).max(60), value: z.union([z.string().max(60), z.array(z.string().max(60)).min(1).max(20)]) }).optional(),
+  more: z.boolean().optional(),
+  fresh: z.boolean().optional(),
 });
 
 const blockSchema = z.object({
@@ -80,13 +83,17 @@ function fromRow(row: NonNullable<Row>): AttentionTypeDef {
 /** Los ids de campo de un tipo propio llevan su prefijo para no chocar con los de otros tipos. */
 function namespaceBlocks(blocks: AttentionTypeInput["blocks"], typeId: string): AttentionBlock[] {
   const slug = typeId.slice(-8);
+  // Un campo copiado de un tipo de fabrica conserva su id para seguir mostrando el valor anterior.
+  const own = (id: string) => (/^(c|s|pain|body|kine|nutri|psi|mat|to|dermo|exams|odo|fono|enf|soc)\./.test(id) ? id : `c.${slug}.${id}`);
+  const ids = new Set(blocks.flatMap((b) => b.fields.map((f) => own(f.id))));
   return blocks.map((block, b) => ({
     ...block,
     id: block.id || `b${b}`,
-    fields: block.fields.map((field) => ({
+    fields: block.fields.map(({ showIf, ...field }) => ({
       ...field,
-      // Un campo copiado de un tipo de fabrica conserva su id para seguir mostrando el valor anterior.
-      id: /^(c\.|s\.|pain\.|body\.|kine\.|nutri\.|psi\.|mat\.|to\.|dermo\.|exams\.|odo\.|fono\.)/.test(field.id) ? field.id : `c.${slug}.${field.id}`,
+      id: own(field.id),
+      // Si se quitó la pregunta de la que dependía, esta se muestra siempre.
+      ...(showIf && ids.has(own(showIf.id)) ? { showIf: { ...showIf, id: own(showIf.id) } } : {}),
     })),
   }));
 }

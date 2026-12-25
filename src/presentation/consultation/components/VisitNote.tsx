@@ -35,7 +35,7 @@ export function partsOf(type: AttentionTypeDef | null): Array<{ id: string; labe
 }
 
 /** La nota de hoy, en una sola página: motivo, lo propio de cada especialidad e indicaciones. */
-export default function VisitNote({ appointmentId, state, actions, repo, readOnly }: VisitProps) {
+export default function VisitNote({ appointmentId, state, actions, repo, readOnly, photos }: VisitProps & { photos?: React.ReactNode }) {
   const { bootstrap, draft, attention: type, background, allergies } = state;
   const { specialty } = bootstrap.attention;
   const { sections } = draft;
@@ -52,6 +52,7 @@ export default function VisitNote({ appointmentId, state, actions, repo, readOnl
   const main = all.filter((b) => b.placement !== "closure" && !steps.some((s) => s.id === b.step));
   const closing = all.filter((b) => b.placement === "closure");
   const indications = INDICATIONS_BY_SPECIALTY[specialty];
+  const vitals = <VitalSigns vitals={draft.vitals} last={bootstrap.history.lastVitals} readOnly={readOnly} onChange={actions.setVitals} />;
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -61,7 +62,7 @@ export default function VisitNote({ appointmentId, state, actions, repo, readOnl
 
       {classic ? (
         <>
-          <VitalSigns vitals={draft.vitals} last={bootstrap.history.lastVitals} readOnly={readOnly} onChange={actions.setVitals} />
+          {vitals}
           <Section id="visit-exam" title="Historia y examen">
             <div className="flex flex-col gap-5">
               {field("anamnesis", { label: "Historia", rows: 3, placeholder: "Desde cuándo, cómo ha evolucionado, qué lo empeora o alivia, qué ha tomado…" })}
@@ -69,6 +70,8 @@ export default function VisitNote({ appointmentId, state, actions, repo, readOnl
             </div>
           </Section>
         </>
+      ) : type?.vitals ? (
+        vitals
       ) : null}
 
       {steps.map((step) => (
@@ -78,6 +81,7 @@ export default function VisitNote({ appointmentId, state, actions, repo, readOnl
         </div>
       ))}
       {blocks(main)}
+      {photos}
 
       {bootstrap.clinicalAi.enabled ? <AiAssistCard appointmentId={appointmentId} value={sections.aiNotes ?? ""} readOnly={readOnly} onSectionChange={actions.setSection} /> : null}
 

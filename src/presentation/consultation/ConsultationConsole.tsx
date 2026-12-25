@@ -126,6 +126,10 @@ export default function ConsultationConsole({ appointmentId }: { appointmentId: 
   const { patient } = bootstrap;
   const previous = bootstrap.history.totalVisits;
 
+  // En piel y estética las fotos son parte de la nota: van al centro, para comparar antes y después.
+  const photosFirst = bootstrap.attention.specialty === "dermo";
+  const images = <PatientImages compact readOnly={readOnly} patient={patient} links={{ appointmentId, clinicalVisitId: state.visit!.id }} title={photosFirst ? "Fotos de antes y después" : "Imágenes"} />;
+
   const changeType = async (key: string) => {
     if (key === state.attention?.key) return setPanel(null);
     const moved = await actions.changeType(key);
@@ -160,10 +164,10 @@ export default function ConsultationConsole({ appointmentId }: { appointmentId: 
         </aside>
 
         <div className="min-w-0">
-          <VisitNote {...props} />
+          <VisitNote {...props} photos={photosFirst ? images : null} />
           {readOnly ? null : (
             <div className="mt-5 flex justify-end">
-              <button type="button" onClick={() => setPanel("review")} className={btnClass("primary", "md", "max-sm:w-full max-sm:justify-center")}><PenLine size={17} aria-hidden /> Revisar y firmar</button>
+              <button type="button" onClick={() => setPanel("review")} className={btnClass("primary", "md", "max-sm:w-full max-sm:justify-center")}><PenLine size={17} aria-hidden /> Revisar y firmar{state.problems.length ? <span className="ml-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#b91c1c] px-1 text-[12px] font-bold text-white" title="Hay datos por corregir">{state.problems.length}</span> : null}</button>
             </div>
           )}
         </div>
@@ -175,7 +179,7 @@ export default function ConsultationConsole({ appointmentId }: { appointmentId: 
             <PrescriptionsPanel card readOnly={readOnly} patientId={patient.id} appointmentId={appointmentId} onList={actions.setIssued} onAllergies={actions.noteAllergies} />
           </div>
           <ExamOrdersPanel card readOnly={readOnly} patientId={patient.id} patientName={patient.fullName} patientRun={patient.run} appointmentId={appointmentId} />
-          <PatientImages compact readOnly={readOnly} patient={patient} links={{ appointmentId, clinicalVisitId: state.visit!.id }} title="Imágenes" />
+          {photosFirst ? null : images}
           <AttentionForms {...props} />
           <Referral {...props} />
           <VisitAttachments visitId={state.visit!.id} />

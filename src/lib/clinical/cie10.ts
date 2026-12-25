@@ -4,8 +4,8 @@
  * suma solo a sus sugerencias. Formato: código|nombre|otras formas de buscarlo.
  */
 const LIST = `
-A09|Gastroenteritis aguda|diarrea infecciosa gastro
 A08.4|Gastroenteritis viral|infeccion intestinal viral
+A09|Gastroenteritis aguda|diarrea infecciosa gastro
 A46|Erisipela|
 A60.0|Herpes genital|
 A63.0|Condilomas anogenitales|verrugas genitales vph

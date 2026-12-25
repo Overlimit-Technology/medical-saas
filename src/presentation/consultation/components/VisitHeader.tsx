@@ -89,8 +89,8 @@ export default function VisitHeader({ state, actions, readOnly, onReview, onChan
           </Link>
           <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent font-display text-[14px] font-bold text-on-accent max-sm:hidden">{initialsOf(patient)}</span>
           <div className="min-w-0 max-sm:flex-1">
-            <h1 className="truncate font-display text-[18px] font-bold leading-tight tracking-[-0.4px] text-[#0d1b2a]">{patient.fullName}</h1>
-            <p className="truncate text-[13px] tabular-nums text-[#4a5c6d]">{aboutPatient(patient)}</p>
+            <h1 className="font-display text-[18px] font-bold leading-tight tracking-[-0.4px] text-[#0d1b2a] sm:truncate">{patient.fullName}</h1>
+            <p className="text-[13px] tabular-nums text-[#4a5c6d] sm:truncate">{aboutPatient(patient)}</p>
           </div>
           <div className="flex min-w-0 flex-[1_1_200px] flex-wrap items-center gap-1.5 max-md:order-last max-md:basis-full">
             <AllergyChip allergies={allergies} />
@@ -121,7 +121,8 @@ export default function VisitHeader({ state, actions, readOnly, onReview, onChan
               ]}
             />
             {readOnly ? null : (
-              <button type="button" onClick={onReview} className={btnClass("primary", "sm")}>
+              // En celular va al final de la nota, para que el nombre se lea completo.
+              <button type="button" onClick={onReview} className={btnClass("primary", "sm", "max-sm:hidden")}>
                 <PenLine size={15} aria-hidden /> Firmar
                 {problems.length ? <span className="ml-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#b91c1c] px-1 text-[12px] font-bold text-white" title="Hay datos por corregir">{problems.length}</span> : null}
               </button>

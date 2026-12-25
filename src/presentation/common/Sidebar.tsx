@@ -98,7 +98,7 @@ export default function Sidebar({
   // En el cajon del celular el menu siempre va abierto.
   // Modo foco: mientras se atiende un paciente el menú se pliega solo, para darle el ancho a la ficha.
   // Si la persona lo abre, queda abierto hasta salir de la atención (no cambia su preferencia guardada).
-  const focusMode = pathname.startsWith("/consultation/");
+  const focusMode = /^\/atenciones\/(?!firmada)[^/]+/.test(pathname);
   const [focusOpen, setFocusOpen] = useState(false);
   useEffect(() => {
     setFocusOpen(false);

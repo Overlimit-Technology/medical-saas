@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Calculator, History, Plus, Sparkles, Wand2 } from "lucide-react";
+import { Calculator, History, Phone, Plus, Sparkles, Wand2 } from "lucide-react";
 import type { ConsultationBootstrap, ConsultationDraft, PatientBackgroundData } from "@/domain/consultations/entities/Consultation";
 import type { AttentionBlock, AttentionField, AttentionTypeDef } from "@/lib/clinical/attentionTypes";
 import {
@@ -19,6 +19,7 @@ import {
 import { FOOD_GROUPS, MEAL_TIMES } from "@/lib/clinical/nutritionTypes";
 import { ui } from "../consultation.ui";
 import AttentionFieldInput, { isFullWidthField } from "./AttentionFieldInput";
+import { AllergyMentions } from "./RxNotes";
 
 type Props = {
   type: AttentionTypeDef;
@@ -217,6 +218,34 @@ function PortionsTable({ field, value, draft, readOnly, onChange }: { field: Att
   );
 }
 
+// ------------------------------------------------------------------ riesgo
+
+/** Líneas del Ministerio de Salud que atienden a toda hora. */
+const HELP_LINES = [
+  { phone: "131", text: "SAMU, si hay peligro ahora" },
+  { phone: "*4141", text: "Prevención del suicidio, gratis" },
+  { phone: "600 360 7777", text: "Salud Responde" },
+];
+
+/** Con riesgo moderado o alto: qué conversar antes de que se vaya. Ayuda, no bloquea. */
+function RiskHelp() {
+  return (
+    <div role="status" className="mt-3 rounded-xl border border-[#e8a020]/60 bg-[#fcefd6] px-3.5 py-3 text-[13.5px] leading-relaxed text-[#0d1b2a]">
+      <p>
+        <b className="font-semibold">Antes de que se vaya,</b> dejen acordado quién la acompaña, qué hace si se siente peor y cuándo vuelven a hablar.
+      </p>
+      <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+        {HELP_LINES.map((l) => (
+          <li key={l.phone} className="inline-flex items-center gap-1.5">
+            <Phone size={13} className="text-[#8a5a0b]" aria-hidden /> <b className="font-semibold tabular-nums">{l.phone}</b> {l.text}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-[12.5px] text-[#4a5c6d]">Las tres atienden a toda hora.</p>
+    </div>
+  );
+}
+
 // ------------------------------------------------------------------ bloques
 
 function BlockCard({ block, type, bootstrap, draft, readOnly, background, onChange }: { block: AttentionBlock } & Omit<Props, "blocks" | "repeatLabel">) {
@@ -227,6 +256,8 @@ function BlockCard({ block, type, bootstrap, draft, readOnly, background, onChan
 
   const applies = (field: AttentionField) => {
     if (values[field.id]) return true;
+    // Solo sirve con la IA conectada.
+    if (field.id === "nutri.aiInstructions") return bootstrap.clinicalAi.enabled;
     // El sexo solo se pregunta si la ficha no lo tiene.
     if (field.id === "nutri.sex") return !bootstrap.patient.gender;
     if (!field.showIf) return true;
@@ -238,6 +269,22 @@ function BlockCard({ block, type, bootstrap, draft, readOnly, background, onChan
   // Primero lo que casi siempre se usa; lo demás queda a un toque.
   const hidden = all ? [] : fields.filter((f) => f.more && !values[f.id]);
   const shown = fields.filter((f) => !hidden.includes(f));
+  if (!fields.length) return null;
+  if (!shown.length && readOnly) return null;
+
+  // Nada de este grupo se pregunta siempre: queda en una línea hasta que se necesite.
+  if (!shown.length)
+    return (
+      <section className={`${ui.card} flex flex-wrap items-center justify-between gap-3`} aria-label={block.title}>
+        <div className="min-w-0">
+          <h3 className={ui.cardTitle}>{block.title}</h3>
+          {block.description && <p className={ui.cardHint}>{block.description}</p>}
+        </div>
+        <button type="button" onClick={() => setAll(true)} className={ui.soft}>
+          <Plus size={14} aria-hidden /> Anotar
+        </button>
+      </section>
+    );
 
   return (
     <section className={ui.card} aria-label={block.title}>
@@ -272,6 +319,10 @@ function BlockCard({ block, type, bootstrap, draft, readOnly, background, onChan
               <button type="button" onClick={() => onChange({ [field.id]: JSON.stringify(suggestStageGoals(values)) })} className={`${ui.soft} mt-2`}>
                 <Sparkles size={13} /> Sugerir metas según lo conversado
               </button>
+            ) : field.id === "psi.risk" && (value === "Moderado" || value === "Alto") ? (
+              <RiskHelp />
+            ) : field.id === "enf.medicine" ? (
+              <AllergyMentions what="Vas a administrar" text={value} allergies={fichaAllergies} />
             ) : null;
           return (
             <div key={field.id} className={`min-w-0 ${span}`}>
@@ -297,7 +348,7 @@ function BlockCard({ block, type, bootstrap, draft, readOnly, background, onChan
 export default function AttentionBlocks({ blocks, repeatLabel = "Traer lo de la última vez", ...rest }: Props) {
   const { bootstrap, draft, readOnly, onChange } = rest;
   if (!blocks.length) return null;
-  const pending = blocks.flatMap((b) => b.fields).filter((f) => f.carry && bootstrap.previousFields[f.id] && !draft.blocks?.[f.id]);
+  const pending = blocks.flatMap((b) => b.fields).filter((f) => f.carry && !f.fresh && bootstrap.previousFields[f.id] && !draft.blocks?.[f.id]);
   return (
     <>
       {pending.length > 0 && !readOnly && (

@@ -27,6 +27,8 @@ export const TECHNIQUES_BY_SPECIALTY: Record<SpecialtyKey | "traumatologia", str
   "terapia-ocupacional": ["Entrenamiento AVD", "Motricidad fina", "Integración sensorial", "Ayudas técnicas", "Adaptación del hogar o puesto"],
   dermo: ["Peeling", "Láser", "Limpieza facial", "Hidratación", "Fotoprotección", "Toxina botulínica"],
   odontologia: ["Destartraje", "Obturación", "Endodoncia", "Exodoncia", "Sellantes", "Fluoración", "Prótesis", "Ortodoncia"],
+  enfermeria: ["Curación", "Control de presión", "Control de glicemia", "Administración de medicamentos", "Retiro de puntos", "Educación en autocuidado"],
+  "trabajo-social": ["Informe social", "Postulación a beneficios", "Coordinación con el municipio", "Visita a la casa", "Entrevista con la familia"],
   fonoaudiologia: ["Terapia de lenguaje", "Terapia de habla", "Terapia vocal", "Terapia de deglución", "Estimulación auditiva", "Fluidez"],
 };
 
@@ -41,6 +43,8 @@ export const REFERRAL_TARGETS: Array<{ label: string; key: keyof typeof TECHNIQU
   { label: "Dermatología", key: "dermo" },
   { label: "Odontología", key: "odontologia" },
   { label: "Fonoaudiología", key: "fonoaudiologia" },
+  { label: "Enfermería", key: "enfermeria" },
+  { label: "Trabajo social", key: "trabajo-social" },
 ];
 
 /** Especialidades que trabajan por sesiones: solo ahi tiene sentido sugerir cuantas y cada cuanto. */
@@ -64,6 +68,8 @@ export const COMPLAINT_PHRASES: Record<SpecialtyKey, string[]> = {
   "terapia-ocupacional": ["Evaluación de autonomía", "Motricidad fina", "Adaptación del puesto", "Rehabilitación"],
   dermo: ["Manchas", "Acné", "Lunar", "Caída de pelo", "Tratamiento estético"],
   odontologia: ["Dolor dental", "Control y limpieza", "Caries", "Encías que sangran", "Pieza fracturada", "Continuar tratamiento"],
+  enfermeria: ["Curación", "Control de presión", "Inyección indicada", "Retiro de puntos", "Control de glicemia"],
+  "trabajo-social": ["Necesita un beneficio", "Informe social", "Cuidados en la casa", "Problemas en la familia"],
   fonoaudiologia: ["Retraso del lenguaje", "Dificultad para pronunciar", "Disfonía", "Dificultad para tragar", "Tartamudez", "Pérdida auditiva"],
 };
 
@@ -88,6 +94,14 @@ export const INDICATIONS_BY_SPECIALTY: Record<SpecialtyKey, { placeholder: strin
   odontologia: {
     placeholder: "Cuidados después del procedimiento, higiene, signos de alarma...",
     phrases: ["No comer hasta que pase la anestesia", "Cepillado 3 veces al día e hilo dental", "No enjuagar fuerte por 24 h", "Frío local si hay inflamación", "Consultar si sangra o hay fiebre"],
+  },
+  enfermeria: {
+    placeholder: "Cómo cuidar la herida, cuándo volver, qué vigilar…",
+    phrases: ["Mantener el apósito limpio y seco", "No mojar la herida por 24 h", "Tomarse la presión todos los días y anotarla", "Volver si hay fiebre, pus o más dolor"],
+  },
+  "trabajo-social": {
+    placeholder: "Papeles que debe traer, dónde ir, a quién llamar…",
+    phrases: ["Traer el Registro Social de Hogares", "Pedir hora en el municipio", "Traer los documentos a la próxima hora"],
   },
   fonoaudiologia: {
     placeholder: "Ejercicios y actividades para la casa...",

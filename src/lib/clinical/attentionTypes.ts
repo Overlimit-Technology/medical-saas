@@ -39,6 +39,8 @@ export type AttentionField = {
   showIf?: { id: string; value: string | string[] };
   /** No siempre se pregunta: queda detrás de «Más preguntas». */
   more?: boolean;
+  /** Se mide o se pregunta cada vez: muestra lo anterior, pero «Traer lo de la última vez» no lo copia. */
+  fresh?: boolean;
 };
 
 export type AttentionBlock = {
@@ -70,7 +72,9 @@ export type SpecialtyKey =
   | "terapia-ocupacional"
   | "dermo"
   | "odontologia"
-  | "fonoaudiologia";
+  | "fonoaudiologia"
+  | "enfermeria"
+  | "trabajo-social";
 
 export type AttentionTypeDef = {
   key: string;
@@ -83,6 +87,8 @@ export type AttentionTypeDef = {
   color: string;
   /** Medicina usa las etapas clasicas (signos vitales, evaluacion, diagnostico, receta). */
   classicStages?: boolean;
+  /** Pide los signos vitales aunque no lleve diagnóstico ni receta (enfermería). */
+  vitals?: boolean;
   /**
    * Flujo guiado: cada paso es una etapa con sus bloques (bloque.step). El primero con `withIntake`
    * muestra ademas el motivo y los antecedentes generales. Despues de los pasos viene "Resumen y firma".
@@ -105,29 +111,34 @@ export const SPECIALTY_LABEL: Record<SpecialtyKey, string> = {
   dermo: "Dermatología, podología y estética",
   odontologia: "Odontología",
   fonoaudiologia: "Fonoaudiología",
+  enfermeria: "Enfermería",
+  "trabajo-social": "Trabajo social",
 };
 
 /**
- * XC13: odontología y fonoaudiología usaban la ficha de medicina y de terapia ocupacional. Los tipos propios que
+ * XC13: odontología y fonoaudiología usaban la ficha de medicina y de terapia ocupacional; enfermería y trabajo
+ * social, las de medicina y psicología. Los tipos propios que
  * esos profesionales crearon antes quedaron guardados con la especialidad anterior y se siguen mostrando.
  */
 export const LEGACY_SPECIALTY: Partial<Record<SpecialtyKey, SpecialtyKey>> = {
   odontologia: "medicina",
   fonoaudiologia: "terapia-ocupacional",
+  enfermeria: "medicina",
+  "trabajo-social": "psicologia",
 };
 
 /** Profesion del catalogo (slug) -> especialidad de la ficha. */
 const SLUG_TO_SPECIALTY: Record<string, SpecialtyKey> = {
   medico: "medicina",
   psiquiatra: "medicina",
-  enfermero: "medicina",
+  enfermero: "enfermeria",
   odontologo: "odontologia",
   dentista: "odontologia",
   kinesiologo: "kinesiologia",
   nutricionista: "nutricion",
   psicologo: "psicologia",
   psicopedagogo: "psicologia",
-  "trabajador-social": "psicologia",
+  "trabajador-social": "trabajo-social",
   matron: "matroneria",
   matrona: "matroneria",
   "terapeuta-ocupacional": "terapia-ocupacional",
@@ -151,6 +162,8 @@ export function specialtyFor(professionSlug?: string | null, specialtyText?: str
   if (/psico/.test(t)) return "psicologia";
   if (/matron|obstet|gine/.test(t)) return "matroneria";
   if (/ocupacional/.test(t)) return "terapia-ocupacional";
+  if (/enfermer/.test(t)) return "enfermeria";
+  if (/trabaj\w* social|asistente social/.test(t)) return "trabajo-social";
   return "medicina";
 }
 
@@ -166,12 +179,12 @@ const odontogramField: AttentionField = {
   help: "Elige caries, restauración, ausente u otro estado y toca la cara o la pieza. Rojo = por tratar; azul = lo que ya existe.",
 };
 
-const eva: AttentionField = { id: "pain.eva", label: "Dolor (EVA)", kind: "scale", min: 0, max: 10, carry: true, help: "0 sin dolor, 10 el peor dolor imaginable." };
+const eva: AttentionField = { id: "pain.eva", label: "Dolor", kind: "scale", min: 0, max: 10, carry: true, fresh: true, help: "0 sin dolor, 10 el peor dolor imaginable." };
 const painZone: AttentionField = { id: "pain.zone", label: "Zona del dolor", kind: "text", placeholder: "Ej: rodilla derecha, cara medial", carry: true };
 const rom: AttentionField = { id: "kine.rom", label: "Rango de movimiento", kind: "longtext", placeholder: "Ej: flexión rodilla D 110° (normal 135°)", carry: true, width: "full" };
-const strength: AttentionField = { id: "kine.strength", label: "Fuerza muscular (0-5)", kind: "scale", min: 0, max: 5, carry: true };
+const strength: AttentionField = { id: "kine.strength", label: "Fuerza muscular (0-5)", kind: "scale", min: 0, max: 5, carry: true, fresh: true };
 
-const weight: AttentionField = { id: "body.weight", label: "Peso", kind: "number", unit: "kg", min: 2, max: 400, step: 0.1, carry: true };
+const weight: AttentionField = { id: "body.weight", label: "Peso", kind: "number", unit: "kg", min: 2, max: 400, step: 0.1, carry: true, fresh: true };
 const height: AttentionField = { id: "body.height", label: "Talla", kind: "number", unit: "cm", min: 40, max: 230, step: 0.5, carry: true };
 
 /** Minuta simple (provisoria hasta la minuta semanal con IA): se llena en "Resumen y firma". */
@@ -181,7 +194,6 @@ const NUTRITION_MENU: AttentionBlock = {
   description: "La pauta que se lleva el paciente. Sale en el documento firmado.",
   placement: "closure",
   fields: [
-    { id: "nutri.kcal", label: "Calorías indicadas", kind: "number", unit: "kcal/dia", min: 800, max: 5000, step: 50, carry: true },
     { id: "nutri.menu.breakfast", label: "Desayuno", kind: "longtext", carry: true, width: "half" },
     { id: "nutri.menu.snack1", label: "Colación de media mañana", kind: "longtext", carry: true, width: "half" },
     { id: "nutri.menu.lunch", label: "Almuerzo", kind: "longtext", carry: true, width: "half" },
@@ -192,16 +204,30 @@ const NUTRITION_MENU: AttentionBlock = {
   example: {
     label: "Usar minuta de ejemplo (1.800 kcal)",
     values: {
-      "nutri.kcal": "1800",
       "nutri.menu.breakfast": "1 taza de leche descremada o yogur sin azúcar\n1/2 marraqueta integral con 2 cucharadas de palta o 1 huevo\n1 fruta",
       "nutri.menu.snack1": "1 fruta o 1 yogur proteico",
       "nutri.menu.lunch": "Ensalada a libre demanda (lechuga, tomate, pepino) con 1 cucharadita de aceite\n1 presa de pollo, pavo o pescado (del tamaño de la palma)\n3/4 taza de arroz, fideos o legumbres\n1 fruta de postre",
-      "nutri.menu.tea": "Te o café sin azúcar\n1/2 pan integral con quesillo o pavo",
+      "nutri.menu.tea": "Té o café sin azúcar\n1/2 pan integral con quesillo o pavo",
       "nutri.menu.dinner": "Igual que el almuerzo, con media porción de arroz o fideos\nO una tortilla de verduras con ensalada",
       "nutri.menu.notes": "Agua: 8 vasos al día. Evitar bebidas y jugos azucarados. Comer cada 3 a 4 horas, sin saltarse comidas.",
     },
   },
 };
+
+/** Riesgo de hacerse daño o de dañar a alguien. Se pregunta cada vez: lo anterior se muestra, nunca se copia solo. */
+const RISK: AttentionField[] = [
+  { id: "psi.risk", label: "Riesgo hoy", kind: "list", options: ["Sin riesgo", "Bajo", "Moderado", "Alto"], carry: true, fresh: true, width: "full", help: "De hacerse daño o de dañar a otra persona." },
+  {
+    id: "psi.safety",
+    label: "Qué se acordó para cuidarla",
+    kind: "longtext",
+    placeholder: "Ej: hoy la acompaña su hermana, los medicamentos quedan guardados en otra casa y hablamos el jueves",
+    carry: true,
+    fresh: true,
+    width: "full",
+    showIf: { id: "psi.risk", value: ["Moderado", "Alto"] },
+  },
+];
 
 // ---------------------------------------------------------------------- catalogo
 
@@ -211,7 +237,7 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
     key: "medicina.primera",
     specialty: "medicina",
     name: "Primera vez",
-    description: "Anamnesis completa, examen físico, diagnóstico y plan.",
+    description: "Historia, examen, diagnóstico e indicaciones.",
     kind: "first",
     noteFormat: "soap",
     durationMinutes: 30,
@@ -310,7 +336,7 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
     blocks: [
       { id: "pain", title: "Dolor", fields: [eva, painZone] },
       { id: "eval", title: "Evaluación", fields: [rom, strength] },
-      { id: "progress", title: "Avance", fields: [{ id: "kine.progress", label: "Logro de objetivos", kind: "scale", min: 0, max: 10, carry: true }, { id: "kine.plan", label: "Ajuste del plan", kind: "longtext", width: "full" }] },
+      { id: "progress", title: "Avance", fields: [{ id: "kine.progress", label: "Logro de objetivos", kind: "scale", min: 0, max: 10, carry: true, fresh: true }, { id: "kine.plan", label: "Ajuste del plan", kind: "longtext", width: "full" }] },
     ],
   },
 
@@ -337,19 +363,19 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
           { id: "psi.support", label: "Red de apoyo", kind: "longtext", width: "full" },
         ],
       },
-      { id: "risk", title: "Riesgo", fields: [{ id: "psi.risk", label: "Evaluación de riesgo", kind: "list", options: ["Sin riesgo", "Bajo", "Moderado", "Alto"], carry: true }] },
+      { id: "risk", title: "Riesgo", fields: RISK },
     ],
   },
   {
     key: "psicologia.seguimiento",
     specialty: "psicologia",
     name: "Seguimiento",
-    description: "Sesión en formato DAP con el ánimo de la semana.",
+    description: "Ánimo de la semana, riesgo y lo trabajado en la sesión.",
     kind: "followup",
     noteFormat: "dap",
     durationMinutes: 50,
     color: "#6250d6",
-    blocks: [{ id: "mood", title: "Estado", fields: [{ id: "psi.mood", label: "Ánimo percibido", kind: "scale", min: 0, max: 10, carry: true }, { id: "psi.risk", label: "Evaluación de riesgo", kind: "list", options: ["Sin riesgo", "Bajo", "Moderado", "Alto"], carry: true }] }],
+    blocks: [{ id: "mood", title: "Cómo está hoy", fields: [{ id: "psi.mood", label: "Ánimo", kind: "scale", min: 0, max: 10, carry: true, fresh: true, help: "0 muy bajo, 10 muy bueno." }, ...RISK] }],
   },
   {
     key: "psicologia.cierre",
@@ -393,8 +419,8 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
           { id: "mat.gpa", label: "Gestas / partos / abortos", kind: "text", placeholder: "G2 P1 A0", carry: true },
         ],
       },
-      { id: "body", title: "Mediciones", fields: [weight, height, { id: "mat.bp", label: "Presión arterial", kind: "text", placeholder: "110/70", carry: true }] },
-      { id: "history", title: "Antecedentes", fields: [{ id: "mat.obHistory", label: "Antecedentes obstetricos", kind: "longtext", width: "full" }] },
+      { id: "body", title: "Mediciones", fields: [weight, height, { id: "mat.bp", label: "Presión arterial", kind: "text", placeholder: "110/70", carry: true, fresh: true }] },
+      { id: "history", title: "Antecedentes", fields: [{ id: "mat.obHistory", label: "Antecedentes obstétricos", kind: "longtext", width: "full" }] },
     ],
   },
   {
@@ -407,7 +433,7 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
     durationMinutes: 30,
     color: "#6250d6",
     blocks: [
-      { id: "body", title: "Mediciones", fields: [weight, { id: "mat.bp", label: "Presión arterial", kind: "text", placeholder: "110/70", carry: true }, { id: "mat.fundal", label: "Altura uterina", kind: "number", unit: "cm", min: 5, max: 45, carry: true }, { id: "mat.fhr", label: "Latidos fetales", kind: "number", unit: "lpm", min: 60, max: 220, carry: true }] },
+      { id: "body", title: "Mediciones", fields: [weight, { id: "mat.bp", label: "Presión arterial", kind: "text", placeholder: "110/70", carry: true, fresh: true }, { id: "mat.fundal", label: "Altura uterina", kind: "number", unit: "cm", min: 5, max: 45, carry: true, fresh: true }, { id: "mat.fhr", label: "Latidos fetales", kind: "number", unit: "lpm", min: 60, max: 220, carry: true }] },
       { id: "fetal", title: "Bienestar", fields: [{ id: "mat.movements", label: "Movimientos fetales", kind: "list", options: ["Presentes", "Disminuidos", "Ausentes"] }, { id: "mat.edema", label: "Edema", kind: "list", options: ["Sin edema", "Leve", "Moderado", "Severo"] }] },
     ],
   },
@@ -425,10 +451,10 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
         id: "postpartum",
         title: "Puerperio",
         fields: [
-          { id: "mat.breastfeeding", label: "Lactancia", kind: "list", options: ["Exclusiva", "Mixta", "Formula"] },
+          { id: "mat.breastfeeding", label: "Lactancia", kind: "list", options: ["Exclusiva", "Mixta", "Fórmula"] },
           { id: "mat.uterus", label: "Involución uterina", kind: "list", options: ["Adecuada", "Subinvolución"] },
           { id: "mat.epds", label: "Escala de Edimburgo (EPDS)", kind: "number", min: 0, max: 30, help: "10 o más sugiere evaluar depresión posparto." },
-          { id: "mat.wound", label: "Herida o episiotomia", kind: "text" },
+          { id: "mat.wound", label: "Herida o episiotomía", kind: "text" },
         ],
       },
     ],
@@ -439,7 +465,7 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
     key: "terapia-ocupacional.evaluacion",
     specialty: "terapia-ocupacional",
     name: "Evaluación inicial",
-    description: "Desempeno ocupacional y metas funcionales.",
+    description: "Cómo se desenvuelve en el día a día y sus metas.",
     kind: "first",
     noteFormat: "birp",
     durationMinutes: 60,
@@ -447,7 +473,7 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
     blocks: [
       {
         id: "performance",
-        title: "Desempeno ocupacional",
+        title: "Cómo se desenvuelve",
         fields: [
           { id: "to.routine", label: "Rutina diaria", kind: "longtext", width: "full" },
           { id: "to.areas", label: "Áreas afectadas", kind: "checklist", options: ["AVD básicas", "AVD instrumentales", "Trabajo o estudio", "Ocio", "Participación social", "Descanso y sueño"], width: "full" },
@@ -460,7 +486,7 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
     key: "terapia-ocupacional.intervencion",
     specialty: "terapia-ocupacional",
     name: "Intervención",
-    description: "Sesión en formato BIRP y tareas para la casa.",
+    description: "Metas trabajadas, cómo respondió y tareas para la casa.",
     kind: "followup",
     noteFormat: "birp",
     durationMinutes: 45,
@@ -476,7 +502,7 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
     noteFormat: "birp",
     durationMinutes: 45,
     color: "#eda100",
-    blocks: [{ id: "progress", title: "Avance", fields: [{ id: "to.progress", label: "Logro de metas", kind: "scale", min: 0, max: 10, carry: true }, { id: "to.goals", label: "Metas ajustadas", kind: "longtext", width: "full", carry: true }] }],
+    blocks: [{ id: "progress", title: "Avance", fields: [{ id: "to.progress", label: "Logro de metas", kind: "scale", min: 0, max: 10, carry: true, fresh: true }, { id: "to.goals", label: "Metas ajustadas", kind: "longtext", width: "full", carry: true }] }],
   },
 
   // Dermatologia, podologia y estetica
@@ -540,7 +566,7 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
         title: "Evolución",
         fields: [
           { id: "dermo.zone", label: "Zona", kind: "text", carry: true },
-          { id: "dermo.satisfaction", label: "Satisfacción del paciente", kind: "scale", min: 0, max: 10, carry: true },
+          { id: "dermo.satisfaction", label: "Satisfacción del paciente", kind: "scale", min: 0, max: 10, carry: true, fresh: true },
           { id: "dermo.evolution", label: "Comparación con fotos previas", kind: "longtext", width: "full" },
           { id: "dermo.photos", label: "Fotos tomadas con consentimiento", kind: "checkbox" },
         ],
@@ -684,6 +710,126 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
     ],
   },
 
+  // Enfermería: signos y cuidados, sin diagnóstico médico ni receta.
+  {
+    key: "enfermeria.control",
+    specialty: "enfermeria",
+    name: "Control",
+    description: "Signos vitales, cómo sigue y cuidados.",
+    kind: "followup",
+    noteFormat: "free",
+    durationMinutes: 20,
+    color: "#50c9d5",
+    vitals: true,
+    blocks: [],
+  },
+  {
+    key: "enfermeria.curacion",
+    specialty: "enfermeria",
+    name: "Curación",
+    description: "Cómo está la herida, qué se usó y cuándo vuelve.",
+    kind: "procedure",
+    noteFormat: "free",
+    durationMinutes: 30,
+    color: "#6250d6",
+    blocks: [
+      {
+        id: "wound",
+        title: "La herida",
+        fields: [
+          { id: "enf.place", label: "Dónde está", kind: "text", placeholder: "Ej: talón izquierdo", carry: true },
+          { id: "enf.look", label: "Cómo se ve", kind: "list", options: ["Limpia y rosada", "Con tejido amarillo", "Con tejido negro", "Cerrada"], carry: true, fresh: true },
+          { id: "enf.length", label: "Largo", kind: "number", unit: "cm", min: 0, max: 60, step: 0.1, carry: true, fresh: true },
+          { id: "enf.width", label: "Ancho", kind: "number", unit: "cm", min: 0, max: 60, step: 0.1, carry: true, fresh: true },
+          { id: "enf.fluid", label: "Secreción", kind: "list", options: ["No tiene", "Poca", "Moderada", "Abundante"], carry: true, fresh: true },
+          { id: "enf.infection", label: "Signos de infección", kind: "checklist", options: ["No tiene", "Enrojecimiento", "Calor", "Mal olor", "Pus", "Fiebre"], width: "full" },
+          { ...eva, id: "enf.pain" },
+        ],
+      },
+      {
+        id: "care",
+        title: "La curación de hoy",
+        fields: [
+          { id: "enf.cleaning", label: "Con qué se limpió", kind: "chips", options: ["Suero fisiológico", "Clorhexidina"], carry: true, width: "full" },
+          { id: "enf.dressing", label: "Qué se dejó puesto", kind: "chips", options: ["Gasa", "Hidrocoloide", "Espuma", "Alginato", "Apósito con plata", "Venda"], carry: true, width: "full" },
+          { id: "enf.stitches", label: "Puntos", kind: "list", options: ["No tiene", "Sigue con puntos", "Se retiraron hoy"], more: true },
+        ],
+      },
+    ],
+  },
+  {
+    key: "enfermeria.medicamento",
+    specialty: "enfermeria",
+    name: "Inyección o medicamento",
+    description: "Qué se puso, cuánto, dónde y cómo lo toleró.",
+    kind: "procedure",
+    noteFormat: "free",
+    durationMinutes: 15,
+    color: "#eda100",
+    blocks: [
+      {
+        id: "medication",
+        title: "Lo que se administró",
+        fields: [
+          { id: "enf.medicine", label: "Medicamento o vacuna", kind: "text", placeholder: "Ej: vitamina B12", carry: true, width: "full" },
+          { id: "enf.dose", label: "Cuánto", kind: "text", placeholder: "Ej: 1 ampolla de 1 mg", carry: true },
+          { id: "enf.route", label: "Cómo se puso", kind: "list", options: ["En el músculo", "Bajo la piel", "En la vena", "En la piel", "Por boca"], carry: true },
+          { id: "enf.site", label: "En qué parte", kind: "text", placeholder: "Ej: brazo derecho", carry: true, fresh: true },
+          { id: "enf.orderedBy", label: "Quién lo indicó", kind: "text", placeholder: "Ej: receta del 12 de enero", carry: true },
+          { id: "enf.lot", label: "Lote y vencimiento", kind: "text" },
+          { id: "enf.reaction", label: "Cómo lo toleró", kind: "list", options: ["Sin molestias", "Molestia leve", "Tuvo una reacción"], width: "full" },
+          { id: "enf.reactionText", label: "Qué reacción tuvo y qué se hizo", kind: "longtext", width: "full", showIf: { id: "enf.reaction", value: "Tuvo una reacción" } },
+        ],
+      },
+    ],
+  },
+
+  // Trabajo social
+  {
+    key: "trabajo-social.entrevista",
+    specialty: "trabajo-social",
+    name: "Primera entrevista",
+    description: "Con quién vive, quién la apoya y qué necesita resolver.",
+    kind: "first",
+    noteFormat: "free",
+    durationMinutes: 45,
+    color: "#50c9d5",
+    blocks: [
+      {
+        id: "situation",
+        title: "Su situación",
+        fields: [
+          { id: "soc.household", label: "Con quién vive", kind: "text", placeholder: "Ej: su mamá y dos hijos", carry: true },
+          { id: "soc.support", label: "Quién la apoya", kind: "text", placeholder: "Ej: una vecina y su hermana", carry: true },
+          { id: "soc.housing", label: "Vivienda", kind: "list", options: ["Propia", "Arrendada", "De un familiar", "Sin vivienda estable"], carry: true },
+          { id: "soc.work", label: "Trabajo", kind: "list", options: ["Con contrato", "Por su cuenta", "Sin trabajo", "Con licencia", "Con pensión"], carry: true },
+          { id: "soc.needs", label: "Qué necesita resolver", kind: "checklist", options: ["Cuidados en la casa", "Dinero o beneficios", "Vivienda", "Trabajo", "Trámites de salud", "Transporte", "Violencia"], carry: true, width: "full" },
+          { id: "soc.benefits", label: "Beneficios que recibe", kind: "chips", options: ["Subsidio familiar", "Pensión Garantizada Universal", "Pensión de invalidez", "Credencial de discapacidad", "Ayuda municipal"], carry: true, width: "full" },
+        ],
+      },
+    ],
+  },
+  {
+    key: "trabajo-social.seguimiento",
+    specialty: "trabajo-social",
+    name: "Seguimiento",
+    description: "Lo que se hizo y lo que falta.",
+    kind: "followup",
+    noteFormat: "free",
+    durationMinutes: 30,
+    color: "#6250d6",
+    blocks: [
+      {
+        id: "steps",
+        title: "Gestiones",
+        fields: [
+          { id: "soc.done", label: "Qué se hizo", kind: "longtext", width: "full", placeholder: "Ej: se envió el informe al municipio y se pidió hora en el consultorio" },
+          { id: "soc.pending", label: "Qué falta y quién lo hace", kind: "longtext", width: "full", carry: true },
+        ],
+      },
+    ],
+  },
+
   // Fonoaudiologia (XC13)
   {
     key: "fonoaudiologia.evaluacion",
@@ -736,7 +882,7 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
         fields: [
           { id: "fono.goal", label: "Objetivo de la sesión", kind: "text", carry: true },
           { id: "fono.activities", label: "Actividades realizadas", kind: "longtext", width: "full" },
-          { id: "fono.performance", label: "Desempeño", kind: "scale", min: 0, max: 10, carry: true },
+          { id: "fono.performance", label: "Desempeño", kind: "scale", min: 0, max: 10, carry: true, fresh: true },
           { id: "fono.home", label: "Tareas para la casa", kind: "longtext", width: "full" },
         ],
       },
@@ -756,7 +902,7 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
         id: "progress",
         title: "Avance",
         fields: [
-          { id: "fono.progress", label: "Logro de objetivos", kind: "scale", min: 0, max: 10, carry: true },
+          { id: "fono.progress", label: "Logro de objetivos", kind: "scale", min: 0, max: 10, carry: true, fresh: true },
           { id: "fono.diagnosis", label: "Diagnóstico fonoaudiológico", kind: "longtext", width: "full", carry: true },
           { id: "fono.goals", label: "Objetivos ajustados", kind: "longtext", width: "full", carry: true },
         ],
@@ -789,27 +935,27 @@ export const NOTE_FORMATS: Record<NoteFormat, { label: string; fields: Array<{ i
   soap: {
     label: "SOAP",
     fields: [
-      { id: "note.s", label: "S · Subjetivo", placeholder: "Lo que relata el paciente." },
-      { id: "note.o", label: "O · Objetivo", placeholder: "Lo observado y medido." },
-      { id: "note.a", label: "A · Análisis", placeholder: "Interpretación clínica." },
-      { id: "note.p", label: "P · Plan", placeholder: "Qué se hará y qué se indica." },
+      { id: "note.s", label: "S · Lo que cuenta", placeholder: "Lo que relata el paciente." },
+      { id: "note.o", label: "O · Lo que observas y mides", placeholder: "Lo observado y medido." },
+      { id: "note.a", label: "A · Qué concluyes", placeholder: "Interpretación clínica." },
+      { id: "note.p", label: "P · Qué sigue", placeholder: "Qué se hará y qué se indica." },
     ],
   },
   dap: {
     label: "DAP",
     fields: [
-      { id: "note.d", label: "D · Datos", placeholder: "Lo que trae el paciente y lo observado en sesión." },
-      { id: "note.a", label: "A · Análisis", placeholder: "Lectura clínica de la sesión." },
-      { id: "note.p", label: "P · Plan", placeholder: "Próximos pasos y tareas." },
+      { id: "note.d", label: "D · Lo que trae y lo que observas", placeholder: "Lo que trae el paciente y lo observado en sesión." },
+      { id: "note.a", label: "A · Qué concluyes", placeholder: "Lectura clínica de la sesión." },
+      { id: "note.p", label: "P · Qué sigue", placeholder: "Próximos pasos y tareas." },
     ],
   },
   birp: {
     label: "BIRP",
     fields: [
-      { id: "note.b", label: "B · Conducta", placeholder: "Cómo llega y se presenta." },
-      { id: "note.i", label: "I · Intervención", placeholder: "Lo que se hizo en la sesión." },
-      { id: "note.r", label: "R · Respuesta", placeholder: "Cómo respondió a la intervención." },
-      { id: "note.p", label: "P · Plan", placeholder: "Próximos pasos." },
+      { id: "note.b", label: "B · Cómo llega", placeholder: "Cómo llega y se presenta." },
+      { id: "note.i", label: "I · Lo que se hizo", placeholder: "Lo que se hizo en la sesión." },
+      { id: "note.r", label: "R · Cómo respondió", placeholder: "Cómo respondió a la intervención." },
+      { id: "note.p", label: "P · Qué sigue", placeholder: "Próximos pasos." },
     ],
   },
   free: {
@@ -831,12 +977,12 @@ export const NOTE_HINTS: Partial<Record<SpecialtyKey, Record<string, string>>> =
     "note.s": "Síntomas que cuenta el paciente, desde cuándo y qué los empeora o alivia.",
     "note.o": "Signos vitales y hallazgos del examen físico.",
     "note.a": "Diagnóstico o hipótesis diagnóstica.",
-    "note.p": "Tratamiento, exámenes que se piden y cuando vuelve.",
+    "note.p": "Tratamiento, exámenes que se piden y cuándo vuelve.",
   },
   kinesiologia: {
-    "note.s": "Cómo llega: dolor (EVA), qué actividades le cuestan y cómo toleró la sesión anterior.",
-    "note.o": "Rango de movimiento, fuerza, pruebas y lo que se observo en la sesión.",
-    "note.a": "Diagnóstico kinesico y cómo va respecto de la evaluación inicial.",
+    "note.s": "Cómo llega: dolor, qué actividades le cuestan y cómo toleró la sesión anterior.",
+    "note.o": "Rango de movimiento, fuerza, pruebas y lo que se observó en la sesión.",
+    "note.a": "Diagnóstico kinésico y cómo va respecto de la evaluación inicial.",
     "note.p": "Qué se hará en las próximas sesiones y ejercicios para la casa.",
   },
   nutricion: {
@@ -875,6 +1021,8 @@ export const NOTE_HINTS: Partial<Record<SpecialtyKey, Record<string, string>>> =
     "note.a": "Diagnóstico por pieza.",
     "note.p": "Procedimiento de hoy, indicaciones y próxima etapa del plan.",
   },
+  enfermeria: { "note.free": "Cómo llega, lo que se hizo hoy y lo que hay que vigilar." },
+  "trabajo-social": { "note.free": "Lo conversado, los acuerdos y los próximos pasos." },
   fonoaudiologia: {
     "note.s": "Lo que cuenta el paciente o su familia y cómo le ha ido en la casa.",
     "note.o": "Desempeño observado en las actividades y pruebas.",

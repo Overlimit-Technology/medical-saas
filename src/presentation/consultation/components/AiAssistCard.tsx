@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Mic, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import type { ConsultationSectionKey } from "@/domain/consultations/entities/Consultation";
+import { Button } from "@/presentation/ui";
+import { ui } from "../consultation.ui";
 import SectionField from "./SectionField";
 
 type Props = {
@@ -30,29 +32,16 @@ export default function AiAssistCard({ appointmentId, value, readOnly, onSection
   };
 
   return (
-    <section className="mb-6 rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 to-white p-5">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
-          <Sparkles size={15} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-slate-800">Asistente IA</p>
-          <p className="text-xs text-slate-500">Dicta o pega lo conversado y la IA propone la nota. Tu revisas y firmas.</p>
+    <section className={ui.card} aria-labelledby="visit-ai">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-1 basis-56">
+          <h2 id="visit-ai" className={ui.cardTitle}>Escribir con ayuda de la IA</h2>
+          <p className={ui.cardHint}>Pega lo conversado y propone la nota. Tú la revisas y firmas.</p>
         </div>
-        <button type="button" disabled title="Proximamente" className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-400">
-          <Mic size={13} /> Grabar sesión
-        </button>
-        <button
-          type="button"
-          disabled={readOnly || busy || !value.trim()}
-          onClick={() => void propose()}
-          className="inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-all hover:-translate-y-px disabled:translate-y-0 disabled:bg-slate-300"
-        >
-          {busy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} Proponer nota
-        </button>
+        <Button variant="secondary" size="sm" icon={Sparkles} loading={busy} disabled={readOnly || !value.trim()} onClick={() => void propose()}>Proponer la nota</Button>
       </div>
-      <SectionField sectionKey="aiNotes" value={value} readOnly={readOnly} onChange={onSectionChange} />
-      {message && <p className="mt-2 rounded-xl bg-white px-3 py-2 text-xs text-violet-800 ring-1 ring-violet-200">{message}</p>}
+      <SectionField sectionKey="aiNotes" value={value} readOnly={readOnly} hideLabel onChange={onSectionChange} />
+      {message ? <p role="status" className="mt-2 text-[13.5px] text-[#4a5c6d]">{message}</p> : null}
     </section>
   );
 }

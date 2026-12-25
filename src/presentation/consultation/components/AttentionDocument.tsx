@@ -1,11 +1,11 @@
 "use client";
 
-import type { ConsultationSectionKey, ConsultationVitalKey } from "@/domain/consultations/entities/Consultation";
-import { CONSULTATION_SECTIONS, CONSULTATION_VITALS } from "@/domain/consultations/entities/ConsultationCodes";
+import type { ConsultationSectionKey } from "@/domain/consultations/entities/Consultation";
+import { CONSULTATION_SECTIONS } from "@/domain/consultations/entities/ConsultationCodes";
 import { NOTE_FORMATS } from "@/lib/clinical/attentionTypes";
 import type { AttentionCopy } from "@/lib/clinical/attentionCopy";
 import { saysNoAllergies } from "@/lib/prescriptions/recognize";
-import { formatDate, formatDateTime } from "../consultation.utils";
+import { formatDate, formatDateTime, vitalRows } from "../consultation.utils";
 import { displayValue } from "./AttentionFieldInput";
 import { FaceMapDiagram } from "./FaceMapInput";
 import { OdontogramDiagram } from "./OdontogramInput";
@@ -46,9 +46,7 @@ export default function AttentionDocument({ copy, signed, corrections = [], clas
   const s = draft.sections;
   const section = (key: ConsultationSectionKey) => (has(s[key]) ? s[key]!.trim() : "");
 
-  const vitals = (Object.keys(CONSULTATION_VITALS) as ConsultationVitalKey[])
-    .filter((key) => has(draft.vitals[key]))
-    .map((key) => `${CONSULTATION_VITALS[key].shortLabel} ${draft.vitals[key]!.replace(".", ",")} ${CONSULTATION_VITALS[key].unit === "C" ? "°C" : CONSULTATION_VITALS[key].unit}`.trim());
+  const vitals = vitalRows(draft.vitals).map((v) => `${v.name} ${v.text}`);
 
   const moduleBlocks = (attention?.blocks ?? [])
     .map((block) => ({
@@ -126,7 +124,7 @@ export default function AttentionDocument({ copy, signed, corrections = [], clas
         {empty && <p className="text-sm text-slate-500">Lo que vayas registrando aparece acá, tal como se va a imprimir.</p>}
         {section("chiefComplaint") && <Block title="Motivo de consulta"><Text value={section("chiefComplaint")} /></Block>}
         {vitals.length > 0 && <Block title="Signos vitales"><p>{vitals.join(" · ")}</p></Block>}
-        {section("anamnesis") && <Block title="Anamnesis"><Text value={section("anamnesis")} /></Block>}
+        {section("anamnesis") && <Block title="Historia"><Text value={section("anamnesis")} /></Block>}
         {section("physicalExam") && <Block title="Examen físico"><Text value={section("physicalExam")} /></Block>}
         {moduleBlocks.filter((block) => !block.closure).map(renderBlock)}
         {nutritionLine && <Block title="Evaluación nutricional"><p>{nutritionLine}</p></Block>}

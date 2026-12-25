@@ -8,7 +8,7 @@ import { allergyMentions } from "@/lib/prescriptions/recognize";
 import { btnClass } from "@/presentation/ui/zs";
 
 /** Las indicaciones nombran un medicamento al que tiene alergia. Avisa y no bloquea: puede ser «no tomar ibuprofeno». */
-export function AllergyMentions({ text, allergies }: { text: string | undefined; allergies: string }) {
+export function AllergyMentions({ text, allergies, what = "Las indicaciones nombran" }: { text: string | undefined; allergies: string; what?: string }) {
   const found = useMemo(() => allergyMentions(text ?? "", allergies), [text, allergies]);
   if (!found.length) return null;
   return (
@@ -17,7 +17,7 @@ export function AllergyMentions({ text, allergies }: { text: string | undefined;
       <div>
         {found.map((w) => (
           <p key={w.item}>
-            Las indicaciones nombran <b>{w.item}</b>. {w.reason}
+            {what} <b>{w.item}</b>. {w.reason}
           </p>
         ))}
       </div>

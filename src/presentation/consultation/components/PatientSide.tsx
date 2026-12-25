@@ -1,16 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { ChevronDown, FileText, Lock } from "lucide-react";
 import { announceLock } from "@/data/consultations/ConsultationsRepository";
-import type { ConsultationBootstrap, ConsultationVitalKey } from "@/domain/consultations/entities/Consultation";
-import { CONSULTATION_VITALS } from "@/domain/consultations/entities/ConsultationCodes";
+import type { ConsultationBootstrap } from "@/domain/consultations/entities/Consultation";
 import type { AttentionCopy } from "@/lib/clinical/attentionCopy";
 import { reservedText } from "@/lib/clinical/careReasons";
 import { CLINICAL_UNLOCKED_EVENT } from "@/presentation/clinical/ClinicalLock";
 import { ErrorState, SidePanel, Skeleton } from "@/presentation/ui";
 import type { BackgroundKey, VisitProps } from "../ConsultationViewModel";
-import { formatDate, formatDateTime } from "../consultation.utils";
+import { formatDate, formatDateTime, vitalRows } from "../consultation.utils";
 import { ui } from "../consultation.ui";
 import AttentionDocument, { type Correction } from "./AttentionDocument";
 import { GrowArea } from "./SectionField";
@@ -32,7 +32,7 @@ export default function PatientSide({ state, actions, readOnly }: VisitProps) {
   const { bootstrap, background, allergies } = state;
   const { history } = bootstrap;
   const inherited = !background.updatedAt && BACKGROUND.some((f) => background[f.key]?.trim());
-  const measured = (Object.keys(CONSULTATION_VITALS) as ConsultationVitalKey[]).filter((k) => history.lastVitals[k]);
+  const measured = vitalRows(Object.fromEntries(Object.entries(history.lastVitals).map(([key, r]) => [key, r?.value])));
   const plan = history.plans.find((p) => p.status === "ACTIVE");
 
   return (
@@ -72,23 +72,18 @@ export default function PatientSide({ state, actions, readOnly }: VisitProps) {
         </div>
       </section>
 
-      <PreviousVisits timeline={history.timeline} />
+      <PreviousVisits timeline={history.timeline} total={history.totalVisits} patientId={bootstrap.patient.id} />
 
       {measured.length ? (
         <section aria-labelledby="side-measures" className={card}>
           <h2 id="side-measures" className={title}>Últimas medidas</h2>
           <dl className="mt-2 flex flex-col gap-1 text-[13.5px]">
-            {measured.map((k) => {
-              const r = history.lastVitals[k]!;
-              return (
-                <div key={k} className="flex items-baseline justify-between gap-2">
-                  <dt className="min-w-0 truncate text-[#4a5c6d]">{CONSULTATION_VITALS[k].label}</dt>
-                  <dd className="shrink-0 tabular-nums text-[#0d1b2a]" title={formatDate(r.effectiveAt)}>
-                    <b className="font-semibold">{String(r.value).replace(".", ",")}</b> {CONSULTATION_VITALS[k].unit === "C" ? "°C" : CONSULTATION_VITALS[k].unit}
-                  </dd>
-                </div>
-              );
-            })}
+            {measured.map((v) => (
+              <div key={v.key} className="flex items-baseline justify-between gap-2">
+                <dt className="min-w-0 truncate text-[#4a5c6d]">{v.name}</dt>
+                <dd className="shrink-0 font-semibold tabular-nums text-[#0d1b2a]" title={formatDate(history.lastVitals[v.key]!.effectiveAt)}>{v.text}</dd>
+              </div>
+            ))}
           </dl>
         </section>
       ) : null}
@@ -114,7 +109,7 @@ export default function PatientSide({ state, actions, readOnly }: VisitProps) {
 type Visit = ConsultationBootstrap["history"]["timeline"][number];
 
 /** Las visitas anteriores se abren ahí mismo, sin salir de la consulta. */
-function PreviousVisits({ timeline }: { timeline: Visit[] }) {
+function PreviousVisits({ timeline, total, patientId }: { timeline: Visit[]; total: number; patientId: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const [reading, setReading] = useState<string | null>(null);
@@ -164,7 +159,10 @@ function PreviousVisits({ timeline }: { timeline: Visit[] }) {
         <p className="mt-1.5 text-[13.5px] text-[#4a5c6d]">Es su primera atención en la clínica.</p>
       )}
       {timeline.length > VISITS_SHOWN && !all ? (
-        <button type="button" onClick={() => setAll(true)} className={`${ui.soft} mt-1`}>Ver las {timeline.length}</button>
+        <button type="button" onClick={() => setAll(true)} className={`${ui.soft} mt-1`}>Ver más</button>
+      ) : total > timeline.length ? (
+        // Aquí van las últimas; las más antiguas están en su ficha.
+        <Link href={`/pacientes/${patientId}`} className={`${ui.soft} mt-1`}>Ver todas en su ficha</Link>
       ) : null}
       <VisitDocument id={reading} onClose={() => setReading(null)} />
     </section>

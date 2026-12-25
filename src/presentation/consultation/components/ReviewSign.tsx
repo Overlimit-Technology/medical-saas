@@ -47,6 +47,9 @@ export default function ReviewSign({ open, onClose, onGoTo, state, actions }: Vi
   if (!background.updatedAt && (hasText(background.diseases) || hasText(background.medications))) notes.push({ id: "background", text: "Sus antecedentes vienen de la última consulta y nadie los ha confirmado.", action: "Mirarlos", field: "bg-diseases" });
   if ((!attention || attention.classicStages) && !hasText(draft.sections.diagnosis)) notes.push({ id: "diagnosis", text: "No escribiste un diagnóstico.", action: "Escribirlo", field: "section-diagnosis" });
   for (const m of allergyMentions(draft.sections.indications ?? "", allergies.text)) notes.push({ id: m.item, text: `Las indicaciones nombran ${m.item}. ${m.reason}`, action: "Mirarlas", field: "section-indications" });
+  for (const m of allergyMentions(draft.blocks?.["enf.medicine"] ?? "", allergies.text)) notes.push({ id: `given-${m.item}`, text: `Anotaste que se administró ${m.item}. ${m.reason}`, action: "Mirarlo", field: "field-enf.medicine" });
+  const risk = draft.blocks?.["psi.risk"];
+  if ((risk === "Moderado" || risk === "Alto") && !hasText(draft.blocks?.["psi.safety"])) notes.push({ id: "safety", text: `Marcaste riesgo ${risk.toLowerCase()} y falta anotar qué se acordó para cuidarla.`, action: "Anotarlo", field: "field-psi.safety" });
   const same = (attention?.blocks ?? []).flatMap((b) => b.fields).filter((f) => hasText(draft.blocks?.[f.id]) && previousFields[f.id]?.value === draft.blocks?.[f.id]);
   if (same.length) notes.push({ id: "same", text: same.length === 1 ? `«${same[0].label}» quedó igual que la última vez.` : `${same.length} datos quedaron iguales que la última vez: ${same.slice(0, 3).map((f) => f.label.toLowerCase()).join(", ")}${same.length > 3 ? "…" : "."}`, action: "Confirmarlos", field: `field-${same[0].id}` });
 

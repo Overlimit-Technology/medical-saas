@@ -126,3 +126,22 @@ export function minutesBetween(start: string, end: string) {
   const diff = new Date(end).getTime() - new Date(start).getTime();
   return Math.max(5, Math.round(diff / 60000));
 }
+
+const vitalText = (key: ConsultationVitalKey, value: string | number) => {
+  const { unit } = CONSULTATION_VITALS[key];
+  const number = String(value).trim().replace(".", ",");
+  return key === "painScale" ? `${number} de 10` : `${number}${unit === "%" ? "" : " "}${unit === "C" ? "°C" : unit}`;
+};
+
+/** Medidas para leer: nombres de todos los días y la presión como se dice, «114/76». */
+export function vitalRows(values: Partial<Record<ConsultationVitalKey, string | number | undefined>>) {
+  const has = (key: ConsultationVitalKey) => String(values[key] ?? "").trim() !== "";
+  const together = has("systolicBp") && has("diastolicBp");
+  return (Object.keys(CONSULTATION_VITALS) as ConsultationVitalKey[])
+    .filter((key) => has(key) && !(together && key === "diastolicBp"))
+    .map((key) =>
+      together && key === "systolicBp"
+        ? { key, name: "Presión", text: vitalText("diastolicBp", `${String(values.systolicBp).trim()}/${String(values.diastolicBp).trim()}`) }
+        : { key, name: CONSULTATION_VITALS[key].shortLabel, text: vitalText(key, values[key]!) },
+    );
+}

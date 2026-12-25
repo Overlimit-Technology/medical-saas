@@ -40,7 +40,7 @@ export const CONSULTATION_SECTIONS: Record<ConsultationSectionKey, ConsultationS
   },
   anamnesis: {
     code: "anamnesis",
-    label: "Anamnesis",
+    label: "Historia",
     hint: "Historia de la enfermedad actual y antecedentes relevantes.",
     placeholder: "Inicio, evolución, factores que agravan o alivian, tratamientos previos...",
     rows: 6,
@@ -55,7 +55,7 @@ export const CONSULTATION_SECTIONS: Record<ConsultationSectionKey, ConsultationS
   },
   currentMedication: {
     code: "current-medication",
-    label: "Medicación actual",
+    label: "Medicamentos que toma",
     hint: "Fármacos en uso, dosis y frecuencia.",
     placeholder: "Losartán 50 mg cada 24 h...",
     rows: 3,
@@ -65,7 +65,7 @@ export const CONSULTATION_SECTIONS: Record<ConsultationSectionKey, ConsultationS
     code: "physical-exam",
     label: "Examen físico",
     hint: "Hallazgos por segmento.",
-    placeholder: "Aspecto general, examen segmentario, pruebas especificas...",
+    placeholder: "Aspecto general, examen segmentario, pruebas específicas...",
     rows: 6,
   },
   diagnosis: {
@@ -84,7 +84,7 @@ export const CONSULTATION_SECTIONS: Record<ConsultationSectionKey, ConsultationS
   },
   differential: {
     code: "differential",
-    label: "Diagnóstico diferencial",
+    label: "Lo que se descartó",
     hint: "Qué se descartó y por qué.",
     placeholder: "Se descarta compromiso radicular por ausencia de...",
     rows: 3,
@@ -126,7 +126,7 @@ export const CONSULTATION_SECTIONS: Record<ConsultationSectionKey, ConsultationS
   },
   aiNotes: {
     code: "ai-notes",
-    label: "Dictado para la IA",
+    label: "Lo conversado",
     hint: "Lo que se dijo en la sesión. La IA lo usa para proponer la nota; no se imprime.",
     placeholder: "Pega o dicta acá lo conversado con el paciente...",
     rows: 5,
@@ -162,7 +162,7 @@ export const CONSULTATION_VITALS: Record<ConsultationVitalKey, ConsultationVital
   systolicBp: {
     code: "8480-6",
     label: "Presión sistólica",
-    shortLabel: "PAS",
+    shortLabel: "Presión máxima",
     unit: "mmHg",
     step: 1,
     decimals: 0,
@@ -174,7 +174,7 @@ export const CONSULTATION_VITALS: Record<ConsultationVitalKey, ConsultationVital
   diastolicBp: {
     code: "8462-4",
     label: "Presión diastólica",
-    shortLabel: "PAD",
+    shortLabel: "Presión mínima",
     unit: "mmHg",
     step: 1,
     decimals: 0,
@@ -186,7 +186,7 @@ export const CONSULTATION_VITALS: Record<ConsultationVitalKey, ConsultationVital
   heartRate: {
     code: "8867-4",
     label: "Frecuencia cardíaca",
-    shortLabel: "FC",
+    shortLabel: "Pulso",
     unit: "lpm",
     step: 1,
     decimals: 0,
@@ -198,7 +198,7 @@ export const CONSULTATION_VITALS: Record<ConsultationVitalKey, ConsultationVital
   respiratoryRate: {
     code: "9279-1",
     label: "Frecuencia respiratoria",
-    shortLabel: "FR",
+    shortLabel: "Respiración",
     unit: "rpm",
     step: 1,
     decimals: 0,
@@ -210,7 +210,7 @@ export const CONSULTATION_VITALS: Record<ConsultationVitalKey, ConsultationVital
   temperature: {
     code: "8310-5",
     label: "Temperatura",
-    shortLabel: "T",
+    shortLabel: "Temperatura",
     unit: "C",
     step: 0.1,
     decimals: 1,
@@ -221,8 +221,8 @@ export const CONSULTATION_VITALS: Record<ConsultationVitalKey, ConsultationVital
   },
   oxygenSaturation: {
     code: "59408-5",
-    label: "Saturación O2",
-    shortLabel: "SpO2",
+    label: "Saturación de oxígeno",
+    shortLabel: "Saturación",
     unit: "%",
     step: 1,
     decimals: 0,
@@ -257,8 +257,8 @@ export const CONSULTATION_VITALS: Record<ConsultationVitalKey, ConsultationVital
   },
   painScale: {
     code: "72514-3",
-    label: "Dolor (EVA 0-10)",
-    shortLabel: "EVA",
+    label: "Dolor (0 a 10)",
+    shortLabel: "Dolor",
     unit: "pts",
     step: 1,
     decimals: 0,
@@ -270,7 +270,7 @@ export const CONSULTATION_VITALS: Record<ConsultationVitalKey, ConsultationVital
   glucose: {
     code: "2339-0",
     label: "Glicemia capilar",
-    shortLabel: "HGT",
+    shortLabel: "Glicemia",
     unit: "mg/dL",
     step: 1,
     decimals: 0,

@@ -26,7 +26,7 @@ export const FIELD_KINDS: AttentionFieldKind[] = [
 ];
 
 /** Prefijos de los campos de fábrica (y de los ya creados por la sede): conservan su id para seguir mostrando el valor anterior. */
-const KNOWN_PREFIX = /^(c|s|pain|body|kine|nutri|psi|mat|to|dermo|exams|odo|fono)\./;
+const KNOWN_PREFIX = /^(c|s|pain|body|kine|nutri|psi|mat|to|dermo|exams|odo|fono|enf|soc)\./;
 const ID = /^[a-z0-9._-]{1,80}$/i;
 const BLOCK_ID = /^[a-z0-9_-]{1,40}$/i;
 
@@ -160,6 +160,8 @@ function validateField(rf: Record<string, unknown>, ctx: Ctx, blockTitle: string
   const help = text(rf.help, 200);
   if (help) field.help = help;
   if (rf.carry === true) field.carry = true;
+  if (rf.more === true) field.more = true;
+  if (rf.fresh === true) field.fresh = true;
   if (rf.width === "full" || rf.width === "half") field.width = rf.width;
 
   if (rf.showIf !== undefined && rf.showIf !== null) {

@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { aiConnected } from "@/server/ai";
 import { AuditService } from "@/server/audit/AuditService";
 import { AppointmentsService } from "@/server/appointments/AppointmentsService";
 import { AppointmentAutomationService } from "@/server/automations/AppointmentAutomationService";
@@ -252,7 +253,7 @@ export class ConsultationsService {
     const aiSettings = await prisma.clinicSettings.findUnique({ where: { clinicId: scope.clinicId }, select: { clinicalAiEnabled: true } });
 
     return {
-      clinicalAi: { enabled: aiSettings?.clinicalAiEnabled === true },
+      clinicalAi: { enabled: aiSettings?.clinicalAiEnabled === true && aiConnected() },
       appointment: this.serializeAppointment(appointment),
       patient: {
         id: appointment.patient.id,

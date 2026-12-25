@@ -24,14 +24,14 @@ const NAMES: Record<ConsultationVitalKey, string> = {
   respiratoryRate: "Respiración",
   weight: "Peso",
   height: "Talla",
-  painScale: "Dolor (0 a 10)",
+  painScale: "Dolor",
   glucose: "Glicemia",
 };
 /** En el orden en que se toman. La presión va primero y lleva sus dos números juntos. */
 const ORDER: ConsultationVitalKey[] = ["heartRate", "oxygenSaturation", "temperature", "respiratoryRate", "weight", "height", "glucose", "painScale"];
 
 const comma = (n: number) => String(n).replace(".", ",");
-const unitOf = (key: ConsultationVitalKey) => ({ C: "°C", pts: "" } as Record<string, string>)[CONSULTATION_VITALS[key].unit] ?? CONSULTATION_VITALS[key].unit;
+const unitOf = (key: ConsultationVitalKey) => ({ C: "°C", pts: "de 10" } as Record<string, string>)[CONSULTATION_VITALS[key].unit] ?? CONSULTATION_VITALS[key].unit;
 
 const BORDER: Record<VitalFlag, string> = {
   empty: "border-[#c3ced6]",
@@ -81,7 +81,7 @@ function Tile({ name, keys, vitals, last, readOnly, onChange }: Props & { name: 
   const beforeText = before.every(Boolean) ? before.map((r) => comma(r!.value)).join("/") : "";
   const canReuse = keys[0] === "height" && !vitals.height?.trim() && beforeText && !readOnly;
   return (
-    <div className={`flex min-w-0 flex-col rounded-xl border bg-white px-3 pb-2 pt-1.5 transition-colors focus-within:border-accent focus-within:ring-[3px] focus-within:ring-accent/20 ${reversed ? BORDER.invalid : BORDER[flag]}`}>
+    <div className={`flex min-w-0 flex-col rounded-xl border bg-[#ffffff] px-3 pb-2 pt-1.5 transition-colors focus-within:border-accent focus-within:ring-[3px] focus-within:ring-accent/20 ${reversed ? BORDER.invalid : BORDER[flag]}`}>
       <div className="flex items-baseline justify-between gap-2">
         <label htmlFor={`vital-${keys[0]}`} className="truncate text-[12.5px] font-medium text-[#34465a]">{name}</label>
         {flag === "high" || flag === "low" ? <span className={`shrink-0 text-[12px] font-semibold ${flag === "high" ? "text-[#8a5a0b]" : "text-[#075985]"}`}>{flag === "high" ? "Alto" : "Bajo"}</span> : null}
@@ -121,7 +121,7 @@ export default function VitalSigns(props: Props) {
   return (
     <section className={ui.card} aria-labelledby="visit-vitals">
       <h2 id="visit-vitals" className={ui.cardTitle}>Signos vitales</h2>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 2xl:grid-cols-5">
+      <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(122px,1fr))] gap-2">
         <Tile {...props} name={NAMES.systolicBp} keys={["systolicBp", "diastolicBp"]} />
         {ORDER.map((key) => <Tile key={key} {...props} name={NAMES[key]} keys={[key]} />)}
         {bmi ? (
