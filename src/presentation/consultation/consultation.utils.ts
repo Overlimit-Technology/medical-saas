@@ -53,17 +53,6 @@ export function formatRelative(value: string | Date) {
   return `hace ${years} ${years === 1 ? "año" : "años"}`;
 }
 
-/** Cronometro de la consulta en formato mm:ss / h:mm:ss. */
-export function formatElapsed(milliseconds: number) {
-  const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  const pad = (value: number) => String(value).padStart(2, "0");
-
-  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
-}
-
 export type VitalFlag = "empty" | "normal" | "low" | "high" | "invalid";
 
 /** Clasifica una medicion contra su rango de referencia. Marca, no bloquea. */
@@ -101,21 +90,6 @@ export function computeBmi(weightRaw?: string, heightRaw?: string): BmiResult | 
   if (value < 25) return { value, label: "Normal", tone: "normal" };
   if (value < 30) return { value, label: "Sobrepeso", tone: "warn" };
   return { value, label: "Obesidad", tone: "high" };
-}
-
-/** Variacion respecto de la ultima medicion conocida. */
-export function vitalDelta(key: ConsultationVitalKey, raw: string | undefined, previous?: number) {
-  const value = vitalNumber(raw);
-  if (value === null || previous === undefined || evaluateVital(key, raw) === "invalid") return null;
-
-  const diff = Number((value - previous).toFixed(CONSULTATION_VITALS[key].decimals));
-  if (diff === 0) return { diff, label: "igual", direction: "flat" as const };
-
-  return {
-    diff,
-    label: `${diff > 0 ? "+" : ""}${diff}`,
-    direction: diff > 0 ? ("up" as const) : ("down" as const),
-  };
 }
 
 export function hasText(value: string | undefined) {

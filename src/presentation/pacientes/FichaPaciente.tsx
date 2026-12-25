@@ -1,5 +1,6 @@
 "use client";
 
+import { folioOf } from "@/lib/clinical/attentionCopy";
 import { interestLabels } from "@/lib/events/audience";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CONSENT_ORIGIN_LABEL, type ConsentOrigin } from "@/lib/consent/consent";
@@ -381,6 +382,11 @@ export default function FichaPaciente({ id }: { id: string }) {
                     ["Sexo asignado al nacer", p.gender ? ({ female: "Femenino", male: "Masculino", other: "Otro" } as Record<string, string>)[p.gender.toLowerCase()] ?? p.gender : null],
                     ["Dirección", [p.address, p.city].filter(Boolean).join(", ")],
                     ["Contacto de emergencia", [p.emergencyContactName, p.emergencyContactPhone].filter(Boolean).join(" · ")],
+                    ["Número de ficha", folioOf(p.id)],
+                    ["A qué se dedica", p.occupation],
+                    ["Previsión de salud", p.healthInsurance],
+                    // Solo cuenta si es menor de edad o alguien responde por la persona.
+                    ...(p.legalGuardianName || (age !== null && age < 18) ? [["Responde por ella", [p.legalGuardianName, p.legalGuardianRun].filter(Boolean).join(" · ")]] : []),
                     [
                       "Consentimiento",
                       p.consentAcceptedAt

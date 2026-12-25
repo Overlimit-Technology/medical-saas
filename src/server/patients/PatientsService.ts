@@ -16,6 +16,10 @@ export type PatientInput = {
   city?: string | null;
   emergencyContactName?: string | null;
   emergencyContactPhone?: string | null;
+  occupation?: string | null;
+  healthInsurance?: string | null;
+  legalGuardianName?: string | null;
+  legalGuardianRun?: string | null;
   /** Sesión 7: acepta recibir comunicaciones (correo/WhatsApp). null = no se ha preguntado. */
   communicationsConsent?: boolean | null;
   /** «Me interesa»: temas declarados (lib/events/audience). */
@@ -145,6 +149,10 @@ export class PatientsService {
             city: input.city ?? null,
             emergencyContactName: input.emergencyContactName ?? null,
             emergencyContactPhone: input.emergencyContactPhone ?? null,
+            occupation: input.occupation || null,
+            healthInsurance: input.healthInsurance || null,
+            legalGuardianName: input.legalGuardianName || null,
+            legalGuardianRun: input.legalGuardianRun || null,
             ...(input.communicationsConsent !== undefined
               ? { communicationsConsent: input.communicationsConsent, communicationsConsentAt: input.communicationsConsent === null ? null : new Date() }
               : {}),
@@ -171,6 +179,10 @@ export class PatientsService {
         city: input.city ?? null,
         emergencyContactName: input.emergencyContactName ?? null,
         emergencyContactPhone: input.emergencyContactPhone ?? null,
+        occupation: input.occupation || null,
+        healthInsurance: input.healthInsurance || null,
+        legalGuardianName: input.legalGuardianName || null,
+        legalGuardianRun: input.legalGuardianRun || null,
         communicationsConsent: input.communicationsConsent ?? null,
         communicationsConsentAt: input.communicationsConsent == null ? null : new Date(),
       },
@@ -201,6 +213,10 @@ export class PatientsService {
     if (input.emergencyContactPhone !== undefined) {
       data.emergencyContactPhone = input.emergencyContactPhone ?? null;
     }
+    if (input.occupation !== undefined) data.occupation = input.occupation || null;
+    if (input.healthInsurance !== undefined) data.healthInsurance = input.healthInsurance || null;
+    if (input.legalGuardianName !== undefined) data.legalGuardianName = input.legalGuardianName || null;
+    if (input.legalGuardianRun !== undefined) data.legalGuardianRun = input.legalGuardianRun || null;
     if (input.interests !== undefined) data.interests = input.interests;
     if (input.communicationsConsent !== undefined) {
       data.communicationsConsent = input.communicationsConsent;

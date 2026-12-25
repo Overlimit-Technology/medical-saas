@@ -22,6 +22,10 @@ type FormState = {
   city: string;
   emergencyContactName: string;
   emergencyContactPhone: string;
+  occupation: string;
+  healthInsurance: string;
+  legalGuardianName: string;
+  legalGuardianRun: string;
 };
 
 const EMPTY: FormState = {
@@ -37,6 +41,10 @@ const EMPTY: FormState = {
   city: "",
   emergencyContactName: "",
   emergencyContactPhone: "",
+  occupation: "",
+  healthInsurance: "",
+  legalGuardianName: "",
+  legalGuardianRun: "",
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -49,6 +57,17 @@ const GENDERS = [
   { value: "Intersexual", label: "Intersexual" },
   { value: "Prefiere no decir", label: "Prefiere no decir" },
 ];
+
+/** Sistema de salud al que pertenece: la ficha clínica lo exige (Decreto 41). */
+const INSURANCES = ["Fonasa A", "Fonasa B", "Fonasa C", "Fonasa D", "Isapre", "Fuerzas Armadas o Carabineros", "Particular, sin previsión"];
+const insuranceOptions = (current: string) => [{ value: "", label: "Sin registrar" }, ...[...INSURANCES, ...(current && !INSURANCES.includes(current) ? [current] : [])].map((v) => ({ value: v, label: v }))];
+
+const isMinor = (birthDate: string) => {
+  const [y, m, d] = birthDate.split("-").map(Number);
+  if (!y || !m || !d) return false;
+  const now = new Date();
+  return new Date(y + 18, m - 1, d) > now;
+};
 
 function fromPatient(p: PatientDetail | null): FormState {
   if (!p) return EMPTY;
@@ -65,6 +84,10 @@ function fromPatient(p: PatientDetail | null): FormState {
     city: p.city ?? "",
     emergencyContactName: p.emergencyContactName ?? "",
     emergencyContactPhone: p.emergencyContactPhone ?? "",
+    occupation: p.occupation ?? "",
+    healthInsurance: p.healthInsurance ?? "",
+    legalGuardianName: p.legalGuardianName ?? "",
+    legalGuardianRun: p.legalGuardianRun ?? "",
   };
 }
 
@@ -77,6 +100,7 @@ function validate(f: FormState) {
   if (f.email && !EMAIL.test(f.email.trim())) e.email = "Revisa el correo, por ejemplo nombre@correo.cl.";
   if (f.phone && !PHONE.test(f.phone.trim())) e.phone = "Revisa el teléfono, por ejemplo +56 9 1234 5678.";
   if (f.emergencyContactPhone && !PHONE.test(f.emergencyContactPhone.trim())) e.emergencyContactPhone = "Revisa el teléfono de emergencia.";
+  if (f.legalGuardianRun.trim() && !isValidRun(f.legalGuardianRun)) e.legalGuardianRun = "Ese RUT no es válido. Revisa el dígito verificador.";
   return e;
 }
 
@@ -109,6 +133,7 @@ export default function PatientForm({
   const [marketing, setMarketing] = useState(false);
   const [consentTouched, setConsentTouched] = useState(false);
   const [interests, setInterests] = useState<InterestKey[]>([]);
+  const [guardian, setGuardian] = useState(false);
   const alert = useAlert();
   // F-109: el texto vigente se lee aquí mismo (antes abría /consentimiento en otra pestaña).
   const showConsent = async () => {
@@ -144,6 +169,7 @@ export default function PatientForm({
       setMarketing(patient?.communicationsConsent === true);
       setConsentTouched(false);
       setInterests(readInterests(patient?.interests));
+      setGuardian(false);
     }
   }, [open, patient]);
 
@@ -183,6 +209,10 @@ export default function PatientForm({
         city: orNull(form.city),
         emergencyContactName: orNull(form.emergencyContactName),
         emergencyContactPhone: orNull(form.emergencyContactPhone),
+        occupation: orNull(form.occupation),
+        healthInsurance: orNull(form.healthInsurance),
+        legalGuardianName: orNull(form.legalGuardianName),
+        legalGuardianRun: form.legalGuardianRun.trim() ? formatRun(form.legalGuardianRun) : null,
       });
       payload.interests = interests;
     }
@@ -274,6 +304,34 @@ export default function PatientForm({
                 <Input value={form.emergencyContactPhone} onChange={set("emergencyContactPhone")} inputMode="tel" />
               </Field>
             </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="A qué se dedica" optional>
+                <Input value={form.occupation} onChange={set("occupation")} placeholder="Profesora, estudiante, jubilado…" maxLength={120} />
+              </Field>
+              <Field label="Previsión de salud" optional>
+                <Select value={form.healthInsurance} onChange={(v) => setForm((f) => ({ ...f, healthInsurance: v }))} options={insuranceOptions(form.healthInsurance)} ariaLabel="Previsión de salud" />
+              </Field>
+            </div>
+            {isMinor(form.birthDate) || guardian || form.legalGuardianName ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Quién responde por esta persona" optional hint="Madre, padre, tutor o apoderado.">
+                  <Input value={form.legalGuardianName} onChange={set("legalGuardianName")} maxLength={120} autoFocus={guardian} />
+                </Field>
+                <Field label="Su RUT" optional error={errors.legalGuardianRun}>
+                  <Input
+                    value={form.legalGuardianRun}
+                    onChange={set("legalGuardianRun")}
+                    onBlur={() => form.legalGuardianRun && isValidRun(form.legalGuardianRun) && setForm((f) => ({ ...f, legalGuardianRun: formatRun(f.legalGuardianRun) }))}
+                    autoComplete="off"
+                    placeholder="12.345.678-5"
+                  />
+                </Field>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setGuardian(true)} className="self-start text-sm font-medium text-accent-strong hover:underline">
+                Otra persona responde por ella
+              </button>
+            )}
             <fieldset>
               <legend className="text-sm font-medium text-ink">Le interesa</legend>
               <p className="mt-0.5 text-xs text-ink-3">Pregúntaselo. Sirve para invitar primero a quien le gustaría ir a un evento.</p>

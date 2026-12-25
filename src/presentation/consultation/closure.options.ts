@@ -47,9 +47,6 @@ export const REFERRAL_TARGETS: Array<{ label: string; key: keyof typeof TECHNIQU
   { label: "Trabajo social", key: "trabajo-social" },
 ];
 
-/** Especialidades que trabajan por sesiones: solo ahi tiene sentido sugerir cuantas y cada cuanto. */
-export const SESSION_BASED = new Set<string>(["kinesiologia", "psicologia", "nutricion", "terapia-ocupacional", "dermo", "fonoaudiologia"]);
-
 export const REFERRAL_PRIORITIES = [
   { value: "normal", label: "Normal" },
   { value: "preferente", label: "Preferente" },

@@ -88,7 +88,7 @@ export default function SignedVisit({ id, onAgain }: { id: string; onAgain?: () 
             description={view.appointment?.mine ? "Nadie ha escrito lo que pasó en esta cita, o quedó sin firmar. Puedes hacerlo ahora." : "Quien atendió todavía no escribe o no firma lo que pasó en esta cita."}
             action={
               view.appointment?.mine ? (
-                <Button icon={Stethoscope} onClick={() => router.push(`/atenciones/${view.appointment!.id}`)}>Escribir la atención</Button>
+                <Button icon={Stethoscope} onClick={() => router.push(`/atenciones/${view.appointment!.id}?atender=1`)}>Escribir la atención</Button>
               ) : view.appointment ? (
                 <Button variant="secondary" icon={UserRound} onClick={() => router.push(patientUrl(view.appointment!.patientId))}>Ver su ficha</Button>
               ) : (

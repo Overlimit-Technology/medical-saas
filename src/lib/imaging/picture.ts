@@ -90,6 +90,8 @@ export function nameFromFile(path: string): string {
   const words = base.replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim();
   if (/^(img|image|imagen|dsc[nf]?|pxl|photo|foto|picture|scan|documento?|document|archivo|file|screenshot|captura( de pantalla)?|whatsapp (image|document)|wa|adobe scan|camscanner)?[\s\d()]*(at [\s\d]*)?(wa\d+)?(am|pm)?$/i.test(words)) return "";
   if (!/[a-záéíóúñ]{3}/i.test(words) || /^[a-f0-9 ]{12,}$/i.test(words)) return "";
+  // «Foto celular», «imagen paciente 2»: dicen de dónde salió, no qué muestra.
+  if (/^(foto|fotos|imagen|imágenes|image|photo|picture)s?( (del?|la|el|mi|celular|cel|teléfono|telefono|cámara|camara|iphone|android|whatsapp|paciente|nueva?|final|copia|editada?|\(?\d+\)?))*$/i.test(words)) return "";
   const lower = words === words.toUpperCase() ? words.toLowerCase() : words;
   return (lower.charAt(0).toUpperCase() + lower.slice(1)).slice(0, 80);
 }

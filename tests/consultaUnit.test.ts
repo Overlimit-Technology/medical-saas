@@ -1,10 +1,12 @@
 // Consulta en una sola pantalla: reglas puras (sin base de datos).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findDefaultType, type AttentionTypeDef } from "../src/lib/clinical/attentionTypes";
+import { DEFAULT_ATTENTION_TYPES, findDefaultType, specialtiesFor, specialtyFor, suggestType, typeFor, type AttentionTypeDef } from "../src/lib/clinical/attentionTypes";
+import { copyPatient, folioOf } from "../src/lib/clinical/attentionCopy";
+import { searchDiagnoses } from "../src/lib/clinical/cie10";
 import { carryOver } from "../src/lib/clinical/changeType";
 import { closureText, emptyClosure, frequencyText, weekdaysFor } from "../src/lib/clinical/closure";
-import { displayValue } from "../src/lib/clinical/fieldText";
+import { displayValue, gestation } from "../src/lib/clinical/fieldText";
 import { prescriberStatus } from "../src/lib/prescriptions/prescribers";
 
 const type = (key: string) => findDefaultType(key) as AttentionTypeDef;
@@ -74,4 +76,63 @@ test("quién puede recetar: por profesión; sin profesión anotada se pregunta, 
   assert.equal(p(null, "Coaching"), "unknown");
   assert.equal(p(null), "unknown");
   assert.equal(prescriberStatus(null), "unknown");
+});
+
+test("diagnóstico: se encuentra como se dice, con o sin tildes, por sigla o por código", () => {
+  const first = (q: string) => searchDiagnoses(q)[0]?.code;
+  assert.equal(first("hipertension"), first("Hipertensión"));
+  assert.match(first("hipertension") ?? "", /^I1/);
+  assert.ok(searchDiagnoses("I10").some((d) => d.code === "I10"));
+  assert.deepEqual(searchDiagnoses("zzzzqqq"), []);
+  assert.ok(searchDiagnoses("dolor").length <= 7, "nunca una lista larguísima");
+});
+
+test("enfermería y trabajo social tienen su propia ficha", () => {
+  assert.equal(specialtyFor("enfermero"), "enfermeria");
+  assert.equal(specialtyFor(null, "Enfermera universitaria"), "enfermeria");
+  assert.equal(specialtyFor("trabajador-social"), "trabajo-social");
+  assert.equal(specialtyFor(null, "Asistente social"), "trabajo-social");
+  assert.ok(findDefaultType("enfermeria.medicamento")?.blocks.some((b) => b.fields.some((f) => f.id === "enf.lot")), "el lote de lo administrado queda anotado");
+});
+
+test("quien es médico o médica con otra especialidad parte con su ficha y conserva las de medicina", () => {
+  assert.deepEqual(specialtiesFor("medico", "Dermatología"), ["dermo", "medicina"]);
+  assert.deepEqual(specialtiesFor("medico", "Ginecología y obstetricia"), ["matroneria", "medicina"]);
+  assert.deepEqual(specialtiesFor("medico", "Medicina familiar"), ["medicina"]);
+  assert.deepEqual(specialtiesFor("psiquiatra", null), ["medicina"]);
+  assert.deepEqual(specialtiesFor("matrona", null), ["matroneria"]);
+  assert.deepEqual(specialtiesFor("podologo", null), ["dermo"]);
+  const control = findDefaultType("dermo.control")!;
+  assert.equal(typeFor(control, "medico").classicStages, true, "con historia, examen y diagnóstico");
+  assert.equal(typeFor(control, "podologo").classicStages, undefined);
+  // Quien antes usaba la ficha general recibe la de su especialidad.
+  const types = [control, findDefaultType("medicina.control")!];
+  assert.equal(suggestType(types, { previousVisits: 3, lastTypeKey: "medicina.control", specialty: "dermo" }), "dermo.control");
+  assert.equal(suggestType(types, { previousVisits: 3, lastTypeKey: "medicina.control", specialty: "medicina" }), "medicina.control");
+});
+
+test("embarazo: semanas y fecha probable de parto desde la última regla", () => {
+  assert.deepEqual(gestation("2026-10-01", new Date(2026, 11, 24)), { weeks: 12, days: 0, due: "2027-07-08" });
+  assert.equal(gestation("2025-01-01", new Date(2026, 11, 24)), null, "una fecha que no calza no inventa semanas");
+  assert.equal(gestation("2027-01-01", new Date(2026, 11, 24)), null);
+  assert.equal(gestation(""), null);
+});
+
+test("cada ficha muestra pocas preguntas al partir; el resto queda a un toque", () => {
+  for (const def of DEFAULT_ATTENTION_TYPES) {
+    const visible = def.blocks.flatMap((b) => b.fields).filter((f) => !f.more && !f.showIf).length;
+    assert.ok(visible <= 22, `${def.key} muestra ${visible}`);
+  }
+});
+
+test("lo que se mide o se pregunta cada vez nunca se copia de la visita anterior", () => {
+  const fresh = new Map(DEFAULT_ATTENTION_TYPES.flatMap((d) => d.blocks.flatMap((b) => b.fields.map((f) => [f.id, f.fresh === true] as const))));
+  for (const id of ["pain.eva", "body.weight", "psi.risk"]) assert.equal(fresh.get(id), true, id);
+  for (const id of ["body.height"]) assert.notEqual(fresh.get(id), true, id);
+});
+
+test("el documento identifica a la persona como pide el reglamento", () => {
+  const p = copyPatient({ id: "clx0000000abcd1234", run: "1-9", gender: null, occupation: "Profesora", healthInsurance: "Fonasa B", legalGuardianName: "Ana Soto", legalGuardianRun: "2-7" }, "Eva Soto", 9);
+  assert.deepEqual([p.record, p.occupation, p.healthInsurance, p.guardian], [folioOf("clx0000000abcd1234"), "Profesora", "Fonasa B", "Ana Soto, RUN 2-7"]);
+  assert.equal(copyPatient({ id: "clx0000000abcd1234", run: "1-9", gender: null }, "Eva Soto", 40).guardian, null);
 });

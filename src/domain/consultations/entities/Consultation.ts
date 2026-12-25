@@ -111,6 +111,10 @@ export type ConsultationPatient = {
   city: string | null;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
+  occupation: string | null;
+  healthInsurance: string | null;
+  legalGuardianName: string | null;
+  legalGuardianRun: string | null;
 };
 
 export type ConsultationAppointment = {

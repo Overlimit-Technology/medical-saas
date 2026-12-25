@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { AlertCircle, CalendarCheck, PenLine, TriangleAlert } from "lucide-react";
-import { attentionCopy } from "@/lib/clinical/attentionCopy";
+import { attentionCopy, copyPatient } from "@/lib/clinical/attentionCopy";
 import { closureText } from "@/lib/clinical/closure";
 import { allergyMentions } from "@/lib/prescriptions/recognize";
 import { Button, SidePanel } from "@/presentation/ui";
@@ -27,7 +27,7 @@ export default function ReviewSign({ open, onClose, onGoTo, state, actions }: Vi
         clinicName: appointment.clinicName,
         startAt: appointment.startAt,
         doctor: { name: appointment.doctorName, specialty: appointment.doctorSpecialty, rut: appointment.doctorRut, signature: appointment.doctorSignatureUrl },
-        patient: { fullName: patient.fullName, run: patient.run, age: patient.age, gender: patient.gender },
+        patient: copyPatient(patient, patient.fullName, patient.age),
         attention,
         allergies: allergies.status === "unreadable" ? "No se pudieron leer en la ficha" : allergies.text,
         draft: { ...draft, sections: { ...draft.sections, ...closureText(closure) } },

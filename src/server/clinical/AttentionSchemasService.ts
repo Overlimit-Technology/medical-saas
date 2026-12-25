@@ -9,7 +9,7 @@ import {
   NOTE_FORMAT_KEYS,
   SPECIALTY_LABEL,
   findDefaultType,
-  specialtyFor,
+  specialtiesFor,
   type AttentionBlock,
   type AttentionTypeDef,
   type NoteFormat,
@@ -86,7 +86,7 @@ export const AttentionSchemasService = {
       select: { user: { select: { doctorProfile: { select: { specialty: true, profession: { select: { slug: true } } } } } } },
     });
     const profiles = people.map((p) => p.user.doctorProfile).filter((d) => d?.profession?.slug || d?.specialty?.trim());
-    return new Set(profiles.map((d) => specialtyFor(d?.profession?.slug, d?.specialty)));
+    return new Set(profiles.flatMap((d) => specialtiesFor(d?.profession?.slug, d?.specialty)));
   },
 
   /** Lista para administración: cada tipo de fábrica con su especialidad y si la sede lo ajustó. */

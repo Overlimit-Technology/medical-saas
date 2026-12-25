@@ -50,3 +50,13 @@ export function displayValue(field: Pick<AttentionField, "kind" | "unit" | "max"
   }
   return value;
 }
+
+const DAY = 86_400_000;
+
+/** Semanas de embarazo y fecha probable de parto (280 días) desde la última regla. Null si la fecha no calza con un embarazo. */
+export function gestation(lastPeriod: string, today: Date = new Date()): { weeks: number; days: number; due: string } | null {
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(lastPeriod) ? Date.parse(`${lastPeriod}T00:00:00Z`) : NaN;
+  const passed = Math.floor((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - start) / DAY);
+  if (!(passed >= 0 && passed <= 44 * 7)) return null;
+  return { weeks: Math.floor(passed / 7), days: passed % 7, due: new Date(start + 280 * DAY).toISOString().slice(0, 10) };
+}

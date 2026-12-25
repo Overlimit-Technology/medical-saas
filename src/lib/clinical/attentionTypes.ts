@@ -106,7 +106,7 @@ export const SPECIALTY_LABEL: Record<SpecialtyKey, string> = {
   kinesiologia: "Kinesiología",
   nutricion: "Nutrición",
   psicologia: "Psicología",
-  matroneria: "Matronería",
+  matroneria: "Matronería y ginecología",
   "terapia-ocupacional": "Terapia ocupacional",
   dermo: "Dermatología, podología y estética",
   odontologia: "Odontología",
@@ -146,14 +146,18 @@ const SLUG_TO_SPECIALTY: Record<string, SpecialtyKey> = {
   podologo: "dermo",
 };
 
+const isPhysician = (professionSlug?: string | null) => professionSlug === "medico" || professionSlug === "psiquiatra";
+
 /** Especialidad a partir de la profesion y, de respaldo, del texto libre de especialidad. */
 export function specialtyFor(professionSlug?: string | null, specialtyText?: string | null): SpecialtyKey {
-  if (professionSlug && SLUG_TO_SPECIALTY[professionSlug]) return SLUG_TO_SPECIALTY[professionSlug];
   // Sin tildes: «estética» y «fonoaudióloga» también tienen que reconocerse.
   const t = (specialtyText ?? "")
     .toLowerCase()
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "");
+  // «Médico» no dice qué ve: piel y ginecología tienen su propia ficha.
+  if (professionSlug === "medico") return /derma|estetic|cosmet/.test(t) ? "dermo" : /gine|obstet/.test(t) ? "matroneria" : "medicina";
+  if (professionSlug && SLUG_TO_SPECIALTY[professionSlug]) return SLUG_TO_SPECIALTY[professionSlug];
   if (/odonto|dental|dentist|ortodonc|endodonc|periodonc/.test(t)) return "odontologia";
   if (/fono/.test(t)) return "fonoaudiologia";
   if (/derma|estetic|podolog|cosmet/.test(t)) return "dermo";
@@ -165,6 +169,17 @@ export function specialtyFor(professionSlug?: string | null, specialtyText?: str
   if (/enfermer/.test(t)) return "enfermeria";
   if (/trabaj\w* social|asistente social/.test(t)) return "trabajo-social";
   return "medicina";
+}
+
+/** Las fichas que ve cada profesional: las suyas y, si es médico o médica con otra especialidad, también las de medicina. */
+export function specialtiesFor(professionSlug?: string | null, specialtyText?: string | null): SpecialtyKey[] {
+  const own = specialtyFor(professionSlug, specialtyText);
+  return isPhysician(professionSlug) && own !== "medicina" ? [own, "medicina"] : [own];
+}
+
+/** Quien es médico o médica escribe historia, examen y diagnóstico también en las fichas de su especialidad. */
+export function typeFor(type: AttentionTypeDef, professionSlug?: string | null): AttentionTypeDef {
+  return isPhysician(professionSlug) && !type.custom && (type.specialty === "dermo" || type.specialty === "matroneria") ? { ...type, classicStages: true } : type;
 }
 
 // ---------------------------------------------------------------- campos reutilizados
@@ -187,19 +202,19 @@ const strength: AttentionField = { id: "kine.strength", label: "Fuerza muscular 
 const weight: AttentionField = { id: "body.weight", label: "Peso", kind: "number", unit: "kg", min: 2, max: 400, step: 0.1, carry: true, fresh: true };
 const height: AttentionField = { id: "body.height", label: "Talla", kind: "number", unit: "cm", min: 40, max: 230, step: 0.5, carry: true };
 
-/** Minuta simple (provisoria hasta la minuta semanal con IA): se llena en "Resumen y firma". */
+/** Minuta simple (provisoria hasta la minuta semanal con IA). Parte cerrada: a veces basta con las porciones. */
 const NUTRITION_MENU: AttentionBlock = {
   id: "menu",
   title: "Minuta",
-  description: "La pauta que se lleva el paciente. Sale en el documento firmado.",
+  description: "Qué comer en cada comida. Se la lleva en el documento.",
   placement: "closure",
   fields: [
-    { id: "nutri.menu.breakfast", label: "Desayuno", kind: "longtext", carry: true, width: "half" },
-    { id: "nutri.menu.snack1", label: "Colación de media mañana", kind: "longtext", carry: true, width: "half" },
-    { id: "nutri.menu.lunch", label: "Almuerzo", kind: "longtext", carry: true, width: "half" },
-    { id: "nutri.menu.tea", label: "Once", kind: "longtext", carry: true, width: "half" },
-    { id: "nutri.menu.dinner", label: "Cena", kind: "longtext", carry: true, width: "half" },
-    { id: "nutri.menu.notes", label: "Recomendaciones", kind: "longtext", carry: true },
+    { id: "nutri.menu.breakfast", label: "Desayuno", kind: "longtext", carry: true, width: "half", more: true },
+    { id: "nutri.menu.snack1", label: "Colación de media mañana", kind: "longtext", carry: true, width: "half", more: true },
+    { id: "nutri.menu.lunch", label: "Almuerzo", kind: "longtext", carry: true, width: "half", more: true },
+    { id: "nutri.menu.tea", label: "Once", kind: "longtext", carry: true, width: "half", more: true },
+    { id: "nutri.menu.dinner", label: "Cena", kind: "longtext", carry: true, width: "half", more: true },
+    { id: "nutri.menu.notes", label: "Recomendaciones", kind: "longtext", carry: true, more: true },
   ],
   example: {
     label: "Usar minuta de ejemplo (1.800 kcal)",
@@ -433,6 +448,7 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
     durationMinutes: 30,
     color: "#6250d6",
     blocks: [
+      { id: "pregnancy", title: "Gestación", fields: [{ id: "mat.lmp", label: "Fecha de última regla", kind: "date", carry: true }] },
       { id: "body", title: "Mediciones", fields: [weight, { id: "mat.bp", label: "Presión arterial", kind: "text", placeholder: "110/70", carry: true, fresh: true }, { id: "mat.fundal", label: "Altura uterina", kind: "number", unit: "cm", min: 5, max: 45, carry: true, fresh: true }, { id: "mat.fhr", label: "Latidos fetales", kind: "number", unit: "lpm", min: 60, max: 220, carry: true }] },
       { id: "fetal", title: "Bienestar", fields: [{ id: "mat.movements", label: "Movimientos fetales", kind: "list", options: ["Presentes", "Disminuidos", "Ausentes"] }, { id: "mat.edema", label: "Edema", kind: "list", options: ["Sin edema", "Leve", "Moderado", "Severo"] }] },
     ],
@@ -455,6 +471,44 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
           { id: "mat.uterus", label: "Involución uterina", kind: "list", options: ["Adecuada", "Subinvolución"] },
           { id: "mat.epds", label: "Escala de Edimburgo (EPDS)", kind: "number", min: 0, max: 30, help: "10 o más sugiere evaluar depresión posparto." },
           { id: "mat.wound", label: "Herida o episiotomía", kind: "text" },
+        ],
+      },
+    ],
+  },
+  {
+    key: "matroneria.ginecologico",
+    specialty: "matroneria",
+    name: "Control ginecológico",
+    description: "Ciclo, anticoncepción y exámenes preventivos.",
+    kind: "followup",
+    noteFormat: "soap",
+    durationMinutes: 30,
+    color: "#e11d48",
+    blocks: [
+      {
+        id: "cycle",
+        title: "Ciclo y anticoncepción",
+        fields: [
+          { id: "mat.lmp", label: "Fecha de última regla", kind: "date", carry: true, fresh: true },
+          { id: "mat.cycle", label: "Cómo es su ciclo", kind: "list", options: ["Regular", "Irregular", "Sin regla"], carry: true },
+          { id: "mat.contraception", label: "Método anticonceptivo", kind: "list", options: ["Ninguno", "Pastillas", "Inyección", "Implante", "T de cobre", "DIU hormonal", "Preservativo", "Ligadura o vasectomía"], carry: true, width: "full" },
+        ],
+      },
+      {
+        id: "prevention",
+        title: "Exámenes preventivos",
+        fields: [
+          { id: "mat.lastPap", label: "Último PAP", kind: "date", carry: true },
+          { id: "mat.lastPapResult", label: "Resultado del PAP", kind: "list", options: ["Normal", "Alterado", "No lo sabe"], carry: true },
+          { id: "mat.lastMammogram", label: "Última mamografía", kind: "date", carry: true, more: true },
+        ],
+      },
+      {
+        id: "gyn-exam",
+        title: "Examen",
+        fields: [
+          { id: "mat.breast", label: "Mamas", kind: "longtext", width: "half", more: true },
+          { id: "mat.pelvic", label: "Examen ginecológico", kind: "longtext", width: "half", more: true },
         ],
       },
     ],
@@ -675,7 +729,7 @@ const SPECIALTY_ATTENTION_TYPES: AttentionTypeDef[] = [
         title: "Procedimiento",
         fields: [
           { id: "odo.treated", label: "Piezas tratadas", kind: "chips", placeholder: "Ej: 16" },
-          { id: "odo.procedure", label: "Procedimiento", kind: "text", placeholder: "Ej: obturación con resina, endodoncia, exodoncia" },
+          { id: "odo.procedure", label: "Procedimiento", kind: "text", placeholder: "Ej: obturación con resina" },
           { id: "odo.anesthesia", label: "Anestesia", kind: "list", options: ["Sin anestesia", "Tópica", "Infiltrativa", "Troncular"] },
           { id: "odo.anesthetic", label: "Anestésico y cantidad", kind: "text", placeholder: "Ej: lidocaína 2 % con epinefrina, 1 tubo" },
           { id: "odo.materials", label: "Materiales y lote", kind: "text" },
@@ -1045,11 +1099,12 @@ export const findDefaultType = (key: string) => DEFAULT_ATTENTION_TYPES.find((t)
  * no tiene atenciones previas con esta especialidad; si no, el mismo tipo de seguimiento de la ultima vez
  * o el primer seguimiento de la lista.
  */
-export function suggestType(types: AttentionTypeDef[], opts: { preselected?: string | null; previousVisits: number; lastTypeKey?: string | null }) {
+export function suggestType(types: AttentionTypeDef[], opts: { preselected?: string | null; previousVisits: number; lastTypeKey?: string | null; specialty?: SpecialtyKey }) {
   const visible = types;
   if (opts.preselected && visible.some((t) => t.key === opts.preselected)) return opts.preselected;
   if (opts.previousVisits === 0) return visible.find((t) => t.kind === "first")?.key ?? visible[0]?.key ?? null;
-  const last = visible.find((t) => t.key === opts.lastTypeKey);
+  // Si la última vez se usó una ficha general, se propone la de su especialidad.
+  const last = visible.find((t) => t.key === opts.lastTypeKey && (t.custom || !opts.specialty || t.specialty === opts.specialty));
   if (last && last.kind !== "first" && last.kind !== "closure") return last.key;
   return visible.find((t) => t.kind === "followup")?.key ?? visible[0]?.key ?? null;
 }

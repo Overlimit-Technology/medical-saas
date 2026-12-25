@@ -130,6 +130,10 @@ export default function ConsultationConsole({ appointmentId }: { appointmentId: 
   const photosFirst = bootstrap.attention.specialty === "dermo";
   const images = <PatientImages compact readOnly={readOnly} patient={patient} links={{ appointmentId, clinicalVisitId: state.visit!.id }} title={photosFirst ? "Fotos de antes y después" : "Imágenes"} />;
 
+  const sign = (
+    <button type="button" onClick={() => setPanel("review")} className={btnClass("primary", "md", "max-sm:w-full max-sm:justify-center")}><PenLine size={17} aria-hidden /> Revisar y firmar{state.problems.length ? <span className="ml-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#b91c1c] px-1 text-[12px] font-bold text-white" title="Hay datos por corregir">{state.problems.length}</span> : null}</button>
+  );
+
   const changeType = async (key: string) => {
     if (key === state.attention?.key) return setPanel(null);
     const moved = await actions.changeType(key);
@@ -165,11 +169,7 @@ export default function ConsultationConsole({ appointmentId }: { appointmentId: 
 
         <div className="min-w-0">
           <VisitNote {...props} photos={photosFirst ? images : null} />
-          {readOnly ? null : (
-            <div className="mt-5 flex justify-end">
-              <button type="button" onClick={() => setPanel("review")} className={btnClass("primary", "md", "max-sm:w-full max-sm:justify-center")}><PenLine size={17} aria-hidden /> Revisar y firmar{state.problems.length ? <span className="ml-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#b91c1c] px-1 text-[12px] font-bold text-white" title="Hay datos por corregir">{state.problems.length}</span> : null}</button>
-            </div>
-          )}
+          {readOnly ? null : <div className="mt-5 flex justify-end max-lg:hidden">{sign}</div>}
         </div>
 
         <aside aria-label="Lo que se lleva" className={`flex min-w-0 flex-col gap-3 ${SIDE}`}>
@@ -184,6 +184,8 @@ export default function ConsultationConsole({ appointmentId }: { appointmentId: 
           <Referral {...props} />
           <VisitAttachments visitId={state.visit!.id} />
         </aside>
+        {/* Con las tarjetas una bajo otra, firmar es lo último. */}
+        {readOnly ? null : <div className="flex justify-end lg:hidden">{sign}</div>}
       </div>
 
       <ReviewSign {...props} open={panel === "review"} onClose={() => setPanel(null)} onGoTo={goTo} />

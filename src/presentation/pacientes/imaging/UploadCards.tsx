@@ -134,7 +134,7 @@ export function PictureCard({ item, zones, today, disabled, onChange, onRemove }
         <Chip label="Foto" selected={photo} onClick={() => !disabled && onChange({ kind: "PHOTO" })} className="h-9 px-3.5" />
         <Chip label="Radiografía o examen" selected={!photo} onClick={() => !disabled && onChange({ kind: "XRAY" })} className="h-9 px-3.5" />
       </div>
-      <div className="mt-2.5 grid gap-2.5 sm:grid-cols-[1fr_170px]">
+      <div className="mt-2.5 grid gap-2.5 sm:grid-cols-[1fr_212px]">
         {photo ? (
           <Field label="Zona">
             <Input value={item.zone} disabled={disabled} maxLength={60} placeholder="Elige o escribe" onChange={(e) => onChange({ zone: e.target.value })} />
@@ -163,7 +163,7 @@ export function PdfCard({ item, today, disabled, onChange, onRemove }: { item: P
   return (
     <Shell thumb={null} icon={FileText} onRemove={disabled ? undefined : onRemove} removeLabel={`No guardar ${item.name || "este PDF"}`} error={item.error}>
       <p className="truncate text-sm text-ink-3">Examen en PDF · {formatBytes(item.file.size)}</p>
-      <div className="mt-1.5 grid gap-2.5 sm:grid-cols-[1fr_170px]">
+      <div className="mt-1.5 grid gap-2.5 sm:grid-cols-[1fr_212px]">
         <Field label="Qué examen es">
           <Input value={item.name} disabled={disabled} maxLength={80} placeholder="Hemograma" onChange={(e) => onChange({ name: e.target.value })} />
         </Field>

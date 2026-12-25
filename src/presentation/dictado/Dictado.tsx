@@ -5,8 +5,7 @@ import { Button, Card } from "@/presentation/ui";
 import DictationPanel from "./DictationPanel";
 
 /**
- * Dictado por voz suelto (sesión 6). Para que el borrador quede en la ficha, se dicta desde la
- * atención ("Dictar por voz" en la consola); aquí sirve para preparar un texto y copiarlo.
+ * Dictado por voz suelto (sesión 6): prepara un texto y lo copias donde lo necesites. Solo aparece con la IA conectada.
  */
 export default function Dictado() {
   return (
@@ -18,7 +17,7 @@ export default function Dictado() {
       <Card className="flex flex-wrap items-center gap-3 bg-accent-soft/50">
         <Stethoscope className="h-5 w-5 shrink-0 text-accent-strong" aria-hidden />
         <p className="min-w-0 flex-1 text-sm text-ink">
-          <strong>¿Es para la ficha de un paciente?</strong> Abre su atención y toca “Dictar por voz”: el borrador pasa directo a la ficha para revisarlo.
+          <strong>¿Es para la ficha de un paciente?</strong> Dicta aquí, copia el texto y pégalo en su atención.
         </p>
         <Button size="sm" variant="secondary" onClick={() => window.location.assign("/atenciones")}>Ir a Atenciones</Button>
       </Card>

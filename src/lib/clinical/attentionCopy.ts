@@ -11,7 +11,17 @@ export type AttentionCopy = {
   clinicName: string;
   startAt: string;
   doctor: { name: string; specialty: string | null; rut: string | null; signature: string | null };
-  patient: { fullName: string; run: string; age: number | null; gender: string | null };
+  patient: {
+    fullName: string;
+    run: string;
+    age: number | null;
+    gender: string | null;
+    /** Número de ficha, ocupación, previsión y quién responde por la persona (Decreto 41). Las copias antiguas no los traen. */
+    record?: string;
+    occupation?: string | null;
+    healthInsurance?: string | null;
+    guardian?: string | null;
+  };
   attention: AttentionTypeDef | null;
   /** Alergias tal como estaban en la ficha ("" = nadie las había anotado). */
   allergies: string;
@@ -58,3 +68,19 @@ export function attentionCopy(input: Omit<AttentionCopy, "v" | "handwritten" | "
 
 /** Folio impreso: el mismo de siempre, sacado de la cita; sin cita, de la atención. */
 export const folioOf = (id: string) => id.slice(-8).toUpperCase();
+
+/** Quién es la persona, como lo pide el reglamento de fichas clínicas. */
+export const copyPatient = (
+  p: { id: string; run: string; gender: string | null; occupation?: string | null; healthInsurance?: string | null; legalGuardianName?: string | null; legalGuardianRun?: string | null },
+  fullName: string,
+  age: number | null,
+): AttentionCopy["patient"] => ({
+  fullName,
+  run: p.run,
+  age,
+  gender: p.gender,
+  record: folioOf(p.id),
+  occupation: p.occupation ?? null,
+  healthInsurance: p.healthInsurance ?? null,
+  guardian: [p.legalGuardianName, p.legalGuardianRun].filter(Boolean).join(", RUN ") || null,
+});

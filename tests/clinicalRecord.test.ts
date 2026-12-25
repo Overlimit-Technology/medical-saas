@@ -43,7 +43,7 @@ test("cada especialidad trae sus tarjetas de fabrica", () => {
   assert.deepEqual(by("nutricion"), ["Primera consulta", "Control"]);
   assert.deepEqual(by("psicologia"), ["Primera entrevista", "Seguimiento", "Cierre / alta"]);
   assert.deepEqual(by("medicina"), ["Primera vez", "Control", "Revisión de exámenes"]);
-  assert.deepEqual(by("matroneria"), ["Ingreso prenatal", "Control prenatal", "Posparto"]);
+  assert.deepEqual(by("matroneria"), ["Ingreso prenatal", "Control prenatal", "Posparto", "Control ginecológico"]);
   assert.deepEqual(by("terapia-ocupacional"), ["Evaluación inicial", "Intervención", "Reevaluación de metas"]);
   assert.deepEqual(by("dermo"), ["Evaluación", "Procedimiento", "Control con fotos", "Tratamiento estético por sesiones", "Inyectables faciales"]);
 });

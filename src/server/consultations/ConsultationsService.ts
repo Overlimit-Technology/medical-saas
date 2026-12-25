@@ -21,7 +21,7 @@ import type { Closure } from "@/lib/clinical/closure";
 import { AUTHOR_AREA, ReservedNoteError, reservedFor } from "@/server/clinical/CareAccess";
 import { patientAllergies, writeBackground } from "@/server/clinical/patientBackground";
 import { PrescriptionsService } from "@/server/prescriptions/PrescriptionsService";
-import { attentionCopy, folioOf, handwrittenRx } from "@/lib/clinical/attentionCopy";
+import { attentionCopy, copyPatient, folioOf, handwrittenRx } from "@/lib/clinical/attentionCopy";
 import { measureProblems, readVital, vitalProblems } from "@/lib/clinical/vitals";
 import type {
   ConsultationBootstrap,
@@ -275,6 +275,10 @@ export class ConsultationsService {
         city: appointment.patient.city,
         emergencyContactName: appointment.patient.emergencyContactName,
         emergencyContactPhone: appointment.patient.emergencyContactPhone,
+        occupation: appointment.patient.occupation,
+        healthInsurance: appointment.patient.healthInsurance,
+        legalGuardianName: appointment.patient.legalGuardianName,
+        legalGuardianRun: appointment.patient.legalGuardianRun,
       },
       visit: visit
         ? { id: visit.id, startedAt: visit.startedAt.toISOString(), isClosed: false }
@@ -301,6 +305,7 @@ export class ConsultationsService {
           preselected: appointment.attentionTypeKey,
           previousVisits: history.totalVisits - (visit ? 1 : 0),
           lastTypeKey: lastTyped?.attentionTypeKey ?? null,
+          specialty: attentionList.specialty,
         }),
       },
       background,
@@ -723,7 +728,7 @@ export class ConsultationsService {
       clinicName: v.clinicName,
       startAt: v.startAt.toISOString(),
       doctor: { name: doctorLabel(v.doctor), specialty: v.doctor.doctorProfile?.specialty ?? v.doctor.doctorProfile?.profession?.name ?? null, rut: v.doctor.doctorProfile?.rut ?? null, signature },
-      patient: { fullName: fullName([v.patient.firstName, v.patient.lastName, v.patient.secondLastName]), run: v.patient.run, age: ageFromBirthDate(v.patient.birthDate), gender: v.patient.gender },
+      patient: copyPatient(v.patient, fullName([v.patient.firstName, v.patient.lastName, v.patient.secondLastName]), ageFromBirthDate(v.patient.birthDate)),
       attention: v.type,
       allergies: allergies.status === "unreadable" ? "No se pudieron leer en la ficha" : allergies.text,
       previousFields,

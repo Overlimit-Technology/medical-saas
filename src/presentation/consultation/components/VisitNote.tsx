@@ -52,7 +52,16 @@ export default function VisitNote({ appointmentId, state, actions, repo, readOnl
   const main = all.filter((b) => b.placement !== "closure" && !steps.some((s) => s.id === b.step));
   const closing = all.filter((b) => b.placement === "closure");
   const indications = INDICATIONS_BY_SPECIALTY[specialty];
-  const vitals = <VitalSigns vitals={draft.vitals} last={bootstrap.history.lastVitals} readOnly={readOnly} onChange={actions.setVitals} />;
+  const signs = <VitalSigns vitals={draft.vitals} last={bootstrap.history.lastVitals} readOnly={readOnly} onChange={actions.setVitals} />;
+  // En piel y ginecología casi nunca se toman todos: quedan a un toque.
+  const vitals =
+    specialty === "dermo" || specialty === "matroneria" ? (
+      <Optional label="Signos vitales" filled={Object.values(draft.vitals).some((v) => v?.trim())} readOnly={readOnly}>
+        {signs}
+      </Optional>
+    ) : (
+      signs
+    );
 
   return (
     <div className="flex min-w-0 flex-col gap-4">

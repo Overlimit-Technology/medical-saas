@@ -11,6 +11,7 @@ import { CLINICAL_UNLOCKED_EVENT } from "@/presentation/clinical/ClinicalLock";
 import { chileShortDate } from "@/presentation/shell/format";
 import { StorageUsageBar } from "@/presentation/storage/StorageUsageBar";
 import { Badge, Button, Chip, EmptyState, ErrorState, MoreMenu, Skeleton, cn, useToast } from "@/presentation/ui";
+import { ui } from "@/presentation/consultation/consultation.ui";
 import type { ImagingStudy } from "../types";
 import BeforeAfterOverlay from "./BeforeAfterOverlay";
 import type { ViewerStudy } from "./dicom/DicomViewer";
@@ -179,17 +180,27 @@ export default function PatientImages({
   const removeFromCard = (s: ImagingStudy, reason: string) => void remove(s, reason).catch((e) => toast({ tone: "error", message: e instanceof Error ? e.message : "No se pudo quitar." }));
 
   const freeBytes = storage && storage.limitBytes > 0 ? Math.max(0, storage.limitBytes - storage.usedBytes - storage.reservedBytes) : null;
-  const upload = canEdit ? (
-    <Button size="sm" variant={compact ? "secondary" : "primary"} icon={Upload} onClick={() => setUploading(true)}>
+  const upload = !canEdit ? null : compact ? (
+    <button type="button" onClick={() => setUploading(true)} className={ui.soft}>
+      <Upload size={14} aria-hidden /> Subir
+    </button>
+  ) : (
+    <Button size="sm" icon={Upload} onClick={() => setUploading(true)}>
       Subir imágenes
     </Button>
-  ) : null;
+  );
 
   const compare =
     zones.length && !restricted ? (
-      <Button size="sm" variant="secondary" icon={Columns2} onClick={() => setComparing(zones[0])}>
-        Antes y después
-      </Button>
+      compact ? (
+        <button type="button" onClick={() => setComparing(zones[0])} className={ui.soft}>
+          <Columns2 size={14} aria-hidden /> Antes y después
+        </button>
+      ) : (
+        <Button size="sm" variant="secondary" icon={Columns2} onClick={() => setComparing(zones[0])}>
+          Antes y después
+        </Button>
+      )
     ) : null;
   const filters = !compact && items.length > 4 && families.length > 1;
 
@@ -251,7 +262,7 @@ export default function PatientImages({
       ) : null}
       {(items.length || compact) && (!heading || filters) ? (
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          {title ? <h3 className="mr-auto text-sm font-semibold text-ink">{title}</h3> : null}
+          {title ? <h3 className={cn("mr-auto", compact ? ui.cardTitle : "text-sm font-semibold text-ink")}>{title}</h3> : null}
           {filters ? (
             <>
               <Chip label="Todas" count={items.length} selected={!filter} onClick={() => setFilter(null)} />

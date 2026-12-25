@@ -117,6 +117,10 @@ export default function AttentionDocument({ copy, signed, corrections = [], clas
         <p><span className="text-slate-500">RUN </span>{patient.run}</p>
         <p><span className="text-slate-500">Edad </span>{patient.age !== null ? `${patient.age} años` : "-"}</p>
         <p><span className="text-slate-500">Atención </span>{attention?.name ?? "Consulta"}</p>
+        {patient.record ? <p><span className="text-slate-500">Ficha </span>{patient.record}</p> : null}
+        {patient.healthInsurance ? <p><span className="text-slate-500">Previsión </span>{patient.healthInsurance}</p> : null}
+        {patient.occupation ? <p><span className="text-slate-500">Ocupación </span>{patient.occupation}</p> : null}
+        {patient.guardian ? <p className="col-span-2"><span className="text-slate-500">Responde por la persona </span>{patient.guardian}</p> : null}
         <p className="col-span-2"><span className="text-slate-500">Alergias </span><span className={allergies && !saysNoAllergies(allergies) ? "font-semibold" : undefined}>{allergies || "No informadas"}</span></p>
       </div>
 

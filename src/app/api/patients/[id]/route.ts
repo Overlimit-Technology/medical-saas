@@ -20,6 +20,10 @@ const patientUpdateSchema = z.object({
   city: z.string().optional().nullable(),
   emergencyContactName: z.string().optional().nullable(),
   emergencyContactPhone: z.string().optional().nullable(),
+  occupation: z.string().trim().max(120).optional().nullable(),
+  healthInsurance: z.string().trim().max(120).optional().nullable(),
+  legalGuardianName: z.string().trim().max(120).optional().nullable(),
+  legalGuardianRun: z.string().trim().max(120).optional().nullable(),
   communicationsConsent: z.boolean().optional().nullable(),
   interests: z.array(z.enum(INTEREST_KEYS)).max(INTEREST_KEYS.length).optional(),
   // 2.6: respuesta al consentimiento único en recepción (se guarda con versión, fecha y origen).
@@ -70,6 +74,10 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       city: parsed.data.city,
       emergencyContactName: parsed.data.emergencyContactName,
       emergencyContactPhone: parsed.data.emergencyContactPhone,
+      occupation: parsed.data.occupation,
+      healthInsurance: parsed.data.healthInsurance,
+      legalGuardianName: parsed.data.legalGuardianName,
+      legalGuardianRun: parsed.data.legalGuardianRun,
       communicationsConsent: parsed.data.communicationsConsent,
       interests: parsed.data.interests,
     };

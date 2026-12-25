@@ -9,7 +9,8 @@ import {
   LEGACY_SPECIALTY,
   NOTE_FORMAT_KEYS,
   findDefaultType,
-  specialtyFor,
+  specialtiesFor,
+  typeFor,
   type AttentionBlock,
   type AttentionTypeDef,
   type NoteFormat,
@@ -99,26 +100,28 @@ function namespaceBlocks(blocks: AttentionTypeInput["blocks"], typeId: string): 
 }
 
 export class AttentionTypesService {
-  /** Especialidad de un profesional segun su perfil. */
-  static async specialtyOf(userId: string): Promise<SpecialtyKey> {
+  /** Profesion y fichas de un profesional segun su perfil: primero las de su especialidad. */
+  private static async profileOf(userId: string): Promise<{ slug: string | null; specialties: SpecialtyKey[] }> {
     const profile = await prisma.doctorProfile.findUnique({
       where: { userId },
       select: { specialty: true, profession: { select: { slug: true } } },
     });
-    return specialtyFor(profile?.profession?.slug, profile?.specialty);
+    const slug = profile?.profession?.slug ?? null;
+    return { slug, specialties: specialtiesFor(slug, profile?.specialty) };
   }
 
   /** Todas las tarjetas del profesional, en su orden, incluidas las ocultas (marcadas). */
   static async listFor(params: { clinicId: string; userId: string; specialty?: SpecialtyKey }): Promise<{ specialty: SpecialtyKey; types: AttentionTypeView[] }> {
-    const specialty = params.specialty ?? (await this.specialtyOf(params.userId));
+    const { slug, specialties } = params.specialty ? { slug: null, specialties: [params.specialty] } : await this.profileOf(params.userId);
+    const specialty = specialties[0];
     const legacy = LEGACY_SPECIALTY[specialty];
-    const defaults = DEFAULT_ATTENTION_TYPES.filter((t) => t.specialty === specialty);
+    const defaults = specialties.flatMap((key) => DEFAULT_ATTENTION_TYPES.filter((t) => t.specialty === key));
     const [rows, prefs, overrides] = await Promise.all([
       prisma.attentionType.findMany({
         where: {
           clinicId: params.clinicId,
           // Los tipos propios creados antes de XC13 (odontología y fonoaudiología) quedaron con la especialidad anterior.
-          profession: legacy ? { in: [specialty, legacy] } : specialty,
+          profession: { in: legacy ? [...specialties, legacy] : specialties },
           archivedAt: null,
           OR: [{ ownerUserId: params.userId }, { shared: true }],
         },
@@ -132,7 +135,7 @@ export class AttentionTypesService {
     ]);
     const prefOf = new Map(prefs.map((p) => [p.typeKey, p]));
     // XC13: los tipos de fábrica con el esquema de campos que ajustó la sede.
-    const all = [...defaults.map((t) => applySchema(t, overrides.get(t.key))), ...rows.map((r) => ({ ...fromRow(r), specialty }))];
+    const all = [...defaults.map((t) => typeFor(applySchema(t, overrides.get(t.key)), slug)), ...rows.map((r) => ({ ...fromRow(r), specialty }))];
     const types = all
       .map((type, index) => {
         const pref = prefOf.get(type.key);
@@ -151,7 +154,10 @@ export class AttentionTypesService {
   static async resolve(params: { clinicId: string; userId: string; key: string }): Promise<AttentionTypeDef | null> {
     if (!params.key.startsWith(CUSTOM_PREFIX)) {
       const def = findDefaultType(params.key);
-      return def ? AttentionSchemasService.effective(params.clinicId, def) : null;
+      if (!def) return null;
+      const own = def.specialty === "dermo" || def.specialty === "matroneria";
+      const [type, profile] = await Promise.all([AttentionSchemasService.effective(params.clinicId, def), own ? this.profileOf(params.userId) : null]);
+      return typeFor(type, profile?.slug);
     }
     const row = await prisma.attentionType.findFirst({
       where: {
@@ -164,7 +170,7 @@ export class AttentionTypesService {
   }
 
   static async create(params: { clinicId: string; userId: string; isAdmin: boolean; input: AttentionTypeInput }) {
-    const specialty = await this.specialtyOf(params.userId);
+    const [specialty] = (await this.profileOf(params.userId)).specialties;
     const created = await prisma.attentionType.create({
       data: {
         clinicId: params.clinicId,

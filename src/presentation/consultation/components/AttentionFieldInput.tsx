@@ -14,12 +14,17 @@ import FaceMapInput from "./FaceMapInput";
 import OdontogramInput from "./OdontogramInput";
 import { ui } from "../consultation.ui";
 
+/** Escalas de dolor: más alto es peor. */
+const PAIN = new Set(["pain.eva", "kine.painEnd", "odo.pain", "enf.pain"]);
+
 type Props = {
   field: AttentionField;
   value: string;
   previous?: PreviousFieldValue;
   readOnly: boolean;
   onChange: (id: string, value: string) => void;
+  /** El título del grupo ya dice lo mismo: el nombre queda solo para lectores de pantalla. */
+  hideLabel?: boolean;
 };
 
 const numberFormat = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 });
@@ -50,7 +55,7 @@ function ChipsInput({ id, value, options, readOnly, onChange }: { id: string; va
   return (
     <div>
       <div
-        className={`flex min-h-11 flex-wrap items-center gap-1.5 rounded-xl border border-[#c3ced6] px-2 py-1.5 transition-[border-color,box-shadow] focus-within:border-accent focus-within:ring-[3px] focus-within:ring-accent/20 ${readOnly ? "bg-[#f4f7f9]" : "bg-white"}`}
+        className={`flex min-h-11 flex-wrap items-center gap-1.5 rounded-xl border border-[#c3ced6] px-2 py-1.5 transition-[border-color,box-shadow] focus-within:border-accent focus-within:ring-[3px] focus-within:ring-accent/20 ${readOnly ? "bg-[#f4f7f9]" : "bg-[#ffffff]"}`}
       >
         {items.map((item) => (
           <span key={item} className="inline-flex items-center gap-1 rounded-full bg-accent-soft py-1 pl-3 pr-1.5 text-[13px] font-medium text-[#0d1b2a]">
@@ -109,7 +114,7 @@ function MealTimesInput({ value, readOnly, onChange }: { value: string; readOnly
         return (
           <div
             key={m.key}
-            className={`flex h-11 items-center gap-2 rounded-xl border pl-3 pr-1.5 transition-colors ${on ? "border-accent bg-accent-mist" : "border-[#c3ced6] bg-white"}`}
+            className={`flex h-11 items-center gap-2 rounded-xl border pl-3 pr-1.5 transition-colors ${on ? "border-accent bg-accent-mist" : "border-[#c3ced6] bg-[#ffffff]"}`}
           >
             <button
               type="button"
@@ -183,7 +188,7 @@ function PreviousChip({ field, value, previous }: { field: AttentionField; value
   );
 }
 
-export default function AttentionFieldInput({ field, value, previous, readOnly, onChange }: Props) {
+export default function AttentionFieldInput({ field, value, previous, readOnly, hideLabel = false, onChange }: Props) {
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
   useEffect(() => {
     const node = areaRef.current;
@@ -284,7 +289,7 @@ export default function AttentionFieldInput({ field, value, previous, readOnly, 
           {steps.map((n) => {
             const on = current === n;
             // De verde a rojo para el dolor; turquesa para el resto.
-            const pain = field.id === "pain.eva" || field.id === "kine.painEnd";
+            const pain = PAIN.has(field.id);
             const hue = pain ? 140 - ((n - min) / (max - min || 1)) * 140 : null;
             return (
               <button
@@ -326,7 +331,7 @@ export default function AttentionFieldInput({ field, value, previous, readOnly, 
   return (
     <div className="min-w-0">
       <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <label id={`${id}-label`} htmlFor={id} className={ui.label}>
+        <label id={`${id}-label`} htmlFor={id} className={hideLabel ? "sr-only" : ui.label}>
           {field.label}
         </label>
         <PreviousChip field={field} value={value} previous={previous} />

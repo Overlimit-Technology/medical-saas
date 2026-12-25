@@ -16,6 +16,7 @@ import {
   toNumber,
   type PortionTable,
 } from "@/lib/clinical/nutrition";
+import { gestation } from "@/lib/clinical/fieldText";
 import { FOOD_GROUPS, MEAL_TIMES } from "@/lib/clinical/nutritionTypes";
 import { ui } from "../consultation.ui";
 import AttentionFieldInput, { isFullWidthField } from "./AttentionFieldInput";
@@ -248,6 +249,17 @@ function RiskHelp() {
 
 // ------------------------------------------------------------------ bloques
 
+/** La cuenta que toda matrona hace al partir. */
+function Gestation({ lastPeriod }: { lastPeriod: string }) {
+  const g = gestation(lastPeriod);
+  if (!g) return null;
+  return (
+    <p role="status" className="mt-2 text-[13.5px] text-[#0d1b2a]">
+      <b className="font-semibold">Hoy: {g.weeks} {g.weeks === 1 ? "semana" : "semanas"}{g.days ? ` y ${g.days} ${g.days === 1 ? "día" : "días"}` : ""}.</b> Fecha probable de parto: {g.due.split("-").reverse().join("-")}.
+    </p>
+  );
+}
+
 function BlockCard({ block, type, bootstrap, draft, readOnly, background, onChange }: { block: AttentionBlock } & Omit<Props, "blocks" | "repeatLabel">) {
   const [all, setAll] = useState(false);
   const values = draft.blocks ?? {};
@@ -273,6 +285,7 @@ function BlockCard({ block, type, bootstrap, draft, readOnly, background, onChan
   if (!shown.length && readOnly) return null;
 
   // Nada de este grupo se pregunta siempre: queda en una línea hasta que se necesite.
+  const before = Object.fromEntries(fields.flatMap((f) => (f.carry && !f.fresh && bootstrap.previousFields[f.id] ? [[f.id, bootstrap.previousFields[f.id]!.value]] : [])));
   if (!shown.length)
     return (
       <section className={`${ui.card} flex flex-wrap items-center justify-between gap-3`} aria-label={block.title}>
@@ -280,9 +293,16 @@ function BlockCard({ block, type, bootstrap, draft, readOnly, background, onChan
           <h3 className={ui.cardTitle}>{block.title}</h3>
           {block.description && <p className={ui.cardHint}>{block.description}</p>}
         </div>
-        <button type="button" onClick={() => setAll(true)} className={ui.soft}>
-          <Plus size={14} aria-hidden /> Anotar
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {Object.keys(before).length ? (
+            <button type="button" onClick={() => onChange(before)} className={ui.soft}>
+              <History size={14} aria-hidden /> Traer lo de la última vez
+            </button>
+          ) : null}
+          <button type="button" onClick={() => setAll(true)} className={ui.soft}>
+            <Plus size={14} aria-hidden /> Anotar
+          </button>
+        </div>
       </section>
     );
 
@@ -302,7 +322,7 @@ function BlockCard({ block, type, bootstrap, draft, readOnly, background, onChan
       <div className={`mt-4 grid gap-x-5 gap-y-5 sm:grid-cols-2 ${shown.length > 5 ? "2xl:grid-cols-3" : ""}`}>
         {shown.map((field) => {
           const value = values[field.id] ?? "";
-          const span = isFullWidthField(field) ? "col-span-full" : "";
+          const span = isFullWidthField(field) || shown.length === 1 ? "col-span-full" : "";
           if (field.kind === "portions") {
             return (
               <div key={field.id} className={span}>
@@ -321,12 +341,14 @@ function BlockCard({ block, type, bootstrap, draft, readOnly, background, onChan
               </button>
             ) : field.id === "psi.risk" && (value === "Moderado" || value === "Alto") ? (
               <RiskHelp />
+            ) : field.id === "mat.lmp" && block.id === "pregnancy" && gestation(value) ? (
+              <Gestation lastPeriod={value} />
             ) : field.id === "enf.medicine" ? (
               <AllergyMentions what="Vas a administrar" text={value} allergies={fichaAllergies} />
             ) : null;
           return (
             <div key={field.id} className={`min-w-0 ${span}`}>
-              <AttentionFieldInput field={field} value={value} previous={bootstrap.previousFields[field.id]} readOnly={readOnly} onChange={(id, v) => onChange({ [id]: v })} />
+              <AttentionFieldInput field={field} hideLabel={field.label === block.title} value={value} previous={bootstrap.previousFields[field.id]} readOnly={readOnly} onChange={(id, v) => onChange({ [id]: v })} />
               {extra}
             </div>
           );
@@ -354,7 +376,7 @@ export default function AttentionBlocks({ blocks, repeatLabel = "Traer lo de la 
       {pending.length > 0 && !readOnly && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-accent/60 bg-accent-mist px-4 py-2.5">
           <p className="text-[13.5px] text-accent-deep">
-            {pending.length === 1 ? "Hay 1 dato" : `Hay ${pending.length} datos`} de la última vez. Al traerlos quedan marcados, para que cambies lo que sea distinto hoy.
+            {pending.length === 1 ? "Hay 1 dato de la última vez. Al traerlo queda marcado, para que lo cambies si hoy es distinto." : `Hay ${pending.length} datos de la última vez. Al traerlos quedan marcados, para que cambies lo que sea distinto hoy.`}
           </p>
           <button type="button" onClick={() => onChange(Object.fromEntries(pending.map((f) => [f.id, bootstrap.previousFields[f.id].value])))} className={ui.soft}>
             <History size={13} /> {repeatLabel}

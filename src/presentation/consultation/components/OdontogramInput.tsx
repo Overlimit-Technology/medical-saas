@@ -254,7 +254,7 @@ export default function OdontogramInput({ id, value, previousValue, readOnly, on
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-2xl border border-[#c3ced6] bg-white p-2">
+      <div className="overflow-x-auto rounded-2xl border border-[#c3ced6] bg-[#ffffff] p-2">
         <div id={id} className="min-w-[520px]">
           <Chart
             map={map}

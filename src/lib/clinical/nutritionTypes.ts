@@ -122,7 +122,7 @@ const goalsBlock: AttentionBlock = {
 
 const measuresBlock: AttentionBlock = {
   id: "body",
-  title: "Mediciones",
+  title: "Peso y medidas",
   description: "Edad y sexo se toman de la ficha.",
   step: "measures",
   fields: [weight, height, waist, activity, sex],
@@ -152,8 +152,8 @@ const anamnesisBlocks: AttentionBlock[] = [
       { id: "nutri.occupation", label: "Estudia o trabaja", kind: "list", options: ["Estudia", "Trabaja", "Estudia y trabaja", "Ninguno"], carry: true, more: true },
       { id: "nutri.schedule", label: "Horario", kind: "text", placeholder: "Ej: lunes a viernes de 8 a 18", carry: true, more: true },
       { id: "nutri.cook", label: "Quién cocina", kind: "list", options: ["Él o ella", "Familia", "Pareja", "Compra hecha"], carry: true },
-      { id: "nutri.cookTime", label: "Tiempo para cocinar", kind: "list", options: ["Casi nada", "Poco", "Suficiente"], carry: true },
-      { id: "nutri.eatPlace", label: "Dónde come", kind: "checklist", options: ["Casa", "Universidad", "Trabajo", "Casino", "Calle o delivery"], carry: true, width: "full" },
+      { id: "nutri.cookTime", label: "Tiempo para cocinar", kind: "list", options: ["Casi nada", "Poco", "Suficiente"], carry: true, more: true },
+      { id: "nutri.eatPlace", label: "Dónde come", kind: "checklist", options: ["Casa", "Universidad", "Trabajo", "Casino", "Calle o delivery"], carry: true, width: "full", more: true },
       { id: "nutri.budget", label: "Presupuesto", kind: "list", options: ["Bajo", "Medio", "Alto"], carry: true, more: true },
     ],
   },

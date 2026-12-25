@@ -81,7 +81,9 @@ export default function VisitHeader({ state, actions, readOnly, onReview, onChan
 
   return (
     // El área de contenido tiene un margen arriba: el encabezado se pega al borde real y tapa lo que pasa por debajo.
-    <header className="sticky -top-8 z-30 -mx-3 mb-4 bg-[var(--zs-canvas,#f4f7f9)] px-3 pb-2 pt-3 max-sm:-top-5">
+    <header className="sticky -top-8 z-30 -mx-3 mb-4 px-3 pb-2 pt-3 max-sm:-top-5">
+      {/* Va en su propia capa: en el encabezado movería los menús que se abren dentro. */}
+      <div aria-hidden className="absolute inset-0 -z-10 backdrop-blur-xl [mask-image:linear-gradient(#000_80%,transparent)]" />
       <div className="rounded-[22px] border border-[#dce3e8] bg-[#ffffff] shadow-[0_8px_24px_-16px_rgba(13,27,42,0.25)]">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 sm:px-4">
           <Link href="/agenda" aria-label="Volver a la agenda" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#4a5c6d] transition-colors hover:bg-[#e8edf1] hover:text-[#0d1b2a]">
