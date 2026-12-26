@@ -1,3 +1,4 @@
+import { chileDateString } from "@/lib/chileTime";
 import { NextResponse } from "next/server";
 import { AUDIT_MODULES, type AuditModule } from "@/lib/audit/catalog";
 import { requireClinicSession } from "@/server/auth/requireSession";
@@ -41,7 +42,7 @@ export async function GET(req: Request) {
         { clinicId: session.clinicId, actorId: session.userId, module: "datos", action: "export", security: true, entityType: "historial", summary: `Exportó el historial de actividades (${count} ${count === 1 ? "fila" : "filas"})` },
         req
       );
-      const day = new Date().toISOString().slice(0, 10);
+      const day = chileDateString(new Date());
       return new NextResponse(csv, {
         headers: {
           "Content-Type": "text/csv; charset=utf-8",

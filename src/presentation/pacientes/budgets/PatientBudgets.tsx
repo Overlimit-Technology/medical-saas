@@ -302,7 +302,7 @@ export default function PatientBudgets({ patientId, canEdit }: { patientId: stri
               )}
               <div className="flex flex-wrap items-center gap-2">
                 <div className="min-w-[240px] flex-1">
-                  <Select value="" onChange={addTreatment} placeholder="Agregar tratamiento del catálogo" options={(setup?.treatments ?? []).map((t) => ({ value: t.id, label: t.name, hint: formatCLP(t.price) }))} />
+                  <Select ariaLabel="Agregar un tratamiento" value="" onChange={addTreatment} placeholder="Agregar un tratamiento" options={(setup?.treatments ?? []).map((t) => ({ value: t.id, label: t.name, hint: formatCLP(t.price) }))} />
                 </div>
                 <Button size="sm" variant="ghost" icon={Plus} onClick={() => setDraft({ ...draft, lines: [...draft.lines, { key: seq++, treatmentId: null, stage: `Etapa ${draft.lines.length + 1}`, description: "", quantity: "1", unitPrice: "" }] })}>
                   Ítem libre
@@ -317,7 +317,7 @@ export default function PatientBudgets({ patientId, canEdit }: { patientId: stri
             </label>
             {draft.discountOn ? (
               <div className="grid grid-cols-[140px_120px_1fr] gap-2">
-                <Select value={draft.discount.kind} onChange={(v) => setDraft({ ...draft, discount: { ...draft.discount, kind: v as "PERCENT" | "AMOUNT" } })} options={[{ value: "PERCENT", label: "Porcentaje" }, { value: "AMOUNT", label: "Monto" }]} />
+                <Select ariaLabel="Cómo es el descuento" value={draft.discount.kind} onChange={(v) => setDraft({ ...draft, discount: { ...draft.discount, kind: v as "PERCENT" | "AMOUNT" } })} options={[{ value: "PERCENT", label: "Porcentaje" }, { value: "AMOUNT", label: "Monto" }]} />
                 <Input aria-label="Valor del descuento" inputMode="numeric" value={draft.discount.value} onChange={(e) => setDraft({ ...draft, discount: { ...draft.discount, value: e.target.value.replace(/[^0-9]/g, "") } })} placeholder={draft.discount.kind === "PERCENT" ? "%" : "$"} />
                 <Input aria-label="Motivo del descuento" value={draft.discount.reason} maxLength={200} onChange={(e) => setDraft({ ...draft, discount: { ...draft.discount, reason: e.target.value } })} placeholder="Motivo (obligatorio)" />
               </div>

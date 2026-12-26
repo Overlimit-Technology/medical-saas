@@ -162,7 +162,7 @@ export default function OrderView({ onChanged }: { onChanged: () => void }) {
       {others.length ? (
         <div className="flex max-w-md items-center gap-2">
           <Plus className="h-4 w-4 shrink-0 text-ink-2" aria-hidden />
-          <div className="flex-1"><Select value="" onChange={(v) => v && setAdded([...added, v])} options={[{ value: "", label: "Agregar otro insumo al pedido" }, ...others.map((p) => ({ value: p.id, label: p.name }))]} /></div>
+          <div className="flex-1"><Select ariaLabel="Agregar otro insumo al pedido" value="" onChange={(v) => v && setAdded([...added, v])} options={[{ value: "", label: "Agregar otro insumo al pedido" }, ...others.map((p) => ({ value: p.id, label: p.name }))]} /></div>
         </div>
       ) : null}
       {past.length ? (

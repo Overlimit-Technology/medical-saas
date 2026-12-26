@@ -99,6 +99,14 @@ export function formatChileTime(date: Date): string {
   }).format(date);
 }
 
+/** Una fecha guardada como AAAA-MM-DD, como se lee: «22 dic» o, si es de otro año, «22 dic 2025». */
+export function readableDay(dateStr: string, today: string = chileDateString(new Date())): string {
+  const year = dateStr.slice(0, 4) === today.slice(0, 4) ? undefined : ("numeric" as const);
+  const date = new Date(`${dateStr.slice(0, 10)}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return dateStr;
+  return new Intl.DateTimeFormat("es-CL", { timeZone: "UTC", day: "numeric", month: "short", year }).format(date).replace(".", "").replace(/ de /g, " ");
+}
+
 export type ChileFormatStyle = "full" | "date" | "time" | "short";
 
 /**

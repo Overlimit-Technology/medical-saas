@@ -322,12 +322,12 @@ export default function FichaPaciente({ id }: { id: string }) {
               ) : null}
               {p.email ? (
                 <a href={`mailto:${p.email}`} className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-accent-strong hover:underline">
-                  <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden /> <span className="truncate">{p.email}</span>
+                  <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden /> <span className="min-w-0 [overflow-wrap:anywhere]">{p.email}</span>
                 </a>
               ) : null}
             </div>
           </div>
-          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <div className="flex w-full flex-wrap gap-2 2xl:w-auto">
             {can.agenda ? (
               <Button icon={CalendarPlus} onClick={() => router.push(`/agenda?paciente=${p.id}`)}>Agendar cita</Button>
             ) : null}

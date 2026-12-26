@@ -1,5 +1,6 @@
 "use client";
 
+import { readableDay } from "@/lib/chileTime";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Download, FileText, Paperclip, Plus, Receipt } from "lucide-react";
@@ -507,7 +508,7 @@ export default function Expenses({ isAdmin }: { isAdmin: boolean }) {
                       <tbody>
                         {data.items.map((i) => (
                           <tr key={i.id} className="border-b border-line align-top last:border-b-0">
-                            <td className="whitespace-nowrap px-4 py-2.5 text-ink-2">{i.date}</td>
+                            <td className="whitespace-nowrap px-4 py-2.5 text-ink-2">{readableDay(i.date)}</td>
                             <td className="px-2 py-2.5">
                               <span className="block font-medium text-ink">{i.description}</span>
                               <span className="block text-[12px] text-ink-3">
@@ -527,9 +528,9 @@ export default function Expenses({ isAdmin }: { isAdmin: boolean }) {
                               ) : null}
                               <span className="mt-1 block text-[12px] text-ink-3">
                                 {i.status === "PAID" && i.paidDate
-                                  ? `Pagado el ${i.paidDate}${i.method ? ` · ${EXPENSE_METHOD_LABEL[i.method as ExpenseMethod] ?? i.method}` : ""}`
+                                  ? `Pagado el ${readableDay(i.paidDate)}${i.method ? ` · ${EXPENSE_METHOD_LABEL[i.method as ExpenseMethod] ?? i.method}` : ""}`
                                   : i.dueDate
-                                    ? `Vence el ${i.dueDate}`
+                                    ? `Vence el ${readableDay(i.dueDate)}`
                                     : null}
                               </span>
                             </td>
@@ -615,7 +616,7 @@ export default function Expenses({ isAdmin }: { isAdmin: boolean }) {
                       {p.description}
                     </span>
                     <span className="block text-[12.5px] text-ink-2">
-                      {p.categoryName} · {p.dueDate ? `vence el ${p.dueDate}` : "sin vencimiento"}
+                      {p.categoryName} · {p.dueDate ? `vence el ${readableDay(p.dueDate)}` : "sin vencimiento"}
                     </span>
                   </span>
                   <span className="flex items-center gap-3">

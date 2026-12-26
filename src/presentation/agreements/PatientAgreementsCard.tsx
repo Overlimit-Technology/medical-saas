@@ -1,5 +1,6 @@
 "use client";
 
+import { chileDateString, readableDay } from "@/lib/chileTime";
 import { useCallback, useEffect, useState } from "react";
 import { Handshake, Plus, X } from "lucide-react";
 import { Badge, Button, Card, CardHeader, ErrorState, Field, Input, Select, SidePanel, SkeletonRows, useConfirm, useToast } from "@/presentation/ui";
@@ -129,12 +130,12 @@ export default function PatientAgreementsCard({ patientId, canEdit }: { patientI
                   <span className="block text-[12.5px] text-ink-2">
                     {AGREEMENT_KIND_LABEL[i.agreement.kind]}
                     {i.memberNumber ? ` · N.º ${i.memberNumber}` : " · sin N.º de afiliado"}
-                    {i.validTo ? ` · hasta ${i.validTo}` : ""}
+                    {i.validTo ? ` · hasta el ${readableDay(i.validTo)}` : ""}
                   </span>
                 </span>
               </button>
               <span className="flex items-center gap-2">
-                {i.validTo && i.validTo < new Date().toISOString().slice(0, 10) ? <Badge tone="warning">Vencido</Badge> : null}
+                {i.validTo && i.validTo < chileDateString(new Date()) ? <Badge tone="warning">Vencido</Badge> : null}
                 {canEdit ? (
                   <button
                     type="button"

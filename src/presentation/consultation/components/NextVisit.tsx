@@ -165,7 +165,7 @@ export default function NextVisit({ appointmentId, state, actions, repo, readOnl
           </div>
           <div>
             <p className={`mb-1.5 ${ui.label}`}>¿Cada cuánto?</p>
-            <Select value={String(closure.every)} disabled={readOnly} onChange={(v) => plan({ every: Number(v) })} options={FREQUENCIES.map((f) => ({ value: String(f.every), label: f.label }))} />
+            <Select ariaLabel="¿Cada cuánto?" value={String(closure.every)} disabled={readOnly} onChange={(v) => plan({ every: Number(v) })} options={FREQUENCIES.map((f) => ({ value: String(f.every), label: f.label }))} />
           </div>
         </div>
       ) : null}

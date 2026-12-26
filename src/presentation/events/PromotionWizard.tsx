@@ -51,7 +51,7 @@ function Radio({ selected, onClick, icon: Icon, title, hint }: { selected: boole
       role="radio"
       aria-checked={selected}
       onClick={onClick}
-      className={cn("flex items-start gap-3 rounded-2xl border px-4 py-3 text-left transition", selected ? "border-accent bg-accent-mist ring-2 ring-accent/25" : "border-white/80 bg-white/60 hover:bg-white/85")}
+      className={cn("flex items-start gap-3 rounded-2xl border px-4 py-3 text-left transition", selected ? "border-accent bg-accent-mist ring-2 ring-accent/25" : "border-line bg-[#ffffff] hover:border-slate-400")}
     >
       <span className={cn("mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2", selected ? "border-accent" : "border-slate-300")}>
         {selected ? <span className="h-2.5 w-2.5 rounded-full bg-accent" /> : null}

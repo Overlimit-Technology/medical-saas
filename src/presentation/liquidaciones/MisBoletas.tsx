@@ -1,5 +1,6 @@
 "use client";
 
+import { chileDateString } from "@/lib/chileTime";
 import { DateField } from "@/presentation/ui/DateField";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -83,7 +84,7 @@ function InvoiceCard({
   const [message, setMessage] = useState<string | null>(null);
 
   const closed = invoice.status === "PAID" || invoice.status === "CANCELLED";
-  const today = new Date().toISOString().slice(0, 10);
+  const today = chileDateString(new Date());
 
   const send = async (url: string, body: unknown, okMessage: string) => {
     setBusy(true);

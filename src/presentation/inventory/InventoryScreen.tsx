@@ -847,7 +847,7 @@ function TreatmentSupplies({ data, treatments, onChanged }: { data: Overview; tr
                 {lines.map((l, i) => (
                   <div key={i} className="flex items-center gap-2">
                     <div className="min-w-0 flex-1">
-                      <Select value={l.productId} onChange={(v) => setLines(lines.map((x, j) => (j === i ? { ...x, productId: v } : x)))} options={data.items.map((p) => ({ value: p.id, label: `${p.name} (${p.unit})` }))} />
+                      <Select ariaLabel="Insumo que se usa" value={l.productId} onChange={(v) => setLines(lines.map((x, j) => (j === i ? { ...x, productId: v } : x)))} options={data.items.map((p) => ({ value: p.id, label: `${p.name} (${p.unit})` }))} />
                     </div>
                     <Input aria-label="Cantidad por sesión" className="w-24" type="number" min={1} value={l.quantity} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, quantity: e.target.value } : x)))} />
                     <Button size="sm" variant="ghost" icon={Trash2} aria-label="Quitar insumo" onClick={() => setLines(lines.filter((_, j) => j !== i))} />

@@ -176,6 +176,12 @@ export default function EventWizard({
 
   const endsAfterStart = wallMinutes(draft.endDate, draft.endTime) > wallMinutes(draft.startDate, draft.startTime);
   const step0Ready = draft.location === "CLINIC" ? Boolean(draft.boxId) : draft.location === "OTHER" ? draft.locationText.trim().length > 0 : false;
+  const missing =
+    step === 0
+      ? !draft.location ? "Elige dónde será." : step0Ready ? null : draft.location === "CLINIC" ? "Elige la sala." : "Escribe el lugar."
+      : step === 1
+        ? !draft.title.trim() ? "Falta el nombre del evento." : !draft.startDate || !draft.startTime || !draft.endDate || !draft.endTime ? "Falta la fecha o la hora." : !endsAfterStart ? "El término tiene que ser después del inicio." : uploading ? "Espera a que suba la imagen." : null
+        : null;
   const step1Ready = draft.title.trim().length > 0 && Boolean(draft.startDate && draft.startTime && draft.endDate && draft.endTime) && endsAfterStart;
 
   const boxName = options.boxes.find((b) => b.id === draft.boxId)?.name ?? "";
@@ -297,7 +303,7 @@ export default function EventWizard({
                     onClick={() => set({ location: o.value })}
                     className={cn(
                       "flex items-start gap-3 rounded-2xl border px-4 py-3.5 text-left transition",
-                      selected ? "border-accent bg-accent-mist ring-2 ring-accent/25" : "border-white/80 bg-white/60 hover:bg-white/85"
+                      selected ? "border-accent bg-accent-mist ring-2 ring-accent/25" : "border-line bg-[#ffffff] hover:border-slate-400"
                     )}
                   >
                     <span className={cn("mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2", selected ? "border-accent" : "border-slate-300")}>
@@ -529,7 +535,8 @@ export default function EventWizard({
             Atrás
           </button>
         ) : null}
-        <div className="ml-auto flex gap-2">
+        {missing ? <p className="min-w-0 text-[13px] text-slate-600" role="status">{missing}</p> : null}
+        <div className="ml-auto flex shrink-0 gap-2">
           <button type="button" onClick={onClose} className={btnClass("quiet", "sm")}>
             Cancelar
           </button>

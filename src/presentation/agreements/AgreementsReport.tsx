@@ -1,5 +1,6 @@
 "use client";
 
+import { readableDay } from "@/lib/chileTime";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Download, Handshake } from "lucide-react";
@@ -248,7 +249,7 @@ export default function AgreementsReport({ isAdmin }: { isAdmin: boolean }) {
                           {i.invoiceRef ? (
                             <span className="mt-1 block text-[12px] text-ink-3">
                               Factura {i.invoiceRef}
-                              {i.dueDate ? ` · vence ${i.dueDate}` : ""}
+                              {i.dueDate ? ` · vence el ${readableDay(i.dueDate)}` : ""}
                             </span>
                           ) : null}
                           {i.status === "PAID" && i.paidAmount !== null && i.paidAmount !== i.amount ? (

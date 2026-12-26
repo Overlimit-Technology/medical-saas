@@ -45,6 +45,26 @@ const nextConfig = {
     config.module.rules.push({ test: /\.wasm$/, type: "asset/resource" });
     return config;
   },
+  async headers() {
+    // Ningún otro sitio puede mostrar Zensya dentro del suyo para engañar a alguien. Excepciones: el chat y los formularios
+    // que las clínicas ponen en su propia página (`/chat-sitio/…` y `/f/…`).
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+      {
+        source: "/((?!chat-sitio/|f/).*)",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return RENAMES.flatMap(([from, to]) => [
       { source: from, destination: to, permanent: false },

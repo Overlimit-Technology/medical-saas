@@ -45,6 +45,7 @@ export default function Referral({ state, actions, readOnly }: VisitProps) {
           <div>
             <p className={`mb-1.5 ${ui.label}`}>¿Con quién?</p>
             <Select
+              ariaLabel="¿Con quién?"
               value={other ? OTHER : closure.referTo}
               disabled={readOnly}
               placeholder="Elegir"

@@ -1,5 +1,6 @@
 "use client";
 
+import { readableDay } from "@/lib/chileTime";
 import { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
@@ -328,7 +329,7 @@ function TeamCard({ a }: { a: AdminData }) {
               <Avatar name={v.userName} size={32} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{v.userName}</span>
-                <span className="block text-xs text-ink-3">{v.startDate} al {v.endDate}</span>
+                <span className="block text-xs text-ink-3">Del {readableDay(v.startDate)} al {readableDay(v.endDate)}</span>
               </span>
             </li>
           ))}
