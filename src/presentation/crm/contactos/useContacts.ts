@@ -10,6 +10,7 @@ import {
   type ContactFilters,
   type Lifecycle,
 } from "@/lib/crm/contacts";
+import { chileDateString } from "@/lib/chileTime";
 import { ENGAGEMENT_TIER_LABEL } from "@/lib/crm/engagement";
 import type { ChannelConsent, ConsentChannel } from "@/lib/crm/contacts";
 import { CHANNEL_LABELS, type LeadChannel } from "@/domain/leads/entities/Lead";
@@ -271,11 +272,11 @@ export function useContacts() {
           channelLabel(c.channel),
           c.stage ? `${c.stage.pipeline ? `${c.stage.pipeline} · ` : ""}${c.stage.name}` : "",
           `${c.score} (${ENGAGEMENT_TIER_LABEL[c.tier]})`,
-          c.lastTouchAt ? c.lastTouchAt.slice(0, 10) : "",
-          c.createdAt.slice(0, 10),
+          c.lastTouchAt ? chileDateString(new Date(c.lastTouchAt)) : "",
+          chileDateString(new Date(c.createdAt)),
         ]),
       );
-      downloadText(`contactos-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+      downloadText(`contactos-${chileDateString(new Date())}.csv`, csv);
       void post("/api/crm/contacts/export", { count: rows.length, list: label });
       toast({ message: `${rows.length} ${rows.length === 1 ? "contacto exportado" : "contactos exportados"}.`, tone: "success" });
     },

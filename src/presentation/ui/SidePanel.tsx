@@ -11,6 +11,13 @@ import { cn } from "./cn";
 /** Paneles abiertos, el último arriba: Escape cierra solo ese. */
 const stack: symbol[] = [];
 
+/** Muestra el último aviso del formulario si quedó fuera de la vista. */
+function revealAlert(body: HTMLElement | null) {
+  const alerts = body?.querySelectorAll('[role="alert"]');
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  alerts?.[alerts.length - 1]?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+}
+
 /** En el celular el panel ocupa toda la pantalla: ahí no hay nada detrás que se pueda usar. */
 function useFullScreen() {
   const [full, setFull] = useState(false);
@@ -103,6 +110,24 @@ export function SidePanel({
     };
   }, [open, blocking]);
 
+  // Al guardar, si lo que falta se avisa más abajo o más arriba, el panel se desplaza hasta mostrarlo.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const pressedAt = useRef(0);
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!open || !mounted || !body) return;
+    const isAlert = (n: Node) => n instanceof Element && (n.matches('[role="alert"]') || n.querySelector('[role="alert"]') !== null);
+    const watch = new MutationObserver((changes) => {
+      if (Date.now() - pressedAt.current < 20_000 && changes.some((c) => Array.from(c.addedNodes).some(isAlert))) revealAlert(body);
+    });
+    watch.observe(body, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [open, mounted, target]);
+  const pressed = () => {
+    pressedAt.current = Date.now();
+    requestAnimationFrame(() => revealAlert(bodyRef.current));
+  };
+
   if (!target || !mounted) return null;
   return createPortal(
     <div className={cn("fixed inset-0 z-[9000]", !blocking && "pointer-events-none")}>
@@ -133,9 +158,9 @@ export function SidePanel({
           </div>
           <IconButton icon={X} label="Cerrar" onClick={onClose} />
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">{children}</div>
+        <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-5">{children}</div>
         {notice ? <div className="border-t border-white/70 px-5 pt-4">{notice}</div> : null}
-        {footer ? <footer className={cn("flex flex-col-reverse gap-2 px-5 py-4 sm:flex-row sm:justify-end", !notice && "border-t border-white/70")}>{footer}</footer> : null}
+        {footer ? <footer onClick={pressed} className={cn("flex flex-col-reverse gap-2 px-5 py-4 sm:flex-row sm:justify-end", !notice && "border-t border-white/70")}>{footer}</footer> : null}
       </div>
     </div>,
     target,

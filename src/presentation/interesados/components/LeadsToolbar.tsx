@@ -6,6 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Download, Ellipsis, Gauge, KanbanSquare, LayoutTemplate, List, Plus, Search, Settings2, SlidersHorizontal, Upload, X } from "lucide-react";
+import { chileDateString } from "@/lib/chileTime";
 import type { DoctorOption, LeadChannel } from "@/domain/leads/entities/Lead";
 import { CHANNEL_LABELS, PRIORITY_LABELS } from "@/domain/leads/entities/Lead";
 import type { PipelineColumn } from "@/domain/leads/entities/Pipeline";
@@ -90,7 +91,7 @@ export default function LeadsToolbar(p: Props) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `interesados-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `interesados-${chileDateString(new Date())}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

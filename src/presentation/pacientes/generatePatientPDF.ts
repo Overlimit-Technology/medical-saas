@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { chileDateString } from "@/lib/chileTime";
 import type { PatientDetail, PatientAppointment } from "@/domain/patients/entities/Patient";
 import type { PatientTreatmentItem } from "./types";
 import { professionalName } from "@/lib/people/professionalName";
@@ -329,6 +330,6 @@ export function generatePatientPDF({
   const slug = `${patient.firstName}-${patient.lastName}`
     .toLowerCase()
     .replace(/\s+/g, "-");
-  const dateSlug = new Date().toISOString().slice(0, 10);
+  const dateSlug = chileDateString(new Date());
   doc.save(`resumen-${slug}-${dateSlug}.pdf`);
 }
