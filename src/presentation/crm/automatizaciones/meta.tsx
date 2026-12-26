@@ -50,14 +50,14 @@ const stageName = (refs: Refs, id: string) => (name(refs.columns, id) ?? "una et
 
 /** «Cuando…» en una frase. */
 export function triggerSentence(t: FlowTrigger | null, refs: Refs) {
-  if (!t) return "Disparador sin definir";
+  if (!t) return "Falta elegir cuándo empieza";
   switch (t.type) {
     case "lead_created":
       return t.channel ? `Llega un interesado nuevo por ${name(CHANNELS, t.channel) ?? t.channel}` : "Llega un interesado nuevo";
     case "form_submitted":
       return t.formId ? `Alguien envía «${name(refs.forms, t.formId) ?? "un formulario"}»` : "Alguien envía cualquier formulario";
     case "meta_lead":
-      return t.formId ? `Llega un lead del formulario de Meta «${name(refs.metaForms ?? [], t.formId) ?? t.formId}»` : "Llega un lead de cualquier formulario de Meta";
+      return t.formId ? `Alguien deja sus datos en el anuncio «${name(refs.metaForms ?? [], t.formId) ?? t.formId}»` : "Alguien deja sus datos en un anuncio de Facebook o Instagram";
     case "stage_changed":
       return t.columnId ? `Un interesado entra a «${stageName(refs, t.columnId)}»` : "Un interesado entra a una etapa (sin elegir)";
     case "lead_idle":
@@ -94,9 +94,9 @@ export function stepSentence(s: FlowStep, refs: Refs) {
     case "email":
       return s.subject;
     case "enroll_flow":
-      return name(refs.flows, s.flowId) ? `En «${name(refs.flows, s.flowId)}»` : "Elige el flujo";
+      return name(refs.flows, s.flowId) ? `En «${name(refs.flows, s.flowId)}»` : "Elige la automatización";
     case "exit_flow":
-      return s.flowId ? `De «${name(refs.flows, s.flowId) ?? "un flujo"}»` : "De todos los demás flujos";
+      return s.flowId ? `De «${name(refs.flows, s.flowId) ?? "una automatización"}»` : "De todas las demás";
     case "webhook":
       return s.url.replace(/^https:\/\//, "") || "Escribe la dirección";
   }
@@ -105,7 +105,7 @@ export function stepSentence(s: FlowStep, refs: Refs) {
 /** Subtítulo de un nodo del lienzo. */
 export function nodeSentence(n: GraphNode, trigger: FlowTrigger | null, refs: Refs) {
   if (n.kind === "trigger") return triggerSentence(trigger, refs);
-  if (n.kind === "split") return `A ${n.percentA}% · B ${100 - n.percentA}%`;
+  if (n.kind === "split") return `${n.percentA}% por un lado y ${100 - n.percentA}% por el otro`;
   if (n.kind === "sticky") return n.text;
   if (n.kind === "condition" || n.kind === "wait_until") {
     const c = n.cond;

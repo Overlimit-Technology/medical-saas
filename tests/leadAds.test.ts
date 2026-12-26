@@ -62,7 +62,7 @@ test("2.7 · webhook leadgen: se lee el cambio de la página y se suscribe el ca
   assert.equal(events[0].formId, "9000000000000001");
   assert.deepEqual(parseLeadgen({ object: "instagram", entry: [] }), []);
   assert.ok(PAGE_SUBSCRIBED_FIELDS.split(",").includes("leadgen"));
-  assert.equal(TRIGGER_LABEL.meta_lead, "Nuevo lead de Meta");
+  assert.equal(TRIGGER_LABEL.meta_lead, "Alguien deja sus datos en un anuncio");
   assert.ok(triggerSchema.safeParse({ type: "meta_lead", formId: null }).success);
 });
 

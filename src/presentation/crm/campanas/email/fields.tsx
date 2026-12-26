@@ -33,7 +33,7 @@ function AlignPicker({ value, onChange }: { value: Align; onChange: (v: Align) =
   );
 }
 
-const textHint = <p className="text-[11.5px] leading-relaxed text-slate-400">Las etiquetas con fondo (como «Nombre del paciente») se cambian por los datos de cada persona al enviar.</p>;
+const textHint = <p className="text-xs leading-relaxed text-slate-400">Las etiquetas con fondo (como «Nombre del paciente») se cambian por los datos de cada persona al enviar.</p>;
 
 type ImageBlock = Extract<EmailBlock, { type: "image" }>;
 
@@ -75,14 +75,14 @@ function ImageFields({ block: b, styles, onChange }: { block: ImageBlock; styles
       </Field>
 
       <div className="flex flex-col gap-2 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3">
-        <p className="text-[13px] font-bold text-slate-900">Botón y enlaces sobre la imagen</p>
-        <p className="text-[12px] leading-relaxed text-slate-500">Para piezas ya diseñadas: pon un botón encima o marca partes de la imagen que lleven a distintos enlaces.</p>
-        {summary ? <p className="text-[12px] font-semibold text-accent-strong">{summary}</p> : null}
+        <p className="text-sm font-bold text-slate-900">Botón y enlaces sobre la imagen</p>
+        <p className="text-xs leading-relaxed text-slate-500">Para piezas ya diseñadas: pon un botón encima o marca partes de la imagen que lleven a distintos enlaces.</p>
+        {summary ? <p className="text-xs font-semibold text-accent-strong">{summary}</p> : null}
         <button type="button" className={btnClass("quiet", "sm")} disabled={!src || !sliceable} onClick={() => setZonesOpen(true)}>
           <MousePointerClick className="h-4 w-4" /> {summary ? "Editar zonas y botón" : "Agregar zonas o botón"}
         </button>
-        {src && !sliceable ? <p className="text-[11.5px] leading-relaxed text-amber-600">Sube la imagen con «Subir» o elígela de la Biblioteca para usar zonas y botón encima. Con un enlace externo, la imagen completa lleva a un solo enlace.</p> : null}
-        {!src ? <p className="text-[11.5px] text-slate-400">Primero elige una imagen.</p> : null}
+        {src && !sliceable ? <p className="text-xs leading-relaxed text-amber-600">Sube la imagen con «Subir» o elígela de la Biblioteca para usar zonas y botón encima. Con un enlace externo, la imagen completa lleva a un solo enlace.</p> : null}
+        {!src ? <p className="text-xs text-slate-400">Primero elige una imagen.</p> : null}
       </div>
 
       <Field label={b.zones.length ? "El resto de la imagen lleva a (opcional)" : "Al hacer clic, lleva a (opcional)"} hint="Por ejemplo tu reserva online (https://…)">
@@ -136,7 +136,7 @@ export function BlockFields({ block: b, styles, onChange }: { block: EmailBlock;
           <Field label="Texto del botón">
             <ChipField ariaLabel="Texto del botón" maxLength={60} value={b.label} onChange={(label) => onChange({ ...b, label })} />
           </Field>
-          <Field label="Lleva a" hint="Una dirección https://, por ejemplo tu reserva online o un formulario de Captación">
+          <Field label="Lleva a" hint="Una dirección https://, por ejemplo tu reserva online o uno de tus formularios">
             <div>
               <input className={crmInput} maxLength={1000} value={b.url} onChange={(e) => onChange({ ...b, url: e.target.value })} />
               <QuickLinks onPick={(url) => onChange({ ...b, url })} />
@@ -148,7 +148,7 @@ export function BlockFields({ block: b, styles, onChange }: { block: EmailBlock;
     case "image":
       return <ImageFields block={b} styles={styles} onChange={onChange} />;
     case "divider":
-      return <p className="text-[13px] text-slate-500">Una línea suave para separar secciones.</p>;
+      return <p className="text-sm text-slate-500">Una línea suave para separar secciones.</p>;
     case "spacer":
       return (
         <Field label={`Alto: ${b.height} px`}>
@@ -189,7 +189,7 @@ export function BlockFields({ block: b, styles, onChange }: { block: EmailBlock;
     case "logo":
       return (
         <div className="flex flex-col gap-3">
-          <p className="text-[12.5px] text-slate-500">Usa el logo de la sede (Configuración). Si no hay logo, muestra el nombre.</p>
+          <p className="text-[13px] text-slate-500">Usa el logo de la sede (Configuración). Si no hay logo, muestra el nombre.</p>
           <Field label={`Ancho: ${b.width} px`}>
             <input type="range" min={40} max={240} value={b.width} onChange={(e) => onChange({ ...b, width: Number(e.target.value) })} className="accent-[rgb(var(--rd-accent-strong))]" />
           </Field>
@@ -224,7 +224,7 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
     <Field label={label}>
       <span className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-2">
         <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="h-6 w-8 cursor-pointer rounded border-0 bg-transparent p-0" aria-label={label} />
-        <input value={value} onChange={(e) => /^#[0-9a-f]{0,6}$/i.test(e.target.value) && e.target.value.length === 7 && onChange(e.target.value)} className="min-w-0 flex-1 bg-transparent font-mono text-[12.5px] uppercase outline-none" aria-label={`${label} en hexadecimal`} />
+        <input value={value} onChange={(e) => /^#[0-9a-f]{0,6}$/i.test(e.target.value) && e.target.value.length === 7 && onChange(e.target.value)} className="min-w-0 flex-1 bg-transparent font-mono text-[13px] uppercase outline-none" aria-label={`${label} en hexadecimal`} />
       </span>
     </Field>
   );

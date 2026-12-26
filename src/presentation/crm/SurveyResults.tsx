@@ -105,7 +105,7 @@ export default function SurveyResults({ data, canEdit, toggleAction }: {
             <Stat label="Nota promedio" value={stats.average === null ? "—" : `${stats.average.toLocaleString("es-CL")} / 5`} />
             <Stat label="Satisfechos" value={stats.satisfiedRate === null ? "—" : `${stats.satisfiedRate}%`} hint="Nota 4 o 5" />
             <Stat label="Respuestas" value={String(stats.responded)} hint={`de ${stats.sent} enviadas`} />
-            <Stat label="Tasa de respuesta" value={`${stats.responseRate}%`} />
+            <Stat label="Respondieron" value={`${stats.responseRate}%`} />
           </div>
 
           {stats.responded > 0 ? (

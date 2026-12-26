@@ -95,7 +95,7 @@ export default function LeadTable({ leads, columns, doctors, sort, now, recentMo
             type="button"
             onClick={() => onSort(key)}
             className={cn(
-              "group inline-flex items-center gap-1 rounded-full px-1.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.1em] transition-colors",
+              "group inline-flex items-center gap-1 rounded-full px-1.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] transition-colors",
               active ? "text-accent-strong" : "text-slate-500 hover:text-slate-900"
             )}
           >
@@ -103,7 +103,7 @@ export default function LeadTable({ leads, columns, doctors, sort, now, recentMo
             <Icon className={cn("h-3 w-3 transition-[opacity,transform] duration-300", !active && "opacity-0 group-hover:opacity-100")} strokeWidth={2.4} />
           </button>
         ) : (
-          <span className="px-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">{label}</span>
+          <span className="px-1.5 text-sm font-semibold text-slate-800">{label}</span>
         )}
       </div>
     );
@@ -152,15 +152,15 @@ export default function LeadTable({ leads, columns, doctors, sort, now, recentMo
                   )}
                 >
                   <div role="cell" className="flex min-w-0 items-center gap-2.5">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600" title={`Prioridad ${PRIORITY_LABELS[lead.priority].toLowerCase()}`}>
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600" title={`Prioridad ${PRIORITY_LABELS[lead.priority].toLowerCase()}`}>
                       {initialsOf(lead.name)}
                     </span>
                     <span className="min-w-0">
                       <span className="flex items-center gap-1.5">
-                        <span className="truncate text-[13.5px] font-semibold text-slate-900">{lead.name || "Sin nombre"}</span>
-                        {lead.converted ? <span className="shrink-0 rounded-full bg-success-soft px-1.5 py-px text-[9.5px] font-bold text-success">Paciente</span> : null}
+                        <span className="truncate text-sm font-semibold text-slate-900">{lead.name || "Sin nombre"}</span>
+                        {lead.converted ? <span className="shrink-0 rounded-full bg-success-soft px-1.5 py-px text-[11px] font-bold text-success">Paciente</span> : null}
                       </span>
-                      <span className="block truncate text-[11.5px] text-slate-500">{[lead.company, lead.sector, lead.phone].filter(Boolean).join(" · ") || "—"}</span>
+                      <span className="block truncate text-xs text-slate-500">{[lead.company, lead.sector, lead.phone].filter(Boolean).join(" · ") || "—"}</span>
                     </span>
                   </div>
 
@@ -169,35 +169,35 @@ export default function LeadTable({ leads, columns, doctors, sort, now, recentMo
                   </div>
 
                   <div role="cell">
-                    <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-600">
+                    <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
                       <ChannelIcon channel={lead.channel} className="h-3 w-3 text-slate-400" />
                       {CHANNEL_LABELS[lead.channel]}
                     </span>
                   </div>
 
-                  <div role="cell" className="text-[12px] text-slate-600" title={touch ? new Date(touch).toLocaleString("es-CL") : "Sin mensajes ni notas"}>
+                  <div role="cell" className="text-xs text-slate-600" title={touch ? new Date(touch).toLocaleString("es-CL") : "Sin mensajes ni notas"}>
                     {touch ? ago(touch, now) : <span className="text-slate-400">Sin contacto</span>}
                   </div>
 
                   <div role="cell" className="min-w-0">
-                    <span className={cn("flex min-w-0 items-center gap-1.5 text-[12px]", STEP_TEXT[step.tone])} title={step.detail}>
+                    <span className={cn("flex min-w-0 items-center gap-1.5 text-xs", STEP_TEXT[step.tone])} title={step.detail}>
                       <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", STEP_DOT[step.tone])} aria-hidden="true" />
                       <span className="truncate">{stepText(step)}</span>
                     </span>
                   </div>
 
                   {showDoctor ? (
-                    <div role="cell" className="min-w-0 truncate text-[12px] text-slate-600">
+                    <div role="cell" className="min-w-0 truncate text-xs text-slate-600">
                       {doc ? doc.name : <span className="text-slate-400">—</span>}
                     </div>
                   ) : null}
 
-                  <div role="cell" className="text-right text-[12.5px] font-semibold tabular-nums text-slate-800">
+                  <div role="cell" className="text-right text-[13px] font-semibold tabular-nums text-slate-800">
                     {(lead.estimatedBudget ?? 0) > 0 ? `$${(lead.estimatedBudget ?? 0).toLocaleString("es-CL")}` : <span className="font-normal text-slate-400">—</span>}
                   </div>
 
                   {showCreated ? (
-                    <div role="cell" className="text-[12px] tabular-nums text-slate-500">
+                    <div role="cell" className="text-xs tabular-nums text-slate-500">
                       {new Date(lead.createdAt).toLocaleDateString("es-CL", { day: "numeric", month: "short" })}
                     </div>
                   ) : null}
@@ -300,7 +300,7 @@ export function StagePicker({ value, columns, onChange, size = "sm" }: { value: 
         aria-label={`Etapa: ${current?.name ?? "sin etapa"}. Cambiar`}
         className={cn(
           "inline-flex max-w-full items-center gap-1.5 rounded-full font-semibold transition-[background-color,color,box-shadow] duration-500 [transition-timing-function:cubic-bezier(.22,1,.36,1)] hover:shadow-[0_0_0_3px_var(--t-ring)]",
-          size === "sm" ? "h-7 px-2.5 text-[11.5px]" : "h-9 px-3.5 text-[13px]"
+          size === "sm" ? "h-7 px-2.5 text-xs" : "h-9 px-3.5 text-sm"
         )}
         style={{ backgroundColor: `${color}1f`, color: "#0d1b2a", "--t-ring": `${color}33` } as CSSProperties}
       >
@@ -328,7 +328,7 @@ export function StagePicker({ value, columns, onChange, size = "sm" }: { value: 
                 if (c.id !== value) onChange(c.id);
               }}
               style={{ "--k": k } as CSSProperties}
-              className="zs-pop-item flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[12.5px] text-slate-700 transition-colors hover:bg-white"
+              className="zs-pop-item flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] text-slate-700 transition-colors hover:bg-white"
             >
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
               <span className="min-w-0 flex-1 truncate">{c.name}</span>

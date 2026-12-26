@@ -40,9 +40,9 @@ function Kpis({ items }: { items: Array<[string, React.ReactNode, string?]> }) {
     <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[18px] border border-slate-200/70 bg-slate-200/70 md:grid-cols-4">
       {items.map(([label, value, hint], i) => (
         <div key={label} className="zs-row-in bg-white px-4 py-3.5" style={{ "--k": i } as CSSProperties}>
-          <p className="text-[12px] text-slate-500">{label}</p>
+          <p className="text-[13px] text-slate-600">{label}</p>
           <p className="mt-1 font-display text-[24px] font-bold leading-none text-slate-900">{value}</p>
-          {hint ? <p className="mt-1 text-[11.5px] text-slate-400">{hint}</p> : null}
+          {hint ? <p className="mt-1 text-xs text-slate-400">{hint}</p> : null}
         </div>
       ))}
     </div>
@@ -59,11 +59,11 @@ function Bars({ data, label }: { data: Array<{ key: string; a: number; b?: numbe
             <span className="zs-col-grow relative block w-full overflow-hidden rounded-t-[4px] bg-accent/35" style={{ height: `${d.a ? Math.max(5, (d.a / max) * 100) : 2}%`, animationDelay: `${i * 18}ms` }}>
               {d.b ? <span className="absolute inset-x-0 bottom-0 block bg-accent" style={{ height: `${(d.b / Math.max(1, d.a)) * 100}%` }} /> : null}
             </span>
-            <span className="pointer-events-none absolute -top-7 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-1.5 py-0.5 text-[11px] text-white group-hover:block">{d.title}</span>
+            <span className="pointer-events-none absolute -top-7 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-1.5 py-0.5 text-xs text-white group-hover:block">{d.title}</span>
           </span>
         ))}
       </div>
-      <div className="mt-1.5 flex justify-between text-[11px] text-slate-400">
+      <div className="mt-1.5 flex justify-between text-xs text-slate-400">
         <span>{data[0]?.key ? shortDay(data[0].key) : ""}</span>
         <span>{data.at(-1)?.key ? shortDay(data.at(-1)!.key) : ""}</span>
       </div>
@@ -82,11 +82,11 @@ export default function Reportes({ calls, audience }: { calls: Calls; audience: 
             <b className="font-semibold text-slate-800">
               <Odometer value={audience.totals.contacts} />
             </b>{" "}
-            contactos · <b className="font-semibold text-slate-800">{audience.totals.consent}</b> aceptan comunicaciones · <b className="font-semibold text-slate-800">{calls.total}</b> llamadas en 30 días
+            contactos · <b className="font-semibold text-slate-800">{audience.totals.consent}</b> aceptan recibir mensajes · <b className="font-semibold text-slate-800">{calls.total}</b> llamadas en 30 días
           </>
         }
       />
-      <Segmented label="Reporte" value={tab} onChange={setTab} items={[{ id: "embudo", label: "Embudo" }, { id: "audiencia", label: "Audiencia" }, { id: "llamadas", label: "Llamadas" }]} />
+      <Segmented label="Reporte" value={tab} onChange={setTab} items={[{ id: "embudo", label: "Interesados" }, { id: "audiencia", label: "Contactos" }, { id: "llamadas", label: "Llamadas" }]} />
       <div key={tab} className="zs-in">
         {tab === "embudo" ? <Pipeline /> : null}
         {tab === "audiencia" ? <AudienceTab a={audience} /> : null}
@@ -157,11 +157,11 @@ function Pipeline() {
     };
   }, [data, pipelineId, now]);
 
-  if (!data || !r) return <p className="flex items-center gap-2 text-[13px] text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Cargando…</p>;
+  if (!data || !r) return <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Cargando…</p>;
   return (
     <div className="flex flex-col gap-4">
       {data.pipelines.length > 1 ? (
-        <select className="h-9 w-64 rounded-xl border border-slate-200 bg-white px-3 text-[13px]" value={pipelineId} onChange={(e) => setPipelineId(e.target.value)} aria-label="Embudo">
+        <select className="h-9 w-64 rounded-xl border border-slate-200 bg-white px-3 text-sm" value={pipelineId} onChange={(e) => setPipelineId(e.target.value)} aria-label="Proceso">
           {data.pipelines.map((p) => (
             <option key={p.id} value={p.id}>
               {p.folder ? `${p.folder} · ` : ""}
@@ -172,17 +172,17 @@ function Pipeline() {
       ) : null}
       <Kpis
         items={[
-          ["Valor en el embudo", money(r.value)],
-          ["Pronóstico", money(r.forecast), "Valor × probabilidad de cada etapa"],
-          ["Días hasta ganar", r.velocity === null ? "—" : `${r.velocity} d`, "Promedio de los ganados"],
-          ["En riesgo", r.risk.length, "Más de 14 días en la misma etapa"],
+          ["En presupuestos abiertos", money(r.value)],
+          ["Podría entrar", money(r.forecast), "Según la etapa en que va cada persona"],
+          ["Demoran en decidir", r.velocity === null ? "—" : `${r.velocity} ${r.velocity === 1 ? "día" : "días"}`, "Promedio hasta ser paciente"],
+          ["Sin avanzar", r.risk.length, "Más de 14 días en la misma etapa"],
         ]}
       />
-      <section className="overflow-hidden rounded-[18px] border border-slate-200/70 bg-white">
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-slate-100 text-[11px] uppercase tracking-[0.1em] text-slate-400">
+      <section className="overflow-x-auto rounded-[18px] border border-slate-200/70 bg-white">
+        <table className="w-full text-left text-sm max-sm:[&_td]:px-3 max-sm:[&_th]:px-3 max-sm:[&_:is(td,th):nth-child(4)]:hidden max-sm:[&_:is(td,th):nth-child(6)]:hidden">
+          <thead className="border-b border-slate-100 text-[13px] text-slate-500">
             <tr>
-              {["Etapa", "Interesados", "Valor", "Días en la etapa", "Pasan a la siguiente", "Probabilidad"].map((h) => (
+              {["Etapa", "Personas", "Presupuestos", "Días en la etapa", "Pasan a la siguiente", "Se harán pacientes"].map((h) => (
                 <th key={h} className="px-4 py-2.5 font-semibold">
                   {h}
                 </th>
@@ -199,13 +199,13 @@ function Pipeline() {
                 </td>
                 <td className="px-4 py-2.5">{x.count}</td>
                 <td className="px-4 py-2.5">{money(x.value)}</td>
-                <td className={cn("px-4 py-2.5", x.days > 14 && "text-amber-700")}>{x.count ? `${x.days} d` : "—"}</td>
+                <td className={cn("px-4 py-2.5", x.days > 14 && "text-amber-700")}>{x.count ? `${x.days} ${x.days === 1 ? "día" : "días"}` : "—"}</td>
                 <td className="px-4 py-2.5">
                   {x.pass === null ? (
                     <span className="text-slate-300">—</span>
                   ) : (
                     <span className="flex items-center gap-2">
-                      <span className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
+                      <span className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100 max-sm:hidden">
                         <span className="zs-bar-grow block h-full rounded-full bg-accent" style={{ width: `${x.pass}%` }} />
                       </span>
                       {x.pass}%
@@ -219,25 +219,27 @@ function Pipeline() {
         </table>
       </section>
       {r.worst && r.worst.pass !== null && r.worst.pass < 50 ? (
-        <p className="rounded-[14px] bg-amber-50 px-4 py-3 text-[13px] text-amber-800">
-          Donde más se cae el embudo: <b>{r.worst.col.name}</b>, solo el {r.worst.pass}% pasa a la etapa siguiente. Revisa qué pasa ahí (tiempos de respuesta, seguimiento, precio).
+        <p className="rounded-[14px] bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Donde más gente se pierde: <b>{r.worst.col.name}</b>, solo el {r.worst.pass}% pasa a la etapa siguiente. Revisa qué pasa ahí (tiempos de respuesta, seguimiento, precio).
         </p>
       ) : null}
-      <Section title="Oportunidades en riesgo">
+      <Section title="Llevan mucho en la misma etapa">
         {r.risk.length ? (
           <ul className="divide-y divide-slate-100 overflow-hidden rounded-[18px] border border-slate-200/70 bg-white">
             {r.risk.map(({ l, days }) => (
               <li key={l.id}>
                 <Link href={`/crm/interesados?lead=${encodeURIComponent(l.id)}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50">
-                  <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-slate-900">{l.name || "Sin nombre"}</span>
-                  {l.estimatedBudget ? <span className="text-[12.5px] tabular-nums text-slate-600">{money(l.estimatedBudget)}</span> : null}
-                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11.5px] font-semibold text-amber-700">{days} d en la etapa</span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">{l.name || "Sin nombre"}</span>
+                  {l.estimatedBudget ? <span className="text-[13px] tabular-nums text-slate-600">{money(l.estimatedBudget)}</span> : null}
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
+                    {days} días<span className="max-sm:hidden"> en la etapa</span>
+                  </span>
                 </Link>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="rounded-[18px] border border-dashed border-slate-300/70 px-6 py-8 text-center text-[13px] text-slate-500">Nadie lleva más de 14 días en la misma etapa.</p>
+          <p className="rounded-[18px] border border-dashed border-slate-300/70 px-6 py-8 text-center text-sm text-slate-500">Nadie lleva más de 14 días en la misma etapa.</p>
         )}
       </Section>
     </div>
@@ -252,22 +254,22 @@ function AudienceTab({ a }: { a: Audience }) {
       <Kpis
         items={[
           ["Contactos", a.totals.contacts],
-          ["Aceptan comunicaciones", a.totals.consent, `${pct(a.totals.consent, a.totals.contacts)}% del total`],
-          ["Sin respuesta", a.totals.unknown, "Nunca se les preguntó"],
-          ["Se dieron de baja", a.totals.optOut],
+          ["Aceptan recibir mensajes", a.totals.consent, `${pct(a.totals.consent, a.totals.contacts)}% del total`],
+          ["Falta preguntarles", a.totals.unknown, "Todavía no dicen si aceptan"],
+          ["No quieren mensajes", a.totals.optOut],
         ]}
       />
       <section className="rounded-[18px] border border-slate-200/70 bg-white p-5">
-        <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Llegaron por semana (12 semanas) · interesados y, en color, consentimientos nuevos</p>
-        <Bars label="Contactos nuevos por semana" data={a.weeks.map((w) => ({ key: w.week, a: w.leads + w.patients, b: Math.min(w.consents, w.leads + w.patients), title: `Semana del ${shortDay(w.week)}: ${w.leads} interesados, ${w.patients} pacientes, ${w.consents} aceptaron, ${w.optOuts} bajas` }))} />
+        <p className="mb-4 text-sm font-semibold text-slate-800">Llegaron por semana (12 semanas) · en color, los que aceptaron recibir mensajes</p>
+        <Bars label="Contactos nuevos por semana" data={a.weeks.map((w) => ({ key: w.week, a: w.leads + w.patients, b: Math.min(w.consents, w.leads + w.patients), title: `Semana del ${shortDay(w.week)}: ${w.leads} interesados, ${w.patients} pacientes, ${w.consents} aceptaron mensajes, ${w.optOuts} ya no quieren` }))} />
       </section>
       <Section title="Listas">
         <ul className="flex flex-col gap-2 rounded-[18px] border border-slate-200/70 bg-white p-4">
           {a.lists.map((l, i) => (
-            <li key={`${l.name}-${i}`} className="grid grid-cols-[minmax(0,220px)_1fr_48px] items-center gap-3 text-[13px]">
+            <li key={`${l.name}-${i}`} className="grid grid-cols-[minmax(0,1.4fr)_1fr_40px] items-center sm:grid-cols-[minmax(0,220px)_1fr_48px] gap-3 text-sm">
               <span className="truncate text-slate-700">
                 {l.name}
-                {l.saved ? <span className="ml-1.5 text-[11px] text-slate-400">guardada</span> : null}
+                {l.saved ? <span className="ml-1.5 text-xs text-slate-400">guardada</span> : null}
               </span>
               <span className="h-2 overflow-hidden rounded-full bg-slate-100">
                 <span className="zs-bar-grow block h-full rounded-full bg-accent" style={{ width: `${Math.max(2, (l.count / max) * 100)}%`, animationDelay: `${i * 40}ms` }} />
@@ -295,14 +297,14 @@ function CallsTab({ c }: { c: Calls }) {
         ]}
       />
       <section className="rounded-[18px] border border-slate-200/70 bg-white p-5">
-        <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Llamadas por día · en color, las que contestaron</p>
+        <p className="mb-4 text-sm font-semibold text-slate-800">Llamadas por día · en color, las que contestaron</p>
         <Bars label="Llamadas por día" data={c.byDay.map((d) => ({ key: d.day, a: d.total, b: d.connected, title: `${shortDay(d.day)}: ${d.total} llamadas, ${d.connected} contestaron` }))} />
       </section>
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title="Resultados">
           <ul className="flex flex-col gap-2 rounded-[18px] border border-slate-200/70 bg-white p-4">
             {c.byOutcome.map((o, i) => (
-              <li key={o.key} className="grid grid-cols-[150px_1fr_40px] items-center gap-3 text-[13px]">
+              <li key={o.key} className="grid grid-cols-[minmax(0,130px)_1fr_36px] items-center sm:grid-cols-[150px_1fr_40px] gap-3 text-sm">
                 <span className="truncate text-slate-700">{o.label}</span>
                 <span className="h-2 overflow-hidden rounded-full bg-slate-100">
                   <span className="zs-bar-grow block h-full rounded-full bg-accent" style={{ width: `${o.count ? Math.max(3, (o.count / maxO) * 100) : 0}%`, animationDelay: `${i * 40}ms` }} />
@@ -316,16 +318,16 @@ function CallsTab({ c }: { c: Calls }) {
           {c.byAgent.length ? (
             <ul className="divide-y divide-slate-100 overflow-hidden rounded-[18px] border border-slate-200/70 bg-white">
               {c.byAgent.map((a, i) => (
-                <li key={`${a.name}-${i}`} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
-                  <span className="w-5 text-[12px] font-semibold text-slate-400">{i + 1}</span>
+                <li key={`${a.name}-${i}`} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                  <span className="w-5 text-xs font-semibold text-slate-400">{i + 1}</span>
                   <span className="min-w-0 flex-1 truncate font-semibold text-slate-900">{a.name}</span>
                   <span className="tabular-nums text-slate-600">{a.total} llamadas</span>
-                  <span className="w-24 text-right tabular-nums text-slate-500">{pct(a.connected, a.total)}% contestan</span>
+                  <span className="text-right tabular-nums text-slate-500 sm:w-28">{pct(a.connected, a.total)}% contestan</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="rounded-[18px] border border-dashed border-slate-300/70 px-6 py-8 text-center text-[13px] text-slate-500">Todavía no hay llamadas registradas. Se registran desde Contactos › Llamar en cola.</p>
+            <p className="rounded-[18px] border border-dashed border-slate-300/70 px-6 py-8 text-center text-sm text-slate-500">Todavía no hay llamadas registradas. Se anotan en Contactos, con «Llamar a la lista».</p>
           )}
         </Section>
       </div>

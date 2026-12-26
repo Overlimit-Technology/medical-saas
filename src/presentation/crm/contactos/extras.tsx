@@ -82,7 +82,7 @@ export function FieldsManager({ open, defs, onClose, onSaved }: { open: boolean;
           <Plus className="h-4 w-4" /> Agregar campo
         </button>
       ) : null}
-      <p className="mt-3 text-[12px] leading-relaxed text-slate-500">Si quitas un campo, sus valores guardados no se borran: vuelven a verse si lo agregas otra vez con el mismo nombre.</p>
+      <p className="mt-3 text-xs leading-relaxed text-slate-500">Si quitas un campo, sus valores guardados no se borran: vuelven a verse si lo agregas otra vez con el mismo nombre.</p>
     </>
   );
   return (
@@ -117,7 +117,7 @@ export function FieldsTab({ contactKey, defs, values, editable, onSaved, onManag
   const dirty = JSON.stringify(draft) !== JSON.stringify(values);
   if (!defs.length)
     return (
-      <div className="rounded-[14px] border border-dashed border-slate-300/70 px-4 py-6 text-center text-[13px] text-slate-500">
+      <div className="rounded-[14px] border border-dashed border-slate-300/70 px-4 py-6 text-center text-sm text-slate-500">
         Aún no hay campos personalizados.
         <button type="button" className={btnClass("quiet", "sm", "!h-8 mx-auto mt-3")} onClick={onManage}>
           <Plus className="h-4 w-4" /> Crear campos
@@ -159,7 +159,7 @@ export function FieldsTab({ contactKey, defs, values, editable, onSaved, onManag
       ))}
       {editable ? (
         <div className="flex items-center justify-between gap-2">
-          <button type="button" className="text-[12.5px] font-medium text-accent-strong hover:underline" onClick={onManage}>
+          <button type="button" className="text-[13px] font-medium text-accent-strong hover:underline" onClick={onManage}>
             Editar campos
           </button>
           <button className={btnClass("primary", "sm", "!h-9")} disabled={busy || !dirty}>
@@ -197,8 +197,8 @@ export function LinkedTab({ contactKey }: { contactKey: string }) {
       alive = false;
     };
   }, [contactKey]);
-  if (error) return <p className="text-[13px] text-red-600">{error}</p>;
-  if (!data) return <p className="text-[13px] text-slate-400">Cargando…</p>;
+  if (error) return <p className="text-sm text-red-600">{error}</p>;
+  if (!data) return <p className="text-sm text-slate-400">Cargando…</p>;
   const groups: Array<{ title: string; icon: typeof ListTodo; rows: Array<{ id: string; main: string; sub: string; href?: string }> }> = [
     { title: "Tareas", icon: ListTodo, rows: data.tasks.map((t) => ({ id: t.id, main: t.title, sub: `${TASK_STATUS[t.status] ?? t.status}${t.dueAt ? ` · vence ${day(t.dueAt)}` : ""}`, href: "/tareas" })) },
     { title: "Citas", icon: CalendarDays, rows: data.appointments.map((a) => ({ id: a.id, main: new Date(a.startAt).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" }), sub: statusLabel(a.status) })) },
@@ -207,22 +207,22 @@ export function LinkedTab({ contactKey }: { contactKey: string }) {
     { title: "Correos de campaña", icon: Mail, rows: data.emails.map((e) => ({ id: e.id, main: e.name, sub: `${day(e.sentAt)}${e.clicked ? " · hizo clic" : e.opened ? " · lo abrió" : ""}`, href: `/crm/campanas/correo/${e.campaignId}` })) },
   ];
   const any = groups.some((g) => g.rows.length);
-  if (!any) return <p className="rounded-[14px] border border-dashed border-slate-300/70 px-4 py-6 text-center text-[13px] text-slate-500">Todavía no hay tareas, citas, eventos, flujos ni correos vinculados.</p>;
+  if (!any) return <p className="rounded-[14px] border border-dashed border-slate-300/70 px-4 py-6 text-center text-sm text-slate-500">Todavía no hay tareas, citas, eventos, flujos ni correos vinculados.</p>;
   return (
     <div className="flex flex-col gap-4">
       {groups
         .filter((g) => g.rows.length)
         .map((g) => (
           <section key={g.title}>
-            <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+            <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-slate-800">
               <g.icon className="h-3.5 w-3.5" /> {g.title} <span className="font-normal text-slate-400">{g.rows.length}</span>
             </p>
             <ul className="flex flex-col gap-1">
               {g.rows.map((r, i) => {
                 const body = (
                   <>
-                    <span className="block truncate text-[13px] font-medium text-slate-900">{r.main}</span>
-                    <span className="block truncate text-[11.5px] text-slate-500">{r.sub}</span>
+                    <span className="block truncate text-sm font-medium text-slate-900">{r.main}</span>
+                    <span className="block truncate text-xs text-slate-500">{r.sub}</span>
                   </>
                 );
                 return (
@@ -298,8 +298,8 @@ export function TrashPanel({ open, onClose, onChanged }: { open: boolean; onClos
         </>
       }
     >
-      {!rows ? <p className="text-[13px] text-slate-400">Cargando…</p> : null}
-      {rows && !rows.length ? <p className="rounded-[14px] border border-dashed border-slate-300/70 px-4 py-8 text-center text-[13px] text-slate-500">La papelera está vacía.</p> : null}
+      {!rows ? <p className="text-sm text-slate-400">Cargando…</p> : null}
+      {rows && !rows.length ? <p className="rounded-[14px] border border-dashed border-slate-300/70 px-4 py-8 text-center text-sm text-slate-500">La papelera está vacía.</p> : null}
       <ul className="flex flex-col gap-1">
         {rows?.map((r, i) => {
           const on = sel.has(r.key);
@@ -308,10 +308,10 @@ export function TrashPanel({ open, onClose, onChanged }: { open: boolean; onClos
               <label className={cn("flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 transition-colors", on ? "border-accent/50 bg-accent-mist/40" : "border-slate-200/80 hover:bg-slate-50")}>
                 <input type="checkbox" checked={on} onChange={() => setSel((s) => { const n = new Set(s); if (n.has(r.key)) n.delete(r.key); else n.add(r.key); return n; })} className="h-4 w-4 accent-[rgb(var(--rd-accent-strong))]" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium text-slate-900">{r.name}</span>
-                  <span className="block truncate text-[11.5px] text-slate-500">{r.phone || r.email || "Sin datos de contacto"}</span>
+                  <span className="block truncate text-sm font-medium text-slate-900">{r.name}</span>
+                  <span className="block truncate text-xs text-slate-500">{r.phone || r.email || "Sin datos de contacto"}</span>
                 </span>
-                <span className="text-[11.5px] text-slate-400">{day(r.at)}</span>
+                <span className="text-xs text-slate-400">{day(r.at)}</span>
               </label>
             </li>
           );
@@ -358,18 +358,18 @@ export function ColumnsMenu({ prefs, onChange }: { prefs: ColumnPrefs; onChange:
       {open ? (
         <div className="zs-in absolute right-0 top-11 z-40 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl" onMouseLeave={() => setOpen(false)}>
           <div className="mb-1 flex items-center justify-between px-2 pt-1">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Columnas</span>
+            <span className="text-sm font-semibold text-slate-800">Columnas</span>
             <button type="button" aria-label="Cerrar" onClick={() => setOpen(false)} className="grid h-6 w-6 place-items-center rounded-md text-slate-400 hover:bg-slate-100">
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
           {(Object.keys(COLUMN_LABEL) as Array<keyof ColumnPrefs>).map((k) => (
-            <label key={k} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[13px] text-slate-700 hover:bg-slate-50">
+            <label key={k} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
               {COLUMN_LABEL[k]}
               <Switch checked={prefs[k]} onChange={(v) => onChange({ ...prefs, [k]: v })} label={`Mostrar ${COLUMN_LABEL[k]}`} />
             </label>
           ))}
-          <p className="px-2 pt-1 text-[11px] text-slate-400">Si la pantalla es angosta, algunas se ocultan solas.</p>
+          <p className="px-2 pt-1 text-xs text-slate-400">Si la pantalla es angosta, algunas se ocultan solas.</p>
         </div>
       ) : null}
     </div>

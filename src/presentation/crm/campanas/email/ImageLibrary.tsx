@@ -67,7 +67,7 @@ export function ImageLibrary({ value, onPick }: { value: string; onPick: (url: s
     else setError("No se pudo quitar la imagen.");
   }
 
-  const tile = "inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 transition hover:border-accent hover:text-accent-strong";
+  const tile = "inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:border-accent hover:text-accent-strong";
 
   return (
     <div className="flex flex-col gap-2">
@@ -92,16 +92,16 @@ export function ImageLibrary({ value, onPick }: { value: string; onPick: (url: s
           <Images className="h-4 w-4" /> Biblioteca
         </button>
       </div>
-      <p className="text-[11.5px] leading-relaxed text-slate-400">JPG, PNG o WebP de hasta 5 MB. Se ajustan a 1200 px de ancho.</p>
-      {error ? <p className="text-[12px] text-danger">{error}</p> : null}
+      <p className="text-xs leading-relaxed text-slate-400">JPG, PNG o WebP de hasta 5 MB. Se ajustan a 1200 px de ancho.</p>
+      {error ? <p className="text-xs text-danger">{error}</p> : null}
       {open ? (
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2">
           {items === null ? (
-            <p className="flex items-center gap-2 p-2 text-[12.5px] text-slate-500">
+            <p className="flex items-center gap-2 p-2 text-[13px] text-slate-500">
               <Loader2 className="h-4 w-4 animate-spin" /> Cargando imágenes…
             </p>
           ) : items.length === 0 ? (
-            <p className="p-2 text-[12.5px] text-slate-500">Todavía no hay imágenes. Las que subas quedan aquí para usarlas en otras campañas.</p>
+            <p className="p-2 text-[13px] text-slate-500">Todavía no hay imágenes. Las que subas quedan aquí para usarlas en otras campañas.</p>
           ) : (
             <ul className="grid max-h-64 grid-cols-3 gap-1.5 overflow-auto">
               {items.map((it) => {

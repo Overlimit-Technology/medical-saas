@@ -7,10 +7,11 @@
  * En anuncios los resultados se anotan a mano (todavía sin conexión con Meta ni Google).
  */
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 import { Copy, Eye, Loader2, Mail, Megaphone, MessageCircle, MoreHorizontal, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
 import { cn } from "@/presentation/ui/cn";
+import { SidePanel } from "@/presentation/ui/SidePanel";
 import { btnClass } from "@/presentation/ui/zs";
 import { fillVars } from "@/lib/crm/emailDesign";
 import {
@@ -57,6 +58,13 @@ export default function Plan({ canManage, clinicName }: { canManage: boolean; cl
   const [status, setStatus] = useState<StatusFilter>("all");
   const [editing, setEditing] = useState<CampaignRow | "new" | null>(null);
   const [preview, setPreview] = useState<CampaignRow | null>(null);
+  // El panel no bloquea la lista: antes de cambiar de campaña, el editor avisa si hay algo sin guardar.
+  const canLeave = useRef<(() => Promise<boolean>) | null>(null);
+  const edit = async (next: CampaignRow | "new") => {
+    if (canLeave.current && !(await canLeave.current())) return;
+    setPreview(null);
+    setEditing(next);
+  };
 
   const load = useCallback(async () => {
     const res = await fetch("/api/crm/campaigns", { cache: "no-store" }).catch(() => null);
@@ -81,14 +89,14 @@ export default function Plan({ canManage, clinicName }: { canManage: boolean; cl
   const shown = byChannel.filter((c) => (status === "all" || c.status === status) && (!needle || `${c.name} ${c.segment} ${c.message}`.toLowerCase().includes(needle)));
 
   const newButton = canManage ? (
-    <button type="button" className={btnClass("primary", "sm", "!h-9")} onClick={() => setEditing("new")}>
+    <button type="button" className={btnClass("primary", "sm", "!h-9")} onClick={() => void edit("new")}>
       <Plus className="h-4 w-4" strokeWidth={2.2} /> Nueva campaña
     </button>
   ) : null;
 
   if (items === null)
     return (
-      <p className="flex items-center gap-2 py-10 text-[13px] text-slate-500">
+      <p className="flex items-center gap-2 py-10 text-sm text-slate-500">
         <Loader2 className="h-4 w-4 animate-spin" /> Cargando campañas…
       </p>
     );
@@ -99,7 +107,7 @@ export default function Plan({ canManage, clinicName }: { canManage: boolean; cl
         <EmptyState
           icon={<Megaphone className="h-5 w-5" strokeWidth={1.9} />}
           title="Todavía no hay campañas"
-          text="Planifica cada campaña con su objetivo, canal, segmento y fechas, y anota sus resultados: enviados, abiertos, respuestas y citas generadas. Sirve también para tus anuncios de Meta y Google."
+          text="Anota qué vas a enviar, por dónde, a quiénes y cuándo. Después apuntas cómo te fue. Sirve también para tus anuncios de Facebook, Instagram y Google."
           action={newButton ?? undefined}
         />
       ) : (
@@ -107,15 +115,15 @@ export default function Plan({ canManage, clinicName }: { canManage: boolean; cl
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
             <label className="flex h-9 w-full items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3 transition focus-within:border-accent focus-within:ring-[3px] focus-within:ring-accent/15 sm:w-[220px]">
               <Search className="h-4 w-4 shrink-0 text-slate-400" strokeWidth={1.9} />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar campaña" aria-label="Buscar campaña" className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-slate-400" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar campaña" aria-label="Buscar campaña" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400" />
               {q ? (
                 <button type="button" onClick={() => setQ("")} aria-label="Borrar búsqueda" className="grid h-5 w-5 place-items-center rounded-full text-slate-400 hover:bg-slate-100">
                   <X className="h-3.5 w-3.5" />
                 </button>
               ) : null}
             </label>
-            <select aria-label="Canal" value={channel} onChange={(e) => setChannel(e.target.value as ChannelFilter)} className={cn(crmInput, "!w-auto")}>
-              <option value="all">Todos los canales</option>
+            <select aria-label="Por dónde se envía" value={channel} onChange={(e) => setChannel(e.target.value as ChannelFilter)} className={cn(crmInput, "!w-auto")}>
+              <option value="all">Correo, WhatsApp y anuncios</option>
               {CHANNELS.map((c) => (
                 <option key={c} value={c}>
                   {CHANNEL_LABEL[c]}
@@ -132,7 +140,7 @@ export default function Plan({ canManage, clinicName }: { canManage: boolean; cl
           </div>
 
           <div className="overflow-visible rounded-[18px] border border-slate-200/70 bg-white">
-            <div className="hidden grid-cols-[minmax(0,1.6fr)_100px_96px_96px_96px_96px_36px] gap-4 border-b border-slate-100 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400 xl:grid">
+            <div className="hidden grid-cols-[minmax(0,1.6fr)_100px_96px_96px_96px_96px_36px] gap-4 border-b border-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-800 xl:grid">
               <span>Campaña</span>
               <span>Estado</span>
               <span>Enviados</span>
@@ -143,17 +151,19 @@ export default function Plan({ canManage, clinicName }: { canManage: boolean; cl
             </div>
             <ul className="divide-y divide-slate-100">
               {shown.map((c, i) => (
-                <Row key={`${c.source}:${c.id}`} c={c} i={i} canManage={canManage} onEdit={() => setEditing(c)} onPreview={() => setPreview(c)} onChanged={load} />
+                <Row key={`${c.source}:${c.id}`} c={c} i={i} canManage={canManage} onEdit={() => void edit(c)} onPreview={() => setPreview(c)} onChanged={load} />
               ))}
-              {!shown.length ? <li className="px-4 py-8 text-center text-[13px] text-slate-500">Ninguna campaña con estos filtros.</li> : null}
+              {!shown.length ? <li className="px-4 py-8 text-center text-sm text-slate-500">Ninguna campaña con estos filtros.</li> : null}
             </ul>
           </div>
-          <p className="text-[12px] text-slate-500">En anuncios, «Enviados» son impresiones y «Abiertos» son clics. Los resultados de Meta y Google se anotan a mano.</p>
+          <p className="text-xs text-slate-500">En los anuncios, «Enviados» son las veces que se mostró y «Abiertos», los clics. Esas cifras las anotas tú.</p>
         </>
       )}
 
       {editing ? (
         <Editor
+          key={editing === "new" ? "nueva" : editing.id}
+          leave={canLeave}
           initial={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
           onSaved={() => {
@@ -172,42 +182,43 @@ function Row({ c, i, canManage, onEdit, onPreview, onChanged }: { c: CampaignRow
   const router = useRouter();
   const Icon = CHANNEL_ICON[c.channel] ?? Megaphone; // un canal antiguo no bota la pantalla
   const ad = isAdChannel(c.channel);
+  const numbers = ([[ad ? c.impressions : c.sent, ad ? "vistas" : "enviados"], [ad ? c.clicks : c.opened, ad ? "clics" : "lo abrieron"], [ad ? c.leads : c.replies, ad ? "interesados" : "respondieron"], [c.appointments, "citas"]] as Array<[number | null, string]>)
+    .filter(([n]) => n)
+    .map(([n, label]) => `${fmt(n)} ${label}`)
+    .join(" · ");
   const open = () => (c.source === "email" ? router.push(`/crm/campanas/correo/${c.id}`) : canManage ? onEdit() : onPreview());
   return (
     <li className="zs-row-in" style={{ "--k": i } as CSSProperties}>
-      <div className="group relative grid items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-slate-50/80 xl:grid-cols-[minmax(0,1.6fr)_100px_96px_96px_96px_96px_36px]">
+      <div className="group relative grid items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-slate-50/80 max-xl:grid-cols-[minmax(0,1fr)_auto_36px] xl:grid-cols-[minmax(0,1.6fr)_100px_96px_96px_96px_96px_36px]">
         <button type="button" className="absolute inset-0" aria-label={`Abrir ${c.name}`} onClick={open} />
         <span className="pointer-events-none flex min-w-0 items-center gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-accent-mist text-accent-strong">
             <Icon className="h-4 w-4" strokeWidth={1.9} />
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-[14px] font-semibold text-slate-900">{c.name}</span>
-            <span className="block truncate text-[12px] text-slate-500">
+            <span className="block truncate text-sm font-semibold text-slate-900">{c.name}</span>
+            <span className="block truncate text-xs text-slate-500">
               {[CHANNEL_LABEL[c.channel] ?? "Otro canal", c.objective ? OBJECTIVE_LABEL[c.objective] : null, c.segment || null, range(c), ad && c.spent != null ? `Gastado ${clp(c.spent)}` : null].filter(Boolean).join(" · ")}
             </span>
           </span>
         </span>
         <span className="pointer-events-none">
-          <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", STATUS_TONE[c.status])}>{STATUS_LABEL[c.status]}</span>
+          <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", STATUS_TONE[c.status])}>{STATUS_LABEL[c.status]}</span>
         </span>
-        <Metric label="Enviados" value={fmt(ad ? c.impressions : c.sent)} />
-        <Metric label="Abiertos" value={fmt(ad ? c.clicks : c.opened)} />
-        <Metric label="Respuestas" value={fmt(ad ? c.leads : c.replies)} />
-        <Metric label="Citas" value={fmt(c.appointments)} />
+        <Metric value={fmt(ad ? c.impressions : c.sent)} />
+        <Metric value={fmt(ad ? c.clicks : c.opened)} />
+        <Metric value={fmt(ad ? c.leads : c.replies)} />
+        <Metric value={fmt(c.appointments)} />
+        {/* En pantallas angostas, solo lo que ya tiene cifras y en una frase. */}
+        {numbers ? <span className="pointer-events-none order-last col-span-full pl-12 text-[13px] text-slate-600 xl:hidden">{numbers}</span> : null}
         <RowMenu c={c} canManage={canManage} onEdit={onEdit} onPreview={onPreview} onChanged={onChanged} />
       </div>
     </li>
   );
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <span className="pointer-events-none text-[13px] tabular-nums text-slate-700">
-      <span className="mr-1 text-[11px] text-slate-400 xl:hidden">{label}:</span>
-      {value}
-    </span>
-  );
+function Metric({ value }: { value: string }) {
+  return <span className="pointer-events-none text-sm tabular-nums text-slate-700 max-xl:hidden">{value}</span>;
 }
 
 function RowMenu({ c, canManage, onEdit, onPreview, onChanged }: { c: CampaignRow; canManage: boolean; onEdit: () => void; onPreview: () => void; onChanged: () => void }) {
@@ -228,7 +239,7 @@ function RowMenu({ c, canManage, onEdit, onPreview, onChanged }: { c: CampaignRo
     else onChanged();
   }
 
-  const item = "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-slate-700 hover:bg-slate-50";
+  const item = "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50";
   return (
     <div className="relative z-[1]">
       <button type="button" aria-label="Más acciones" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
@@ -240,7 +251,7 @@ function RowMenu({ c, canManage, onEdit, onPreview, onChanged }: { c: CampaignRo
           <div role="menu" className="zs-in absolute right-0 top-9 z-20 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
             {c.source === "plan" ? (
               <button type="button" role="menuitem" className={item} onClick={() => (setOpen(false), onPreview())}>
-                <Eye className="h-4 w-4" /> Vista previa
+                <Eye className="h-4 w-4" /> Ver cómo queda
               </button>
             ) : null}
             {canManage ? (
@@ -354,7 +365,7 @@ function toRow(f: Form): CampaignRow {
   };
 }
 
-function Editor({ initial, onClose, onSaved, onPreview }: { initial: CampaignRow | null; onClose: () => void; onSaved: () => void; onPreview: (c: CampaignRow) => void }) {
+function Editor({ initial, leave, onClose, onSaved, onPreview }: { initial: CampaignRow | null; leave: MutableRefObject<(() => Promise<boolean>) | null>; onClose: () => void; onSaved: () => void; onPreview: (c: CampaignRow) => void }) {
   const toast = useToast();
   const confirm = useConfirm();
   const start = useMemo(() => formOf(initial), [initial]);
@@ -376,9 +387,18 @@ function Editor({ initial, onClose, onSaved, onPreview }: { initial: CampaignRow
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  const mayLeave = async () => !dirty || confirm({ title: "¿Salir sin guardar?", message: "Los cambios de esta campaña se perderán.", confirmLabel: "Salir sin guardar", tone: "danger" });
+  const askRef = useRef(mayLeave);
+  askRef.current = mayLeave;
+  useEffect(() => {
+    leave.current = () => askRef.current();
+    return () => {
+      leave.current = null;
+    };
+  }, [leave]);
+
   async function close() {
-    if (dirty && !(await confirm({ title: "¿Salir sin guardar?", message: "Los cambios de esta campaña se perderán.", confirmLabel: "Salir sin guardar", tone: "danger" }))) return;
-    onClose();
+    if (await mayLeave()) onClose();
   }
 
   async function save() {
@@ -411,25 +431,30 @@ function Editor({ initial, onClose, onSaved, onPreview }: { initial: CampaignRow
   );
 
   return (
-    <div className="fixed inset-0 z-[80] flex justify-end bg-slate-900/30 backdrop-blur-[2px]" onClick={() => void close()}>
-      <div role="dialog" aria-label={initial ? "Editar campaña" : "Nueva campaña"} className="zs-in flex h-full w-[min(560px,100vw)] flex-col bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-3.5">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-semibold text-slate-900">{initial ? initial.name : "Nueva campaña"}</p>
-            <p className="text-[12px] text-slate-500">{dirty ? "Cambios sin guardar" : "Sin cambios"}</p>
-          </div>
-          <button type="button" aria-label="Cerrar" onClick={() => void close()} className="grid h-9 w-9 place-items-center rounded-xl text-slate-400 hover:bg-slate-100">
-            <X className="h-4 w-4" />
+    <SidePanel
+      open
+      onClose={() => void close()}
+      width={560}
+      title={initial ? initial.name : "Nueva campaña"}
+      description={dirty ? "Tienes cambios sin guardar" : undefined}
+      notice={error ? <p role="alert" className="text-sm text-danger">{error}</p> : undefined}
+      footer={
+        <>
+          <button type="button" className={btnClass("quiet", "sm")} onClick={() => onPreview(toRow(f))}>
+            <Eye className="h-4 w-4" /> Ver cómo queda
           </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+          <button type="button" className={btnClass("primary", "sm")} disabled={saving || !f.name.trim() || (initial !== null && !dirty)} onClick={() => void save()}>
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {initial ? "Guardar cambios" : "Crear campaña"}
+          </button>
+        </>
+      }
+    >
           <Group title="Plan">
             <Field label="Nombre">
               <input className={crmInput} maxLength={120} value={f.name} placeholder="Ej.: Controles de marzo" onChange={(e) => set("name", e.target.value)} />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Canal">
+              <Field label="¿Por dónde?">
                 <select className={crmInput} value={f.channel} onChange={(e) => set("channel", e.target.value as CampaignChannel)}>
                   {CHANNELS.map((c) => (
                     <option key={c} value={c}>
@@ -438,7 +463,7 @@ function Editor({ initial, onClose, onSaved, onPreview }: { initial: CampaignRow
                   ))}
                 </select>
               </Field>
-              <Field label="Objetivo">
+              <Field label="¿Para qué?">
                 <select className={crmInput} value={f.objective} onChange={(e) => set("objective", e.target.value)}>
                   {OBJECTIVES.map((o) => (
                     <option key={o} value={o}>
@@ -448,15 +473,15 @@ function Editor({ initial, onClose, onSaved, onPreview }: { initial: CampaignRow
                 </select>
               </Field>
             </div>
-            <Field label={ad ? "Público" : "Segmento de pacientes"} hint={ad ? "A quién apunta el anuncio (edad, zona, intereses)" : "A quién va, por ejemplo «Pacientes sin cita hace 6 meses»"}>
+            <Field label={ad ? "¿Quiénes lo van a ver?" : "¿A quiénes va?"} hint={ad ? "Por ejemplo, mujeres de 30 a 50 años de Ñuñoa" : "Por ejemplo, pacientes sin cita hace 6 meses"}>
               <input className={crmInput} maxLength={300} value={f.segment} onChange={(e) => set("segment", e.target.value)} />
             </Field>
             {f.channel === "email" ? (
-              <p className="rounded-xl bg-accent-mist/60 px-3 py-2 text-[12.5px] leading-relaxed text-slate-600">
-                Para enviar el correo de verdad usa <b>Nueva difusión</b> en la pestaña Correos. Aquí puedes planificarlo y anotar resultados.
+              <p className="rounded-xl bg-accent-mist/60 px-3 py-2 text-[13px] leading-relaxed text-slate-600">
+                Para enviar el correo usa <b>Nuevo correo</b> en la pestaña Correos. Aquí puedes planificarlo y anotar resultados.
               </p>
             ) : f.channel === "whatsapp" ? (
-              <p className="rounded-xl bg-accent-mist/60 px-3 py-2 text-[12.5px] leading-relaxed text-slate-600">El envío masivo por WhatsApp se hace desde tu cuenta de WhatsApp Business; aquí planificas el mensaje y anotas los resultados.</p>
+              <p className="rounded-xl bg-accent-mist/60 px-3 py-2 text-[13px] leading-relaxed text-slate-600">El envío masivo por WhatsApp se hace desde tu cuenta de WhatsApp Business; aquí planificas el mensaje y anotas los resultados.</p>
             ) : null}
           </Group>
 
@@ -469,7 +494,7 @@ function Editor({ initial, onClose, onSaved, onPreview }: { initial: CampaignRow
                 <input type="date" className={crmInput} value={f.endsAt} min={f.startsAt || undefined} onChange={(e) => set("endsAt", e.target.value)} />
               </Field>
             </div>
-            <Field label="Estado" hint="Una programada pasa sola a activa en su fecha de inicio, y a finalizada al terminar">
+            <Field label="Estado" hint="Cambia solo cuando llegan las fechas de inicio y término">
               <select className={crmInput} value={f.status} onChange={(e) => set("status", e.target.value as CampaignStatus)}>
                 {STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -502,14 +527,14 @@ function Editor({ initial, onClose, onSaved, onPreview }: { initial: CampaignRow
             {ad ? (
               <>
                 <div className="grid grid-cols-2 gap-3">
-                  {n("budget", "Presupuesto (CLP)")}
-                  {n("spent", "Gastado (CLP)")}
+                  {n("budget", "Presupuesto")}
+                  {n("spent", "Gastado")}
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  {n("impressions", "Impresiones")}
+                  {n("impressions", "Veces que se mostró")}
                   {n("clicks", "Clics")}
-                  {n("leads", "Interesados (leads)")}
-                  {n("appointments", "Citas generadas")}
+                  {n("leads", "Personas interesadas")}
+                  {n("appointments", "Citas agendadas")}
                 </div>
               </>
             ) : (
@@ -517,26 +542,14 @@ function Editor({ initial, onClose, onSaved, onPreview }: { initial: CampaignRow
                 {n("sent", "Enviados")}
                 {n("opened", "Abiertos o leídos")}
                 {n("replies", "Respuestas")}
-                {n("appointments", "Citas generadas")}
+                {n("appointments", "Citas agendadas")}
               </div>
             )}
             <Field label="Notas">
               <textarea className={cn(crmInput, "!h-20 py-2")} maxLength={2000} value={f.notes} onChange={(e) => set("notes", e.target.value)} />
             </Field>
           </Group>
-        </div>
-
-        <div className="flex items-center gap-2 border-t border-slate-100 px-5 py-3">
-          {error ? <p className="mr-auto text-[12.5px] text-danger">{error}</p> : <span className="mr-auto" />}
-          <button type="button" className={btnClass("quiet", "sm", "!h-9")} onClick={() => onPreview(toRow(f))}>
-            <Eye className="h-4 w-4" /> Vista previa
-          </button>
-          <button type="button" className={btnClass("primary", "sm", "!h-9")} disabled={saving || !f.name.trim() || (initial !== null && !dirty)} onClick={() => void save()}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {initial ? "Guardar cambios" : "Crear campaña"}
-          </button>
-        </div>
-      </div>
-    </div>
+    </SidePanel>
   );
 }
 
@@ -544,8 +557,8 @@ function Group({ title, aside, children }: { title: string; aside?: string; chil
   return (
     <section className="mb-5 flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{title}</h3>
-        {aside ? <span className="text-[11.5px] text-slate-400">{aside}</span> : null}
+        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+        {aside ? <span className="text-xs text-slate-400">{aside}</span> : null}
       </div>
       {children}
     </section>
@@ -571,82 +584,62 @@ function Preview({ c, clinicName, onClose }: { c: CampaignRow; clinicName: strin
       return "tusitio.cl";
     }
   })();
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [onClose]);
   /* eslint-disable @next/next/no-img-element */
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div role="dialog" aria-label="Vista previa de la campaña" className="zs-in flex max-h-[92vh] w-[min(460px,96vw)] flex-col overflow-hidden rounded-[22px] bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-3">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[14px] font-semibold text-slate-900">{c.name}</p>
-            <p className="text-[12px] text-slate-500">
-              {CHANNEL_LABEL[c.channel]} · así lo verá «{SAMPLE_VARS.nombre}» (datos de ejemplo)
-            </p>
-          </div>
-          <button type="button" aria-label="Cerrar" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-xl text-slate-400 hover:bg-slate-100">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto bg-slate-100 p-5">
+    <SidePanel open onClose={onClose} width={460} title="Así se verá" description={`${CHANNEL_LABEL[c.channel]}, con los datos de ${SAMPLE_VARS.nombre}, una persona de ejemplo.`}>
           {c.channel === "whatsapp" ? (
             <div className="flex flex-col gap-2 rounded-xl bg-[#e5ddd5] p-4">
-              <div className="max-w-[88%] self-start overflow-hidden rounded-lg rounded-tl-none bg-white text-[13.5px] leading-relaxed text-slate-800 shadow-sm">
+              <div className="max-w-[88%] self-start overflow-hidden rounded-lg rounded-tl-none bg-white text-sm leading-relaxed text-slate-800 shadow-sm">
                 {c.imageUrl ? <img src={c.imageUrl} alt="" className="block max-h-72 w-full object-cover" /> : null}
                 <p className="whitespace-pre-wrap px-2.5 py-2">{toWhatsApp(text) || "Sin mensaje"}</p>
-                {c.ctaLabel && c.ctaUrl ? <p className="border-t border-slate-100 px-2.5 py-2 text-center text-[13px] font-semibold text-sky-600">{c.ctaLabel}</p> : null}
+                {c.ctaLabel && c.ctaUrl ? <p className="border-t border-slate-100 px-2.5 py-2 text-center text-sm font-semibold text-sky-600">{c.ctaLabel}</p> : null}
               </div>
             </div>
           ) : c.channel === "meta_ads" ? (
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
               <div className="flex items-center gap-2 px-3 py-2.5">
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-accent text-[12px] font-bold text-ink">{clinicName.slice(0, 1)}</span>
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-accent text-xs font-bold text-ink">{clinicName.slice(0, 1)}</span>
                 <span>
-                  <span className="block text-[13px] font-semibold text-slate-900">{clinicName}</span>
-                  <span className="block text-[11px] text-slate-500">Publicidad</span>
+                  <span className="block text-sm font-semibold text-slate-900">{clinicName}</span>
+                  <span className="block text-xs text-slate-500">Publicidad</span>
                 </span>
               </div>
-              <p className="whitespace-pre-wrap px-3 pb-2 text-[13.5px] leading-relaxed text-slate-800">{plain(text) || "Sin texto"}</p>
-              {c.imageUrl ? <img src={c.imageUrl} alt="" className="block aspect-square w-full object-cover" /> : <div className="grid aspect-[1.91/1] place-items-center bg-slate-100 text-[12px] text-slate-400">Sin imagen</div>}
+              <p className="whitespace-pre-wrap px-3 pb-2 text-sm leading-relaxed text-slate-800">{plain(text) || "Sin texto"}</p>
+              {c.imageUrl ? <img src={c.imageUrl} alt="" className="block aspect-square w-full object-cover" /> : <div className="grid aspect-[1.91/1] place-items-center bg-slate-100 text-xs text-slate-400">Sin imagen</div>}
               <div className="flex items-center justify-between gap-3 bg-slate-50 px-3 py-2.5">
                 <span className="min-w-0">
-                  <span className="block truncate text-[11px] uppercase text-slate-500">{host}</span>
-                  <span className="block truncate text-[13px] font-semibold text-slate-900">{c.name}</span>
+                  <span className="block truncate text-xs uppercase text-slate-500">{host}</span>
+                  <span className="block truncate text-sm font-semibold text-slate-900">{c.name}</span>
                 </span>
-                <span className="shrink-0 rounded-md bg-slate-200 px-3 py-1.5 text-[12.5px] font-semibold text-slate-800">{c.ctaLabel || "Más información"}</span>
+                <span className="shrink-0 rounded-md bg-slate-200 px-3 py-1.5 text-[13px] font-semibold text-slate-800">{c.ctaLabel || "Más información"}</span>
               </div>
             </div>
           ) : c.channel === "google_ads" ? (
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <p className="text-[12px] text-slate-800">
+              <p className="text-xs text-slate-800">
                 <b>Patrocinado</b> · {host}
               </p>
               <p className="mt-1 text-[18px] leading-snug text-[#1a0dab]">
                 {c.name} | {clinicName}
               </p>
-              <p className="mt-1 text-[13px] leading-relaxed text-slate-600">{plain(text).slice(0, 180) || "Sin descripción"}</p>
-              {c.ctaLabel ? <p className="mt-2 text-[13px] text-[#1a0dab]">{c.ctaLabel}</p> : null}
+              <p className="mt-1 text-sm leading-relaxed text-slate-600">{plain(text).slice(0, 180) || "Sin descripción"}</p>
+              {c.ctaLabel ? <p className="mt-2 text-sm text-[#1a0dab]">{c.ctaLabel}</p> : null}
             </div>
           ) : (
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
               {c.imageUrl ? <img src={c.imageUrl} alt="" className="block w-full object-cover" /> : null}
               <div className="p-4">
-                <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-slate-700">{plain(text) || "Sin mensaje"}</p>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{plain(text) || "Sin mensaje"}</p>
                 {c.ctaLabel && c.ctaUrl ? (
                   <p className="mt-3 text-center">
-                    <span className="inline-block rounded-full bg-accent px-5 py-2 text-[13.5px] font-bold text-ink">{c.ctaLabel}</span>
+                    <span className="inline-block rounded-full bg-accent px-5 py-2 text-sm font-bold text-ink">{c.ctaLabel}</span>
                   </p>
                 ) : null}
               </div>
             </div>
           )}
-          {c.segment ? <p className="mt-3 text-[12px] text-slate-500">Va a: {c.segment}</p> : null}
-        </div>
-      </div>
-    </div>
+          {c.segment ? <p className="mt-3 text-sm text-slate-600">Va a: {c.segment}</p> : null}
+    </SidePanel>
   );
   /* eslint-enable @next/next/no-img-element */
 }

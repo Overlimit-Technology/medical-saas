@@ -59,6 +59,9 @@ async function api<T = unknown>(url: string, opts?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/** Si no se pudo guardar, quien llama deja el formulario abierto con lo escrito. */
+export type SaveResult = { ok: boolean; error?: string };
+
 const json = (method: string, body: unknown): RequestInit => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 // Preferencias de la vista (solo en este navegador). pipelineId: el último embudo abierto.
@@ -292,7 +295,7 @@ export function useLeadsViewModel() {
   }, [leads, kindOf, pipelineOfColumn]);
 
   // --- Lead CRUD ---
-  const createLead = useCallback(async (data: LeadFormData) => {
+  const createLead = useCallback(async (data: LeadFormData): Promise<SaveResult> => {
     const body = {
       name: data.name, company: data.company, channel: data.channel,
       phone: data.phone, email: data.email, sector: data.sector,
@@ -303,18 +306,19 @@ export function useLeadsViewModel() {
       assignedDoctorId: data.assignedDoctorId || null,
       followUpDate: data.followUpDate || null,
     };
-    const res = await api<{ ok: boolean; item: Lead }>("/api/leads", json("POST", body));
-    if (res.ok && res.item) {
-      setLeads((prev) => [res.item, ...prev]);
-      setRecentMove({ id: res.item.id, seq: ++moveSeq });
-      const newTags = data.tags.filter((t) => !tags.includes(t));
-      if (newTags.length > 0) setTags((prev) => [...prev, ...newTags]);
-    }
+    const res = await api<{ ok: boolean; item?: Lead; error?: string }>("/api/leads", json("POST", body)).catch(() => null);
+    if (!res?.ok || !res.item) return { ok: false, error: res?.error };
+    const item = res.item;
+    setLeads((prev) => [item, ...prev]);
+    setRecentMove({ id: item.id, seq: ++moveSeq });
+    const newTags = data.tags.filter((t) => !tags.includes(t));
+    if (newTags.length > 0) setTags((prev) => [...prev, ...newTags]);
     setShowLeadForm(false);
     setNewLeadColumnId(null);
+    return { ok: true };
   }, [sortedColumns, tags]);
 
-  const updateLead = useCallback(async (leadId: string, data: LeadFormData) => {
+  const updateLead = useCallback(async (leadId: string, data: LeadFormData): Promise<SaveResult> => {
     const body = {
       name: data.name, company: data.company, channel: data.channel,
       phone: data.phone, email: data.email, sector: data.sector,
@@ -324,14 +328,14 @@ export function useLeadsViewModel() {
       assignedDoctorId: data.assignedDoctorId || null,
       followUpDate: data.followUpDate || null,
     };
-    const res = await api<{ ok: boolean }>(`/api/leads/${leadId}`, json("PUT", body));
-    if (res.ok) {
-      setLeads((prev) => prev.map((l) => l.id === leadId ? { ...l, ...body, estimatedBudget: body.estimatedBudget, updatedAt: new Date().toISOString() } : l));
-      const newTags = data.tags.filter((t) => !tags.includes(t));
-      if (newTags.length > 0) setTags((prev) => [...prev, ...newTags]);
-    }
+    const res = await api<{ ok: boolean; error?: string }>(`/api/leads/${leadId}`, json("PUT", body)).catch(() => null);
+    if (!res?.ok) return { ok: false, error: res?.error };
+    setLeads((prev) => prev.map((l) => l.id === leadId ? { ...l, ...body, estimatedBudget: body.estimatedBudget, updatedAt: new Date().toISOString() } : l));
+    const newTags = data.tags.filter((t) => !tags.includes(t));
+    if (newTags.length > 0) setTags((prev) => [...prev, ...newTags]);
     setEditingLeadId(null);
     setShowLeadForm(false);
+    return { ok: true };
   }, [tags]);
 
   const deleteLead = useCallback(async (leadId: string) => {

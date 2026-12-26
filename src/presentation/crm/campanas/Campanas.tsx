@@ -53,7 +53,7 @@ export default function Campanas({ campaigns, massStatus, clinicName, canManage,
       <header className={headless ? "flex flex-wrap items-center justify-end gap-2" : "zs-in flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-slate-200/80 pb-3"}>
         <div className={headless ? "hidden" : "min-w-0"}>
           <h1 className="font-display text-[24px] font-bold leading-tight tracking-[-0.5px] text-slate-900">Campañas</h1>
-          <p className="mt-1 text-[13px] text-slate-500">
+          <p className="mt-1 text-sm text-slate-500">
             <b className="font-semibold text-slate-800">
               <Odometer value={counts.curso} />
             </b>{" "}
@@ -90,7 +90,7 @@ export default function Campanas({ campaigns, massStatus, clinicName, canManage,
             <Megaphone className="h-5 w-5" strokeWidth={1.9} />
           </span>
           <b className="font-display text-[16px] text-slate-900">{campaigns.length ? "Ninguna campaña en esta vista" : "Todavía no hay campañas"}</b>
-          <p className="max-w-md text-[13.5px] text-slate-500">
+          <p className="max-w-md text-sm text-slate-500">
             Una campaña agrupa eventos y promociones y mide qué funcionó: visitas, inscritos, asistentes y pacientes nuevos, por canal.
           </p>
           {canManage && !campaigns.length ? (
@@ -118,7 +118,7 @@ function Toolbar({ filter, onFilter, counts, q, onQ }: { filter: Filter; onFilte
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
       <label className="flex h-9 w-full items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3 transition focus-within:border-accent focus-within:ring-[3px] focus-within:ring-accent/15 sm:w-[220px]">
         <Search className="h-4 w-4 shrink-0 text-slate-400" strokeWidth={1.9} />
-        <input value={q} onChange={(e) => onQ(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onQ("")} placeholder="Buscar campaña" aria-label="Buscar campaña" className="min-w-0 flex-1 bg-transparent text-[13.5px] text-slate-900 outline-none placeholder:text-slate-400" />
+        <input value={q} onChange={(e) => onQ(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onQ("")} placeholder="Buscar campaña" aria-label="Buscar campaña" className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400" />
         {q ? (
           <button type="button" onClick={() => onQ("")} aria-label="Borrar búsqueda" className="grid h-5 w-5 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-900">
             <X className="h-3.5 w-3.5" />
@@ -136,10 +136,10 @@ function Toolbar({ filter, onFilter, counts, q, onQ }: { filter: Filter; onFilte
             data-filter={f.key}
             aria-pressed={filter === f.key}
             onClick={() => onFilter(f.key)}
-            className={cn("relative z-[1] inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] transition-colors duration-200", filter === f.key ? "font-semibold text-slate-900" : "text-slate-500 hover:text-slate-900")}
+            className={cn("relative z-[1] inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-sm transition-colors duration-200", filter === f.key ? "font-semibold text-slate-900" : "text-slate-500 hover:text-slate-900")}
           >
             {f.label}
-            <span className={cn("text-[12px] tabular-nums", filter === f.key ? "text-slate-500" : "text-slate-400")}>{counts[f.key]}</span>
+            <span className={cn("text-xs tabular-nums", filter === f.key ? "text-slate-500" : "text-slate-400")}>{counts[f.key]}</span>
           </button>
         ))}
       </div>
@@ -159,11 +159,11 @@ function CampaignCard({ campaign: c, status, onOpen }: { campaign: CampaignDto; 
       <span className="flex items-start justify-between gap-3">
         <span className="min-w-0">
           <span className="block truncate text-[15px] font-semibold text-slate-900">{c.name}</span>
-          <span className="block truncate text-[12.5px] text-slate-500">{c.goal || "Sin objetivo escrito"}</span>
+          <span className="block truncate text-[13px] text-slate-500">{c.goal || "Sin objetivo escrito"}</span>
         </span>
-        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold", STATUS_TONE[status])}>{STATUS_LABEL[status]}</span>
+        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold", STATUS_TONE[status])}>{STATUS_LABEL[status]}</span>
       </span>
-      <span className="text-[12px] text-slate-500">
+      <span className="text-xs text-slate-500">
         {dateRange(c.startsOn, c.endsOn)} · {c.items.length} {c.items.length === 1 ? "publicación" : "publicaciones"}
         {c.budget ? ` · ${money(c.budget)}` : ""}
       </span>
@@ -175,7 +175,7 @@ function CampaignCard({ campaign: c, status, onOpen }: { campaign: CampaignDto; 
           { key: "att", label: "Asistieron", value: s.attended },
         ]}
       />
-      <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-100 pt-2.5 text-[12px] text-slate-500">
+      <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
         {top.length ? (
           top.map((b) => (
             <span key={b.key} className="inline-flex items-center gap-1">

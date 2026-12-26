@@ -36,8 +36,8 @@ export const FlowNode = memo(function FlowNode({ data, selected }: NodeProps) {
   if (n.kind === "sticky") {
     // Nota del lienzo: sin puertos, solo para explicar.
     return (
-      <div className={cn("zs-node-in rounded-[14px] px-3.5 py-3 text-[12.5px] leading-relaxed text-slate-700 shadow-[0_8px_20px_-16px_rgba(13,27,42,.5)]", STICKY_BG[n.color], selected && "ring-2 ring-slate-500/40")} style={{ width: 220 }}>
-        <p className="mb-1 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+      <div className={cn("zs-node-in rounded-[14px] px-3.5 py-3 text-[13px] leading-relaxed text-slate-700 shadow-[0_8px_20px_-16px_rgba(13,27,42,.5)]", STICKY_BG[n.color], selected && "ring-2 ring-slate-500/40")} style={{ width: 220 }}>
+        <p className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-800">
           <Icon className="h-3.5 w-3.5" /> Nota
         </p>
         <p className="whitespace-pre-wrap">{n.text || "Escribe una nota…"}</p>
@@ -62,9 +62,9 @@ export const FlowNode = memo(function FlowNode({ data, selected }: NodeProps) {
           <Icon className="h-[18px] w-[18px]" strokeWidth={isTrigger ? 2.2 : 1.9} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-slate-400">{isTrigger ? "Cuando" : n.kind === "condition" ? "Si" : n.kind === "split" ? "Dividir" : n.kind === "wait_until" ? "Esperar" : "Luego"}</p>
-          <p className="truncate text-[14px] font-semibold leading-tight text-slate-900">{nodeTitle(n)}</p>
-          <p className="truncate text-[12px] text-slate-500" title={sentence}>
+          <p className="text-sm font-semibold text-slate-800">{isTrigger ? "Cuando" : n.kind === "condition" ? "Si" : n.kind === "split" ? "Dividir" : n.kind === "wait_until" ? "Esperar" : "Luego"}</p>
+          <p className="truncate text-sm font-semibold leading-tight text-slate-900">{nodeTitle(n)}</p>
+          <p className="truncate text-xs text-slate-500" title={sentence}>
             {sentence}
           </p>
         </div>
@@ -72,7 +72,7 @@ export const FlowNode = memo(function FlowNode({ data, selected }: NodeProps) {
       </div>
 
       {stats ? (
-        <div className="zs-in mt-2.5 flex gap-1.5 border-t border-slate-100 pt-2 text-[11px] font-semibold tabular-nums">
+        <div className="zs-in mt-2.5 flex gap-1.5 border-t border-slate-100 pt-2 text-xs font-semibold tabular-nums">
           <span className="rounded-full bg-success-soft px-2 py-0.5 text-success">{stats.passed} pasaron</span>
           {stats.waiting ? <span className="rounded-full bg-accent-mist px-2 py-0.5 text-accent-strong">{stats.waiting} esperan</span> : null}
           {stats.failed ? <span className="rounded-full bg-red-50 px-2 py-0.5 text-red-700">{stats.failed} error</span> : null}
@@ -86,7 +86,7 @@ export const FlowNode = memo(function FlowNode({ data, selected }: NodeProps) {
             <Handle type="source" id={p} position={Position.Bottom} className={handleClass} style={{ left: `${left}%` }} />
             {PORT_LABEL[p] ? (
               <span
-                className={cn("pointer-events-none absolute -bottom-[22px] -translate-x-1/2 rounded-full px-1.5 text-[10.5px] font-bold", p === "yes" ? "text-success" : p === "no" ? "text-slate-500" : "text-accent-strong")}
+                className={cn("pointer-events-none absolute -bottom-[22px] -translate-x-1/2 rounded-full px-1.5 text-[11px] font-bold", p === "yes" ? "text-success" : p === "no" ? "text-slate-500" : "text-accent-strong")}
                 style={{ left: `${left}%` }}
               >
                 {PORT_LABEL[p]}

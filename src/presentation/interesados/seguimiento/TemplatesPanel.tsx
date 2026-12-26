@@ -87,9 +87,9 @@ export default function TemplatesPanel({ open, team, onClose, onApplied }: { ope
                   <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
                     <Layers className="h-4 w-4 shrink-0 text-accent-strong" aria-hidden />
                     {tpl.name}
-                    {tpl.builtin ? <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10.5px] font-semibold text-ink-3">De Zensya</span> : null}
+                    {tpl.builtin ? <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink-3">De Zensya</span> : null}
                   </h3>
-                  {tpl.description ? <p className="mt-0.5 text-[13px] text-ink-2">{tpl.description}</p> : null}
+                  {tpl.description ? <p className="mt-0.5 text-sm text-ink-2">{tpl.description}</p> : null}
                 </div>
                 {tpl.canDelete ? (
                   <button type="button" onClick={() => void remove(tpl)} aria-label={`Borrar la plantilla ${tpl.name}`} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-3 hover:bg-danger-soft hover:text-danger">
@@ -101,7 +101,7 @@ export default function TemplatesPanel({ open, team, onClose, onApplied }: { ope
                 {tpl.items.map((it, i) => {
                   const Icon = TYPE_ICON[it.type] ?? TYPE_ICON.OTHER;
                   return (
-                    <li key={i} className="flex items-center gap-2 text-[13px] text-ink-2">
+                    <li key={i} className="flex items-center gap-2 text-sm text-ink-2">
                       <Icon className="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden />
                       <span className="w-[120px] shrink-0 text-ink-3">{dayLabel(it.offsetDays)}</span>
                       <span className="min-w-0 truncate text-ink">{it.title}</span>

@@ -180,7 +180,7 @@ function seedConversations(now: Date): SeedConversation[] {
       messages: [
         { k: "in", ago: 2 * DAY + 3 * HOUR, text: "Hola, ¿me pueden mandar el presupuesto de las 10 sesiones de kinesiología?" },
         { k: "out", ago: 2 * DAY + 2 * HOUR + 45 * MIN, by: 0, status: "READ", text: "Hola Hernán, se lo pido a administración y se lo envío por aquí." },
-        { k: "sys", ago: 1 * DAY + 3 * HOUR, text: "La ventana de 24 horas de WhatsApp se cerró" },
+        { k: "sys", ago: 1 * DAY + 3 * HOUR, text: "Pasaron 24 horas desde su último mensaje" },
       ],
     },
     {

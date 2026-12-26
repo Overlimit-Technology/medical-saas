@@ -83,13 +83,13 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
       className="zs-drawer-in absolute inset-y-0 right-0 z-30 flex w-full max-w-[400px] flex-col overflow-hidden rounded-l-[22px] border-l border-slate-200/80 bg-white shadow-[0_24px_60px_-20px_rgba(13,27,42,.45)]"
     >
       <header className="flex items-start gap-3 border-b border-slate-100 px-5 py-4">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-slate-100 text-[13px] font-semibold text-slate-600">{initialsOf(c.name)}</span>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-slate-100 text-sm font-semibold text-slate-600">{initialsOf(c.name)}</span>
         <div className="min-w-0 flex-1">
           <h2 data-pii className="truncate font-display text-[17px] font-bold tracking-[-0.3px] text-slate-900">{c.name}</h2>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span className="text-[12px] text-slate-500">{c.kind === "patient" ? "Paciente" : "Interesado"}</span>
+            <span className="text-xs text-slate-500">{c.kind === "patient" ? "Paciente" : "Interesado"}</span>
             <LifecycleChip value={c.lifecycle} />
-            <span className={cn("rounded-full px-2 py-px text-[10.5px] font-bold tabular-nums", ENGAGEMENT_TIER_TONE[c.tier])}>
+            <span className={cn("rounded-full px-2 py-px text-[11px] font-bold tabular-nums", ENGAGEMENT_TIER_TONE[c.tier])}>
               {c.score} · {ENGAGEMENT_TIER_LABEL[c.tier]}
             </span>
           </div>
@@ -148,8 +148,8 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
       <div key="data" className="zs-in flex-1 space-y-5 overflow-y-auto px-5 pb-4">
         <Section title="Interacción">
           <ScoreBar score={c.score} tier={c.tier} />
-          <p className="mt-1.5 text-[12px] leading-relaxed text-slate-500">
-            Suma mensajes, notas, avances de etapa, citas y eventos. Cada punto pierde la mitad de su valor a los 14 días: sin novedades, el puntaje baja solo.
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+            Sube con mensajes, notas, avances de etapa, citas y eventos. Si no hay novedades, baja solo.
           </p>
         </Section>
 
@@ -166,7 +166,7 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
                     disabled={!editable}
                     onClick={() => onChannel(c.key, ch.key, !granted)}
                     className={cn(
-                      "rounded-full border px-3 py-1 text-[12.5px] font-medium transition-colors",
+                      "rounded-full border px-3 py-1 text-[13px] font-medium transition-colors",
                       granted ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-slate-200 text-slate-500 hover:text-slate-900",
                     )}
                   >
@@ -175,14 +175,14 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
                 );
               })}
             </div>
-            <p className="mt-1.5 text-[12px] text-slate-500">
+            <p className="mt-1.5 text-xs text-slate-500">
               Marca los canales que {c.kind === "patient" ? "el paciente" : "el interesado"} aceptó. Si desmarcas uno, queda registrado que pidió no recibir por ese canal: tampoco le llegarán avisos de citas por ahí. Cada cambio queda en auditoría.
             </p>
           </Section>
         ) : null}
 
-        <Section title="Acepta comunicaciones">
-          <div role="radiogroup" aria-label="Acepta comunicaciones" className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-0.5">
+        <Section title="Acepta recibir mensajes">
+          <div role="radiogroup" aria-label="Acepta recibir mensajes" className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-0.5">
             {consentOptions.map((o) => {
               const on = c.consent === o.v;
               return (
@@ -194,7 +194,7 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
                   disabled={!editable}
                   onClick={() => !on && onConsent(c.key, o.v)}
                   className={cn(
-                    "rounded-full px-3 py-1 text-[12.5px] font-medium transition-[background-color,color,box-shadow] duration-300",
+                    "rounded-full px-3 py-1 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-300",
                     on
                       ? o.v === true
                         ? "bg-white text-success shadow-sm"
@@ -209,7 +209,7 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
               );
             })}
           </div>
-          <p className="mt-1.5 text-[12px] text-slate-500">
+          <p className="mt-1.5 text-xs text-slate-500">
             {c.consent === null ? "Nunca se le preguntó: los envíos masivos no le llegan." : c.consentAt ? `Registrado el ${longDate(c.consentAt)}.` : null}
           </p>
         </Section>
@@ -222,7 +222,7 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
         </Section>
 
         <Section title="Recorrido">
-          <dl className="grid grid-cols-[130px_1fr] gap-x-3 gap-y-2 text-[12.5px]">
+          <dl className="grid grid-cols-[130px_1fr] gap-x-3 gap-y-2 text-[13px]">
             {c.channel ? (
               <Row label="Origen">
                 <span className="inline-flex items-center gap-1.5">
@@ -264,8 +264,8 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
                   <li key={k} className="zs-pop-item flex items-center gap-1.5" style={{ "--k": i } as CSSProperties}>
                     <button type="button" onClick={() => onOpen(k)} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200/80 px-3 py-2 text-left transition-colors hover:bg-slate-50">
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium text-slate-900">{d.name}</span>
-                        <span className="block truncate text-[11.5px] text-slate-500">
+                        <span className="block truncate text-sm font-medium text-slate-900">{d.name}</span>
+                        <span className="block truncate text-xs text-slate-500">
                           {d.kind === "patient" ? "Paciente" : "Interesado"} · {LIFECYCLE_LABEL[d.lifecycle]} · {d.phone || d.email}
                         </span>
                       </span>
@@ -280,7 +280,7 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
                 );
               })}
             </ul>
-            <p className="mt-1.5 text-[12px] text-slate-500">Tienen el mismo teléfono o correo. Si son la misma persona, fusiónalos para no escribirles dos veces.</p>
+            <p className="mt-1.5 text-xs text-slate-500">Tienen el mismo teléfono o correo. Si son la misma persona, fusiónalos para no escribirles dos veces.</p>
           </Section>
         ) : null}
       </div>
@@ -305,7 +305,7 @@ export default function ContactDrawer({ contact: c, byKey, allTags, canPatients,
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{title}</p>
+      <p className="mb-2 text-sm font-semibold text-slate-800">{title}</p>
       {children}
     </section>
   );

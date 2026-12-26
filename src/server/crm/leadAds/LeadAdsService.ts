@@ -134,7 +134,7 @@ export const prismaLeadAdsStore: LeadAdsStore = {
     const target =
       column ??
       (await prisma.leadColumn.findFirst({ where: { clinicId: input.clinicId }, orderBy: [{ pipeline: { isDefault: "desc" } }, { position: "asc" }], select: { id: true, name: true } }));
-    if (!target) throw new Error("La sede aún no tiene un embudo de Interesados.");
+    if (!target) throw new Error("La sede aún no tiene etapas de venta. Créalas en Configuración › Etapas de venta.");
     const now = new Date();
     const lead = await prisma.crmLead.create({
       data: {
@@ -213,7 +213,7 @@ export async function leadFormsForClinic(clinicId: string) {
     prisma.metaLeadIntake.groupBy({ by: ["formId"], where: { clinicId, outcome: { in: ["created", "merged"] } }, _count: { _all: true } }),
   ]);
   if (remote instanceof Error) {
-    return { page: { id: conn.pageId, name: conn.pageName }, forms: [], error: /leads_retrieval|pages_manage_ads|#200/.test(remote.message) ? "Falta el permiso de Lead Ads: vuelve a conectar la página aceptando «Administrar anuncios» y «Leads»." : remote.message };
+    return { page: { id: conn.pageId, name: conn.pageName }, forms: [], error: /leads_retrieval|pages_manage_ads|#200/.test(remote.message) ? "Falta un permiso de Facebook para traer a tus interesados: vuelve a conectar la página aceptando «Administrar anuncios» y «Leads»." : remote.message };
   }
   const counts = new Map(intake.map((i) => [i.formId, i._count._all]));
   return {

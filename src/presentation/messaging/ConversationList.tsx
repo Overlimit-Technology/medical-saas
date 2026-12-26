@@ -1,7 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
-import Select from "@/presentation/common/Select";
+import { useState, type ReactNode } from "react";
 import { CHANNEL_META, STATUS_META, type InboxChannel, type InboxConversation, type InboxStatus, type InboxTab } from "@/domain/messaging/entities";
 import { SearchIcon, SparkIcon, SunMoonIcon } from "./icons";
 import { initials, listTime, previewOf } from "./format";
@@ -91,15 +90,39 @@ const TAB_LABELS: Array<[InboxTab, string]> = [
   ["all", "Todas"],
 ];
 
+const FOLDERS: Array<[ListFilters["folder"], string]> = [
+  ["inbox", "Recibidos"],
+  ["starred", "Destacados"],
+  ["snoozed", "Para más tarde"],
+  ["archive", "Archivados"],
+  ["spam", "No deseados"],
+];
+
+function Pick<T extends string>({ label, value, options, onPick }: { label: string; value: T; options: Array<{ id: T; label: string; color?: string }>; onPick: (id: T) => void }) {
+  return (
+    <div role="group" aria-label={label}>
+      <p className="mf-t">{label}</p>
+      <div className="chips">
+        {options.map((o) => (
+          <button key={o.id} type="button" className="chip" aria-pressed={value === o.id} onClick={() => onPick(o.id)}>
+            {o.color ? <span className="dot" style={{ background: o.color }} aria-hidden="true" /> : null}
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function ConversationList(props: Props) {
   const { filters, onFilters } = props;
   const set = (patch: Partial<ListFilters>) => onFilters({ ...filters, ...patch });
-  const chips: Array<[InboxChannel | "all", string, string]> = [
-    ["all", "Todos", ""],
-    ["WHATSAPP", CHANNEL_META.WHATSAPP.filterLabel, CHANNEL_META.WHATSAPP.color],
-    ["INSTAGRAM", CHANNEL_META.INSTAGRAM.filterLabel, CHANNEL_META.INSTAGRAM.color],
-    ["MESSENGER", CHANNEL_META.MESSENGER.filterLabel, CHANNEL_META.MESSENGER.color],
-    ["WEB", CHANNEL_META.WEB.filterLabel, CHANNEL_META.WEB.color],
+  const [more, setMore] = useState(false);
+  // Cuántos filtros quedan puestos con el cuadro cerrado: nadie debería buscar un mensaje sin saber que está filtrando.
+  const hidden = [filters.folder !== "inbox", filters.channel !== "all", filters.status !== "all"].filter(Boolean).length;
+  const channels: Array<{ id: InboxChannel | "all"; label: string; color?: string }> = [
+    { id: "all", label: "Todos" },
+    ...(["WHATSAPP", "INSTAGRAM", "MESSENGER", "WEB"] as const).map((id) => ({ id, label: CHANNEL_META[id].filterLabel, color: CHANNEL_META[id].color })),
   ];
 
   return (
@@ -138,61 +161,51 @@ export default function ConversationList(props: Props) {
             </button>
           ))}
         </div>
-        <div className="seg" role="group" aria-label="Carpeta">
-          {(
-            [
-              ["inbox", "Bandeja"],
-              ["starred", "Destacadas"],
-              ["archive", "Archivo"],
-              ["snoozed", "Pospuestas"],
-              ["spam", "Spam"],
-            ] as const
-          ).map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={filters.folder === id} onClick={() => set({ folder: id })}>
-              {label}
-              {props.folderCounts && id !== "inbox" && props.folderCounts[id] ? <span className="n">{props.folderCounts[id]}</span> : null}
-            </button>
-          ))}
-        </div>
         <div className="search">
           <SearchIcon />
           <label className="sr" htmlFor="q-search">Buscar conversaciones</label>
           <input id="q-search" type="search" placeholder="Buscar por nombre, teléfono o mensaje" value={filters.q} onChange={(event) => set({ q: event.target.value })} />
         </div>
-        <div className="chips" role="group" aria-label="Filtrar por canal">
-          {chips.map(([id, label, color]) => (
-            <button key={id} type="button" className="chip" aria-pressed={filters.channel === id} onClick={() => set({ channel: id })}>
-              {color && <span className="dot" style={{ background: color }} aria-hidden="true" />}
-              {label}
+        <div className="chips">
+          <button type="button" className="chip" aria-pressed={filters.unreadOnly} onClick={() => set({ unreadOnly: !filters.unreadOnly })}>
+            No leídos
+          </button>
+          {props.overdueCount > 0 || filters.overdueOnly ? (
+            <button type="button" className="chip" aria-pressed={filters.overdueOnly} title="Llevan más tiempo sin respuesta que el que definió la clínica" onClick={() => set({ overdueOnly: !filters.overdueOnly })}>
+              Atrasadas ({props.overdueCount})
             </button>
-          ))}
+          ) : null}
+          <button type="button" className="chip" aria-expanded={more} aria-controls="inbox-filters" onClick={() => setMore((v) => !v)}>
+            Filtros{hidden ? ` (${hidden})` : ""}
+          </button>
+          {hidden ? (
+            <button type="button" className="chip" onClick={() => set({ folder: "inbox", channel: "all", status: "all" })}>
+              Quitar filtros
+            </button>
+          ) : null}
         </div>
-        <div className="frow">
-          <div className="sel-wrap zsel">
-            <Select
-              size="sm"
-              ariaLabel="Estado"
+        {more ? (
+          <div id="inbox-filters" className="more-filters">
+            <Pick
+              label="Dónde están"
+              value={filters.folder}
+              onPick={(folder) => set({ folder })}
+              options={FOLDERS.map(([id, label]) => ({ id, label: props.folderCounts && id !== "inbox" && props.folderCounts[id] ? `${label} (${props.folderCounts[id]})` : label }))}
+            />
+            <Pick label="Por dónde escribieron" value={filters.channel} onPick={(channel) => set({ channel })} options={channels} />
+            <Pick
+              label="En qué están"
               value={filters.status}
-              onChange={(value) => set({ status: value as ListFilters["status"] })}
+              onPick={(status) => set({ status })}
               options={[
-                { value: "all", label: "Todos los estados" },
-                { value: "OPEN", label: "Abiertas" },
-                { value: "PENDING", label: "Pendientes" },
-                { value: "RESOLVED", label: "Resueltas" },
+                { id: "all", label: "Todas" },
+                { id: "OPEN", label: "Abiertas" },
+                { id: "PENDING", label: "Pendientes" },
+                { id: "RESOLVED", label: "Resueltas" },
               ]}
             />
           </div>
-          <button type="button" className="chip" aria-pressed={filters.unreadOnly} onClick={() => set({ unreadOnly: !filters.unreadOnly })}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <circle cx="12" cy="12" r="5" />
-            </svg>
-            No leídos
-          </button>
-          <button type="button" className="chip" aria-pressed={filters.overdueOnly}
-            onClick={() => set({ overdueOnly: !filters.overdueOnly })}>
-            Fuera de plazo ({props.overdueCount})
-          </button>
-        </div>
+        ) : null}
       </div>
       <div className="llist" role="list">
         {props.visible.map((item) => {
@@ -215,7 +228,7 @@ export default function ConversationList(props: Props) {
                   <span className="it-meta">
                     <span className="sr">{channel.label}.</span>
                     <span className={`pill ${status.cls}`}>{status.label}</span>
-                    {expired && <span className="pill danger">Ventana vencida</span>}
+                    {expired && <span className="pill neutral" title="WhatsApp deja escribir libremente solo 24 horas desde el último mensaje de la persona. Después se retoma con un mensaje aprobado.">Pasaron 24 h</span>}
                     <span className="who">{item.assignedToLabel ?? "Sin asignar"}</span>
                     {item.unreadCount > 0 && (
                       <span className="ucount" aria-label={`${item.unreadCount} sin leer`}>{item.unreadCount}</span>

@@ -14,6 +14,7 @@ import { Ban, Copy, Loader2, Mail, MoreHorizontal, Plus, Search, Trash2, Workflo
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
 import { cn } from "@/presentation/ui/cn";
 import { Odometer } from "@/presentation/ui/Odometer";
+import { SidePanel } from "@/presentation/ui/SidePanel";
 import { btnClass } from "@/presentation/ui/zs";
 import { renderEmail, type EmailDesign } from "@/lib/crm/emailDesign";
 import { sampleVars } from "@/lib/crm/emailVariables";
@@ -32,11 +33,11 @@ type Template = { id: string; name: string; subject: string; design: EmailDesign
 type Ctx = { clinicName: string; logoUrl: string | null; reviewUrl: string | null };
 
 const STATUS: Record<EmailCampaignDto["status"], [string, string]> = {
-  draft: ["Borrador", "bg-slate-100 text-slate-600"],
-  scheduled: ["Programada", "bg-accent-mist text-accent-strong"],
+  draft: ["Sin terminar", "bg-slate-100 text-slate-600"],
+  scheduled: ["Programado", "bg-accent-mist text-accent-strong"],
   sending: ["Enviando", "bg-amber-50 text-amber-700"],
-  sent: ["Enviada", "bg-success-soft text-success"],
-  cancelled: ["Cancelada", "bg-slate-100 text-slate-500"],
+  sent: ["Enviado", "bg-success-soft text-success"],
+  cancelled: ["Cancelado", "bg-slate-100 text-slate-500"],
 };
 const pct = (n: number, d: number) => (d ? (n / d) * 100 : 0);
 const fmtPct = (v: number) => `${v >= 10 || v === 0 ? Math.round(v) : v.toFixed(1)}%`;
@@ -90,14 +91,14 @@ export default function CampanasHub(props: {
             <b className="font-semibold text-slate-800">
               <Odometer value={t.delivered} />
             </b>{" "}
-            correos entregados · <b className="font-semibold text-slate-800">{fmtPct(pct(t.opened, t.delivered))}</b> aperturas ·{" "}
-            <b className="font-semibold text-slate-800">{fmtPct(pct(t.clicked, t.delivered))}</b> clics · <b className="font-semibold text-slate-800">{props.campaigns.length}</b> campañas de publicaciones
+            correos llegaron · <b className="font-semibold text-slate-800">{fmtPct(pct(t.opened, t.delivered))}</b> los abrió ·{" "}
+            <b className="font-semibold text-slate-800">{fmtPct(pct(t.clicked, t.delivered))}</b> hizo clic · <b className="font-semibold text-slate-800">{props.campaigns.length}</b> {props.campaigns.length === 1 ? "publicación" : "publicaciones"}
           </>
         }
         actions={
           props.canManage && tab !== "publicaciones" && tab !== "todas" ? (
             <button type="button" className={btnClass("primary", "sm", "!h-9")} onClick={() => setPicker(true)}>
-              <Plus className="h-4 w-4" strokeWidth={2.2} /> Nueva difusión
+              <Plus className="h-4 w-4" strokeWidth={2.2} /> Nuevo correo
             </button>
           ) : null
         }
@@ -113,7 +114,7 @@ export default function CampanasHub(props: {
           { id: "correos", label: "Correos", count: props.emails.length },
           { id: "publicaciones", label: "Publicaciones", count: props.campaigns.length },
           { id: "plantillas", label: "Plantillas", count: props.templates.length },
-          { id: "bajas", label: "Bajas" },
+          { id: "bajas", label: "No quieren correos" },
         ]}
       />
 
@@ -179,13 +180,13 @@ function Resumen({ emails }: { emails: EmailCampaignDto[] }) {
     return { text: `${d > 0 ? "▲" : "▼"} ${Math.abs(d) >= 10 ? Math.round(Math.abs(d)) : Math.abs(d).toFixed(1)} pts`, tone: good ? "text-success" : "text-red-600" };
   };
   const kpis: Array<{ label: string; value: string; target: string; ok: boolean | null; dot: string; delta?: { text: string; tone: string } | null }> = [
-    { label: "Entregados", value: String(s.delivered), target: `de ${s.recipients}`, ok: null, dot: "bg-slate-400" },
-    { label: "Entrega", value: fmtPct(rates.delivery), target: "Meta 98% o más", ok: s.recipients ? rates.delivery >= 98 : null, dot: "bg-accent", delta: delta(rates.delivery, prev.delivery) },
-    { label: "Aperturas", value: fmtPct(rates.open), target: "Meta 40% o más", ok: s.delivered ? rates.open >= 40 : null, dot: "bg-sky-400", delta: delta(rates.open, prev.open) },
-    { label: "Clics", value: fmtPct(rates.click), target: "Meta 5% o más", ok: s.delivered ? rates.click >= 5 : null, dot: "bg-emerald-400", delta: delta(rates.click, prev.click) },
-    { label: "Rebotes", value: fmtPct(rates.bounce), target: "Meta menos de 2%", ok: s.delivered ? rates.bounce < 2 : null, dot: "bg-amber-400", delta: delta(rates.bounce, prev.bounce, true) },
-    { label: "Reclamos", value: fmtPct(rates.complaint), target: "Meta menos de 0,1%", ok: s.delivered ? rates.complaint < 0.1 : null, dot: "bg-violet-400", delta: delta(rates.complaint, prev.complaint, true) },
-    { label: "Bajas", value: fmtPct(rates.unsub), target: "Meta menos de 0,5%", ok: s.delivered ? rates.unsub < 0.5 : null, dot: "bg-rose-400", delta: delta(rates.unsub, prev.unsub, true) },
+    { label: "Llegaron", value: String(s.delivered), target: `de ${s.recipients} enviados`, ok: null, dot: "bg-slate-400" },
+    { label: "Llegan bien", value: fmtPct(rates.delivery), target: "Meta 98% o más", ok: s.recipients ? rates.delivery >= 98 : null, dot: "bg-accent", delta: delta(rates.delivery, prev.delivery) },
+    { label: "Los abrieron", value: fmtPct(rates.open), target: "Meta 40% o más", ok: s.delivered ? rates.open >= 40 : null, dot: "bg-sky-400", delta: delta(rates.open, prev.open) },
+    { label: "Hicieron clic", value: fmtPct(rates.click), target: "Meta 5% o más", ok: s.delivered ? rates.click >= 5 : null, dot: "bg-emerald-400", delta: delta(rates.click, prev.click) },
+    { label: "No llegaron", value: fmtPct(rates.bounce), target: "Meta menos de 2%", ok: s.delivered ? rates.bounce < 2 : null, dot: "bg-amber-400", delta: delta(rates.bounce, prev.bounce, true) },
+    { label: "Los marcaron no deseados", value: fmtPct(rates.complaint), target: "Meta menos de 0,1%", ok: s.delivered ? rates.complaint < 0.1 : null, dot: "bg-violet-400", delta: delta(rates.complaint, prev.complaint, true) },
+    { label: "Pidieron no recibir más", value: fmtPct(rates.unsub), target: "Meta menos de 0,5%", ok: s.delivered ? rates.unsub < 0.5 : null, dot: "bg-rose-400", delta: delta(rates.unsub, prev.unsub, true) },
   ];
   const score = s.recipients
     ? (rates.bounce + rates.failed < 2 ? 40 : 0) + (rates.complaint < 0.1 ? 30 : 0) + (rates.delivery >= 98 ? 30 : Math.round((rates.delivery / 98) * 20))
@@ -197,7 +198,7 @@ function Resumen({ emails }: { emails: EmailCampaignDto[] }) {
       <div className="flex flex-wrap items-center gap-3">
         <Segmented label="Período" value={range} onChange={setRange} items={[{ id: "30", label: "30 días" }, { id: "90", label: "90 días" }, { id: "all", label: "Todo" }]} />
         {days ? (
-          <label className="flex items-center gap-2 text-[12.5px] text-slate-600">
+          <label className="flex items-center gap-2 text-[13px] text-slate-600">
             <Switch checked={compare} onChange={setCompare} label="Comparar con el período anterior" /> Comparar con los {days} días anteriores
           </label>
         ) : null}
@@ -205,54 +206,54 @@ function Resumen({ emails }: { emails: EmailCampaignDto[] }) {
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[18px] border border-slate-200/70 bg-slate-200/70 md:grid-cols-4 xl:grid-cols-7">
         {kpis.map((k, i) => (
           <div key={k.label} className="zs-row-in bg-white px-4 py-3.5" style={{ "--k": i } as CSSProperties}>
-            <p className="flex items-center gap-1.5 text-[12px] text-slate-500">
+            <p className="flex items-center gap-1.5 text-xs text-slate-500">
               <span className={cn("h-2 w-2 rounded-full", k.dot)} /> {k.label}
             </p>
             <p className="mt-1 font-display text-[24px] font-bold leading-none text-slate-900">{k.value}</p>
-            <p className={cn("mt-1 text-[11.5px]", k.ok === null ? "text-slate-400" : k.ok ? "text-success" : "text-amber-700")}>{k.target}</p>
-            {k.delta ? <p className={cn("zs-in mt-0.5 text-[11.5px] font-semibold tabular-nums", k.delta.tone)}>{k.delta.text}</p> : null}
+            <p className={cn("mt-1 text-xs", k.ok === null ? "text-slate-400" : k.ok ? "text-success" : "text-amber-700")}>{k.target}</p>
+            {k.delta ? <p className={cn("zs-in mt-0.5 text-xs font-semibold tabular-nums", k.delta.tone)}>{k.delta.text}</p> : null}
           </div>
         ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
         <section className="rounded-[18px] border border-slate-200/70 bg-white p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Salud de envío</p>
+          <p className="text-sm font-semibold text-slate-800">¿Están llegando bien?</p>
           <div className="mt-3 flex items-center gap-5">
             <Gauge value={score} label={health} />
-            <ul className="flex flex-1 flex-col gap-2 text-[12.5px]">
+            <ul className="flex flex-1 flex-col gap-2 text-[13px]">
               {[
-                ["Rebotes y fallidos bajo 2%", s.recipients ? rates.bounce + rates.failed < 2 : null, 40],
-                ["Reclamos bajo 0,1%", s.delivered ? rates.complaint < 0.1 : null, 30],
-                ["Entrega sobre 98%", s.recipients ? rates.delivery >= 98 : null, 30],
-              ].map(([label, ok, pts]) => (
+                ["Pocas direcciones malas", s.recipients ? rates.bounce + rates.failed < 2 : null],
+                ["Casi nadie lo marca como no deseado", s.delivered ? rates.complaint < 0.1 : null],
+                ["Casi todos llegan", s.recipients ? rates.delivery >= 98 : null],
+              ].map(([label, ok]) => (
                 <li key={label as string} className="flex items-center justify-between gap-2">
                   <span className="text-slate-600">{label}</span>
-                  <span className={cn("font-semibold tabular-nums", ok === null ? "text-slate-400" : ok ? "text-success" : "text-amber-700")}>{ok ? `+${pts}` : "0"} pts</span>
+                  <span className={cn("font-semibold tabular-nums", ok === null ? "text-slate-400" : ok ? "text-success" : "text-amber-700")}>{ok === null ? "—" : ok ? "Bien" : "Por mejorar"}</span>
                 </li>
               ))}
             </ul>
           </div>
         </section>
         <section className="rounded-[18px] border border-slate-200/70 bg-white p-5">
-          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Embudo de interacción</p>
+          <p className="mb-3 text-sm font-semibold text-slate-800">Qué hicieron con el correo</p>
           <Funnel
             detailed
             steps={[
               { key: "rec", label: "Enviados", value: s.recipients },
-              { key: "del", label: "Entregados", value: s.delivered },
-              { key: "open", label: "Abiertos", value: s.opened },
+              { key: "del", label: "Llegaron", value: s.delivered },
+              { key: "open", label: "Los abrieron", value: s.opened },
               { key: "click", label: "Hicieron clic", value: s.clicked },
             ]}
           />
         </section>
       </div>
-      <Section title="Comparación de campañas">
+      <Section title="Tus correos, comparados">
         {list.length ? (
-          <div className="overflow-hidden rounded-[18px] border border-slate-200/70 bg-white">
-            <table className="w-full text-left text-[13px]">
-              <thead className="border-b border-slate-100 text-[11px] uppercase tracking-[0.1em] text-slate-400">
+          <div className="overflow-x-auto rounded-[18px] border border-slate-200/70 bg-white">
+            <table className="w-full text-left text-sm max-sm:[&_td]:px-3 max-sm:[&_th]:px-3 max-sm:[&_:is(td,th):nth-child(3)]:hidden max-sm:[&_:is(td,th):nth-child(6)]:hidden max-sm:[&_:is(td,th):nth-child(7)]:hidden">
+              <thead className="border-b border-slate-100 text-[13px] text-slate-500">
                 <tr>
-                  {["Campaña", "Destinatarios", "Entrega", "Aperturas", "Clics", "Bajas", "Fecha"].map((h) => (
+                  {["Correo", "Enviados", "Llegaron", "Los abrieron", "Hicieron clic", "No quieren más", "Fecha"].map((h) => (
                     <th key={h} className="px-4 py-2.5 font-semibold">
                       {h}
                     </th>
@@ -275,7 +276,7 @@ function Resumen({ emails }: { emails: EmailCampaignDto[] }) {
             </table>
           </div>
         ) : (
-          <p className="rounded-[18px] border border-dashed border-slate-300/70 px-6 py-10 text-center text-[13px] text-slate-500">No hay correos enviados en este período.</p>
+          <p className="rounded-[18px] border border-dashed border-slate-300/70 px-6 py-10 text-center text-sm text-slate-500">No hay correos enviados en este período.</p>
         )}
       </Section>
     </div>
@@ -295,7 +296,7 @@ function Gauge({ value, label }: { value: number; label: string }) {
         <p className="font-display text-[26px] font-bold leading-none text-slate-900">
           <Odometer value={value} />
         </p>
-        <p className="mt-0.5 text-[11px] font-semibold text-slate-500">{label}</p>
+        <p className="mt-0.5 text-xs font-semibold text-slate-500">{label}</p>
       </div>
     </div>
   );
@@ -326,17 +327,17 @@ function Sequences({ sequences, canManage }: { sequences: Array<{ id: string; na
     const j = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; item?: { id: string } } | null;
     if (!res.ok || !j?.ok || !j.item) {
       setBusy(false);
-      return toast({ tone: "error", message: j?.error || "No se pudo crear la secuencia." });
+      return toast({ tone: "error", message: j?.error || "No se pudo crear." });
     }
     router.push(`/crm/automatizaciones/${j.item.id}`);
   }
   return (
     <Section
-      title="Secuencias (goteo)"
+      title="Varios correos seguidos"
       aside={
         canManage ? (
           <button type="button" className={btnClass("quiet", "sm", "!h-8")} disabled={busy} onClick={() => void create()}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Nueva secuencia
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Crear
           </button>
         ) : null
       }
@@ -350,21 +351,21 @@ function Sequences({ sequences, canManage }: { sequences: Array<{ id: string; na
                   <Workflow className="h-4 w-4" strokeWidth={1.9} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-semibold text-slate-900">{q.name}</span>
-                  <span className="text-[12px] text-slate-500">
-                    {q.emails} {q.emails === 1 ? "correo" : "correos"} · {q.enrolled} inscritos
+                  <span className="block truncate text-sm font-semibold text-slate-900">{q.name}</span>
+                  <span className="text-xs text-slate-500">
+                    {q.emails} {q.emails === 1 ? "correo" : "correos"} · {q.enrolled} {q.enrolled === 1 ? "persona" : "personas"}
                   </span>
                 </span>
-                <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", q.status === "active" ? "bg-success-soft text-success" : q.status === "paused" ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-500")}>
-                  {q.status === "active" ? "Activa" : q.status === "paused" ? "En pausa" : "Borrador"}
+                <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", q.status === "active" ? "bg-success-soft text-success" : q.status === "paused" ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-500")}>
+                  {q.status === "active" ? "Funcionando" : q.status === "paused" ? "En pausa" : "Sin terminar"}
                 </span>
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="rounded-[16px] border border-dashed border-slate-300/70 px-5 py-5 text-[13px] text-slate-500">
-          Una secuencia envía varios correos con días de espera entre ellos a quien entra (por ejemplo, al recibir una etiqueta). Se arma y se mide en el lienzo de Automatizaciones.
+        <p className="rounded-[16px] border border-dashed border-slate-300/70 px-5 py-5 text-sm text-slate-500">
+          Sirve para enviar, por ejemplo, un correo hoy, otro en tres días y otro en una semana, sin acordarte tú. Se arma en Automatizaciones.
         </p>
       )}
     </Section>
@@ -387,11 +388,11 @@ function Correos({ emails, sequences, canManage, onNew }: { emails: EmailCampaig
       <EmptyState
         icon={<Mail className="h-5 w-5" strokeWidth={1.9} />}
         title="Todavía no hay correos"
-        text="Diseña un correo con bloques (títulos, texto, botones, imágenes), elige una lista de Contactos y envíalo ahora o prográmalo. Solo llega a quienes aceptaron comunicaciones."
+        text="Elige un diseño, cambia los textos y las fotos, di a quiénes va y envíalo ahora o prográmalo. Solo le llega a quien aceptó recibir mensajes."
         action={
           canManage ? (
             <button type="button" className={btnClass("primary", "sm", "!h-9")} onClick={onNew}>
-              <Plus className="h-4 w-4" /> Nueva difusión
+              <Plus className="h-4 w-4" /> Nuevo correo
             </button>
           ) : undefined
         }
@@ -401,11 +402,11 @@ function Correos({ emails, sequences, canManage, onNew }: { emails: EmailCampaig
   return (
     <div className="flex flex-col gap-3">
       <Sequences sequences={sequences} canManage={canManage} />
-      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Difusiones</p>
+      <p className="text-sm font-semibold text-slate-800">Tus correos</p>
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
         <label className="flex h-9 w-full items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3 transition focus-within:border-accent focus-within:ring-[3px] focus-within:ring-accent/15 sm:w-[220px]">
           <Search className="h-4 w-4 shrink-0 text-slate-400" strokeWidth={1.9} />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar correo" aria-label="Buscar correo" className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-slate-400" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar correo" aria-label="Buscar correo" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400" />
           {q ? (
             <button type="button" onClick={() => setQ("")} aria-label="Borrar búsqueda" className="grid h-5 w-5 place-items-center rounded-full text-slate-400 hover:bg-slate-100">
               <X className="h-3.5 w-3.5" />
@@ -418,19 +419,19 @@ function Correos({ emails, sequences, canManage, onNew }: { emails: EmailCampaig
           onChange={setFilter}
           items={[
             { id: "all", label: "Todos", count: counts.all },
-            { id: "draft", label: "Borradores", count: counts.draft },
+            { id: "draft", label: "Sin terminar", count: counts.draft },
             { id: "scheduled", label: "Programados", count: counts.scheduled },
             { id: "sent", label: "Enviados", count: counts.sent },
           ]}
         />
       </div>
       <div className="overflow-visible rounded-[18px] border border-slate-200/70 bg-white">
-        <div className="hidden grid-cols-[minmax(0,1.6fr)_110px_110px_90px_90px_110px_36px] gap-4 border-b border-slate-100 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400 lg:grid">
+        <div className="hidden grid-cols-[minmax(0,1.6fr)_110px_110px_90px_90px_110px_36px] gap-4 border-b border-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-800 lg:grid">
           <span>Correo</span>
           <span>Estado</span>
-          <span>Destinatarios</span>
-          <span>Aperturas</span>
-          <span>Clics</span>
+          <span>Enviados</span>
+          <span>Lo abrieron</span>
+          <span>Hizo clic</span>
           <span>Fecha</span>
           <span />
         </div>
@@ -439,30 +440,34 @@ function Correos({ emails, sequences, canManage, onNew }: { emails: EmailCampaig
             const [label, tone] = STATUS[e.status];
             return (
               <li key={e.id} className="zs-row-in" style={{ "--k": i } as CSSProperties}>
-                <div className="group relative grid items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-slate-50/80 lg:grid-cols-[minmax(0,1.6fr)_110px_110px_90px_90px_110px_36px]">
+                <div className="group relative grid items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-slate-50/80 max-lg:grid-cols-[minmax(0,1fr)_auto_36px] lg:grid-cols-[minmax(0,1.6fr)_110px_110px_90px_90px_110px_36px]">
                   <button type="button" className="absolute inset-0" aria-label={`Abrir ${e.name}`} onClick={() => router.push(`/crm/campanas/correo/${e.id}`)} />
                   <span className="pointer-events-none flex min-w-0 items-center gap-3">
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-accent-mist text-accent-strong">
                       <Mail className="h-4 w-4" strokeWidth={1.9} />
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate text-[14px] font-semibold text-slate-900">{e.name}</span>
-                      <span className="block truncate text-[12px] text-slate-500">{e.subject || "Sin asunto"}</span>
+                      <span className="block truncate text-sm font-semibold text-slate-900">{e.name}</span>
+                      <span className="block truncate text-xs text-slate-500">{e.subject || "Sin asunto"}</span>
                     </span>
                   </span>
                   <span className="pointer-events-none">
-                    <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", tone)}>{label}</span>
+                    <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", tone)}>{label}</span>
                   </span>
-                  <span className="pointer-events-none text-[13px] tabular-nums text-slate-700">{e.stats.recipients || "—"}</span>
-                  <span className="pointer-events-none text-[13px] tabular-nums text-slate-700">{e.stats.delivered ? fmtPct(pct(e.stats.opened, e.stats.delivered)) : "—"}</span>
-                  <span className="pointer-events-none text-[13px] tabular-nums text-slate-700">{e.stats.delivered ? fmtPct(pct(e.stats.clicked, e.stats.delivered)) : "—"}</span>
-                  <span className="pointer-events-none text-[12px] text-slate-500">{e.status === "scheduled" ? day(e.scheduledAt) : e.sentAt ? day(e.sentAt) : day(e.updatedAt)}</span>
+                  {/* En pantallas angostas las cifras van en una frase, no como números sueltos. */}
+                  <span className="pointer-events-none pl-12 text-[13px] text-slate-600 max-lg:order-last max-lg:col-span-full lg:hidden">
+                    {[e.stats.recipients ? `${e.stats.recipients} enviados` : null, e.stats.delivered ? `${fmtPct(pct(e.stats.opened, e.stats.delivered))} lo abrió` : null, e.status === "scheduled" ? `sale el ${day(e.scheduledAt)}` : e.sentAt ? day(e.sentAt) : `cambiado el ${day(e.updatedAt)}`].filter(Boolean).join(" · ")}
+                  </span>
+                  <span className="pointer-events-none text-sm tabular-nums text-slate-700 max-lg:hidden">{e.stats.recipients || "—"}</span>
+                  <span className="pointer-events-none text-sm tabular-nums text-slate-700 max-lg:hidden">{e.stats.delivered ? fmtPct(pct(e.stats.opened, e.stats.delivered)) : "—"}</span>
+                  <span className="pointer-events-none text-sm tabular-nums text-slate-700 max-lg:hidden">{e.stats.delivered ? fmtPct(pct(e.stats.clicked, e.stats.delivered)) : "—"}</span>
+                  <span className="pointer-events-none text-xs text-slate-500 max-lg:hidden">{e.status === "scheduled" ? day(e.scheduledAt) : e.sentAt ? day(e.sentAt) : day(e.updatedAt)}</span>
                   {canManage ? <RowMenu email={e} /> : <span />}
                 </div>
               </li>
             );
           })}
-          {!shown.length ? <li className="px-4 py-8 text-center text-[13px] text-slate-500">Ningún correo en esta vista.</li> : null}
+          {!shown.length ? <li className="px-4 py-8 text-center text-sm text-slate-500">Ningún correo en esta vista.</li> : null}
         </ul>
       </div>
     </div>
@@ -490,11 +495,11 @@ function RowMenu({ email: e }: { email: EmailCampaignDto }) {
       </button>
       {open ? (
         <span className="zs-in absolute right-0 top-9 z-20 flex w-44 flex-col rounded-xl border border-slate-200 bg-white p-1 shadow-lg" onMouseLeave={() => setOpen(false)}>
-          <button type="button" onClick={() => void act(`/api/crm/email/${e.id}/duplicate`, "POST", "Copia creada.")} className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-slate-700 hover:bg-slate-50">
+          <button type="button" onClick={() => void act(`/api/crm/email/${e.id}/duplicate`, "POST", "Copia creada.")} className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50">
             <Copy className="h-4 w-4" /> Duplicar
           </button>
           {e.status === "scheduled" || e.status === "sending" ? (
-            <button type="button" onClick={() => void act(`/api/crm/email/${e.id}/cancel`, "POST", e.status === "scheduled" ? "Volvió a borrador." : "Envío detenido.")} className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-slate-700 hover:bg-slate-50">
+            <button type="button" onClick={() => void act(`/api/crm/email/${e.id}/cancel`, "POST", e.status === "scheduled" ? "Volvió a borrador." : "Envío detenido.")} className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50">
               <XCircle className="h-4 w-4" /> {e.status === "scheduled" ? "Cancelar programación" : "Detener envío"}
             </button>
           ) : null}
@@ -505,7 +510,7 @@ function RowMenu({ email: e }: { email: EmailCampaignDto }) {
                 setOpen(false);
                 if (await confirm({ title: `¿Eliminar «${e.name}»?`, message: "Se borra la campaña y sus cifras.", confirmLabel: "Eliminar", tone: "danger" })) void act(`/api/crm/email/${e.id}`, "DELETE", "Campaña eliminada.");
               }}
-              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-red-600 hover:bg-red-50"
+              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm text-red-600 hover:bg-red-50"
             >
               <Trash2 className="h-4 w-4" /> Eliminar
             </button>
@@ -541,8 +546,8 @@ function Library({ ctx, canManage, creating, onUse }: { ctx: Ctx; canManage: boo
           <li key={t.key} className="zs-row-in flex flex-col gap-2.5 rounded-[18px] border border-slate-200/70 bg-white p-3" style={{ "--k": i } as CSSProperties}>
             <Thumb design={designs[t.key]} ctx={ctx} />
             <div className="px-1">
-              <span className="block truncate text-[14px] font-semibold text-slate-900">{t.name}</span>
-              <span className="text-[12px] text-slate-500">{t.category}</span>
+              <span className="block truncate text-sm font-semibold text-slate-900">{t.name}</span>
+              <span className="text-xs text-slate-500">{t.category}</span>
             </div>
             {canManage ? (
               <button type="button" className={btnClass("quiet", "sm", "!h-9")} disabled={Boolean(creating)} onClick={() => onUse(t.key)}>
@@ -564,7 +569,7 @@ function Plantillas({ templates, ctx, canManage, creating, onUse, onUseLibrary }
     <div className="flex flex-col gap-2">
     <Section title="Mis plantillas">
     {!templates.length ? (
-      <p className="rounded-[16px] border border-dashed border-slate-300/70 px-5 py-5 text-[13px] text-slate-500">En el editor de un correo, usa «Plantilla» para guardar su diseño y reutilizarlo.</p>
+      <p className="rounded-[16px] border border-dashed border-slate-300/70 px-5 py-5 text-sm text-slate-500">En el editor de un correo, usa «Plantilla» para guardar su diseño y reutilizarlo.</p>
     ) : (
     <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {templates.map((t, i) => (
@@ -572,8 +577,8 @@ function Plantillas({ templates, ctx, canManage, creating, onUse, onUseLibrary }
           <Thumb design={t.design} ctx={ctx} />
           <div className="flex items-start justify-between gap-2 px-1">
             <span className="min-w-0">
-              <span className="block truncate text-[14px] font-semibold text-slate-900">{t.name}</span>
-              <span className="block truncate text-[12px] text-slate-500">{t.subject || "Sin asunto"}</span>
+              <span className="block truncate text-sm font-semibold text-slate-900">{t.name}</span>
+              <span className="block truncate text-xs text-slate-500">{t.subject || "Sin asunto"}</span>
             </span>
             {canManage ? (
               <button
@@ -609,35 +614,20 @@ function Plantillas({ templates, ctx, canManage, creating, onUse, onUseLibrary }
 
 function TemplatePicker({ templates, ctx, creating, onPick, onPickLibrary, onClose }: { templates: Template[]; ctx: Ctx; creating: string | null; onPick: (id: string | null) => void; onPickLibrary: (key: string) => void; onClose: () => void }) {
   const designs = useMemo(() => Object.fromEntries(EMAIL_LIBRARY.map((l) => [l.key, l.design()])), []);
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="zs-in max-h-[88vh] w-[min(920px,96vw)] overflow-y-auto rounded-[22px] bg-white p-5 shadow-2xl" role="dialog" aria-label="Nueva difusión" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <p className="font-display text-[18px] font-bold text-slate-900">Nueva difusión por correo</p>
-            <p className="text-[13px] text-slate-500">Empieza en blanco, con una de tus plantillas o con un diseño de la biblioteca.</p>
-          </div>
-          <button type="button" aria-label="Cerrar" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-xl text-slate-400 hover:bg-slate-100">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <ul className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+    <SidePanel open onClose={onClose} width={760} title="Nuevo correo" description="Elige cómo empezar. Después cambias los textos y las fotos.">
+        <ul className="grid gap-3 sm:grid-cols-2">
           <li>
             <button type="button" disabled={Boolean(creating)} onClick={() => onPick(null)} className="flex h-full min-h-[270px] w-full flex-col items-center justify-center gap-2 rounded-[18px] border-2 border-dashed border-slate-300 text-slate-500 transition hover:border-accent hover:bg-accent-mist/30 hover:text-accent-strong">
               {creating === "blank" ? <Loader2 className="h-6 w-6 animate-spin" /> : <Plus className="h-6 w-6" />}
-              <span className="text-[14px] font-semibold">Diseño en blanco</span>
+              <span className="text-[15px] font-semibold">Empezar en blanco</span>
             </button>
           </li>
           {templates.map((t) => (
             <li key={t.id}>
               <button type="button" disabled={Boolean(creating)} onClick={() => onPick(t.id)} className="flex w-full flex-col gap-2 rounded-[18px] border border-slate-200 p-2.5 text-left transition hover:-translate-y-px hover:border-accent/60 hover:shadow-md">
                 <Thumb design={t.design} ctx={ctx} />
-                <span className="flex items-center gap-2 px-1 text-[13.5px] font-semibold text-slate-900">
+                <span className="flex items-center gap-2 px-1 text-sm font-semibold text-slate-900">
                   {creating === t.id ? <Loader2 className="h-4 w-4 animate-spin text-accent-strong" /> : null}
                   {t.name}
                 </span>
@@ -648,17 +638,16 @@ function TemplatePicker({ templates, ctx, creating, onPick, onPickLibrary, onClo
             <li key={t.key}>
               <button type="button" disabled={Boolean(creating)} onClick={() => onPickLibrary(t.key)} className="flex w-full flex-col gap-2 rounded-[18px] border border-slate-200 p-2.5 text-left transition hover:-translate-y-px hover:border-accent/60 hover:shadow-md">
                 <Thumb design={designs[t.key]} ctx={ctx} />
-                <span className="flex items-center gap-2 px-1 text-[13.5px] font-semibold text-slate-900">
+                <span className="flex items-center gap-2 px-1 text-sm font-semibold text-slate-900">
                   {creating === `lib:${t.key}` ? <Loader2 className="h-4 w-4 animate-spin text-accent-strong" /> : null}
                   {t.name}
-                  <span className="ml-auto text-[11px] font-normal text-slate-400">Biblioteca</span>
+                  <span className="ml-auto text-xs font-normal text-slate-500">De Zensya</span>
                 </span>
               </button>
             </li>
           ))}
         </ul>
-      </div>
-    </div>
+    </SidePanel>
   );
 }
 
@@ -669,15 +658,15 @@ function Bajas() {
   useEffect(() => {
     fetch("/api/crm/email/suppressions", { cache: "no-store" })
       .then((r) => r.json())
-      .then((j: { ok?: boolean; items?: typeof items; error?: string }) => (j.ok && j.items ? setItems(j.items) : setError(j.error || "No se pudieron cargar las bajas.")))
-      .catch(() => setError("No se pudieron cargar las bajas."));
+      .then((j: { ok?: boolean; items?: typeof items; error?: string }) => (j.ok && j.items ? setItems(j.items) : setError(j.error || "No se pudo cargar la lista.")))
+      .catch(() => setError("No se pudo cargar la lista."));
   }, []);
-  if (error) return <p className="text-[13px] text-red-600">{error}</p>;
-  if (!items) return <p className="flex items-center gap-2 text-[13px] text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Cargando…</p>;
-  if (!items.length) return <EmptyState icon={<Ban className="h-5 w-5" strokeWidth={1.9} />} title="Nadie se ha dado de baja" text="Quien diga que no a las comunicaciones (desde el enlace de un correo o en su ficha) aparece aquí y no recibe campañas ni correos de flujos." />;
+  if (error) return <p className="text-sm text-red-600">{error}</p>;
+  if (!items) return <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Cargando…</p>;
+  if (!items.length) return <EmptyState icon={<Ban className="h-5 w-5" strokeWidth={1.9} />} title="Todos quieren seguir recibiendo" text="Quien diga que no a las comunicaciones (desde el enlace de un correo o en su ficha) aparece aquí y no recibe campañas ni correos de flujos." />;
   return (
     <div className="overflow-hidden rounded-[18px] border border-slate-200/70 bg-white">
-      <p className="border-b border-slate-100 px-4 py-2.5 text-[12.5px] text-slate-500">{items.length} {items.length === 1 ? "persona no recibe" : "personas no reciben"} correos de la sede. Se respeta siempre (Ley 19.496).</p>
+      <p className="border-b border-slate-100 px-4 py-2.5 text-[13px] text-slate-500">{items.length} {items.length === 1 ? "persona no recibe" : "personas no reciben"} correos de la clínica. Zensya nunca les envía, como pide la ley.</p>
       <ul className="divide-y divide-slate-100">
         {items.map((s, i) => (
           <li key={s.key} className="zs-row-in flex items-center gap-3 px-4 py-2.5" style={{ "--k": Math.min(i, 12) } as CSSProperties}>
@@ -685,13 +674,13 @@ function Bajas() {
               <Ban className="h-3.5 w-3.5" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13.5px] font-semibold text-slate-900">{s.name}</span>
-              <span className="block truncate text-[12px] text-slate-500">{s.email || "Sin correo"} · {s.kind === "patient" ? "Paciente" : "Interesado"}</span>
+              <span className="block truncate text-sm font-semibold text-slate-900">{s.name}</span>
+              <span className="block truncate text-xs text-slate-500">{s.email || "Sin correo"} · {s.kind === "patient" ? "Paciente" : "Interesado"}</span>
             </span>
-            <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold", s.reason === "unsubscribe" ? "bg-slate-100 text-slate-600" : s.reason === "bounce" ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-700")}>
-              {s.reason === "unsubscribe" ? "Se dio de baja" : s.reason === "bounce" ? "Rebote" : "Reclamo de spam"}
+            <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold", s.reason === "unsubscribe" ? "bg-slate-100 text-slate-600" : s.reason === "bounce" ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-700")}>
+              {s.reason === "unsubscribe" ? "Pidió no recibir más" : s.reason === "bounce" ? "El correo no existe" : "Lo marcó como no deseado"}
             </span>
-            <span className="text-[12px] text-slate-500">{s.at ? day(s.at) : ""}</span>
+            <span className="text-xs text-slate-500">{s.at ? day(s.at) : ""}</span>
           </li>
         ))}
       </ul>

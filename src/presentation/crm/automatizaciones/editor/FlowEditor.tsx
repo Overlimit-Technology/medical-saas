@@ -50,7 +50,7 @@ import Inspector, { DRAG_MIME, type CatalogItem } from "./Inspector";
 import { tidy } from "./layout";
 import { edgeTypes, NODE_WIDTH, nodeTypes, type FlowEdgeData, type FlowNodeData, type NodeStats } from "./nodes";
 
-const STATUS_LABEL: Record<FlowStatus, string> = { draft: "Borrador", active: "Activo", paused: "En pausa" };
+const STATUS_LABEL: Record<FlowStatus, string> = { draft: "Sin terminar", active: "Funcionando", paused: "En pausa" };
 const STATUS_TONE: Record<FlowStatus, string> = { draft: "bg-slate-100 text-slate-600", active: "bg-success-soft text-success", paused: "bg-amber-50 text-amber-700" };
 const newId = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -164,7 +164,7 @@ function Editor({ flow, refs, emailEnabled }: { flow: FlowDto; refs: Refs; email
       const res = await fetch(`/api/crm/flows/${flow.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim() || "Flujo sin nombre", trigger, graph, allowReentry }),
+        body: JSON.stringify({ name: name.trim() || "Automatización sin nombre", trigger, graph, allowReentry }),
       });
       const d = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || !d?.ok) throw new Error(d?.error || "No se pudo guardar.");
@@ -196,7 +196,7 @@ function Editor({ flow, refs, emailEnabled }: { flow: FlowDto; refs: Refs; email
   async function toggleActive(next: boolean) {
     if (next) {
       const t = triggerSchema.safeParse(trigger);
-      const problem = !t.success ? t.error.issues[0]?.message ?? "Revisa el disparador." : checkGraph(graph);
+      const problem = !t.success ? t.error.issues[0]?.message ?? "Revisa cuándo empieza." : checkGraph(graph);
       if (problem) {
         toast({ tone: "error", message: problem });
         return;
@@ -209,7 +209,7 @@ function Editor({ flow, refs, emailEnabled }: { flow: FlowDto; refs: Refs; email
       const d = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || !d?.ok) throw new Error(d?.error || "No se pudo cambiar el estado.");
       setStatus(next ? "active" : "paused");
-      toast({ tone: "success", message: next ? "Flujo activo: desde ahora responde solo." : "Flujo en pausa: las esperas se retoman al reanudarlo." });
+      toast({ tone: "success", message: next ? "Lista: desde ahora funciona sola." : "En pausa. Quienes iban a medio camino siguen cuando la vuelvas a activar." });
       router.refresh();
     } catch (err) {
       toast({ tone: "error", message: err instanceof Error ? err.message : "No se pudo cambiar el estado." });
@@ -223,7 +223,7 @@ function Editor({ flow, refs, emailEnabled }: { flow: FlowDto; refs: Refs; email
     const res = await fetch(`/api/crm/flows/${flow.id}`, { method: "DELETE" });
     if (!res.ok) return toast({ tone: "error", message: "No se pudo eliminar." });
     setSave("saved");
-    toast({ tone: "success", message: "Flujo eliminado." });
+    toast({ tone: "success", message: "Automatización eliminada." });
     router.push("/crm/automatizaciones");
     router.refresh();
   }
@@ -383,14 +383,14 @@ function Editor({ flow, refs, emailEnabled }: { flow: FlowDto; refs: Refs; email
   const selected = graph.nodes.find((n) => n.id === selectedId) ?? null;
   const problems = useMemo(() => {
     const t = triggerSchema.safeParse(trigger);
-    return !t.success ? t.error.issues[0]?.message ?? "Revisa el disparador." : checkGraph(graph);
+    return !t.success ? t.error.issues[0]?.message ?? "Revisa cuándo empieza." : checkGraph(graph);
   }, [graph, trigger]);
 
   return (
     <div className="fixed inset-0 z-[70] flex flex-col bg-[#f5f8fa]">
       {/* Barra superior */}
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200/80 bg-white px-3 sm:px-4">
-        <Link href="/crm/automatizaciones" className="inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-[13px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+        <Link href="/crm/automatizaciones" className="inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">
           <ArrowLeft className="h-4 w-4" /> Automatizaciones
         </Link>
         <span className="h-6 w-px bg-slate-200" />
@@ -401,11 +401,11 @@ function Editor({ flow, refs, emailEnabled }: { flow: FlowDto; refs: Refs; email
             setSave("dirty");
           }}
           maxLength={80}
-          aria-label="Nombre del flujo"
+          aria-label="Nombre de la automatización"
           className="min-w-0 max-w-[320px] flex-1 truncate rounded-lg bg-transparent px-2 py-1 font-display text-[16px] font-bold text-slate-900 outline-none transition hover:bg-slate-50 focus:bg-slate-50 focus:ring-2 focus:ring-accent/20"
         />
-        <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", STATUS_TONE[status])}>{STATUS_LABEL[status]}</span>
-        <span className="hidden items-center gap-1 text-[12px] text-slate-500 md:inline-flex" role="status" title={save === "error" ? saveError : undefined}>
+        <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", STATUS_TONE[status])}>{STATUS_LABEL[status]}</span>
+        <span className="hidden items-center gap-1 text-xs text-slate-500 md:inline-flex" role="status" title={save === "error" ? saveError : undefined}>
           {save === "saving" ? (
             <>
               <Loader2 className="h-3.5 w-3.5 animate-spin" /> Guardando…
@@ -436,10 +436,10 @@ function Editor({ flow, refs, emailEnabled }: { flow: FlowDto; refs: Refs; email
               Guardar cambios
             </button>
           ) : null}
-          <label className="ml-1 flex items-center gap-2 rounded-xl px-2 text-[12.5px] font-medium text-slate-600">
-            <span className={cn(!active && "text-slate-900")}>Borrador</span>
-            <Switch checked={active} disabled={busy} onChange={(v) => void toggleActive(v)} label={active ? "Pausar el flujo" : "Activar el flujo"} />
-            <span className={cn(active && "text-success")}>Activo</span>
+          <label className="ml-1 flex items-center gap-2 rounded-xl px-2 text-[13px] font-medium text-slate-600">
+            <span className={cn(!active && "text-slate-900")}>Apagada</span>
+            <Switch checked={active} disabled={busy} onChange={(v) => void toggleActive(v)} label={active ? "Pausar" : "Activar"} />
+            <span className={cn(active && "text-success")}>Funcionando</span>
           </label>
         </div>
       </header>
@@ -481,17 +481,17 @@ function Editor({ flow, refs, emailEnabled }: { flow: FlowDto; refs: Refs; email
           {/* Herramientas del lienzo */}
           <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center">
             <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-slate-200/80 bg-white/95 p-1 shadow-[0_8px_24px_-18px_rgba(13,27,42,.5)] backdrop-blur">
-              <button type="button" onClick={doTidy} className="inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[12.5px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+              <button type="button" onClick={doTidy} className="inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[13px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">
                 <Wand2 className="h-4 w-4" strokeWidth={1.9} /> Ordenar
               </button>
-              <button type="button" aria-pressed={Boolean(stats)} onClick={() => void toggleStats()} className={cn("inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[12.5px] font-medium", stats ? "bg-accent-mist text-accent-strong" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900")}>
+              <button type="button" aria-pressed={Boolean(stats)} onClick={() => void toggleStats()} className={cn("inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-[13px] font-medium", stats ? "bg-accent-mist text-accent-strong" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900")}>
                 <BarChart3 className="h-4 w-4" strokeWidth={1.9} /> Cifras
               </button>
             </div>
           </div>
 
           {problems && !active ? (
-            <p className="zs-in pointer-events-none absolute bottom-4 left-1/2 max-w-[min(520px,70%)] -translate-x-1/2 truncate rounded-full border border-amber-200 bg-amber-50/95 px-3.5 py-1.5 text-[12px] text-amber-800 shadow-sm">
+            <p className="zs-in pointer-events-none absolute bottom-4 left-1/2 max-w-[min(520px,70%)] -translate-x-1/2 truncate rounded-full border border-amber-200 bg-amber-50/95 px-3.5 py-1.5 text-xs text-amber-800 shadow-sm">
               Para activar: {problems}
             </p>
           ) : null}

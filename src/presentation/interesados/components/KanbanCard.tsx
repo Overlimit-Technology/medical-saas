@@ -98,20 +98,20 @@ function KanbanCard({ lead, columnColor, now, nextStageName, onOpen, onAdvance, 
       <span data-accent aria-hidden="true" className="absolute inset-y-3 left-0 w-[3px] rounded-r-full transition-colors duration-300" style={{ backgroundColor: columnColor }} />
 
       {/* Al pasar el cursor el nombre se acorta para dejarle lugar a las acciones (no quedan encima). */}
-      <p className="flex items-center gap-1.5 pr-1 text-[13.5px] font-semibold leading-snug text-slate-900 [@media(hover:hover)]:group-focus-within:pr-[100px] [@media(hover:hover)]:group-hover:pr-[100px]">
+      <p className="flex items-center gap-1.5 pr-1 text-sm font-semibold leading-snug text-slate-900 [@media(hover:hover)]:group-focus-within:pr-[100px] [@media(hover:hover)]:group-hover:pr-[100px]">
         <span data-pii className="truncate">{lead.name || "Sin nombre"}</span>
         {hot ? <Flame className="h-3.5 w-3.5 shrink-0 text-[#e5484d]" strokeWidth={2.2} aria-label="Prioritario" /> : null}
-        {lead.converted ? <span className="shrink-0 rounded-full bg-success-soft px-1.5 py-px text-[9.5px] font-bold text-success">Paciente</span> : null}
+        {lead.converted ? <span className="shrink-0 rounded-full bg-success-soft px-1.5 py-px text-[11px] font-bold text-success">Paciente</span> : null}
       </p>
 
-      <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-slate-500" title={touch ? `Último contacto: ${new Date(touch).toLocaleString("es-CL")}` : "Todavía no hay mensajes ni notas"}>
+      <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-slate-500" title={touch ? `Último contacto: ${new Date(touch).toLocaleString("es-CL")}` : "Todavía no hay mensajes ni notas"}>
         <ChannelIcon channel={lead.channel} className="h-3 w-3 shrink-0" />
         <span className="truncate">
           {CHANNEL_LABELS[lead.channel]} · {touch ? ago(touch, now) : "sin contacto"}
         </span>
       </p>
 
-      <div className="mt-2 flex items-center justify-between gap-2 text-[12px]">
+      <div className="mt-2 flex items-center justify-between gap-2 text-xs">
         <span className={cn("flex min-w-0 items-center gap-1.5", STEP_TEXT[step.tone])} title={step.detail ? `Sugerencia de la IA: ${step.detail}` : undefined}>
           <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", STEP_DOT[step.tone])} aria-hidden="true" />
           <span className="truncate">{stepText(step)}</span>
@@ -158,7 +158,7 @@ function KanbanCard({ lead, columnColor, now, nextStageName, onOpen, onAdvance, 
                       setMenuOpen(false);
                       void extras.quickTask(lead);
                     }}
-                    className="zs-pop-item flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[12.5px] text-slate-700 hover:bg-white"
+                    className="zs-pop-item flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] text-slate-700 hover:bg-white"
                   >
                     <ListTodo className="h-3.5 w-3.5" strokeWidth={2} />
                     Tarea para hoy
@@ -173,7 +173,7 @@ function KanbanCard({ lead, columnColor, now, nextStageName, onOpen, onAdvance, 
                     }}
                   >
                     <Tag className="h-3.5 w-3.5 shrink-0 text-slate-500" strokeWidth={2} />
-                    <input value={tagging} onChange={(e) => setTagging(e.target.value)} maxLength={40} placeholder="Etiquetar…" aria-label="Agregar etiqueta" className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-1.5 py-1 text-[12px] outline-none focus:border-accent" />
+                    <input value={tagging} onChange={(e) => setTagging(e.target.value)} maxLength={40} placeholder="Etiquetar…" aria-label="Agregar etiqueta" className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-1.5 py-1 text-xs outline-none focus:border-accent" />
                   </form>
                   <div className="mx-2 my-0.5 h-px bg-slate-200/70" />
                 </>
@@ -185,7 +185,7 @@ function KanbanCard({ lead, columnColor, now, nextStageName, onOpen, onAdvance, 
                   setMenuOpen(false);
                   onArchive(lead.id);
                 }}
-                className="zs-pop-item flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[12.5px] text-slate-700 hover:bg-white"
+                className="zs-pop-item flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] text-slate-700 hover:bg-white"
               >
                 <Archive className="h-3.5 w-3.5" strokeWidth={2} />
                 Archivar
@@ -198,7 +198,7 @@ function KanbanCard({ lead, columnColor, now, nextStageName, onOpen, onAdvance, 
                   setMenuOpen(false);
                   if (await confirmDialog({ title: "Eliminar este interesado", message: "Esta acción no se puede deshacer.", confirmLabel: "Eliminar", tone: "danger" })) onDelete(lead.id);
                 }}
-                className="zs-pop-item flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[12.5px] text-danger hover:bg-danger-soft"
+                className="zs-pop-item flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] text-danger hover:bg-danger-soft"
                 style={{ "--k": 1 } as CSSProperties}
               >
                 <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />

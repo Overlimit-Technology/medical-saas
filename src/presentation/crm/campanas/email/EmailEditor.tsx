@@ -67,11 +67,11 @@ const CONTENT: BlockType[] = ["heading", "text", "button", "image", "video", "so
 const LAYOUT: BlockType[] = ["columns", "divider", "spacer"];
 const MIME = "application/x-zensya-email-block";
 const STATUS: Record<EmailCampaignDto["status"], [string, string]> = {
-  draft: ["Borrador", "bg-slate-100 text-slate-600"],
-  scheduled: ["Programada", "bg-accent-mist text-accent-strong"],
+  draft: ["Sin terminar", "bg-slate-100 text-slate-600"],
+  scheduled: ["Programado", "bg-accent-mist text-accent-strong"],
   sending: ["Enviando", "bg-amber-50 text-amber-700"],
-  sent: ["Enviada", "bg-success-soft text-success"],
-  cancelled: ["Cancelada", "bg-slate-100 text-slate-500"],
+  sent: ["Enviado", "bg-success-soft text-success"],
+  cancelled: ["Cancelado", "bg-slate-100 text-slate-500"],
 };
 
 type Draft = { name: string; subject: string; preheader: string; design: EmailDesign; audience: EmailCampaignDto["audience"] };
@@ -273,7 +273,7 @@ export default function EmailEditor({ campaign, ctx, readOnly = false }: { campa
   return (
     <div className="fixed inset-0 z-[70] flex flex-col bg-[#f5f8fa]">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200/80 bg-white px-3 sm:px-4">
-        <Link href="/crm/campanas?tab=correos" className="inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-[13px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+        <Link href="/crm/campanas?tab=correos" className="inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">
           <ArrowLeft className="h-4 w-4" /> Campañas
         </Link>
         <span className="h-6 w-px bg-slate-200" />
@@ -285,10 +285,10 @@ export default function EmailEditor({ campaign, ctx, readOnly = false }: { campa
           aria-label="Nombre de la campaña"
           className="min-w-0 max-w-[280px] flex-1 truncate rounded-lg bg-transparent px-2 py-1 font-display text-[16px] font-bold text-slate-900 outline-none hover:bg-slate-50 focus:bg-slate-50 focus:ring-2 focus:ring-accent/20 disabled:hover:bg-transparent"
         />
-        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">Difusión</span>
-        <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", tone)}>{status}</span>
+        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">Correo</span>
+        <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", tone)}>{status}</span>
         {editable ? (
-          <span className="hidden items-center gap-1 text-[12px] text-slate-500 md:inline-flex" role="status">
+          <span className="hidden items-center gap-1 text-xs text-slate-500 md:inline-flex" role="status">
             {save === "saving" ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" /> Guardando…
@@ -341,7 +341,7 @@ export default function EmailEditor({ campaign, ctx, readOnly = false }: { campa
             <button type="button" aria-label="Alejar" onClick={() => setZoom((z) => Math.max(50, z - 10))} className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100">
               <Minus className="h-4 w-4" />
             </button>
-            <span className="w-11 text-center text-[12.5px] tabular-nums text-slate-600">{zoom}%</span>
+            <span className="w-11 text-center text-[13px] tabular-nums text-slate-600">{zoom}%</span>
             <button type="button" aria-label="Acercar" onClick={() => setZoom((z) => Math.min(130, z + 10))} className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100">
               <Plus className="h-4 w-4" />
             </button>
@@ -393,7 +393,7 @@ export default function EmailEditor({ campaign, ctx, readOnly = false }: { campa
                       <div className="pointer-events-none" dangerouslySetInnerHTML={{ __html: renderBlock(b, renderCtx, d.design.styles) }} />
                       {editable && selected === b.id ? (
                         <div className="absolute -right-2 -top-3 flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5 shadow-sm" onClick={(e) => e.stopPropagation()}>
-                          <span className="px-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-accent-strong">{BLOCK_LABEL[b.type]}</span>
+                          <span className="px-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-accent-strong">{BLOCK_LABEL[b.type]}</span>
                           <IconBtn label="Subir" onClick={() => moveBlock(b.id, -1)} icon={ArrowUp} />
                           <IconBtn label="Bajar" onClick={() => moveBlock(b.id, 1)} icon={ArrowDown} />
                           <IconBtn label="Duplicar" onClick={() => setBlocks([...blocks.slice(0, i + 1), { ...structuredClone(b), id: newBlock(b.type).id }, ...blocks.slice(i + 1)])} icon={Copy} />
@@ -405,7 +405,7 @@ export default function EmailEditor({ campaign, ctx, readOnly = false }: { campa
                 ))}
                 {blocks.length ? <DropZone index={blocks.length} over={over} setOver={setOver} onDrop={onDropAt} editable={editable} /> : null}
               </div>
-              <p className="mt-4 text-center text-[12px] text-slate-500">Al pie va siempre el enlace para dejar de recibir correos.</p>
+              <p className="mt-4 text-center text-xs text-slate-500">Al pie va siempre el enlace para dejar de recibir correos.</p>
             </div>
           </div>
         </div>
@@ -422,7 +422,7 @@ export default function EmailEditor({ campaign, ctx, readOnly = false }: { campa
                   })()}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-slate-400">Bloque</p>
+                  <p className="text-sm font-semibold text-slate-800">Bloque</p>
                   <p className="font-display text-[15px] font-bold text-slate-900">{BLOCK_LABEL[sel.type]}</p>
                 </div>
                 <button type="button" aria-label="Cerrar" onClick={() => setSelected(null)} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100">
@@ -442,7 +442,7 @@ export default function EmailEditor({ campaign, ctx, readOnly = false }: { campa
               <div key={tab} className="zs-in min-h-0 flex-1 overflow-y-auto px-4 pb-6">
                 {tab === "elements" ? (
                   <>
-                    <p className="mb-3 text-[11.5px] text-slate-400">Haz clic o arrastra un elemento al correo.</p>
+                    <p className="mb-3 text-xs text-slate-400">Haz clic o arrastra un elemento al correo.</p>
                     <Section title="Contenido">
                       <ElementGrid types={CONTENT} disabled={!editable} onAdd={addBlock} />
                     </Section>
@@ -480,7 +480,7 @@ function DropZone({ index, over, setOver, onDrop, big, editable }: { index: numb
       onDragOver={(e) => (e.preventDefault(), setOver(index))}
       onDragLeave={() => setOver(null)}
       onDrop={(e) => onDrop(e, index)}
-      className={cn("transition-all duration-150", big ? "grid h-40 place-items-center rounded-xl border-2 border-dashed text-[13px] text-slate-400" : "h-2", active ? (big ? "border-accent bg-accent-mist/40" : "my-1 h-10 rounded-lg border-2 border-dashed border-accent bg-accent-mist/40") : big ? "border-slate-200" : "")}
+      className={cn("transition-all duration-150", big ? "grid h-40 place-items-center rounded-xl border-2 border-dashed text-sm text-slate-400" : "h-2", active ? (big ? "border-accent bg-accent-mist/40" : "my-1 h-10 rounded-lg border-2 border-dashed border-accent bg-accent-mist/40") : big ? "border-slate-200" : "")}
     >
       {big ? "Arrastra un elemento aquí o haz clic en uno del panel" : null}
     </div>
@@ -500,7 +500,7 @@ function ElementGrid({ types, onAdd, disabled }: { types: BlockType[]; onAdd: (t
             draggable={!disabled}
             onDragStart={(e) => e.dataTransfer.setData(MIME, JSON.stringify({ type: t }))}
             onClick={() => onAdd(t)}
-            className="zs-row-in flex cursor-grab items-center gap-2 rounded-[12px] border border-slate-200/80 bg-white px-2.5 py-2.5 text-left text-[12.5px] font-semibold text-slate-700 transition hover:-translate-y-px hover:border-accent/60 hover:shadow-[0_8px_18px_-14px_rgba(13,27,42,.5)] active:cursor-grabbing disabled:opacity-50"
+            className="zs-row-in flex cursor-grab items-center gap-2 rounded-[12px] border border-slate-200/80 bg-white px-2.5 py-2.5 text-left text-[13px] font-semibold text-slate-700 transition hover:-translate-y-px hover:border-accent/60 hover:shadow-[0_8px_18px_-14px_rgba(13,27,42,.5)] active:cursor-grabbing disabled:opacity-50"
             style={{ "--k": i } as CSSProperties}
           >
             <Icon className="h-4 w-4 shrink-0 text-accent-strong" strokeWidth={1.9} /> {BLOCK_LABEL[t]}
@@ -546,7 +546,7 @@ function SettingsTab({ d, editable, onChange }: { d: Draft; editable: boolean; o
           </Field>
         </div>
       </Section>
-      <Section title="Audiencia">
+      <Section title="A quiénes va">
         <div className="flex flex-col gap-3">
           <Field label="Lista de Contactos">
             <select className={crmInput} value={d.audience.list} onChange={(e) => onChange({ audience: { ...d.audience, list: e.target.value } })}>
@@ -561,7 +561,7 @@ function SettingsTab({ d, editable, onChange }: { d: Draft; editable: boolean; o
           <Field label="Solo con estas etiquetas (opcional)">
             <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5">
               {d.audience.tags.map((t) => (
-                <span key={t} className="inline-flex items-center gap-1 rounded-full bg-accent-mist px-2 py-0.5 text-[12px] font-medium text-accent-strong">
+                <span key={t} className="inline-flex items-center gap-1 rounded-full bg-accent-mist px-2 py-0.5 text-xs font-medium text-accent-strong">
                   {t}
                   <button type="button" aria-label={`Quitar ${t}`} onClick={() => onChange({ audience: { ...d.audience, tags: d.audience.tags.filter((x) => x !== t) } })}>
                     <X className="h-3 w-3" />
@@ -579,18 +579,18 @@ function SettingsTab({ d, editable, onChange }: { d: Draft; editable: boolean; o
                   }
                 }}
                 placeholder="Escribe y presiona Enter"
-                className="min-w-[120px] flex-1 bg-transparent px-1 text-[13px] outline-none"
+                className="min-w-[120px] flex-1 bg-transparent px-1 text-sm outline-none"
               />
             </div>
           </Field>
           <div className="rounded-[14px] bg-slate-50 px-3.5 py-3">
             <p className="font-display text-[24px] font-bold leading-none text-slate-900">{loading ? <Loader2 className="h-5 w-5 animate-spin text-slate-400" /> : count ?? "—"}</p>
-            <p className="mt-1 text-[12px] text-slate-500">personas recibirán este correo: tienen correo y aceptaron comunicaciones (sin repetir).</p>
+            <p className="mt-1 text-xs text-slate-500">personas recibirán este correo: tienen correo y aceptaron recibir mensajes (sin repetir).</p>
           </div>
         </div>
       </Section>
       <Section title="Envío">
-        <ul className="flex flex-col gap-1.5 text-[12.5px] text-slate-600">
+        <ul className="flex flex-col gap-1.5 text-[13px] text-slate-600">
           <li>· Sale por lotes de 25 con una pausa entre correos.</li>
           <li>· Cada correo lleva su enlace de baja; quien se da de baja no vuelve a recibir.</li>
           <li>· Se cuentan aperturas y clics (las aperturas son aproximadas: algunos correos bloquean imágenes).</li>
@@ -613,9 +613,9 @@ function SchedulePopover({ busy, onPick, onClose }: { busy: boolean; onPick: (at
   const [at, setAt] = useState("");
   return (
     <div className="zs-in absolute right-0 top-11 z-10 w-72 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl">
-      <p className="mb-2 text-[13px] font-semibold text-slate-900">Programar envío</p>
+      <p className="mb-2 text-sm font-semibold text-slate-900">Programar envío</p>
       <DateField withTime value={at} onChange={setAt} allowClear={false} aria-label="Fecha y hora del envío" />
-      <p className="mt-2 text-[11.5px] text-slate-500">La lista de destinatarios se calcula al momento de enviar.</p>
+      <p className="mt-2 text-xs text-slate-500">La lista de destinatarios se calcula al momento de enviar.</p>
       <div className="mt-3 flex justify-end gap-1.5">
         <button type="button" className={btnClass("ghost", "sm", "!h-8")} onClick={onClose}>
           Cancelar
@@ -632,7 +632,7 @@ function ReadOnlyBar({ campaign: c }: { campaign: EmailCampaignDto }) {
   const s = c.stats;
   const pct = (n: number) => (s.delivered ? `${Math.round((n / s.delivered) * 100)}%` : "—");
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-slate-200/70 bg-white px-4 py-2.5 text-[12.5px] text-slate-600">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-slate-200/70 bg-white px-4 py-2.5 text-[13px] text-slate-600">
       <span>
         {c.status === "scheduled" && c.scheduledAt ? `Programada para el ${new Date(c.scheduledAt).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" })}. Cancélala en la lista para editarla.` : "Esta campaña ya salió: para cambiarla, duplícala desde la lista."}
       </span>
@@ -689,12 +689,12 @@ function Preview({ design, ctx, preheader, subject, campaignId, onClose }: { des
       <div className="zs-in flex h-[min(860px,92vh)] w-[min(980px,96vw)] flex-col overflow-hidden rounded-[22px] bg-white shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Vista previa del correo">
         <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-3">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[14px] font-semibold text-slate-900">{fillVars(subject, ctx) || "Sin asunto"}</p>
-            <p className="truncate text-[12px] text-slate-500">{fillVars(preheader, ctx) || "Sin texto de vista previa"} · así lo verá «{ctx.name}» (datos de ejemplo)</p>
+            <p className="truncate text-sm font-semibold text-slate-900">{fillVars(subject, ctx) || "Sin asunto"}</p>
+            <p className="truncate text-xs text-slate-500">{fillVars(preheader, ctx) || "Sin texto de vista previa"} · así lo verá «{ctx.name}» (datos de ejemplo)</p>
           </div>
           <div className="flex rounded-lg bg-slate-100 p-0.5">
             {(["desktop", "mobile", "whatsapp"] as const).map((v) => (
-              <button key={v} type="button" aria-pressed={device === v} onClick={() => setDevice(v)} className={cn("rounded-md px-2.5 py-1 text-[12px] font-medium", device === v ? "bg-white text-slate-900 shadow-sm" : "text-slate-500")}>
+              <button key={v} type="button" aria-pressed={device === v} onClick={() => setDevice(v)} className={cn("rounded-md px-2.5 py-1 text-xs font-medium", device === v ? "bg-white text-slate-900 shadow-sm" : "text-slate-500")}>
                 {v === "desktop" ? "Correo · escritorio" : v === "mobile" ? "Correo · celular" : "WhatsApp"}
               </button>
             ))}
@@ -709,8 +709,8 @@ function Preview({ design, ctx, preheader, subject, campaignId, onClose }: { des
         <div className="flex min-h-0 flex-1 justify-center overflow-auto bg-slate-100 p-5">
           {device === "whatsapp" ? (
             <div className="flex h-fit w-[390px] max-w-full flex-col gap-2 rounded-xl bg-[#e5ddd5] p-4 shadow-sm">
-              <p className="self-center rounded-md bg-white/80 px-2 py-0.5 text-[11px] text-slate-500">Así se vería por WhatsApp: sin colores ni botones del diseño</p>
-              <div className="max-w-[85%] self-start overflow-hidden rounded-lg rounded-tl-none bg-white text-[13.5px] leading-relaxed text-slate-800 shadow-sm">
+              <p className="self-center rounded-md bg-white/80 px-2 py-0.5 text-xs text-slate-500">Así se vería por WhatsApp: sin colores ni botones del diseño</p>
+              <div className="max-w-[85%] self-start overflow-hidden rounded-lg rounded-tl-none bg-white text-sm leading-relaxed text-slate-800 shadow-sm">
                 {whatsapp.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={whatsapp.image} alt="" className="block max-h-72 w-full object-cover" />

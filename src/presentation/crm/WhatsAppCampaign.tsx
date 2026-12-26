@@ -10,7 +10,7 @@ import { btnClass } from "@/presentation/ui/zs";
 type Recipient = { id: string; name: string };
 type Options = { recipients: Recipient[]; templates: WhatsAppTemplate[] };
 
-const input = "h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-900 outline-none transition focus:border-accent focus:ring-[3px] focus:ring-accent/20";
+const input = "h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-accent focus:ring-[3px] focus:ring-accent/20";
 
 /**
  * Difusión por WhatsApp de una campaña (D-157): plantilla de marketing aprobada, sus variables, vista
@@ -82,10 +82,10 @@ export default function WhatsAppCampaign({ campaignId, embedded = false }: { cam
 
   const body = (
     <>
-      <p className="text-[12.5px] text-slate-500">Hasta 10 pacientes por envío, con conversación de WhatsApp vinculada y consentimiento vigente.</p>
+      <p className="text-[13px] text-slate-500">Hasta 10 pacientes por envío, con conversación de WhatsApp vinculada y consentimiento vigente.</p>
       {!options ? (
         embedded ? (
-          <p className="mt-3 flex items-center gap-2 text-[13px] text-slate-500">
+          <p className="mt-3 flex items-center gap-2 text-sm text-slate-500">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
             {busy ? "Cargando textos y pacientes…" : null}
           </p>
@@ -97,7 +97,7 @@ export default function WhatsAppCampaign({ campaignId, embedded = false }: { cam
         )
       ) : (
         <form
-          className="mt-3 flex flex-col gap-3 text-[13px]"
+          className="mt-3 flex flex-col gap-3 text-sm"
           onSubmit={(event) => {
             event.preventDefault();
             void send();
@@ -127,7 +127,7 @@ export default function WhatsAppCampaign({ campaignId, embedded = false }: { cam
             {options.templates.length === 0 ? <p className="text-slate-500">Todavía no tienes promociones aprobadas. Se agregan en Configuración › Respuestas guardadas.</p> : null}
             {template ? (
               <figure className="rounded-2xl bg-accent-mist/50 p-3">
-                <figcaption className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Vista previa del mensaje</figcaption>
+                <figcaption className="mb-2 text-sm font-semibold text-slate-800">Vista previa del mensaje</figcaption>
                 <p className="max-w-prose whitespace-pre-wrap break-words rounded-2xl rounded-bl-md border border-accent/20 bg-white p-3 text-slate-800">{preview}</p>
               </figure>
             ) : null}
@@ -151,9 +151,9 @@ export default function WhatsAppCampaign({ campaignId, embedded = false }: { cam
                 placeholder="Buscar destinatario"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-slate-400"
+                className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
               />
-              <span className={cn("text-[12px] tabular-nums", selected.length >= 10 ? "font-semibold text-[#a14806]" : "text-slate-400")}>{selected.length}/10</span>
+              <span className={cn("text-xs tabular-nums", selected.length >= 10 ? "font-semibold text-[#a14806]" : "text-slate-400")}>{selected.length}/10</span>
             </label>
             <div className="max-h-48 overflow-auto rounded-xl border border-slate-100">
               {visibleRecipients.map((recipient) => {
@@ -169,12 +169,12 @@ export default function WhatsAppCampaign({ campaignId, embedded = false }: { cam
                     />
                     <span className="min-w-0 flex-1 truncate text-slate-800">{recipient.name}</span>
                     {delivery[recipient.id] === true ? (
-                      <span className="zs-pop-item flex items-center gap-1 text-[12px] text-success">
+                      <span className="zs-pop-item flex items-center gap-1 text-xs text-success">
                         <CheckCircle2 className="h-4 w-4" />
                         Enviado
                       </span>
                     ) : null}
-                    {delivery[recipient.id] === false ? <span className="text-[12px] text-[#a14806]">Sin confirmación</span> : null}
+                    {delivery[recipient.id] === false ? <span className="text-xs text-[#a14806]">Sin confirmación</span> : null}
                   </label>
                 );
               })}
@@ -189,7 +189,7 @@ export default function WhatsAppCampaign({ campaignId, embedded = false }: { cam
         </form>
       )}
       {notice ? (
-        <p className="zs-pop-item mt-2 text-[12.5px] text-slate-600" role="status">
+        <p className="zs-pop-item mt-2 text-[13px] text-slate-600" role="status">
           {notice}
         </p>
       ) : null}
@@ -200,7 +200,7 @@ export default function WhatsAppCampaign({ campaignId, embedded = false }: { cam
 
   return (
     <details className="rounded-2xl border border-slate-200/70 bg-white p-4">
-      <summary className="cursor-pointer text-[13.5px] font-medium text-slate-900">
+      <summary className="cursor-pointer text-sm font-medium text-slate-900">
         <MessageCircle aria-hidden className="mr-2 inline h-4 w-4 text-accent-strong" />
         Difundir por WhatsApp
       </summary>

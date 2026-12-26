@@ -99,14 +99,14 @@ class DeferError extends Error {
 export { quietUntil };
 
 async function actorFor(clinicId: string, userId: string | null) {
-  if (!userId) throw new StepError("El flujo no tiene a nadie a cargo. Actívalo otra vez.");
+  if (!userId) throw new StepError("Nadie está a cargo de esta automatización. Actívala otra vez.");
   const member = await prisma.clinicMembership.findFirst({
     where: { userId, clinicId, status: "ACTIVE", clinic: { isActive: true }, user: { status: "ACTIVE" } },
     select: { user: { select: { id: true, role: true, permissions: true, isSuperAdmin: true } } },
   });
   const u = member?.user;
   if (!u || !(u.role === "ADMIN" || u.isSuperAdmin) || !hasPermission(u.role, u.permissions, "LEADS", u.isSuperAdmin)) {
-    throw new StepError("Quien activó el flujo ya no tiene permiso. Actívalo otra vez desde Automatizaciones.");
+    throw new StepError("Quien la activó ya no tiene permiso. Actívala otra vez desde Automatizaciones.");
   }
   return { userId: u.id, clinicId, role: u.role, permissions: u.permissions, isSuperAdmin: u.isSuperAdmin };
 }
@@ -253,7 +253,7 @@ async function execute(step: FlowStep, flow: { id: string; clinicId: string; upd
       if (!lead.email) return "Omitido: el interesado no tiene correo.";
       if (lead.communicationsConsent !== true) return "Omitido: no aceptó recibir comunicaciones.";
       const blocked = await prisma.crmEmailSuppression.findUnique({ where: { clinicId_email: { clinicId: flow.clinicId, email: lead.email.trim().toLowerCase() } }, select: { reason: true } });
-      if (blocked) return `Omitido: el correo tuvo ${blocked.reason === "bounce" ? "un rebote" : "un reclamo de spam"}.`;
+      if (blocked) return blocked.reason === "bounce" ? "No se envió: ese correo no existe." : "No se envió: pidió no recibir más correos.";
       if (!step.design && !step.body.trim()) throw new StepError("El correo no tiene mensaje ni diseño.");
       const clinic = await prisma.clinic.findUnique({ where: { id: flow.clinicId }, select: { name: true, settings: { select: { massMessagingEnabled: true } } } });
       if (!clinic?.settings?.massMessagingEnabled) return "Omitido: los envíos de correo están desactivados en la sede.";
@@ -297,9 +297,9 @@ async function execute(step: FlowStep, flow: { id: string; clinicId: string; upd
       return "Correo enviado.";
     }
     case "enroll_flow": {
-      if (step.flowId === flow.id) throw new StepError("Un flujo no puede inscribir en sí mismo.");
+      if (step.flowId === flow.id) throw new StepError("Una automatización no puede empezarse a sí misma.");
       const other = await prisma.crmFlow.findFirst({ where: { id: step.flowId, clinicId: flow.clinicId }, select: { id: true, name: true, status: true, allowReentry: true } });
-      if (!other) throw new StepError("El flujo elegido ya no existe.");
+      if (!other) throw new StepError("La automatización elegida ya no existe.");
       if (other.status !== "active") return `«${other.name}» no está activo: no se inscribió.`;
       const runId = await FlowEngine.enroll(other, flow.clinicId, lead.id);
       if (!runId) return `Ya estaba en «${other.name}».`;
@@ -311,17 +311,17 @@ async function execute(step: FlowStep, flow: { id: string; clinicId: string; upd
         where: { leadId: lead.id, status: { in: ["waiting", "running"] }, flowId: step.flowId ? step.flowId : { not: flow.id } },
         data: { status: "cancelled", nextAt: null },
       });
-      return r.count ? `Salió de ${r.count} ${r.count === 1 ? "flujo" : "flujos"}.` : "No estaba en otros flujos.";
+      return r.count ? `Salió de ${r.count} ${r.count === 1 ? "automatización" : "automatizaciones"}.` : "No estaba en otras.";
     }
     case "webhook": {
       const url = publicHttps(step.url);
-      if (!url) throw new StepError("El webhook debe ser una dirección https pública.");
+      if (!url) throw new StepError("La dirección del otro programa no sirve: debe empezar con https:// y ser pública.");
       // Solo datos de contacto del interesado: nunca datos clínicos.
       const body = { event: "zensya.crm.flow", flow: { id: flow.id }, lead: { id: lead.id, name: lead.name, email: lead.email, channel: lead.channel, tags: tagsOf(lead) }, at: new Date().toISOString() };
       const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": "Zensya-CRM" }, body: JSON.stringify(body), redirect: "error", signal: AbortSignal.timeout(6000) }).catch(() => null);
-      if (!res) throw new StepError("El webhook no respondió.");
-      if (!res.ok) throw new StepError(`El webhook respondió ${res.status}.`);
-      return `Webhook enviado (${res.status}).`;
+      if (!res) throw new StepError("El otro programa no respondió.");
+      if (!res.ok) throw new StepError(`El otro programa respondió con un error (${res.status}).`);
+      return `Aviso enviado al otro programa.`;
     }
     case "wait":
       return "";
@@ -397,7 +397,7 @@ export const FlowEngine = {
       return;
     }
     if (run.lead.archived || run.lead.converted) {
-      push(byId.get(current ?? ""), true, run.lead.converted ? "Se volvió paciente: el flujo terminó." : "Interesado archivado: el flujo terminó.");
+      push(byId.get(current ?? ""), true, run.lead.converted ? "Ya es paciente: terminó aquí." : "Se archivó: terminó aquí.");
       return finish("cancelled");
     }
 
@@ -405,7 +405,7 @@ export const FlowEngine = {
       const node = byId.get(current);
       if (!node) {
         // El nodo se borró del lienzo mientras la inscripción esperaba.
-        push(undefined, false, "El paso donde iba ya no existe en el flujo.");
+        push(undefined, false, "El paso donde iba ya no existe.");
         current = null;
         return finish("failed");
       }

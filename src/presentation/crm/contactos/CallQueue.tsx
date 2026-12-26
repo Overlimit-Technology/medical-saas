@@ -1,16 +1,16 @@
 "use client";
 
 /**
- * Llamadas en cola (Seedly "Dialer / call queues"), sin telefonía: se llama con el teléfono o por
- * WhatsApp y aquí se anota el resultado. Cada resultado queda en Seguimiento (tarea hecha) y, si es
- * interesado, como nota en su ficha. La tarjeta sale hacia la izquierda y entra la siguiente; la barra
- * de avance se llena; al terminar, un ✓ se dibuja con el resumen (referencia Moxen "Despegue").
- * Atajos: 1 a 6 para los resultados, S para saltar.
+ * Llamar a varias personas, una tras otra, sin telefonía: se llama con el teléfono o por WhatsApp y aquí
+ * se anota qué pasó. Cada resultado queda en Seguimiento (tarea hecha) y, si es interesado, como nota en
+ * su ficha. Va en un panel al costado para poder agendar o buscar algo mientras se conversa.
+ * Con el foco en el panel: 1 a 6 anotan el resultado y S pasa a la siguiente persona.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
-import { Loader2, Phone, SkipForward, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { Loader2, Phone, SkipForward } from "lucide-react";
 import { CALL_OUTCOMES, type CallOutcome, type ContactDTO } from "@/lib/crm/contacts";
+import { Field, Select, SidePanel, Textarea } from "@/presentation/ui";
 import { cn } from "@/presentation/ui/cn";
 import { btnClass } from "@/presentation/ui/zs";
 import { ChannelIcon } from "@/presentation/interesados/components/channels";
@@ -27,23 +27,25 @@ type Props = {
 };
 
 const OUTCOME_TONE: Record<CallOutcome, string> = {
-  no_contesta: "hover:border-slate-300",
-  volver_a_llamar: "hover:border-accent/60",
-  interesado: "hover:border-success/50",
-  agendo: "hover:border-success/50",
-  no_interesa: "hover:border-danger/40",
-  numero_equivocado: "hover:border-danger/40",
+  no_contesta: "hover:border-field",
+  volver_a_llamar: "hover:border-accent",
+  interesado: "hover:border-success",
+  agendo: "hover:border-success",
+  no_interesa: "hover:border-danger",
+  numero_equivocado: "hover:border-danger",
 };
+const CALLBACK_DAYS = [1, 2, 3, 7, 14].map((d) => ({ value: String(d), label: d === 1 ? "Mañana" : d === 7 ? "En una semana" : d === 14 ? "En dos semanas" : `En ${d} días` }));
 
 export default function CallQueue({ queue, now, onLog, onClose }: Props) {
   const [index, setIndex] = useState(0);
   const [note, setNote] = useState("");
-  const [days, setDays] = useState(2);
+  const [days, setDays] = useState("2");
   const [busy, setBusy] = useState<CallOutcome | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tally, setTally] = useState<Partial<Record<CallOutcome, number>>>({});
   const [skipped, setSkipped] = useState(0);
   const [flash, setFlash] = useState<string | null>(null);
+  const focused = useRef(false);
   const total = queue.length;
   const current = queue[index] ?? null;
   const done = index >= total;
@@ -54,13 +56,17 @@ export default function CallQueue({ queue, now, onLog, onClose }: Props) {
     setError(null);
     setIndex((i) => i + 1);
   }, []);
+  const skip = useCallback(() => {
+    setSkipped((s) => s + 1);
+    advance();
+  }, [advance]);
 
   const record = useCallback(
     async (outcome: CallOutcome) => {
       if (!current || busy) return;
       setBusy(outcome);
       setError(null);
-      const res = await onLog(current.key, outcome, note.trim(), outcome === "volver_a_llamar" ? days : null);
+      const res = await onLog(current.key, outcome, note.trim(), outcome === "volver_a_llamar" ? Number(days) : null);
       setBusy(null);
       if (!res.ok) {
         setError(res.error ?? "No se pudo guardar. Inténtalo de nuevo.");
@@ -73,26 +79,18 @@ export default function CallQueue({ queue, now, onLog, onClose }: Props) {
     [current, busy, onLog, note, days, advance],
   );
 
-  // Atajos de teclado (fuera del campo de nota).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
-      if (el && /^(TEXTAREA|INPUT|SELECT)$/.test(el.tagName)) return;
-      if (e.key === "Escape") return onClose();
-      if (done) return;
-      const n = Number(e.key);
-      if (n >= 1 && n <= CALL_OUTCOMES.length) {
-        e.preventDefault();
-        void record(CALL_OUTCOMES[n - 1].key);
-      } else if (e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        setSkipped((s) => s + 1);
-        advance();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [record, advance, done, onClose]);
+  // Solo con el foco dentro del panel y fuera de los campos: el resto de la app se sigue usando.
+  const onKey = (e: KeyboardEvent) => {
+    if (done || e.ctrlKey || e.metaKey || e.altKey || /^(TEXTAREA|INPUT|SELECT)$/.test((e.target as HTMLElement).tagName)) return;
+    const n = Number(e.key);
+    if (n >= 1 && n <= CALL_OUTCOMES.length) {
+      e.preventDefault();
+      void record(CALL_OUTCOMES[n - 1].key);
+    } else if (e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      skip();
+    }
+  };
 
   useEffect(() => {
     if (!flash) return;
@@ -104,162 +102,137 @@ export default function CallQueue({ queue, now, onLog, onClose }: Props) {
   const phone = current?.phone.replace(/[^0-9]/g, "") ?? "";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="zs-overlay-in absolute inset-0 bg-[#0d1b2a]/35 backdrop-blur-[2px]" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label="Llamadas en cola" className="zs-modal-in relative z-10 flex w-full max-w-[540px] flex-col overflow-hidden rounded-[24px] bg-white shadow-[0_30px_80px_-30px_rgba(13,27,42,.55)]">
-        <header className="px-6 pb-3 pt-5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-[17px] font-bold tracking-[-0.3px] text-slate-900">Llamadas en cola</h2>
-              <p className="text-[12.5px] text-slate-500">{done ? `${total} de ${total}` : `${index + 1} de ${total}`} · atajos 1–6 y S para saltar</p>
-            </div>
-            <button type="button" onClick={onClose} aria-label="Cerrar" className="grid h-8 w-8 place-items-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700">
-              <X className="h-4 w-4" strokeWidth={2} />
+    <SidePanel
+      open
+      onClose={onClose}
+      width={520}
+      title={done ? "Llamadas" : total === 1 ? "Llamar" : `Llamada ${index + 1} de ${total}`}
+      description={done ? undefined : "Llama desde tu teléfono y anota aquí cómo te fue."}
+      footer={
+        done ? (
+          <>
+            <Link href="/crm/interesados?vista=seguimiento" className={btnClass("quiet", "sm")}>Ver a quién volver a llamar</Link>
+            <button type="button" onClick={onClose} className={btnClass("primary", "sm")}>Listo</button>
+          </>
+        ) : total > 1 ? (
+          <>
+            <button type="button" onClick={() => setIndex(total)} className={btnClass("quiet", "sm")}>Terminar aquí</button>
+            <button type="button" onClick={skip} className={btnClass("quiet", "sm")}>
+              <SkipForward className="h-4 w-4" strokeWidth={2} /> Pasar a la siguiente
             </button>
-          </div>
-          <div className="mt-3 h-1 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+          </>
+        ) : undefined
+      }
+      notice={error ? <p role="alert" className="text-sm text-danger">{error}</p> : undefined}
+    >
+      <div onKeyDown={onKey}>
+        {total > 1 ? (
+          <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label="Avance de las llamadas" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
             <div className="h-full rounded-full bg-accent transition-[width] duration-500 [transition-timing-function:cubic-bezier(.22,1,.36,1)]" style={{ width: `${progress}%` }} />
           </div>
-        </header>
+        ) : null}
 
         {done ? (
-          <div className="zs-in flex flex-col items-center gap-3 px-6 pb-6 pt-4 text-center">
+          <div className="zs-in flex flex-col items-center gap-3 py-6 text-center">
             <svg viewBox="0 0 52 52" className="h-14 w-14" aria-hidden="true">
               <circle cx="26" cy="26" r="24" fill="none" stroke="rgb(var(--rd-accent) / .25)" strokeWidth="3" />
               <path d="M15 27l7 7 15-16" fill="none" stroke="rgb(var(--rd-accent-strong))" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="zs-check-draw" />
             </svg>
             <div>
-              <p className="font-display text-[18px] font-bold text-slate-900">Cola terminada</p>
-              <p className="text-[13px] text-slate-500">
+              <p className="font-display text-[20px] font-bold text-ink">Terminaste</p>
+              <p className="text-[15px] text-ink-2">
                 {called} {called === 1 ? "llamada anotada" : "llamadas anotadas"}
-                {skipped ? ` · ${skipped} ${skipped === 1 ? "saltada" : "saltadas"}` : ""}
+                {skipped ? ` · ${skipped} sin llamar` : ""}
               </p>
             </div>
             {called ? (
               <ul className="flex flex-wrap justify-center gap-1.5">
                 {CALL_OUTCOMES.filter((o) => tally[o.key]).map((o, i) => (
-                  <li key={o.key} className="zs-pop-item rounded-full bg-slate-100 px-2.5 py-1 text-[12px] text-slate-700" style={{ "--k": i } as CSSProperties}>
-                    {o.label} · <b className="tabular-nums">{tally[o.key]}</b>
+                  <li key={o.key} className="zs-pop-item rounded-full bg-surface-2 px-3 py-1 text-sm text-ink-2" style={{ "--k": i } as CSSProperties}>
+                    {o.label} · <b className="tabular-nums text-ink">{tally[o.key]}</b>
                   </li>
                 ))}
               </ul>
             ) : null}
-            <div className="mt-2 flex gap-2">
-              <Link href="/crm/interesados?vista=seguimiento" className={btnClass("quiet", "sm")}>
-                Ver el seguimiento
-              </Link>
-              <button type="button" onClick={onClose} className={btnClass("primary", "sm")}>
-                Listo
-              </button>
-            </div>
           </div>
         ) : current ? (
-          <div className="flex flex-col gap-4 px-6 pb-5">
-            {/* La tarjeta de la persona: entra desde la derecha cada vez que cambia. */}
-            <div key={current.key} className="zs-call-in rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4">
+          <div className="flex flex-col gap-5">
+            <div
+              key={current.key}
+              tabIndex={-1}
+              ref={(el) => {
+                if (!el || focused.current) return;
+                focused.current = true;
+                el.focus({ preventScroll: true });
+              }}
+              className="zs-call-in rounded-2xl border border-line bg-surface p-4 outline-none"
+            >
               <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-[13px] font-semibold text-slate-600 shadow-sm">{initialsOf(current.name)}</span>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent-strong">{initialsOf(current.name)}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-semibold text-slate-900">{current.name}</p>
-                  <p className="flex flex-wrap items-center gap-x-2 text-[12px] text-slate-500">
+                  <p className="truncate text-[17px] font-semibold text-ink">{current.name}</p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-2">
                     <LifecycleChip value={current.lifecycle} />
                     {current.channel ? (
                       <span className="inline-flex items-center gap-1">
-                        <ChannelIcon channel={current.channel as LeadChannel} className="h-3 w-3" />
+                        <ChannelIcon channel={current.channel as LeadChannel} className="h-3.5 w-3.5" />
                         {channelLabel(current.channel)}
                       </span>
                     ) : null}
                     {current.stage ? <span>· {current.stage.name}</span> : null}
-                    <span>· {current.lastTouchAt ? `último contacto ${ago(current.lastTouchAt, now)}` : "sin contacto previo"}</span>
+                    <span>· {current.lastTouchAt ? `último contacto ${ago(current.lastTouchAt, now)}` : "nunca le han llamado"}</span>
                   </p>
                 </div>
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <a href={`tel:${current.phone.replace(/[^+0-9]/g, "")}`} className={btnClass("primary", "sm", "!h-9 tabular-nums")}>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <a href={`tel:${current.phone.replace(/[^+0-9]/g, "")}`} className={btnClass("primary", "sm", "tabular-nums")}>
                   <Phone className="h-4 w-4" strokeWidth={2} /> {current.phone}
                 </a>
                 {phone ? (
-                  <a href={`https://wa.me/${phone}`} target="_blank" rel="noopener noreferrer" className={btnClass("quiet", "sm", "!h-9")}>
+                  <a href={`https://wa.me/${phone}`} target="_blank" rel="noopener noreferrer" className={btnClass("quiet", "sm")}>
                     <ChannelIcon channel="whatsapp" className="h-4 w-4" /> WhatsApp
                   </a>
                 ) : null}
-                {flash ? <span className="zs-pop-item ml-auto text-[12px] font-medium text-accent-strong">✓ {flash}</span> : null}
               </div>
             </div>
 
-            <label className="flex flex-col gap-1 text-[12px] font-medium text-slate-600">
-              Nota (opcional)
-              <textarea
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                maxLength={500}
-                rows={2}
-                placeholder="Lo que conversaron, en una línea"
-                className="resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-900 outline-none transition focus:border-accent focus:ring-[3px] focus:ring-accent/20"
-              />
-            </label>
+            <Field label="Nota" optional>
+              <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} placeholder="Lo que conversaron, en una línea" />
+            </Field>
+
+            <Field label="Si hay que volver a llamar, ¿cuándo?">
+              <Select ariaLabel="Cuándo volver a llamar" value={days} onChange={setDays} options={CALLBACK_DAYS} />
+            </Field>
 
             <div>
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Resultado</p>
-                <label className="flex items-center gap-1.5 text-[12px] text-slate-500">
-                  Volver a llamar en
-                  <select value={days} onChange={(e) => setDays(Number(e.target.value))} className="rounded-lg border border-slate-200 bg-white px-1.5 py-0.5 text-[12px] text-slate-800 outline-none focus:border-accent">
-                    {[1, 2, 3, 7, 14].map((d) => (
-                      <option key={d} value={d}>
-                        {d} {d === 1 ? "día" : "días"}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              <div className="mb-2 flex min-h-[24px] items-center justify-between gap-2">
+                <p className="text-[15px] font-semibold text-ink">¿Cómo te fue?</p>
+                {flash ? <span role="status" className="zs-pop-item text-sm font-medium text-accent-strong">✓ {flash}</span> : null}
               </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {CALL_OUTCOMES.map((o, i) => (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {CALL_OUTCOMES.map((o) => (
                   <button
                     key={o.key}
                     type="button"
                     disabled={busy !== null}
                     onClick={() => void record(o.key)}
-                    title={o.hint}
                     className={cn(
-                      "group flex flex-col items-start gap-0.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left outline-none transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-px hover:shadow-[0_8px_18px_-14px_rgba(13,27,42,.5)] focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-60",
+                      "flex min-h-[64px] flex-col items-start justify-center gap-0.5 rounded-xl border border-field bg-surface px-3.5 py-2.5 text-left outline-none transition-[border-color,box-shadow] duration-200 hover:shadow-sm focus-visible:ring-[3px] focus-visible:ring-accent/40 disabled:opacity-60",
                       OUTCOME_TONE[o.key],
                     )}
                   >
-                    <span className="flex w-full items-center justify-between gap-2 text-[13px] font-medium text-slate-900">
+                    <span className="flex items-center gap-2 text-[15px] font-semibold text-ink">
                       {o.label}
-                      {busy === o.key ? <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" /> : <kbd className="font-sans text-[10.5px] text-slate-300">{i + 1}</kbd>}
+                      {busy === o.key ? <Loader2 className="h-4 w-4 animate-spin text-ink-3" /> : null}
                     </span>
-                    <span className="line-clamp-1 text-[11px] text-slate-400">{o.hint}</span>
+                    <span className="text-[13px] leading-snug text-ink-2">{o.hint}</span>
                   </button>
                 ))}
               </div>
             </div>
-
-            {error ? (
-              <p role="alert" className="text-[12.5px] text-danger">
-                {error}
-              </p>
-            ) : null}
-
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => {
-                  setSkipped((s) => s + 1);
-                  advance();
-                }}
-                className={btnClass("quiet", "sm")}
-              >
-                <SkipForward className="h-3.5 w-3.5" strokeWidth={2} /> Saltar
-              </button>
-              <button type="button" onClick={() => setIndex(total)} className="text-[12.5px] font-medium text-slate-500 hover:text-slate-900">
-                Terminar la cola
-              </button>
-            </div>
           </div>
         ) : null}
       </div>
-    </div>
+    </SidePanel>
   );
 }

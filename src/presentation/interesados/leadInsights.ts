@@ -122,7 +122,7 @@ export const QUICK_FILTERS: Array<{ key: QuickFilter; label: string; hint: strin
   { key: "overdue", label: "Vencidos", hint: "Seguimiento con la fecha ya pasada" },
   { key: "today", label: "Para hoy", hint: "Seguimiento agendado para hoy" },
   { key: "stale", label: "Sin contacto", hint: "Más de 7 días sin mensajes ni notas" },
-  { key: "stalled", label: "Estancados", hint: "Más de 14 días en la misma etapa" },
+  { key: "stalled", label: "Sin avanzar", hint: "Más de 14 días en la misma etapa" },
 ];
 
 const STALE_DAYS = 7;

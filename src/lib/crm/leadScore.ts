@@ -27,7 +27,7 @@ export const SCORE_FIELD_LABEL: Record<ScoreField, string> = {
   budget: "Valor estimado de al menos",
   recent: "Tuvo contacto en los últimos días",
   stale: "Sin contacto hace más de (días)",
-  consent: "Aceptó comunicaciones",
+  consent: "Aceptó recibir mensajes",
   aiHot: "La IA lo marca caliente",
   converted: "Ya es paciente",
 };

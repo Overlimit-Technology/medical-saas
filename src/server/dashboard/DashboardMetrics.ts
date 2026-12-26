@@ -68,7 +68,7 @@ const ALERT_TYPE: Record<string, string> = {
   CUSTOM: "Otras",
 };
 
-const TEMPERATURE: Record<string, string> = { HOT: "Caliente", WARM: "Tibio", COLD: "Frío" };
+const TEMPERATURE: Record<string, string> = { HOT: "Interés alto", WARM: "Interés medio", COLD: "Interés bajo" };
 const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const AGE_GROUPS = ["0 a 17", "18 a 29", "30 a 44", "45 a 59", "60 o más", "Sin dato"];
 const MAX_ITEMS = 8;

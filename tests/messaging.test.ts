@@ -94,7 +94,7 @@ async function fakeToken() {
   return ((await res.json()) as { access_token: string }).access_token;
 }
 
-async function newPatient(data: { email?: string | null; phone?: string | null; communicationsConsent?: boolean | null; channelConsent?: object }) {
+async function newPatient(data: { email?: string | null; phone?: string | null; communicationsConsent?: boolean | null; channelConsent?: object; accepted?: boolean }) {
   const n = Math.floor(Math.random() * 1e8);
   return prisma.patient.create({
     data: {
@@ -107,6 +107,8 @@ async function newPatient(data: { email?: string | null; phone?: string | null; 
       phone: data.phone ?? null,
       communicationsConsent: data.communicationsConsent ?? null,
       channelConsent: data.channelConsent ?? undefined,
+      // 2.6: sin consentimiento aceptado, los avisos solo salen por correo.
+      consentAcceptedAt: data.accepted ? new Date() : null,
     },
   });
 }
@@ -188,7 +190,7 @@ test("WhatsApp con la API de Meta simulada: plantilla, envío, calidad, falla co
   });
 
   // Sin plantilla aprobada, «auto» usa el correo.
-  const p = await newPatient({ email: "wa.prueba@medigest.test", phone: "912345678" });
+  const p = await newPatient({ email: "wa.prueba@medigest.test", phone: "912345678", accepted: true });
   const r0 = await MessagingService.send({ clinicId, patientId: p.id, channel: "auto", template: "recordatorio_cita", variables: reminderVars, purpose: "recordatorio" });
   assert.equal(r0.channel, "email");
 
@@ -230,7 +232,7 @@ test("WhatsApp con la API de Meta simulada: plantilla, envío, calidad, falla co
 });
 
 test("webhook firmado: actualiza entregado y leído; firma inválida 401; plantilla rechazada", async () => {
-  const p = await newPatient({ phone: "+56911112222" });
+  const p = await newPatient({ phone: "+56911112222", accepted: true });
   const r = await MessagingService.send({ clinicId, patientId: p.id, channel: "whatsapp", template: "recordatorio_cita", variables: reminderVars, purpose: "recordatorio" });
   assert.equal(r.status, "SENT");
   const wamid = (await prisma.outboundMessage.findUniqueOrThrow({ where: { id: r.id } })).providerMessageId!;

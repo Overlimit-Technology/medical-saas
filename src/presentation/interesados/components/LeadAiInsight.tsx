@@ -11,7 +11,7 @@ type Insight = {
   scoredAt: string | null;
 };
 
-const TEMPERATURE_LABEL = { HOT: "Caliente", WARM: "Tibio", COLD: "Frio" } as const;
+const TEMPERATURE_LABEL = { HOT: "Interés alto", WARM: "Interés medio", COLD: "Interés bajo" } as const;
 const TEMPERATURE_STYLE = {
   HOT: "bg-danger-soft text-danger",
   WARM: "bg-warning-soft text-warning",
@@ -70,12 +70,12 @@ export default function LeadAiInsight({ lead }: { lead: Lead }) {
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-ink-3">Analisis IA</p>
+        <p className="text-sm font-semibold text-slate-800">Analisis IA</p>
         <button
           type="button"
           onClick={() => void analyze()}
           disabled={loading || lead.converted}
-          className="rounded-lg border border-line bg-surface px-2 py-1 text-[11px] font-medium text-ink-2 transition hover:border-accent hover:text-accent-strong disabled:opacity-50"
+          className="rounded-lg border border-line bg-surface px-2 py-1 text-xs font-medium text-ink-2 transition hover:border-accent hover:text-accent-strong disabled:opacity-50"
         >
           {loading ? "Analizando..." : hasInsight ? "Reanalizar" : "Analizar con IA"}
         </button>
@@ -84,7 +84,7 @@ export default function LeadAiInsight({ lead }: { lead: Lead }) {
       {hasInsight && insight.temperature ? (
         <div className="rounded-lg bg-surface-2 p-3">
           <div className="flex items-center gap-2">
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TEMPERATURE_STYLE[insight.temperature]}`}>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TEMPERATURE_STYLE[insight.temperature]}`}>
               {TEMPERATURE_LABEL[insight.temperature]}
             </span>
             <span className="text-sm font-semibold tabular-nums text-ink">{insight.score}/100</span>
@@ -94,7 +94,7 @@ export default function LeadAiInsight({ lead }: { lead: Lead }) {
             <p className="mt-2 text-xs font-medium text-ink">Siguiente paso: {insight.nextAction}</p>
           ) : null}
           {insight.scoredAt ? (
-            <p className="mt-2 text-[10px] text-ink-3">
+            <p className="mt-2 text-[11px] text-ink-3">
               Analizado el {new Date(insight.scoredAt).toLocaleDateString("es-CL")}. Es una sugerencia, no una decision.
             </p>
           ) : null}

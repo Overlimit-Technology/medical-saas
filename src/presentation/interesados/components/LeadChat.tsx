@@ -42,10 +42,10 @@ export default function LeadChat({ lead, onSendMessage }: Props) {
       {/* Channel indicator */}
       <div className="flex items-center gap-2 border-b border-line px-5 py-2">
         <span className="h-2 w-2 rounded-full bg-emerald-400" />
-        <span className="text-[11px] font-medium text-ink-2">
+        <span className="text-xs font-medium text-ink-2">
           {CHANNEL_LABELS[lead.channel]}
         </span>
-        <span className="text-[10px] italic text-ink-3">
+        <span className="text-[11px] italic text-ink-3">
           — Simulacion (preparado para API)
         </span>
       </div>
@@ -69,10 +69,10 @@ export default function LeadChat({ lead, onSendMessage }: Props) {
                       : "rounded-bl-md border border-line bg-surface-2 text-ink"
                   }`}
                 >
-                  <p className="text-[13px] leading-relaxed">{msg.text}</p>
+                  <p className="text-sm leading-relaxed">{msg.text}</p>
                   <p
-                    className={`mt-0.5 text-[9px] tabular-nums ${isOutbound ? "text-white/50" : "text-ink-3"}`}
-                    style={{ fontFamily: "'IBM Plex Mono', var(--font-geist-mono), monospace" }}
+                    className={`mt-0.5 text-[11px] tabular-nums ${isOutbound ? "text-white/50" : "text-ink-3"}`}
+                    style={{ fontVariantNumeric: "tabular-nums" }}
                   >
                     {new Date(msg.createdAt).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}
                   </p>
@@ -88,20 +88,20 @@ export default function LeadChat({ lead, onSendMessage }: Props) {
       <div className="shrink-0 border-t border-line px-5 py-3">
         {/* Direction toggle (for simulation) */}
         <div className="mb-2 flex items-center gap-2">
-          <span className="text-[10px] text-ink-3">Simular como:</span>
+          <span className="text-[11px] text-ink-3">Simular como:</span>
           <button
             type="button"
             onClick={() => setSendAs("outbound")}
-            className={`rounded-md px-2 py-0.5 text-[10px] font-medium transition ${sendAs === "outbound" ? "bg-accent text-on-accent" : "bg-surface-2 text-ink-2"}`}
+            className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition ${sendAs === "outbound" ? "bg-accent text-on-accent" : "bg-surface-2 text-ink-2"}`}
           >
             Tu (saliente)
           </button>
           <button
             type="button"
             onClick={() => setSendAs("inbound")}
-            className={`rounded-md px-2 py-0.5 text-[10px] font-medium transition ${sendAs === "inbound" ? "bg-accent text-on-accent" : "bg-surface-2 text-ink-2"}`}
+            className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition ${sendAs === "inbound" ? "bg-accent text-on-accent" : "bg-surface-2 text-ink-2"}`}
           >
-            Lead (entrante)
+            Lo escribió la persona
           </button>
         </div>
         <div className="flex gap-2">

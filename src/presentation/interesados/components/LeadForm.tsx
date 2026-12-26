@@ -1,28 +1,34 @@
 "use client";
 
-import { DateField } from "@/presentation/ui/DateField";
-import { useState } from "react";
-import type { Lead, LeadChannel, LeadPriority, DoctorOption } from "@/domain/leads/entities/Lead";
+/**
+ * Agregar o editar a un interesado. A la vista queda lo que se sabe al contestar el teléfono (quién es, cómo
+ * ubicarlo, por dónde llegó y cuándo volver a hablarle); el resto va en «Más datos».
+ */
+import { useId, useRef, useState } from "react";
+import { X } from "lucide-react";
+import type { DoctorOption, Lead, LeadChannel, LeadPriority } from "@/domain/leads/entities/Lead";
 import { CHANNEL_LABELS, PRIORITY_LABELS } from "@/domain/leads/entities/Lead";
 import type { PipelineColumn } from "@/domain/leads/entities/Pipeline";
-import type { LeadFormData } from "../LeadsViewModel";
-import { Select } from "@/presentation/ui";
+import { Button, DateField, Field, Input, Select, SidePanel, Textarea } from "@/presentation/ui";
+import type { LeadFormData, SaveResult } from "../LeadsViewModel";
 
 type Props = {
   lead: Lead | null;
   columns: PipelineColumn[];
   tags: string[];
   doctors: DoctorOption[];
-  onSave: (data: LeadFormData) => void;
+  /** Si no se pudo guardar, el panel sigue abierto con lo escrito. */
+  onSave: (data: LeadFormData) => Promise<SaveResult>;
   onClose: () => void;
   /** Etapa con la que parte un interesado nuevo (el "+" de una columna del tablero). */
   defaultColumnId?: string | null;
 };
 
-const channelOptions = Object.entries(CHANNEL_LABELS) as [LeadChannel, string][];
-const priorityOptions = Object.entries(PRIORITY_LABELS) as [LeadPriority, string][];
+const channelOptions = (Object.entries(CHANNEL_LABELS) as [LeadChannel, string][]).map(([value, label]) => ({ value, label }));
+const priorityOptions = (Object.entries(PRIORITY_LABELS) as [LeadPriority, string][]).map(([value, label]) => ({ value, label }));
 
 export default function LeadForm({ lead, columns, tags, doctors, onSave, onClose, defaultColumnId }: Props) {
+  const formId = useId();
   const [form, setForm] = useState<LeadFormData>({
     name: lead?.name ?? "",
     company: lead?.company ?? "",
@@ -38,154 +44,129 @@ export default function LeadForm({ lead, columns, tags, doctors, onSave, onClose
     assignedDoctorId: lead?.assignedDoctorId ?? "",
     followUpDate: lead?.followUpDate ? lead.followUpDate.slice(0, 10) : "",
   });
-
   const [tagInput, setTagInput] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [tried, setTried] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const noName = tried && !form.name.trim();
 
-  const set = (key: keyof LeadFormData, value: string) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
-  };
-
+  const set = <K extends keyof LeadFormData>(key: K, value: LeadFormData[K]) => setForm((prev) => ({ ...prev, [key]: value }));
   const addTag = () => {
     const t = tagInput.trim().toLowerCase();
-    if (t && !form.tags.includes(t)) setForm((prev) => ({ ...prev, tags: [...prev.tags, t] }));
+    if (t && !form.tags.includes(t)) set("tags", [...form.tags, t]);
     setTagInput("");
   };
 
-  const removeTag = (tag: string) => {
-    setForm((prev) => ({ ...prev, tags: prev.tags.filter((t) => t !== tag) }));
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.name.trim()) return;
-    onSave(form);
-  };
-
-  const inputClass = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink outline-none placeholder:text-ink-3 focus:border-accent focus:ring-1 focus:ring-indigo-100 transition";
-  const labelClass = "mb-1 block text-[10px] font-bold uppercase tracking-widest text-ink-3";
+    setTried(true);
+    if (!form.name.trim()) return nameRef.current?.focus();
+    // Una etiqueta escrita sin apretar «Agregar» también cuenta.
+    const pending = tagInput.trim().toLowerCase();
+    setSaving(true);
+    setFailed(null);
+    const res = await onSave(pending && !form.tags.includes(pending) ? { ...form, tags: [...form.tags, pending] } : form);
+    if (!res.ok) {
+      setFailed(res.error ?? "Revisa tu conexión e intenta otra vez.");
+      setSaving(false);
+    }
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-ink/20 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-lg rounded-2xl bg-surface p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-ink">
-            {lead ? "Editar interesado" : "Nuevo interesado"}
-          </h2>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="rounded-lg p-1 text-ink-3 hover:bg-surface-2 hover:text-ink-2">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-          </button>
+    <SidePanel
+      open
+      onClose={onClose}
+      width={520}
+      title={lead ? "Editar interesado" : "Nuevo interesado"}
+      description={lead ? undefined : "Alguien que preguntó y todavía no es paciente."}
+      notice={failed ? <p role="alert" className="text-sm text-danger">No se guardó. {failed} Lo que escribiste sigue aquí.</p> : undefined}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button type="submit" form={formId} loading={saving}>{lead ? "Guardar cambios" : "Agregar interesado"}</Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-5">
+        <Field label="Nombre" required error={noName ? "Escribe al menos su nombre." : null}>
+          <Input ref={nameRef} autoFocus autoComplete="off" value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Nombre y apellido" maxLength={120} />
+        </Field>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="Teléfono">
+            <Input type="tel" autoComplete="off" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+56 9 1234 5678" />
+          </Field>
+          <Field label="Correo">
+            <Input type="email" autoComplete="off" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="nombre@correo.cl" />
+          </Field>
+          <Field label="¿Por dónde llegó?">
+            <Select ariaLabel="¿Por dónde llegó?" value={form.channel} onChange={(v) => set("channel", v as LeadChannel)} options={channelOptions} />
+          </Field>
+          <Field label="¿En qué etapa va?">
+            <Select ariaLabel="¿En qué etapa va?" value={form.columnId} onChange={(v) => set("columnId", v)} options={columns.map((c) => ({ value: c.id, label: c.name }))} />
+          </Field>
+          <Field label="¿Cuándo volver a hablarle?">
+            <DateField value={form.followUpDate} onChange={(v) => set("followUpDate", v)} placeholder="Elegir día" />
+          </Field>
+          <Field label="¿Quién le atendería?">
+            <Select ariaLabel="¿Quién le atendería?" value={form.assignedDoctorId} onChange={(v) => set("assignedDoctorId", v)} options={[{ value: "", label: "Por definir" }, ...doctors.map((d) => ({ value: d.id, label: d.specialty ? `${d.name} · ${d.specialty}` : d.name }))]} />
+          </Field>
         </div>
+        <Field label="¿Qué necesita?" hint="Sin datos de salud delicados: esto lo ve todo el equipo de ventas.">
+          <Textarea rows={3} value={form.mainNote} onChange={(e) => set("mainNote", e.target.value)} placeholder="Preguntó por el precio de una limpieza dental" />
+        </Field>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Nombre completo */}
-          <div>
-            <label className={labelClass}>Nombre completo *</label>
-            <input type="text" value={form.name} onChange={(e) => set("name", e.target.value)} className={inputClass} placeholder="Nombre del lead" required />
-          </div>
-
-          {/* Telefono + Email */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={labelClass}>Teléfono *</label>
-              <input type="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} className={inputClass} placeholder="+56 9 1234 5678" />
-            </div>
-            <div>
-              <label className={labelClass}>Correo</label>
-              <input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} className={inputClass} placeholder="email@ejemplo.com" />
-            </div>
-          </div>
-
-          {/* Origen + Empresa */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={labelClass}>Origen</label>
-              <Select ariaLabel="Canal" value={form.channel} onChange={(v) => set("channel", v)} options={channelOptions.map(([val, label]) => ({ value: val, label }))} />
-            </div>
-            <div>
-              <label className={labelClass}>Empresa / Cuenta</label>
-              <input type="text" value={form.company} onChange={(e) => set("company", e.target.value)} className={inputClass} placeholder="Empresa" />
-            </div>
-          </div>
-
-          {/* Doctor + Sector */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={labelClass}>Médico / Especialidad</label>
-              <Select ariaLabel="Profesional asignado" value={form.assignedDoctorId} onChange={(v) => set("assignedDoctorId", v)} options={[{ value: "", label: "Sin asignar" }, ...doctors.map((d) => ({ value: d.id, label: `${d.name}${d.specialty ? ` — ${d.specialty}` : ""}` }))]} />
-            </div>
-            <div>
-              <label className={labelClass}>Sector</label>
-              <input type="text" value={form.sector} onChange={(e) => set("sector", e.target.value)} className={inputClass} placeholder="Ej: Dermatologia..." />
-            </div>
-          </div>
-
-          {/* Estado + Prioridad */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={labelClass}>Columna inicial</label>
-              <Select ariaLabel="Etapa" value={form.columnId} onChange={(v) => set("columnId", v)} options={columns.map((c) => ({ value: c.id, label: c.name }))} />
-            </div>
-            <div>
-              <label className={labelClass}>Prioridad</label>
-              <Select ariaLabel="Prioridad" value={form.priority} onChange={(v) => set("priority", v)} options={priorityOptions.map(([val, label]) => ({ value: val, label }))} />
-            </div>
-          </div>
-
-          {/* Presupuesto + Seguimiento */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={labelClass}>Presupuesto Estimado (CLP)</label>
-              <input type="number" min={0} step="1" value={form.estimatedBudget} onChange={(e) => set("estimatedBudget", e.target.value)} className={inputClass} placeholder="0" />
-            </div>
-            <div>
-              <label className={labelClass}>Fecha de seguimiento</label>
-              <DateField value={form.followUpDate} onChange={(v) => set("followUpDate", v)} />
-            </div>
-          </div>
-
-          {/* Tags */}
-          <div>
-            <label className={labelClass}>Etiquetas</label>
-            <div className="flex gap-2">
-              <input
-                type="text" value={tagInput} onChange={(e) => setTagInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTag(); } }}
-                className={`flex-1 ${inputClass}`} placeholder="Agregar etiqueta..."
-                list="tag-suggestions"
-              />
-              <datalist id="tag-suggestions">
+        <details className="group rounded-2xl border border-line px-4 py-3" open={Boolean(lead && (lead.company || lead.sector || lead.estimatedBudget || lead.tags.length)) || undefined}>
+          <summary className="cursor-pointer text-[15px] font-semibold text-accent-strong">Más datos</summary>
+          <div className="mt-4 grid gap-5 pb-2 sm:grid-cols-2">
+            <Field label="Presupuesto aproximado">
+              <Input inputMode="numeric" value={form.estimatedBudget ? Number(form.estimatedBudget).toLocaleString("es-CL") : ""} onChange={(e) => set("estimatedBudget", e.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="$0" />
+            </Field>
+            <Field label="Prioridad">
+              <Select ariaLabel="Prioridad" value={form.priority} onChange={(v) => set("priority", v as LeadPriority)} options={priorityOptions} />
+            </Field>
+            <Field label="Empresa o convenio">
+              <Input value={form.company} onChange={(e) => set("company", e.target.value)} />
+            </Field>
+            <Field label="Área que le interesa">
+              <Input value={form.sector} onChange={(e) => set("sector", e.target.value)} placeholder="Dermatología" />
+            </Field>
+            <div className="flex flex-col gap-2 sm:col-span-2">
+              <Field label="Etiquetas" hint="Sirven para encontrar después a personas parecidas.">
+                <Input
+                  value={tagInput}
+                  onChange={(e) => setTagInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter") return;
+                    e.preventDefault();
+                    addTag();
+                  }}
+                  list={`${formId}-etiquetas`}
+                  maxLength={40}
+                  placeholder="implantes"
+                  trailing={tagInput.trim() ? <button type="button" onClick={addTag} className="rounded-lg px-2.5 py-1.5 text-sm font-semibold text-accent-strong hover:bg-accent-soft">Agregar</button> : undefined}
+                  className={tagInput.trim() ? "pr-24" : undefined}
+                />
+              </Field>
+              <datalist id={`${formId}-etiquetas`}>
                 {tags.filter((t) => !form.tags.includes(t)).map((t) => <option key={t} value={t} />)}
               </datalist>
-              <button type="button" onClick={addTag} className="rounded-lg bg-surface-2 px-3 py-2 text-xs font-medium text-ink-2 hover:bg-line">+</button>
+              {form.tags.length ? (
+                <ul className="flex flex-wrap gap-1.5">
+                  {form.tags.map((tag) => (
+                    <li key={tag} className="inline-flex items-center gap-1 rounded-full bg-accent-soft py-1 pl-3 pr-1 text-sm font-medium text-accent-strong">
+                      {tag}
+                      <button type="button" onClick={() => set("tags", form.tags.filter((t) => t !== tag))} aria-label={`Quitar la etiqueta ${tag}`} className="grid h-6 w-6 place-items-center rounded-full hover:bg-white">
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
-            {form.tags.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {form.tags.map((tag) => (
-                  <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent-strong">
-                    {tag}
-                    <button type="button" onClick={() => removeTag(tag)} className="ml-0.5 text-accent hover:text-danger">&times;</button>
-                  </span>
-                ))}
-              </div>
-            )}
           </div>
-
-          {/* Nota inicial */}
-          <div>
-            <label className={labelClass}>Nota inicial</label>
-            <textarea value={form.mainNote} onChange={(e) => set("mainNote", e.target.value)} rows={3} className={`${inputClass} resize-none`} placeholder="Notas sobre este lead..." />
-          </div>
-
-          {/* Actions */}
-          <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} aria-label="Cerrar" className="rounded-lg border border-line px-4 py-2 text-xs font-medium text-ink-2 hover:bg-surface-2">Cancelar</button>
-            <button type="submit" className="rounded-lg bg-accent px-5 py-2 text-xs font-medium text-on-accent hover:bg-indigo-700">
-              {lead ? "Guardar cambios" : "Agregar interesado"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </details>
+      </form>
+    </SidePanel>
   );
 }

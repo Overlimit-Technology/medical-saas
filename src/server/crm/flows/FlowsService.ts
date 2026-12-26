@@ -52,14 +52,14 @@ export class FlowsService {
       where: { id, clinicId: session.clinicId },
       include: { _count: { select: { runs: { where: { status: { in: ["waiting", "running"] } } } } } },
     });
-    if (!f) throw new EventError("No encontramos el flujo.", "NOT_FOUND");
+    if (!f) throw new EventError("No encontramos la automatización.", "NOT_FOUND");
     return toDto(f);
   }
 
   /** Últimas inscripciones de un flujo, con el nombre del interesado y su historial. */
   static async runs(session: SessionContext, flowId: string) {
     const own = await prisma.crmFlow.findFirst({ where: { id: flowId, clinicId: session.clinicId }, select: { id: true } });
-    if (!own) throw new EventError("No encontramos el flujo.", "NOT_FOUND");
+    if (!own) throw new EventError("No encontramos la automatización.", "NOT_FOUND");
     const rows = await prisma.crmFlowRun.findMany({
       where: { flowId },
       orderBy: { createdAt: "desc" },
@@ -81,7 +81,7 @@ export class FlowsService {
   /** Cifras por nodo para el lienzo: cuántos pasaron, cuántos fallaron y cuántos esperan ahí. */
   static async stats(session: SessionContext, flowId: string) {
     const own = await prisma.crmFlow.findFirst({ where: { id: flowId, clinicId: session.clinicId }, select: { id: true } });
-    if (!own) throw new EventError("No encontramos el flujo.", "NOT_FOUND");
+    if (!own) throw new EventError("No encontramos la automatización.", "NOT_FOUND");
     const rows = await prisma.crmFlowRun.findMany({ where: { flowId }, orderBy: { createdAt: "desc" }, take: 1000, select: { status: true, nodeId: true, log: true } });
     const out: Record<string, { passed: number; failed: number; waiting: number }> = {};
     const at = (id: string) => (out[id] ??= { passed: 0, failed: 0, waiting: 0 });
@@ -111,7 +111,7 @@ export class FlowsService {
     };
     if (id) {
       const own = await prisma.crmFlow.findFirst({ where: { id, clinicId: session.clinicId }, select: { status: true } });
-      if (!own) throw new EventError("No encontramos el flujo.", "NOT_FOUND");
+      if (!own) throw new EventError("No encontramos la automatización.", "NOT_FOUND");
       // Un flujo activo solo se guarda si sigue completo (si no, las inscripciones fallarían).
       if (own.status === "active") this.assertReady(input.trigger, input.graph as FlowGraph);
       await prisma.crmFlow.update({ where: { id }, data });
@@ -126,7 +126,7 @@ export class FlowsService {
 
   private static assertReady(trigger: unknown, graph: FlowGraph) {
     const t = triggerSchema.safeParse(trigger);
-    if (!t.success) throw new EventError(t.error.issues[0]?.message ?? "Revisa el disparador.");
+    if (!t.success) throw new EventError(t.error.issues[0]?.message ?? "Revisa cuándo empieza.");
     const problem = checkGraph(graph);
     if (problem) throw new EventError(problem);
   }
@@ -135,7 +135,7 @@ export class FlowsService {
   static async setStatus(session: SessionContext, id: string, status: FlowStatus) {
     requireAdmin(session);
     const own = await prisma.crmFlow.findFirst({ where: { id, clinicId: session.clinicId }, select: { trigger: true, steps: true, graph: true } });
-    if (!own) throw new EventError("No encontramos el flujo.", "NOT_FOUND");
+    if (!own) throw new EventError("No encontramos la automatización.", "NOT_FOUND");
     if (status === "active") {
       const graph = graphOf(own);
       this.assertReady(own.trigger, graph);
@@ -162,7 +162,7 @@ export class FlowsService {
 
   static async versions(session: SessionContext, flowId: string) {
     const own = await prisma.crmFlow.findFirst({ where: { id: flowId, clinicId: session.clinicId }, select: { id: true } });
-    if (!own) throw new EventError("No encontramos el flujo.", "NOT_FOUND");
+    if (!own) throw new EventError("No encontramos la automatización.", "NOT_FOUND");
     const rows = await prisma.crmFlowVersion.findMany({ where: { flowId }, orderBy: { createdAt: "desc" }, take: 30 });
     const users = await prisma.user.findMany({ where: { id: { in: rows.map((r) => r.createdBy).filter((x): x is string => Boolean(x)) } }, select: { id: true, email: true, profile: { select: { firstName: true, lastName: true } } } });
     const nameOf = (id: string | null) => {
@@ -178,7 +178,7 @@ export class FlowsService {
   static async duplicate(session: SessionContext, id: string) {
     requireAdmin(session);
     const f = await prisma.crmFlow.findFirst({ where: { id, clinicId: session.clinicId } });
-    if (!f) throw new EventError("No encontramos el flujo.", "NOT_FOUND");
+    if (!f) throw new EventError("No encontramos la automatización.", "NOT_FOUND");
     const copy = await prisma.crmFlow.create({
       data: { clinicId: f.clinicId, name: `${f.name} (copia)`.slice(0, 80), status: "draft", trigger: f.trigger as Prisma.InputJsonValue, graph: graphOf(f) as unknown as Prisma.InputJsonValue, steps: [], allowReentry: f.allowReentry, updatedBy: session.userId },
       select: { id: true },
@@ -220,7 +220,7 @@ export class FlowsService {
   static async remove(session: SessionContext, id: string) {
     requireAdmin(session);
     const r = await prisma.crmFlow.deleteMany({ where: { id, clinicId: session.clinicId } });
-    if (!r.count) throw new EventError("No encontramos el flujo.", "NOT_FOUND");
+    if (!r.count) throw new EventError("No encontramos la automatización.", "NOT_FOUND");
     await audit("crm.flow.delete", session, `flow=${id}`);
   }
 
@@ -239,7 +239,7 @@ export class FlowsService {
     }
     if (trigger.type === "form_submitted" && trigger.formId) {
       const f = await prisma.crmForm.findFirst({ where: { id: trigger.formId, clinicId }, select: { id: true } });
-      if (!f) throw new EventError("El formulario del disparador ya no existe.");
+      if (!f) throw new EventError("El formulario con el que empieza ya no existe.");
     }
     if (columnIds.size) {
       const n = await prisma.leadColumn.count({ where: { id: { in: Array.from(columnIds) }, clinicId } });

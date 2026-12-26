@@ -49,7 +49,7 @@ const columnOf = (t: Task): Column => (t.status === "DONE" ? "done" : t.reviewRe
 const DAY = 86_400_000;
 const PREF = "zs-seguimiento-prefs";
 const iconBtn = "grid h-9 w-9 place-items-center rounded-xl text-slate-500 outline-none transition-colors hover:bg-white hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-accent/60";
-const menuItem = "zs-pop-item flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] text-slate-700 transition-colors hover:bg-white";
+const menuItem = "zs-pop-item flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-white";
 
 export default function SeguimientoBoard({ onSummary }: { onSummary?: (s: SeguimientoSummary) => void }) {
   const toast = useToast();
@@ -210,7 +210,7 @@ export default function SeguimientoBoard({ onSummary }: { onSummary?: (s: Seguim
       <div className="flex flex-col items-center gap-3 rounded-[18px] border border-slate-200/70 bg-white px-6 py-14 text-center">
         <AlertTriangle className="h-7 w-7 text-warning" strokeWidth={1.8} />
         <b className="font-display text-[16px] text-slate-900">No pudimos cargar el seguimiento</b>
-        <p className="max-w-sm text-[13.5px] text-slate-500">Las tareas están bien guardadas; puede ser la conexión.</p>
+        <p className="max-w-sm text-sm text-slate-500">Las tareas están bien guardadas; puede ser la conexión.</p>
         <button type="button" onClick={() => void load()} className={btnClass("quiet", "sm")}>
           Reintentar
         </button>
@@ -261,9 +261,9 @@ export default function SeguimientoBoard({ onSummary }: { onSummary?: (s: Seguim
             >
               <div className="group relative flex items-center gap-2 px-3.5 pb-1 pt-3">
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: col.color }} />
-                <span className="min-w-0 truncate text-[13px] font-semibold text-slate-800">{col.label}</span>
-                <span className="shrink-0 text-[12px] font-medium tabular-nums text-slate-400">{items.length}</span>
-                {col.hint ? <span className="ml-auto whitespace-nowrap text-[12px] text-slate-400">{col.hint}</span> : null}
+                <span className="min-w-0 truncate text-sm font-semibold text-slate-800">{col.label}</span>
+                <span className="shrink-0 text-xs font-medium tabular-nums text-slate-400">{items.length}</span>
+                {col.hint ? <span className="ml-auto whitespace-nowrap text-xs text-slate-400">{col.hint}</span> : null}
                 {col.id === "todo" ? (
                   <button
                     type="button"
@@ -301,7 +301,7 @@ export default function SeguimientoBoard({ onSummary }: { onSummary?: (s: Seguim
                       <button
                         type="button"
                         onClick={() => setPanel({ open: true, task: null })}
-                        className="flex h-20 w-full items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-slate-300/70 text-[12px] text-slate-400 transition-colors hover:border-slate-400 hover:text-slate-600"
+                        className="flex h-20 w-full items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-slate-300/70 text-xs text-slate-400 transition-colors hover:border-slate-400 hover:text-slate-600"
                       >
                         <Plus className="h-3.5 w-3.5" strokeWidth={2.2} /> Agregar
                       </button>
@@ -309,7 +309,7 @@ export default function SeguimientoBoard({ onSummary }: { onSummary?: (s: Seguim
                   ) : (
                     <li
                       className={cn(
-                        "flex h-20 items-center justify-center rounded-[14px] border border-dashed px-3 text-center text-[12px] transition-colors",
+                        "flex h-20 items-center justify-center rounded-[14px] border border-dashed px-3 text-center text-xs transition-colors",
                         target ? "border-[var(--t)] text-slate-600" : "border-slate-300/70 text-slate-400",
                       )}
                     >
@@ -390,7 +390,7 @@ function Toolbar({
           onKeyDown={(e) => e.key === "Escape" && onQ("")}
           placeholder="Buscar"
           aria-label="Buscar tarea, persona o etiqueta"
-          className="min-w-0 flex-1 bg-transparent text-[13.5px] text-slate-900 outline-none placeholder:text-slate-400"
+          className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
         />
         {q ? (
           <button type="button" onClick={() => onQ("")} aria-label="Borrar búsqueda" className="grid h-5 w-5 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-900">
@@ -423,11 +423,11 @@ function Toolbar({
               aria-pressed={active}
               title={x.hint}
               onClick={() => onQuick(active && x.key !== "all" ? "all" : x.key)}
-              className={cn("relative z-[1] inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] transition-colors duration-200", active ? "font-semibold text-slate-900" : "text-slate-500 hover:text-slate-900")}
+              className={cn("relative z-[1] inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm transition-colors duration-200", active ? "font-semibold text-slate-900" : "text-slate-500 hover:text-slate-900")}
             >
               {x.key === "overdue" && n > 0 ? <span className="zs-breath h-1.5 w-1.5 rounded-full bg-[#e5484d]" aria-hidden="true" /> : null}
               {x.label}
-              <span className={cn("text-[12px] tabular-nums", active ? "text-slate-500" : "text-slate-400")}>{n}</span>
+              <span className={cn("text-xs tabular-nums", active ? "text-slate-500" : "text-slate-400")}>{n}</span>
             </button>
           );
         })}
@@ -444,7 +444,7 @@ function Toolbar({
               aria-selected={scope === s}
               onClick={() => onScope(s)}
               className={cn(
-                "h-8 rounded-[10px] px-2.5 text-[12.5px] font-medium outline-none transition-[background-color,color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-accent/60",
+                "h-8 rounded-[10px] px-2.5 text-[13px] font-medium outline-none transition-[background-color,color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-accent/60",
                 scope === s ? "bg-white text-slate-900 shadow-[0_1px_3px_rgba(13,27,42,.12)]" : "text-slate-500 hover:text-slate-900",
               )}
             >
@@ -552,13 +552,13 @@ function TaskCard({
         {/* Marca fina con el color de la columna, como las tarjetas del embudo. */}
         <span aria-hidden="true" className="absolute inset-y-3 left-0 w-[3px] rounded-r-full" style={{ backgroundColor: color }} />
 
-        <p className={cn("flex items-center gap-1.5 pr-1 text-[13.5px] font-semibold leading-snug", done ? "text-slate-400" : "text-slate-900", onDone && "[@media(hover:hover)]:group-hover:pr-8")}>
+        <p className={cn("flex items-center gap-1.5 pr-1 text-sm font-semibold leading-snug", done ? "text-slate-400" : "text-slate-900", onDone && "[@media(hover:hover)]:group-hover:pr-8")}>
           <span className={cn("truncate", done && "line-through decoration-slate-300")}>{t.title}</span>
           {t.priority === "HIGH" && !done ? <Flame className="h-3.5 w-3.5 shrink-0 text-[#e5484d]" strokeWidth={2.2} aria-label="Prioridad alta" /> : null}
           {done ? <Check className="h-3.5 w-3.5 shrink-0 text-success" strokeWidth={2.6} aria-hidden /> : null}
         </p>
 
-        <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-slate-500">
+        <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
           <Icon className="h-3 w-3 shrink-0" aria-hidden />
           <span className="truncate">
             {TASK_TYPES[t.type as TaskTypeKey]?.label ?? "Tarea"}
@@ -566,7 +566,7 @@ function TaskCard({
           </span>
         </p>
 
-        <div className="mt-2 flex items-center justify-between gap-2 text-[12px]">
+        <div className="mt-2 flex items-center justify-between gap-2 text-xs">
           {done ? (
             <span className="flex min-w-0 items-center gap-1.5 text-slate-400">
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" aria-hidden="true" />
@@ -578,7 +578,7 @@ function TaskCard({
               <span className="truncate">{blocked ? "Bloqueada por otra tarea" : !t.dueAt ? "Sin fecha" : group === "vencidas" ? `Vencida · ${dueLabel(t, now)}` : dueLabel(t, now)}</span>
             </span>
           )}
-          <span className="flex shrink-0 items-center gap-2 text-[11.5px] text-slate-400">
+          <span className="flex shrink-0 items-center gap-2 text-xs text-slate-400">
             {t.subtasks ? (
               <span className="tabular-nums" title="Pasos hechos">
                 {t.subtasks.done}/{t.subtasks.total}
@@ -593,7 +593,7 @@ function TaskCard({
             {t.timerStartedAt ? <Timer className="h-3 w-3 text-[#be123c]" aria-label="Cronómetro corriendo" /> : null}
             {t.reviewRequestedAt && !done ? <Eye className="h-3 w-3 text-[#a14806]" aria-label="En revisión" /> : null}
             {assigned ? (
-              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-slate-100 px-1.5 text-[10px] font-semibold text-slate-600" title={`Para: ${assigneeLabel(t)}`}>
+              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-slate-100 px-1.5 text-[11px] font-semibold text-slate-600" title={`Para: ${assigneeLabel(t)}`}>
                 {t.assignedToName ? initialsOf(t.assignedToName) : assigneeLabel(t)}
               </span>
             ) : null}

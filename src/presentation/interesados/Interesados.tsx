@@ -20,7 +20,7 @@ const SeguimientoBoard = dynamic(() => import("./seguimiento/SeguimientoBoard"),
 type CrmTab = "pipeline" | "followup";
 
 const TABS: Array<{ id: CrmTab; label: string; param: string }> = [
-  { id: "pipeline", label: "Embudo", param: "embudo" },
+  { id: "pipeline", label: "Personas", param: "embudo" },
   { id: "followup", label: "Seguimiento", param: "seguimiento" },
 ];
 
@@ -38,7 +38,7 @@ export default function Interesados() {
   const tabsRef = useRef<HTMLDivElement>(null);
   const [bar, setBar] = useState<{ left: number; width: number } | null>(null);
   const ready = state.loaded && !state.loadError;
-  const { open, conversionRate, openBudget, forecast, stalled } = state.insights;
+  const { open, conversionRate, openBudget, stalled } = state.insights;
   // Seguimiento usa las Tareas: solo para quien tiene ese permiso.
   const canTasks = Boolean(shell?.modules.some((m) => m.key === "tareas"));
   const tabs = useMemo(() => TABS.filter((t) => t.id !== "followup" || canTasks), [canTasks]);
@@ -73,7 +73,7 @@ export default function Interesados() {
       <header className="zs-in flex shrink-0 flex-wrap items-end justify-between gap-x-8 gap-y-2 border-b border-slate-200/80">
         <div className="min-w-0 pb-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="font-display text-[24px] font-bold leading-tight tracking-[-0.5px] text-slate-900">Interesados</h1>
+            <h1 className="font-display text-[30px] font-bold leading-tight tracking-[-1px] max-sm:text-[26px] text-slate-900">Interesados</h1>
             {ready && state.pipelines.length > 0 && !onFollowup ? (
               <PipelineSwitcher
                 pipelines={state.pipelines}
@@ -89,7 +89,7 @@ export default function Interesados() {
               />
             ) : null}
           </div>
-          <p className="mt-1 text-[13px] text-slate-500">
+          <p className="mt-1 text-sm text-slate-500">
             {onFollowup ? (
               followup ? (
                 <>
@@ -110,13 +110,7 @@ export default function Interesados() {
                 activos · <b className="font-semibold text-slate-800">
                   <Odometer value={`${conversionRate}%`} />
                 </b>{" "}
-                de conversión · <b className="font-semibold text-slate-800">{moneyShort(openBudget)}</b> en el embudo
-                {forecast > 0 ? (
-                  <span title="Valor de lo abierto ponderado por la probabilidad de cierre de su etapa">
-                    {" "}
-                    · <b className="font-semibold text-slate-800">{moneyShort(forecast)}</b> pronosticado
-                  </span>
-                ) : null}
+                se hacen pacientes · <b className="font-semibold text-slate-800">{moneyShort(openBudget)}</b> en presupuestos abiertos
                 {stalled > 0 ? (
                   <button
                     type="button"
@@ -127,7 +121,7 @@ export default function Interesados() {
                     className="ml-1 font-medium text-[#a14806] underline-offset-2 hover:underline"
                     title="Más de 14 días en la misma etapa"
                   >
-                    · {stalled} {stalled === 1 ? "estancado" : "estancados"}
+                    · {stalled} sin avanzar
                   </button>
                 ) : null}
               </>
@@ -148,7 +142,7 @@ export default function Interesados() {
                 aria-selected={active}
                 onClick={() => setActiveTab(id)}
                 className={cn(
-                  "shrink-0 whitespace-nowrap pb-3 text-[13.5px] font-medium outline-none transition-colors duration-200 focus-visible:text-slate-900",
+                  "shrink-0 whitespace-nowrap pb-3 text-sm font-medium outline-none transition-colors duration-200 focus-visible:text-slate-900",
                   active ? "text-slate-900" : "text-slate-500 hover:text-slate-800"
                 )}
               >

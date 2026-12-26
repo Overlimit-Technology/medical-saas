@@ -107,7 +107,7 @@ export function CardExtras({ lead, now }: { lead: Lead; now: Date }) {
   const owner = prefs.owner && lead.assignedDoctorId ? ctx.doctors.find((d) => d.id === lead.assignedDoctorId)?.name : null;
   const days = prefs.days ? daysInStage(lead, now) : 0;
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-1 text-[11px]">
+    <div className="mt-2 flex flex-wrap items-center gap-1 text-xs">
       {prefs.score ? (
         <span className={cn("rounded-full px-1.5 py-px font-bold tabular-nums", SCORE_BAND_TONE[scoreBand(score)])} title="Puntuación de la oportunidad">
           {score} pts
@@ -141,15 +141,15 @@ export function CardPanel({ open, prefs, onChange, onClose }: { open: boolean; p
           <li key={k}>
             <label className="flex items-center gap-3 rounded-[14px] border border-slate-200/80 px-3.5 py-3">
               <span className="min-w-0 flex-1">
-                <span className="block text-[13.5px] font-semibold text-slate-900">{label}</span>
-                <span className="block text-[12px] text-slate-500">{hint}</span>
+                <span className="block text-sm font-semibold text-slate-900">{label}</span>
+                <span className="block text-xs text-slate-500">{hint}</span>
               </span>
               <Switch checked={prefs[k]} onChange={(v) => onChange({ ...prefs, [k]: v })} label={`Mostrar ${label}`} />
             </label>
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-[12px] text-slate-500">Se guarda en este navegador, para ti.</p>
+      <p className="mt-3 text-xs text-slate-500">Se guarda en este navegador, para ti.</p>
     </SidePanel>
   );
 }
@@ -227,16 +227,16 @@ export function ScorePanel({ open, rules, leads, scoreOf, onSaved, onClose }: { 
       }
     >
       <section className="mb-5 rounded-[16px] bg-slate-50 p-4">
-        <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Distribución actual ({leads.length})</p>
+        <p className="mb-3 text-sm font-semibold text-slate-800">Distribución actual ({leads.length})</p>
         <div className="flex h-24 items-end gap-1.5">
           {bins.map((n, i) => (
             <span key={i} className="group relative flex h-full flex-1 flex-col justify-end">
               <span className={cn("zs-col-grow block w-full rounded-t-[4px]", i >= 6 ? "bg-success" : i >= 3 ? "bg-amber-400" : "bg-slate-300")} style={{ height: `${n ? Math.max(6, (n / max) * 100) : 3}%`, animationDelay: `${i * 30}ms` } as CSSProperties} />
-              <span className="pointer-events-none absolute -top-6 left-1/2 hidden -translate-x-1/2 rounded bg-slate-900 px-1.5 py-0.5 text-[11px] text-white group-hover:block">{n}</span>
+              <span className="pointer-events-none absolute -top-6 left-1/2 hidden -translate-x-1/2 rounded bg-slate-900 px-1.5 py-0.5 text-xs text-white group-hover:block">{n}</span>
             </span>
           ))}
         </div>
-        <div className="mt-1 flex justify-between text-[11px] text-slate-400">
+        <div className="mt-1 flex justify-between text-xs text-slate-400">
           <span>0</span>
           <span>50</span>
           <span>100</span>

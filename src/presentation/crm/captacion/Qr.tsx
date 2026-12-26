@@ -46,7 +46,7 @@ export default function Qr({ value, fileName, size = 176 }: { value: string; fil
         <button type="button" className={btnClass("quiet", "sm", "!h-9")} disabled={!svg} onClick={() => save(URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })), "svg")}>
           <Download className="h-4 w-4" strokeWidth={1.9} /> Descargar SVG
         </button>
-        <p className="max-w-[220px] text-[11.5px] leading-snug text-slate-400">Si cambias el destino, el QR impreso sigue sirviendo.</p>
+        <p className="max-w-[220px] text-xs leading-snug text-slate-400">Si cambias el destino, el QR impreso sigue sirviendo.</p>
       </div>
     </div>
   );

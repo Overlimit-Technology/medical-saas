@@ -293,7 +293,7 @@ export const ChipEditor = forwardRef<ChipEditorHandle, ChipEditorProps>(function
         onDrop={(e) => e.preventDefault()}
         className={cn(crmField, "whitespace-pre-wrap break-words", multiline ? "py-2 leading-relaxed" : "min-h-9 py-[7px] leading-[20px]", className)}
       />
-      {empty && placeholder ? <span className={cn("pointer-events-none absolute left-3 text-[13px] text-slate-400", multiline ? "top-2" : "top-[8px]")}>{placeholder}</span> : null}
+      {empty && placeholder ? <span className={cn("pointer-events-none absolute left-3 text-sm text-slate-400", multiline ? "top-2" : "top-[8px]")}>{placeholder}</span> : null}
     </div>
   );
 });
@@ -316,7 +316,7 @@ export function VarPicker({ vars, allowed, onPick, className }: { vars: VarDef[]
       <div className="border-b border-slate-100 p-2">
         <label className="flex h-8 items-center gap-2 rounded-lg bg-slate-50 px-2.5 text-slate-400">
           <Search className="h-3.5 w-3.5" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar dato…" aria-label="Buscar variable" className="w-full bg-transparent text-[12.5px] text-slate-800 outline-none placeholder:text-slate-400" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar dato…" aria-label="Buscar variable" className="w-full bg-transparent text-[13px] text-slate-800 outline-none placeholder:text-slate-400" />
         </label>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
@@ -326,11 +326,11 @@ export function VarPicker({ vars, allowed, onPick, className }: { vars: VarDef[]
           const owners = Array.from(new Set(items.map((v) => v.owner ?? "")));
           return (
             <div key={g} className="mb-1">
-              <p className="px-2.5 pb-1 pt-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-400">{VAR_GROUP_LABEL[g]}</p>
-              {!items.length ? <p className="px-2.5 pb-1.5 text-[11.5px] text-slate-500">{EMPTY_HINT[g]}</p> : null}
+              <p className="px-2.5 pb-1 pt-2 text-sm font-semibold text-slate-800">{VAR_GROUP_LABEL[g]}</p>
+              {!items.length ? <p className="px-2.5 pb-1.5 text-xs text-slate-500">{EMPTY_HINT[g]}</p> : null}
               {owners.map((owner) => (
                 <div key={owner}>
-                  {owner ? <p className="truncate px-2.5 pt-1 text-[11.5px] font-semibold text-slate-700">{owner}</p> : null}
+                  {owner ? <p className="truncate px-2.5 pt-1 text-xs font-semibold text-slate-700">{owner}</p> : null}
                   {items
                     .filter((v) => (v.owner ?? "") === owner)
                     .map((v) => (
@@ -343,8 +343,8 @@ export function VarPicker({ vars, allowed, onPick, className }: { vars: VarDef[]
                         title={v.hint}
                         className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-50"
                       >
-                        <span className={cn(CHIP_CLASS, "text-[11.5px]")}>{owner ? shortLabel(v) : v.label}</span>
-                        <span className="min-w-0 truncate text-[11px] text-slate-400">{v.sample}</span>
+                        <span className={cn(CHIP_CLASS, "text-xs")}>{owner ? shortLabel(v) : v.label}</span>
+                        <span className="min-w-0 truncate text-xs text-slate-400">{v.sample}</span>
                       </button>
                     ))}
                 </div>
@@ -352,7 +352,7 @@ export function VarPicker({ vars, allowed, onPick, className }: { vars: VarDef[]
             </div>
           );
         })}
-        {!shown.length ? <p className="px-2.5 py-3 text-center text-[12px] text-slate-500">Nada con ese nombre.</p> : null}
+        {!shown.length ? <p className="px-2.5 py-3 text-center text-xs text-slate-500">Nada con ese nombre.</p> : null}
       </div>
     </div>
   );
@@ -385,7 +385,7 @@ export function VarButton({ onPick, allowed, compact, align = "right", label = "
         onClick={() => setOpen((v) => !v)}
         className={cn(
           "inline-flex items-center gap-1 rounded-lg font-semibold transition hover:text-accent-strong",
-          compact ? "h-7 px-1.5 text-[11.5px] text-slate-500 hover:bg-slate-100" : "h-8 border border-slate-200 bg-white px-2 text-[12.5px] text-slate-700 hover:border-accent",
+          compact ? "h-7 px-1.5 text-xs text-slate-500 hover:bg-slate-100" : "h-8 border border-slate-200 bg-white px-2 text-[13px] text-slate-700 hover:border-accent",
           open && "text-accent-strong"
         )}
       >
@@ -429,7 +429,7 @@ export function QuickLinks({ onPick }: { onPick: (url: string) => void }) {
   return (
     <select
       aria-label="Usar un enlace de la clínica"
-      className={cn(crmField, "mt-1.5 h-8 w-full text-[12.5px] text-slate-600")}
+      className={cn(crmField, "mt-1.5 h-8 w-full text-[13px] text-slate-600")}
       value=""
       onChange={(e) => e.target.value && onPick(e.target.value)}
     >

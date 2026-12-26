@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Activity, CheckCircle2, ChevronLeft, Clock, CreditCard, X } from "lucide-react";
+import { Activity, CheckCircle2, ChevronLeft, Clock, CreditCard } from "lucide-react";
 import { useSeguimientoViewModel, type FilterKey } from "./SeguimientoViewModel";
 import { OverdueControlsCard } from "./OverdueControlsCard";
 import type { SeguimientoItem } from "@/domain/seguimiento/entities/SeguimientoItem";
+import { SidePanel } from "@/presentation/ui/SidePanel";
 import {
   Card,
   EmptyState,
@@ -176,37 +177,13 @@ function PatientPanel({ group, onClose }: { group: PatientGroup; onClose: () => 
     };
   }, [group.patientId]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const payments = group.items.flatMap((i) => i.payments);
   const pending = payments.filter((p) => p.status === "PENDING").reduce((a, p) => a + p.amount, 0);
   const paid = payments.filter((p) => p.status === "PAID").reduce((a, p) => a + p.amount, 0);
 
   return (
-    <>
-      <div className="fixed inset-0 z-40 bg-[#0d1b2a]/45 animate-fade-in" onClick={onClose} aria-hidden="true" />
-      <aside
-        role="dialog"
-        aria-label={`Seguimiento de ${group.patientName}`}
-        className="fixed inset-y-0 right-0 z-50 flex w-[min(520px,100vw)] flex-col gap-5 overflow-y-auto bg-[#f4f7f9] p-6 shadow-2xl animate-fade-in"
-      >
-        <div className="flex items-start gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-accent-2 font-display text-sm font-bold text-slate-900">
-            {initialsOf(group.patientName)}
-          </span>
-          <div className="min-w-0 flex-1">
-            <span className={zs.label}>Seguimiento</span>
-            <h2 className="font-display text-2xl font-bold tracking-[-0.6px] text-slate-900">{group.patientName}</h2>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-accent">
-            <X className="h-5 w-5" strokeWidth={1.8} />
-          </button>
-        </div>
-
+    <SidePanel open onClose={onClose} width={520} title={group.patientName} description="Sus planes, sesiones y pagos">
+      <div className="flex flex-col gap-5">
         <div className="flex flex-wrap gap-2">
           <Link href={`/patients/${group.patientId}`} className={btnClass("primary", "sm")}>
             Ver ficha completa
@@ -301,8 +278,8 @@ function PatientPanel({ group, onClose }: { group: PatientGroup; onClose: () => 
             </div>
           </div>
         </Card>
-      </aside>
-    </>
+      </div>
+    </SidePanel>
   );
 }
 

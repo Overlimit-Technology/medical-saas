@@ -61,10 +61,10 @@ export function engagementTier(score: number): EngagementTier {
 }
 
 export const ENGAGEMENT_TIER_LABEL: Record<EngagementTier, string> = {
-  caliente: "Caliente",
-  tibia: "Tibia",
-  fresca: "Fresca",
-  fria: "Fría",
+  caliente: "Interés alto",
+  tibia: "Interés medio",
+  fresca: "Interés bajo",
+  fria: "Sin movimiento",
 };
 
 /** Tono (clases de Tailwind) de cada nivel: rojo suave, ámbar, turquesa, gris. */

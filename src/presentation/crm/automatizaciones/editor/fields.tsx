@@ -95,12 +95,12 @@ export function TriggerFields({ trigger: t, refs, onChange }: { trigger: FlowTri
           </Field>
         </>
       ) : null}
-      <p className="text-[12px] leading-relaxed text-slate-500">Cuando esto pasa con un interesado, entra al flujo y recorre los pasos conectados.</p>
+      <p className="text-xs leading-relaxed text-slate-500">Cuando esto pasa, se hacen los pasos que dejaste unidos, uno tras otro.</p>
     </div>
   );
 }
 
-const hint = <p className="text-[11.5px] text-slate-400">Usa {"{{nombre}}"} para el nombre del interesado.</p>;
+const hint = <p className="text-xs text-slate-400">Usa {"{{nombre}}"} para el nombre del interesado.</p>;
 
 export function StepFields({ step: s, refs, emailEnabled, onChange }: { step: FlowStep; refs: Refs; emailEnabled: boolean; onChange: (s: FlowStep) => void }) {
   switch (s.type) {
@@ -201,7 +201,7 @@ export function StepFields({ step: s, refs, emailEnabled, onChange }: { step: Fl
       return (
         <div className="flex flex-col gap-3">
           {!emailEnabled ? (
-            <p className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">
+            <p className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] text-amber-800">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Los envíos de correo están desactivados en Configuración: este paso se saltará.
             </p>
           ) : null}
@@ -212,37 +212,37 @@ export function StepFields({ step: s, refs, emailEnabled, onChange }: { step: Fl
             <OptionSelect label="Diseño" value={s.design ?? ""} onChange={(v) => onChange({ ...s, design: v || undefined })} options={refs.designs} empty="Texto simple (escribirlo aquí)" />
           </Field>
           {s.design ? (
-            <p className="text-[12px] text-slate-500">Se envía el diseño elegido. Edítalo en Campañas › Plantillas.</p>
+            <p className="text-xs text-slate-500">Se envía el diseño elegido. Edítalo en Campañas › Plantillas.</p>
           ) : (
             <Field label="Mensaje">
               <textarea className={cn(crmArea, "min-h-[160px]")} maxLength={4000} value={s.body} onChange={(e) => onChange({ ...s, body: e.target.value })} />
             </Field>
           )}
-          <p className="text-[11.5px] leading-relaxed text-slate-400">Solo va a quien aceptó recibir comunicaciones y lleva enlace de baja. Usa {"{{nombre}}"}; no incluyas datos de salud.</p>
+          <p className="text-xs leading-relaxed text-slate-400">Solo le llega a quien aceptó recibir mensajes, y siempre puede pedir no recibir más. Usa {"{{nombre}}"}; no incluyas datos de salud.</p>
         </div>
       );
     case "enroll_flow":
       return (
         <div className="flex flex-col gap-2">
-          <Field label="Flujo">
-            <OptionSelect label="Flujo" value={s.flowId} onChange={(v) => onChange({ ...s, flowId: v })} options={refs.flows} empty="Elige el flujo…" />
+          <Field label="Automatización">
+            <OptionSelect label="Automatización" value={s.flowId} onChange={(v) => onChange({ ...s, flowId: v })} options={refs.flows} empty="Elige cuál…" />
           </Field>
-          <p className="text-[12px] text-slate-500">Si ese flujo no está activo, se salta. Este flujo sigue con el próximo paso.</p>
+          <p className="text-xs text-slate-500">Si esa está en pausa, se salta y sigue el próximo paso.</p>
         </div>
       );
     case "exit_flow":
       return (
         <Field label="Sacar de">
-          <OptionSelect label="Flujo" value={s.flowId ?? ""} onChange={(v) => onChange({ ...s, flowId: v || null })} options={refs.flows} empty="Todos los demás flujos" />
+          <OptionSelect label="Automatización" value={s.flowId ?? ""} onChange={(v) => onChange({ ...s, flowId: v || null })} options={refs.flows} empty="Todas las demás" />
         </Field>
       );
     case "webhook":
       return (
         <div className="flex flex-col gap-2">
-          <Field label="Dirección (https)">
+          <Field label="Dirección que te da el otro programa">
             <input className={crmInput} maxLength={500} value={s.url} onChange={(e) => onChange({ ...s, url: e.target.value })} />
           </Field>
-          <p className="text-[12px] leading-relaxed text-slate-500">Envía un POST con nombre, correo, canal y etiquetas del interesado (nunca datos clínicos). Sirve para conectar con otras herramientas como Zapier o Make.</p>
+          <p className="text-xs leading-relaxed text-slate-500">Le manda el nombre, correo, origen y etiquetas de la persona, nunca datos de salud. Sirve para Zapier, Make y otros.</p>
         </div>
       );
   }
@@ -255,7 +255,7 @@ export function WaitUntilFields({ cond, days, refs, onChange }: { cond: FlowCond
       <Field label="Esperar como máximo (días)">
         <input className={crmInput} type="number" min={1} max={60} value={days} onChange={(e) => onChange(cond, Math.max(1, Math.min(60, Number(e.target.value) || 1)))} />
       </Field>
-      <p className="text-[12px] leading-relaxed text-slate-500">Sigue por <b className="text-success">Sí</b> apenas se cumple (por ejemplo, cuando responde); si pasa el plazo, sigue por <b className="text-slate-700">No</b>.</p>
+      <p className="text-xs leading-relaxed text-slate-500">Sigue por <b className="text-success">Sí</b> apenas se cumple (por ejemplo, cuando responde); si pasa el plazo, sigue por <b className="text-slate-700">No</b>.</p>
     </div>
   );
 }
@@ -273,7 +273,7 @@ export function StickyFields({ text, color, onChange }: { text: string; color: "
           ))}
         </div>
       </Field>
-      <p className="text-[12px] text-slate-500">Las notas solo explican el flujo: no se ejecutan ni se conectan.</p>
+      <p className="text-xs text-slate-500">Es solo una nota para tu equipo: no hace nada.</p>
     </div>
   );
 }
@@ -312,7 +312,7 @@ export function ConditionFields({ cond: c, refs, onChange, hideHint }: { cond: F
           )}
         </Field>
       ) : null}
-      {hideHint ? null : <p className="text-[12px] leading-relaxed text-slate-500">Si se cumple, sigue por <b className="text-success">Sí</b>; si no, por <b className="text-slate-700">No</b>. Una salida sin conectar termina el flujo.</p>}
+      {hideHint ? null : <p className="text-xs leading-relaxed text-slate-500">Si se cumple, sigue por <b className="text-success">Sí</b>; si no, por <b className="text-slate-700">No</b>. Una salida sin conectar termina el flujo.</p>}
     </div>
   );
 }
@@ -323,7 +323,7 @@ export function SplitFields({ percentA, onChange }: { percentA: number; onChange
       <Field label={`Rama A: ${percentA}% · Rama B: ${100 - percentA}%`}>
         <input type="range" min={1} max={99} value={percentA} onChange={(e) => onChange(Number(e.target.value))} className="accent-[rgb(var(--rd-accent-strong))]" />
       </Field>
-      <p className="text-[12px] leading-relaxed text-slate-500">Reparte a los interesados al azar para comparar dos caminos (por ejemplo, dos correos distintos).</p>
+      <p className="text-xs leading-relaxed text-slate-500">Reparte a los interesados al azar para comparar dos caminos (por ejemplo, dos correos distintos).</p>
     </div>
   );
 }

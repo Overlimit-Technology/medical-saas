@@ -24,17 +24,17 @@ test("un flujo lineal antiguo se arma como lienzo", () => {
 test("el lienzo rechaza ciclos, conexiones al disparador y salidas repetidas", () => {
   const nodes: FlowGraph["nodes"] = [trigger, { id: "a", kind: "step", x: 0, y: 1, step: { type: "tag", tag: "x" } }, { id: "b", kind: "step", x: 0, y: 2, step: { type: "tag", tag: "y" } }];
   const cyc: FlowGraph = { nodes, edges: [{ id: "1", source: "trigger", target: "a", port: "next" }, { id: "2", source: "a", target: "b", port: "next" }, { id: "3", source: "b", target: "a", port: "next" }] };
-  assert.match(structureProblem(cyc) ?? "", /ciclo/);
-  assert.match(structureProblem({ nodes, edges: [{ id: "1", source: "a", target: "trigger", port: "next" }] }) ?? "", /disparador/);
+  assert.match(structureProblem(cyc) ?? "", /vuelve a un paso anterior/);
+  assert.match(structureProblem({ nodes, edges: [{ id: "1", source: "a", target: "trigger", port: "next" }] }) ?? "", /inicio/);
   assert.match(structureProblem({ nodes, edges: [{ id: "1", source: "trigger", target: "a", port: "next" }, { id: "2", source: "trigger", target: "b", port: "next" }] }) ?? "", /un solo paso/);
-  assert.match(structureProblem({ nodes, edges: [{ id: "1", source: "a", target: "b", port: "yes" }] }) ?? "", /salida/);
+  assert.match(structureProblem({ nodes, edges: [{ id: "1", source: "a", target: "b", port: "yes" }] }) ?? "", /no puede usar/);
 });
 
 test("para activar: todo conectado y completo", () => {
   const g: FlowGraph = { nodes: [trigger, { id: "a", kind: "step", x: 0, y: 1, step: { type: "move", columnId: "" } }], edges: [{ id: "1", source: "trigger", target: "a", port: "next" }] };
   assert.match(checkGraph(g) ?? "", /etapa/);
   const loose: FlowGraph = { nodes: [trigger, { id: "a", kind: "step", x: 0, y: 1, step: { type: "tag", tag: "x" } }], edges: [] };
-  assert.match(checkGraph(loose) ?? "", /Conecta/);
+  assert.match(checkGraph(loose) ?? "", /Une el inicio/);
   const cond: FlowGraph = { nodes: [trigger, { id: "c", kind: "condition", x: 0, y: 1, cond: { field: "tag", op: "is", value: "" } }], edges: [{ id: "1", source: "trigger", target: "c", port: "next" }] };
   assert.match(checkGraph(cond) ?? "", /valor/);
 });

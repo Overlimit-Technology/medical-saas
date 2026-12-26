@@ -75,7 +75,7 @@ export type LinkInput = z.infer<typeof linkInputSchema>;
 
 const isAdmin = (s: SessionContext) => s.role === "ADMIN" || s.isSuperAdmin;
 function requireAdmin(s: SessionContext) {
-  if (!isAdmin(s)) throw new EventError("Solo administración puede cambiar la captación.");
+  if (!isAdmin(s)) throw new EventError("Solo administración puede cambiar los formularios y enlaces.");
 }
 
 const slugify = (s: string) =>
@@ -247,7 +247,7 @@ export class CaptureService {
       const target =
         column ??
         (await tx.leadColumn.findFirst({ where: { clinicId: form.clinicId }, orderBy: [{ pipeline: { isDefault: "desc" } }, { position: "asc" }], select: { id: true, name: true } }));
-      if (!target) throw new EventError("La sede aún no tiene un embudo de Interesados.", "CLOSED");
+      if (!target) throw new EventError("La sede aún no tiene etapas de venta. Créalas en Configuración › Etapas de venta.", "CLOSED");
       const lead = await tx.crmLead.create({
         data: {
           clinicId: form.clinicId,

@@ -5,7 +5,7 @@ import { requireClinicSession } from "@/server/auth/requireSession";
 import { CaptureService } from "@/server/crm/CaptureService";
 import Captacion from "@/presentation/crm/captacion/Captacion";
 
-export const metadata = { title: "Captación · CRM · Zensya" };
+export const metadata = { title: "Formularios y enlaces · CRM · Zensya" };
 
 /** Captación (fase 3, D-173 a D-175): formularios, enlaces con QR y botón para el sitio. */
 export default async function CaptacionPage({ searchParams }: { searchParams?: { nuevo?: string } }) {

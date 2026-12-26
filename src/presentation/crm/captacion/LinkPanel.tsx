@@ -56,7 +56,7 @@ export default function LinkPanel({ open, link, pending, targets, canManage, pre
         <PanelTabs label="Secciones del enlace" value={tab} onChange={setTab} tabs={[{ id: "qr", label: "QR y escaneos" }, ...(canManage ? [{ id: "settings" as const, label: "Ajustes" }] : [])]} />
       ) : null}
       <div key={`${link?.id ?? "nuevo"}-${tab}`} className="zs-in">
-        {pending ? <p className="flex items-center gap-2 py-10 text-[13px] text-slate-500"><span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-accent" /> Abriendo…</p> : null}
+        {pending ? <p className="flex items-center gap-2 py-10 text-sm text-slate-500"><span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-accent" /> Abriendo…</p> : null}
         {link && tab === "qr" ? <QrTab link={link} /> : null}
         {!pending && (!link || tab === "settings") && canManage ? <Settings link={link} preset={link ? undefined : preset} targets={targets} onSaved={(id) => (link ? setTab("qr") : onCreated(id))} onDeleted={onClose} /> : null}
       </div>
@@ -77,9 +77,9 @@ function QrTab({ link }: { link: LinkDto }) {
   const status = linkStatus(link);
   return (
     <>
-      <Section title="Enlace corto" aside={<span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", status.tone)}>{status.label}</span>}>
+      <Section title="Enlace corto" aside={<span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", status.tone)}>{status.label}</span>}>
         <div className="flex items-center gap-1.5">
-          <input readOnly value={url} aria-label="Enlace corto" className={cn(crmInput, "font-mono text-[12.5px]")} onFocus={(e) => e.currentTarget.select()} />
+          <input readOnly value={url} aria-label="Enlace corto" className={cn(crmInput, "font-mono text-[13px]")} onFocus={(e) => e.currentTarget.select()} />
           <button
             type="button"
             className={btnClass("quiet", "sm", "!h-9 shrink-0")}
@@ -95,7 +95,7 @@ function QrTab({ link }: { link: LinkDto }) {
             <Copy className="h-4 w-4" strokeWidth={1.9} /> Copiar
           </button>
         </div>
-        <p className="mt-2 text-[12px] text-slate-500">
+        <p className="mt-2 text-xs text-slate-500">
           {link.maxUses != null ? `${link.scans} de ${link.maxUses} usos` : "Sin límite de usos"}
           {link.expiresAt ? ` · vence el ${new Date(`${link.expiresAt}T12:00:00Z`).toLocaleDateString("es-CL", { day: "numeric", month: "short", timeZone: "UTC" })}` : ""}
         </p>
@@ -111,11 +111,11 @@ function QrTab({ link }: { link: LinkDto }) {
                 className={cn("zs-col-grow block w-full rounded-t-md", c ? "bg-accent" : "bg-slate-100")}
                 style={{ height: `${c ? Math.max(8, (c / max) * 100) : 4}%`, animationDelay: `${i * 35}ms` } as CSSProperties}
               />
-              <span className="pointer-events-none absolute -top-6 left-1/2 hidden -translate-x-1/2 rounded-md bg-slate-900 px-1.5 py-0.5 text-[11px] text-white group-hover:block">{c}</span>
+              <span className="pointer-events-none absolute -top-6 left-1/2 hidden -translate-x-1/2 rounded-md bg-slate-900 px-1.5 py-0.5 text-xs text-white group-hover:block">{c}</span>
             </span>
           ))}
         </div>
-        <div className="mt-1.5 flex justify-between text-[11px] text-slate-400">
+        <div className="mt-1.5 flex justify-between text-xs text-slate-400">
           <span>hace 14 días</span>
           <span>hoy</span>
         </div>
@@ -220,7 +220,7 @@ function Settings({ link, preset, targets, onSaved, onDeleted }: { link: LinkDto
           <DateField value={d.expiresAt} onChange={(v) => set("expiresAt", v)} />
         </Field>
       </div>
-      <label className="flex items-center gap-2.5 text-[13px] text-slate-700">
+      <label className="flex items-center gap-2.5 text-sm text-slate-700">
         <Switch checked={d.active} onChange={(v) => set("active", v)} label="Enlace activo" /> Enlace activo
       </label>
       <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-4">

@@ -26,6 +26,7 @@ import {
 import { ENGAGEMENT_TIER_LABEL, type EngagementTier } from "@/lib/crm/engagement";
 import { useConfirm } from "@/presentation/common/dialogs";
 import { cn } from "@/presentation/ui/cn";
+import { MoreMenu } from "@/presentation/ui/MoreMenu";
 import { useLiquidBox } from "@/presentation/ui/motion";
 import { Odometer } from "@/presentation/ui/Odometer";
 import { useDismiss } from "@/presentation/ui/useDismiss";
@@ -104,39 +105,38 @@ export default function Contactos() {
       {/* Encabezado */}
       <header className="zs-in flex shrink-0 flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div className="min-w-0">
-          <h1 className="font-display text-[24px] font-bold leading-tight tracking-[-0.5px] text-slate-900">Contactos</h1>
-          <p className="mt-1 text-[13px] text-slate-500">
+          <h1 className="font-display text-[30px] font-bold leading-tight tracking-[-1px] text-slate-900 max-sm:text-[26px]">Contactos</h1>
+          <p className="mt-1 text-[15px] text-slate-500">
             <b className="font-semibold text-slate-800">
               <Odometer value={totals.all} />
             </b>{" "}
             contactos · {totals.leads} interesados
-            {canPatients ? ` · ${totals.patients} pacientes` : ""} · <b className="font-semibold text-slate-800">{totals.consent}</b> aceptan comunicaciones
+            {canPatients ? ` · ${totals.patients} pacientes` : ""} · <b className="font-semibold text-slate-800">{totals.consent}</b> aceptan recibir mensajes
             {data?.truncated ? " · mostrando los 5.000 más recientes de cada tipo" : ""}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <ColumnsMenu prefs={columns} onChange={setColumns} />
-          <button type="button" onClick={() => setManaging(true)} className={btnClass("quiet", "sm", "!h-9")}>
-            <SlidersHorizontal className="h-4 w-4" strokeWidth={1.9} /> Campos
-          </button>
-          <button type="button" onClick={() => setTrash(true)} className={btnClass("quiet", "sm", "!h-9")}>
-            <Trash2 className="h-4 w-4" strokeWidth={1.9} /> Papelera
-          </button>
-          <button type="button" onClick={() => setImporting(true)} className={btnClass("quiet", "sm", "!h-9")}>
-            <Upload className="h-4 w-4" strokeWidth={1.9} /> Importar
-          </button>
-          <button type="button" onClick={() => void actions.exportCsv(filtered, state.currentList.name)} disabled={!filtered.length} className={btnClass("quiet", "sm", "!h-9")}>
-            <Download className="h-4 w-4" strokeWidth={1.9} /> Exportar
-          </button>
+          <span className="max-sm:hidden">
+            <ColumnsMenu prefs={columns} onChange={setColumns} />
+          </span>
+          <MoreMenu
+            label="Más"
+            items={[
+              { label: "Traer desde un Excel", description: "Sube una lista de personas", icon: Upload, onClick: () => setImporting(true) },
+              ...(filtered.length ? [{ label: "Descargar en Excel", description: `Las ${filtered.length.toLocaleString("es-CL")} personas de esta lista`, icon: Download, onClick: () => void actions.exportCsv(filtered, state.currentList.name) }] : []),
+              { label: "Datos propios", description: "Agrega datos a la ficha, como comuna o seguro", icon: SlidersHorizontal, onClick: () => setManaging(true) },
+              { label: "Papelera", description: "Recupera contactos eliminados", icon: Trash2, onClick: () => setTrash(true) },
+            ]}
+          />
           <button
             type="button"
             onClick={() => startQueue(selectedRows.length ? selectedRows : filtered)}
             disabled={!callable}
-            title={callable ? `Llamar a ${callable} ${callable === 1 ? "contacto" : "contactos"}, uno por uno` : "Nadie en esta lista tiene teléfono"}
+            title={callable ? `Llamar a ${callable} ${callable === 1 ? "persona" : "personas"}, una tras otra` : "Nadie en esta lista tiene teléfono"}
             className={btnClass("primary", "sm", "!h-9")}
           >
-            <PhoneCall className="h-4 w-4" strokeWidth={1.9} /> Llamar en cola
-            {callable ? <span className="rounded-full bg-[#0d1b2a]/10 px-1.5 text-[11px] tabular-nums">{Math.min(callable, 200)}</span> : null}
+            <PhoneCall className="h-4 w-4" strokeWidth={1.9} /> Llamar a la lista
+            {callable ? <span className="rounded-full bg-[#0d1b2a]/10 px-1.5 text-xs tabular-nums">{Math.min(callable, 200)}</span> : null}
           </button>
         </div>
       </header>
@@ -185,17 +185,17 @@ export default function Contactos() {
               empty={
                 state.contacts.length ? (
                   <div className="space-y-2">
-                    <p className="text-[14px] font-medium text-slate-800">Nadie cumple estos filtros.</p>
-                    <button type="button" onClick={() => actions.selectList("todos")} className="text-[13px] font-medium text-accent-strong hover:underline">
+                    <p className="text-sm font-medium text-slate-800">Nadie cumple estos filtros.</p>
+                    <button type="button" onClick={() => actions.selectList("todos")} className="text-sm font-medium text-accent-strong hover:underline">
                       Ver todos los contactos
                     </button>
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <p className="text-[14px] font-medium text-slate-800">Todavía no hay contactos.</p>
-                    <p className="text-[13px] text-slate-500">Llegan solos desde Interesados y Pacientes, o puedes importarlos desde un CSV.</p>
+                    <p className="text-sm font-medium text-slate-800">Todavía no hay contactos.</p>
+                    <p className="text-sm text-slate-500">Llegan solos desde Interesados y Pacientes, o puedes traerlos desde un Excel.</p>
                     <button type="button" onClick={() => setImporting(true)} className={btnClass("quiet", "sm")}>
-                      <Upload className="h-4 w-4" strokeWidth={1.9} /> Importar
+                      <Upload className="h-4 w-4" strokeWidth={1.9} /> Traer desde un Excel
                     </button>
                   </div>
                 )
@@ -205,7 +205,7 @@ export default function Contactos() {
             {/* Barra de acciones en lote: sube desde abajo al seleccionar. */}
             {selectedRows.length ? (
               <div className="zs-bulk-in absolute inset-x-3 bottom-3 z-20 flex flex-wrap items-center gap-1 rounded-2xl bg-[#0d1b2a] px-3 py-2 text-white shadow-[0_18px_40px_-18px_rgba(13,27,42,.8)]">
-                <span className="mr-1 text-[13px] font-medium">
+                <span className="mr-1 text-sm font-medium">
                   <b className="tabular-nums">{selectedRows.length}</b> {selectedRows.length === 1 ? "seleccionado" : "seleccionados"}
                 </span>
                 <div className="flex flex-wrap items-center gap-0.5 [&_button]:text-white/85 [&_button:hover]:bg-white/10 [&_button:hover]:text-white">
@@ -216,11 +216,11 @@ export default function Contactos() {
                     label="Quitar etiqueta"
                     onPick={(t) => actions.changeTags(selectedRows.map((c) => c.key), [], [t])}
                   />
-                  <button type="button" onClick={() => void actions.exportCsv(selectedRows, `${selectedRows.length} seleccionados`)} className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium">
+                  <button type="button" onClick={() => void actions.exportCsv(selectedRows, `${selectedRows.length} seleccionados`)} className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium">
                     <Download className="h-3.5 w-3.5" strokeWidth={2} /> Exportar
                   </button>
-                  <button type="button" onClick={() => startQueue(selectedRows)} className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium">
-                    <PhoneCall className="h-3.5 w-3.5" strokeWidth={2} /> Llamar en cola
+                  <button type="button" onClick={() => startQueue(selectedRows)} className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium">
+                    <PhoneCall className="h-3.5 w-3.5" strokeWidth={2} /> Llamar
                   </button>
                 </div>
                 <button type="button" onClick={actions.clearSelection} aria-label="Quitar la selección" className="ml-auto grid h-8 w-8 place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white">
@@ -277,7 +277,7 @@ export default function Contactos() {
 function LifecycleStrip({ counts, active, onToggle }: { counts: Record<Lifecycle, number>; active: Lifecycle[]; onToggle: (l: Lifecycle) => void }) {
   const max = Math.max(1, ...LIFECYCLE_ORDER.map((l) => counts[l]));
   return (
-    <div role="group" aria-label="Ciclo de vida" className="zs-in grid shrink-0 grid-cols-2 gap-1.5 sm:grid-cols-5" style={{ animationDelay: "60ms" }}>
+    <div role="group" aria-label="En qué va" className="zs-in flex shrink-0 gap-1.5 overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-5 [&::-webkit-scrollbar]:hidden" style={{ animationDelay: "60ms" }}>
       {LIFECYCLE_ORDER.map((l, i) => {
         const on = active.includes(l);
         return (
@@ -288,13 +288,13 @@ function LifecycleStrip({ counts, active, onToggle }: { counts: Record<Lifecycle
             title={LIFECYCLE_HINT[l]}
             onClick={() => onToggle(l)}
             className={cn(
-              "group relative flex flex-col gap-1.5 rounded-2xl border px-3.5 pb-2.5 pt-2 text-left outline-none transition-[border-color,background-color,box-shadow] duration-300 focus-visible:ring-2 focus-visible:ring-accent/60",
+              "group relative flex flex-col gap-1.5 rounded-2xl border px-3.5 pb-2.5 pt-2 text-left max-sm:min-w-[164px] outline-none transition-[border-color,background-color,box-shadow] duration-300 focus-visible:ring-2 focus-visible:ring-accent/60",
               on ? "border-slate-300 bg-white shadow-[0_8px_20px_-16px_rgba(13,27,42,.5)]" : "border-slate-200/70 bg-white/60 hover:border-slate-300 hover:bg-white",
               active.length > 0 && !on && "opacity-60 hover:opacity-100",
             )}
           >
             <span className="flex items-baseline justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-[12.5px] text-slate-600">
+              <span className="flex items-center gap-1.5 text-[13px] text-slate-600">
                 <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: LIFECYCLE_DOT[l] }} aria-hidden="true" />
                 {LIFECYCLE_LABEL[l]}
               </span>
@@ -333,12 +333,12 @@ function ListsRail({ state, actions }: { state: ReturnType<typeof useContacts>["
           aria-current={on ? "true" : undefined}
           title={"hint" in l && l.hint ? l.hint : undefined}
           className={cn(
-            "flex w-full items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-left text-[13px] outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-accent/60",
+            "flex w-full items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-left text-sm outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-accent/60",
             on ? "bg-white font-semibold text-slate-900 shadow-[0_1px_3px_rgba(13,27,42,.1)]" : "text-slate-600 hover:bg-white/70 hover:text-slate-900",
           )}
         >
           <span className="truncate">{l.name}</span>
-          <span className={cn("shrink-0 text-[11.5px] tabular-nums", on ? "text-slate-500" : "text-slate-400", !l.builtin && "group-hover/list:opacity-0")}>{state.listCounts[l.id] ?? 0}</span>
+          <span className={cn("shrink-0 text-xs tabular-nums", on ? "text-slate-500" : "text-slate-400", !l.builtin && "group-hover/list:opacity-0")}>{state.listCounts[l.id] ?? 0}</span>
         </button>
         {!l.builtin ? (
           <button
@@ -358,10 +358,10 @@ function ListsRail({ state, actions }: { state: ReturnType<typeof useContacts>["
 
   return (
     <nav aria-label="Listas" className="zs-in hidden min-h-0 flex-col gap-1 overflow-y-auto lg:flex" style={{ animationDelay: "90ms" }}>
-      <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Listas</p>
+      <p className="px-3 pb-1 text-sm font-semibold text-slate-800">Listas</p>
       {builtins.map(item)}
-      <p className="mt-3 px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">De la sede</p>
-      {saved.length ? saved.map((l, i) => item(l, builtins.length + i)) : <p className="px-3 text-[12px] text-slate-400">Filtra y guarda la vista como lista para volver a ella.</p>}
+      <p className="mt-3 px-3 pb-1 text-sm font-semibold text-slate-800">De la sede</p>
+      {saved.length ? saved.map((l, i) => item(l, builtins.length + i)) : <p className="px-3 text-[13px] text-slate-500">Elige filtros y guárdalos con un nombre para volver a verlos.</p>}
 
       {state.dirty ? (
         naming ? (
@@ -376,23 +376,23 @@ function ListsRail({ state, actions }: { state: ReturnType<typeof useContacts>["
               }
             }}
           >
-            <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Nombre de la lista" className="h-8 rounded-lg border border-slate-200 px-2 text-[12.5px] outline-none focus:border-accent" />
+            <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Nombre de la lista" className="h-8 rounded-lg border border-slate-200 px-2 text-[13px] outline-none focus:border-accent" />
             <div className="flex justify-end gap-1">
-              <button type="button" onClick={() => setNaming(false)} className="rounded-lg px-2 py-1 text-[12px] text-slate-500 hover:text-slate-900">
+              <button type="button" onClick={() => setNaming(false)} className="rounded-lg px-2 py-1 text-xs text-slate-500 hover:text-slate-900">
                 Cancelar
               </button>
-              <button type="submit" disabled={!name.trim()} className="rounded-lg bg-accent px-2.5 py-1 text-[12px] font-semibold text-on-accent disabled:opacity-50">
+              <button type="submit" disabled={!name.trim()} className="rounded-lg bg-accent px-2.5 py-1 text-xs font-semibold text-on-accent disabled:opacity-50">
                 Guardar
               </button>
             </div>
           </form>
         ) : (
           <div className="zs-pop-item mt-2 flex flex-col gap-1">
-            <button type="button" onClick={() => setNaming(true)} className="flex items-center gap-2 rounded-xl px-3 py-1.5 text-left text-[12.5px] font-medium text-accent-strong hover:bg-white">
+            <button type="button" onClick={() => setNaming(true)} className="flex items-center gap-2 rounded-xl px-3 py-1.5 text-left text-[13px] font-medium text-accent-strong hover:bg-white">
               <ListPlus className="h-3.5 w-3.5" strokeWidth={2} /> Guardar como lista
             </button>
             {canUpdate ? (
-              <button type="button" onClick={() => void actions.updateList(state.currentList.id)} className="rounded-xl px-3 py-1.5 text-left text-[12.5px] text-slate-600 hover:bg-white">
+              <button type="button" onClick={() => void actions.updateList(state.currentList.id)} className="rounded-xl px-3 py-1.5 text-left text-[13px] text-slate-600 hover:bg-white">
                 Actualizar «{state.currentList.name}»
               </button>
             ) : null}
@@ -460,14 +460,14 @@ function Toolbar({
           onKeyDown={(e) => e.key === "Escape" && set("q", "")}
           placeholder="Buscar nombre, teléfono o etiqueta"
           aria-label="Buscar contactos"
-          className="min-w-0 flex-1 bg-transparent text-[13.5px] text-slate-900 outline-none placeholder:text-slate-400"
+          className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
         />
         {filters.q ? (
           <button type="button" onClick={() => set("q", "")} aria-label="Borrar búsqueda" className="grid h-5 w-5 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-900">
             <X className="h-3.5 w-3.5" strokeWidth={2.2} />
           </button>
         ) : (
-          <kbd className="hidden rounded-md border border-slate-200 px-1.5 font-sans text-[10.5px] font-medium text-slate-400 lg:inline">/</kbd>
+          <kbd className="hidden rounded-md border border-slate-200 px-1.5 font-sans text-[11px] font-medium text-slate-400 lg:inline">/</kbd>
         )}
       </label>
 
@@ -487,7 +487,7 @@ function Toolbar({
               data-kind={k.id}
               aria-pressed={kind === k.id}
               onClick={() => set("kind", k.id)}
-              className={cn("relative z-[1] h-8 rounded-lg px-2.5 text-[13px] transition-colors duration-200", kind === k.id ? "font-semibold text-slate-900" : "text-slate-500 hover:text-slate-900")}
+              className={cn("relative z-[1] h-8 rounded-lg px-2.5 text-sm transition-colors duration-200", kind === k.id ? "font-semibold text-slate-900" : "text-slate-500 hover:text-slate-900")}
             >
               {k.label}
             </button>
@@ -495,12 +495,12 @@ function Toolbar({
         </div>
       ) : null}
 
-      {shown !== total ? <span className="zs-pop-item text-[12.5px] text-slate-500">{shown} de {total}</span> : null}
+      {shown !== total ? <span className="zs-pop-item text-[13px] text-slate-500">{shown} de {total}</span> : null}
 
       <div className="ml-auto flex items-center gap-1">
-        <label className="inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-[13px] text-slate-500 transition-colors hover:bg-white hover:text-slate-900">
+        <label className="inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-sm text-slate-500 transition-colors hover:bg-white hover:text-slate-900">
           <ArrowDownUp className="h-4 w-4 shrink-0" strokeWidth={1.9} />
-          <select value={sort} onChange={(e) => onSort(e.target.value as ContactSort)} aria-label="Ordenar" className="cursor-pointer bg-transparent text-[13px] font-medium outline-none">
+          <select value={sort} onChange={(e) => onSort(e.target.value as ContactSort)} aria-label="Ordenar" className="cursor-pointer bg-transparent text-sm font-medium outline-none">
             {SORTS.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.label}
@@ -516,17 +516,17 @@ function Toolbar({
             aria-expanded={open}
             aria-haspopup="dialog"
             className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-[13px] font-medium outline-none transition-colors hover:bg-white hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-accent/60",
+              "inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-medium outline-none transition-colors hover:bg-white hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-accent/60",
               count ? "text-slate-900" : "text-slate-500",
             )}
           >
             <SlidersHorizontal className="h-4 w-4" strokeWidth={1.9} />
             Filtros
-            {count ? <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10.5px] font-semibold text-on-accent">{count}</span> : null}
+            {count ? <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[11px] font-semibold text-on-accent">{count}</span> : null}
           </button>
           {open ? (
             <div role="dialog" aria-label="Filtros" className="zs-glass-strong zs-pop-menu absolute right-0 top-[calc(100%+6px)] z-40 max-h-[min(76vh,640px)] w-[min(320px,calc(100vw-32px))] overflow-y-auto rounded-[18px] p-3.5" style={{ "--ox": "100%" } as CSSProperties}>
-              <div className="grid gap-3 text-[12.5px]">
+              <div className="grid gap-3 text-[13px]">
                 <div>
                   <p className="mb-1.5 font-medium text-slate-600">Interacción</p>
                   <div className="flex flex-wrap gap-1">
@@ -546,7 +546,7 @@ function Toolbar({
                     })}
                   </div>
                 </div>
-                <Field label="Acepta comunicaciones">
+                <Field label="Acepta recibir mensajes">
                   <select value={filters.consent ?? ""} onChange={(e) => set("consent", e.target.value as ConsentFilter)} className={selectClass}>
                     <option value="">Da lo mismo</option>
                     <option value="yes">Sí</option>
@@ -607,7 +607,7 @@ function Toolbar({
                   <button
                     type="button"
                     onClick={() => onFilters((f) => ({ q: f.q, kind: f.kind, lifecycle: f.lifecycle }))}
-                    className="justify-self-start text-[12.5px] font-medium text-accent-strong hover:underline"
+                    className="justify-self-start text-[13px] font-medium text-accent-strong hover:underline"
                   >
                     Quitar estos filtros
                   </button>
@@ -639,7 +639,7 @@ function PatientSegmentFilters({
     <div className="grid gap-3 border-t border-slate-200/80 pt-3">
       <div>
         <p className="font-semibold text-slate-800">Pacientes</p>
-        <p className="text-[11.5px] text-slate-500">Al usar estos filtros solo se muestran pacientes.</p>
+        <p className="text-xs text-slate-500">Al usar estos filtros solo se muestran pacientes.</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Field label="Edad desde">
@@ -721,7 +721,7 @@ function PatientSegmentFilters({
   );
 }
 
-const selectClass = "h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-[12.5px] text-slate-800 outline-none focus:border-accent";
+const selectClass = "h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-[13px] text-slate-800 outline-none focus:border-accent";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -764,7 +764,7 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
     <div className="flex flex-col items-center gap-3 rounded-[18px] border border-slate-200/70 bg-white px-6 py-14 text-center">
       <AlertTriangle className="h-7 w-7 text-warning" strokeWidth={1.8} />
       <b className="font-display text-[16px] text-slate-900">No pudimos cargar los contactos</b>
-      <p className="max-w-sm text-[13.5px] text-slate-500">Están bien guardados; puede ser la conexión.</p>
+      <p className="max-w-sm text-sm text-slate-500">Están bien guardados; puede ser la conexión.</p>
       <button type="button" onClick={onRetry} className={btnClass("quiet", "sm")}>
         Reintentar
       </button>

@@ -17,8 +17,8 @@ import { btnClass } from "@/presentation/ui/zs";
 
 type Entry = { goal: number; received: number };
 
-const INPUT = "h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-800 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-60";
-const LABEL = "text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500";
+const INPUT = "h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-60";
+const LABEL = "text-sm font-semibold text-slate-800";
 const CARD = "rounded-[18px] border border-slate-200/80 bg-white/80 p-5";
 
 const monthName = (month: string, withYear = true) =>
@@ -47,7 +47,7 @@ export default function Reputacion({ month, history, initialUrl, gateKey, feedba
       <header className="zs-in flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-slate-200/80 pb-3">
         <div className="min-w-0">
           <h1 className="font-display text-[24px] font-bold leading-tight tracking-[-0.5px] text-slate-900">Reputación</h1>
-          <p className="mt-1 text-[13px] text-slate-500">
+          <p className="mt-1 text-sm text-slate-500">
             {current ? (
               <>
                 <b className="font-semibold text-slate-800">
@@ -131,7 +131,7 @@ function GoalCard({ month, history, canEdit, saveGoal, syncReviews }: {
               <span className="ml-1.5 text-[16px] font-semibold tracking-normal text-slate-400">/ {current.goal}</span>
             </p>
           ) : (
-            <p className="mt-2 text-[13.5px] text-slate-500">Define cuántas reseñas nuevas quieres este mes.</p>
+            <p className="mt-2 text-sm text-slate-500">Define cuántas reseñas nuevas quieres este mes.</p>
           )}
         </div>
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-accent-mist text-accent-strong">
@@ -144,7 +144,7 @@ function GoalCard({ month, history, canEdit, saveGoal, syncReviews }: {
           <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
             <div className={cn("zs-bar-grow h-full rounded-full", pct >= 100 ? "bg-success" : "bg-accent")} style={{ width: `${Math.max(pct, 2)}%` }} />
           </div>
-          <p className="mt-2 text-[12.5px] text-slate-500">
+          <p className="mt-2 text-[13px] text-slate-500">
             {pct >= 100 ? "Meta cumplida este mes." : `Faltan ${current.goal - current.received} para cumplir la meta.`}
           </p>
         </div>
@@ -193,7 +193,7 @@ function GoalCard({ month, history, canEdit, saveGoal, syncReviews }: {
             {past.map(([key, item], i) => {
               const p = Math.min(100, (item.received / item.goal) * 100);
               return (
-                <li key={key} className="grid grid-cols-[92px_1fr_64px] items-center gap-3 text-[12.5px]">
+                <li key={key} className="grid grid-cols-[92px_1fr_64px] items-center gap-3 text-[13px]">
                   <span className="capitalize text-slate-600">{monthName(key, false)}</span>
                   <span className="h-1.5 overflow-hidden rounded-full bg-slate-100">
                     <span className={cn("zs-bar-grow block h-full rounded-full", p >= 100 ? "bg-success" : "bg-accent/70")} style={{ width: `${Math.max(p, 2)}%`, animationDelay: `${120 + i * 70}ms` }} />
@@ -215,15 +215,15 @@ function PrivateFeedbackCard({ items }: { items: PrivateFeedback[] }) {
   return (
     <section className="zs-in rounded-[18px] border border-slate-200/70 bg-white p-5">
       <p className="font-display text-[15px] font-bold text-slate-900">Opiniones privadas</p>
-      <p className="mb-3 text-[12.5px] text-slate-500">Calificaciones de 1 a 3 que no se publican en Google. Solo las ve la administración.</p>
+      <p className="mb-3 text-[13px] text-slate-500">Calificaciones de 1 a 3 que no se publican en Google. Solo las ve la administración.</p>
       {items.length === 0 ? (
-        <p className="text-[13px] text-slate-400">Aún no hay opiniones privadas.</p>
+        <p className="text-sm text-slate-400">Aún no hay opiniones privadas.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {items.map((f) => (
             <li key={f.id} className="rounded-[14px] bg-slate-50 px-4 py-3">
-              <p className="text-[12.5px] font-semibold text-slate-700">{"★".repeat(f.score)}<span className="text-slate-300">{"★".repeat(5 - f.score)}</span> · {new Date(f.createdAt).toLocaleDateString("es-CL")}</p>
-              {f.comment ? <p className="mt-1 text-[13.5px] text-slate-700 [overflow-wrap:anywhere]">{f.comment}</p> : <p className="mt-1 text-[13px] text-slate-400">Sin comentario</p>}
+              <p className="text-[13px] font-semibold text-slate-700">{"★".repeat(f.score)}<span className="text-slate-300">{"★".repeat(5 - f.score)}</span> · {new Date(f.createdAt).toLocaleDateString("es-CL")}</p>
+              {f.comment ? <p className="mt-1 text-sm text-slate-700 [overflow-wrap:anywhere]">{f.comment}</p> : <p className="mt-1 text-sm text-slate-400">Sin comentario</p>}
             </li>
           ))}
         </ul>
@@ -275,14 +275,14 @@ function InviteCard({ initialUrl, gateKey, canEdit, saveUrl }: { initialUrl: str
         <div className="min-w-0">
           <p className={LABEL}>Enlace de reseñas de Google</p>
           {url && !editing ? (
-            <p className="mt-2 flex min-w-0 items-center gap-2 text-[13px] text-slate-700">
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[11.5px] font-semibold text-success">
+            <p className="mt-2 flex min-w-0 items-center gap-2 text-sm text-slate-700">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">
                 <Check className="h-3 w-3" strokeWidth={2.6} /> Listo
               </span>
               <span className="truncate">{url}</span>
             </p>
           ) : !editing ? (
-            <p className="mt-2 text-[13.5px] text-slate-500">La sede aún no tiene un enlace de reseñas.</p>
+            <p className="mt-2 text-sm text-slate-500">La sede aún no tiene un enlace de reseñas.</p>
           ) : null}
         </div>
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-accent-mist text-accent-strong">
@@ -306,14 +306,14 @@ function InviteCard({ initialUrl, gateKey, canEdit, saveUrl }: { initialUrl: str
               </button>
             ) : null}
           </div>
-          <p className="text-[12px] text-slate-500">En tu Perfil de Empresa de Google, usa «Pedir reseñas» y pega aquí el enlace.</p>
+          <p className="text-xs text-slate-500">En tu Perfil de Empresa de Google, usa «Pedir reseñas» y pega aquí el enlace.</p>
         </form>
       ) : null}
 
       {invitation ? (
         <div className="flex flex-col gap-3">
           <p className={LABEL}>Invitación</p>
-          <div className="rounded-[14px] rounded-tl-[4px] bg-slate-100/80 px-4 py-3 text-[13.5px] leading-relaxed text-slate-700 [overflow-wrap:anywhere]">{invitation}</div>
+          <div className="rounded-[14px] rounded-tl-[4px] bg-slate-100/80 px-4 py-3 text-sm leading-relaxed text-slate-700 [overflow-wrap:anywhere]">{invitation}</div>
           <div className="flex flex-wrap gap-1.5">
             <button type="button" className={btnClass("primary", "sm", "!h-9")} onClick={copy}>
               <Copy className="h-4 w-4" strokeWidth={1.9} /> Copiar
@@ -330,7 +330,7 @@ function InviteCard({ initialUrl, gateKey, canEdit, saveUrl }: { initialUrl: str
               </button>
             ) : null}
           </div>
-          <p className="text-[12px] leading-relaxed text-slate-500">
+          <p className="text-xs leading-relaxed text-slate-500">
             Invita a todos tus pacientes por igual. Google no permite pedir reseñas solo a quienes quedaron contentos.
           </p>
         </div>

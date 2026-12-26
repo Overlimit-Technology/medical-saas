@@ -185,7 +185,7 @@ export function useContacts() {
       const res = await post<{ consentAt: string | null }>("/api/crm/contacts/consent", { key, consent });
       if (!res.ok) {
         if (prev) patch([key], () => prev);
-        toast({ message: res.error ?? "No se pudo guardar el consentimiento.", tone: "error" });
+        toast({ message: res.error ?? "No se pudo guardar si acepta mensajes.", tone: "error" });
       }
     },
     [byKey, patch, toast],
@@ -259,7 +259,7 @@ export function useContacts() {
     async (rows: ContactDTO[], label: string) => {
       if (!rows.length) return;
       const csv = buildCsv(
-        ["Nombre", "Tipo", "Ciclo de vida", "Teléfono", "Correo", "Acepta comunicaciones", "Etiquetas", "Origen", "Etapa", "Interacción", "Último contacto", "Creado"],
+        ["Nombre", "Tipo", "En qué va", "Teléfono", "Correo", "Acepta recibir mensajes", "Etiquetas", "Origen", "Etapa", "Interacción", "Último contacto", "Creado"],
         rows.map((c) => [
           c.name,
           c.kind === "patient" ? "Paciente" : "Interesado",

@@ -277,7 +277,7 @@ export default function MessagingInbox({ replyTargetMinutes, headerTools }: { re
         await refreshAll(selected.id);
         return;
       }
-      toast({ tone: "success", message: patch.starred !== undefined ? (patch.starred ? "Conversación destacada." : "Ya no está destacada.") : patch.folder === "archive" ? "Conversación archivada." : patch.folder === "spam" ? "Marcada como spam." : "Volvió a la bandeja." });
+      toast({ tone: "success", message: patch.starred !== undefined ? (patch.starred ? "Conversación destacada." : "Ya no está destacada.") : patch.folder === "archive" ? "Conversación archivada." : patch.folder === "spam" ? "Marcada como no deseada." : "Volvió a la bandeja." });
       if (patch.folder) await refreshAll(selected.id);
     } catch (error) {
       toast({ message: errorText(error, "No se pudo actualizar la conversación."), tone: "error" });

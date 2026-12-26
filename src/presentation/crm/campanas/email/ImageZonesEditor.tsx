@@ -106,7 +106,7 @@ export function ImageZonesEditor({ block: b, styles: st, onChange, onClose }: { 
           </span>
           <div className="min-w-0 flex-1">
             <p className="font-display text-[16px] font-bold text-slate-900">Zonas con enlace y botón encima</p>
-            <p className="text-[12.5px] text-slate-500">Arrastra sobre la imagen para marcar una zona. Cada zona lleva a su propio enlace.</p>
+            <p className="text-[13px] text-slate-500">Arrastra sobre la imagen para marcar una zona. Cada zona lleva a su propio enlace.</p>
           </div>
           <button type="button" aria-label="Cerrar" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg text-slate-400 hover:bg-slate-100">
             <X className="h-4 w-4" />
@@ -145,7 +145,7 @@ export function ImageZonesEditor({ block: b, styles: st, onChange, onClose }: { 
                       down(e, { kind: "move", id: z.id, dx: p.x - z.x, dy: p.y - z.y });
                     }}
                   >
-                    <span className={cn("absolute left-1 top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold", ok ? "bg-accent text-ink" : "bg-amber-400 text-ink")}>{i + 1}</span>
+                    <span className={cn("absolute left-1 top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold", ok ? "bg-accent text-ink" : "bg-amber-400 text-ink")}>{i + 1}</span>
                     <span
                       aria-label="Cambiar tamaño"
                       className="absolute -bottom-1.5 -right-1.5 h-3.5 w-3.5 cursor-nwse-resize rounded-full border-2 border-white bg-accent-strong shadow"
@@ -179,7 +179,7 @@ export function ImageZonesEditor({ block: b, styles: st, onChange, onClose }: { 
           <div className="flex w-full shrink-0 flex-col gap-4 overflow-y-auto border-t border-slate-100 p-4 md:w-[330px] md:border-l md:border-t-0">
             <section className="flex flex-col gap-2.5 rounded-2xl border border-slate-200/80 p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[13.5px] font-bold text-slate-900">Botón encima de la imagen</p>
+                <p className="text-sm font-bold text-slate-900">Botón encima de la imagen</p>
                 <Switch
                   label="Mostrar botón encima"
                   checked={Boolean(ov)}
@@ -207,20 +207,20 @@ export function ImageZonesEditor({ block: b, styles: st, onChange, onClose }: { 
                       </button>
                     ))}
                   </div>
-                  <p className="text-[11.5px] leading-relaxed text-slate-400">Arrástralo en la imagen para subirlo o bajarlo. Las zonas no llevan enlace en la franja del botón.</p>
+                  <p className="text-xs leading-relaxed text-slate-400">Arrástralo en la imagen para subirlo o bajarlo. Las zonas no llevan enlace en la franja del botón.</p>
                 </>
               ) : (
-                <p className="text-[12px] leading-relaxed text-slate-500">Útil cuando la pieza no trae botón: lo pones tú, con los colores de Estilos.</p>
+                <p className="text-xs leading-relaxed text-slate-500">Útil cuando la pieza no trae botón: lo pones tú, con los colores de Estilos.</p>
               )}
             </section>
 
             <section className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between">
-                <p className="text-[13.5px] font-bold text-slate-900">Zonas con enlace</p>
-                <span className="text-[12px] text-slate-400">{b.zones.length}/8</span>
+                <p className="text-sm font-bold text-slate-900">Zonas con enlace</p>
+                <span className="text-xs text-slate-400">{b.zones.length}/8</span>
               </div>
               {b.zones.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-slate-300 px-3 py-4 text-center text-[12.5px] leading-relaxed text-slate-500">
+                <p className="rounded-xl border border-dashed border-slate-300 px-3 py-4 text-center text-[13px] leading-relaxed text-slate-500">
                   Arrastra sobre la imagen para marcar, por ejemplo, el botón «Agendar» que ya trae la pieza o cada producto de una grilla.
                 </p>
               ) : (
@@ -228,7 +228,7 @@ export function ImageZonesEditor({ block: b, styles: st, onChange, onClose }: { 
                   {b.zones.map((z, i) => (
                     <li key={z.id} className={cn("flex flex-col gap-2 rounded-xl border p-2.5 transition", z.id === selected ? "border-accent bg-accent-mist/40" : "border-slate-200")} onFocusCapture={() => setSelected(z.id)}>
                       <div className="flex items-center gap-2">
-                        <span className={cn("grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold", safeUrl(z.url) ? "bg-accent text-ink" : "bg-amber-400 text-ink")}>{i + 1}</span>
+                        <span className={cn("grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold", safeUrl(z.url) ? "bg-accent text-ink" : "bg-amber-400 text-ink")}>{i + 1}</span>
                         <input className={cn(crmInput, "h-8")} maxLength={80} value={z.label} placeholder="Qué es (ej.: Botón agendar)" aria-label={`Descripción de la zona ${i + 1}`} onChange={(e) => patchZone(z.id, { label: e.target.value })} />
                         <button type="button" aria-label={`Quitar zona ${i + 1}`} onClick={() => setZones(b.zones.filter((x) => x.id !== z.id))} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-danger">
                           <Trash2 className="h-4 w-4" />
@@ -239,13 +239,13 @@ export function ImageZonesEditor({ block: b, styles: st, onChange, onClose }: { 
                   ))}
                 </ul>
               )}
-              {b.zones.some((z) => !safeUrl(z.url)) ? <p className="text-[11.5px] text-amber-600">Las zonas en amarillo no tienen un enlace válido y no se usan al enviar.</p> : null}
+              {b.zones.some((z) => !safeUrl(z.url)) ? <p className="text-xs text-amber-600">Las zonas en amarillo no tienen un enlace válido y no se usan al enviar.</p> : null}
             </section>
           </div>
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-5 py-3">
-          <p className="text-[12px] text-slate-400">Al enviar, la imagen se corta en trozos con su enlace: así funciona en Gmail, Outlook y Apple Mail.</p>
+          <p className="text-xs text-slate-400">Al enviar, la imagen se corta en trozos con su enlace: así funciona en Gmail, Outlook y Apple Mail.</p>
           <button type="button" className={btnClass("primary", "sm")} onClick={onClose}>
             Listo
           </button>

@@ -31,7 +31,7 @@ type Tab = "results" | "share" | "settings";
 type Item = { id: string; title: string; kind: "event" | "promotion"; slug: string };
 type ListOption = { id: string; label: string; ids: string[] };
 
-const input = "h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-900 outline-none transition focus:border-accent focus:ring-[3px] focus:ring-accent/20";
+const input = "h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-accent focus:ring-[3px] focus:ring-accent/20";
 
 /** Fecha dentro de un formulario de FormData: el valor vive aquí y se envía en un campo oculto. */
 function DateFormField({ name, defaultValue }: { name: string; defaultValue: string }) {
@@ -91,7 +91,7 @@ export default function CampaignPanel({
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
               className={cn(
-                "relative -mb-px pb-2.5 text-[13.5px] font-medium outline-none transition-colors",
+                "relative -mb-px pb-2.5 text-sm font-medium outline-none transition-colors",
                 tab === t.id ? "text-slate-900 after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-accent" : "text-slate-500 hover:text-slate-800",
               )}
             >
@@ -114,7 +114,7 @@ function Section({ title, aside, children }: { title: string; aside?: React.Reac
   return (
     <section className="mb-6">
       <div className="mb-2.5 flex items-center justify-between gap-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{title}</p>
+        <p className="text-sm font-semibold text-slate-800">{title}</p>
         {aside}
       </div>
       {children}
@@ -127,7 +127,7 @@ function Results({ campaign: c }: { campaign: CampaignDto }) {
   const maxSource = Math.max(1, ...c.bySource.map((b) => b.views));
   return (
     <>
-      <Section title="Embudo">
+      <Section title="Cómo va avanzando">
         <Funnel
           detailed
           steps={[
@@ -147,7 +147,7 @@ function Results({ campaign: c }: { campaign: CampaignDto }) {
           { label: "Costo por paciente nuevo", value: s.costPerNewPatient !== null ? money(s.costPerNewPatient) : c.budget ? "Sin pacientes aún" : "Sin presupuesto" },
         ].map((x, i) => (
           <div key={x.label} className="zs-pop-item rounded-2xl border border-slate-200/70 bg-white px-3 py-2.5" style={{ "--k": i } as CSSProperties}>
-            <p className="text-[11.5px] text-slate-500">{x.label}</p>
+            <p className="text-xs text-slate-500">{x.label}</p>
             <p className="mt-0.5 font-display text-[16px] font-bold tabular-nums text-slate-900">{x.value}</p>
           </div>
         ))}
@@ -157,7 +157,7 @@ function Results({ campaign: c }: { campaign: CampaignDto }) {
         {c.bySource.length ? (
           <ul className="flex flex-col gap-2">
             {c.bySource.map((b, i) => (
-              <li key={b.key} className="flex items-center gap-2.5 text-[13px]">
+              <li key={b.key} className="flex items-center gap-2.5 text-sm">
                 <span className="flex w-36 shrink-0 items-center gap-1.5 text-slate-600">
                   {["whatsapp", "instagram", "facebook", "tiktok", "email"].includes(b.key) ? <ChannelIcon channel={b.key as LeadChannel} className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5 text-slate-400" />}
                   <span className="truncate">{b.label}</span>
@@ -165,14 +165,14 @@ function Results({ campaign: c }: { campaign: CampaignDto }) {
                 <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
                   <span className="zs-bar-grow absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${Math.max(3, (b.views / maxSource) * 100)}%`, animationDelay: `${i * 90}ms` }} />
                 </span>
-                <span className="w-32 shrink-0 text-right text-[12px] tabular-nums text-slate-500">
+                <span className="w-32 shrink-0 text-right text-xs tabular-nums text-slate-500">
                   {b.views} visitas · {b.registrations} inscr.
                 </span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-[13px] text-slate-500">Todavía no hay visitas. Al compartir con «Difundir», cada canal queda medido.</p>
+          <p className="text-sm text-slate-500">Todavía no hay visitas. Al compartir con «Difundir», cada canal queda medido.</p>
         )}
       </Section>
 
@@ -181,18 +181,18 @@ function Results({ campaign: c }: { campaign: CampaignDto }) {
           <ul className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white">
             {c.items.map((it, i) => (
               <li key={it.id} className="zs-row-in flex items-center gap-3 border-t border-slate-100 px-3.5 py-2.5 first:border-t-0" style={{ "--k": i } as CSSProperties}>
-                <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold", it.kind === "event" ? "bg-[#ede9fe] text-[#6d28d9]" : "bg-accent-mist text-accent-strong")}>
+                <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold", it.kind === "event" ? "bg-[#ede9fe] text-[#6d28d9]" : "bg-accent-mist text-accent-strong")}>
                   {it.kind === "event" ? "Evento" : "Promoción"}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-slate-900">{it.title}</span>
-                <span className="shrink-0 text-[12px] tabular-nums text-slate-500">
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{it.title}</span>
+                <span className="shrink-0 text-xs tabular-nums text-slate-500">
                   {it.views} visitas{it.kind === "event" ? ` · ${it.registrations} inscr. · ${it.attended} asist.` : ` · ${it.ctaClicks} clics`} · {it.emailsSent} correos
                 </span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-[13px] text-slate-500">
+          <p className="text-sm text-slate-500">
             Sin eventos ni promociones todavía.{" "}
             <Link href="/eventos" className="font-medium text-accent-strong hover:underline">
               Súmalos desde Eventos y promociones
@@ -261,7 +261,7 @@ function Share({ campaign: c, massStatus, clinicName }: { campaign: CampaignDto;
     <>
       <Section title="Publicaciones">
         {items.length === 0 ? (
-          <p className="text-[13px] text-slate-500">
+          <p className="text-sm text-slate-500">
             Esta campaña no tiene eventos ni promociones vigentes.{" "}
             <Link href="/eventos" className="font-medium text-accent-strong hover:underline">
               Súmalos desde Eventos y promociones
@@ -271,7 +271,7 @@ function Share({ campaign: c, massStatus, clinicName }: { campaign: CampaignDto;
         ) : (
           <>
             {massStatus?.canSend ? (
-              <label className="mb-3 flex flex-col gap-1 text-[12.5px] font-medium text-slate-600">
+              <label className="mb-3 flex flex-col gap-1 text-[13px] font-medium text-slate-600">
                 Enviar por correo a
                 <select value={listId} onChange={(e) => setListId(e.target.value)} className={input} disabled={lists === null}>
                   <option value="">{lists === null ? "Cargando listas…" : "Pacientes que elijas en el envío"}</option>
@@ -287,10 +287,10 @@ function Share({ campaign: c, massStatus, clinicName }: { campaign: CampaignDto;
               {items.map((it, i) => (
                 <li key={it.id} className="zs-row-in rounded-2xl border border-slate-200/70 bg-white px-3.5 py-3" style={{ "--k": i } as CSSProperties}>
                   <div className="flex items-center gap-2">
-                    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold", it.kind === "event" ? "bg-[#ede9fe] text-[#6d28d9]" : "bg-accent-mist text-accent-strong")}>
+                    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold", it.kind === "event" ? "bg-[#ede9fe] text-[#6d28d9]" : "bg-accent-mist text-accent-strong")}>
                       {it.kind === "event" ? "Evento" : "Promoción"}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-slate-900">{it.title}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{it.title}</span>
                     <a href={link(it)} target="_blank" rel="noopener noreferrer" aria-label={`Abrir la página de ${it.title}`} className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </a>
@@ -319,23 +319,23 @@ function Share({ campaign: c, massStatus, clinicName }: { campaign: CampaignDto;
                       </button>
                     ) : null}
                     {massStatus?.isAdmin ? (
-                      <button type="button" className="h-8 rounded-full px-3 text-[12.5px] font-medium text-slate-500 hover:text-slate-900" onClick={() => void loadHistory(it)}>
+                      <button type="button" className="h-8 rounded-full px-3 text-[13px] font-medium text-slate-500 hover:text-slate-900" onClick={() => void loadHistory(it)}>
                         Secuencias
                       </button>
                     ) : null}
                   </div>
                   {history[it.id] ? (
-                    <ul className="zs-in mt-2.5 flex flex-col gap-1 border-t border-slate-100 pt-2.5 text-[12.5px]">
+                    <ul className="zs-in mt-2.5 flex flex-col gap-1 border-t border-slate-100 pt-2.5 text-[13px]">
                       {history[it.id].length === 0 ? <li className="text-slate-500">Sin secuencias de correo para esta publicación.</li> : null}
                       {history[it.id].map((h) => (
                         <li key={h.id} className="flex flex-wrap items-center gap-x-2 text-slate-600">
                           <span className="min-w-0 flex-1 truncate">{h.subject}</span>
                           <span className="text-slate-400">{new Date(h.scheduledAt).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
-                          <span className={cn("rounded-full px-1.5 py-px text-[11px] font-semibold", h.status === "CANCELLED" ? "bg-slate-100 text-slate-500" : h.status === "SENT" ? "bg-success-soft text-success" : "bg-[#fdf3e1] text-[#a14806]")}>
+                          <span className={cn("rounded-full px-1.5 py-px text-xs font-semibold", h.status === "CANCELLED" ? "bg-slate-100 text-slate-500" : h.status === "SENT" ? "bg-success-soft text-success" : "bg-[#fdf3e1] text-[#a14806]")}>
                             {h.status === "CANCELLED" ? "Cancelado" : h.status === "SENT" ? "Enviado" : "Pendiente"}
                           </span>
                           {h.status === "SENDING" ? (
-                            <button type="button" className="text-[12px] font-medium text-danger hover:underline" onClick={() => void cancelSequence(it, h.sequenceId)}>
+                            <button type="button" className="text-xs font-medium text-danger hover:underline" onClick={() => void cancelSequence(it, h.sequenceId)}>
                               Cancelar los próximos
                             </button>
                           ) : null}
@@ -351,7 +351,7 @@ function Share({ campaign: c, massStatus, clinicName }: { campaign: CampaignDto;
       </Section>
 
       {massStatus?.canSend ? (
-        <Section title="Difusión por WhatsApp">
+        <Section title="Enviar por WhatsApp">
           <WhatsAppCampaign campaignId={c.id} embedded />
         </Section>
       ) : null}
@@ -418,30 +418,30 @@ function Settings({ campaign, onDone }: { campaign: CampaignDto | null; onDone: 
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1 text-[12.5px] font-medium text-slate-600">
+      <label className="flex flex-col gap-1 text-[13px] font-medium text-slate-600">
         Nombre
         <input name="name" required maxLength={100} defaultValue={campaign?.name} placeholder="Ej.: Invierno sin dolor" className={input} autoFocus={!campaign} />
       </label>
-      <label className="flex flex-col gap-1 text-[12.5px] font-medium text-slate-600">
+      <label className="flex flex-col gap-1 text-[13px] font-medium text-slate-600">
         Objetivo
         <input name="goal" maxLength={120} defaultValue={campaign?.goal} placeholder="Ej.: 20 pacientes nuevos de kinesiología" className={input} />
       </label>
       <div className="grid grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1 text-[12.5px] font-medium text-slate-600">
+        <label className="flex flex-col gap-1 text-[13px] font-medium text-slate-600">
           Inicio
           <DateFormField name="startsOn" defaultValue={campaign?.startsOn ?? ""} />
         </label>
-        <label className="flex flex-col gap-1 text-[12.5px] font-medium text-slate-600">
+        <label className="flex flex-col gap-1 text-[13px] font-medium text-slate-600">
           Término
           <DateFormField name="endsOn" defaultValue={campaign?.endsOn ?? ""} />
         </label>
       </div>
-      <label className="flex flex-col gap-1 text-[12.5px] font-medium text-slate-600">
+      <label className="flex flex-col gap-1 text-[13px] font-medium text-slate-600">
         Presupuesto (pesos)
         <input name="budget" type="number" min={0} max={1000000000} defaultValue={campaign?.budget ?? ""} placeholder="Lo invertido, para el costo por paciente nuevo" className={input} />
       </label>
       {campaign && (campaign.events.length || campaign.promotions.length) ? (
-        <p className="text-[12.5px] text-slate-500">
+        <p className="text-[13px] text-slate-500">
           {campaign.events.length + campaign.promotions.length} publicaciones en esta campaña. Se suman o quitan desde{" "}
           <Link href="/eventos" className="font-medium text-accent-strong hover:underline">
             Eventos y promociones
@@ -450,7 +450,7 @@ function Settings({ campaign, onDone }: { campaign: CampaignDto | null; onDone: 
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="text-[12.5px] text-danger">
+        <p role="alert" className="text-[13px] text-danger">
           {error}
         </p>
       ) : null}

@@ -106,7 +106,7 @@ export default function LeadsToolbar(p: Props) {
     e.target.value = "";
   };
 
-  const menuItem = "zs-pop-item flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] text-slate-700 transition-colors hover:bg-white";
+  const menuItem = "zs-pop-item flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-white";
 
   return (
     // Desde 1024px va siempre en una fila: si faltan unos píxeles, los atajos se desplazan de lado
@@ -123,14 +123,14 @@ export default function LeadsToolbar(p: Props) {
           onKeyDown={(e) => e.key === "Escape" && set("search", "")}
           placeholder="Buscar"
           aria-label="Buscar interesado por nombre, teléfono o correo"
-          className="min-w-0 flex-1 bg-transparent text-[13.5px] text-slate-900 outline-none placeholder:text-slate-400"
+          className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
         />
         {p.filters.search ? (
           <button type="button" onClick={() => set("search", "")} aria-label="Borrar búsqueda" className="grid h-5 w-5 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-900">
             <X className="h-3.5 w-3.5" strokeWidth={2.2} />
           </button>
         ) : (
-          <kbd className="hidden rounded-md border border-slate-200 px-1.5 font-sans text-[10.5px] font-medium text-slate-400 lg:inline">/</kbd>
+          <kbd className="hidden rounded-md border border-slate-200 px-1.5 font-sans text-[11px] font-medium text-slate-400 lg:inline">/</kbd>
         )}
       </label>
 
@@ -160,20 +160,20 @@ export default function LeadsToolbar(p: Props) {
               title={q.hint}
               onClick={() => p.onQuickFilter(active && q.key !== "all" ? "all" : q.key)}
               className={cn(
-                "relative z-[1] inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] transition-colors duration-200",
+                "relative z-[1] inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm transition-colors duration-200",
                 active ? "font-semibold text-slate-900" : "text-slate-500 hover:text-slate-900"
               )}
             >
               {q.key === "overdue" && n > 0 ? <span className="zs-breath h-1.5 w-1.5 rounded-full bg-[#e5484d]" aria-hidden="true" /> : null}
               {q.label}
-              <span className={cn("text-[12px] tabular-nums", active ? "text-slate-500" : "text-slate-400")}>{n}</span>
+              <span className={cn("text-xs tabular-nums", active ? "text-slate-500" : "text-slate-400")}>{n}</span>
             </button>
           );
         })}
       </div>
 
       {filtered ? (
-        <span className="zs-pop-item shrink-0 whitespace-nowrap text-[12.5px] text-slate-500">
+        <span className="zs-pop-item shrink-0 whitespace-nowrap text-[13px] text-slate-500">
           {p.shown} de {p.total} ·{" "}
           <button type="button" onClick={p.onClear} className="font-medium text-accent-strong hover:underline">
             Quitar filtros
@@ -190,13 +190,13 @@ export default function LeadsToolbar(p: Props) {
             aria-expanded={filtersOpen}
             aria-haspopup="dialog"
             className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-[13px] font-medium outline-none transition-colors hover:bg-white hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-accent/60",
+              "inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-medium outline-none transition-colors hover:bg-white hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-accent/60",
               advanced > 0 ? "text-slate-900" : "text-slate-500"
             )}
           >
             <SlidersHorizontal className="h-4 w-4" strokeWidth={1.9} />
             <span className="max-sm:sr-only">Filtros</span>
-            {advanced > 0 ? <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10.5px] font-semibold text-on-accent">{advanced}</span> : null}
+            {advanced > 0 ? <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[11px] font-semibold text-on-accent">{advanced}</span> : null}
           </button>
           {filtersOpen ? (
             <div role="dialog" aria-label="Filtros" className="zs-glass-strong zs-pop-menu absolute right-0 top-[calc(100%+6px)] z-40 w-[290px] rounded-[18px] p-3" style={{ "--ox": "100%" } as CSSProperties}>
@@ -240,11 +240,11 @@ export default function LeadsToolbar(p: Props) {
                   type="button"
                   disabled={advanced === 0}
                   onClick={() => p.onFiltersChange((prev) => ({ ...EMPTY_FILTERS, search: prev.search }))}
-                  className="text-[12.5px] font-medium text-slate-600 hover:text-slate-900 disabled:opacity-40"
+                  className="text-[13px] font-medium text-slate-600 hover:text-slate-900 disabled:opacity-40"
                 >
                   Limpiar
                 </button>
-                <button type="button" onClick={() => setFiltersOpen(false)} className={btnClass("navy", "sm", "!h-8 !px-3.5 !text-[12.5px]")}>
+                <button type="button" onClick={() => setFiltersOpen(false)} className={btnClass("navy", "sm", "!h-8 !px-3.5 !text-[13px]")}>
                   Listo
                 </button>
               </div>
@@ -329,7 +329,7 @@ export default function LeadsToolbar(p: Props) {
 function FilterField({ label, k, children }: { label: string; k: number; children: React.ReactNode }) {
   return (
     <div className="zs-pop-item grid gap-1" style={{ "--k": k } as CSSProperties}>
-      <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">{label}</span>
+      <span className="text-xs font-medium uppercase tracking-[0.08em] text-slate-500">{label}</span>
       {children}
     </div>
   );

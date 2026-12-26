@@ -32,8 +32,8 @@ export default function Leads({ vm }: { vm: LeadsVM }) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-[18px] border border-slate-200/70 bg-white px-6 py-14 text-center">
         <AlertTriangle className="h-7 w-7 text-warning" strokeWidth={1.8} />
-        <b className="font-display text-[16px] text-slate-900">No pudimos cargar el embudo</b>
-        <p className="max-w-sm text-[13.5px] text-slate-500">Tus interesados están bien guardados; puede ser la conexión.</p>
+        <b className="font-display text-[16px] text-slate-900">No pudimos cargar a tus interesados</b>
+        <p className="max-w-sm text-sm text-slate-500">Tus interesados están bien guardados; revisa tu conexión e intenta otra vez.</p>
         <button type="button" onClick={() => void actions.loadPipeline()} className={btnClass("quiet", "sm")}>
           Reintentar
         </button>
@@ -133,14 +133,17 @@ export default function Leads({ vm }: { vm: LeadsVM }) {
 
       {state.showLeadForm && (
         <LeadForm
+          key={state.editingLeadId ?? "nuevo"}
           lead={state.editingLead}
           columns={state.columns}
           tags={state.tags}
           doctors={state.doctors}
           defaultColumnId={state.newLeadColumnId}
-          onSave={(data) => {
-            if (state.editingLeadId) actions.updateLead(state.editingLeadId, data);
-            else actions.createLead(data);
+          onSave={async (data) => {
+            const editing = state.editingLeadId;
+            const res = editing ? await actions.updateLead(editing, data) : await actions.createLead(data);
+            if (res.ok) toast({ message: editing ? "Cambios guardados." : "Interesado agregado.", tone: "success" });
+            return res;
           }}
           onClose={actions.closeLeadForm}
         />
@@ -172,7 +175,7 @@ export default function Leads({ vm }: { vm: LeadsVM }) {
 /** Mientras carga: la silueta de la barra y de las columnas, no un texto suelto. */
 function LeadsSkeleton() {
   return (
-    <div className="zs-skel-wrap flex h-full min-h-0 flex-col gap-3" aria-busy="true" aria-label="Cargando el embudo">
+    <div className="zs-skel-wrap flex h-full min-h-0 flex-col gap-3" aria-busy="true" aria-label="Cargando interesados">
       <div className="flex items-center gap-2">
         <Skel className="h-9 w-60 rounded-xl" />
         <Skel className="h-7 w-72 rounded-lg" />

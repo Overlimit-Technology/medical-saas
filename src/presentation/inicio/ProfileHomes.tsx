@@ -45,7 +45,7 @@ export function ComercialHome({ c }: { c: Comercial }) {
   return (
     <>
       <section aria-label="Indicadores" className="zs-stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div style={{ ["--i" as string]: 0 }}><KpiCard highlight label="Calientes por responder" value={c.hot} icon={Flame} onClick={() => window.location.assign("/crm/interesados")} /></div>
+        <div style={{ ["--i" as string]: 0 }}><KpiCard highlight label="Muy interesados por responder" value={c.hot} icon={Flame} onClick={() => window.location.assign("/crm/interesados")} /></div>
         <div style={{ ["--i" as string]: 1 }}><KpiCard label="Nuevos esta semana" value={c.newWeek} icon={UserPlus} /></div>
         <div style={{ ["--i" as string]: 2 }}><KpiCard label="Seguimientos para hoy" value={c.followUps} icon={Users} /></div>
         <div style={{ ["--i" as string]: 3 }}><KpiCard label="Interesados activos" value={c.active} icon={Users} /></div>

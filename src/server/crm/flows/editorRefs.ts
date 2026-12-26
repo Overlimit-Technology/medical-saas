@@ -24,7 +24,7 @@ export async function flowEditorRefs(session: SessionContext) {
   ]);
   return {
     refs: {
-      columns: columns.map((c) => ({ id: c.id, label: `${c.pipeline?.name ?? "Embudo"} · ${c.name}` })),
+      columns: columns.map((c) => ({ id: c.id, label: `${c.pipeline?.name ?? "Proceso"} · ${c.name}` })),
       forms: forms.map((f) => ({ id: f.id, label: f.name })),
       members: members
         .map((m) => ({ id: m.user.id, label: m.user.profile ? `${m.user.profile.firstName} ${m.user.profile.lastName}`.trim() : m.user.email }))

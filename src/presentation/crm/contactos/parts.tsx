@@ -10,7 +10,7 @@ import { useDismiss } from "@/presentation/ui/useDismiss";
 
 export function LifecycleChip({ value, className }: { value: Lifecycle; className?: string }) {
   return (
-    <span className={cn("inline-flex min-w-0 items-center gap-1.5 text-[12.5px] text-slate-700", className)} title={LIFECYCLE_HINT[value]}>
+    <span className={cn("inline-flex min-w-0 items-center gap-1.5 text-[13px] text-slate-700", className)} title={LIFECYCLE_HINT[value]}>
       <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: LIFECYCLE_DOT[value] }} aria-hidden="true" />
       <span className="truncate">{LIFECYCLE_LABEL[value]}</span>
     </span>
@@ -31,11 +31,11 @@ export function ScoreBar({ score, tier, compact = false }: { score: number; tier
       className="flex min-w-0 items-center gap-2"
       title={`Interacción ${score} de 100 · ${ENGAGEMENT_TIER_LABEL[tier]}. Suma mensajes, notas, avances, citas y eventos; pierde la mitad cada 14 días sin novedades.`}
     >
-      <span className="w-6 shrink-0 text-right text-[12.5px] font-semibold tabular-nums text-slate-800">{score}</span>
+      <span className="w-6 shrink-0 text-right text-[13px] font-semibold tabular-nums text-slate-800">{score}</span>
       <span className={cn("relative h-1 overflow-hidden rounded-full bg-slate-100", compact ? "w-10" : "w-14")}>
         <span className="zs-bar-grow absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.max(4, score)}%`, backgroundColor: TIER_BAR[tier] }} />
       </span>
-      {!compact ? <span className="truncate text-[12px] text-slate-500">{ENGAGEMENT_TIER_LABEL[tier]}</span> : null}
+      {!compact ? <span className="truncate text-xs text-slate-500">{ENGAGEMENT_TIER_LABEL[tier]}</span> : null}
     </span>
   );
 }
@@ -43,7 +43,7 @@ export function ScoreBar({ score, tier, compact = false }: { score: number; tier
 /** Consentimiento en un ícono: ✓ acepta, ✕ no acepta, ? sin respuesta. Un clic recorre los tres. */
 export function ConsentToggle({ value, onChange, disabled }: { value: boolean | null; onChange: (next: boolean | null) => void; disabled?: boolean }) {
   const next = value === null ? true : value === true ? false : null;
-  const label = value === true ? "Acepta comunicaciones" : value === false ? "No acepta comunicaciones" : "Sin respuesta sobre comunicaciones";
+  const label = value === true ? "Acepta recibir mensajes" : value === false ? "No quiere recibir mensajes" : "Falta preguntarle si acepta mensajes";
   const Icon = value === true ? Check : value === false ? X : CircleHelp;
   return (
     <button
@@ -66,14 +66,14 @@ export function ConsentToggle({ value, onChange, disabled }: { value: boolean | 
 }
 
 export function TagChips({ tags, max = 2, onRemove }: { tags: string[]; max?: number; onRemove?: (t: string) => void }) {
-  if (!tags.length) return <span className="text-[12px] text-slate-300">—</span>;
+  if (!tags.length) return <span className="text-xs text-slate-300">—</span>;
   const shown = tags.slice(0, max);
   return (
     <span className="flex min-w-0 items-center gap-1">
       {shown.map((t, i) => (
         <span
           key={t}
-          className="zs-pop-item inline-flex max-w-[120px] items-center gap-1 truncate rounded-full bg-slate-100 px-2 py-0.5 text-[11.5px] text-slate-600"
+          className="zs-pop-item inline-flex max-w-[120px] items-center gap-1 truncate rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600"
           style={{ "--k": i } as CSSProperties}
           title={t}
         >
@@ -85,7 +85,7 @@ export function TagChips({ tags, max = 2, onRemove }: { tags: string[]; max?: nu
           ) : null}
         </span>
       ))}
-      {tags.length > max ? <span className="shrink-0 text-[11.5px] text-slate-400">+{tags.length - max}</span> : null}
+      {tags.length > max ? <span className="shrink-0 text-xs text-slate-400">+{tags.length - max}</span> : null}
     </span>
   );
 }
@@ -131,7 +131,7 @@ export function TagPicker({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium text-slate-700 outline-none transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-accent/60"
+        className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-slate-700 outline-none transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-accent/60"
       >
         {mode === "add" ? <Tag className="h-3.5 w-3.5" strokeWidth={2} /> : <X className="h-3.5 w-3.5" strokeWidth={2} />}
         {label}
@@ -153,20 +153,20 @@ export function TagPicker({
             }}
             maxLength={40}
             placeholder={mode === "add" ? "Escribe o elige una etiqueta" : "Buscar etiqueta"}
-            className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[12.5px] outline-none focus:border-accent"
+            className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] outline-none focus:border-accent"
           />
           <div className="mt-1.5 flex max-h-[180px] flex-col overflow-y-auto">
             {mode === "add" && q.trim() && !exact ? (
-              <button type="button" onClick={() => pick(q)} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12.5px] text-slate-800 hover:bg-white">
+              <button type="button" onClick={() => pick(q)} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] text-slate-800 hover:bg-white">
                 <Plus className="h-3.5 w-3.5 text-accent-strong" strokeWidth={2.2} /> Crear «{q.trim()}»
               </button>
             ) : null}
             {options.map((t) => (
-              <button key={t} type="button" onClick={() => pick(t)} className="truncate rounded-lg px-2 py-1.5 text-left text-[12.5px] text-slate-700 hover:bg-white">
+              <button key={t} type="button" onClick={() => pick(t)} className="truncate rounded-lg px-2 py-1.5 text-left text-[13px] text-slate-700 hover:bg-white">
                 {t}
               </button>
             ))}
-            {!options.length && (mode === "remove" || !q.trim()) ? <p className="px-2 py-1.5 text-[12px] text-slate-400">Sin etiquetas.</p> : null}
+            {!options.length && (mode === "remove" || !q.trim()) ? <p className="px-2 py-1.5 text-xs text-slate-400">Sin etiquetas.</p> : null}
           </div>
         </div>
       ) : null}

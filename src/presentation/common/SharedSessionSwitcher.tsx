@@ -324,7 +324,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   return createPortal(
     <div
       className={`fixed inset-0 z-[10000] flex items-center justify-center bg-ink/50 p-4 transition-opacity duration-200 motion-reduce:transition-none ${visible ? "opacity-100" : "opacity-0"}`}
-      style={{ fontFamily: "var(--font-geist-sans), system-ui, sans-serif" }}
+      style={{ fontFamily: "var(--zs-font-body), system-ui, sans-serif" }}
     >
       <div
         ref={panelRef}
@@ -482,7 +482,7 @@ function ProfileMenu({
         maxHeight: pos?.maxHeight,
         transformOrigin: pos?.origin,
         visibility: pos ? "visible" : "hidden",
-        fontFamily: "var(--font-geist-sans), system-ui, sans-serif",
+        fontFamily: "var(--zs-font-body), system-ui, sans-serif",
       }}
       className={`z-[10000] overflow-y-auto rounded-2xl border border-line bg-surface p-2 text-ink shadow-xl transition duration-150 ease-out motion-reduce:transition-none ${visible && pos ? "scale-100 opacity-100" : "scale-95 opacity-0"}`}
     >

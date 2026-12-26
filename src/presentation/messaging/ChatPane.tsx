@@ -406,7 +406,7 @@ export default function ChatPane(props: Props) {
                       <button type="button" role="menuitem" onClick={() => (setMoreOpen(false), props.onFlag?.({ folder: "archive" }))}>Archivar</button>
                     ) : null}
                     {conversation.folder !== "spam" ? (
-                      <button type="button" role="menuitem" onClick={() => (setMoreOpen(false), props.onFlag?.({ folder: "spam" }))}>Marcar como spam</button>
+                      <button type="button" role="menuitem" onClick={() => (setMoreOpen(false), props.onFlag?.({ folder: "spam" }))}>Marcar como no deseado</button>
                     ) : null}
                     <button type="button" role="menuitem" onClick={() => (setMoreOpen(false), exportTranscript())}>Exportar conversación (.txt)</button>
                   </div>
@@ -429,7 +429,7 @@ export default function ChatPane(props: Props) {
         <div className="win" role="status">
           <ClockIcon />
           <span>
-            Ventana de 24 h abierta: puedes responder libremente durante <b>{formatRemaining(expiresAt - props.now)}</b>.
+            Puedes escribirle libremente durante <b>{formatRemaining(expiresAt - props.now)}</b>. Después, WhatsApp pide usar un mensaje aprobado.
           </span>
         </div>
       )}
@@ -460,7 +460,7 @@ export default function ChatPane(props: Props) {
 
       <div className="composer">
         {isReplyOverdue(conversation, props.replyTargetMinutes, props.now) && (
-            <p className="expired" role="note">Esta conversación superó el plazo de respuesta de {props.replyTargetMinutes} minutos.</p>
+            <p className="expired" role="note">Lleva más de {props.replyTargetMinutes} minutos esperando respuesta.</p>
           )}
         {extra === "note" && <NotePanel key={conversation.id} onSave={props.onAddNote} onDone={() => setExtra(null)} />}
         {extra === "schedule" && !props.demo && <ScheduledMessages key={`scheduled-${conversation.id}`} conversationId={conversation.id} onClose={() => setExtra(null)} />}

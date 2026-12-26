@@ -271,7 +271,7 @@ export default function Select({
                 maxHeight: pos?.maxHeight,
                 transformOrigin: pos?.origin,
                 visibility: pos ? "visible" : "hidden",
-                fontFamily: "var(--font-geist-sans), system-ui, sans-serif",
+                fontFamily: "var(--zs-font-body), system-ui, sans-serif",
               }}
               className={`z-[10050] flex flex-col overflow-hidden zs-glass-strong rounded-[20px] text-ink transition duration-150 ease-out motion-reduce:transition-none ${visible && pos ? "scale-100 opacity-100" : "scale-95 opacity-0"}`}
             >

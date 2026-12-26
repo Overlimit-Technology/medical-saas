@@ -315,7 +315,7 @@ export const NAV_MODULES: NavModule[] = [
     exact: true,
     icon: "Gauge",
     group: "diario",
-    description: "Contactabilidad de hoy: interesados, seguimientos, conversaciones y contactos",
+    description: "A quién responder y a quién llamar hoy",
     canAccess: canOpenCrm,
   },
   {
@@ -338,7 +338,7 @@ export const NAV_MODULES: NavModule[] = [
     matchPrefixes: ["/crm/interesados", "/crm/seguimiento"],
     icon: "UserPlus",
     group: "diario",
-    description: "Embudos de personas que preguntaron y todavía no son pacientes, y su seguimiento en tablero",
+    description: "Personas que preguntaron y todavía no son pacientes, y en qué va cada una",
     canAccess: (ctx) => perm(ctx, "LEADS"),
   },
   {
@@ -349,7 +349,7 @@ export const NAV_MODULES: NavModule[] = [
     matchPrefixes: ["/crm/contactos"],
     icon: "Contact",
     group: "diario",
-    description: "Interesados y pacientes en un solo directorio: listas, etiquetas, consentimiento y duplicados",
+    description: "Interesados y pacientes en una sola lista, con sus etiquetas y repetidos",
     // Los pacientes aparecen solo con el permiso PATIENTS (y nunca con datos clínicos).
     canAccess: (ctx) => perm(ctx, "LEADS"),
   },
@@ -383,12 +383,12 @@ export const NAV_MODULES: NavModule[] = [
     matchPrefixes: ["/crm/reportes"],
     icon: "BarChart3",
     group: "diario",
-    description: "Embudo, audiencia y llamadas",
+    description: "Interesados, contactos y llamadas",
     canAccess: (ctx) => perm(ctx, "LEADS"),
   },
   {
     key: "captacion",
-    label: "Captación",
+    label: "Formularios y enlaces",
     workspace: "crm",
     href: "/crm/captacion",
     matchPrefixes: ["/crm/captacion"],
@@ -405,7 +405,7 @@ export const NAV_MODULES: NavModule[] = [
     matchPrefixes: ["/crm/automatizaciones"],
     icon: "Workflow",
     group: "diario",
-    description: "Flujos que responden solos: tareas, avisos, etapas y correos",
+    description: "Lo que se hace solo cuando alguien pregunta: tareas, avisos y correos",
     // Solo administración: los pasos se hacen en nombre de quien activa el flujo.
     canAccess: (ctx) => perm(ctx, "LEADS") && (ctx.role === "ADMIN" || ctx.isSuperAdmin === true),
   },

@@ -548,8 +548,8 @@ export default function KanbanBoard({
           {won ? <Trophy className="h-4 w-4" strokeWidth={2} /> : <X className="h-4 w-4" strokeWidth={2} />}
         </span>
         <span className="grid gap-0.5">
-          <b className="text-[13px] font-semibold text-slate-800">{col.name}</b>
-          <small className="text-[12px] tabular-nums text-slate-500">
+          <b className="text-sm font-semibold text-slate-800">{col.name}</b>
+          <small className="text-xs tabular-nums text-slate-500">
             <span data-count className="inline-block rounded-full">{list.length}</span>
             {won ? (
               <>
@@ -610,10 +610,10 @@ export default function KanbanBoard({
                   aria-label={`Desplegar ${col.name}`}
                 >
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: col.color }} />
-                  <span data-count className="inline-block rounded-full text-[12px] font-semibold tabular-nums text-slate-500">
+                  <span data-count className="inline-block rounded-full text-xs font-semibold tabular-nums text-slate-500">
                     {all.length}
                   </span>
-                  <span className="text-[13px] font-semibold text-slate-600 [writing-mode:vertical-rl] group-hover:text-slate-900">{col.name}</span>
+                  <span className="text-sm font-semibold text-slate-600 [writing-mode:vertical-rl] group-hover:text-slate-900">{col.name}</span>
                   <ChevronsLeftRight className="mt-auto h-4 w-4 text-slate-400 transition-transform duration-300 group-hover:scale-125 group-hover:text-slate-700" strokeWidth={2} />
                   <b data-total className="sr-only" />
                 </button>
@@ -621,11 +621,11 @@ export default function KanbanBoard({
                 <>
                   <div className="group relative flex items-center gap-2 px-3.5 pb-1 pt-3">
                     <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: col.color }} />
-                    <span className="min-w-0 truncate text-[13px] font-semibold text-slate-800">{col.name}</span>
-                    <span data-count className="inline-block shrink-0 rounded-full text-[12px] font-medium tabular-nums text-slate-400">
+                    <span className="min-w-0 truncate text-sm font-semibold text-slate-800">{col.name}</span>
+                    <span data-count className="inline-block shrink-0 rounded-full text-xs font-medium tabular-nums text-slate-400">
                       {all.length}
                     </span>
-                    <b data-total className="ml-auto whitespace-nowrap text-[12px] font-medium tabular-nums text-slate-400 transition-opacity group-focus-within:opacity-0 group-hover:opacity-0 [@media(hover:none)]:opacity-0" />
+                    <b data-total className="ml-auto whitespace-nowrap text-xs font-medium tabular-nums text-slate-400 transition-opacity group-focus-within:opacity-0 group-hover:opacity-0 [@media(hover:none)]:opacity-0" />
                     {/* Al pasar el cursor por la cabecera: agregar aquí y plegar. */}
                     <span className="absolute right-2 top-1.5 flex scale-90 items-center gap-0.5 opacity-0 transition-[opacity,transform] duration-300 [transition-timing-function:cubic-bezier(.34,1.56,.64,1)] group-focus-within:scale-100 group-focus-within:opacity-100 group-hover:scale-100 group-hover:opacity-100 [@media(hover:none)]:scale-100 [@media(hover:none)]:opacity-100">
                       <button
@@ -653,7 +653,7 @@ export default function KanbanBoard({
                       <button
                         type="button"
                         onClick={() => onAddInColumn(col.id)}
-                        className="flex h-20 items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-slate-300/70 text-[12px] text-slate-400 transition-colors hover:border-slate-400 hover:text-slate-600"
+                        className="flex h-20 items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-slate-300/70 text-xs text-slate-400 transition-colors hover:border-slate-400 hover:text-slate-600"
                       >
                         <Plus className="h-3.5 w-3.5" strokeWidth={2.2} /> Agregar
                       </button>

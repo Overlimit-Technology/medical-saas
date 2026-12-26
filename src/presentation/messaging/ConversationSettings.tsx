@@ -9,7 +9,7 @@ const label = (m: number) => (m < 60 ? `${m} min` : m === 1440 ? "1 día" : `${m
 
 /**
  * Plazo de respuesta (solo administración): botón de reloj en la cabecera de «Mensajes» con un
- * menú de plazos frecuentes y uno a medida. Las conversaciones que lo superan quedan «Fuera de plazo».
+ * menú de plazos frecuentes y uno a medida. Las conversaciones que lo superan aparecen en «Atrasadas».
  */
 export default function ReplyTargetMenu({ minutes, saveAction }: { minutes: number; saveAction: (value: number) => Promise<void> }) {
   const router = useRouter();
@@ -66,7 +66,7 @@ export default function ReplyTargetMenu({ minutes, saveAction }: { minutes: numb
       {open && (
         <div className="menu" role="menu" aria-label="Plazo de respuesta" style={pos ? { position: "fixed", top: pos.top, left: pos.left, right: "auto", maxHeight: "none" } : undefined}>
           <span className="menu-t">Plazo de respuesta</span>
-          <span className="hint" style={{ padding: "0 10px 6px" }}>Pasado este tiempo sin responder, la conversación queda «Fuera de plazo».</span>
+          <span className="hint" style={{ padding: "0 10px 6px" }}>Pasado este tiempo sin responder, la conversación aparece en «Atrasadas».</span>
           {PRESETS.map((m) => (
             <button key={m} type="button" role="menuitemradio" aria-checked={m === minutes} disabled={saving} onClick={() => void save(m)}>
               {label(m)}

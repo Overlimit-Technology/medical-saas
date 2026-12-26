@@ -15,15 +15,15 @@ export const LIFECYCLE_ORDER: Lifecycle[] = ["interesado", "calificado", "pacien
 
 export const LIFECYCLE_LABEL: Record<Lifecycle, string> = {
   interesado: "Interesado",
-  calificado: "Calificado",
+  calificado: "En conversación",
   paciente: "Paciente",
-  recurrente: "Recurrente",
+  recurrente: "Paciente frecuente",
   inactivo: "Inactivo",
 };
 
 export const LIFECYCLE_HINT: Record<Lifecycle, string> = {
-  interesado: "Preguntó y está en la primera etapa de su embudo",
-  calificado: "Avanzó en el embudo (contactado, en negociación, con propuesta o ganado)",
+  interesado: "Preguntó y todavía está en la primera etapa",
+  calificado: "Ya le respondieron y avanzó de etapa",
   paciente: "Tiene ficha de paciente en la sede",
   recurrente: "Paciente con 2 o más atenciones en los últimos 12 meses",
   inactivo: "Interesado perdido, o paciente sin atenciones hace más de un año",
@@ -236,13 +236,13 @@ export function activeFilterCount(f: ContactFilters) {
 export const BUILTIN_LISTS: Array<{ id: string; name: string; hint: string; filters: ContactFilters }> = [
   { id: "todos", name: "Todos", hint: "Todos los contactos", filters: {} },
   { id: "nuevos", name: "Nuevos de la semana", hint: "Llegaron en los últimos 7 días", filters: { createdWithinDays: 7 } },
-  { id: "calientes", name: "Con interés alto", hint: "Interacción tibia o caliente", filters: { tiers: ["caliente", "tibia"] } },
+  { id: "calientes", name: "Con interés alto", hint: "Han escrito, venido o avanzado de etapa hace poco", filters: { tiers: ["caliente", "tibia"] } },
   { id: "sin-contacto", name: "Sin contacto hace 30 días", hint: "Ni mensajes, ni notas, ni citas en 30 días", filters: { idleDays: 30, lifecycle: ["interesado", "calificado", "paciente", "recurrente"] } },
   { id: "inactivos", name: "Pacientes inactivos", hint: "Sin atenciones hace más de un año", filters: { kind: "patient", lifecycle: ["inactivo"] } },
-  { id: "consentimiento", name: "Aceptan comunicaciones", hint: "Con consentimiento registrado", filters: { consent: "yes" } },
+  { id: "consentimiento", name: "Aceptan recibir mensajes", hint: "Dijeron que sí a recibir correos o mensajes", filters: { consent: "yes" } },
   { id: "cumpleanos", name: "Cumpleaños este mes", hint: "Pacientes que están de cumpleaños este mes", filters: { kind: "patient", birthdayMonth: 0 } },
   { id: "inasistentes", name: "Faltaron a una cita", hint: "Pacientes con al menos una inasistencia en 12 meses", filters: { kind: "patient", minNoShows: 1 } },
-  { id: "sin-proxima", name: "Recurrentes sin próxima cita", hint: "Pacientes frecuentes que no tienen hora agendada", filters: { kind: "patient", lifecycle: ["recurrente"], upcoming: "no" } },
+  { id: "sin-proxima", name: "Frecuentes sin próxima cita", hint: "Pacientes frecuentes que no tienen hora agendada", filters: { kind: "patient", lifecycle: ["recurrente"], upcoming: "no" } },
   { id: "duplicados", name: "Posibles duplicados", hint: "Mismo teléfono o correo que otro contacto", filters: { duplicates: true } },
 ];
 
@@ -250,11 +250,11 @@ export const BUILTIN_LISTS: Array<{ id: string; name: string; hint: string; filt
 export type CallOutcome = "no_contesta" | "volver_a_llamar" | "interesado" | "agendo" | "no_interesa" | "numero_equivocado";
 
 export const CALL_OUTCOMES: Array<{ key: CallOutcome; label: string; hint: string }> = [
-  { key: "no_contesta", label: "No contesta", hint: "Queda anotado; vuelve a la cola mañana" },
+  { key: "no_contesta", label: "No contesta", hint: "Queda anotado; vuelve a la lista mañana" },
   { key: "volver_a_llamar", label: "Volver a llamar", hint: "Crea una tarea de llamada en Seguimiento" },
-  { key: "interesado", label: "Le interesa", hint: "Avanza a la etapa siguiente de su embudo" },
+  { key: "interesado", label: "Le interesa", hint: "Avanza a la etapa siguiente" },
   { key: "agendo", label: "Agendó", hint: "Queda anotado que tomó hora" },
-  { key: "no_interesa", label: "No le interesa", hint: "Pasa a Perdido en su embudo" },
+  { key: "no_interesa", label: "No le interesa", hint: "Pasa a la etapa «Perdido»" },
   { key: "numero_equivocado", label: "Número equivocado", hint: "Queda anotado para corregir el contacto" },
 ];
 

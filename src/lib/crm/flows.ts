@@ -21,9 +21,9 @@ export const triggerSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("form_submitted"), formId: id.nullable().optional() }),
   // 2.7: llega un lead de un formulario de Meta (Lead Ads). formId = el formulario de Meta; vacío = cualquiera.
   z.object({ type: z.literal("meta_lead"), formId: id.nullable().optional() }),
-  z.object({ type: z.literal("stage_changed"), columnId: id.min(1, "Elige la etapa del disparador.") }),
+  z.object({ type: z.literal("stage_changed"), columnId: id.min(1, "Elige la etapa con la que empieza.") }),
   z.object({ type: z.literal("lead_idle"), days: z.number().int().min(1).max(90) }),
-  z.object({ type: z.literal("tag_added"), tag: text(40).min(1, "Escribe la etiqueta del disparador.") }),
+  z.object({ type: z.literal("tag_added"), tag: text(40).min(1, "Escribe la etiqueta con la que empieza.") }),
   z.object({ type: z.literal("message_received"), channel: id.nullable().optional() }),
   z.object({ type: z.literal("email_engaged"), event: z.enum(["opened", "clicked"]), campaignId: id.nullable().optional() }),
 ]);
@@ -50,7 +50,7 @@ export const stepSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("notify"), message: text(300).min(1, "Escribe el aviso.") }),
   // `design`: «tpl:<id>» (plantilla guardada) o «lib:<clave>» (biblioteca); sin diseño se usa el texto (D-180).
   z.object({ type: z.literal("email"), subject: text(140).min(1, "Escribe el asunto."), body: text(4000).default(""), design: text(80).optional() }),
-  z.object({ type: z.literal("enroll_flow"), flowId: id.min(1, "Elige el flujo.") }),
+  z.object({ type: z.literal("enroll_flow"), flowId: id.min(1, "Elige la automatización.") }),
   z.object({ type: z.literal("exit_flow"), flowId: id.nullable().optional() }),
   z.object({ type: z.literal("webhook"), url: text(500).regex(/^https:\/\/[^\s]+$/, "Escribe una dirección https://.") }),
 ]);
@@ -69,13 +69,13 @@ export type FlowCondition = z.infer<typeof conditionSchema>;
 export const CONDITION_NEEDS_VALUE: Record<ConditionField, boolean> = { tag: true, channel: true, stage: true, email: false, consent: false, priority: true, assigned: false, replied: false };
 export const CONDITION_LABEL: Record<ConditionField, string> = {
   tag: "Tiene la etiqueta",
-  channel: "Llegó por el canal",
+  channel: "Llegó por",
   stage: "Está en la etapa",
   email: "Tiene correo",
-  consent: "Aceptó comunicaciones",
+  consent: "Aceptó recibir mensajes",
   priority: "Tiene prioridad",
   assigned: "Tiene responsable",
-  replied: "Respondió desde que entró al flujo",
+  replied: "Respondió después de empezar",
 };
 
 // ─── Lienzo ──────────────────────────────────────────────────────────────────
@@ -83,7 +83,7 @@ export const PORTS = ["next", "yes", "no", "a", "b"] as const;
 export type Port = (typeof PORTS)[number];
 export const PORT_LABEL: Record<Port, string> = { next: "", yes: "Sí", no: "No", a: "A", b: "B" };
 
-const nodeId = z.string().regex(/^[a-z0-9_-]{1,40}$/i, "Nodo no válido.");
+const nodeId = z.string().regex(/^[a-z0-9_-]{1,40}$/i, "Hay un paso con un dato que no sirve.");
 const base = { id: nodeId, x: z.number().finite(), y: z.number().finite(), label: text(60).optional() };
 /** Para guardar un borrador basta la forma del paso; al activar se exige completo (checkGraph). */
 const looseStep = z.object({ type: z.enum(STEP_TYPES) }).passthrough();
@@ -118,21 +118,21 @@ export type FlowGraph = { nodes: GraphNode[]; edges: GraphEdge[] };
 export function structureProblem(g: FlowGraph): string | null {
   const byId = new Map<string, GraphNode>();
   for (const n of g.nodes) {
-    if (byId.has(n.id)) return "Hay dos nodos con el mismo id.";
+    if (byId.has(n.id)) return "Hay un paso repetido. Elimina uno.";
     byId.set(n.id, n);
   }
-  if (g.nodes.filter((n) => n.kind === "trigger").length !== 1) return "El flujo necesita exactamente un disparador.";
+  if (g.nodes.filter((n) => n.kind === "trigger").length !== 1) return "Falta el paso inicial, o hay más de uno.";
   const used = new Set<string>();
   for (const e of g.edges) {
     const from = byId.get(e.source);
     const to = byId.get(e.target);
-    if (!from || !to) return "Una conexión apunta a un nodo que ya no existe.";
-    if (to.kind === "trigger") return "Nada puede conectarse al disparador.";
+    if (!from || !to) return "Una línea lleva a un paso que ya no existe.";
+    if (to.kind === "trigger") return "Ningún paso puede volver al inicio.";
     if (to.kind === "sticky" || from.kind === "sticky") return "Las notas no se conectan.";
-    if (e.source === e.target) return "Un nodo no puede conectarse consigo mismo.";
-    if (!PORTS_OF[from.kind].includes(e.port)) return "Una conexión sale de una salida que ese nodo no tiene.";
+    if (e.source === e.target) return "Un paso no puede conectarse consigo mismo.";
+    if (!PORTS_OF[from.kind].includes(e.port)) return "Hay una línea que ese paso no puede usar. Bórrala y vuelve a unirlos.";
     const key = `${e.source}:${e.port}`;
-    if (used.has(key)) return "Cada salida se conecta a un solo paso.";
+    if (used.has(key)) return "Cada salida se une a un solo paso.";
     used.add(key);
   }
   // Sin ciclos: un flujo siempre avanza (evita bucles infinitos).
@@ -147,7 +147,7 @@ export function structureProblem(g: FlowGraph): string | null {
     state.set(n, 2);
     return true;
   };
-  for (const n of g.nodes) if (!visit(n.id)) return "El flujo tiene un ciclo: una conexión vuelve a un paso anterior.";
+  for (const n of g.nodes) if (!visit(n.id)) return "Una línea vuelve a un paso anterior y se repetiría sin fin. Bórrala.";
   return null;
 }
 
@@ -156,7 +156,7 @@ export function checkGraph(g: FlowGraph): string | null {
   const s = structureProblem(g);
   if (s) return s;
   const trigger = g.nodes.find((n) => n.kind === "trigger")!;
-  if (!g.edges.some((e) => e.source === trigger.id)) return "Conecta el disparador con el primer paso.";
+  if (!g.edges.some((e) => e.source === trigger.id)) return "Une el inicio con el primer paso.";
   const reach = new Set([trigger.id]);
   let grew = true;
   while (grew) {
@@ -170,7 +170,7 @@ export function checkGraph(g: FlowGraph): string | null {
   }
   for (const n of g.nodes) {
     if (n.kind === "sticky") continue;
-    if (!reach.has(n.id)) return `«${nodeTitle(n)}» no está conectado al flujo.`;
+    if (!reach.has(n.id)) return `«${nodeTitle(n)}» no está unido a ningún paso.`;
     if (n.kind === "step") {
       const r = stepSchema.safeParse(n.step);
       if (!r.success) return `${nodeTitle(n)}: ${r.error.issues[0]?.message ?? "revisa sus datos."}`;
@@ -181,7 +181,7 @@ export function checkGraph(g: FlowGraph): string | null {
 }
 
 export const flowInputSchema = z.object({
-  name: text(80).min(1, "Escribe el nombre del flujo."),
+  name: text(80).min(1, "Escribe un nombre."),
   // En borrador el disparador puede quedar a medias (por ejemplo, sin etapa elegida).
   trigger: z.union([triggerSchema, z.object({ type: z.enum(TRIGGER_TYPES) }).passthrough()]),
   graph: graphSchema,
@@ -194,7 +194,7 @@ export type FlowStatus = "draft" | "active" | "paused";
 export const TRIGGER_LABEL: Record<TriggerType, string> = {
   lead_created: "Llega un interesado nuevo",
   form_submitted: "Alguien envía un formulario",
-  meta_lead: "Nuevo lead de Meta",
+  meta_lead: "Alguien deja sus datos en un anuncio",
   stage_changed: "Un interesado entra a una etapa",
   lead_idle: "Un interesado lleva días sin movimiento",
   tag_added: "Se agrega una etiqueta",
@@ -213,9 +213,9 @@ export const STEP_LABEL: Record<StepType, string> = {
   note: "Agregar nota",
   notify: "Avisar al equipo",
   email: "Enviar correo",
-  enroll_flow: "Inscribir en otro flujo",
-  exit_flow: "Sacar de flujos",
-  webhook: "Webhook",
+  enroll_flow: "Sumar a otra automatización",
+  exit_flow: "Sacar de otras automatizaciones",
+  webhook: "Avisar a otro programa",
 };
 
 /** Catálogo del editor, por categoría (como el panel de acciones de un editor de flujos). */
@@ -233,9 +233,9 @@ export const CATALOG: Array<{ group: string; items: Array<{ kind: "step"; type: 
       { kind: "step", type: "note" },
     ],
   },
-  { group: "Lógica", items: [{ kind: "condition" }, { kind: "split" }, { kind: "step", type: "wait" }, { kind: "wait_until" }] },
-  { group: "Flujos e integraciones", items: [{ kind: "step", type: "enroll_flow" }, { kind: "step", type: "exit_flow" }, { kind: "step", type: "webhook" }] },
-  { group: "Lienzo", items: [{ kind: "sticky" }] },
+  { group: "Decidir y esperar", items: [{ kind: "condition" }, { kind: "split" }, { kind: "step", type: "wait" }, { kind: "wait_until" }] },
+  { group: "Otras automatizaciones y programas", items: [{ kind: "step", type: "enroll_flow" }, { kind: "step", type: "exit_flow" }, { kind: "step", type: "webhook" }] },
+  { group: "Notas", items: [{ kind: "sticky" }] },
 ];
 
 export const TASK_TYPE_LABEL: Record<"CALL" | "MESSAGE" | "FOLLOW_UP" | "OTHER", string> = {
@@ -299,9 +299,9 @@ export function defaultTrigger(type: TriggerType): FlowTrigger {
 
 export function nodeTitle(n: GraphNode): string {
   if (n.label) return n.label;
-  if (n.kind === "trigger") return "Disparador";
-  if (n.kind === "condition") return "Condición";
-  if (n.kind === "split") return "División A/B";
+  if (n.kind === "trigger") return "Empieza cuando…";
+  if (n.kind === "condition") return "¿Se cumple?";
+  if (n.kind === "split") return "Repartir en dos grupos";
   if (n.kind === "wait_until") return "Esperar hasta";
   if (n.kind === "sticky") return "Nota";
   return STEP_LABEL[n.step.type as StepType] ?? "Paso";
@@ -330,10 +330,10 @@ export const fillName = (template: string, fullName: string, full = false) =>
 export const FLOW_TEMPLATES: Array<{ key: string; name: string; description: string; input: FlowInput }> = [
   {
     key: "bienvenida",
-    name: "Bienvenida según consentimiento",
-    description: "Si aceptó comunicaciones, recibe un correo; si no, el equipo lo llama.",
+    name: "Dar la bienvenida",
+    description: "Si aceptó recibir mensajes, le llega un correo; si no, el equipo lo llama.",
     input: {
-      name: "Bienvenida según consentimiento",
+      name: "Dar la bienvenida",
       allowReentry: false,
       trigger: { type: "lead_created", channel: null },
       graph: {
@@ -367,10 +367,10 @@ export const FLOW_TEMPLATES: Array<{ key: string; name: string; description: str
   },
   {
     key: "reactivar",
-    name: "Reactivar interesados detenidos",
-    description: "Tras 7 días sin movimiento, etiqueta y agenda un seguimiento.",
+    name: "Volver a contactar a quien no avanza",
+    description: "A los 7 días sin novedades, le pone una etiqueta y crea una tarea para llamarle.",
     input: {
-      name: "Reactivar interesados detenidos",
+      name: "Volver a contactar a quien no avanza",
       allowReentry: true,
       trigger: { type: "lead_idle", days: 7 },
       graph: graphFromSteps([

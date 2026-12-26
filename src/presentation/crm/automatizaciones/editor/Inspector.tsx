@@ -26,10 +26,10 @@ import { ConditionFields, SplitFields, StepFields, StickyFields, TriggerFields, 
 export type CatalogItem = (typeof CATALOG)[number]["items"][number];
 export const DRAG_MIME = "application/x-zensya-flow-node";
 
-const itemLabel = (it: CatalogItem) => (it.kind === "condition" ? "Condición" : it.kind === "split" ? "División A/B" : it.kind === "wait_until" ? "Esperar hasta" : it.kind === "sticky" ? "Nota" : STEP_LABEL[it.type]);
+const itemLabel = (it: CatalogItem) => (it.kind === "condition" ? "¿Se cumple algo?" : it.kind === "split" ? "Repartir en dos grupos" : it.kind === "wait_until" ? "Esperar hasta" : it.kind === "sticky" ? "Nota" : STEP_LABEL[it.type]);
 const itemIcon = (it: CatalogItem) => (it.kind === "condition" ? CONDITION_ICON : it.kind === "split" ? SPLIT_ICON : it.kind === "wait_until" ? WAIT_UNTIL_ICON : it.kind === "sticky" ? STICKY_ICON : STEP_ICON[it.type]);
 const itemHint: Record<string, string> = {
-  email: "Correo con enlace de baja, solo con consentimiento",
+  email: "Solo a quien aceptó recibir mensajes",
   notify: "Aviso en la campana del equipo",
   task: "Tarea en Seguimiento",
   move: "Cambia la etapa en Interesados",
@@ -40,12 +40,12 @@ const itemHint: Record<string, string> = {
   note: "Nota en la ficha del interesado",
   wait: "Horas o días antes de seguir",
   condition: "Sigue por Sí o por No",
-  split: "Reparte al azar entre A y B",
+  split: "Para probar cuál de dos mensajes funciona mejor",
   wait_until: "Espera una respuesta o un cambio",
-  sticky: "Nota para explicar el flujo",
-  enroll_flow: "Lo suma a otro flujo",
-  exit_flow: "Lo saca de otros flujos",
-  webhook: "Avisa a otra herramienta",
+  sticky: "Una nota para tu equipo",
+  enroll_flow: "Empieza otra automatización",
+  exit_flow: "Deja de recibir las otras",
+  webhook: "Zapier, Make u otro programa",
 };
 
 type Tab = "actions" | "trigger" | "settings" | "history";
@@ -79,14 +79,14 @@ export default function Inspector(props: {
       ) : (
         <>
           <div className="px-4 pt-4">
-            <p className="mb-3 font-display text-[15px] font-bold text-slate-900">Editor del flujo</p>
+            <p className="mb-3 font-display text-[15px] font-bold text-slate-900">Armar la automatización</p>
             <PanelTabs
               label="Panel del editor"
               value={tab}
               onChange={setTab}
               tabs={[
-                { id: "actions", label: "Acciones" },
-                { id: "trigger", label: "Disparador" },
+                { id: "actions", label: "Qué hace" },
+                { id: "trigger", label: "Cuándo" },
                 { id: "settings", label: "Ajustes" },
                 { id: "history", label: "Historial" },
               ]}
@@ -97,22 +97,22 @@ export default function Inspector(props: {
             {tab === "trigger" ? <TriggerFields trigger={props.trigger} refs={props.refs} onChange={props.onTrigger} /> : null}
             {tab === "settings" ? (
               <div className="flex flex-col gap-4">
-                <Field label="Nombre del flujo">
+                <Field label="Nombre">
                   <input className={crmInput} maxLength={80} value={props.name} onChange={(e) => props.onName(e.target.value)} />
                 </Field>
-                <label className="flex items-start gap-2.5 text-[13px] text-slate-700">
+                <label className="flex items-start gap-2.5 text-sm text-slate-700">
                   <Switch checked={props.allowReentry} onChange={props.onReentry} label="Permitir que vuelva a entrar" />
                   <span>
                     Puede repetirse
-                    <span className="block text-[12px] text-slate-500">Si está apagado, cada interesado pasa una sola vez por este flujo.</span>
+                    <span className="block text-xs text-slate-500">Si está apagado, cada persona pasa una sola vez.</span>
                   </span>
                 </label>
-                <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-[12px] leading-relaxed text-slate-600">
-                  Los pasos se hacen en nombre de quien activa el flujo. Si un interesado se archiva o se vuelve paciente, sale del flujo. Lo que mueve un flujo no dispara otros flujos.
+                <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-xs leading-relaxed text-slate-600">
+                  Lo que hace queda a nombre de quien la activó. Si la persona ya es paciente o se archiva, se detiene.
                 </p>
                 <Versions flowId={props.flowId} onRestore={props.onRestore} />
                 <button type="button" className={btnClass("danger", "sm", "!h-9 self-start")} onClick={props.onDeleteFlow}>
-                  <Trash2 className="h-4 w-4" strokeWidth={1.9} /> Eliminar flujo
+                  <Trash2 className="h-4 w-4" strokeWidth={1.9} /> Eliminar automatización
                 </button>
               </div>
             ) : null}
@@ -134,9 +134,9 @@ function Catalog({ onAdd }: { onAdd: (it: CatalogItem) => void }) {
     <>
       <label className="mb-1.5 flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 focus-within:border-accent focus-within:ring-[3px] focus-within:ring-accent/15">
         <Search className="h-4 w-4 text-slate-400" strokeWidth={1.9} />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar acción" aria-label="Buscar acción" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-slate-400" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar acción" aria-label="Buscar acción" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400" />
       </label>
-      <p className="mb-3 text-[11.5px] text-slate-400">Haz clic o arrastra una acción al lienzo.</p>
+      <p className="mb-3 text-xs text-slate-400">Haz clic o arrastra una acción al lienzo.</p>
       {groups.map((g) => (
         <Section key={g.group} title={g.group}>
           <ul className="flex flex-col gap-1.5">
@@ -159,8 +159,8 @@ function Catalog({ onAdd }: { onAdd: (it: CatalogItem) => void }) {
                       <Icon className="h-4 w-4" strokeWidth={1.9} />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[13px] font-semibold text-slate-800">{itemLabel(it)}</span>
-                      <span className="block truncate text-[11.5px] text-slate-500">{itemHint[key]}</span>
+                      <span className="block text-sm font-semibold text-slate-800">{itemLabel(it)}</span>
+                      <span className="block truncate text-xs text-slate-500">{itemHint[key]}</span>
                     </span>
                   </button>
                 </li>
@@ -183,7 +183,7 @@ function NodePanel(props: Parameters<typeof Inspector>[0] & { node: GraphNode })
           <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-slate-400">{n.kind === "trigger" ? "Disparador" : n.kind === "step" ? "Acción" : "Lógica"}</p>
+          <p className="text-sm font-semibold text-slate-800">{n.kind === "trigger" ? "Cuándo empieza" : n.kind === "step" ? "Qué hace" : "Decidir"}</p>
           <p className="truncate font-display text-[15px] font-bold text-slate-900">{nodeTitle(n)}</p>
         </div>
         <button type="button" aria-label="Cerrar" onClick={props.onDeselect} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-800">
@@ -234,17 +234,17 @@ function Versions({ flowId, onRestore }: { flowId: string; onRestore: (v: { name
   }, [flowId]);
   return (
     <Section title="Versiones">
-      {!items ? <p className="text-[12.5px] text-slate-400">Cargando…</p> : null}
-      {items && !items.length ? <p className="text-[12.5px] text-slate-500">Se guarda una versión cada vez que activas el flujo o lo guardas activo.</p> : null}
+      {!items ? <p className="text-[13px] text-slate-400">Cargando…</p> : null}
+      {items && !items.length ? <p className="text-[13px] text-slate-500">Se guarda una versión cada vez que la activas o guardas cambios.</p> : null}
       <ul className="flex flex-col gap-1.5">
         {items?.map((v, i) => (
           <li key={v.id} className="flex items-center gap-2 rounded-xl border border-slate-200/80 px-3 py-2">
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[12.5px] font-semibold text-slate-800">{i === 0 ? "Última versión" : v.name}</span>
-              <span className="block truncate text-[11.5px] text-slate-500">{new Date(v.at).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}{v.by ? ` · ${v.by}` : ""}</span>
+              <span className="block truncate text-[13px] font-semibold text-slate-800">{i === 0 ? "Última versión" : v.name}</span>
+              <span className="block truncate text-xs text-slate-500">{new Date(v.at).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}{v.by ? ` · ${v.by}` : ""}</span>
             </span>
             {v.graph ? (
-              <button type="button" className={btnClass("ghost", "sm", "!h-7 !px-2 !text-[12px]")} onClick={() => onRestore({ name: v.name, trigger: v.trigger, graph: v.graph! })}>
+              <button type="button" className={btnClass("ghost", "sm", "!h-7 !px-2 !text-xs")} onClick={() => onRestore({ name: v.name, trigger: v.trigger, graph: v.graph! })}>
                 Restaurar
               </button>
             ) : null}
@@ -280,9 +280,9 @@ function History({ flowId, graph }: { flowId: string; graph: FlowGraph }) {
     };
   }, [flowId]);
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
-  if (error) return <p className="text-[13px] text-red-600">{error}</p>;
-  if (!runs) return <p className="text-[13px] text-slate-400">Cargando…</p>;
-  if (!runs.length) return <p className="text-[13px] text-slate-500">Nadie ha entrado todavía. Cuando se cumpla el disparador, aparecerá aquí.</p>;
+  if (error) return <p className="text-sm text-red-600">{error}</p>;
+  if (!runs) return <p className="text-sm text-slate-400">Cargando…</p>;
+  if (!runs.length) return <p className="text-sm text-slate-500">Todavía no ha pasado nadie. Cuando pase, aparecerá aquí.</p>;
   return (
     <ul className="flex flex-col gap-1.5">
       {runs.map((r, i) => {
@@ -292,13 +292,13 @@ function History({ flowId, graph }: { flowId: string; graph: FlowGraph }) {
           <li key={r.id} className="zs-row-in rounded-[14px] border border-slate-200/80 bg-white" style={{ "--k": i } as CSSProperties}>
             <button type="button" onClick={() => setOpenId(isOpen ? null : r.id)} aria-expanded={isOpen} className="flex w-full items-center gap-2 px-3 py-2.5 text-left">
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-semibold text-slate-900">{r.lead.name || "Interesado sin nombre"}</span>
-                <span className="text-[11.5px] text-slate-500">
+                <span className="block truncate text-sm font-semibold text-slate-900">{r.lead.name || "Interesado sin nombre"}</span>
+                <span className="text-xs text-slate-500">
                   {when(r.createdAt)}
                   {r.status === "waiting" && r.nextAt ? ` · sigue el ${when(r.nextAt)}` : ""}
                 </span>
               </span>
-              <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold", st.tone)}>{st.label}</span>
+              <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold", st.tone)}>{st.label}</span>
             </button>
             {isOpen ? (
               <ol className="zs-in flex flex-col gap-1.5 border-t border-slate-100 px-3 py-2.5">
@@ -306,7 +306,7 @@ function History({ flowId, graph }: { flowId: string; graph: FlowGraph }) {
                   r.log.map((e, j) => {
                     const node = e.node ? byId.get(e.node) : undefined;
                     return (
-                      <li key={j} className="flex items-start gap-2 text-[12px]">
+                      <li key={j} className="flex items-start gap-2 text-xs">
                         {e.ok ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" /> : <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />}
                         <span className="min-w-0 flex-1 text-slate-700">
                           {node ? <span className="text-slate-400">{nodeTitle(node)} — </span> : null}
@@ -316,7 +316,7 @@ function History({ flowId, graph }: { flowId: string; graph: FlowGraph }) {
                     );
                   })
                 ) : (
-                  <li className="text-[12px] text-slate-400">Sin pasos todavía.</li>
+                  <li className="text-xs text-slate-400">Sin pasos todavía.</li>
                 )}
               </ol>
             ) : null}

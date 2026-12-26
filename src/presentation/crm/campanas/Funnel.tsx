@@ -14,13 +14,13 @@ export type FunnelStep = { key: string; label: string; value: number; hint?: str
 export default function Funnel({ steps, detailed = false, className }: { steps: FunnelStep[]; detailed?: boolean; className?: string }) {
   const max = Math.max(1, ...steps.map((s) => s.value));
   return (
-    <ol className={cn("flex flex-col", detailed ? "gap-3" : "gap-1.5", className)} aria-label="Embudo de la campaña">
+    <ol className={cn("flex flex-col", detailed ? "gap-3" : "gap-1.5", className)} aria-label="Avance de la campaña">
       {steps.map((s, i) => {
         const prev = i > 0 ? steps[i - 1].value : null;
         const rate = prev ? Math.round((s.value / prev) * 100) : null;
         return (
           <li key={s.key} className="flex flex-col gap-1" title={s.hint}>
-            <div className={cn("flex items-center gap-2.5", detailed ? "text-[13px]" : "text-[12px]")}>
+            <div className={cn("flex items-center gap-2.5", detailed ? "text-sm" : "text-xs")}>
               <span className={cn("shrink-0 text-slate-500", detailed ? "w-40" : "w-[104px]")}>{s.label}</span>
               <span className={cn("relative flex-1 overflow-hidden rounded-full bg-slate-100", detailed ? "h-2.5" : "h-1.5")}>
                 <span
@@ -34,12 +34,12 @@ export default function Funnel({ steps, detailed = false, className }: { steps: 
                   }
                 />
               </span>
-              <b className={cn("shrink-0 text-right font-semibold tabular-nums text-slate-900", detailed ? "w-14 text-[14px]" : "w-10")}>
+              <b className={cn("shrink-0 text-right font-semibold tabular-nums text-slate-900", detailed ? "w-14 text-sm" : "w-10")}>
                 <Odometer value={s.value} />
               </b>
             </div>
             {detailed && rate !== null && prev ? (
-              <span className="pl-[172px] text-[11.5px] text-slate-400">
+              <span className="pl-[172px] text-xs text-slate-400">
                 {rate}% de {steps[i - 1].label.toLowerCase()}
               </span>
             ) : null}

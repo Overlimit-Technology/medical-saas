@@ -12,7 +12,6 @@ import { useConfirm, useToast } from "@/presentation/common/dialogs";
 import { SidePanel } from "@/presentation/ui";
 import { cn } from "@/presentation/ui/cn";
 import { btnClass } from "@/presentation/ui/zs";
-import { conversionRate } from "@/lib/crm/formViews";
 import type { FormDto } from "@/server/crm/CaptureService";
 import { crmArea, crmField, crmInput, Field, PanelTabs, Section, Switch } from "../ui";
 import Qr from "./Qr";
@@ -60,14 +59,13 @@ export default function FormPanel({ open, form, pending, columns, canManage, onC
   const [tab, setTab] = useState<Tab>(form ? "share" : "design");
   useEffect(() => setTab(form ? "share" : "design"), [form?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const conversion = form ? conversionRate(form.submissions, form.views) : null;
   return (
     <SidePanel
       open={open}
       onClose={onClose}
       width={640}
       title={form ? form.name : "Nuevo formulario"}
-      description={form ? `${form.active ? "Activo" : "Pausado"} · ${form.views} vistas únicas · ${form.submissions} envíos${conversion != null ? ` (${conversion}%)` : ""}` : "Cada envío entra a Interesados con su consentimiento."}
+      description={form ? `${form.active ? "Activo" : "Pausado"} · ${form.views} ${form.views === 1 ? "persona lo vio" : "personas lo vieron"} · ${form.submissions} lo enviaron` : "Quien lo envíe aparece en Interesados."}
     >
       {form ? (
         <PanelTabs
@@ -81,7 +79,7 @@ export default function FormPanel({ open, form, pending, columns, canManage, onC
         />
       ) : null}
       <div key={`${form?.id ?? "nuevo"}-${tab}`} className="zs-in">
-        {pending ? <p className="flex items-center gap-2 py-10 text-[13px] text-slate-500"><span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-accent" /> Abriendo…</p> : null}
+        {pending ? <p className="flex items-center gap-2 py-10 text-sm text-slate-500"><span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-accent" /> Abriendo…</p> : null}
         {form && tab === "share" ? <Share form={form} /> : null}
         {!pending && (!form || tab === "design") && canManage ? <Design form={form} columns={columns} onSaved={(id) => (form ? setTab("share") : onCreated(id))} onDeleted={onClose} /> : null}
       </div>
@@ -93,7 +91,7 @@ function CopyRow({ label, value, mono = true }: { label: string; value: string; 
   const toast = useToast();
   return (
     <div className="flex items-center gap-1.5">
-      <input readOnly value={value} aria-label={label} className={cn(crmInput, mono && "font-mono text-[12px]")} onFocus={(e) => e.currentTarget.select()} />
+      <input readOnly value={value} aria-label={label} className={cn(crmInput, mono && "font-mono text-xs")} onFocus={(e) => e.currentTarget.select()} />
       <button
         type="button"
         className={btnClass("quiet", "sm", "!h-9 shrink-0")}
@@ -121,25 +119,25 @@ function Share({ form }: { form: FormDto }) {
   const iframe = `<iframe src="${url}?embed=1&ref=sitio" title="${form.title.replace(/"/g, "'")}" style="width:100%;max-width:520px;height:640px;border:0"></iframe>`;
   return (
     <>
-      {!form.active ? <p className="mb-4 rounded-xl bg-amber-50 px-3.5 py-2.5 text-[13px] text-amber-800">Este formulario está pausado: el enlace muestra que ya no está disponible.</p> : null}
+      {!form.active ? <p className="mb-4 rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">Este formulario está pausado: el enlace muestra que ya no está disponible.</p> : null}
       <Section
         title="Enlace"
         aside={
-          <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-accent-strong hover:underline">
+          <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent-strong hover:underline">
             Abrir <ExternalLink className="h-3.5 w-3.5" />
           </a>
         }
       >
         <CopyRow label="Enlace" value={url} />
-        <p className="mt-2 text-[12px] text-slate-500">Para medir de dónde llegan, agrega <span className="font-mono">?ref=instagram</span> (o el canal) al final.</p>
+        <p className="mt-2 text-xs text-slate-500">Para medir de dónde llegan, agrega <span className="font-mono">?ref=instagram</span> (o el canal) al final.</p>
       </Section>
       <Section title="Código QR">
         <Qr value={`${url}?ref=qr`} fileName={`formulario-${form.slug}`} />
       </Section>
       <Section title="Botón para tu sitio web">
-        <p className="mb-2 text-[13px] text-slate-600">Pega esta línea antes de &lt;/body&gt; en tu sitio: aparece un botón «Escríbenos» que abre el formulario.</p>
+        <p className="mb-2 text-sm text-slate-600">Pega esta línea antes de &lt;/body&gt; en tu sitio: aparece un botón «Escríbenos» que abre el formulario.</p>
         <CopyRow label="Código del botón" value={script} />
-        <p className="mt-2 text-[12px] text-slate-500">
+        <p className="mt-2 text-xs text-slate-500">
           Cambia el texto o el color agregando <span className="font-mono">?texto=Agenda%20aquí&amp;color=%230f8f9c</span> a la dirección del script.
         </p>
       </Section>
@@ -232,13 +230,13 @@ function Design({ form, columns, onSaved, onDeleted }: { form: FormDto | null; c
             return (
               <li key={f.key} className="zs-row-in rounded-[14px] border border-slate-200/80 bg-slate-50/60 p-3" style={{ ["--k" as string]: i }}>
                 <div className="flex items-center gap-2">
-                  <span className="w-[68px] shrink-0 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-slate-400">{TYPE_LABEL[f.type]}</span>
+                  <span className="w-[68px] shrink-0 text-sm font-semibold text-slate-800">{TYPE_LABEL[f.type]}</span>
                   <input className={cn(crmField, "h-9 min-w-0 flex-1")} value={f.label} maxLength={60} disabled={fixed} aria-label="Nombre del campo" onChange={(e) => setField(i, { label: e.target.value })} />
                   {fixed ? (
-                    <span className="w-[132px] shrink-0 text-right text-[12px] text-slate-400">Siempre</span>
+                    <span className="w-[132px] shrink-0 text-right text-xs text-slate-400">Siempre</span>
                   ) : (
                     <span className="flex w-[132px] shrink-0 items-center justify-end gap-1">
-                      <span className="mr-1 flex items-center gap-1.5 text-[12px] text-slate-500">
+                      <span className="mr-1 flex items-center gap-1.5 text-xs text-slate-500">
                         <Switch checked={f.required} onChange={(v) => setField(i, { required: v })} label={`«${f.label}» obligatorio`} /> Oblig.
                       </span>
                       <button type="button" aria-label="Subir" disabled={i === 2} onClick={() => move(i, -1)} className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-white hover:text-slate-800 disabled:opacity-30">
@@ -280,14 +278,14 @@ function Design({ form, columns, onSaved, onDeleted }: { form: FormDto | null; c
             ))}
           </div>
         ) : null}
-        <p className="mt-2 text-[12px] text-slate-500">No pidas datos de salud: el formulario es para contactar, no para la ficha clínica.</p>
+        <p className="mt-2 text-xs text-slate-500">No pidas datos de salud: el formulario es para contactar, no para la ficha clínica.</p>
       </Section>
 
       <Section title="Al enviar">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Entra a la etapa">
             <select className={crmInput} value={d.columnId} onChange={(e) => set("columnId", e.target.value)}>
-              <option value="">Primera etapa del embudo principal</option>
+              <option value="">La primera etapa</option>
               {columns.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.label}
@@ -305,7 +303,7 @@ function Design({ form, columns, onSaved, onDeleted }: { form: FormDto | null; c
             <input className={crmInput} maxLength={300} value={d.thanks} onChange={(e) => set("thanks", e.target.value)} placeholder="Te contactamos hoy mismo." />
           </Field>
         </div>
-        <label className="mt-3 flex items-center gap-2.5 text-[13px] text-slate-700">
+        <label className="mt-3 flex items-center gap-2.5 text-sm text-slate-700">
           <Switch checked={d.active} onChange={(v) => set("active", v)} label="Formulario activo" /> Recibir envíos
         </label>
       </Section>

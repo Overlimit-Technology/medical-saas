@@ -419,7 +419,7 @@ export class ContactsService {
   static async importLeads(s: ContactsSession, rows: Array<{ name: string; phone?: string; email?: string; channel?: string; tags?: string[] }>, userName: string | null) {
     const pipelineId = await LeadsService.ensureDefaultPipeline(s.clinicId);
     const first = await prisma.leadColumn.findFirst({ where: { clinicId: s.clinicId, pipelineId }, orderBy: { position: "asc" }, select: { id: true, name: true } });
-    if (!first) throw new Error("El embudo principal no tiene etapas.");
+    if (!first) throw new Error("Falta crear las etapas de venta en Configuración.");
     const [leads, patients] = await Promise.all([
       prisma.crmLead.findMany({ where: { clinicId: s.clinicId }, select: { phone: true, email: true } }),
       prisma.patient.findMany({ where: { clinicId: s.clinicId }, select: { phone: true, email: true } }),

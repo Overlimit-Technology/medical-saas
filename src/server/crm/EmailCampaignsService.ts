@@ -228,9 +228,9 @@ export class EmailCampaignsService {
   private static async materialize(id: string, clinicId: string, userId: string, audience: Audience, origin: string) {
     const s = await senderSession(clinicId, userId);
     const { contacts } = await resolveAudience(s, audience);
-    if (!contacts.length) throw new EventError("Nadie de la audiencia tiene correo y consentimiento vigente.");
+    if (!contacts.length) throw new EventError("Nadie de esa lista tiene correo y aceptó recibir mensajes.");
     const max = maxRecipients(bulkProvider());
-    if (contacts.length > max) throw new EventError(`La audiencia tiene ${contacts.length} personas; el proveedor de correo permite ${max} por campaña.`);
+    if (contacts.length > max) throw new EventError(`La lista tiene ${contacts.length} personas y se pueden enviar hasta ${max} correos de una vez. Divídela en listas más chicas.`);
     await prisma.$transaction([
       prisma.crmEmailRecipient.createMany({
         data: contacts.map((c) => ({
@@ -273,7 +273,7 @@ export class EmailCampaignsService {
           : (await prisma.crmLead.findFirst({ where: { id: r.refId, clinicId: c.clinicId }, select: { communicationsConsent: true } }))?.communicationsConsent;
       const blocked = await prisma.crmEmailSuppression.findUnique({ where: { clinicId_email: { clinicId: c.clinicId, email: r.email } }, select: { reason: true } });
       if (consent !== true || blocked) {
-        await prisma.crmEmailRecipient.update({ where: { id: r.id }, data: { status: "failed", error: blocked ? `Correo suprimido (${blocked.reason === "bounce" ? "rebote" : "reclamo"}).` : "Ya no acepta comunicaciones." } });
+        await prisma.crmEmailRecipient.update({ where: { id: r.id }, data: { status: "failed", error: blocked ? blocked.reason === "bounce" ? "Ese correo no existe." : "Pidió no recibir más correos." : "Ya no acepta comunicaciones." } });
         failed += 1;
         continue;
       }

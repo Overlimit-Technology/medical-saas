@@ -772,7 +772,7 @@ body::-webkit-scrollbar-thumb:hover,
   --slate-100: 232 237 241;
   --slate-200: 220 227 232;
   --slate-300: 195 206 214;
-  --slate-400: 140 154 168;
+  --slate-400: 98 111 126;   /* texto de ayuda: 5,1:1 sobre blanco */
   --slate-500: 91 101 119;
   --slate-600: 74 92 109;
   --slate-700: 52 70 90;

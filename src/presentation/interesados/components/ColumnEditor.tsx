@@ -1,15 +1,16 @@
 "use client";
 
 /**
- * Etapas y ajustes del embudo activo: nombre del embudo, cuál es el principal, sus etapas (orden,
- * color y probabilidad de cierre para el pronóstico) y eliminarlo si está vacío.
- * La probabilidad es opcional: si no se pone, se estima por el lugar de la etapa (y se muestra así).
+ * Etapas del proceso que se está mirando: su nombre, si es el principal, sus etapas (orden, color y
+ * posibilidad de que la persona se haga paciente) y eliminarlo si está vacío.
+ * La posibilidad es opcional: si no se pone, se estima por el lugar de la etapa (y se muestra así).
  */
 import { useMemo, useState, type DragEvent } from "react";
-import { GripVertical, Star, Trash2, X } from "lucide-react";
+import { GripVertical, Star, Trash2 } from "lucide-react";
 import type { LeadPipeline, PipelineColumn } from "@/domain/leads/entities/Pipeline";
 import { useAlert, useConfirm } from "@/presentation/common/dialogs";
 import { cn } from "@/presentation/ui/cn";
+import { SidePanel } from "@/presentation/ui/SidePanel";
 import { btnClass } from "@/presentation/ui/zs";
 import { stageKindOf, stageProbabilities } from "../leadInsights";
 
@@ -27,7 +28,7 @@ type Props = {
   onSetDefault: () => Promise<ApiResult>;
   onDeletePipeline: () => Promise<ApiResult>;
   onClose: () => void;
-  /** En Configuración: se muestra en la página, no como ventana. */
+  /** En Configuración: se muestra en la página, no como panel. */
   inline?: boolean;
 };
 
@@ -39,7 +40,7 @@ const PRESET_COLORS = [
   "#6b7280", "#9ca3af", "#1a1a1a", "#78716c",
 ];
 
-const input = "h-9 rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-900 outline-none transition focus:border-accent focus:ring-[3px] focus:ring-accent/20";
+const input = "h-9 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-accent focus:ring-[3px] focus:ring-accent/20";
 
 const parseProbability = (raw: string): number | null | undefined => {
   if (raw.trim() === "") return null;
@@ -103,11 +104,11 @@ export default function ColumnEditor({ pipeline, pipelinesCount, columns, onAdd,
   };
 
   const content = (
-        <div className="flex flex-col gap-6 overflow-y-auto px-6 py-5">
-          {/* Embudo */}
+        <div className={cn("flex flex-col gap-6", inline && "px-6 py-5")}>
+          {/* El proceso */}
           {pipeline ? (
             <section className="flex flex-col gap-2">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{inline ? "Nombre de este proceso" : "Embudo"}</p>
+              <p className="text-sm font-semibold text-slate-800">Nombre de este proceso</p>
               <div className="flex gap-2">
                 <input
                   value={pipelineName}
@@ -115,11 +116,11 @@ export default function ColumnEditor({ pipeline, pipelinesCount, columns, onAdd,
                   onBlur={() => pipelineName.trim() && pipelineName.trim() !== pipeline.name && void run(() => onRenamePipeline(pipelineName.trim()))}
                   onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
                   maxLength={60}
-                  aria-label="Nombre del embudo"
+                  aria-label="Nombre del proceso"
                   className={cn(input, "min-w-0 flex-1")}
                 />
               </div>
-              <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-slate-500">
+              <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-500">
                 {pipeline.isDefault ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-mist px-2.5 py-1 font-medium text-accent-strong">
                     <Star className="h-3.5 w-3.5" strokeWidth={2} /> Principal: aquí llegan los interesados de eventos e integraciones
@@ -132,19 +133,19 @@ export default function ColumnEditor({ pipeline, pipelinesCount, columns, onAdd,
                     <button
                       type="button"
                       onClick={async () => {
-                        if (!(await confirmDialog({ title: `Eliminar el embudo «${pipeline.name}»`, message: "Se eliminan sus etapas. Solo se puede si no tiene interesados.", confirmLabel: "Eliminar", tone: "danger" }))) return;
+                        if (!(await confirmDialog({ title: `Eliminar el proceso «${pipeline.name}»`, message: "Se eliminan sus etapas. Solo se puede si no tiene interesados.", confirmLabel: "Eliminar", tone: "danger" }))) return;
                         if (await run(onDeletePipeline)) onClose();
                       }}
                       className={btnClass("quiet", "sm", "!h-8 text-danger hover:text-danger")}
                     >
-                      <Trash2 className="h-3.5 w-3.5" strokeWidth={2} /> Eliminar embudo
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={2} /> Eliminar proceso
                     </button>
                   </>
                 )}
-                {pipelinesCount > 1 ? null : <span className="text-[12px]">{inline ? "Puedes crear otro arriba, en «Estás editando»." : "Puedes crear otro desde el selector de embudos."}</span>}
+                {pipelinesCount > 1 ? null : <span className="text-xs">{inline ? "Puedes crear otro arriba, en «Estás editando»." : "Puedes crear otro junto al título «Interesados»."}</span>}
               </div>
               {error ? (
-                <p role="alert" className="text-[12.5px] text-danger">
+                <p role="alert" className="text-[13px] text-danger">
                   {error}
                 </p>
               ) : null}
@@ -154,8 +155,8 @@ export default function ColumnEditor({ pipeline, pipelinesCount, columns, onAdd,
           {/* Etapas */}
           <section className="flex flex-col gap-1.5">
             <div className="flex items-end justify-between gap-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Etapas</p>
-              <p className="text-[11.5px] text-slate-400">Arrastra para ordenar · % de cierre para el pronóstico</p>
+              <p className="text-sm font-semibold text-slate-800">Etapas</p>
+              <p className="text-xs text-slate-400">Arrastra para ordenar. El % es la posibilidad de que se haga paciente.</p>
             </div>
             {columns.map((col, idx) => {
               const kind = stageKindOf(col);
@@ -184,21 +185,21 @@ export default function ColumnEditor({ pipeline, pipelinesCount, columns, onAdd,
                           if (e.key === "Escape") setEditingId(null);
                         }}
                         maxLength={60}
-                        className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-[13px] outline-none focus:border-accent"
+                        className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-sm outline-none focus:border-accent"
                         autoFocus
                       />
                       <input type="color" value={editColor} onChange={(e) => setEditColor(e.target.value)} aria-label="Color" className="h-7 w-7 cursor-pointer rounded-md border border-slate-200" />
-                      <button type="button" onClick={saveEdit} className="text-[12px] font-semibold text-accent-strong hover:underline">
+                      <button type="button" onClick={saveEdit} className="text-xs font-semibold text-accent-strong hover:underline">
                         Guardar
                       </button>
                     </>
                   ) : (
                     <>
-                      <button type="button" onClick={() => startEdit(col)} className="min-w-0 flex-1 truncate text-left text-[13px] font-medium text-slate-800 hover:text-slate-950" title="Cambiar nombre o color">
+                      <button type="button" onClick={() => startEdit(col)} className="min-w-0 flex-1 truncate text-left text-sm font-medium text-slate-800 hover:text-slate-950" title="Cambiar nombre o color">
                         {col.name}
                       </button>
                       {kind === "open" ? (
-                        <label className="flex shrink-0 items-center gap-1 text-[12px] text-slate-500" title="Probabilidad de cierre desde esta etapa">
+                        <label className="flex shrink-0 items-center gap-1 text-xs text-slate-500" title="Posibilidad de que se haga paciente desde esta etapa">
                           <input
                             key={`${col.id}-${col.probability ?? "auto"}`}
                             type="number"
@@ -209,22 +210,22 @@ export default function ColumnEditor({ pipeline, pipelinesCount, columns, onAdd,
                             placeholder={String(estimated.get(col.id) ?? "")}
                             onBlur={(e) => saveProbability(col, e.target.value)}
                             onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
-                            aria-label={`Probabilidad de cierre de ${col.name}`}
-                            className="h-8 w-14 rounded-lg border border-slate-200 bg-white px-2 text-right text-[12.5px] tabular-nums text-slate-800 outline-none placeholder:text-slate-400 focus:border-accent"
+                            aria-label={`Posibilidad de que se haga paciente en ${col.name}`}
+                            className="h-8 w-14 rounded-lg border border-slate-200 bg-white px-2 text-right text-[13px] tabular-nums text-slate-800 outline-none placeholder:text-slate-400 focus:border-accent"
                           />
                           %
                         </label>
                       ) : (
-                        <span className="shrink-0 text-[12px] text-slate-400">{kind === "won" ? "100% · cierre" : "0% · fuera"}</span>
+                        <span className="shrink-0 text-xs text-slate-400">{kind === "won" ? "Ya es paciente" : "No siguió"}</span>
                       )}
                       <button
                         type="button"
                         onClick={async () => {
                           if (columns.length <= 1) {
-                            await alertDialog({ title: "No se puede eliminar", message: "El embudo debe tener al menos una etapa." });
+                            await alertDialog({ title: "No se puede eliminar", message: "Tiene que quedar al menos una etapa." });
                             return;
                           }
-                          if (await confirmDialog({ title: `Eliminar la etapa «${col.name}»`, message: "Sus interesados pasan a la primera etapa del embudo.", confirmLabel: "Eliminar", tone: "danger" })) onDelete(col.id);
+                          if (await confirmDialog({ title: `Eliminar la etapa «${col.name}»`, message: "Sus interesados pasan a la primera etapa.", confirmLabel: "Eliminar", tone: "danger" })) onDelete(col.id);
                         }}
                         aria-label={`Eliminar la etapa ${col.name}`}
                         className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-danger-soft hover:text-danger"
@@ -240,7 +241,7 @@ export default function ColumnEditor({ pipeline, pipelinesCount, columns, onAdd,
 
           {/* Nueva etapa */}
           <section className="flex flex-col gap-2 border-t border-slate-100 pt-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Agregar etapa</p>
+            <p className="text-sm font-semibold text-slate-800">Agregar etapa</p>
             <div className="flex gap-2">
               <input
                 type="text"
@@ -276,21 +277,8 @@ export default function ColumnEditor({ pipeline, pipelinesCount, columns, onAdd,
   if (inline) return <div className="rounded-[22px] border border-slate-200/70 bg-white">{content}</div>;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="zs-overlay-in absolute inset-0 bg-[#0d1b2a]/30 backdrop-blur-[2px]" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label="Etapas y ajustes del embudo" className="zs-modal-in relative z-10 flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden rounded-[22px] bg-white shadow-[0_30px_80px_-30px_rgba(13,27,42,.5)]">
-        <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
-          <div className="min-w-0">
-            <h2 className="font-display text-[17px] font-bold tracking-[-0.3px] text-slate-900">Etapas y ajustes</h2>
-            <p className="truncate text-[12.5px] text-slate-500">{pipeline ? `Embudo «${pipeline.name}»` : "Embudo"}</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="grid h-8 w-8 place-items-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700">
-            <X className="h-4 w-4" strokeWidth={2} />
-          </button>
-        </header>
-
-        {content}
-      </div>
-    </div>
+    <SidePanel open onClose={onClose} width={520} title="Etapas" description={pipeline ? `Los pasos de «${pipeline.name}», desde que alguien pregunta hasta que es paciente.` : undefined}>
+      {content}
+    </SidePanel>
   );
 }

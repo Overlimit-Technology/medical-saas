@@ -60,22 +60,24 @@ export default function ContactsTable({ rows, selected, now, canPatients, onTogg
   }, [limit, rows.length]);
 
   // Columnas elegidas por la persona (D-181); en pantallas angostas algunas se ocultan solas.
+  // En el celular quedan el nombre (con su teléfono) y en qué va: el resto está al abrir a la persona.
+  const narrow = width < 620;
   const showScore = columns.score && width >= 760;
   const showOrigin = columns.origin && width >= 1000;
   const showTags = columns.tags && width >= 1180;
   const showEmail = columns.email && width >= 900;
   const showCreated = columns.created && width >= 820;
   const cols = [
-    "36px",
-    "minmax(190px,1.6fr)",
-    "118px",
+    narrow ? "24px" : "36px",
+    narrow ? "minmax(0,1fr)" : "minmax(190px,1.6fr)",
+    narrow ? "max-content" : "148px",
     showScore ? "150px" : null,
-    "108px",
+    narrow ? null : "108px",
     showOrigin ? "minmax(150px,1fr)" : null,
     showTags ? "minmax(140px,0.9fr)" : null,
     showEmail ? "minmax(160px,1fr)" : null,
     showCreated ? "96px" : null,
-    "52px",
+    narrow ? null : "52px",
   ]
     .filter(Boolean)
     .join(" ");
@@ -86,7 +88,7 @@ export default function ContactsTable({ rows, selected, now, canPatients, onTogg
 
   return (
     <div ref={wrapRef} role="table" aria-label="Contactos" aria-rowcount={rows.length} className="relative h-full min-h-0 overflow-y-auto">
-      <div role="row" className="sticky top-0 z-10 grid items-center gap-3 border-b border-slate-100 bg-white/95 px-4 py-2.5 text-[11.5px] font-medium text-slate-500 backdrop-blur" style={grid}>
+      <div role="row" className="sticky top-0 z-10 grid items-center gap-3 border-b border-slate-100 bg-white/95 px-4 py-2.5 text-xs font-medium text-slate-500 backdrop-blur" style={grid}>
         <span role="columnheader" className="flex items-center">
           <input
             type="checkbox"
@@ -100,16 +102,18 @@ export default function ContactsTable({ rows, selected, now, canPatients, onTogg
           />
         </span>
         <span role="columnheader">Nombre</span>
-        <span role="columnheader">Ciclo de vida</span>
-        {showScore ? <span role="columnheader">Interacción</span> : null}
-        <span role="columnheader">Último contacto</span>
+        <span role="columnheader">En qué va</span>
+        {showScore ? <span role="columnheader">Interés</span> : null}
+        {narrow ? null : <span role="columnheader">Último contacto</span>}
         {showOrigin ? <span role="columnheader">Origen y etapa</span> : null}
         {showTags ? <span role="columnheader">Etiquetas</span> : null}
         {showEmail ? <span role="columnheader">Correo</span> : null}
         {showCreated ? <span role="columnheader">Llegó</span> : null}
-        <span role="columnheader" className="text-center" title="Acepta comunicaciones">
-          Acepta
-        </span>
+        {narrow ? null : (
+          <span role="columnheader" className="text-center" title="Acepta recibir mensajes">
+            Acepta
+          </span>
+        )}
       </div>
 
       {rows.length === 0 ? (
@@ -141,17 +145,17 @@ export default function ContactsTable({ rows, selected, now, canPatients, onTogg
               </span>
 
               <span role="cell" className="relative flex min-w-0 items-center gap-2.5">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600">{initialsOf(c.name)}</span>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">{initialsOf(c.name)}</span>
                 <span className="min-w-0 [@media(hover:hover)]:group-hover:pr-16">
                   <span className="flex items-center gap-1.5">
-                    <span data-pii className="truncate text-[13.5px] font-medium text-slate-900">{c.name}</span>
+                    <span data-pii className="truncate text-sm font-medium text-slate-900">{c.name}</span>
                     {c.dup.length ? (
-                      <span className="shrink-0 rounded-full bg-[#fdf3e1] px-1.5 py-px text-[10px] font-semibold text-[#a14806]" title="Mismo teléfono o correo que otro contacto">
-                        ¿Duplicado?
+                      <span className="shrink-0 rounded-full bg-[#fdf3e1] px-1.5 py-px text-[11px] font-semibold text-[#a14806]" title="Mismo teléfono o correo que otro contacto">
+                        ¿Repetido?
                       </span>
                     ) : null}
                   </span>
-                  <span data-pii className="block truncate text-[12px] text-slate-500">
+                  <span data-pii className="block truncate text-xs text-slate-500">
                     {c.kind === "patient" ? (c.visits ? `Paciente · ${c.visits} ${c.visits === 1 ? "atención" : "atenciones"}` : "Paciente") : "Interesado"}
                     {c.phone ? ` · ${c.phone}` : c.email ? ` · ${c.email}` : ""}
                   </span>
@@ -178,12 +182,14 @@ export default function ContactsTable({ rows, selected, now, canPatients, onTogg
                 </span>
               ) : null}
 
-              <span role="cell" className="truncate text-[12.5px] text-slate-600" title={c.lastTouchAt ? new Date(c.lastTouchAt).toLocaleString("es-CL") : undefined}>
-                {c.lastTouchAt ? ago(c.lastTouchAt, now) : <span className="text-slate-400">Sin contacto</span>}
-              </span>
+              {narrow ? null : (
+                <span role="cell" className="truncate text-[13px] text-slate-600" title={c.lastTouchAt ? new Date(c.lastTouchAt).toLocaleString("es-CL") : undefined}>
+                  {c.lastTouchAt ? ago(c.lastTouchAt, now) : <span className="text-slate-400">Sin contacto</span>}
+                </span>
+              )}
 
               {showOrigin ? (
-                <span role="cell" className="flex min-w-0 items-center gap-1.5 text-[12.5px] text-slate-600">
+                <span role="cell" className="flex min-w-0 items-center gap-1.5 text-[13px] text-slate-600">
                   {c.channel ? <ChannelIcon channel={c.channel as LeadChannel} className="h-3.5 w-3.5 shrink-0" /> : null}
                   {c.stage ? (
                     <span className="flex min-w-0 items-center gap-1.5" title={c.stage.pipeline ? `${c.stage.pipeline} · ${c.stage.name}` : c.stage.name}>
@@ -210,27 +216,29 @@ export default function ContactsTable({ rows, selected, now, canPatients, onTogg
               ) : null}
 
               {showEmail ? (
-                <span role="cell" className="truncate text-[12.5px] text-slate-600" title={c.email || undefined}>
+                <span role="cell" className="truncate text-[13px] text-slate-600" title={c.email || undefined}>
                   {c.email || <span className="text-slate-300">—</span>}
                 </span>
               ) : null}
 
               {showCreated ? (
-                <span role="cell" className="truncate text-[12.5px] text-slate-600">
+                <span role="cell" className="truncate text-[13px] text-slate-600">
                   {new Date(c.createdAt).toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "2-digit" })}
                 </span>
               ) : null}
 
-              <span role="cell" className="flex justify-center">
-                <ConsentToggle value={c.consent} disabled={c.kind === "patient" && !canPatients} onChange={(v) => onConsent(c.key, v)} />
-              </span>
+              {narrow ? null : (
+                <span role="cell" className="flex justify-center">
+                  <ConsentToggle value={c.consent} disabled={c.kind === "patient" && !canPatients} onChange={(v) => onConsent(c.key, v)} />
+                </span>
+              )}
             </div>
           );
         })
       )}
 
       {limit < rows.length ? (
-        <div ref={sentinel} className="flex items-center justify-center gap-2 py-4 text-[12px] text-slate-400">
+        <div ref={sentinel} className="flex items-center justify-center gap-2 py-4 text-xs text-slate-400">
           Mostrando {limit} de {rows.length}…
         </div>
       ) : null}

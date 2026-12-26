@@ -23,7 +23,7 @@ function ToolButton({ label, onClick, active, children }: { label: string; onCli
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={cn(
-        "inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-[12.5px] font-semibold transition hover:border-accent hover:text-accent-strong",
+        "inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-[13px] font-semibold transition hover:border-accent hover:text-accent-strong",
         active ? "border-accent bg-accent/10 text-accent-strong" : "border-slate-200 bg-white text-slate-700"
       )}
     >
@@ -101,7 +101,7 @@ export function RichTextField({ value, onChange, maxLength, className, allowed }
               }}
             >
               {links.length ? (
-                <label className="text-[11.5px] font-semibold text-slate-600">
+                <label className="text-xs font-semibold text-slate-600">
                   Enlaces de la clínica
                   <select
                     className={cn(crmInput, "mt-1")}
@@ -126,11 +126,11 @@ export function RichTextField({ value, onChange, maxLength, className, allowed }
                   </select>
                 </label>
               ) : null}
-              <label className="text-[11.5px] font-semibold text-slate-600">
+              <label className="text-xs font-semibold text-slate-600">
                 Texto que se ve
                 <input className={cn(crmInput, "mt-1")} value={link.text} maxLength={120} placeholder="Ej.: Agenda tu hora" onChange={(e) => setLink((l) => ({ ...l, text: e.target.value }))} />
               </label>
-              <label className="text-[11.5px] font-semibold text-slate-600">
+              <label className="text-xs font-semibold text-slate-600">
                 Dirección
                 <input
                   className={cn(crmInput, "mt-1")}
@@ -142,12 +142,12 @@ export function RichTextField({ value, onChange, maxLength, className, allowed }
                   onChange={(e) => setLink((l) => ({ ...l, url: e.target.value }))}
                 />
               </label>
-              {link.url.length > 8 && !linkUrl ? <p className="text-[11.5px] text-red-600">Usa una dirección que empiece con https://, mailto: o tel:.</p> : null}
+              {link.url.length > 8 && !linkUrl ? <p className="text-xs text-red-600">Usa una dirección que empiece con https://, mailto: o tel:.</p> : null}
               <div className="flex justify-end gap-2 pt-1">
-                <button type="button" onClick={() => setMenu(null)} className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-slate-600 hover:bg-slate-100">
+                <button type="button" onClick={() => setMenu(null)} className="rounded-full px-3 py-1.5 text-[13px] font-semibold text-slate-600 hover:bg-slate-100">
                   Cancelar
                 </button>
-                <button type="submit" disabled={!linkUrl} className="rounded-full bg-accent px-3.5 py-1.5 text-[12.5px] font-bold text-ink disabled:opacity-50">
+                <button type="submit" disabled={!linkUrl} className="rounded-full bg-accent px-3.5 py-1.5 text-[13px] font-bold text-ink disabled:opacity-50">
                   Insertar enlace
                 </button>
               </div>
@@ -170,9 +170,9 @@ export function RichTextField({ value, onChange, maxLength, className, allowed }
 
       {preview ? (
         <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-3">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Así lo lee {samples.nombre ?? "María"} (datos de ejemplo)</p>
+          <p className="mb-2 text-sm font-semibold text-slate-800">Así lo lee {samples.nombre ?? "María"} (datos de ejemplo)</p>
           {/* renderBlock escapa todo el texto y solo deja enlaces http(s), mailto y tel. */}
-          <div className="text-[14px]" dangerouslySetInnerHTML={{ __html: html }} />
+          <div className="text-sm" dangerouslySetInnerHTML={{ __html: html }} />
         </div>
       ) : (
         <ChipEditor ref={ref} multiline value={value} onChange={onChange} labels={labels} maxLength={maxLength} className={className} ariaLabel="Texto" />

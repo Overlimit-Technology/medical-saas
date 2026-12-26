@@ -61,7 +61,7 @@ export function formatRemaining(ms: number) {
 
 export function windowClosedMessage(channel: InboxChannel) {
   return channel === "WHATSAPP"
-    ? "La ventana de 24 horas de WhatsApp está cerrada. Envía una plantilla aprobada para retomar la conversación."
+    ? "Pasaron más de 24 horas desde su último mensaje. WhatsApp solo deja retomar la conversación con un mensaje aprobado."
     : `Pasaron más de 24 horas desde el último mensaje del contacto. ${CHANNEL_LABELS[channel]} solo permite responder dentro de ese plazo.`;
 }
 
