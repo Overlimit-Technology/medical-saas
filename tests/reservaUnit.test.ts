@@ -1,3 +1,4 @@
+import { BOOKED_ONLINE, FROM_INBOX, FROM_WAITLIST, fromBudget, visitNote, visitReason } from "../src/lib/agenda/visitNote";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { areaOf, areasIn, treatmentsFor } from "../src/lib/booking/areas";
@@ -76,4 +77,14 @@ test("un trabajo después de responder no bota la respuesta y Vercel lo espera",
   } finally {
     holder[key] = before;
   }
+});
+
+test("las notas que escribe la app no llegan al motivo de la consulta", () => {
+  for (const note of ["Reserva online. Pendiente de confirmación por recepción.", BOOKED_ONLINE, FROM_WAITLIST, FROM_INBOX, fromBudget(12), "[demo]", "  ", null]) {
+    assert.equal(visitReason(note), null, String(note));
+  }
+  assert.equal(visitReason("Dolor de rodilla hace 2 semanas"), "Dolor de rodilla hace 2 semanas");
+  assert.equal(visitReason(`Dolor de rodilla. ${BOOKED_ONLINE}`), "Dolor de rodilla.");
+  assert.equal(visitNote("Reserva online. Pendiente de confirmación por recepción."), BOOKED_ONLINE);
+  assert.equal(visitNote("Sesión grupal: Yoga. Reserva online, pendiente de confirmación por recepción."), `Sesión grupal: Yoga. ${BOOKED_ONLINE}`);
 });

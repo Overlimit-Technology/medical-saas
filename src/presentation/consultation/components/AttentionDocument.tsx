@@ -133,7 +133,7 @@ export default function AttentionDocument({ copy, signed, corrections = [], clas
         {moduleBlocks.filter((block) => !block.closure).map(renderBlock)}
         {nutritionLine && <Block title="Evaluación nutricional"><p>{nutritionLine}</p></Block>}
         {noteRows.length > 0 && (
-          <Block title={`Evolución (${NOTE_FORMATS[attention!.noteFormat].label})`}>
+          <Block title="Evolución">
             <div className="space-y-1.5">
               {noteRows.map((row) => (
                 <p key={row.label} className="whitespace-pre-line"><span className="font-semibold">{row.label}: </span>{row.value.trim()}</p>

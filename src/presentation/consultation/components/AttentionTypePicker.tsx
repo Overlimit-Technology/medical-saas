@@ -7,7 +7,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, Clock, Copy, Eye, EyeOff, Pencil, Plus, Settings2, Sparkles, Trash2, UserRoundCheck } from "lucide-react";
-import { NOTE_FORMATS, type AttentionTypeDef } from "@/lib/clinical/attentionTypes";
+import type { AttentionTypeDef } from "@/lib/clinical/attentionTypes";
 import { flipFrom, measure, tilesIn } from "@/presentation/ui/fx";
 import { toast } from "@/presentation/ui/toast";
 import AttentionTypeEditor from "./AttentionTypeEditor";
@@ -139,7 +139,6 @@ export default function AttentionTypePicker({ types, selectedKey, suggestedKey, 
                   <span className="inline-flex items-center gap-1">
                     <Clock size={11} /> {type.durationMinutes} min
                   </span>
-                  <span>· {NOTE_FORMATS[type.noteFormat].label}</span>
                   {type.custom && <span>· {type.shared ? "Del equipo" : "Propio"}</span>}
                 </span>
                 {(fromReception || suggested) && !managing && (

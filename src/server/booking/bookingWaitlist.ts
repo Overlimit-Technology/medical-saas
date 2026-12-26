@@ -71,7 +71,7 @@ export async function joinPublicWaitlist(input: {
       fromDate: input.fromDate,
       toDate: input.toDate,
       timePreference: input.timePreference,
-      notes: "Se anotó desde la reserva online.",
+      notes: "Se anotó al reservar por internet.",
       source: "booking",
       createdById: null,
     });

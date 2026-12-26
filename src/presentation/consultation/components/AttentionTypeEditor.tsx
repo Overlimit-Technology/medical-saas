@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Loader2, Plus, Trash2, X } from "lucide-react";
-import { NOTE_FORMATS, NOTE_FORMAT_KEYS, type AttentionBlock, type AttentionField, type AttentionFieldKind, type AttentionTypeDef, type NoteFormat } from "@/lib/clinical/attentionTypes";
+import { NOTE_FORMAT_KEYS, NOTE_STYLES, type AttentionBlock, type AttentionField, type AttentionFieldKind, type AttentionTypeDef, type NoteFormat } from "@/lib/clinical/attentionTypes";
 import { popIn } from "@/presentation/ui/fx";
 
 const KIND_LABEL: Record<AttentionFieldKind, string> = {
@@ -174,14 +174,15 @@ export default function AttentionTypeEditor({ source, mode, canShare, onClose, o
               </select>
             </div>
             <div>
-              <span className={label}>Formato de nota</span>
+              <span className={label}>¿Cómo se escribe la nota?</span>
               <div className="flex flex-wrap gap-1.5">
                 {NOTE_FORMAT_KEYS.map((f) => (
                   <button key={f} type="button" onClick={() => set("noteFormat", f)} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${draft.noteFormat === f ? "border-[#50c9d5] bg-[#50c9d5] text-on-accent" : "border-slate-200 text-slate-500 hover:border-slate-300"}`}>
-                    {NOTE_FORMATS[f].label}
+                    {NOTE_STYLES[f].label}
                   </button>
                 ))}
               </div>
+              <p className="mt-1.5 text-xs text-slate-500">{NOTE_STYLES[draft.noteFormat].hint}</p>
             </div>
           </div>
 

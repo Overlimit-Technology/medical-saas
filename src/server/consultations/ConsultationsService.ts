@@ -1,3 +1,4 @@
+import { visitReason } from "@/lib/agenda/visitNote";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { aiConnected } from "@/server/ai";
@@ -239,9 +240,8 @@ export class ConsultationsService {
       prefilled.push(key);
     };
 
-    // El motivo que se escribio al agendar llega precargado.
-    const bookedReason = appointment.notes?.trim();
-    if (bookedReason !== "[demo]") prefill("chiefComplaint", bookedReason);
+    // El motivo que se escribió al agendar llega puesto, sin las notas que deja la app.
+    prefill("chiefComplaint", visitReason(appointment.notes));
 
     // Alergias y farmacos se arrastran solo si hoy todavia no se escribio nada:
     // el profesional siempre puede sobrescribirlos.

@@ -1,3 +1,4 @@
+import { BOOKED_ONLINE } from "@/lib/agenda/visitNote";
 import { VacationsService } from "@/server/vacations/VacationsService";
 import { EventsService } from "@/server/events/EventsService";
 import { HolidayService } from "@/server/holidays/HolidayService";
@@ -461,7 +462,7 @@ export class BookingService {
           startAt,
           endAt,
           status: "SCHEDULED",
-          notes: "Reserva online. Pendiente de confirmación por recepción.",
+          notes: BOOKED_ONLINE,
           bookingCampaign: input.origin?.campaign || null,
           utmSource: input.origin?.utmSource || null,
           utmMedium: input.origin?.utmMedium || null,

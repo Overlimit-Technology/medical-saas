@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Plus, RotateCcw } from "lucide-react";
-import { NOTE_FORMATS, NOTE_FORMAT_KEYS, SPECIALTY_LABEL, type AttentionBlock, type AttentionField, type AttentionFieldKind, type AttentionTypeDef, type NoteFormat } from "@/lib/clinical/attentionTypes";
+import { NOTE_FORMAT_KEYS, NOTE_STYLES, SPECIALTY_LABEL, type AttentionBlock, type AttentionField, type AttentionFieldKind, type AttentionTypeDef, type NoteFormat } from "@/lib/clinical/attentionTypes";
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
 import { Button, Field, Input, Select } from "@/presentation/ui";
 import { Banner, Choice, Fold, ItemList, ItemRow, SaveBar, SettingCard, SettingPage, SettingWait, ToggleRow, request, withCurrent } from "../kit";
@@ -31,14 +31,6 @@ const KIND: Record<AttentionFieldKind, string> = {
 const NEW_KINDS: AttentionFieldKind[] = ["text", "longtext", "number", "checkbox", "list", "checklist", "scale", "date", "chips"];
 const hasOptions = (k: string) => k === "list" || k === "checklist" || k === "chips";
 const SCALES = [[0, 10], [1, 10], [1, 5], [0, 5], [0, 3]].map(([a, b]) => ({ value: `${a}-${b}`, label: `De ${a} a ${b}` }));
-
-const NOTE: Record<NoteFormat, { label: string; hint: string }> = {
-  soap: { label: "En 4 partes", hint: "Qué cuenta, qué ves, qué piensas y qué harás (SOAP)." },
-  dap: { label: "En 3 partes", hint: "Qué pasó, qué piensas y qué sigue (DAP)." },
-  birp: { label: "Por sesión", hint: "Cómo llegó, qué hiciste, cómo respondió y qué sigue (BIRP)." },
-  free: { label: "Libre", hint: "Un solo espacio para escribir." },
-  none: { label: "Sin nota", hint: "Solo las preguntas de arriba." },
-};
 
 const day = (iso: string) => new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 const copy = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -194,7 +186,7 @@ export default function SpecialtyForm({ typeKey, onBack }: { typeKey: string; on
       </SettingCard>
 
       <SettingCard title="La nota y la duración">
-        <Choice label="¿Cómo se escribe la nota?" cards value={draft.noteFormat} options={NOTE_FORMAT_KEYS.map((k) => ({ value: k, label: NOTE[k]?.label ?? NOTE_FORMATS[k].label, hint: NOTE[k]?.hint }))} onChange={(noteFormat) => setDraft({ ...draft, noteFormat })} />
+        <Choice label="¿Cómo se escribe la nota?" cards value={draft.noteFormat} options={NOTE_FORMAT_KEYS.map((k) => ({ value: k, label: NOTE_STYLES[k].label, hint: NOTE_STYLES[k].hint }))} onChange={(noteFormat) => setDraft({ ...draft, noteFormat })} />
         <Choice label="¿Cuánto dura normalmente?" value={draft.durationMinutes} options={withCurrent([15, 20, 30, 45, 60, 90].map((m) => ({ value: m, label: `${m} min` })), draft.durationMinutes, (m) => `${m} min`)} onChange={(durationMinutes) => setDraft({ ...draft, durationMinutes })} />
       </SettingCard>
 

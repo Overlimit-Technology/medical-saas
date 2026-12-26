@@ -985,6 +985,15 @@ export const DEFAULT_ATTENTION_TYPES: AttentionTypeDef[] = [...SPECIALTY_ATTENTI
 
 // ------------------------------------------------------------------- formatos de nota
 
+/** Cómo se le explica cada formato a quien lo elige. */
+export const NOTE_STYLES: Record<NoteFormat, { label: string; hint: string }> = {
+  soap: { label: "En 4 partes", hint: "Qué cuenta, qué ves, qué piensas y qué harás (SOAP)." },
+  dap: { label: "En 3 partes", hint: "Qué pasó, qué piensas y qué sigue (DAP)." },
+  birp: { label: "Por sesión", hint: "Cómo llegó, qué hiciste, cómo respondió y qué sigue (BIRP)." },
+  free: { label: "Libre", hint: "Un solo espacio para escribir." },
+  none: { label: "Sin nota", hint: "Solo las preguntas de arriba." },
+};
+
 export const NOTE_FORMATS: Record<NoteFormat, { label: string; fields: Array<{ id: string; label: string; placeholder: string }> }> = {
   soap: {
     label: "SOAP",

@@ -1,3 +1,4 @@
+import { FROM_WAITLIST } from "@/lib/agenda/visitNote";
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { chileDateString, formatChile } from "@/lib/chileTime";
@@ -367,7 +368,7 @@ export const WaitlistService = {
             status: "CONFIRMED",
             confirmedAt: now,
             confirmedVia: "link",
-            notes: "Desde la lista de espera.",
+            notes: FROM_WAITLIST,
           },
           select: { id: true },
         });

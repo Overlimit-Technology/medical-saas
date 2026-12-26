@@ -1,3 +1,4 @@
+import { BOOKED_ONLINE } from "@/lib/agenda/visitNote";
 import { prisma } from "@/lib/prisma";
 import { formatChile } from "@/lib/chileTime";
 import { AuditService } from "@/server/audit/AuditService";
@@ -208,7 +209,7 @@ export const GroupSessionService = {
         boxId: s.boxId,
         startAt: s.startAt,
         endAt: s.endAt,
-        notes: opts.online ? `Sesión grupal: ${s.title}. Reserva online, pendiente de confirmación por recepción.` : `Sesión grupal: ${s.title}`,
+        notes: opts.online ? `Sesión grupal: ${s.title}. ${BOOKED_ONLINE}` : `Sesión grupal: ${s.title}`,
         createdBy: actorId,
         groupSessionId: s.id,
       });

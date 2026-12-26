@@ -1,5 +1,6 @@
 "use client";
 
+import { visitNote, visitReason } from "@/lib/agenda/visitNote";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Loader2, Play } from "lucide-react";
@@ -38,7 +39,8 @@ export default function StartGate({ state, actions, direct }: Props) {
   const signerName = another ? signer.trim() : patient.fullName;
   const can = canWrite && !cancelled && Boolean(type) && !missing.length && (Boolean(consent) || signerName.length >= 2);
   const last = history.timeline.find((v) => !v.reserved) ?? history.timeline[0];
-  const reason = appointment.notes?.trim() && appointment.notes.trim() !== "[demo]" ? appointment.notes.trim() : null;
+  const reason = visitReason(appointment.notes);
+  const origin = reason ? null : visitNote(appointment.notes);
 
   // Ya se tocó «Atender»: con todo listo no se pregunta de nuevo. La aceptación de la persona nunca se da por hecha.
   const tried = useRef(false);
@@ -80,6 +82,7 @@ export default function StartGate({ state, actions, direct }: Props) {
         <div className="mt-3 flex flex-wrap gap-1.5"><AllergyChip allergies={bootstrap.allergies} /></div>
         <dl className="mt-4 flex flex-col gap-2.5 text-[14.5px] leading-snug text-[#0d1b2a]">
           {reason ? <div><dt className="text-[13px] text-[#4a5c6d]">Motivo al agendar</dt><dd className="whitespace-pre-line">{reason}</dd></div> : null}
+          {origin ? <div><dt className="text-[13px] text-[#4a5c6d]">Cómo se agendó</dt><dd>{origin}</dd></div> : null}
           <div>
             <dt className="text-[13px] text-[#4a5c6d]">{last ? `Última atención, ${formatRelative(last.startedAt)}` : "Historial"}</dt>
             <dd>{!last ? "Es su primera atención en la clínica." : last.reserved ? reservedText(last.reserved) : last.diagnosis ?? last.chiefComplaint ?? "Sin diagnóstico anotado."}</dd>

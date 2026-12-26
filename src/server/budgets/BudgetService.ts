@@ -1,3 +1,4 @@
+import { fromBudget } from "@/lib/agenda/visitNote";
 import { createHash, randomBytes } from "node:crypto";
 import { Prisma, type Budget, type BudgetItem } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -244,7 +245,7 @@ async function ensurePlan(tx: Prisma.TransactionClient, b: BudgetWithItems, acce
         clinicId: b.clinicId,
         patientId: b.patientId,
         name: b.title.slice(0, 120),
-        notes: `Desde el presupuesto N.º ${b.number}`,
+        notes: fromBudget(b.number),
         startsAt: new Date(),
         createdBy: actorId,
         status: "ACTIVE",

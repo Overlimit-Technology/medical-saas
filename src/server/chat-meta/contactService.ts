@@ -1,3 +1,4 @@
+import { FROM_INBOX } from "@/lib/agenda/visitNote";
 import { prisma } from "@/lib/prisma";
 import { chileLocalToDate } from "@/lib/chileTime";
 import { hasPermission } from "@/lib/permissions";
@@ -239,7 +240,7 @@ export async function bookAppointment(
       startAt,
       endAt,
       createdBy: session.userId,
-      notes: "Agendada desde la bandeja de mensajes",
+      notes: FROM_INBOX,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "No se pudo agendar.";
