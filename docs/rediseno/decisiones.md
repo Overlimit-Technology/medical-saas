@@ -436,6 +436,8 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-306 | **Las notas que escribe la app en una cita no llegan a la ficha** (`src/lib/agenda/visitNote.ts`). Antes, «Reserva online. Pendiente de confirmación…» aparecía como motivo de la consulta y podía quedar en el documento firmado. |
 | D-307 | Mandar una campaña por WhatsApp pide el permiso de campañas **y** el de responder WhatsApp, porque muestra a quienes ya escribieron. |
 | D-308 | En celular, «Agendar» queda fijo abajo, la pestaña elegida siempre se ve entera y la reserva por internet baja sola a las horas. |
+| D-309 | En la sala kine, alergias y contraindicaciones se anotan ahí mismo («No tiene» o «Anotar»). Quedan en los antecedentes de siempre, con la persona del PIN como autora. Sin autorización de reemplazo no se pueden tocar. |
+| D-310 | La consulta muestra a qué viene la persona («Viene a») cuando la cita lo tiene. |
 
 ## CRM · Comentarios de Instagram · 2026-12-06
 
