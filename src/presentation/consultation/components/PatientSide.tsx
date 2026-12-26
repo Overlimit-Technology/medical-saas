@@ -1,5 +1,6 @@
 "use client";
 
+import { BACKGROUND_FIELDS } from "@/lib/clinical/background";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, FileText, Lock } from "lucide-react";
@@ -9,7 +10,7 @@ import type { AttentionCopy } from "@/lib/clinical/attentionCopy";
 import { reservedText } from "@/lib/clinical/careReasons";
 import { CLINICAL_UNLOCKED_EVENT } from "@/presentation/clinical/ClinicalLock";
 import { ErrorState, SidePanel, Skeleton } from "@/presentation/ui";
-import type { BackgroundKey, VisitProps } from "../ConsultationViewModel";
+import type { VisitProps } from "../ConsultationViewModel";
 import { chileDateString, readableDay } from "@/lib/chileTime";
 import { formatTime, vitalRows } from "../consultation.utils";
 import { ui } from "../consultation.ui";
@@ -17,14 +18,6 @@ import AttentionDocument, { type Correction } from "./AttentionDocument";
 import { GrowArea } from "./SectionField";
 
 const day = (iso: string) => readableDay(chileDateString(new Date(iso)));
-
-const BACKGROUND: Array<{ key: BackgroundKey; label: string; none: string; placeholder: string }> = [
-  { key: "allergies", label: "Alergias", none: "Sin alergias conocidas", placeholder: "Penicilina, látex…" },
-  { key: "diseases", label: "Enfermedades", none: "Sin enfermedades crónicas", placeholder: "Hipertensión, diabetes…" },
-  { key: "medications", label: "Medicamentos que toma", none: "Sin medicación habitual", placeholder: "Losartán 50 mg cada 24 h…" },
-  { key: "surgeries", label: "Cirugías", none: "Sin cirugías", placeholder: "Apendicectomía 2015…" },
-  { key: "contraindications", label: "Contraindicaciones", none: "Sin contraindicaciones", placeholder: "Marcapasos, embarazo…" },
-];
 
 const card = "min-w-0 rounded-[22px] border border-[#dce3e8] bg-[#ffffff] p-4 shadow-[0_1px_2px_rgba(13,27,42,0.05)]";
 const title = "font-display text-[15px] font-bold tracking-[-0.2px] text-[#0d1b2a]";
@@ -34,7 +27,7 @@ const VISITS_SHOWN = 4;
 export default function PatientSide({ state, actions, readOnly }: VisitProps) {
   const { bootstrap, background, allergies } = state;
   const { history } = bootstrap;
-  const inherited = !background.updatedAt && BACKGROUND.some((f) => background[f.key]?.trim());
+  const inherited = !background.updatedAt && BACKGROUND_FIELDS.some((f) => background[f.key]?.trim());
   const measured = vitalRows(Object.fromEntries(Object.entries(history.lastVitals).map(([key, r]) => [key, r?.value])));
   const plan = history.plans.find((p) => p.status === "ACTIVE");
 
@@ -53,7 +46,7 @@ export default function PatientSide({ state, actions, readOnly }: VisitProps) {
           </div>
         ) : null}
         <div className="mt-2.5 flex flex-col gap-3">
-          {BACKGROUND.map((f) => {
+          {BACKGROUND_FIELDS.map((f) => {
             const value = background[f.key] ?? "";
             const alert = f.key === "allergies" ? allergies.status === "recorded" || allergies.status === "unreadable" : f.key === "contraindications" && Boolean(value.trim()) && !/^sin /i.test(value);
             return (

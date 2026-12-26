@@ -4,7 +4,8 @@ export const FROM_WAITLIST = "Desde la lista de espera.";
 export const FROM_INBOX = "Agendada desde la bandeja de mensajes";
 export const fromBudget = (number: number | string) => `Desde el presupuesto N.º ${number}`;
 
-const OLD_ONLINE = /Reserva online[.,] pendiente de confirmación por recepción\.?/i;
+// Las reservas hechas antes del 26-12-2026 traen este texto, con o sin tildes.
+const OLD_ONLINE = /Reserva online[.,] pendiente de confirmaci[oó]n por recepci[oó]n\.?/i;
 const BY_THE_APP = [/Reservó por internet\.?/, /Desde la lista de espera\.?/, /Agendada desde la bandeja de mensajes\.?/, /Desde el presupuesto N\.º \S+/];
 
 /** Nota de la cita para mostrar. Las reservas antiguas decían «pendiente» aunque recepción ya las hubiera confirmado. */

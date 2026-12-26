@@ -9,7 +9,8 @@ import type { AttentionTypeDef } from "@/lib/clinical/attentionTypes";
 import { SALA_TYPES, SESSION_KEY, isSalaType, missingToClose, shortSession, type Values } from "@/lib/sala-kine/ficha";
 import { BLOCK_SYSTEM, ConsultationsService } from "@/server/consultations/ConsultationsService";
 import { currentVersion } from "@/server/clinical/ClinicalVersions";
-import { patientAllergies } from "@/server/clinical/patientBackground";
+import { patientAllergies, writeBackground } from "@/server/clinical/patientBackground";
+import type { AlertKey } from "@/lib/clinical/background";
 import { ClinicalHistoryService } from "@/server/clinical/ClinicalHistoryService";
 import { ConsentRequestService } from "@/server/consents/ConsentRequestService";
 import { decryptField } from "@/server/security/fieldCrypto";
@@ -28,7 +29,7 @@ async function visitsOf(clinicId: string, appointmentId: string) {
   const visits = await prisma.clinicalVisit.findMany({
     where: { clinicId, appointmentId },
     orderBy: { startedAt: "desc" },
-    select: { id: true, doctorId: true, startedAt: true, attentionTypeKey: true, attentionSnapshot: true, doctor: { select: { email: true, profile: { select: { firstName: true, lastName: true } } } }, observations: { where: { codeSystem: BLOCK_SYSTEM }, select: { code: true, valueString: true, status: true } } },
+    select: { id: true, doctorId: true, startedAt: true, closedAt: true, attentionTypeKey: true, attentionSnapshot: true, doctor: { select: { email: true, profile: { select: { firstName: true, lastName: true } } } }, observations: { where: { codeSystem: BLOCK_SYSTEM }, select: { code: true, valueString: true, status: true } } },
   });
   const finals = new Set((await prisma.observation.findMany({ where: { clinicalVisitId: { in: visits.map((v) => v.id) }, status: { not: "PRELIMINARY" } }, select: { clinicalVisitId: true }, distinct: ["clinicalVisitId"] })).map((o) => o.clinicalVisitId));
   return { open: visits.find((v) => !finals.has(v.id)) ?? null, closed: visits.find((v) => finals.has(v.id)) ?? null };
@@ -47,19 +48,19 @@ async function previousOf(clinicId: string, patientId: string, appointmentId: st
 }
 
 /** Sus alergias salen del mismo lugar que en la consulta. No poder leerlas se dice: no es lo mismo que no tener. */
+const UNREADABLE = "No pudimos leerlas. Pregúntale y avísale a administración.";
 async function alertsOf(clinicId: string, patientId: string) {
   const [allergies, row] = await Promise.all([
     patientAllergies(clinicId, patientId),
     prisma.patientBackground.findFirst({ where: { patientId, clinicId }, select: { data: true } }),
   ]);
-  const unreadable = "No pudimos leerlas. Pregúntale y avísale a administración.";
   let contraindications = "";
   try {
     contraindications = row ? ((JSON.parse(decryptField(row.data)) as Record<string, string>).contraindications ?? "") : "";
   } catch {
-    contraindications = unreadable;
+    contraindications = UNREADABLE;
   }
-  return { allergies: allergies.status === "unreadable" ? unreadable : allergies.text, contraindications };
+  return { allergies: allergies.status === "unreadable" ? UNREADABLE : allergies.text, contraindications };
 }
 
 function assertTypeAllowed(grant: SalaGrant, key: string) {
@@ -89,6 +90,8 @@ export const SalaFicha = {
       patient: { name: `${patient.firstName} ${patient.lastName}`.trim(), age: ageOf(patient.birthDate) },
       startAt: appt.startAt.toISOString(),
       alerts,
+      // Sin autorización no se tocan los antecedentes; lo que no se pudo leer no se pisa desde aquí.
+      canNote: { allergies: !limited && alerts.allergies !== UNREADABLE, contraindications: !limited && alerts.contraindications !== UNREADABLE },
     };
     if (!open && closed) {
       if (limited) throw new SalaError("Esta sesión ya está cerrada.", 409);
@@ -100,7 +103,7 @@ export const SalaFicha = {
         type: snapshotOf(closed.attentionSnapshot),
         values: valuesOf(closed.observations.filter((o) => o.status === "FINAL")),
         author: personName(closed.doctor),
-        startedAt: closed.startedAt.toISOString(),
+        closedAt: closed.closedAt?.toISOString() ?? null,
         corrections: addenda.map((a) => ({ id: a.id, text: decryptField(a.text), at: a.createdAt.toISOString(), author: personName(authors.find((u) => u.id === a.authorId)) })),
       };
     }
@@ -168,6 +171,13 @@ export const SalaFicha = {
       input: { draft: { sections: {}, vitals: {}, blocks: {} }, outcome: "COMPLETED", followUp: null, charge: null },
     });
     await SalaAccess.finish(grant.replacementId);
+  },
+
+  /** Alergias y contraindicaciones, en el momento en que se preguntan. Quedan en sus antecedentes de siempre. */
+  async note(clinicId: string, grant: SalaGrant, input: { key: AlertKey; text: string }) {
+    if (grant.mode === "limited") throw new SalaError("Sin autorización solo puedes registrar la sesión de hoy.", 403);
+    if ((await alertsOf(clinicId, grant.patientId))[input.key] === UNREADABLE) throw new SalaError(UNREADABLE, 409);
+    await writeBackground({ clinicId, patientId: grant.patientId, authorId: grant.professional.id, changes: { [input.key]: input.text } });
   },
 
   async correct(clinicId: string, grant: SalaGrant, text: string) {

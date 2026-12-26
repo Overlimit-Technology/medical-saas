@@ -17,6 +17,7 @@ const action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("start"), appointmentId, typeKey: z.string().min(1).max(80), signerName: z.string().trim().min(2).max(120).nullable().optional() }),
   draft.extend({ action: z.literal("close") }),
   z.object({ action: z.literal("correct"), appointmentId, text: z.string().max(8000) }),
+  z.object({ action: z.literal("note"), appointmentId, key: z.enum(["allergies", "contraindications"]), text: z.string().trim().min(2).max(500) }),
   z.object({ action: z.literal("touch"), appointmentId }),
 ]);
 
@@ -51,6 +52,9 @@ export async function POST(req: Request) {
     if (d.action === "start") {
       await SalaFicha.start(session.clinicId, grant, d);
       await ClinicalAccessService.log({ ...entry, action: "EDIT" });
+    } else if (d.action === "note") {
+      await SalaFicha.note(session.clinicId, grant, d);
+      await ClinicalAccessService.log({ ...entry, action: "EDIT", resource: "patient.background", resourceId: grant.patientId });
     } else if (d.action === "correct") {
       await SalaFicha.correct(session.clinicId, grant, d.text);
       await ClinicalAccessService.log({ ...entry, action: "EDIT" });

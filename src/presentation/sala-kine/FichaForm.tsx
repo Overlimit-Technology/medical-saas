@@ -5,6 +5,7 @@ import { Copy, Plus, TriangleAlert, X } from "lucide-react";
 import { Button, Input, Textarea, cn } from "@/presentation/ui";
 import AttentionFieldInput, { displayValue } from "@/presentation/consultation/components/AttentionFieldInput";
 import { NOTE_FORMATS, type AttentionField } from "@/lib/clinical/attentionTypes";
+import { ALERT_FIELDS, type AlertKey } from "@/lib/clinical/background";
 import { F, SESSION_KEY, copyPrevious, missingToClose, noteRequired, readExercises, writeExercises, type Exercise, type Values } from "@/lib/sala-kine/ficha";
 import { dayOf, hourOf, type Ficha } from "./salaApi";
 
@@ -12,21 +13,60 @@ type Open = Extract<Ficha, { state: "open" }>;
 type New = Extract<Ficha, { state: "new" }>;
 type Closed = Extract<Ficha, { state: "closed" }>;
 
-export function Alerts({ ficha }: { ficha: Ficha }) {
-  const items = [["Alergias", ficha.alerts.allergies], ["Contraindicaciones", ficha.alerts.contraindications]] as const;
+type SaveNote = (key: AlertKey, text: string) => Promise<string | null>;
+
+/** Alergias y contraindicaciones. Si nadie las ha preguntado, se anotan aquí mismo. */
+export function Alerts({ ficha, onSave }: { ficha: Ficha; onSave: SaveNote }) {
   return (
-    <dl className="flex flex-col gap-1 rounded-2xl border border-line bg-surface-2 px-3 py-2.5 text-sm">
-      {items.map(([label, value]) => {
-        const alert = Boolean(value.trim()) && !/^(sin|no|ninguna?)\b/i.test(value.trim());
-        return (
-          <div key={label} className={cn("flex items-start gap-1.5", alert ? "font-medium text-danger" : "text-ink-2")}>
-            {alert ? <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> : null}
-            <dt className="shrink-0">{label}:</dt>
-            <dd className="min-w-0 whitespace-pre-line break-words">{value.trim() || "sin registro, pregúntale"}</dd>
-          </div>
-        );
-      })}
-    </dl>
+    <div className="flex flex-col gap-2 rounded-2xl border border-line bg-surface-2 px-3 py-2.5 text-sm">
+      {ALERT_FIELDS.map((f) => (
+        <Alert key={f.key} field={f} value={ficha.alerts[f.key].trim()} onSave={ficha.canNote[f.key] ? (text) => onSave(f.key, text) : null} />
+      ))}
+    </div>
+  );
+}
+
+const linkish = "min-h-8 rounded-full px-1.5 font-semibold text-accent-strong hover:underline disabled:opacity-60";
+
+function Alert({ field, value, onSave }: { field: (typeof ALERT_FIELDS)[number]; value: string; onSave: ((text: string) => Promise<string | null>) | null }) {
+  const [text, setText] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const alert = Boolean(value) && !/^(sin|no|ninguna?)\b/i.test(value);
+  const save = async (next: string) => {
+    if (!onSave || busy) return;
+    setBusy(true);
+    const failed = await onSave(next);
+    setBusy(false);
+    setError(failed);
+    if (!failed) setText(null);
+  };
+  return (
+    <div>
+      <div className={cn("flex flex-wrap items-center gap-x-1.5", alert ? "font-medium text-danger" : "text-ink-2")}>
+        {alert ? <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden /> : null}
+        <span className="shrink-0">{field.label}:</span>
+        <span className="min-w-0 whitespace-pre-line break-words">{value || "pregúntale"}</span>
+        {onSave && text === null ? (
+          value ? (
+            <button type="button" className={cn(linkish, "ml-auto")} aria-label={`Cambiar ${field.label.toLowerCase()}`} onClick={() => setText(value)}>Cambiar</button>
+          ) : (
+            <span className="ml-auto flex">
+              <button type="button" disabled={busy} className={linkish} aria-label={field.none} onClick={() => void save(field.none)}>No tiene</button>
+              <button type="button" disabled={busy} className={linkish} aria-label={`Anotar ${field.label.toLowerCase()}`} onClick={() => setText("")}>Anotar</button>
+            </span>
+          )
+        ) : null}
+      </div>
+      {text !== null ? (
+        <form className="mt-1.5 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim().length > 1) void save(text.trim()); }}>
+          <Input autoFocus value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder={field.placeholder} aria-label={field.label} className="min-w-40 flex-1" />
+          <Button type="submit" size="sm" loading={busy} disabled={text.trim().length < 2}>Guardar</Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => { setText(null); setError(null); }}>Cancelar</Button>
+        </form>
+      ) : null}
+      {error ? <p role="alert" className="mt-1 text-danger">{error}</p> : null}
+    </div>
   );
 }
 
@@ -159,7 +199,7 @@ export function ClosedView({ ficha, busy, onCorrect }: { ficha: Closed; busy: bo
   const fields: AttentionField[] = ficha.type ? [...ficha.type.blocks.flatMap((b) => b.fields), ...NOTE_FORMATS[ficha.type.noteFormat].fields.map((f) => ({ id: f.id, label: f.label, kind: "longtext" as const }))] : [];
   return (
     <div className="flex flex-col gap-4">
-      <p className="rounded-2xl bg-accent-soft px-3 py-2.5 text-sm text-ink">Terminada · {ficha.author} · {hourOf(ficha.startedAt)}</p>
+      <p className="rounded-2xl bg-accent-soft px-3 py-2.5 text-sm text-ink">Terminada{ficha.closedAt ? ` a las ${hourOf(ficha.closedAt)}` : ""} · {ficha.author}</p>
       <dl className="flex flex-col gap-3">
         {fields.filter((f) => ficha.values[f.id]).map((f) => (
           <div key={f.id}>

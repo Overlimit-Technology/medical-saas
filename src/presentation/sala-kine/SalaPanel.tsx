@@ -12,6 +12,7 @@ import { Dumbbell, Lock, X } from "lucide-react";
 import { PackageMinus } from "lucide-react";
 import { openLowStock } from "@/presentation/inventory/api";
 import { Button, IconButton, Skeleton, cn, useToast } from "@/presentation/ui";
+import type { AlertKey } from "@/lib/clinical/background";
 import type { Values } from "@/lib/sala-kine/ficha";
 import { SESSION_BACK_EVENT } from "@/presentation/shell/useShell";
 import PinEntry from "./PinEntry";
@@ -237,6 +238,23 @@ export default function SalaPanel({ target, onTarget, onHide }: { target: string
     return true;
   };
 
+  /** Anota alergias o contraindicaciones sin tocar lo que se está escribiendo abajo. */
+  const note = async (key: AlertKey, text: string) => {
+    touch();
+    const id = current.current?.appointmentId;
+    if (!id) return "La ficha se bloqueó. Pon tu PIN para seguir.";
+    const r = await sala<Ficha>("/ficha", "POST", { action: "note", appointmentId: id, key, text });
+    if (!r.ok) {
+      if (r.status === 423) lockedOut(r.error);
+      return r.error;
+    }
+    if (current.current?.appointmentId === id) {
+      current.current = { ...current.current, alerts: r.item.alerts, canNote: r.item.canNote };
+      setFicha(current.current);
+    }
+    return null;
+  };
+
   const people = useMemo(() => {
     const order = { sala: 0, llegar: 1, listas: 2 } as const;
     return [...(data?.people ?? [])].sort((a, b) => order[a.lane ?? "listas"] - order[b.lane ?? "listas"] || a.startAt.localeCompare(b.startAt));
@@ -270,7 +288,7 @@ export default function SalaPanel({ target, onTarget, onHide }: { target: string
                   {ficha.state === "open" ? <span role="status" className={cn("shrink-0 text-xs", save === "error" ? "font-semibold text-danger" : "text-ink-3")}>{save === "saving" ? "Guardando…" : save === "error" ? "Sin guardar" : "Guardado"}</span> : null}
                 </div>
                 {ficha.mode === "limited" ? <p className="rounded-2xl bg-surface-2 px-3 py-2 text-sm text-ink-2">Sin autorización: puedes anotar la sesión de hoy, sin ver el historial.</p> : null}
-                <Alerts ficha={ficha} />
+                <Alerts key={`${ficha.appointmentId}-antecedentes`} ficha={ficha} onSave={note} />
                 {ficha.state === "new" ? <StartForm key={ficha.appointmentId} ficha={ficha} busy={busy} onStart={(typeKey, signerName) => void act({ action: "start", typeKey, signerName })} /> : null}
                 {ficha.state === "open" ? <OpenForm key={ficha.appointmentId} ficha={ficha} values={values} onChange={change} busy={busy} error={error} onClose={() => void act({ action: "close", values: {}, baseVersion: null }).then((ok) => ok && toast({ tone: "success", message: "Sesión terminada y guardada." }))} /> : null}
                 {ficha.state === "closed" ? <ClosedView key={ficha.appointmentId} ficha={ficha} busy={busy} onCorrect={(text) => act({ action: "correct", text })} /> : null}

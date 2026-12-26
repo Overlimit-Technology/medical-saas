@@ -120,6 +120,12 @@ test("nadie se autoriza a sí mismo; el reemplazo vale para una cita y termina a
   await SalaFicha.correct(id.clinic, own, "Fue rodilla izquierda");
   const view = await SalaFicha.read(id.clinic, own);
   assert.ok(view.state === "closed" && view.corrections.length === 1);
+  assert.ok(view.closedAt && Date.now() - new Date(view.closedAt).getTime() < 60_000, "dice a qué hora terminó, no a qué hora empezó");
+  // Lo que se anota en la sala queda en sus antecedentes, con la persona del PIN como autora, y no borra lo demás.
+  await SalaFicha.note(id.clinic, own, { key: "contraindications", text: "Marcapasos y prótesis de cadera" });
+  assert.deepEqual((await SalaFicha.read(id.clinic, own)).alerts, { allergies: "Látex", contraindications: "Marcapasos y prótesis de cadera" });
+  assert.equal((await prisma.patientBackground.findFirstOrThrow({ where: { clinicId: id.clinic } })).updatedById, id.ana);
+  await SalaFicha.note(id.clinic, own, { key: "contraindications", text: "Marcapasos" });
 });
 
 test("quien tiene el permiso o administra autoriza; rechazar no abre nada; si la cita cambia, deja de valer", async () => {
@@ -147,6 +153,8 @@ test("sin autorización: solo la sesión de hoy, alergias y contraindicaciones; 
   assert.ok(view.state === "new" && view.previous === null);
   assert.deepEqual(view.alerts, { allergies: "Látex", contraindications: "Marcapasos" });
   assert.ok(!JSON.stringify(view).includes("DATO-RESERVADO"));
+  assert.deepEqual(view.canNote, { allergies: false, contraindications: false });
+  await assert.rejects(SalaFicha.note(id.clinic, grant, { key: "allergies", text: "Ninguna" }), status(403));
   await assert.rejects(SalaFicha.start(id.clinic, grant, { typeKey: "kinesiologia.evaluacion" }), status(403));
   assert.ok(await prisma.internalAlert.count({ where: { clinicId: id.clinic, title: "Atención sin autorización en la sala" } }));
   // Lo que ya empezó la persona asignada no se ve ni se pisa.

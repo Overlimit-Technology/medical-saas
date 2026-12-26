@@ -80,7 +80,7 @@ test("un trabajo después de responder no bota la respuesta y Vercel lo espera",
 });
 
 test("las notas que escribe la app no llegan al motivo de la consulta", () => {
-  for (const note of ["Reserva online. Pendiente de confirmación por recepción.", BOOKED_ONLINE, FROM_WAITLIST, FROM_INBOX, fromBudget(12), "[demo]", "  ", null]) {
+  for (const note of ["Reserva online. Pendiente de confirmacion por recepcion.", "Reserva online. Pendiente de confirmación por recepción.", BOOKED_ONLINE, FROM_WAITLIST, FROM_INBOX, fromBudget(12), "[demo]", "  ", null]) {
     assert.equal(visitReason(note), null, String(note));
   }
   assert.equal(visitReason("Dolor de rodilla hace 2 semanas"), "Dolor de rodilla hace 2 semanas");
