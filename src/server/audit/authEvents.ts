@@ -18,7 +18,7 @@ async function inEachClinic(userId: string, fn: (clinicId: string) => Promise<vo
 
 export async function recordLogin(userId: string, req: Request) {
   try {
-    const meta = requestMeta(req);
+    const meta = await requestMeta(req);
     const device = deviceLabel(meta.userAgent);
     // Equipo o IP nuevos: ya entró antes, pero nunca desde esta IP con este navegador.
     const [before, known] = await Promise.all([
@@ -41,7 +41,7 @@ export async function recordLoginFailed(email: string, req: Request) {
   try {
     const user = await prisma.user.findFirst({ where: { email: { equals: email.trim(), mode: "insensitive" } }, select: { id: true } });
     if (!user) return;
-    const meta = requestMeta(req);
+    const meta = await requestMeta(req);
     await inEachClinic(user.id, (clinicId) =>
       AuditService.record({ clinicId, actorId: user.id, module: "auth", action: "login_failed", security: true, summary: "Intentó entrar con una contraseña equivocada", ...meta })
     );
@@ -51,7 +51,7 @@ export async function recordLoginFailed(email: string, req: Request) {
 }
 
 export async function recordPasswordChanged(userId: string, req: Request) {
-  const meta = requestMeta(req);
+  const meta = await requestMeta(req);
   await inEachClinic(userId, (clinicId) =>
     AuditService.record({ clinicId, actorId: userId, module: "auth", action: "password_changed", security: true, summary: "Cambió su contraseña", ...meta })
   ).catch((error) => console.error("[audit] cambio de contraseña", error));

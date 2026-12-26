@@ -10,7 +10,11 @@ export const dynamic = "force-dynamic";
 const schema = z.object({ reason: z.string().trim().min(5, "Escribe el motivo de la revocación.").max(500) });
 
 /** PA04 · Revoca un consentimiento; el motivo es obligatorio y queda en el Historial. */
-export async function POST(req: Request, { params }: { params: { id: string; consentId: string } }) {
+export async function POST(
+  req: Request,
+  props: { params: Promise<{ id: string; consentId: string }> }
+) {
+  const params = await props.params;
   try {
     const session = await consentStaffSession();
     if (!canSeeClinical(session)) requireAction(session, "PATIENTS", "edit");

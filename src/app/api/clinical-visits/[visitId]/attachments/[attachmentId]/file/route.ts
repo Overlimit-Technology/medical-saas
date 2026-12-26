@@ -11,7 +11,11 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** PA03 · Archivo de un adjunto de la atención, por la ruta autenticada (sin URL pública), con registro de acceso. */
-export async function GET(_req: Request, { params }: { params: { visitId: string; attachmentId: string } }) {
+export async function GET(
+  _req: Request,
+  props: { params: Promise<{ visitId: string; attachmentId: string }> }
+) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     if (!canSeeClinical(session)) throw new Error("Acceso denegado.");

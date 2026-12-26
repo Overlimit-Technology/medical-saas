@@ -13,7 +13,8 @@ import { DOCUMENT_TYPE_META, type DocumentTemplateType } from "@/lib/documents/d
 
 export const dynamic = "force-dynamic";
 
-export default async function PortalDocumentos({ params }: { params: { slug: string } }) {
+export default async function PortalDocumentos(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const ctx = await requirePortalPage(params.slug);
   const [docs, issued, pendingConsents, imaging] = await Promise.all([
     PortalService.documents(ctx),

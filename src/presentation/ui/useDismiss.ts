@@ -6,7 +6,7 @@ import { useEffect, type RefObject } from "react";
  * Cierra un menú o un panel flotante al hacer clic fuera o con Escape. Los clics dentro de listas
  * desplegables (que se dibujan en un portal) no cuentan como "fuera".
  */
-export function useDismiss(open: boolean, close: () => void, ref: RefObject<HTMLElement>) {
+export function useDismiss(open: boolean, close: () => void, ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {

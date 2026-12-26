@@ -6,7 +6,8 @@ import { automationFail } from "@/server/automations/http";
 export const dynamic = "force-dynamic";
 
 /** OP01 · PATCH /api/automations/[id] {enabled?, name?, trigger?, offsetHours?, action?, config?}. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"]);
@@ -20,7 +21,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 /** OP01 · DELETE /api/automations/[id] → borra la regla y su registro (las tareas creadas se quedan). */
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"]);

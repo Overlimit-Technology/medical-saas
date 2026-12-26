@@ -3,7 +3,8 @@ import { requireClinicSession, requireRole } from "@/server/auth/requireSession"
 import { AttentionTypesService, attentionTypeInputSchema } from "@/server/clinical/AttentionTypesService";
 import { clinicalError } from "@/server/clinical/clinicalRoute";
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["DOCTOR", "ADMIN"]);
@@ -24,7 +25,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["DOCTOR", "ADMIN"]);

@@ -6,10 +6,11 @@ import { resourceFail } from "@/server/resources/http";
 import { StorageFullError, storageFullBody } from "@/server/storage/StorageService";
 
 export const dynamic = "force-dynamic";
-type Ctx = { params: { id: string; mid: string } };
+type Ctx = { params: Promise<{ id: string; mid: string }> };
 
 /** GET: el certificado de una mantención. Archivo privado: solo con sesión y permiso. */
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(_req: Request, props: Ctx) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "BOXES");
@@ -21,7 +22,8 @@ export async function GET(_req: Request, { params }: Ctx) {
 }
 
 /** POST (multipart, campo `file`): sube o reemplaza el certificado de una mantención. Hasta 10 MB. */
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "BOXES", "edit");

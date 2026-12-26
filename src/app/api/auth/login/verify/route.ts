@@ -35,7 +35,7 @@ const EXPIRED_MESSAGE = "La verificación venció. Vuelve a ingresar tu correo y
  * 5 fallos la cuenta queda bloqueada igual que con la contraseña.
  */
 export async function POST(req: Request) {
-  const meta = requestMeta(req);
+  const meta = await requestMeta(req);
   try {
     if (await isIpLimited(meta.ip)) {
       return NextResponse.json({ message: IP_LIMITED_MESSAGE, code: "IP_LIMITED" }, { status: 429 });
@@ -48,12 +48,12 @@ export async function POST(req: Request) {
     const pending = await readPendingTwoFactor();
     const user = pending ? await loadSessionUser(pending.u) : null;
     if (!pending || !user || user.status !== "ACTIVE" || user.sessionVersion !== pending.sv || !user.totp?.enabledAt) {
-      clearPendingTwoFactor();
+      await clearPendingTwoFactor();
       return NextResponse.json({ message: EXPIRED_MESSAGE, code: "EXPIRED" }, { status: 401 });
     }
 
     if (await lockedUntilFor(user.email)) {
-      clearPendingTwoFactor();
+      await clearPendingTwoFactor();
       return NextResponse.json({ message: LOCKED_MESSAGE, code: "LOCKED" }, { status: 429 });
     }
 
@@ -61,15 +61,15 @@ export async function POST(req: Request) {
     if (!result.ok) {
       const { lockedUntil } = await registerLoginFailure({ email: user.email, ip: meta.ip, userAgent: meta.userAgent });
       if (lockedUntil) {
-        clearPendingTwoFactor();
+        await clearPendingTwoFactor();
         return NextResponse.json({ message: LOCKED_MESSAGE, code: "LOCKED" }, { status: 429 });
       }
       return NextResponse.json({ message: INVALID_CODE_MESSAGE, code: "INVALID_CODE" }, { status: 401 });
     }
 
-    clearPendingTwoFactor();
+    await clearPendingTwoFactor();
     const { mfaSetup } = await issueStaffSession(user.id);
-    if (parsed.data.remember && !isSharedDevice()) {
+    if (parsed.data.remember && !(await isSharedDevice())) {
       await setTrustedDevice({ id: user.id, sessionVersion: user.sessionVersion, enabledAt: user.totp.enabledAt });
     }
     await registerLoginSuccess({ email: user.email, ip: meta.ip, userId: user.id });

@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   } catch {
     return back(`error=${encodeURIComponent("Solo Administración puede conectar pagos.")}`);
   }
-  const saved = cookies().get("zs_mp_state")?.value ?? "";
+  const saved = (await cookies()).get("zs_mp_state")?.value ?? "";
   const [state, clinicId] = saved.split(".");
   if (!state || state !== url.searchParams.get("state") || clinicId !== session.clinicId) return back(`error=${encodeURIComponent("La autorización no coincide. Intenta conectar de nuevo.")}`);
   const code = url.searchParams.get("code");

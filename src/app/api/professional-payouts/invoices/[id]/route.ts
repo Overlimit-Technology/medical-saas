@@ -14,7 +14,8 @@ const bodySchema = z.discriminatedUnion("action", [
   }),
 ]);
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const parsed = bodySchema.safeParse(await req.json());

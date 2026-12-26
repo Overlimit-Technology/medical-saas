@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   try {
     const device = await readDevice();
     if (device) {
-      const session = await readMgSession(cookies().get("mg_session")?.value);
+      const session = await readMgSession((await cookies()).get("mg_session")?.value);
       const closeAll =
         new URL(req.url).searchParams.get("scope") === "all" ||
         (await req.clone().formData().catch(() => null))?.get("scope") === "all";
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
         // Sin sesion (pantalla de bloqueo) no se toca la lista: solo "Cerrar todas" la vacia.
         if (closeAll || remaining.length < device.p.length) {
           if (remaining.length > 0) await writeDevice(device.clinicId, remaining);
-          else clearDevice();
+          else await clearDevice();
         }
         const user = session ? await loadUser({ id: session.userId }) : null;
         await AuditService.log(
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
   }
 
   // Clear auth session cookie
-  cookies().set("mg_session", "", {
+  (await cookies()).set("mg_session", "", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -43,10 +43,10 @@ export async function POST(req: Request) {
   });
 
   // La ficha abierta en la sala se cierra con la sesión.
-  clearSala();
+  await clearSala();
 
   // Clear clinic context cookie
-  cookies().set("mg_clinic", "", {
+  (await cookies()).set("mg_clinic", "", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

@@ -38,7 +38,8 @@ function consumeDaily(clinicId: string) {
  * Asistente de reservas. Interpreta el pedido y propone horas reales.
  * No crea reservas: eso lo hace /book con confirmacion explicita de la persona.
  */
-export async function POST(req: Request, { params }: { params: { key: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "assistant")) {
       return NextResponse.json(

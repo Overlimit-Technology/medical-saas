@@ -7,7 +7,8 @@ import { WebhookError, WebhookService } from "@/server/webhooks/WebhookService";
 export const dynamic = "force-dynamic";
 
 /** PATCH {active} · pausa o reactiva un destino. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"]);
@@ -22,7 +23,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 /** DELETE · elimina el destino y su historial de envíos. */
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"]);

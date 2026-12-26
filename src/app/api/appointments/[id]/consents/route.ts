@@ -5,7 +5,8 @@ import { consentFail, consentStaffSession } from "@/server/consents/consentHttp"
 export const dynamic = "force-dynamic";
 
 /** PA04 · Consentimientos que pide la cita y su estado (firmado, pendiente o falta). */
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await consentStaffSession();
     const attentionTypeKey = new URL(req.url).searchParams.get("attentionTypeKey");

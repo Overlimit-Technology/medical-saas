@@ -14,7 +14,8 @@ const schema = z.object({ action: z.enum(["call", "start", "back"]) });
  * atención ("start") o lo devuelve a la sala ("back"). Recepción lo ve al instante.
  * Solo el profesional de la cita o el Administrador; la cita debe ser de la sede y el paciente haber llegado.
  */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "AGENDA", "edit");

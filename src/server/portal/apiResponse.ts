@@ -9,7 +9,7 @@ export async function portalErrorResponse(error: unknown, fallback: string) {
     const status = /sesi[oó]n|no est[aá] disponible/i.test(error.message) ? 401 : 400;
     return NextResponse.json({ ok: false, error: error.message }, { status });
   }
-  await reportErrorNow(error, { source: "api", route: currentRoute() ?? fallback, status: 500 });
+  await reportErrorNow(error, { source: "api", route: (await currentRoute()) ?? fallback, status: 500 });
   return NextResponse.json({ ok: false, error: fallback }, { status: 500 });
 }
 

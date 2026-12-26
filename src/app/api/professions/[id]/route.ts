@@ -5,7 +5,8 @@ import { ProfessionsService } from "@/server/professions/ProfessionsService";
 
 const updateSchema = z.object({ name: z.string().trim().min(2).max(60) });
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "USERS");
@@ -21,7 +22,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "USERS");

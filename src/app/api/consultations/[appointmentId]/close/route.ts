@@ -9,7 +9,8 @@ import { clinicalError } from "@/server/clinical/clinicalRoute";
 
 // POST /api/consultations/:appointmentId/close -> cierra la consulta y ejecuta
 // lo acordado: proximo control o plan de sesiones, y cobro de la atencion.
-export async function POST(req: Request, { params }: { params: { appointmentId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ appointmentId: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["DOCTOR"]);

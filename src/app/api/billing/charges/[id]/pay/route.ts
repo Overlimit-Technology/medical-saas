@@ -7,7 +7,8 @@ import { payNow } from "@/server/billing/SubscriptionBillingService";
 export const dynamic = "force-dynamic";
 
 /** 3.5 · Pagar ahora un cobro con la tarjeta registrada. Solo ADMIN. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"]);

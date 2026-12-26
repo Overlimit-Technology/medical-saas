@@ -8,7 +8,8 @@ import { WebhookError, WebhookService } from "@/server/webhooks/WebhookService";
 export const dynamic = "force-dynamic";
 
 /** POST · envía un evento «ping» firmado al destino y devuelve lo que respondió. */
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"]);

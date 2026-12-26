@@ -35,6 +35,15 @@ const RENAMES = [
 ];
 
 const nextConfig = {
+  experimental: {
+    // Como el middleware revisa todos los pedidos a la API, Next guarda en memoria lo que se sube y, sobre su tope (10 MB),
+    // lo entrega CORTADO y sin dar error. Tiene que ser mayor que el archivo más pesado que acepta la app
+    // (DICOM_MAX_INSTANCE_BYTES, 100 MB). En Vercel lo pesado sube directo al almacenamiento y no pasa por aquí.
+    middlewareClientMaxBodySize: "110mb",
+    // Volver a una página vista hace menos de 30 segundos la muestra al tiro, igual que con Next 14 (desde la 15 el
+    // valor de fábrica es 0 y cada paso por el menú espera al servidor).
+    staleTimes: { dynamic: 30 },
+  },
   // PA18 · Cornerstone3D (visor DICOM): los decodificadores WASM son módulos de Emscripten que mencionan `fs` y
   // `path` solo para Node; en el navegador no se usan. Los .wasm se sirven como archivos del propio dominio.
   webpack(config, { isServer }) {

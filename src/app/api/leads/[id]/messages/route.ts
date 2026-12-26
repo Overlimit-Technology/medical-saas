@@ -4,7 +4,8 @@ import { requireAction } from "@/server/auth/requireAction";
 import { apiError } from "@/server/http/apiError";
 import { LeadsService } from "@/server/leads/LeadsService";
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "LEADS", "edit");

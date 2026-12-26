@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 const schema = z.object({ reason: z.string().trim().min(3, "Escribe el motivo.").max(300) });
 
 /** GC04 · Anula una orden sin resultados (queda con el motivo). */
-export async function POST(req: Request, { params }: { params: { orderId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ orderId: string }> }) {
+  const params = await props.params;
   try {
     const session = await examSession({ orderId: params.orderId });
     const body = schema.safeParse(await req.json().catch(() => null));

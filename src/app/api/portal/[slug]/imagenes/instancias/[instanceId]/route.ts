@@ -10,7 +10,11 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /** PA18 · Imagen de un estudio compartido, solo para el paciente dueño y mientras siga compartido. */
-export async function GET(_req: Request, { params }: { params: { slug: string; instanceId: string } }) {
+export async function GET(
+  _req: Request,
+  props: { params: Promise<{ slug: string; instanceId: string }> }
+) {
+  const params = await props.params;
   try {
     const ctx = await requirePortalApi(params.slug);
     const inst = await DicomReviewService.portalInstance(ctx.clinic.clinicId, ctx.patient.id, params.instanceId);

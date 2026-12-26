@@ -14,7 +14,8 @@ const bodySchema = z.object({
 });
 
 /** Paso 2 del registro: valida el codigo, crea la cuenta e inicia la sesion. */
-export async function POST(req: Request, { params }: { params: { slug: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "portalAuth")) return tooMany();
     const clinic = await requirePortalClinic(params.slug);

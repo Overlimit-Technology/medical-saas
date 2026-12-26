@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Presupuesto", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 /** GC08 · Página del enlace para revisar y aceptar un presupuesto desde el celular. */
-export default async function BudgetLinkPage({ params }: { params: { token: string } }) {
+export default async function BudgetLinkPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const token = decodeURIComponent(params.token);
   let info: BudgetPublicInfo | null = null;
   let error: string | null = null;

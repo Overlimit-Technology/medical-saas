@@ -87,7 +87,10 @@ async function toggleSurvey(enabled: boolean) {
 
 const SURVEY_PERIODS = [30, 90, 365];
 
-export default async function ReputacionPage({ searchParams }: { searchParams: { dias?: string; ok?: string; error?: string; elegir?: string } }) {
+export default async function ReputacionPage(
+  props: { searchParams: Promise<{ dias?: string; ok?: string; error?: string; elegir?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const session = await requireClinicSession();
   if (!hasPermission(session.role, session.permissions, "LEADS", session.isSuperAdmin)) redirect("/sin-acceso");
   const settings = await prisma.clinicSettings.findUnique({

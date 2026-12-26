@@ -37,7 +37,8 @@ async function view(clinicId: string) {
 }
 
 // GET /api/super-admin/clinics/:id/subscription -> PS03: plan de la sede, lo permitido y su uso.
-export async function GET(_req: Request, { params }: { params: { clinicId: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ clinicId: string }> }) {
+  const params = await props.params;
   const g = await requireSuperAdmin();
   if (!g.ok) return g.response;
   const clinic = await prisma.clinic.findUnique({ where: { id: params.clinicId }, select: { id: true } });
@@ -46,7 +47,8 @@ export async function GET(_req: Request, { params }: { params: { clinicId: strin
 }
 
 // PUT /api/super-admin/clinics/:id/subscription -> cambia plan, adicionales, módulos de IA y excepciones.
-export async function PUT(req: Request, { params }: { params: { clinicId: string } }) {
+export async function PUT(req: Request, props: { params: Promise<{ clinicId: string }> }) {
+  const params = await props.params;
   const g = await requireSuperAdmin();
   if (!g.ok) return g.response;
   const parsed = schema.safeParse(await req.json().catch(() => null));

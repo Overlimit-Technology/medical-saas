@@ -156,7 +156,7 @@ function DialogView({ item, isTop, onDone }: { item: DialogItem; isTop: boolean;
   }, [open, mounted, onDone, item.id]);
 
   const initial = item.kind === "prompt" ? inputRef : danger ? cancelRef : okRef;
-  useFocusTrap(panelRef, mounted && open && isTop, initial as React.RefObject<HTMLElement>);
+  useFocusTrap(panelRef, mounted && open && isTop, initial as React.RefObject<HTMLElement | null>);
 
   useEffect(() => {
     if (!open || !isTop) return;

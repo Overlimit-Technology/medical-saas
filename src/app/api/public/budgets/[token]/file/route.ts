@@ -9,7 +9,8 @@ export const runtime = "nodejs";
 const schema = z.object({ answer: z.string().trim().min(1).max(40) });
 
 /** GC08 · PDF del presupuesto desde el enlace (pide otra vez el dato de identidad; va por POST para no dejarlo en la URL). */
-export async function POST(req: Request, { params }: { params: { token: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   try {
     const body = schema.safeParse(await req.json().catch(() => null));
     if (!body.success) return NextResponse.json({ ok: false, error: "Escribe el dato que se pide." }, { status: 400 });

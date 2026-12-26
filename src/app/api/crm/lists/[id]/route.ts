@@ -6,7 +6,8 @@ import type { ContactFilters } from "@/lib/crm/contacts";
 import { listPatchSchema } from "../../schemas";
 
 /** PATCH /api/crm/lists/:id -> renombrar o reemplazar los filtros de una lista guardada. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "LEADS");
@@ -20,7 +21,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 /** DELETE /api/crm/lists/:id */
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "LEADS");

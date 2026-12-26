@@ -28,7 +28,7 @@ export async function POST(req: Request) {
       device.clinicId,
       device.p.map((p) => (p.u === session.userId ? { ...p, a: 0 } : p))
     );
-    clearSessionCookies();
+    await clearSessionCookies();
     const user = await loadUser({ id: session.userId });
     const reason = new URL(req.url).searchParams.get("reason") === "idle" ? "inactividad" : "manual";
     await AuditService.log("SESION_COMPARTIDA_BLOQUEO", user?.email ?? session.userId, `Pantalla bloqueada (${reason}).`);

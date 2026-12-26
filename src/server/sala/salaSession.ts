@@ -44,9 +44,9 @@ export async function verifySala(token: string | undefined, session: { userId: s
 const options = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/api" } as const;
 
 export async function writeSala(claims: SalaClaims) {
-  cookies().set(COOKIE, await signSala(claims), { ...options, maxAge: SALA_SECONDS });
+  (await cookies()).set(COOKIE, await signSala(claims), { ...options, maxAge: SALA_SECONDS });
 }
-export const readSala = (session: { userId: string; clinicId: string }) => verifySala(cookies().get(COOKIE)?.value, session);
-export function clearSala() {
-  cookies().set(COOKIE, "", { ...options, maxAge: 0 });
+export const readSala = async (session: { userId: string; clinicId: string }) => verifySala((await cookies()).get(COOKIE)?.value, session);
+export async function clearSala() {
+  (await cookies()).set(COOKIE, "", { ...options, maxAge: 0 });
 }

@@ -14,7 +14,8 @@ const schema = z.discriminatedUnion("action", [
 ]);
 
 /** PA02/PA15 · El paciente confirma, cancela o cambia la hora desde el enlace del recordatorio (sin sesión). */
-export async function POST(req: Request, { params }: { params: { token: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   if (await isPublicRateLimited(req, "selfService")) {
     return NextResponse.json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }, { status: 429 });
   }

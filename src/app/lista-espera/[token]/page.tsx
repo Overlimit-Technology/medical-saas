@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Hora disponible", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 /** PA16 · Página del enlace de la oferta: la persona en lista de espera toma o rechaza la hora que se liberó. */
-export default async function WaitlistOfferPage({ params }: { params: { token: string } }) {
+export default async function WaitlistOfferPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const token = decodeURIComponent(params.token);
   let data: Awaited<ReturnType<typeof WaitlistService.publicOffer>> | null = null;
   let error: string | null = null;

@@ -7,7 +7,8 @@ import { selfServiceRules } from "@/server/appointments/SelfService";
 
 export const dynamic = "force-dynamic";
 
-export default async function PortalReservar({ params }: { params: { slug: string } }) {
+export default async function PortalReservar(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const ctx = await requirePortalPage(params.slug);
   const doctors = await BookingService.listDoctors(ctx.clinic.clinicId);
   const [reasons, rules] = await Promise.all([bookingReasons(ctx.clinic.clinicId, doctors), selfServiceRules(ctx.clinic.clinicId)]);

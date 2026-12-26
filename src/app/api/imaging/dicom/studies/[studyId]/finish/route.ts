@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** PA18 · Cierra la importación: totales, espacio usado y la fila en Documentos. */
-export async function POST(req: Request, { params }: { params: { studyId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ studyId: string }> }) {
+  const params = await props.params;
   try {
     const session = await dicomWriter();
     const input = finishSchema.parse(await req.json().catch(() => ({})));

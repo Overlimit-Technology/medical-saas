@@ -22,13 +22,13 @@ const AnswersSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const sessionCookie = cookies().get("mg_session")?.value;
+    const sessionCookie = (await cookies()).get("mg_session")?.value;
     const session = await readMgSession(sessionCookie);
     if (!session) {
       return NextResponse.json({ ok: false, error: "No autorizado" }, { status: 401 });
     }
 
-    const clinicCookie = cookies().get("mg_clinic")?.value;
+    const clinicCookie = (await cookies()).get("mg_clinic")?.value;
     const clinic = await readMgClinic(clinicCookie);
     if (!clinic || clinic.userId !== session.userId) {
       return NextResponse.json({ ok: false, error: "Sesión de clínica inválida" }, { status: 401 });

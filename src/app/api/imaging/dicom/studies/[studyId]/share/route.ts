@@ -7,10 +7,11 @@ import { actorOf, dicomError, dicomReader } from "@/server/imaging/dicomRoute";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-type P = { params: { studyId: string } };
+type P = { params: Promise<{ studyId: string }> };
 
 /** PA18 · Estado de «Compartir con el paciente» (quién y cuándo). */
-export async function GET(_req: Request, { params }: P) {
+export async function GET(_req: Request, props: P) {
+  const params = await props.params;
   try {
     const session = await dicomReader();
     return NextResponse.json({ ok: true, ...(await DicomReviewService.shareState(actorOf(session), params.studyId)) });
@@ -20,7 +21,8 @@ export async function GET(_req: Request, { params }: P) {
 }
 
 /** Comparte o deja de compartir el estudio en el portal del paciente. Por defecto no se comparte. */
-export async function POST(req: Request, { params }: P) {
+export async function POST(req: Request, props: P) {
+  const params = await props.params;
   try {
     const session = await dicomReader();
     const parsed = z.object({ shared: z.boolean() }).safeParse(await req.json().catch(() => null));

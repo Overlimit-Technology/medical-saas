@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 const schema = z.object({ resolved: z.boolean() });
 
 /** PATCH /api/super-admin/errors/:id · marca un error como resuelto (o lo reabre). Si vuelve a pasar, se reabre solo. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const guard = await requireSuperAdmin();
   if (!guard.ok) return guard.response;
   const parsed = schema.safeParse(await req.json().catch(() => null));

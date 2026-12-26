@@ -15,7 +15,7 @@ export type SessionContext = {
 };
 
 async function readSessionCookie() {
-  const sessionCookie = cookies().get("mg_session")?.value;
+  const sessionCookie = (await cookies()).get("mg_session")?.value;
   const session = await readMgSession(sessionCookie);
   if (!session) {
     throw new Error("No autorizado.");
@@ -82,11 +82,11 @@ export class SubscriptionLockedError extends Error {
   }
 }
 
-function assertWritableRequest() {
+async function assertWritableRequest() {
   let method: string | null = null;
   let path = "";
   try {
-    const h = headers();
+    const h = await headers();
     method = h.get("x-zs-method");
     path = h.get("x-zs-path") ?? "";
   } catch {
@@ -114,7 +114,7 @@ export async function requireClinicSession(): Promise<SessionContext> {
     throw new Error(TWO_FACTOR_SETUP_MESSAGE);
   }
 
-  const clinicCookie = cookies().get("mg_clinic")?.value;
+  const clinicCookie = (await cookies()).get("mg_clinic")?.value;
   const clinic = await readMgClinic(clinicCookie);
   if (clinic && clinic.userId === session.userId) {
     // Una sede suspendida o cancelada por el super admin deja de operar aunque la cookie siga vigente.
@@ -131,7 +131,7 @@ export async function requireClinicSession(): Promise<SessionContext> {
     }
     // 3.5: suscripción impaga por 7 días = solo lectura. Se puede ver todo (fichas incluidas, por razones
     // clínicas) y pagar, pero no crear ni cambiar. El método lo pone el middleware en cada pedido a la API.
-    if (current.billingReadOnlyAt) assertWritableRequest();
+    if (current.billingReadOnlyAt) await assertWritableRequest();
     return {
       userId: session.userId,
       role: fresh.role,

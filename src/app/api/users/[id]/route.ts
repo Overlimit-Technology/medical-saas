@@ -4,7 +4,8 @@ import { apiError } from "@/server/http/apiError";
 import { TeamService } from "@/server/team/TeamService";
 
 /** Citas por venir a nombre de una persona, para avisar antes de sacarla del equipo. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["ADMIN"]);
@@ -14,7 +15,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   }
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     // Eliminar personas exige rol Administrador (decisiones.md D-28); el permiso USERS no basta.

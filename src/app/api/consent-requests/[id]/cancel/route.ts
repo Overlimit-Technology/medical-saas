@@ -13,7 +13,8 @@ const schema = z.object({ pin: z.string().max(12).optional() });
  * PA04 · Anula un pedido de firma. La tableta en recepción solo se cierra antes de firmar con el PIN de quien la abrió
  * (si tiene PIN); así el paciente no puede salir de la pantalla de firma por su cuenta.
  */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await consentStaffSession();
     const body = schema.safeParse(await req.json().catch(() => ({})));

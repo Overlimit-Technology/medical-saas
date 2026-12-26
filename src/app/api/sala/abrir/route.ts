@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     const d = parsed.data;
     const current = await readSala(session);
     // Una ficha a la vez: la anterior queda bloqueada aunque esta no llegue a abrirse.
-    clearSala();
+    await clearSala();
 
     let professionalId: string;
     let samePin: number | null = null;

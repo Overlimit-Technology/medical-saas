@@ -4,10 +4,11 @@ import { removeTariff, updateTariff } from "@/server/agreements/AgreementsServic
 import { agreementFail, badRequest, tariffSchema } from "@/server/agreements/agreementsHttp";
 
 export const dynamic = "force-dynamic";
-type Ctx = { params: { id: string; tariffId: string } };
+type Ctx = { params: Promise<{ id: string; tariffId: string }> };
 
 /** GC05 · PATCH: edita una tarifa (las ventas pasadas no cambian: guardan su copia). */
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const body = tariffSchema.safeParse(await req.json().catch(() => null));
@@ -20,7 +21,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
 }
 
 /** GC05 · DELETE: quita la tarifa (queda desactivada, no se borra). */
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     await removeTariff(session, params.id, params.tariffId);

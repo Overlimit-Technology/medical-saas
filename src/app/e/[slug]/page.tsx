@@ -14,7 +14,8 @@ async function load(slug: string): Promise<PublicEventData | null> {
 }
 
 /** Título, descripción y portada para la vista previa del link en WhatsApp, Instagram o un correo. */
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const data = await load(params.slug);
   if (!data) return { title: "Evento", robots: { index: false, follow: false } };
   const title = `${data.event.title} · ${data.clinic.name}`;
@@ -32,7 +33,11 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function PublicEventPage({ params, searchParams }: { params: { slug: string }; searchParams: { ref?: string } }) {
+export default async function PublicEventPage(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ ref?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const data = await load(params.slug);
   if (!data) {
     return (

@@ -6,7 +6,8 @@ import { requireClinicalUnlock } from "@/server/clinical/clinicalPin";
 import { clinicalError, logEditThrottled } from "@/server/clinical/clinicalRoute";
 
 // PUT /api/consultations/:appointmentId/background -> antecedentes generales del paciente de esa cita.
-export async function PUT(req: Request, { params }: { params: { appointmentId: string } }) {
+export async function PUT(req: Request, props: { params: Promise<{ appointmentId: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["DOCTOR"]);

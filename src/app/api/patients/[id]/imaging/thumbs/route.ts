@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** Miniaturas de una pantalla de la galería (`?ids=a,b,c`): el mismo permiso que abrir la imagen. */
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await dicomReader();
     await requireCareAccess(session, params.id);

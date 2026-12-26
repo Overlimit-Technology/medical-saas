@@ -7,7 +7,8 @@ import { eventErrorResponse, originOf } from "@/server/events/http";
 export const dynamic = "force-dynamic";
 
 /** POST { at? } -> envía ahora o programa. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "LEADS");

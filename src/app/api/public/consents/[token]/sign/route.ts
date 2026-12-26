@@ -15,7 +15,8 @@ const schema = z.object({
 });
 
 /** PA04 · Firma el consentimiento con el enlace. Un enlace firmado, anulado o vencido responde 410. */
-export async function POST(req: Request, { params }: { params: { token: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   try {
     if (Number(req.headers.get("content-length") ?? 0) > 500_000) return NextResponse.json({ ok: false, error: "La firma es demasiado grande." }, { status: 413 });
     const body = schema.safeParse(await req.json().catch(() => null));

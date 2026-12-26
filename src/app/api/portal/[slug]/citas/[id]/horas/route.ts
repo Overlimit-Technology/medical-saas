@@ -6,7 +6,8 @@ import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
 export const dynamic = "force-dynamic";
 
 /** F-015 · GET /api/portal/[slug]/citas/[id]/horas?from=YYYY-MM-DD&doctorId= → horas libres para mover la cita. */
-export async function GET(req: Request, { params }: { params: { slug: string; id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ slug: string; id: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "read")) return tooMany();
     const ctx = await requirePortalApi(params.slug);

@@ -24,7 +24,7 @@ export function portalSecret() {
 export async function setPortalSession(data: Omit<PortalSessionPayload, "kind" | "exp">) {
   const exp = Math.floor(Date.now() / 1000) + MAX_AGE_SECONDS;
   const value = await signPayload({ kind: "patient", ...data, exp }, portalSecret());
-  cookies().set(PORTAL_COOKIE, value, {
+  (await cookies()).set(PORTAL_COOKIE, value, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -34,7 +34,7 @@ export async function setPortalSession(data: Omit<PortalSessionPayload, "kind" |
 }
 
 export async function readPortalSession(): Promise<PortalSessionPayload | null> {
-  const value = cookies().get(PORTAL_COOKIE)?.value;
+  const value = (await cookies()).get(PORTAL_COOKIE)?.value;
   const payload = await verifyPayload<PortalSessionPayload>(value, portalSecret());
   if (!payload || payload.kind !== "patient") return null;
   if (typeof payload.exp !== "number" || payload.exp <= Math.floor(Date.now() / 1000)) return null;
@@ -42,6 +42,6 @@ export async function readPortalSession(): Promise<PortalSessionPayload | null> 
   return payload;
 }
 
-export function clearPortalSession() {
-  cookies().set(PORTAL_COOKIE, "", { httpOnly: true, path: "/", expires: new Date(0) });
+export async function clearPortalSession() {
+  (await cookies()).set(PORTAL_COOKIE, "", { httpOnly: true, path: "/", expires: new Date(0) });
 }

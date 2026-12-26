@@ -66,7 +66,7 @@ function secret() {
 }
 
 export async function readDevice(): Promise<DevicePayload | null> {
-  const raw = cookies().get(DEVICE_COOKIE)?.value;
+  const raw = (await cookies()).get(DEVICE_COOKIE)?.value;
   const device = (await verifyPayload<Record<string, never>>(raw, secret())) as unknown as DevicePayload | null;
   if (!device || device.v !== 1 || typeof device.clinicId !== "string") return null;
   if (typeof device.exp !== "number" || device.exp <= nowSeconds()) return null;
@@ -80,21 +80,21 @@ export async function readDevice(): Promise<DevicePayload | null> {
 
 export async function writeDevice(clinicId: string, profiles: DeviceProfile[]) {
   if (profiles.length === 0) {
-    clearDevice();
+    await clearDevice();
     return;
   }
   const exp = nowSeconds() + DEVICE_TTL_SECONDS;
   const value = await signPayload({ v: 1, clinicId, exp, p: profiles } as never, secret());
-  cookies().set(DEVICE_COOKIE, value, { ...cookieBase(), expires: new Date(exp * 1000) });
+  (await cookies()).set(DEVICE_COOKIE, value, { ...cookieBase(), expires: new Date(exp * 1000) });
 }
 
-export function clearDevice() {
-  cookies().set(DEVICE_COOKIE, "", { ...cookieBase(), expires: new Date(0) });
+export async function clearDevice() {
+  (await cookies()).set(DEVICE_COOKIE, "", { ...cookieBase(), expires: new Date(0) });
 }
 
-export function clearSessionCookies() {
-  cookies().set("mg_session", "", { ...cookieBase(), expires: new Date(0) });
-  cookies().set("mg_clinic", "", { ...cookieBase(), expires: new Date(0) });
+export async function clearSessionCookies() {
+  (await cookies()).set("mg_session", "", { ...cookieBase(), expires: new Date(0) });
+  (await cookies()).set("mg_clinic", "", { ...cookieBase(), expires: new Date(0) });
 }
 
 export async function getSharedConfig(clinicId: string) {
@@ -226,7 +226,7 @@ export async function checkPassword(
     );
   }
   const ok = hash ? await verifyPassword(password, hash) : false;
-  const meta = requestMeta();
+  const meta = await requestMeta();
   if (!ok) {
     await AuditService.log(FAILED_EVENT, key, "Contraseña incorrecta en equipo compartido");
     await registerLoginFailure({ email: key, ip: meta.ip, userAgent: meta.userAgent });
@@ -263,9 +263,9 @@ export async function issueSession(user: DbUser, clinicId: string, authAt: numbe
     },
     secret()
   );
-  cookies().set("mg_session", value, { ...cookieBase(), expires: new Date(exp * 1000) });
+  (await cookies()).set("mg_session", value, { ...cookieBase(), expires: new Date(exp * 1000) });
   const clinic = await createMgClinicToken({ userId: user.id, clinicId, setAt: nowSeconds(), exp });
-  cookies().set("mg_clinic", clinic, { ...cookieBase(), expires: new Date(exp * 1000) });
+  (await cookies()).set("mg_clinic", clinic, { ...cookieBase(), expires: new Date(exp * 1000) });
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
 }
 

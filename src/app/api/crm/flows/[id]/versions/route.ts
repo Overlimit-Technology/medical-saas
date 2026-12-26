@@ -6,7 +6,8 @@ import { eventErrorResponse } from "@/server/events/http";
 export const dynamic = "force-dynamic";
 
 /** GET -> versiones guardadas del flujo. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "LEADS");

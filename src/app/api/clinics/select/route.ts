@@ -9,7 +9,7 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  const sessionCookie = cookies().get("mg_session")?.value;
+  const sessionCookie = (await cookies()).get("mg_session")?.value;
   const session = await readValidSession(sessionCookie);
 
   if (!session) {

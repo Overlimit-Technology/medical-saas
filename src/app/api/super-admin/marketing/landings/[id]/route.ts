@@ -6,7 +6,8 @@ import { errorRespuesta, rangoDe, requireSuperAdmin } from "@/server/marketing/h
 export const dynamic = "force-dynamic";
 
 // Embudo de la landing: visitas, reproducciones del video por avance y clics en el botón
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     await requireSuperAdmin();
     const landing = await prisma.marketingLanding.findUnique({ where: { id: params.id }, select: { slug: true } });
@@ -18,7 +19,8 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   }
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     await requireSuperAdmin();
     await borrarLanding(params.id);

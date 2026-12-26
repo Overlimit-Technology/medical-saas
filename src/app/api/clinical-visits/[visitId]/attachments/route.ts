@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** PA03 · Adjuntos de una atención (solo personal clínico). */
-export async function GET(_req: Request, { params }: { params: { visitId: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ visitId: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     if (!canSeeClinical(session)) throw new Error("Acceso denegado.");
@@ -26,7 +27,8 @@ export async function GET(_req: Request, { params }: { params: { visitId: string
 }
 
 /** Sube un PDF o imagen de un examen a la atención (multipart: file, name). */
-export async function POST(req: Request, { params }: { params: { visitId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ visitId: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     if (!canSeeClinical(session)) throw new Error("Acceso denegado.");

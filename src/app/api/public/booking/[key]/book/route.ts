@@ -43,7 +43,8 @@ const bodySchema = z.object({
   website: z.string().max(0).optional(),
 });
 
-export async function POST(req: Request, { params }: { params: { key: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "book")) {
       return NextResponse.json(

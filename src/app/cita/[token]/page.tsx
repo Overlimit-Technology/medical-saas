@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Tu cita", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 /** PA02 · Página del enlace del recordatorio: confirmar o cancelar las citas de ese día. */
-export default async function AppointmentActionPage({ params }: { params: { token: string } }) {
+export default async function AppointmentActionPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const token = decodeURIComponent(params.token);
   let data: Awaited<ReturnType<typeof loadActionPage>> | null = null;
   let error: string | null = null;

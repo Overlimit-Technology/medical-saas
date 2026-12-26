@@ -35,7 +35,7 @@ const GENERIC_ERROR = "No se pudo iniciar sesión. Revisa tus credenciales.";
  * 6. Si todo está bien, reinicia el contador y crea la cookie de sesión httpOnly.
  */
 export async function POST(req: Request) {
-  const meta = requestMeta(req);
+  const meta = await requestMeta(req);
   let email = "";
   try {
     if (await isIpLimited(meta.ip)) {
@@ -60,10 +60,10 @@ export async function POST(req: Request) {
     const enabledAt = sessionUser.totp?.enabledAt ?? null;
     if (enabledAt && !(await isTrustedDevice({ id: sessionUser.id, sessionVersion: sessionUser.sessionVersion, enabledAt }))) {
       await setPendingTwoFactor(sessionUser.id, sessionUser.sessionVersion);
-      return NextResponse.json({ ok: true, mfaRequired: true, canRemember: !isSharedDevice() });
+      return NextResponse.json({ ok: true, mfaRequired: true, canRemember: !(await isSharedDevice()) });
     }
 
-    clearPendingTwoFactor();
+    await clearPendingTwoFactor();
     const { mfaSetup } = await issueStaffSession(user.id);
     await registerLoginSuccess({ email: user.email, ip: meta.ip, userId: user.id });
     await recordLogin(user.id, req);

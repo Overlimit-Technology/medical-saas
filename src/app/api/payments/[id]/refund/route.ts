@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 const schema = z.object({ amount: z.number().int().positive().nullable().optional(), reason: z.string().trim().min(3).max(300) });
 
 /** 3.3 · «Devolver» (total o parcial) un pago en línea. Solo ADMIN. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"]);

@@ -7,7 +7,8 @@ import { TaskRequestService } from "@/server/crm/TaskRequestService";
 const bodySchema = z.object({ decision: z.enum(["approve", "reject"]) });
 
 /** POST /api/crm/solicitudes/{id} -> aprueba (crea la tarea) o rechaza una solicitud. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "TAREAS");

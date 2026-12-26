@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 const schema = z.object({ supplies: z.array(z.object({ productId: z.string().min(1).max(60), quantity: z.number().int() })).max(40) });
 
 /** F-020 · PUT {supplies} → reemplaza los insumos por sesión de un tratamiento. */
-export async function PUT(req: Request, { params }: { params: { id: string } }) {
+export async function PUT(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const d = schema.parse(await req.json().catch(() => null));

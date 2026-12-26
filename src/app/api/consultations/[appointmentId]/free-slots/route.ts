@@ -17,7 +17,8 @@ const querySchema = z.object({
 });
 
 /** Horas libres para el próximo control; con `total`, las de un plan de sesiones completo. Nada clínico: solo la agenda. */
-export async function GET(req: Request, { params }: { params: { appointmentId: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ appointmentId: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["DOCTOR"]);

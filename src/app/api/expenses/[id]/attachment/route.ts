@@ -5,10 +5,11 @@ import { expenseFail } from "@/server/expenses/expensesHttp";
 import { StorageFullError, storageFullBody } from "@/server/storage/StorageService";
 
 export const dynamic = "force-dynamic";
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 /** GC02 · GET: descarga el respaldo privado del gasto (solo por aquí, con sesión y permiso). */
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(_req: Request, props: Ctx) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const file = await readAttachment(session, params.id);
@@ -26,7 +27,8 @@ export async function GET(_req: Request, { params }: Ctx) {
 }
 
 /** GC02 · POST (multipart, campo `file`): sube o reemplaza el respaldo (PDF o imagen, hasta 10 MB). */
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const form = await req.formData().catch(() => null);

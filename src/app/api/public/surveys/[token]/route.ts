@@ -17,7 +17,8 @@ const bodySchema = z.object({
 const STATUS: Record<SurveyError["code"], number> = { not_found: 404, not_attended: 409, already_answered: 409, expired: 410, invalid: 400 };
 
 /** POST /api/public/surveys/:token -> guarda la respuesta del paciente (una sola vez). */
-export async function POST(req: Request, { params }: { params: { token: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   if (await isPublicRateLimited(req, "book")) {
     return NextResponse.json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }, { status: 429 });
   }

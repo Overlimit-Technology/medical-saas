@@ -10,7 +10,8 @@ import { clinicHoursText } from "@/server/holidays/hoursText";
 export const dynamic = "force-dynamic";
 
 /** Datos publicos de la sede para la pagina de reservas. Nunca incluye datos de pacientes ni correos. */
-export async function GET(req: Request, { params }: { params: { key: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "read")) {
       return NextResponse.json({ ok: false, error: "Demasiadas solicitudes." }, { status: 429 });

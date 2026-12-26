@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 const schema = z.object({ itemIds: z.array(z.string().max(60)).max(60).nullish() });
 
 /** GC08 · Caja: crea el cobro de lo pendiente de un presupuesto aceptado (después se paga o se abona). */
-export async function POST(req: Request, { params }: { params: { budgetId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ budgetId: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "CAJA", "create");

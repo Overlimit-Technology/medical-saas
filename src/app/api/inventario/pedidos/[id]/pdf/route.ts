@@ -12,7 +12,8 @@ import { assertManage } from "@/server/inventory/InventoryService";
 export const dynamic = "force-dynamic";
 
 /** GET /api/inventario/pedidos/[id]/pdf → el pedido en una hoja con el logo de la clínica. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     assertManage(session);

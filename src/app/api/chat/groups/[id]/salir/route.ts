@@ -6,7 +6,8 @@ import { GroupChatError, GroupChatService } from "@/server/chat/GroupChatService
 export const dynamic = "force-dynamic";
 
 /** POST · salir del grupo. */
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     await GroupChatService.leave({ clinicId: session.clinicId, userId: session.userId, role: session.role }, params.id);

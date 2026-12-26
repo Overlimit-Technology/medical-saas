@@ -50,14 +50,14 @@ export async function POST(req: Request) {
 
     const config = await getSharedConfig(device.clinicId);
     if (!config.enabled) {
-      clearDevice();
+      await clearDevice();
       throw new SharedAuthError("La sede deshabilito las sesiones multiples en equipos compartidos.", 403, "DISABLED");
     }
 
     const target = device.p.find((p) => p.u === userId);
     if (!target) throw new SharedAuthError("Ese perfil no está en este equipo.", 404, "NOT_IN_DEVICE");
 
-    const session = await readMgSession(cookies().get("mg_session")?.value);
+    const session = await readMgSession((await cookies()).get("mg_session")?.value);
     const callerInDevice = !!session && device.p.some((p) => p.u === session.userId);
     if (session && callerInDevice && session.userId === userId) {
       return NextResponse.json({ ok: true, unchanged: true });

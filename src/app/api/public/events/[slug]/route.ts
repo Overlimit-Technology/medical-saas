@@ -6,7 +6,8 @@ import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
 export const dynamic = "force-dynamic";
 
 /** GET /api/public/events/:slug -> datos públicos del evento y cupos de sus próximas fechas. */
-export async function GET(req: Request, { params }: { params: { slug: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "read")) {
       return NextResponse.json({ ok: false, error: "Demasiadas consultas. Espera un momento." }, { status: 429 });

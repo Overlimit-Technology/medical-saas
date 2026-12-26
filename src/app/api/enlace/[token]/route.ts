@@ -6,7 +6,8 @@ import { reportError } from "@/server/monitoring/errorMonitor";
 export const dynamic = "force-dynamic";
 
 /** GET /api/portal/[token] -> resumen del paciente (citas, pagos, preferencias). Público con enlace personal. */
-export async function GET(req: Request, { params }: { params: { token: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   if (await isPublicRateLimited(req, "read")) return NextResponse.json({ ok: false, error: "Demasiadas solicitudes. Espera un minuto." }, { status: 429 });
   try {
     return NextResponse.json({ ok: true, data: await PortalLinkService.summary(params.token) });

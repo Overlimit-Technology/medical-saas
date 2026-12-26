@@ -3,7 +3,8 @@ import { apiError } from "@/server/http/apiError";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { TreatmentPlansService } from "@/server/treatment-plans/TreatmentPlansService";
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], ["AGENDA", "CLINICAL_VISITS"]);

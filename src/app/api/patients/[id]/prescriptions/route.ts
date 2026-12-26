@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** F-006 · GET: recetas del paciente (con ?setup=1, además lo que necesita el armador). */
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await rxSession({ patientId: params.id });
     const setup = new URL(req.url).searchParams.get("setup") ? await PrescriptionsService.setup(session, params.id) : null;
@@ -29,7 +30,8 @@ const schema = z.object({
 });
 
 /** F-006 · POST: emite la receta y su PDF. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await rxSession({ patientId: params.id });
     const body = schema.safeParse(await req.json().catch(() => null));

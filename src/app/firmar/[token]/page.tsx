@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Firmar consentimiento", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 /** PA04 · Página del enlace para firmar un consentimiento desde el celular. */
-export default async function SignConsentPage({ params }: { params: { token: string } }) {
+export default async function SignConsentPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const token = decodeURIComponent(params.token);
   let info: ConsentPublicInfo | null = null;
   let error: string | null = null;

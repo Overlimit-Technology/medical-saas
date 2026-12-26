@@ -56,7 +56,8 @@ function formatDateTime(value: Date) {
 }
 
 // GET /api/appointments/:id -> detalle; si es doctor, solo sus citas.
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], ["AGENDA", "CLINICAL_VISITS"]);
@@ -77,7 +78,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 // PATCH /api/appointments/:id -> actualiza.
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "AGENDA", "edit");
@@ -322,7 +324,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 // DELETE /api/appointments/:id -> cancela cita.
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "AGENDA", "delete");

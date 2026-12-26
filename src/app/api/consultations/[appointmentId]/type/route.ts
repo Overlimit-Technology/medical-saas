@@ -7,7 +7,8 @@ import { ConsultationsService } from "@/server/consultations/ConsultationsServic
 import { consultationTypeSchema } from "@/server/consultations/consultationSchemas";
 
 /** Cambia el tipo de una atención ya empezada, sin perder lo escrito. */
-export async function PUT(req: Request, { params }: { params: { appointmentId: string } }) {
+export async function PUT(req: Request, props: { params: Promise<{ appointmentId: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["DOCTOR"]);

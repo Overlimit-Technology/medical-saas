@@ -11,7 +11,8 @@ export const runtime = "nodejs";
  * PA07 · Vista previa del documento (PDF marcado como borrador; no se guarda). Los datos que faltan van en la
  * cabecera `X-Missing-Fields` (lista JSON codificada) para avisarlos antes de emitir.
  */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const { session, actor, needsReason } = await documentSession("edit", params.id);
     const body = documentInputSchema.safeParse(await req.json().catch(() => null));

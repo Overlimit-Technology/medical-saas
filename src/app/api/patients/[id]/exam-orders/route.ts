@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** GC04 · GET: órdenes de examen del paciente con sus resultados (con ?setup=1, además el catálogo y los laboratorios). */
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await examSession({ patientId: params.id });
     const items = await ExamOrdersService.list(session.clinicId, params.id);
@@ -30,7 +31,8 @@ const schema = z.object({
 });
 
 /** GC04 · POST: crea la orden de examen y su PDF. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await examSession({ patientId: params.id });
     const body = schema.safeParse(await req.json().catch(() => null));

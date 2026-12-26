@@ -13,7 +13,8 @@ export const dynamic = "force-dynamic";
 const bodySchema = z.object({ text: z.string().max(MAX_ADDENDUM_CHARS + 100) });
 
 /** PA03 · Corrección a una atención firmada (solo profesionales de salud). */
-export async function POST(req: Request, { params }: { params: { visitId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ visitId: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["DOCTOR"]);

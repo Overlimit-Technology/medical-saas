@@ -9,7 +9,8 @@ export const runtime = "nodejs";
 const schema = z.object({ via: z.array(z.enum(["lab", "patient_email", "hand", "portal"])).min(1, "Elige cómo entregarla.").max(4) });
 
 /** GC04 · Entrega la orden al paciente (en mano, correo o portal) o la envía al laboratorio por correo. */
-export async function POST(req: Request, { params }: { params: { orderId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ orderId: string }> }) {
+  const params = await props.params;
   try {
     const session = await examSession({ orderId: params.orderId });
     const body = schema.safeParse(await req.json().catch(() => null));

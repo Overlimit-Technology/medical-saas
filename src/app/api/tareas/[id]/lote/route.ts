@@ -7,7 +7,8 @@ import { sendBatchSchema } from "../../schemas";
 const notFound = (error: unknown) => error instanceof Error && error.message === "Tarea no encontrada.";
 
 /** GET /api/tareas/[id]/lote -> ítems de una tarea por lote. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "TAREAS");
@@ -20,7 +21,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 /** POST /api/tareas/[id]/lote {itemId?} -> envía a uno o a todos los pendientes (con consentimiento). */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "TAREAS");

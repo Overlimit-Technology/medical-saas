@@ -29,7 +29,8 @@ function formatTime(value: Date) {
   }).format(value);
 }
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "AGENDA", "edit");

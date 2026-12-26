@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     }
     const config = await getSharedConfig(device.clinicId);
     if (!config.enabled) {
-      clearDevice();
+      await clearDevice();
       throw new SharedAuthError("La sede deshabilito las sesiones multiples en equipos compartidos.", 403, "DISABLED");
     }
 

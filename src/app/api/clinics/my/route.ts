@@ -7,14 +7,14 @@ import { ClinicsService } from "@/server/clinics/ClinicsService";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const sessionCookie = cookies().get("mg_session")?.value;
+  const sessionCookie = (await cookies()).get("mg_session")?.value;
   const session = await readValidSession(sessionCookie);
 
   if (!session) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 
-  const clinicCookie = cookies().get("mg_clinic")?.value;
+  const clinicCookie = (await cookies()).get("mg_clinic")?.value;
   let activeClinicId: string | null = null;
   try {
     const activeClinic = await readMgClinic(clinicCookie);

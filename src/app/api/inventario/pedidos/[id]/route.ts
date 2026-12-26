@@ -10,7 +10,8 @@ const line = z.object({ id: z.string().min(1).max(60), received: z.number().int(
 const schema = z.object({ warehouseId: z.string().min(1).max(60), expense: z.boolean(), lines: z.array(line).max(300) });
 
 /** POST /api/inventario/pedidos/[id] → llegó el pedido: suma stock y deja el gasto por pagar. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const result = await MonthlyService.receiveOrder(session, params.id, schema.parse(await req.json().catch(() => null)));
@@ -21,7 +22,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 }
 
 /** DELETE /api/inventario/pedidos/[id] → anula un pedido que todavía no llega. */
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     return NextResponse.json(await MonthlyService.cancelOrder(session, params.id));

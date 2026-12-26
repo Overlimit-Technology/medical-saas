@@ -21,7 +21,7 @@ export async function currentTwoFactorUser() {
 export async function assertCurrentPassword(user: { email: string; passwordHash: string | null }, password: unknown, req: Request) {
   const ok = typeof password === "string" && password.length > 0 && user.passwordHash ? await verifyPassword(password, user.passwordHash) : false;
   if (!ok) {
-    const meta = requestMeta(req);
+    const meta = await requestMeta(req);
     await registerLoginFailure({ email: user.email, ip: meta.ip, userAgent: meta.userAgent });
     throw new TwoFactorError("La contraseña no es correcta.", 400);
   }

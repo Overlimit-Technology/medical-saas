@@ -13,7 +13,8 @@ const schema = z.object({
 });
 
 /** GET · mensajes del grupo (últimos 200) y lo marca como leído. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const items = await GroupChatService.messages({ clinicId: session.clinicId, userId: session.userId, role: session.role }, params.id);
@@ -25,7 +26,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 /** POST {text, attachment?} · envía un mensaje al grupo. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     if (await isRateLimitedShared(`group-chat:${session.userId}`, 60_000, 60)) return NextResponse.json({ ok: false, error: "Vas muy rápido. Espera un momento." }, { status: 429 });

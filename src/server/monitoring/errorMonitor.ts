@@ -118,9 +118,9 @@ export async function reportErrorNow(error: unknown, ctx: ErrorContext, maxMs = 
 }
 
 /** Ruta del pedido en curso, si se puede saber (Vercel manda x-matched-path). */
-export function currentRoute(): string | null {
+export async function currentRoute(): Promise<string | null> {
   try {
-    const h = headers();
+    const h = await headers();
     return h.get("x-matched-path") || h.get("x-invoke-path") || null;
   } catch {
     return null;

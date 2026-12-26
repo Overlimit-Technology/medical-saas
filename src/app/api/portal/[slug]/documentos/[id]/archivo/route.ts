@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** PA14 · El paciente ve SUS estudios desde el portal: los de su ficha en esa sede que el equipo decidió mostrarle. */
-export async function GET(_req: Request, { params }: { params: { slug: string; id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ slug: string; id: string }> }) {
+  const params = await props.params;
   try {
     const ctx = await requirePortalApi(params.slug);
     const row = await prisma.patientImaging.findFirst({

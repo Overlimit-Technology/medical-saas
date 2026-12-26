@@ -9,7 +9,8 @@ import { debtPaymentKey } from "@/lib/payments/rules";
 export const dynamic = "force-dynamic";
 
 /** 3.2 · «Pagar» una deuda desde el portal: abre el checkout del proveedor de la clínica por el saldo de la cuenta. */
-export async function POST(req: Request, { params }: { params: { slug: string; saleId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ slug: string; saleId: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "book")) return tooMany();
     const ctx = await requirePortalApi(params.slug);

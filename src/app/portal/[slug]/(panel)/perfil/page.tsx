@@ -6,7 +6,8 @@ import { requirePortalPage } from "@/server/portal/PortalService";
 
 export const dynamic = "force-dynamic";
 
-export default async function PortalPerfil({ params }: { params: { slug: string } }) {
+export default async function PortalPerfil(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const { patient } = await requirePortalPage(params.slug);
 
   return (

@@ -7,7 +7,8 @@ import { updateTaskSchema } from "../schemas";
 const notFound = (error: unknown) => error instanceof Error && error.message === "Tarea no encontrada.";
 
 /** PATCH /api/tareas/[id] -> editar, reprogramar, asignar, completar o deshacer. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "TAREAS");
@@ -22,7 +23,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 /** DELETE /api/tareas/[id] -> borra una tarea manual (las automáticas se cierran solas). */
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "TAREAS");

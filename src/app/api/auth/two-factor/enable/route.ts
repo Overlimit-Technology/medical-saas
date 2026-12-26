@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     const { user } = await currentTwoFactorUser();
     const parsed = schema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message ?? "Código inválido." }, { status: 400 });
-    const meta = requestMeta(req);
+    const meta = await requestMeta(req);
     const { recoveryCodes } = await confirmTotpSetup({ userId: user.id, code: parsed.data.code, ip: meta.ip, userAgent: meta.userAgent });
     await issueStaffSession(user.id);
     return NextResponse.json({ ok: true, recoveryCodes }, { headers: { "Cache-Control": "no-store" } });

@@ -44,7 +44,7 @@ export default function SalaPanel({ target, onTarget, onHide }: { target: string
   const version = useRef<number | null>(null);
   const dirty = useRef<Values>({});
   const rescued = useRef(new Map<string, Values>());
-  const timer = useRef<number>();
+  const timer = useRef<number | undefined>(undefined);
   const saving = useRef<Promise<boolean>>(Promise.resolve(true));
   const activity = useRef(Date.now());
   const opening = useRef(false);

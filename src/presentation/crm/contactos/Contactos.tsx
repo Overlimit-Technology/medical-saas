@@ -426,7 +426,7 @@ function Toolbar({
   cities: string[];
   shown: number;
   total: number;
-  searchRef: React.RefObject<HTMLInputElement>;
+  searchRef: React.RefObject<HTMLInputElement | null>;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);

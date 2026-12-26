@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 // Recepción (agenda sin ser Profesional): centro de operaciones con widgets.
 // Profesional, finanzas y comercial: su Inicio del día.
 export default async function InicioPage() {
-  const session = await readMgSession(cookies().get("mg_session")?.value);
+  const session = await readMgSession((await cookies()).get("mg_session")?.value);
   if (session?.role === "ADMIN") {
     return (
       <div className="flex flex-col gap-6">

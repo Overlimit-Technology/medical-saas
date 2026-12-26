@@ -13,7 +13,8 @@ const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("reschedule"), newStartAt: z.string().datetime(), doctorId: z.string().min(1).max(64).nullish() }),
 ]);
 
-export async function PATCH(req: Request, { params }: { params: { slug: string; id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ slug: string; id: string }> }) {
+  const params = await props.params;
   try {
     const ctx = await requirePortalApi(params.slug);
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));

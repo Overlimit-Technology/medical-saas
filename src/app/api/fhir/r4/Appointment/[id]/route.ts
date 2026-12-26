@@ -87,8 +87,9 @@ export const GET = withFhirTransaction(
   },
   async (
     req: Request,
-    { params }: { params: { id: string } }
+    props: { params: Promise<{ id: string }> }
   ) => {
+    const params = await props.params;
     try {
       const session = await requireFhirClinicSession(req);
       const internalId = await resolveAppointmentInternalId(session.clinicId, params.id);
@@ -125,8 +126,9 @@ export const PUT = withFhirTransaction(
   },
   async (
     req: Request,
-    { params }: { params: { id: string } }
+    props: { params: Promise<{ id: string }> }
   ) => {
+    const params = await props.params;
     try {
       const session = await requireFhirClinicSession(req);
       requireRole(session.role, ["ADMIN", "SECRETARY"]);

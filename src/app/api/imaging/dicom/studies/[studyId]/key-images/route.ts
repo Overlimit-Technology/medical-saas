@@ -6,10 +6,11 @@ import { actorOf, dicomError, dicomReader } from "@/server/imaging/dicomRoute";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-type P = { params: { studyId: string } };
+type P = { params: Promise<{ studyId: string }> };
 
 /** PA18 · Imágenes clave del estudio. */
-export async function GET(_req: Request, { params }: P) {
+export async function GET(_req: Request, props: P) {
+  const params = await props.params;
   try {
     const session = await dicomReader();
     return NextResponse.json({ ok: true, items: await DicomReviewService.keyImages(actorOf(session), params.studyId) });
@@ -19,7 +20,8 @@ export async function GET(_req: Request, { params }: P) {
 }
 
 /** Marca o desmarca la imagen como clave. */
-export async function POST(req: Request, { params }: P) {
+export async function POST(req: Request, props: P) {
+  const params = await props.params;
   try {
     const session = await dicomReader();
     const parsed = z

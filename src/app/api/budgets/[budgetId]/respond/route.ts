@@ -5,7 +5,8 @@ import { budgetFail, budgetSession, respondSchema } from "@/server/budgets/budge
 export const dynamic = "force-dynamic";
 
 /** GC08 · La recepción registra que el paciente aceptó (todo o por etapas) o rechazó el presupuesto. */
-export async function POST(req: Request, { params }: { params: { budgetId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ budgetId: string }> }) {
+  const params = await props.params;
   try {
     const session = await budgetSession("edit");
     const body = respondSchema.safeParse(await req.json().catch(() => null));

@@ -31,14 +31,14 @@ export const dynamic = "force-dynamic";
  */
 export async function GET() {
   try {
-    const session = await readMgSession(cookies().get("mg_session")?.value);
+    const session = await readMgSession((await cookies()).get("mg_session")?.value);
     const device = await readDevice();
 
     if (!session) {
       if (!device) return NextResponse.json({ ok: true, active: false, locked: false, profiles: [] });
       const config = await getSharedConfig(device.clinicId);
       if (!config.enabled) {
-        clearDevice();
+        await clearDevice();
         return NextResponse.json({ ok: true, active: false, locked: false, profiles: [] });
       }
       return NextResponse.json({
@@ -49,7 +49,7 @@ export async function GET() {
       });
     }
 
-    const clinic = await readMgClinic(cookies().get("mg_clinic")?.value);
+    const clinic = await readMgClinic((await cookies()).get("mg_clinic")?.value);
     if (!clinic || clinic.userId !== session.userId || session.isSuperAdmin === true) {
       return NextResponse.json({ ok: true, available: false, active: false, profiles: [] });
     }
@@ -134,9 +134,9 @@ export async function POST(req: Request) {
  */
 export async function DELETE() {
   try {
-    const session = await readMgSession(cookies().get("mg_session")?.value);
+    const session = await readMgSession((await cookies()).get("mg_session")?.value);
     const device = await readDevice();
-    clearDevice();
+    await clearDevice();
     if (device) {
       const user = session ? await loadUser({ id: session.userId }) : null;
       await AuditService.log(

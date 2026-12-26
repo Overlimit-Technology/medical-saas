@@ -10,7 +10,11 @@ export const dynamic = "force-dynamic";
 const safePath = (p: string | undefined) => (p && p.startsWith("/") && !p.startsWith("//") ? p : "/");
 
 /** 3.1 · Vuelta del paciente desde el checkout: consulta el estado (por si el webhook aún no llega) y lo muestra. */
-export default async function PagoRetorno({ params, searchParams }: { params: { id: string }; searchParams: { volver?: string } }) {
+export default async function PagoRetorno(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<{ volver?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const exists = await prisma.payment.findUnique({ where: { id: params.id }, select: { id: true } });
   if (!exists) notFound();
   const payment = (await syncPayment(params.id).catch(() => null)) ?? (await prisma.payment.findUnique({ where: { id: params.id } }));

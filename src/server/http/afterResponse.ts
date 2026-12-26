@@ -8,10 +8,10 @@ type RequestContext = { waitUntil?: (work: Promise<unknown>) => void };
  * `@vercel/functions`, sin sumar sus 17 paquetes). Fuera de Vercel el trabajo sigue solo.
  */
 export function afterResponse(work: () => Promise<unknown>): void {
-  const route = currentRoute();
+  const route = currentRoute(); // se pide ahora, con el pedido todavía abierto
   const done = Promise.resolve()
     .then(work)
-    .catch((error) => reportError(error, { source: "server", route }));
+    .catch(async (error) => reportError(error, { source: "server", route: await route }));
   const holder = (globalThis as unknown as Record<symbol, { get?: () => RequestContext | undefined } | undefined>)[Symbol.for("@vercel/request-context")];
   holder?.get?.()?.waitUntil?.(done);
 }

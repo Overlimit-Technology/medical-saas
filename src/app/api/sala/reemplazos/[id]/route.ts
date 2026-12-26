@@ -17,7 +17,8 @@ async function visible(id: string) {
   return { session, item, own, inRoom };
 }
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const { item, own } = await visible(params.id);
     return ok({ ...item, canDecide: own });
@@ -27,7 +28,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 /** Decide con PIN: el propio desde su cuenta, o el de quien esté presente en la sala. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const parsed = body.safeParse(await req.json().catch(() => null));
     if (!parsed.success) throw new SalaError("Datos inválidos.");

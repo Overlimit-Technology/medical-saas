@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 
 export const OPTIONS = preflight;
 
-export async function GET(req: Request, { params }: { params: { slug: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   try {
     const landing = await landingPublicada(params.slug);
     if (!landing) return jsonPublico(req, { ok: false, landing: null }, { status: 404 });

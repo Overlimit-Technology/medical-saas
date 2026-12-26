@@ -9,7 +9,7 @@ import { PatientImagingService } from "@/server/imaging/PatientImagingService";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-type P = { params: { id: string; imagingId: string } };
+type P = { params: Promise<{ id: string; imagingId: string }> };
 
 async function editor() {
   const session = await requireClinicSession();
@@ -19,7 +19,8 @@ async function editor() {
 }
 
 /** Quita la imagen de la ficha con su motivo. No se borra: queda guardada y se puede deshacer. */
-export async function DELETE(req: Request, { params }: P) {
+export async function DELETE(req: Request, props: P) {
+  const params = await props.params;
   try {
     const actor = await editor();
     const parsed = z.object({ reason: z.string().trim().min(3).max(200) }).safeParse(await req.json().catch(() => null));
@@ -32,7 +33,8 @@ export async function DELETE(req: Request, { params }: P) {
 }
 
 /** Deshacer: vuelve a la ficha. */
-export async function PATCH(_req: Request, { params }: P) {
+export async function PATCH(_req: Request, props: P) {
+  const params = await props.params;
   try {
     await PatientImagingService.restore(await editor(), params.id, params.imagingId);
     return NextResponse.json({ ok: true });

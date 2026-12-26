@@ -8,7 +8,8 @@ import { profileSchema } from "../schemas";
 const notFound = (e: unknown) => e instanceof Error && e.message === "No encontramos ese cargo.";
 
 /** PATCH /api/perfiles/[id] -> edita el perfil y actualiza a quienes lo tienen. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const parsed = profileSchema.safeParse(await req.json().catch(() => ({})));
@@ -22,7 +23,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 /** DELETE /api/perfiles/[id] -> borra el perfil; las personas conservan sus permisos. */
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     await PerfilesService.remove(session, params.id);

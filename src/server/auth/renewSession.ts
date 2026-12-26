@@ -20,14 +20,14 @@ export type SessionState = {
 };
 
 async function read() {
-  const session = await readMgSession(cookies().get("mg_session")?.value);
+  const session = await readMgSession((await cookies()).get("mg_session")?.value);
   if (!session) return null;
   const user = await prisma.user.findUnique({
     where: { id: session.userId },
     select: { status: true, sessionVersion: true, role: true, permissions: true, isSuperAdmin: true },
   });
   if (user?.status !== "ACTIVE" || !sessionVersionMatches(session.sv, user.sessionVersion)) return null;
-  const clinic = await readMgClinic(cookies().get("mg_clinic")?.value);
+  const clinic = await readMgClinic((await cookies()).get("mg_clinic")?.value);
   return { session, user, clinic: clinic?.userId === session.userId ? clinic : null };
 }
 
@@ -63,11 +63,11 @@ export async function renewSession(): Promise<SessionState | null> {
   if (!next || !secret) return stateOf(current);
 
   const options = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/", expires: new Date(next.exp * 1000) };
-  cookies().set(
+  (await cookies()).set(
     "mg_session",
     createSessionCookieValue({ ...session, role: user.role, permissions: user.permissions, isSuperAdmin: user.isSuperAdmin, exp: next.exp, st: next.startedAt }, secret),
     options,
   );
-  if (clinic) cookies().set("mg_clinic", await createMgClinicToken({ userId: session.userId, clinicId: clinic.clinicId, setAt: clinic.setAt, exp: next.exp }), options);
+  if (clinic) (await cookies()).set("mg_clinic", await createMgClinicToken({ userId: session.userId, clinicId: clinic.clinicId, setAt: clinic.setAt, exp: next.exp }), options);
   return stateOf(current, next.exp);
 }

@@ -4,10 +4,11 @@ import { payExpense, updateExpense, voidExpense } from "@/server/expenses/Expens
 import { badRequest, expenseFail, expenseSchema, payActionSchema } from "@/server/expenses/expensesHttp";
 
 export const dynamic = "force-dynamic";
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 /** GC02 · PATCH: edita un gasto. */
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const body = expenseSchema.safeParse(await req.json().catch(() => null));
@@ -20,7 +21,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
 }
 
 /** GC02 · POST { action: "pay", method, date?, fromShift? }: lo marca pagado (desde la caja, queda como egreso del turno). */
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const body = payActionSchema.safeParse(await req.json().catch(() => null));
@@ -33,7 +35,8 @@ export async function POST(req: Request, { params }: Ctx) {
 }
 
 /** GC02 · DELETE: anula el gasto (queda en el historial; los pagados desde la caja no se anulan aquí). */
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     await voidExpense(session, params.id);

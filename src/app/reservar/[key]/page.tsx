@@ -7,7 +7,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function ReservarPage({ params }: { params: { key: string } }) {
+export default async function ReservarPage(props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   return (
     <div className="min-h-screen bg-surface-2">
       <PublicBooking bookingKey={params.key} />

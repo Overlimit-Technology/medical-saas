@@ -12,16 +12,17 @@ export const dynamic = "force-dynamic";
  * clínica activa que aún no lo completó. En cualquier otro caso (o con ?preview=1) entra en
  * modo preview, sin tener que resetear la clínica.
  */
-export default async function OnboardingPage({ searchParams }: { searchParams: { preview?: string } }) {
+export default async function OnboardingPage(props: { searchParams: Promise<{ preview?: string }> }) {
+  const searchParams = await props.searchParams;
   const forced = searchParams.preview === "1" || searchParams.preview === "true";
   return <Onboarding preview={forced || !(await canSave())} />;
 }
 
 async function canSave() {
   try {
-    const session = await readMgSession(cookies().get("mg_session")?.value);
+    const session = await readMgSession((await cookies()).get("mg_session")?.value);
     if (!session || session.role !== "ADMIN") return false;
-    const clinic = await readMgClinic(cookies().get("mg_clinic")?.value);
+    const clinic = await readMgClinic((await cookies()).get("mg_clinic")?.value);
     if (!clinic || clinic.userId !== session.userId) return false;
     const row = await prisma.clinic.findUnique({
       where: { id: clinic.clinicId },

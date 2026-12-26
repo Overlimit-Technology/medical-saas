@@ -7,7 +7,8 @@ export const metadata = { title: "Liquidación · Zensya" };
 export const dynamic = "force-dynamic";
 
 /** GC03 · Liquidación aprobada para imprimir (Administración). */
-export default async function LiquidacionImprimirPage({ params }: { params: { id: string } }) {
+export default async function LiquidacionImprimirPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await requireClinicSession();
   const doc = await liquidationDocument(session, params.id).catch((e) => {
     if (e instanceof PayrollError) return null;

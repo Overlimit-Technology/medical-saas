@@ -19,7 +19,8 @@ async function patientOf(clinicId: string, id: string) {
 }
 
 /** PA14 · Consentimientos vigentes del paciente (solo alcance, quién y cuándo) y el texto del de fotos. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], ["PATIENTS", "CLINICAL_VISITS"]);
@@ -32,7 +33,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 /** PA14 · Registra el consentimiento de fotos clínicas desde el panel de subida. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], ["PATIENTS", "CLINICAL_VISITS"]);

@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
  * Botón de contacto para el sitio de la clínica (D-175): un script que agrega un botón flotante y abre
  * el formulario en una ventana. Se inserta con <script src=".../api/public/widget/{slug}" async></script>.
  */
-export async function GET(req: Request, { params }: { params: { slug: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const slug = params.slug.replace(/[^a-z0-9-]/gi, "").slice(0, 80);
   const url = new URL(req.url);
   const label = (url.searchParams.get("texto") || "Escríbenos").replace(/[<>"'`\\]/g, "").slice(0, 30);

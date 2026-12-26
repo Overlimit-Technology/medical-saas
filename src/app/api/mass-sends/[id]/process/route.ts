@@ -9,7 +9,8 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /** POST /api/mass-sends/:id/process -> envía el siguiente lote y devuelve el avance. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const progress = await MassSendService.processBatch(session, params.id, originOf(req));

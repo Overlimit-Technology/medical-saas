@@ -19,7 +19,8 @@ async function clinicalPatient(patientId: string) {
 }
 
 /** GET /api/patients/:id/care -> ¿puedo abrir esta ficha, o tengo que elegir un motivo? */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await clinicalPatient(params.id);
     return NextResponse.json({ ok: true, item: await careOf(session, params.id) }, { headers: { "Cache-Control": "private, no-store" } });
@@ -31,7 +32,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 const schema = z.object({ reason: z.enum(CARE_REASONS.map((r) => r.key) as [string, ...string[]]) });
 
 /** POST {reason} -> abre la ficha de alguien a quien no atiendo. Queda registrado y se avisa a quien la atiende. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await clinicalPatient(params.id);
     await requireClinicalUnlock(session);

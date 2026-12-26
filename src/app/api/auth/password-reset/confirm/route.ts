@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: INVALID_LINK_MESSAGE }, { status: 400 });
   }
-  const meta = requestMeta(req);
+  const meta = await requestMeta(req);
   try {
     await confirmPasswordReset({ token: parsed.data.token, password: parsed.data.password, ip: meta.ip, userAgent: meta.userAgent });
     return NextResponse.json({ ok: true });
