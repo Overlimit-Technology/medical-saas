@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Download, FileUp, Loader2, Plus, Undo2 } from "lucide-react";
 import { PageHead, View, btnClass, zs } from "@/presentation/ui/zs";
+import { FileButton } from "@/presentation/ui";
 
 type Machine = { id: string; name: string; active: boolean };
 type Item = {
@@ -195,10 +196,10 @@ export default function Reconciliation() {
                     ))}
                   </select>
                 </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  <span className="font-medium text-slate-900">Archivo (CSV o Excel)</span>
-                  <input type="file" accept=".csv,.txt,.xlsx" onChange={(e) => void pickFile(e.target.files?.[0] ?? null)} className="text-sm" />
-                </label>
+                <div className="flex flex-col gap-1 text-sm">
+                  <span className="font-medium text-slate-900">Archivo que bajaste del banco o de la máquina</span>
+                  <FileButton label="Elegir archivo (Excel o CSV)" fileName={file?.name} accept=".csv,.txt,.xlsx" onFile={(f) => void pickFile(f)} />
+                </div>
                 {busy === "preview" ? <Loader2 className="h-4 w-4 animate-spin text-slate-500" aria-label="Leyendo" /> : null}
               </div>
             )}

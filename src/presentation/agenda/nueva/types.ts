@@ -1,5 +1,7 @@
 import { professionalName } from "@/lib/people/professionalName";
 import type { BadgeTone } from "@/presentation/ui";
+import { chileDateString } from "@/lib/chileTime";
+import { VISIT_LABEL, VISIT_TONE, visitStage, type VisitStage } from "@/lib/agenda/visitState";
 import type { Area } from "@/lib/booking/areas";
 import type { WeekHours } from "@/lib/clinic/hours";
 import type { OwnHours } from "@/lib/clinic/ownHours";
@@ -13,6 +15,8 @@ export type AgendaAppointment = {
   status: AgendaStatus;
   paymentStatus: "PENDING" | "PAID" | "WAIVED";
   arrivedAt: string | null;
+  calledAt?: string | null;
+  inAttentionAt?: string | null;
   delayMinutes: number | null;
   notes: string | null;
   doctorId: string;
@@ -98,8 +102,8 @@ export type AgendaEventBlock = {
 export type AgendaView = "dia" | "semana" | "mes";
 export type LaneMode = "profesional" | "box" | "recurso";
 
-/** Estado visible: además del guardado, distingue "En sala de espera" y "En box" (llegó). */
-export type VisibleState = { key: string; label: string; tone: BadgeTone };
+/** Estado visible: el mismo de toda la app, más lo que solo importa en la Agenda (por dónde avisó, si viene tarde). */
+export type VisibleState = { key: VisitStage | "LATE" | "UNCLOSED"; label: string; tone: BadgeTone };
 
 export const STATUS_FILTERS: { key: string; label: string; match: (a: AgendaAppointment) => boolean }[] = [
   { key: "todas", label: "Todas", match: (a) => a.status !== "CANCELLED" },
@@ -112,20 +116,18 @@ export const STATUS_FILTERS: { key: string; label: string; match: (a: AgendaAppo
 ];
 
 export function visibleState(a: AgendaAppointment, now: Date): VisibleState {
-  if (a.status === "CANCELLED") return { key: "cancelada", label: patientVia(a.cancelledVia) ? `Canceló ${patientVia(a.cancelledVia)}` : "Cancelada", tone: "neutral" };
-  if (a.status === "COMPLETED") return { key: "atendida", label: "Atendida", tone: "neutral" };
-  if (a.status === "NO_SHOW") return { key: "novino", label: "No vino", tone: "danger" };
-  if (a.arrivedAt) {
-    const inSlot = new Date(a.startAt) <= now && new Date(a.endAt) > now;
-    return inSlot ? { key: "enbox", label: "En box", tone: "accent" } : { key: "sala", label: "En sala de espera", tone: "accent" };
-  }
-  if (a.delayMinutes) return { key: "demora", label: `Llega ${a.delayMinutes} min tarde`, tone: "warning" };
-  if (a.status === "CONFIRMED") {
+  const key = visitStage(a);
+  const state = { key, label: VISIT_LABEL[key] as string, tone: VISIT_TONE[key] };
+  if (key === "CANCELLED") return patientVia(a.cancelledVia) ? { ...state, label: `Canceló ${patientVia(a.cancelledVia)}` } : state;
+  // Llegó otro día y nadie cerró su atención: no sigue «En atención» para siempre.
+  if (key === "WAITING" || key === "CALLED" || key === "IN_ATTENTION") return chileDateString(new Date(a.startAt)) < chileDateString(now) ? { key: "UNCLOSED", label: "Sin cerrar", tone: "warning" } : state;
+  if ((key === "SCHEDULED" || key === "CONFIRMED") && a.delayMinutes) return { key: "LATE", label: `Llega ${a.delayMinutes} min tarde`, tone: "warning" };
+  if (key === "CONFIRMED") {
     // PA15: si el paciente cambió la hora, eso es lo que recepción necesita ver.
-    if (patientVia(a.rescheduledVia)) return { key: "confirmada", label: `Reagendó ${patientVia(a.rescheduledVia)}`, tone: "success" };
-    return { key: "confirmada", label: patientVia(a.confirmedVia) ? `Confirmó ${patientVia(a.confirmedVia)}` : "Confirmada", tone: "success" };
+    if (patientVia(a.rescheduledVia)) return { ...state, label: `Reagendó ${patientVia(a.rescheduledVia)}` };
+    if (patientVia(a.confirmedVia)) return { ...state, label: `Confirmó ${patientVia(a.confirmedVia)}` };
   }
-  return { key: "porconfirmar", label: "Por confirmar", tone: "warning" };
+  return state;
 }
 
 export const patientName = (a: Pick<AgendaAppointment, "patient">) => `${a.patient.firstName} ${a.patient.lastName}`.trim();

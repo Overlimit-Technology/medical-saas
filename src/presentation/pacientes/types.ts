@@ -1,4 +1,5 @@
 import type { PatientDetail as DomainPatientDetail } from "@/domain/patients/entities/Patient";
+import { VISIT_LABEL, VISIT_TONE, type VisitTone } from "@/lib/agenda/visitState";
 
 /** Sesión 7: consentimiento de comunicaciones (null = no se ha preguntado). */
 export type PatientDetail = DomainPatientDetail & {
@@ -109,10 +110,6 @@ export function ageFrom(birthDate?: string | null) {
   return age;
 }
 
-export const APPOINTMENT_STATUS: Record<string, { label: string; tone: "neutral" | "accent" | "success" | "warning" | "danger" }> = {
-  SCHEDULED: { label: "Por confirmar", tone: "neutral" },
-  CONFIRMED: { label: "Confirmada", tone: "accent" },
-  COMPLETED: { label: "Atendida", tone: "success" },
-  NO_SHOW: { label: "No vino", tone: "warning" },
-  CANCELLED: { label: "Cancelada", tone: "danger" },
-};
+export const APPOINTMENT_STATUS: Record<string, { label: string; tone: VisitTone }> = Object.fromEntries(
+  (["SCHEDULED", "CONFIRMED", "COMPLETED", "NO_SHOW", "CANCELLED"] as const).map((k) => [k, { label: VISIT_LABEL[k], tone: VISIT_TONE[k] }]),
+);

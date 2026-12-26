@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 import type { ReceptionAppointment, ReceptionPanelData, Stage } from "@/server/recepcion/RecepcionService";
 import type { Tone } from "@/presentation/ui/zs";
+import { VISIT_LABEL, VISIT_TONE, type VisitTone } from "@/lib/agenda/visitState";
 
 export type PanelCtx = {
   data: ReceptionPanelData | null;
@@ -24,16 +25,8 @@ export function useReception() {
   return ctx;
 }
 
-export const STAGE: Record<Stage, { label: string; tone: Tone }> = {
-  SCHEDULED: { label: "Por confirmar", tone: "warn" },
-  CONFIRMED: { label: "Confirmada", tone: "ok" },
-  WAITING: { label: "En sala de espera", tone: "info" },
-  CALLED: { label: "Lo están llamando", tone: "warn" },
-  IN_ATTENTION: { label: "En atención", tone: "ok" },
-  COMPLETED: { label: "Atendida", tone: "off" },
-  NO_SHOW: { label: "No asistió", tone: "err" },
-  CANCELLED: { label: "Cancelada", tone: "off" },
-};
+const PILL: Record<VisitTone, Tone> = { neutral: "off", accent: "info", success: "ok", warning: "warn", danger: "err" };
+export const STAGE = Object.fromEntries(Object.entries(VISIT_LABEL).map(([k, label]) => [k, { label, tone: PILL[VISIT_TONE[k as Stage]] }])) as Record<Stage, { label: string; tone: Tone }>;
 
 const timeFmt = new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" });
 export const hhmm = (iso: string) => timeFmt.format(new Date(iso));

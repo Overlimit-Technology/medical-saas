@@ -17,6 +17,7 @@ import { branchComparison, equipmentStatus, kineRoom, patientsWithoutNext, suppl
 import { projectionFor } from "@/server/cashflow/CashFlowService";
 import { getChatDb } from "@/server/chat-meta/chatStore";
 import { stageProbabilities, stageKindOf } from "@/presentation/interesados/leadInsights";
+import { VISIT_LABEL } from "@/lib/agenda/visitState";
 
 /** Filtros de un widget personalizado (la sede se resuelve antes: llega como clinicId). */
 export type MetricFilters = { doctorId?: string | null; stageId?: string | null };
@@ -31,11 +32,11 @@ const pct = (n: number, d: number) => (d ? round1((n / d) * 100) : 0);
 const fullName = (p?: { firstName: string; lastName: string } | null) => (p ? `${p.firstName} ${p.lastName}`.trim() : "");
 
 const APPOINTMENT_STATUS: Record<string, { label: string; color: string; tone: "ok" | "warn" | "off" | "err" }> = {
-  SCHEDULED: { label: "Agendada", color: "#e8a020", tone: "warn" },
-  CONFIRMED: { label: "Confirmada", color: "#50c9d5", tone: "ok" },
-  COMPLETED: { label: "Completada", color: "#1e737b", tone: "ok" },
-  CANCELLED: { label: "Cancelada", color: "#c3ced6", tone: "off" },
-  NO_SHOW: { label: "No asistió", color: "#e5484d", tone: "err" },
+  SCHEDULED: { label: VISIT_LABEL.SCHEDULED, color: "#e8a020", tone: "warn" },
+  CONFIRMED: { label: VISIT_LABEL.CONFIRMED, color: "#50c9d5", tone: "ok" },
+  COMPLETED: { label: VISIT_LABEL.COMPLETED, color: "#1e737b", tone: "ok" },
+  CANCELLED: { label: VISIT_LABEL.CANCELLED, color: "#c3ced6", tone: "off" },
+  NO_SHOW: { label: VISIT_LABEL.NO_SHOW, color: "#e5484d", tone: "err" },
 };
 
 const PAYMENT_STATUS: Record<string, { label: string; color: string }> = {
@@ -430,7 +431,6 @@ export class DashboardMetrics {
   async compute(id: string): Promise<MetricResult> {
     const notCancelled = (a: { status: string }) => a.status !== "CANCELLED";
     const startAt = (a: { startAt: Date }) => a.startAt;
-    const isPast = (a: { startAt: Date }) => a.startAt < this.now;
 
     switch (id) {
       // Inicio del CRM

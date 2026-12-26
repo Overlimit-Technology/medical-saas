@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { AuditService } from "@/server/audit/AuditService";
 import { SelfService, SelfServiceError, allowedActions, selfServiceRules } from "@/server/appointments/SelfService";
+import { statusLabel } from "@/lib/agenda/visitState";
 
 /**
  * Portal del paciente (sesión 9). El equipo genera un enlace personal desde la ficha; el paciente
@@ -14,14 +15,6 @@ const DAYS_VALID = 30;
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 
 export class PortalError extends Error {}
-
-const STATUS_LABEL: Record<string, string> = {
-  SCHEDULED: "Por confirmar",
-  CONFIRMED: "Confirmada",
-  COMPLETED: "Atendida",
-  CANCELLED: "Cancelada",
-  NO_SHOW: "No asistió",
-};
 
 export class PortalLinkService {
   /** Crea un enlace nuevo y revoca los anteriores del mismo paciente. Devuelve el token solo esta vez. */
@@ -96,7 +89,7 @@ export class PortalLinkService {
         startAt: x.startAt.toISOString(),
         endAt: x.endAt.toISOString(),
         status: x.status,
-        statusLabel: STATUS_LABEL[x.status] ?? x.status,
+        statusLabel: statusLabel(x.status),
         doctorName: doc(x.doctor),
         // PA15: plazos de la sede (Configuración › Mensajería).
         ...(() => {
@@ -105,7 +98,7 @@ export class PortalLinkService {
         })(),
       })),
       rules: { cancelHours: rules.cancelHours, rescheduleHours: rules.rescheduleHours },
-      past: past.map((x) => ({ id: x.id, startAt: x.startAt.toISOString(), status: x.status, statusLabel: STATUS_LABEL[x.status] ?? x.status, doctorName: doc(x.doctor) })),
+      past: past.map((x) => ({ id: x.id, startAt: x.startAt.toISOString(), status: x.status, statusLabel: statusLabel(x.status), doctorName: doc(x.doctor) })),
       payments: { pendingCount: pendingPayments._count._all, pendingAmount: Number(pendingPayments._sum.amount ?? 0) },
     };
   }

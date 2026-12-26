@@ -51,9 +51,9 @@ function tomorrow() {
 }
 
 function citaClass(status: string) {
-  if (status === "Agendada" || status === "Confirmada") return "pill st-open";
+  if (status === "Confirmada") return "pill st-open";
   if (status === "Atendida") return "pill neutral";
-  if (status === "Cancelada" || status === "No asistió") return "pill danger";
+  if (status === "Cancelada" || status === "No vino") return "pill danger";
   return "pill st-pend";
 }
 

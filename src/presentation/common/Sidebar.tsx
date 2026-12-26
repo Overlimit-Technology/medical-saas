@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
-import { Building2, Check, ChevronRight, ChevronsUpDown, LogOut, Search, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { Building2, Check, ChevronDown, ChevronRight, ChevronsUpDown, LogOut, Search, SlidersHorizontal, type LucideIcon } from "lucide-react";
 
 import { GROUP_LABEL, GROUP_OF, MENU_GROUPS, buildMenu, type MenuGroup, type MenuLayout } from "@/lib/menu";
 import { isModuleActive, workspaceForPath, WORKSPACE_HOME, type Workspace } from "@/lib/navigation";
@@ -260,6 +260,26 @@ export default function Sidebar({
     // (al cambiar de espacio entran con transform y la pastilla quedaría corrida).
     setPill({ top: el.offsetTop, left: el.offsetLeft, width: el.offsetWidth, height: el.offsetHeight });
   }, [target, rail, needle, visibleItems.length, mobileOpen, workspace, shell.menu, draft]);
+
+  // Si el menú no cabe (notebook), se avisa que hay más abajo en vez de cortarlo sin señal.
+  const [below, setBelow] = useState(false);
+  const checkBelow = useCallback(() => {
+    const nav = navRef.current;
+    setBelow(Boolean(nav && nav.scrollHeight - nav.clientHeight - nav.scrollTop > 24));
+  }, []);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    checkBelow();
+    const ro = new ResizeObserver(checkBelow);
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [checkBelow, rail, needle, visibleItems.length, mobileOpen, workspace, shell.menu, draft]);
+  // La sección donde está la persona siempre queda a la vista.
+  useEffect(() => {
+    const el = activeHref ? navRef.current?.querySelector<HTMLElement>(`[data-nav="${activeHref}"]`) : null;
+    el?.scrollIntoView({ block: "nearest" });
+  }, [activeHref, rail, visibleItems.length, draft]);
 
   // Al cambiar de seccion la pastilla se estira y se recoge; al pasar el puntero solo se desliza.
   const pill = useLiquidBox(measuredPill, hovered === null);
@@ -546,15 +566,19 @@ export default function Sidebar({
           </div>
 
           {/* Secciones */}
+          <div className="relative mt-3 flex min-h-0 flex-1 flex-col">
           <nav
             ref={navRef}
-            className={cx("sidebar-scrollbar relative mt-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-3", rail ? "px-2" : "px-3")}
+            className={cx("sidebar-scrollbar relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto scroll-pb-12 pb-3", rail ? "px-2" : "px-3")}
             aria-label="Secciones"
             onMouseLeave={() => {
               hoverTo(null);
               hideTip();
             }}
-            onScroll={hideTip}
+            onScroll={() => {
+              hideTip();
+              checkBelow();
+            }}
           >
             {pill ? (
               <span
@@ -600,6 +624,23 @@ export default function Sidebar({
               </div>
             ) : null}
           </nav>
+          {below ? (
+            <div className={cx("pointer-events-none absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-white/90 to-transparent pb-1.5 pt-6", rail ? "px-2" : "px-3")}>
+              <button
+                type="button"
+                onClick={() => navRef.current?.scrollBy({ top: navRef.current.clientHeight * 0.8, behavior: "smooth" })}
+                aria-label="Ver más secciones"
+                className={cx(
+                  "zs-press pointer-events-auto flex h-8 items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white text-[12.5px] font-semibold text-slate-700 shadow-[0_6px_16px_-8px_rgba(13,27,42,.45)] hover:text-slate-900",
+                  rail ? "w-11" : "px-3.5"
+                )}
+              >
+                {rail ? null : "Ver más"}
+                <ChevronDown className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
+          </div>
 
           {/* Perfil y sesion */}
           <div className={cx("relative flex flex-col gap-0.5 border-t border-white/70 pb-3 pt-3", rail ? "px-2" : "px-3")}>

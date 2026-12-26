@@ -18,8 +18,8 @@ type PatientHit = { id: string; firstName: string; lastName: string; run?: strin
 
 const STATUS: Record<string, { label: string; tone: string }> = {
   SCHEDULED: { label: "Por confirmar", tone: "bg-amber-100 text-amber-900" },
-  CONFIRMED: { label: "Confirmado", tone: "bg-emerald-100 text-emerald-900" },
-  COMPLETED: { label: "Atendido", tone: "bg-slate-200 text-slate-800" },
+  CONFIRMED: { label: "Confirmada", tone: "bg-emerald-100 text-emerald-900" },
+  COMPLETED: { label: "Atendida", tone: "bg-slate-200 text-slate-800" },
   NO_SHOW: { label: "No vino", tone: "bg-rose-100 text-rose-900" },
 };
 const DURATIONS = [30, 45, 60, 90, 120];

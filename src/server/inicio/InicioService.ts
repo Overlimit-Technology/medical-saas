@@ -10,6 +10,7 @@ import { TareasService } from "@/server/tareas/TareasService";
 import { cashTotal, dayRange, pendingChargesToday, todayString, type ShellSession } from "@/server/shell/ShellService";
 import { loadMoneyRows } from "@/server/cash/moneyRowsService";
 import { incomeOf, sumRows } from "@/lib/cash/moneyRows";
+import { visitStage } from "@/lib/agenda/visitState";
 
 /**
  * Datos del Inicio de cada rol (arquitectura.md, sección 4). Solo datos reales de la sede activa:
@@ -28,6 +29,8 @@ export const appointmentSelect = {
   status: true,
   paymentStatus: true,
   arrivedAt: true,
+  calledAt: true,
+  inAttentionAt: true,
   doctorId: true,
   patient: { select: { id: true, firstName: true, lastName: true } },
   doctor: { select: { id: true, email: true, profile: { select: { firstName: true, lastName: true } } } },
@@ -41,6 +44,8 @@ export function serializeAppointment(a: {
   status: AppointmentStatus;
   paymentStatus: string;
   arrivedAt: Date | null;
+  calledAt: Date | null;
+  inAttentionAt: Date | null;
   patient: { id: string; firstName: string; lastName: string };
   doctor: { id: string; email: string; profile: { firstName: string; lastName: string } | null };
   box: { id: string; name: string };
@@ -52,6 +57,7 @@ export function serializeAppointment(a: {
     status: a.status,
     paymentStatus: a.paymentStatus,
     arrived: Boolean(a.arrivedAt),
+    stage: visitStage(a),
     patientId: a.patient.id,
     patientName: personName(a.patient),
     doctorId: a.doctor.id,

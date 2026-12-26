@@ -64,12 +64,6 @@ function userHasModule(user: Pick<SuperAdminUserRow, "isSuperAdmin" | "permissio
   return user.isSuperAdmin || user.permissions.includes(key);
 }
 
-function inferPlan(input: { isActive: boolean; createdAt: Date; activeUsers: number }, now: Date) {
-  if (!input.isActive) return "Inactiva" as const;
-  if (daysSince(input.createdAt, now) < TRIAL_DAYS) return "Trial" as const;
-  return input.activeUsers >= 8 ? ("Pro" as const) : ("Starter" as const);
-}
-
 export async function getSuperAdminPlatformData(): Promise<SuperAdminPlatformData> {
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -83,6 +77,9 @@ export async function getSuperAdminPlatformData(): Promise<SuperAdminPlatformDat
         id: true,
         name: true,
         city: true,
+        planName: true,
+        billingStatus: true,
+        trialEndsAt: true,
         isActive: true,
         createdAt: true,
         updatedAt: true,
@@ -211,7 +208,7 @@ export async function getSuperAdminPlatformData(): Promise<SuperAdminPlatformDat
       isActive: clinic.isActive,
       createdAt: clinic.createdAt.toISOString(),
       updatedAt: clinic.updatedAt.toISOString(),
-      plan: inferPlan({ isActive: clinic.isActive, createdAt: clinic.createdAt, activeUsers }, now),
+      plan: clinic.planName?.trim() || "Sin plan",
       activeModules,
       users: clinicUsers,
       totalUsers: clinicUsers.length,
@@ -287,14 +284,16 @@ export async function getSuperAdminPlatformData(): Promise<SuperAdminPlatformDat
   }));
 
   const trials: SuperAdminTrialRow[] = clinicsRaw.map((clinic) => {
-    const usedDays = Math.min(TRIAL_DAYS, daysSince(clinic.createdAt, now));
-    const remainingDays = Math.max(0, TRIAL_DAYS - usedDays);
-    const endAt = new Date(clinic.createdAt.getTime() + TRIAL_DAYS * DAY_MS);
+    // La fecha de término real; si la sede no la tiene anotada, los 30 días de siempre.
+    const endAt = clinic.trialEndsAt ?? new Date(clinic.createdAt.getTime() + TRIAL_DAYS * DAY_MS);
+    const totalDays = Math.max(1, daysSince(clinic.createdAt, endAt));
+    const usedDays = Math.min(totalDays, daysSince(clinic.createdAt, now));
+    const remainingDays = totalDays - usedDays;
     const adminUser = clinic.memberships
       .map((membership) => userById.get(membership.user.id))
       .find((user) => user?.role === "ADMIN");
     const contact = adminUser ?? clinic.memberships.map((membership) => userById.get(membership.user.id)).find(Boolean);
-    const status = !clinic.isActive ? "expired" : remainingDays > 0 ? "active" : "converted";
+    const status = clinic.billingStatus !== "TRIAL" ? "converted" : clinic.isActive && remainingDays > 0 ? "active" : "expired";
 
     return {
       clinicId: clinic.id,
@@ -303,7 +302,7 @@ export async function getSuperAdminPlatformData(): Promise<SuperAdminPlatformDat
       contactEmail: contact?.email ?? "sin-correo@zensya.local",
       startAt: clinic.createdAt.toISOString(),
       endAt: endAt.toISOString(),
-      totalDays: TRIAL_DAYS,
+      totalDays,
       usedDays,
       remainingDays,
       status,

@@ -33,13 +33,13 @@ import {
   Skeleton,
   cn,
   formatCLP,
-  type BadgeTone,
 } from "@/presentation/ui";
 import ChargePanel from "@/presentation/caja/ChargePanel";
 import TodayTasks from "@/presentation/tareas/TodayTasks";
 import DoctorWaitingRoom from "@/presentation/recepcion/DoctorWaitingRoom";
 import { ComercialHome, FinanceHome } from "./ProfileHomes";
 import { refreshShell } from "@/presentation/shell/useShell";
+import { VISIT_LABEL, VISIT_TONE } from "@/lib/agenda/visitState";
 import { chileShortDate, chileTime, greeting, longToday } from "@/presentation/shell/format";
 import type { InicioAppointment, InicioData } from "@/server/inicio/InicioService";
 
@@ -47,21 +47,7 @@ type Reception = Extract<InicioData, { role: "SECRETARY" }>["reception"];
 type DoctorData = Extract<InicioData, { role: "DOCTOR" }>["doctor"];
 type AdminData = Extract<InicioData, { role: "ADMIN" }>["admin"];
 
-const STATUS: Record<string, { label: string; tone: BadgeTone }> = {
-  SCHEDULED: { label: "Por confirmar", tone: "warning" },
-  CONFIRMED: { label: "Confirmada", tone: "success" },
-  COMPLETED: { label: "Atendida", tone: "neutral" },
-  NO_SHOW: { label: "No vino", tone: "danger" },
-  CANCELLED: { label: "Cancelada", tone: "neutral" },
-};
-
-function statusOf(a: InicioAppointment, now: Date) {
-  if (a.status === "COMPLETED" || a.status === "NO_SHOW") return STATUS[a.status];
-  const started = new Date(a.startAt) <= now && new Date(a.endAt) > now;
-  if (a.arrived && started) return { label: "En box", tone: "accent" as BadgeTone };
-  if (a.arrived) return { label: "En sala de espera", tone: "accent" as BadgeTone };
-  return STATUS[a.status] ?? { label: a.status, tone: "neutral" as BadgeTone };
-}
+const statusOf = (a: InicioAppointment) => ({ label: VISIT_LABEL[a.stage], tone: VISIT_TONE[a.stage] });
 
 export default function Inicio() {
   const [state, setState] = useState<{ status: "loading" | "error" | "ready"; data: InicioData | null }>({ status: "loading", data: null });
@@ -113,7 +99,7 @@ export default function Inicio() {
 
       {data.role === "DOCTOR" ? (
         <>
-          <DoctorHome d={data.doctor} now={now} />
+          <DoctorHome d={data.doctor} />
           <TodayTasks data={data.tasks} />
         </>
       ) : (
@@ -215,7 +201,7 @@ function TodayLanes({ r, now, onCharge }: { r: Reception; now: Date; onCharge: (
               </header>
               <ul className="flex flex-col gap-1.5">
                 {lane.items.map((a) => {
-                  const st = statusOf(a, now);
+                  const st = statusOf(a);
                   const live = new Date(a.startAt) <= now && new Date(a.endAt) > now && a.status !== "NO_SHOW";
                   const canCharge = r.canCaja && a.paymentStatus === "PENDING" && (a.arrived || new Date(a.startAt) <= now) && a.status !== "NO_SHOW";
                   return (
@@ -353,7 +339,7 @@ function TeamCard({ a }: { a: AdminData }) {
   );
 }
 
-function DoctorHome({ d, now }: { d: DoctorData; now: Date }) {
+function DoctorHome({ d }: { d: DoctorData }) {
   const next = d.next;
   return (
     <>
@@ -398,7 +384,7 @@ function DoctorHome({ d, now }: { d: DoctorData; now: Date }) {
             ) : (
               <List className="rounded-none border-x-0 border-b-0 shadow-none">
                 {d.today.map((a, i) => {
-                  const st = statusOf(a, now);
+                  const st = statusOf(a);
                   const open = a.status === "SCHEDULED" || a.status === "CONFIRMED";
                   return (
                     <ListRow

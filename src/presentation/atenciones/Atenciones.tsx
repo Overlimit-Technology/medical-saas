@@ -18,16 +18,15 @@ import {
   useToast,
 } from "@/presentation/ui";
 import { chileShortDate, chileTime } from "@/presentation/shell/format";
+import { VISIT_LABEL, VISIT_TONE, type VisitTone } from "@/lib/agenda/visitState";
 import type { AtencionesData } from "@/server/atenciones/AtencionesService";
 
 type Appt = AtencionesData["today"][number];
 
-function stateOf(a: Appt, now: Date): { label: string; tone: "neutral" | "accent" | "success" | "warning" | "danger" } {
-  if (a.status === "COMPLETED") return { label: "Atendido", tone: "success" };
-  if (a.status === "NO_SHOW") return { label: "No vino", tone: "warning" };
-  if (a.arrived) return { label: "En sala de espera", tone: "accent" };
-  if (new Date(a.startAt) < now) return { label: "Atrasado", tone: "warning" };
-  return { label: "Por llegar", tone: "neutral" };
+/** Igual que en la Agenda, con un aviso propio de esta pantalla: ya era su hora y todavía no llega. */
+function stateOf(a: Appt, now: Date): { label: string; tone: VisitTone } {
+  if ((a.stage === "SCHEDULED" || a.stage === "CONFIRMED") && new Date(a.startAt) < now) return { label: "Todavía no llega", tone: "warning" };
+  return { label: VISIT_LABEL[a.stage], tone: VISIT_TONE[a.stage] };
 }
 
 /** Entra directo a escribir: ya se eligió atender. */

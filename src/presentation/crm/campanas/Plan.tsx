@@ -170,7 +170,7 @@ export default function Plan({ canManage, clinicName }: { canManage: boolean; cl
 
 function Row({ c, i, canManage, onEdit, onPreview, onChanged }: { c: CampaignRow; i: number; canManage: boolean; onEdit: () => void; onPreview: () => void; onChanged: () => void }) {
   const router = useRouter();
-  const Icon = CHANNEL_ICON[c.channel];
+  const Icon = CHANNEL_ICON[c.channel] ?? Megaphone; // un canal antiguo no bota la pantalla
   const ad = isAdChannel(c.channel);
   const open = () => (c.source === "email" ? router.push(`/crm/campanas/correo/${c.id}`) : canManage ? onEdit() : onPreview());
   return (
@@ -184,7 +184,7 @@ function Row({ c, i, canManage, onEdit, onPreview, onChanged }: { c: CampaignRow
           <span className="min-w-0">
             <span className="block truncate text-[14px] font-semibold text-slate-900">{c.name}</span>
             <span className="block truncate text-[12px] text-slate-500">
-              {[CHANNEL_LABEL[c.channel], c.objective ? OBJECTIVE_LABEL[c.objective] : null, c.segment || null, range(c), ad && c.spent != null ? `Gastado ${clp(c.spent)}` : null].filter(Boolean).join(" · ")}
+              {[CHANNEL_LABEL[c.channel] ?? "Otro canal", c.objective ? OBJECTIVE_LABEL[c.objective] : null, c.segment || null, range(c), ad && c.spent != null ? `Gastado ${clp(c.spent)}` : null].filter(Boolean).join(" · ")}
             </span>
           </span>
         </span>

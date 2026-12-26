@@ -51,7 +51,7 @@ export function useReceptionData(): PanelCtx & { chargeId: string | null; closeC
       const a = data?.appointments.find((x) => x.id === id);
       const who = a?.patientName ?? "El paciente";
       if (action === "noshow") {
-        const ok = await confirm({ title: `¿${who} no vino?`, message: "La cita queda como “No asistió”. Puedes cambiarlo después desde la Agenda.", confirmLabel: "Sí, no vino", tone: "danger" });
+        const ok = await confirm({ title: `¿${who} no vino?`, message: "La cita queda como «No vino». Puedes cambiarlo después desde la Agenda.", confirmLabel: "Sí, no vino", tone: "danger" });
         if (!ok) return;
       }
       setBusy(id);
@@ -66,7 +66,7 @@ export function useReceptionData(): PanelCtx & { chargeId: string | null; closeC
           confirm: `Cita de ${who} confirmada`,
           arrive: `${who} llegó. Se avisó a ${a?.doctorName ?? "su profesional"}`,
           unarrive: `Se quitó la llegada de ${who}`,
-          noshow: `${who}: no asistió`,
+          noshow: `${who} no vino`,
           call: `Llamando a ${who}`,
           start: `${who} pasó a atención`,
           back: `${who} volvió a la sala de espera`,

@@ -152,12 +152,16 @@ export default function VacationsTeam() {
                   {STATUS_LABELS[item.status]}
                 </StatusPill>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => updateStatus(item.id, "approved")} className={btnClass(item.status === "pending" ? "primary" : "quiet", "sm")}>
-                    Aprobar
-                  </button>
-                  <button type="button" onClick={() => updateStatus(item.id, "rejected")} className={btnClass("danger", "sm")}>
-                    Rechazar
-                  </button>
+                  {item.status !== "approved" ? (
+                    <button type="button" onClick={() => updateStatus(item.id, "approved")} className={btnClass(item.status === "pending" ? "primary" : "quiet", "sm")}>
+                      {item.status === "rejected" ? "Aprobar igual" : "Aprobar"}
+                    </button>
+                  ) : null}
+                  {item.status !== "rejected" ? (
+                    <button type="button" onClick={() => updateStatus(item.id, "rejected")} className={btnClass("danger", "sm")}>
+                      {item.status === "approved" ? "Quitar aprobación" : "Rechazar"}
+                    </button>
+                  ) : null}
                 </div>
               </li>
             ))}

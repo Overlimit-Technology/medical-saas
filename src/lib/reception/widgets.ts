@@ -54,7 +54,7 @@ export type WidgetDef = {
 };
 
 export const WIDGETS: Record<WidgetKey, WidgetDef> = {
-  kpis: { key: "kpis", title: "Indicadores del día", description: "Citas de hoy, confirmadas, por confirmar, en sala y no asistieron.", allowed: (c) => perm(c, "AGENDA"), defaultSpan: { w: 4, h: 1 }, minSpan: { w: 2, h: 1 }, single: true },
+  kpis: { key: "kpis", title: "Indicadores del día", description: "Citas de hoy, confirmadas, por confirmar, en sala de espera y las que no vinieron.", allowed: (c) => perm(c, "AGENDA"), defaultSpan: { w: 4, h: 1 }, minSpan: { w: 2, h: 1 }, single: true },
   agenda: { key: "agenda", title: "Agenda del día", description: "Las citas de hoy por profesional, con acciones rápidas.", allowed: (c) => perm(c, "AGENDA"), defaultSpan: { w: 2, h: 3 }, minSpan: { w: 2, h: 2 }, single: true },
   waiting: { key: "waiting", title: "Sala de espera", description: "Quién llegó, cuánto lleva esperando y si ya lo llamaron.", allowed: (c) => perm(c, "AGENDA") || (c.role === "DOCTOR" && perm(c, "CLINICAL_VISITS")), defaultSpan: { w: 2, h: 3 }, minSpan: { w: 1, h: 2 }, single: true },
   tasks: { key: "tasks", title: "Tareas", description: "Lo pendiente de hoy, lo atrasado y lo hecho.", allowed: (c) => perm(c, "TAREAS"), defaultSpan: { w: 2, h: 2 }, minSpan: { w: 1, h: 2 }, single: true },

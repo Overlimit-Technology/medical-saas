@@ -2,21 +2,13 @@ import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/permissions";
 import { canUseCaja } from "@/lib/navigation";
 import { chileDateString, chileLocalToDate, addDaysToDateString } from "@/lib/chileTime";
+import { visitStage, type VisitStage } from "@/lib/agenda/visitState";
 
 type Session = { userId: string; clinicId: string; role: string; permissions: readonly string[]; isSuperAdmin?: boolean };
 
 /** Etapa de una cita en el día, deducida de hechos guardados (no cambia AppointmentStatus). */
-export type Stage = "SCHEDULED" | "CONFIRMED" | "WAITING" | "CALLED" | "IN_ATTENTION" | "COMPLETED" | "NO_SHOW" | "CANCELLED";
-
-export function stageOf(a: { status: string; arrivedAt: Date | null; calledAt: Date | null; inAttentionAt: Date | null }): Stage {
-  if (a.status === "CANCELLED") return "CANCELLED";
-  if (a.status === "NO_SHOW") return "NO_SHOW";
-  if (a.status === "COMPLETED") return "COMPLETED";
-  if (a.inAttentionAt) return "IN_ATTENTION";
-  if (a.calledAt) return "CALLED";
-  if (a.arrivedAt) return "WAITING";
-  return a.status === "CONFIRMED" ? "CONFIRMED" : "SCHEDULED";
-}
+export type Stage = VisitStage;
+export const stageOf = visitStage;
 
 const name = (p: { firstName: string; lastName: string } | null | undefined, fallback = "") => (p ? `${p.firstName} ${p.lastName}`.trim() : fallback);
 

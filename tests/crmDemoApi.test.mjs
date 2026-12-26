@@ -207,7 +207,7 @@ test("ficha: vincular paciente ficticio y agendar cita deja aviso en la conversa
   assert.equal(booked.status, 201, JSON.stringify(booked.data));
   const card = await call(admin, `/api/chat-meta/conversations/${id}/contact`);
   assert.equal(card.data.card.linked, true);
-  assert.equal(card.data.card.appointments[0].status, "Agendada");
+  assert.equal(card.data.card.appointments[0].status, "Por confirmar");
   const messages = await call(admin, `/api/chat-meta/conversations/${id}`);
   assert.ok(messages.data.items.some((m) => m.direction === "SYSTEM" && m.text.startsWith("Cita agendada")));
 });

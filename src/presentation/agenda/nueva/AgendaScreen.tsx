@@ -200,7 +200,7 @@ export default function AgendaScreen() {
   );
 
   const today = todayStr();
-  const inBoxNow = items.filter((a) => visibleState(a, now).key === "enbox");
+  const inAttention = items.filter((a) => visibleState(a, now).key === "IN_ATTENTION");
 
   // Quien no atiende ese día y no tiene nada agendado no ocupa una columna: se nombra arriba.
   const isAbsent = (id: string) => {
@@ -534,11 +534,11 @@ export default function AgendaScreen() {
         </div>
       ) : null}
 
-      {view === "dia" && date === today && inBoxNow.length ? (
+      {view === "dia" && date === today && inAttention.length ? (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-accent-strong/30 bg-accent-soft px-4 py-2.5 text-sm" role="status">
           <DoorOpen className="h-4 w-4 text-accent-strong" aria-hidden />
-          <span className="font-semibold text-accent-strong">En box ahora:</span>
-          {inBoxNow.map((a) => (
+          <span className="font-semibold text-accent-strong">En atención ahora:</span>
+          {inAttention.map((a) => (
             <button key={a.id} type="button" onClick={() => setOpenId(a.id)} className="rounded-full bg-surface px-2.5 py-0.5 text-ink hover:underline">
               {patientName(a)} · {a.box.name}
             </button>

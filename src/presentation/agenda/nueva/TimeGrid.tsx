@@ -6,7 +6,7 @@ import { CalendarHeart, Plus, UsersRound } from "lucide-react";
 import { cn } from "@/presentation/ui";
 import { freeGaps, placeOverlaps } from "./layout";
 import { chileMinutes, hhmm } from "./time";
-import { patientName, visibleState, type AgendaAppointment, type AgendaEventBlock, type AgendaGroupSession } from "./types";
+import { patientName, visibleState, type AgendaAppointment, type AgendaEventBlock, type AgendaGroupSession, type VisibleState } from "./types";
 
 export type Column = {
   id: string;
@@ -56,15 +56,17 @@ function scaleFor(columns: Column[], minutes: number, room: number | null) {
   return room ? Math.max(least, Math.min(1.6, (room - HEAD - 2) / minutes)) : Math.max(1.2, least);
 }
 
-const TONE_BLOCK: Record<string, string> = {
-  porconfirmar: "border-l-warning bg-warning-soft/70",
-  confirmada: "border-l-success bg-success-soft/70",
-  sala: "border-l-accent-strong bg-accent-soft",
-  enbox: "border-l-accent-strong bg-accent-soft ring-2 ring-accent-strong/60",
-  demora: "border-l-warning bg-warning-soft",
-  atendida: "border-l-ink-3 bg-surface-2 opacity-75",
-  novino: "border-l-danger bg-danger-soft/70",
-  cancelada: "border-l-ink-3 bg-surface-2 opacity-60 line-through",
+const TONE_BLOCK: Record<VisibleState["key"], string> = {
+  SCHEDULED: "border-l-warning bg-warning-soft/70",
+  CONFIRMED: "border-l-success bg-success-soft/70",
+  WAITING: "border-l-accent-strong bg-accent-soft",
+  CALLED: "border-l-accent-strong bg-accent-soft",
+  IN_ATTENTION: "border-l-accent-strong bg-accent-soft ring-2 ring-accent-strong/60",
+  LATE: "border-l-warning bg-warning-soft",
+  UNCLOSED: "border-l-warning bg-warning-soft",
+  COMPLETED: "border-l-ink-3 bg-surface-2 opacity-75",
+  NO_SHOW: "border-l-danger bg-danger-soft/70",
+  CANCELLED: "border-l-ink-3 bg-surface-2 opacity-60 line-through",
 };
 
 /**
@@ -334,7 +336,7 @@ export default function TimeGrid({
                       }}
                       className={cn(
                         "absolute overflow-hidden rounded-lg border border-line border-l-4 py-1 text-left text-xs shadow-sm transition-[box-shadow,transform] duration-fast hover:z-[1] hover:shadow-pop focus-visible:z-[1]",
-                        TONE_BLOCK[st.key] ?? "bg-surface",
+                        TONE_BLOCK[st.key],
                         draggable && "cursor-grab active:cursor-grabbing",
                         dragging && "z-[5] scale-[1.02] shadow-pop",
                         narrow ? "px-1" : "px-2",

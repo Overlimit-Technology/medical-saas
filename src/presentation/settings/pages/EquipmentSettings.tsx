@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Paperclip, Plus, Trash2, X } from "lucide-react";
+import { CheckCircle2, Plus, Trash2, X } from "lucide-react";
 import { chileDateString } from "@/lib/chileTime";
 import { MAINTENANCE_KINDS, maintenanceKindLabel } from "@/lib/resources/maintenance";
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
-import { Badge, Button, Chip, DateField, Field, Input, Select, Textarea, cn, formatCLP } from "@/presentation/ui";
+import { Badge, Button, Chip, DateField, Field, FileButton, Input, Select, Textarea, cn, formatCLP } from "@/presentation/ui";
 import { AutoInput, Banner, Choice, Fold, ItemList, ItemRow, SettingCard, SettingPage, SettingWait, ToggleRow, request } from "../kit";
 
 type Kind = "BOX" | "ROOM" | "EQUIPMENT";
@@ -218,7 +218,7 @@ function EquipmentDetail({ item, canEdit, onChanged }: { item: Item; canEdit: bo
               {/* Foto privada, servida con la sesión: no pasa por el optimizador de imágenes. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {r.hasPhoto ? <img src={`${url}/foto?v=${photo}`} alt={`Foto de ${item.name}`} className="h-28 w-40 rounded-2xl border border-slate-200 object-cover" /> : null}
-              {canEdit ? <FileButton label={r.hasPhoto ? "Cambiar foto" : "Agregar foto"} accept="image/jpeg,image/png,image/webp" busy={busy} onFile={(f) => void sendFile(`${url}/foto`, f, "Foto guardada.")} /> : null}
+              {canEdit ? <FileButton variant="link" label={r.hasPhoto ? "Cambiar foto" : "Agregar foto"} accept="image/jpeg,image/png,image/webp" busy={busy} onFile={(f) => void sendFile(`${url}/foto`, f, "Foto guardada.")} /> : null}
             </div>
           ) : null}
           <div className="grid gap-4 sm:grid-cols-3">
@@ -237,7 +237,7 @@ function EquipmentDetail({ item, canEdit, onChanged }: { item: Item; canEdit: bo
               <li key={h.id} className="text-[15px] text-ink">
                 <span className="font-semibold">{day(h.performedAt, "America/Santiago")}</span> · {maintenanceKindLabel(h.kind)}{h.cost != null ? ` · ${formatCLP(h.cost)}` : ""}
                 {h.provider || h.notes ? <span className="block text-[14px] text-ink-2">{[h.provider, h.notes].filter(Boolean).join(" · ")}</span> : null}
-                {h.hasCertificate ? <a href={`${url}/mantenciones/${h.id}/certificado`} target="_blank" rel="noopener noreferrer" className="text-[14px] font-semibold text-accent-strong hover:underline">Ver certificado</a> : canEdit ? <FileButton label="Agregar certificado" accept="application/pdf,image/jpeg,image/png,image/webp" busy={busy} onFile={(f) => void sendFile(`${url}/mantenciones/${h.id}/certificado`, f, "Certificado guardado.")} /> : null}
+                {h.hasCertificate ? <a href={`${url}/mantenciones/${h.id}/certificado`} target="_blank" rel="noopener noreferrer" className="text-[14px] font-semibold text-accent-strong hover:underline">Ver certificado</a> : canEdit ? <FileButton variant="link" label="Agregar certificado" accept="application/pdf,image/jpeg,image/png,image/webp" busy={busy} onFile={(f) => void sendFile(`${url}/mantenciones/${h.id}/certificado`, f, "Certificado guardado.")} /> : null}
               </li>
             ))}
           </ul>
@@ -277,7 +277,7 @@ function RecordForm({ url, onClose, onDone }: { url: string; onClose: () => void
         <div className="mt-4 flex flex-col gap-4">
           <Field label="¿Cuánto costó?" className="max-w-[220px]"><Input value={rec.cost ? formatCLP(Number(rec.cost)) : ""} inputMode="numeric" placeholder="$0" onChange={(e) => setRec({ ...rec, cost: e.target.value.replace(/\D/g, "").slice(0, 9) })} /></Field>
           <Field label="Notas"><Textarea value={rec.notes} maxLength={1000} rows={2} onChange={(e) => setRec({ ...rec, notes: e.target.value })} /></Field>
-          <FileButton label={file ? file.name : "Adjuntar certificado (PDF o foto)"} accept="application/pdf,image/jpeg,image/png,image/webp" busy={false} onFile={setFile} />
+          <FileButton variant="link" label="Adjuntar certificado (PDF o foto)" fileName={file?.name} accept="application/pdf,image/jpeg,image/png,image/webp" onFile={setFile} />
         </div>
       </details>
       <div className="flex flex-wrap gap-2">
@@ -285,26 +285,6 @@ function RecordForm({ url, onClose, onDone }: { url: string; onClose: () => void
         <Button variant="ghost" onClick={onClose}>Cancelar</Button>
       </div>
     </div>
-  );
-}
-
-function FileButton({ label, accept, busy, onFile }: { label: string; accept: string; busy: boolean; onFile: (f: File) => void }) {
-  return (
-    <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-[14.5px] font-semibold text-accent-strong focus-within:underline hover:underline">
-      <Paperclip className="h-4 w-4" aria-hidden />
-      {busy ? "Subiendo…" : label}
-      <input
-        type="file"
-        accept={accept}
-        disabled={busy}
-        className="sr-only"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          e.target.value = "";
-          if (f) onFile(f);
-        }}
-      />
-    </label>
   );
 }
 

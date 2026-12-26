@@ -11,6 +11,7 @@ import {
   EmptyState,
   ErrorState,
   Field,
+  FileButton,
   Input,
   KpiCard,
   Select,
@@ -833,12 +834,7 @@ export default function Expenses({ isAdmin }: { isAdmin: boolean }) {
             </Field>
           ) : null}
           <Field label="Respaldo" optional hint="PDF o foto de la boleta o factura, hasta 10 MB. Solo lo ve Administración y quien ve Reportes.">
-            <input
-              type="file"
-              accept="application/pdf,image/jpeg,image/png,image/webp"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="text-sm"
-            />
+            <FileButton label="Adjuntar boleta o factura" fileName={file?.name} accept="application/pdf,image/jpeg,image/png,image/webp" onFile={setFile} onClear={() => setFile(null)} />
           </Field>
           <Field label="Notas" optional>
             <Textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} maxLength={500} />

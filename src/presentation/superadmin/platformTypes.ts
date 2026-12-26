@@ -26,7 +26,8 @@ export type SuperAdminClinicRow = {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
-  plan: "Trial" | "Starter" | "Pro" | "Inactiva";
+  /** El plan contratado, o «Sin plan». */
+  plan: string;
   activeModules: UserPermission[];
   users: SuperAdminUserRow[];
   totalUsers: number;

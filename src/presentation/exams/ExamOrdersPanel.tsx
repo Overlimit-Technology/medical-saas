@@ -5,7 +5,7 @@ import { AlertTriangle, Ban, CheckCheck, FileText, FlaskConical, Paperclip, Plus
 import { CLINICAL_LOCKED_EVENT } from "@/data/consultations/ConsultationsRepository";
 import { CLINICAL_UNLOCKED_EVENT } from "@/presentation/clinical/ClinicalLock";
 import { ui } from "@/presentation/consultation/consultation.ui";
-import { Badge, Button, EmptyState, Field, Input, Select, SidePanel, Textarea, usePrompt, useToast } from "@/presentation/ui";
+import { Badge, Button, EmptyState, Field, FileButton, Input, Select, SidePanel, Textarea, usePrompt, useToast } from "@/presentation/ui";
 import { FhirImportError, formatRun, normalizeRun, parseFhirLab } from "@/lib/exams/fhirLabImport";
 
 type ResultValue = { name: string; value: string; unit: string | null; range: string | null; flag: "HIGH" | "LOW" | "ABNORMAL" | null };
@@ -529,18 +529,10 @@ function ResultPanel({ order, patientId, patientName, patientRun, onClose, onDon
             ))}
           </fieldset>
           <Field label="PDF del resultado" optional hint="Solo PDF, hasta 15 MB.">
-            <input type="file" accept="application/pdf,.pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="text-sm text-ink-2 file:mr-3 file:rounded-full file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-ink" />
+            <FileButton label="Adjuntar PDF" fileName={file?.name} accept="application/pdf,.pdf" onFile={setFile} onClear={() => setFile(null)} />
           </Field>
-          <Field label="Archivo FHIR del laboratorio" optional hint="JSON en FHIR R4 (DiagnosticReport u Observation). Llena los valores de abajo; nada se guarda hasta que confirmes.">
-            <input
-              type="file"
-              accept=".json,application/json,application/fhir+json"
-              onChange={(e) => {
-                void importFhir(e.target.files?.[0] ?? null);
-                e.target.value = "";
-              }}
-              className="text-sm text-ink-2 file:mr-3 file:rounded-full file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-ink"
-            />
+          <Field label="Archivo digital del laboratorio" optional hint="Si el laboratorio te mandó un archivo .json, llena solo los valores de abajo. Nada se guarda hasta que confirmes.">
+            <FileButton label="Elegir archivo .json" accept=".json,application/json,application/fhir+json" onFile={(f) => void importFhir(f)} />
           </Field>
           {fhir ? (
             <div role="status" className="flex flex-col gap-1">

@@ -8,6 +8,7 @@ import type { DemoPatientProfile } from "./inboxTypes";
 import { MetaChatService } from "./MetaChatService";
 import { InboxError } from "./transport";
 import { professionalName } from "@/lib/people/professionalName";
+import { statusLabel } from "@/lib/agenda/visitState";
 
 // Ficha lateral de la bandeja: paciente vinculado, sus citas, "Agendar cita" y busqueda para vincular.
 // En modo prototipo todo sale de los pacientes ficticios del almacen de ejemplo; en modo real, de Postgres
@@ -21,14 +22,6 @@ export type ContactCard = {
   canBook: boolean;
   canSearchPatients: boolean;
   demo: boolean;
-};
-
-const APPOINTMENT_STATUS: Record<string, string> = {
-  SCHEDULED: "Agendada",
-  CONFIRMED: "Confirmada",
-  COMPLETED: "Atendida",
-  CANCELLED: "Cancelada",
-  NO_SHOW: "No asistió",
 };
 
 function ageFrom(birthDate: Date | null) {
@@ -106,7 +99,7 @@ export async function getContactCard(session: SessionContext, conversationId: st
       startAt: item.startAt.toISOString(),
       specialty: item.doctor.doctorProfile?.specialty ?? "Consulta",
       professional: professionalName(item.doctor),
-      status: APPOINTMENT_STATUS[item.status] ?? item.status,
+      status: statusLabel(item.status),
     })),
     recordUrl: can(session, "PATIENTS") ? `/patients/${patient.id}` : null,
     ...base,
@@ -221,7 +214,7 @@ export async function bookAppointment(
     const [name, specialty] = professional.label.split(" · ");
     const updated: DemoPatientProfile = {
       ...demoProfile,
-      appointments: [{ startAt: startAt.toISOString(), specialty, professional: name, status: "Agendada" }, ...demoProfile.appointments],
+      appointments: [{ startAt: startAt.toISOString(), specialty, professional: name, status: "Por confirmar" }, ...demoProfile.appointments],
     };
     await MetaChatService.updateConversation({
       clinicId: session.clinicId,

@@ -5,7 +5,7 @@ import type { LucideIcon } from "lucide-react";
 import { Skel } from "@/presentation/ui/zs";
 import { useReception } from "./shared";
 
-/** Indicadores del día: citas, confirmadas, por confirmar, en sala, no asistieron y por cobrar. */
+/** Indicadores del día: citas, confirmadas, por confirmar, en sala de espera, no vinieron y por cobrar. */
 export default function KpisWidget() {
   const { data, status } = useReception();
   if (status === "loading" || !data) return <div className="grid h-full grid-cols-2 gap-3 sm:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <Skel key={i} className="h-full min-h-[64px] rounded-2xl" />)}</div>;
@@ -14,8 +14,8 @@ export default function KpisWidget() {
     { label: "Citas de hoy", value: k.total, icon: CalendarDays, href: "/agenda" },
     { label: "Confirmadas", value: k.confirmed, icon: CalendarCheck2, href: "/agenda" },
     { label: "Por confirmar", value: k.unconfirmed, icon: CalendarClock, href: "/agenda", alert: k.unconfirmed > 0 },
-    { label: "En sala", value: k.waiting, icon: Hourglass, href: "/agenda" },
-    { label: "No asistieron", value: k.noShow, icon: UserX, href: "/agenda", alert: k.noShow > 0 },
+    { label: "En sala de espera", value: k.waiting, icon: Hourglass, href: "/agenda" },
+    { label: "No vinieron", value: k.noShow, icon: UserX, href: "/agenda", alert: k.noShow > 0 },
     ...(k.toCharge !== null ? [{ label: "Por cobrar", value: k.toCharge, icon: Wallet, href: "/caja", alert: k.toCharge > 0 }] : []),
   ];
   return (

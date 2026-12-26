@@ -29,12 +29,7 @@ import {
 
 type DetailTab = "overview" | "modules" | "users" | "resources" | "settings";
 
-function planTone(plan: string): "teal" | "amber" | "slate" | "rose" {
-  if (plan === "Pro") return "teal";
-  if (plan === "Trial") return "amber";
-  if (plan === "Inactiva") return "rose";
-  return "slate";
-}
+const planTone = (plan: string): "teal" | "slate" => (plan === "Sin plan" ? "slate" : "teal");
 
 function statusTone(isActive: boolean): "emerald" | "rose" {
   return isActive ? "emerald" : "rose";
@@ -334,7 +329,7 @@ function ClinicSettings({ clinic }: { clinic: SuperAdminClinicRow }) {
           <SettingLine label="Nombre" value={clinic.name} />
           <SettingLine label="Ciudad" value={clinic.city || "Sin ciudad"} />
           <SettingLine label="Estado" value={clinic.isActive ? "Activa" : "Inactiva"} />
-          <SettingLine label="Plan operativo" value={clinic.plan} />
+          <SettingLine label="Plan" value={clinic.plan} />
         </dl>
       </div>
       <div className="rounded-xl border border-line p-4">
@@ -386,14 +381,14 @@ export default function SuperAdminClinics({ data }: { data: SuperAdminPlatformDa
     <div className="space-y-6">
       <PageHeader
         eyebrow="Plataforma"
-        title="Clinicas"
-        description="Sedes registradas, usuarios, modulos y recursos conectados a la base."
+        title="Clínicas"
+        description="Sedes registradas, usuarios, módulos y recursos conectados a la base."
       />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <StatTile label="Registradas" value={data.stats.totalClinics} icon={Building2} tone="cyan" />
         <StatTile label="Activas" value={data.stats.activeClinics} icon={ShieldCheck} tone="emerald" />
-        <StatTile label="En trial" value={data.stats.activeTrials} icon={CalendarDays} tone="amber" />
+        <StatTile label="En prueba" value={data.stats.activeTrials} icon={CalendarDays} tone="amber" />
         <StatTile label="Registros" value={formatNumber(data.stats.totalRecords)} icon={Database} tone="violet" />
       </div>
 
@@ -415,10 +410,7 @@ export default function SuperAdminClinics({ data }: { data: SuperAdminPlatformDa
           onChange={setPlan}
           options={[
             { value: "all", label: "Todos los planes" },
-            { value: "Trial", label: "Trial" },
-            { value: "Starter", label: "Starter" },
-            { value: "Pro", label: "Pro" },
-            { value: "Inactiva", label: "Inactiva" },
+            ...Array.from(new Set(data.clinics.map((x) => x.plan))).sort().map((x) => ({ value: x, label: x })),
           ]}
         />
       </div>

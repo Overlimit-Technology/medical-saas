@@ -12,6 +12,7 @@ import { SidePanel } from "@/presentation/ui";
 import { cn } from "@/presentation/ui/cn";
 import { btnClass } from "@/presentation/ui/zs";
 import { crmInput, Field, Switch } from "../ui";
+import { statusLabel } from "@/lib/agenda/visitState";
 
 export type FieldDef = { id?: string; key: string; label: string; type: "text" | "number" | "date" | "select"; options: string[] };
 const TYPE_LABEL: Record<FieldDef["type"], string> = { text: "Texto", number: "Número", date: "Fecha", select: "Opciones" };
@@ -180,7 +181,6 @@ type Linked = {
 };
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "2-digit" }) : "—");
 const TASK_STATUS: Record<string, string> = { OPEN: "Pendiente", DONE: "Hecha", CANCELLED: "Cancelada", REVIEW: "En revisión" };
-const APPT_STATUS: Record<string, string> = { SCHEDULED: "Agendada", CONFIRMED: "Confirmada", COMPLETED: "Atendida", CANCELLED: "Cancelada", NO_SHOW: "No asistió" };
 const RUN_STATUS: Record<string, string> = { waiting: "Esperando", running: "En curso", done: "Completado", failed: "Con error", cancelled: "Salió" };
 
 export function LinkedTab({ contactKey }: { contactKey: string }) {
@@ -201,7 +201,7 @@ export function LinkedTab({ contactKey }: { contactKey: string }) {
   if (!data) return <p className="text-[13px] text-slate-400">Cargando…</p>;
   const groups: Array<{ title: string; icon: typeof ListTodo; rows: Array<{ id: string; main: string; sub: string; href?: string }> }> = [
     { title: "Tareas", icon: ListTodo, rows: data.tasks.map((t) => ({ id: t.id, main: t.title, sub: `${TASK_STATUS[t.status] ?? t.status}${t.dueAt ? ` · vence ${day(t.dueAt)}` : ""}`, href: "/tareas" })) },
-    { title: "Citas", icon: CalendarDays, rows: data.appointments.map((a) => ({ id: a.id, main: new Date(a.startAt).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" }), sub: APPT_STATUS[a.status] ?? a.status })) },
+    { title: "Citas", icon: CalendarDays, rows: data.appointments.map((a) => ({ id: a.id, main: new Date(a.startAt).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" }), sub: statusLabel(a.status) })) },
     { title: "Eventos", icon: CalendarHeart, rows: data.events.map((e) => ({ id: e.id, main: e.title, sub: day(e.at) })) },
     { title: "Automatizaciones", icon: Workflow, rows: data.flows.map((f) => ({ id: f.id, main: f.name, sub: `${RUN_STATUS[f.status] ?? f.status} · ${day(f.at)}`, href: `/crm/automatizaciones/${f.flowId}` })) },
     { title: "Correos de campaña", icon: Mail, rows: data.emails.map((e) => ({ id: e.id, main: e.name, sub: `${day(e.sentAt)}${e.clicked ? " · hizo clic" : e.opened ? " · lo abrió" : ""}`, href: `/crm/campanas/correo/${e.campaignId}` })) },
