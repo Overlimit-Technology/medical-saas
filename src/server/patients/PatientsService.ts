@@ -268,7 +268,7 @@ export class PatientsService {
     }
 
     // La ficha clinica es un registro legal: nunca se borra el historial de un paciente.
-    // Si tiene cualquier atencion, ficha, observacion, tratamiento o imagen registrada, solo se desactiva.
+    // Si tiene cualquier atención, receta, examen, documento, antecedente, imagen o pago, solo se desactiva.
     const history = await Promise.all([
       prisma.appointment.count({ where: { patientId: id, clinicId } }),
       prisma.clinicalRecord.count({ where: { patientId: id } }),
@@ -277,6 +277,18 @@ export class PatientsService {
       prisma.patientTreatment.count({ where: { patientId: id } }),
       prisma.treatmentPlan.count({ where: { patientId: id } }),
       prisma.patientImaging.count({ where: { patientId: id } }),
+      prisma.imagingStudy.count({ where: { patientId: id } }),
+      prisma.patientBackground.count({ where: { patientId: id } }),
+      prisma.prescription.count({ where: { patientId: id } }),
+      prisma.examOrder.count({ where: { patientId: id } }),
+      prisma.examResult.count({ where: { patientId: id } }),
+      prisma.patientDocument.count({ where: { patientId: id } }),
+      prisma.consentRequest.count({ where: { patientId: id } }),
+      prisma.clinicalAttachment.count({ where: { patientId: id } }),
+      prisma.adverseEvent.count({ where: { patientId: id } }),
+      prisma.sale.count({ where: { patientId: id } }),
+      prisma.payment.count({ where: { patientId: id } }),
+      prisma.budget.count({ where: { patientId: id } }),
     ]);
 
     if (history.some((count) => count > 0)) {
