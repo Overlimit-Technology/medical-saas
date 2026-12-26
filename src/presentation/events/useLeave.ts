@@ -13,7 +13,7 @@ export function useLeave(onClose: () => void, what: string) {
     if (asking.current) return;
     if (touched.current) {
       asking.current = true;
-      const yes = await confirm({ title: "¿Salir sin guardar?", message: `Se pierde lo que escribiste en ${what}.`, confirmLabel: "Salir sin guardar", cancelLabel: "Seguir aquí" });
+      const yes = await confirm({ title: "¿Salir sin guardar?", message: `Se pierde lo que escribiste en ${what}.`, confirmLabel: "Salir sin guardar", cancelLabel: "Seguir aquí", tone: "danger" });
       // El mismo Esc que cierra esta pregunta también le llega al asistente: que no la abra de nuevo.
       window.setTimeout(() => {
         asking.current = false;

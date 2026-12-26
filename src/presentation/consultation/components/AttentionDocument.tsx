@@ -27,7 +27,7 @@ const has = (value: string | undefined | null) => Boolean(value && value.trim())
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="doc-block break-inside-avoid">
-      <h3 className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-accent-strong">{title}</h3>
+      <h3 className="mb-0.5 text-[13.5px] font-semibold text-accent-strong">{title}</h3>
       <div className="text-[13px] leading-relaxed text-slate-800">{children}</div>
     </section>
   );
@@ -104,7 +104,7 @@ export default function AttentionDocument({ copy, signed, corrections = [], clas
       <header className="flex items-start justify-between gap-4 border-b-2 border-accent px-7 pb-4 pt-6">
         <div>
           <p className="font-display text-[15px] font-bold text-slate-900">{copy.clinicName}</p>
-          <p className="text-[11px] uppercase tracking-[0.14em] text-slate-500">Registro de atención</p>
+          <p className="text-[13px] text-slate-500">Registro de atención</p>
         </div>
         <div className="text-right text-[11px] text-slate-500">
           <p>{formatDateTime(copy.startAt)}</p>
@@ -177,7 +177,7 @@ export default function AttentionDocument({ copy, signed, corrections = [], clas
       </div>
 
       <footer className="flex items-end justify-between gap-6 px-7 pb-7 pt-6 max-sm:flex-col-reverse max-sm:items-center">
-        <p className="text-[10px] max-sm:text-center sm:max-w-[55%] leading-relaxed text-slate-500">
+        <p className="text-[11.5px] max-sm:text-center sm:max-w-[55%] leading-relaxed text-slate-500">
           Documento emitido conforme a la Ley 20.584. {signed ? `Firmado electrónicamente el ${formatDateTime(signed.at)}.` : "Se firma al cerrar la atención."}
         </p>
         <div className="min-w-[200px] text-center">

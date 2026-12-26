@@ -142,7 +142,7 @@ export default function AttentionTypePicker({ types, selectedKey, suggestedKey, 
                   {type.custom && <span>· {type.shared ? "Del equipo" : "Propio"}</span>}
                 </span>
                 {(fromReception || suggested) && !managing && (
-                  <span className={`mt-2 inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${fromReception ? "bg-amber-50 text-amber-700" : "bg-accent/12 text-accent-strong"}`}>
+                  <span className={`mt-2 inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${fromReception ? "bg-amber-50 text-amber-700" : "bg-accent/12 text-accent-strong"}`}>
                     {fromReception ? <UserRoundCheck size={10} /> : <Sparkles size={10} />}
                     {fromReception ? "Elegida en recepción" : "Sugerida"}
                   </span>

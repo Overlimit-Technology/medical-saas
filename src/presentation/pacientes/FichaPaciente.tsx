@@ -312,12 +312,12 @@ export default function FichaPaciente({ id }: { id: string }) {
             </p>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
               {p.phone ? (
-                <a href={`tel:${p.phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1.5 text-accent-strong hover:underline">
+                <a href={`tel:${p.phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1.5 text-accent-strong hover:underline max-sm:min-h-10">
                   <Phone className="h-3.5 w-3.5" aria-hidden /> {p.phone}
                 </a>
               ) : null}
               {p.email ? (
-                <a href={`mailto:${p.email}`} className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-accent-strong hover:underline">
+                <a href={`mailto:${p.email}`} className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-accent-strong hover:underline max-sm:min-h-10">
                   <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden /> <span className="min-w-0 [overflow-wrap:anywhere]">{p.email}</span>
                 </a>
               ) : null}
