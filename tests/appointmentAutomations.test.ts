@@ -107,14 +107,14 @@ test("sin confirmar X horas antes: manda el recordatorio una vez, cuando entra e
   const a = await AppointmentsService.create({ clinicId: CENTRO, patientId: p.id, doctorId: DOCTOR, boxId: BOX, ...slot });
   // Todavía falta más de 48 h: nada.
   await AppointmentAutomationService.sweep({ clinicId: CENTRO, now: new Date(slot.startAt.getTime() - 60 * 3_600_000) });
-  assert.equal(await prisma.automationRun.count({ where: { automationId: r.id } }), 0);
+  assert.equal(await prisma.automationRun.count({ where: { automationId: r.id, appointmentId: a.id } }), 0);
   // Dentro de la ventana: actúa una vez, aunque el barrido se repita.
   const inWindow = new Date(slot.startAt.getTime() - 40 * 3_600_000);
   await AppointmentAutomationService.sweep({ clinicId: CENTRO, now: inWindow });
   await AppointmentAutomationService.sweep({ clinicId: CENTRO, now: new Date(inWindow.getTime() + 600_000) });
-  const runs = await prisma.automationRun.findMany({ where: { automationId: r.id } });
+  // Solo esta cita: la base puede tener otras sin confirmar en los mismos días.
+  const runs = await prisma.automationRun.findMany({ where: { automationId: r.id, appointmentId: a.id } });
   assert.equal(runs.length, 1);
-  assert.equal(runs[0].appointmentId, a.id);
   assert.ok(["DONE", "SKIPPED"].includes(runs[0].status), `${runs[0].status}: ${runs[0].detail}`);
   if (runs[0].status === "DONE") assert.ok(mail.some((m) => m.to === p.email && /te recordamos tu cita/.test(m.text)));
   // Si la confirma, ya no cumple (otra cita confirmada no dispara).

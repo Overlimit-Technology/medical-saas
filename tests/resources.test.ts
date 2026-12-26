@@ -121,7 +121,8 @@ test("un tratamiento que pide «Sala 1 o Sala 2» toma la libre; si no queda nin
   await ResourceService.setTreatmentRequirements(CENTRO, t.id, [[s1.id, s2.id]], ACTOR);
   const reqs = await ResourceService.treatmentRequirements(CENTRO);
   assert.equal(reqs.find((x) => x.id === t.id)?.requirements[0].options.length, 2);
-  await assert.rejects(ResourceService.setTreatmentRequirements(CENTRO, t.id, [["res_seed_cm_box_ctro_1"]], ACTOR), /El box se elige al agendar/);
+  const box = await prisma.resource.findFirstOrThrow({ where: { clinicId: CENTRO, boxId: BOXES[0] }, select: { id: true } });
+  await assert.rejects(ResourceService.setTreatmentRequirements(CENTRO, t.id, [[box.id]], ACTOR), /El box se elige al agendar/);
 
   const slot = await eveningSlot(11);
   const plan = async (i: number) => {
