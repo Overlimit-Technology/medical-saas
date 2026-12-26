@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { AuditService } from "@/server/audit/AuditService";
 import { MaintenanceService } from "@/server/resources/MaintenanceService";
@@ -18,7 +18,7 @@ export const RESOURCE_KIND_LABEL: Record<ResourceKind, string> = { BOX: "Box", R
 /** Estados de cita que ocupan un recurso (igual que los choques de profesional y box). */
 const BUSY_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
 
-type Db = PrismaClient | Prisma.TransactionClient;
+type Db = Prisma.TransactionClient | typeof prisma;
 
 export class ResourceError extends Error {
   constructor(message: string, public status = 400) {
