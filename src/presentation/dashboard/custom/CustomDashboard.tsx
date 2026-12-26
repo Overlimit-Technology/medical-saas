@@ -1116,7 +1116,7 @@ export default function CustomDashboard({ scope = "clinica" }: { scope?: Dashboa
   return (
     <View label={scope === "crm" ? "Inicio del CRM" : "Vista general"} wide>
       <PageHead
-        tag={clinicName ? `${todayLabel} · ${clinicName}` : todayLabel}
+        tag={<>{todayLabel}{clinicName ? <span className="max-sm:hidden">· {clinicName}</span> : null}</>}
         title={scope === "crm" ? "Inicio del" : "Vista"}
         accent={scope === "crm" ? "CRM" : "general"}
         lead={

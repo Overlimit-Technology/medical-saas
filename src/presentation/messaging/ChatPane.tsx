@@ -63,7 +63,7 @@ function quickReplies(name: string, clinic: string) {
 }
 
 function fillTemplate(body: string, params: string[]) {
-  return body.replace(/\{\{(\d+)\}\}/g, (_all, index: string) => params[Number(index) - 1] || `[variable ${index}]`);
+  return body.replace(/\{\{(\d+)\}\}/g, (_all, index: string) => params[Number(index) - 1] || `[dato ${index}]`);
 }
 
 /** Nota interna: solo la ve el equipo, nunca se envía al contacto. */

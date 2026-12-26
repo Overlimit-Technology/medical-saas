@@ -312,7 +312,7 @@ export function VarPicker({ vars, allowed, onPick, className }: { vars: VarDef[]
   const shown = q.trim() ? list.filter((v) => norm(`${v.label} ${v.owner ?? ""} ${VAR_GROUP_LABEL[v.group]}`).includes(norm(q.trim()))) : list;
   const groups = GROUP_ORDER.filter((g) => !allowed || list.some((v) => v.group === g));
   return (
-    <div role="menu" aria-label="Variables" className={cn("zs-in z-30 flex max-h-[360px] w-[300px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg", className)}>
+    <div role="menu" aria-label="Datos de la persona" className={cn("zs-in z-30 flex max-h-[360px] w-[300px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg", className)}>
       <div className="border-b border-slate-100 p-2">
         <label className="flex h-8 items-center gap-2 rounded-lg bg-slate-50 px-2.5 text-slate-400">
           <Search className="h-3.5 w-3.5" />
@@ -379,7 +379,7 @@ export function VarButton({ onPick, allowed, compact, align = "right", label = "
       <button
         type="button"
         aria-expanded={open}
-        aria-label="Insertar variable"
+        aria-label="Agregar un dato de la persona"
         title="Insertar un dato de cada persona, la clínica, un evento o una promoción"
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => setOpen((v) => !v)}

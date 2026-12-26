@@ -426,6 +426,13 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-296 | En el CRM, los formularios se abren al costado y no bloquean la pantalla. Quedan a pantalla completa solo los editores de automatizaciones y de correos. |
 | D-297 | Los contactos se traen desde un Excel (`.xlsx`) o CSV, también los guardados por Excel en Windows. |
 | D-298 | Ningún otro sitio puede mostrar Zensya dentro del suyo (`frame-ancestors 'self'`), salvo el chat y los formularios que las clínicas ponen en su página (`/chat-sitio/…` y `/f/…`). |
+| D-299 | **Crear campañas es un permiso aparte** (`CAMPANAS`, «Enviar campañas y armar automatizaciones»). Cubre campañas, correos, formularios, enlaces y automatizaciones. Administración lo tiene siempre, el cargo listo «Marketing» lo trae puesto y al resto se le da por persona. Nadie que ya exista lo gana solo. Prender los correos masivos y vaciar la papelera siguen siendo de administración. |
+| D-300 | **Quien solo hace campañas no ve datos de salud:** al elegir a quién escribir no puede filtrar por profesional ni ver en qué se atendió cada persona (`MassSendService.audience`). |
+| D-301 | **La hora se escribe igual en toda la app:** 24 horas («14:30»). Fecha y hora juntas: `readableDateTime`. |
+| D-302 | **Un solo número de ficha por persona** en pantallas y documentos nuevos (`fileNumberOf`). Las copias ya firmadas conservan el suyo. |
+| D-303 | Los antecedentes que vienen de la última consulta se confirman con un toque («Siguen igual») y queda la fecha. |
+| D-304 | Al agregar un medicamento, la dosis viene de la última receta de quien firma y **se avisa** para que la revise o la deje en blanco. Motivo: pudo ser para una persona muy distinta. |
+| D-305 | Los asistentes de eventos y promociones preguntan antes de cerrarse si ya hay algo escrito. |
 
 ## CRM · Comentarios de Instagram · 2026-12-06
 

@@ -120,6 +120,8 @@ export type MassStatus = {
   /** Puede hacer campañas; `canSend` es lo mismo con los envíos ya prendidos. */
   canRun: boolean;
   canSend: boolean;
+  /** Además responde WhatsApp: puede mandarle la campaña a quienes ya escribieron. */
+  canWhatsApp: boolean;
   /** Ve pacientes: puede elegirlos según con quién se atienden. */
   seesPatients: boolean;
 };

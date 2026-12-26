@@ -448,7 +448,7 @@ export default function AgendaScreen() {
             aria-hidden
           />
         </div>
-        <div className="ml-auto flex rounded-full border border-line bg-surface p-1 max-sm:order-2 max-sm:ml-0" role="tablist" aria-label="Vista">
+        <div className="ml-auto flex rounded-full border border-line bg-surface p-1 max-sm:ml-0" role="tablist" aria-label="Vista">
           {(Object.keys(VIEW_LABEL) as AgendaView[]).map((v) => (
             <button
               key={v}
@@ -464,7 +464,7 @@ export default function AgendaScreen() {
         </div>
         <MoreMenu
           label="Más"
-          className="max-sm:order-1 max-sm:ml-auto"
+          className="max-sm:ml-auto"
           count={ctx?.can.edit ? waitlist.count ?? 0 : 0}
           items={
             ctx?.can.edit
@@ -505,7 +505,7 @@ export default function AgendaScreen() {
         {ctx?.can.edit ? (
           <>
             <OpenFromLink onOpen={openNew} />
-            <Button icon={CalendarPlus} onClick={openNew} className="max-sm:order-3 max-sm:ml-auto">
+            <Button icon={CalendarPlus} onClick={openNew} className="max-sm:fixed max-sm:bottom-5 max-sm:right-4 max-sm:z-30 max-sm:shadow-[0_14px_32px_-8px_rgba(13,27,42,.45)]">
               Agendar
             </Button>
           </>

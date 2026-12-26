@@ -311,7 +311,7 @@ export default function EmailEditor({ campaign, ctx, readOnly = false }: { campa
           {editable ? (
             <>
               <button type="button" className={btnClass("ghost", "sm", "!h-9")} disabled={busy === "template"} onClick={() => void saveTemplate()} title="Guardar el diseño como plantilla">
-                <Save className="h-4 w-4" strokeWidth={1.9} /> Plantilla
+                <Save className="h-4 w-4" strokeWidth={1.9} /> Guardar plantilla
               </button>
               <div className="relative">
                 <button type="button" className={btnClass("quiet", "sm", "!h-9")} onClick={() => setSchedule((v) => !v)} aria-expanded={schedule}>
@@ -362,9 +362,9 @@ export default function EmailEditor({ campaign, ctx, readOnly = false }: { campa
             <VarButton
               compact
               align="left"
-              label="Variables"
+              label="Datos de la persona"
               onPick={(k) => {
-                if (!insertIntoActive(k)) toast({ tone: "info", message: "Haz clic primero en un texto del panel de la derecha y vuelve a elegir la variable." });
+                if (!insertIntoActive(k)) toast({ tone: "info", message: "Haz clic primero en un texto del panel de la derecha y vuelve a elegir el dato." });
               }}
             />
           </div>

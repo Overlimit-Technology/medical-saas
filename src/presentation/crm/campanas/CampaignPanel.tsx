@@ -350,7 +350,7 @@ function Share({ campaign: c, massStatus, clinicName }: { campaign: CampaignDto;
         )}
       </Section>
 
-      {massStatus?.canSend ? (
+      {massStatus?.canWhatsApp ? (
         <Section title="Enviar por WhatsApp">
           <WhatsAppCampaign campaignId={c.id} embedded />
         </Section>

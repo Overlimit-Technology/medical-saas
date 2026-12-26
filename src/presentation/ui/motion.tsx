@@ -101,6 +101,9 @@ export function SegPill({ active }: { active: string }) {
       setBox(tab ? { left: tab.offsetLeft, width: tab.offsetWidth } : null);
     };
     measure();
+    // En celular no caben todas las pestañas: la elegida se corre hasta quedar entera a la vista.
+    const chosen = list.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (chosen && list.scrollWidth > list.clientWidth) list.scrollTo({ left: chosen.offsetLeft - (list.clientWidth - chosen.offsetWidth) / 2 });
     const ro = new ResizeObserver(measure);
     ro.observe(list);
     return () => ro.disconnect();

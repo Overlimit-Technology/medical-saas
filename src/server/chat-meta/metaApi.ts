@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canRunCampaigns } from "@/lib/permissions";
 import { requireClinicSession, requireRole, type SessionContext } from "@/server/auth/requireSession";
 import { MetaApiError, describeUnexpected } from "./embeddedSignup";
 import { MetaNotConfiguredError } from "./metaEnv";
@@ -95,6 +96,13 @@ export async function requireMetaChat(req: Request, options: { mutating: boolean
   if (options.mutating) assertSameOrigin(req);
   const session = await requireClinicSession();
   requireRole(session, ["ADMIN"], "CHAT_META");
+  return session;
+}
+
+// Difundir una campaña: además del permiso de campañas pide el de la bandeja, porque muestra a quienes ya escribieron.
+export async function requireMetaCampaigns(req: Request, options: { mutating: boolean }): Promise<SessionContext> {
+  const session = await requireMetaChat(req, options);
+  if (!canRunCampaigns(session)) throw new Error("Acceso denegado.");
   return session;
 }
 

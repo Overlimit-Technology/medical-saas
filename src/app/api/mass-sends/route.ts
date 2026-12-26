@@ -1,13 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
+import { canRunCampaigns } from "@/lib/permissions";
+import { requireClinicSession } from "@/server/auth/requireSession";
 import { MassSendService } from "@/server/mass/MassSendService";
 import { eventErrorResponse } from "@/server/events/http";
 
 export const dynamic = "force-dynamic";
 
-/** GET /api/mass-sends?eventId|promotionId -> envíos hechos (solo administración). */
+/** GET /api/mass-sends?eventId|promotionId -> envíos hechos (solo quien puede hacer campañas). */
 export async function GET(req: Request) {
   try {
     const session = await requireClinicSession();
@@ -48,7 +49,7 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   try {
     const session = await requireClinicSession();
-    requireRole(session, ["ADMIN"]);
+    if (!canRunCampaigns(session)) throw new Error("Acceso denegado: tu cuenta no puede cancelar envíos.");
     const sequenceId = z.string().uuid().parse(new URL(req.url).searchParams.get("sequenceId"));
     const now = new Date();
     const cancelled = await prisma.massSend.updateMany({

@@ -77,6 +77,7 @@ export class MassSendService {
       isAdmin: isAdmin(session),
       canRun: canRunCampaigns(session),
       canSend: enabled && canRunCampaigns(session),
+      canWhatsApp: enabled && canRunCampaigns(session) && hasPermission(session.role, session.permissions, "CHAT_META", session.isSuperAdmin === true),
       seesPatients: canSeePatients(session),
     };
   }

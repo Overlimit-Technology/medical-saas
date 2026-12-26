@@ -130,7 +130,8 @@ export default function ImportContacts({ onImport, onClose }: Props) {
               <ul className="max-h-60 space-y-1 overflow-y-auto rounded-xl bg-surface-2 px-3.5 py-3 text-[13px] text-ink-2">
                 {result.skipped.slice(0, 50).map((s) => (
                   <li key={`${s.row}-${s.reason}`}>
-                    Fila {s.row}: {s.reason}
+                    {/* La fila 1 del archivo son los títulos. */}
+                    Fila {s.row + 1}: {s.reason}
                   </li>
                 ))}
               </ul>
@@ -245,7 +246,7 @@ function Mapper({ headers, sample, mapping, onChange }: { headers: string[]; sam
                 onChange(mapping.map((m, j) => (j === i ? field : field && m === field ? "" : m)));
               }}
               aria-label={`Qué es la columna ${h}`}
-              className="h-9 max-w-[150px] rounded-lg border border-field bg-surface px-2 text-sm text-ink outline-none focus:border-accent focus:ring-[3px] focus:ring-accent/30"
+              className="h-9 w-[172px] rounded-lg border border-field bg-surface px-2 text-sm text-ink outline-none focus:border-accent focus:ring-[3px] focus:ring-accent/30"
             >
               <option value="">No traer</option>
               {IMPORT_FIELDS.map((f) => (

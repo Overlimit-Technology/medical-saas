@@ -4,14 +4,14 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { MetaChatService } from "@/server/chat-meta/MetaChatService";
 import { isCrmDemoMode } from "@/server/chat-meta/crmMode";
-import { errorResponse, requireMetaAdmin } from "@/server/chat-meta/metaApi";
+import { errorResponse, requireMetaCampaigns } from "@/server/chat-meta/metaApi";
 import { getTransport, InboxError } from "@/server/chat-meta/transport";
 import { sendTemplateSchema } from "@/server/chat-meta/metaTemplates";
 
 export const dynamic = "force-dynamic";
 
 type Params = { params: { id: string } };
-type AdminSession = Awaited<ReturnType<typeof requireMetaAdmin>>;
+type AdminSession = Awaited<ReturnType<typeof requireMetaCampaigns>>;
 
 const sendSchema = sendTemplateSchema.pick({ templateName: true, language: true, params: true }).extend({
   recipients: z.array(z.string().min(1).max(64)).min(1).max(10),
@@ -50,7 +50,7 @@ async function eligibleRecipients({ clinicId, userId }: AdminSession) {
 
 export async function GET(req: Request, { params }: Params) {
   try {
-    const session = await requireMetaAdmin(req, { mutating: false });
+    const session = await requireMetaCampaigns(req, { mutating: false });
     await checkCampaign(session, params.id);
     const transport = await getTransport();
     const [audience, list] = await Promise.all([eligibleRecipients(session), transport.listTemplates(session.clinicId)]);
@@ -63,7 +63,7 @@ export async function GET(req: Request, { params }: Params) {
 
 export async function POST(req: Request, { params }: Params) {
   try {
-    const session = await requireMetaAdmin(req, { mutating: true });
+    const session = await requireMetaCampaigns(req, { mutating: true });
     await checkCampaign(session, params.id);
     const parsed = sendSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ ok: false, error: "Selecciona una plantilla y hasta 10 destinatarios." }, { status: 400 });

@@ -83,8 +83,8 @@ export function RichTextField({ value, onChange, maxLength, className, allowed }
         <ToolButton label="Enlace" active={menu === "link"} onClick={openLink}>
           <Link2 className="h-3.5 w-3.5" strokeWidth={2} /> Enlace
         </ToolButton>
-        <ToolButton label="Variables" active={menu === "vars"} onClick={() => setMenu((m) => (m === "vars" ? null : "vars"))}>
-          <Braces className="h-3.5 w-3.5" strokeWidth={2} /> Variables
+        <ToolButton label="Datos de la persona" active={menu === "vars"} onClick={() => setMenu((m) => (m === "vars" ? null : "vars"))}>
+          <Braces className="h-3.5 w-3.5" strokeWidth={2} /> Datos
         </ToolButton>
         <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden />
         <ToolButton label={preview ? "Volver a editar" : "Vista previa con datos de ejemplo"} active={preview} onClick={() => setPreview((v) => !v)}>
