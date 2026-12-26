@@ -34,7 +34,7 @@ function writeToken(chatKey: string, token: string | null) {
 }
 
 function timeLabel(iso: string) {
-  return new Date(iso).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 }
 
 export default function WebChatWindow({ chatKey, clinicName, title, greeting, color }: Props) {

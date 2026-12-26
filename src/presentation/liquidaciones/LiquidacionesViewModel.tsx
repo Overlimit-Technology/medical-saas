@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { readableDateTime } from "@/lib/chileTime";
 import { ClinicSettingsRepositoryHttp } from "@/data/clinic-settings/ClinicSettingsRepository";
 import { ProfessionalPayoutsRepositoryHttp } from "@/data/professional-payouts/ProfessionalPayoutsRepository";
 import { ProfileRepositoryHttp } from "@/data/profile/ProfileRepository";
@@ -115,7 +116,7 @@ function exportLiquidacionesToExcel(input: {
   rows: DerivedProfessionalPayoutRow[];
   summary: SummaryState;
 }) {
-  const generatedAt = new Date().toLocaleString("es-CL");
+  const generatedAt = readableDateTime(new Date());
   const detailRows = input.rows
     .map((row) => {
       const treatments = row.treatments.length

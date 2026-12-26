@@ -158,7 +158,7 @@ export default function EventsScreen() {
         tag="Eventos"
         title="Lo que viene en"
         accent="tu clínica"
-        lead="Terapias grupales, charlas, talleres y promociones. Cada uno tiene su link para compartir con tus pacientes."
+        lead="Terapias grupales, charlas, talleres y promociones. Cada uno tiene su enlace para compartir con tus pacientes."
         actions={
           canCreate ? (
             <div className="flex flex-wrap gap-2">
@@ -212,7 +212,7 @@ export default function EventsScreen() {
                 }
               >
                 {scope === "upcoming"
-                  ? "Una terapia grupal, una charla o una jornada: créala y comparte el link para que tus pacientes se inscriban."
+                  ? "Una terapia grupal, una charla o una jornada: créala y comparte el enlace para que tus pacientes se inscriban."
                   : "Los eventos que terminan o se cancelan quedan aquí."}
               </EmptyState>
             </Card>

@@ -6,6 +6,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Select from "@/presentation/common/Select";
 import { CHANNEL_META, type InboxConversation, type InboxMessage, type InboxStatus, type TeamMember, type WhatsAppTemplate } from "@/domain/messaging/entities";
 import { firstMessageData, firstMessageTitle } from "@/lib/chat/firstMessages";
+import { readableDateTime } from "@/lib/chileTime";
 import { OUTBOUND_ATTACHMENT_RULES, formatRemaining, isReplyOverdue, validateOutboundAttachment } from "@/domain/messaging/inboxRules";
 import ScheduledMessages from "./ScheduledMessages";
 import MessageBubble from "./MessageBubble";
@@ -181,7 +182,7 @@ export default function ChatPane(props: Props) {
   const exportTranscript = () => {
     const lines = props.messages
       .filter((m) => m.direction !== "SYSTEM")
-      .map((m) => `[${new Date(m.createdAt).toLocaleString("es-CL")}] ${m.direction === "INBOUND" ? conversation.contact.displayName : m.senderLabel || "Equipo"}: ${m.text || (m.attachments.length ? "(archivo adjunto)" : "")}`);
+      .map((m) => `[${readableDateTime(m.createdAt)}] ${m.direction === "INBOUND" ? conversation.contact.displayName : m.senderLabel || "Equipo"}: ${m.text || (m.attachments.length ? "(archivo adjunto)" : "")}`);
     const header = `Conversación con ${conversation.contact.displayName} · ${CHANNEL_META[conversation.channel].label}`;
     const blob = new Blob([[header, "", ...lines, ""].join("\n")], { type: "text/plain;charset=utf-8" });
     const a = document.createElement("a");

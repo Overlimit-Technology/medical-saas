@@ -9,6 +9,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Archive, ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, Trash2 } from "lucide-react";
+import { readableDateTime } from "@/lib/chileTime";
 import type { DoctorOption, Lead } from "@/domain/leads/entities/Lead";
 import { CHANNEL_LABELS, PRIORITY_LABELS } from "@/domain/leads/entities/Lead";
 import type { PipelineColumn } from "@/domain/leads/entities/Pipeline";
@@ -175,7 +176,7 @@ export default function LeadTable({ leads, columns, doctors, sort, now, recentMo
                     </span>
                   </div>
 
-                  <div role="cell" className="text-xs text-slate-600" title={touch ? new Date(touch).toLocaleString("es-CL") : "Sin mensajes ni notas"}>
+                  <div role="cell" className="text-xs text-slate-600" title={touch ? readableDateTime(touch) : "Sin mensajes ni notas"}>
                     {touch ? ago(touch, now) : <span className="text-slate-400">Sin contacto</span>}
                   </div>
 

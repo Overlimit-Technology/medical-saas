@@ -2,6 +2,7 @@
 
 /** Solicitudes de tareas que llegan por el enlace público: aprobar crea la tarea; rechazar solo la cierra. */
 import { useState } from "react";
+import { readableDateTime } from "@/lib/chileTime";
 import { useRouter } from "next/navigation";
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
 
@@ -66,7 +67,7 @@ export default function Solicitudes({ publicPath, origin, pending, approved, rej
           <article key={r.id} className="rounded-2xl border border-line bg-surface p-4">
             <h3 className="font-semibold text-ink">{r.title}</h3>
             {r.details ? <p className="mt-1 whitespace-pre-line text-sm text-slate-600">{r.details}</p> : null}
-            <p className="mt-2 text-xs text-slate-500">Pide: {r.requesterName}{r.requesterContact ? ` · ${r.requesterContact}` : ""} · {new Date(r.createdAt).toLocaleString("es-CL")}</p>
+            <p className="mt-2 text-xs text-slate-500">Pide: {r.requesterName}{r.requesterContact ? ` · ${r.requesterContact}` : ""} · {readableDateTime(r.createdAt)}</p>
             <div className="mt-3 flex gap-2">
               <button type="button" disabled={busy === r.id} onClick={() => decide(r, "approve")} className="rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-60">Aprobar y crear tarea</button>
               <button type="button" disabled={busy === r.id} onClick={() => decide(r, "reject")} className="rounded-full border border-line px-4 py-1.5 text-sm font-semibold text-ink disabled:opacity-60">Rechazar</button>

@@ -27,7 +27,7 @@ export function dateLabel(value: string | null) {
 
 export function dateTimeLabel(value: string | null) {
   if (!value) return "-";
-  return new Intl.DateTimeFormat("es-CL", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(
+  return new Intl.DateTimeFormat("es-CL", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(
     new Date(value)
   );
 }

@@ -634,7 +634,7 @@ function ReadOnlyBar({ campaign: c }: { campaign: EmailCampaignDto }) {
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-slate-200/70 bg-white px-4 py-2.5 text-[13px] text-slate-600">
       <span>
-        {c.status === "scheduled" && c.scheduledAt ? `Programada para el ${new Date(c.scheduledAt).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" })}. Cancélala en la lista para editarla.` : "Esta campaña ya salió: para cambiarla, duplícala desde la lista."}
+        {c.status === "scheduled" && c.scheduledAt ? `Programada para el ${new Date(c.scheduledAt).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" })}. Cancélala en la lista para editarla.` : "Esta campaña ya salió: para cambiarla, duplícala desde la lista."}
       </span>
       {c.status !== "scheduled" ? (
         <span className="flex gap-4 tabular-nums">

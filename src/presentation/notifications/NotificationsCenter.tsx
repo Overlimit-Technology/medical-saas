@@ -53,7 +53,7 @@ const absoluteDateFormatter = new Intl.DateTimeFormat("es-CL", {
   month: "2-digit",
   year: "numeric",
   hour: "2-digit",
-  minute: "2-digit",
+  minute: "2-digit", hourCycle: "h23",
 });
 
 function isMessageAlert(item: NotificationPanelItem) {

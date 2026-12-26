@@ -241,7 +241,7 @@ function Versions({ flowId, onRestore }: { flowId: string; onRestore: (v: { name
           <li key={v.id} className="flex items-center gap-2 rounded-xl border border-slate-200/80 px-3 py-2">
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-semibold text-slate-800">{i === 0 ? "Última versión" : v.name}</span>
-              <span className="block truncate text-xs text-slate-500">{new Date(v.at).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}{v.by ? ` · ${v.by}` : ""}</span>
+              <span className="block truncate text-xs text-slate-500">{new Date(v.at).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}{v.by ? ` · ${v.by}` : ""}</span>
             </span>
             {v.graph ? (
               <button type="button" className={btnClass("ghost", "sm", "!h-7 !px-2 !text-xs")} onClick={() => onRestore({ name: v.name, trigger: v.trigger, graph: v.graph! })}>
@@ -263,7 +263,7 @@ const RUN_LABEL: Record<string, { label: string; tone: string }> = {
   failed: { label: "Con error", tone: "bg-red-50 text-red-700" },
   cancelled: { label: "Salió", tone: "bg-slate-100 text-slate-500" },
 };
-const when = (iso: string) => new Date(iso).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 function History({ flowId, graph }: { flowId: string; graph: FlowGraph }) {
   const [runs, setRuns] = useState<Run[] | null>(null);

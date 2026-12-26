@@ -34,7 +34,7 @@ export function formatCurrency(n: number) {
 export function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString("es-CL", {
     hour: "2-digit",
-    minute: "2-digit",
+    minute: "2-digit", hourCycle: "h23",
   });
 }
 

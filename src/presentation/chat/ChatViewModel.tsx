@@ -70,7 +70,7 @@ export function formatMessageTime(value: string) {
   const date = new Date(value);
   return new Intl.DateTimeFormat("es-CL", {
     hour: "2-digit",
-    minute: "2-digit",
+    minute: "2-digit", hourCycle: "h23",
   }).format(date);
 }
 
@@ -140,7 +140,7 @@ export function formatContactActivity(lastMessageAt: string | null, isOnline: bo
     now.getDate() === date.getDate();
 
   if (sameDay) {
-    return new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit" }).format(date);
+    return new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
   }
 
   return new Intl.DateTimeFormat("es-CL", { day: "2-digit", month: "2-digit" }).format(date);

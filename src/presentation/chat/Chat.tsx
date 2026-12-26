@@ -575,7 +575,8 @@ export default function Chat() {
                       onChange={actions.setDraft}
                       onPaste={actions.handlePaste}
                       members={mentionable}
-                      placeholder={group ? `Escribe un mensaje para ${group.name} · @ para mencionar...` : `Escribe un mensaje para ${state.selectedContact?.firstName || "este contacto"}...`}
+                      placeholder="Escribe un mensaje"
+                      label={`Mensaje para ${group ? group.name : state.selectedContact?.firstName || "esta persona"}`}
                       className="block min-h-[56px] resize-none rounded-[20px] border border-line bg-surface-2 px-3.5 py-3 text-sm text-ink outline-none transition focus:border-line focus:bg-surface"
                     />
                     <AudioRecorder key={group?.id ?? state.selectedContact?.id} disabled={state.sending} onSend={actions.handleSendMessage} />
@@ -589,8 +590,8 @@ export default function Chat() {
                       {state.sending ? "Enviando..." : "Enviar"}
                     </button>
                   </div>
-                  <p className="mt-2 px-1 text-[11px] text-ink-3">
-                    Arrastra, haz clic en el clip o pega una imagen con Ctrl+V.
+                  <p className="mt-2 px-1 text-xs text-ink-3 [@media(pointer:coarse)]:hidden">
+                    {group ? "Con @ le avisas a alguien del grupo. " : ""}Puedes arrastrar un archivo o pegar una imagen con Ctrl+V.
                   </p>
                 </div>
               </div>

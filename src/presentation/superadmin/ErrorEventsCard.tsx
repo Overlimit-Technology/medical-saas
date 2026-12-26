@@ -56,7 +56,7 @@ export default function ErrorEventsCard({ events }: { events: ErrorEventView[] }
                     <span className="block text-xs text-ink-3">
                       {SOURCE[e.source] ?? e.source}
                       {e.route ? ` · ${e.route}` : ""}
-                      {e.status ? ` · ${e.status}` : ""} · {e.count} {e.count === 1 ? "vez" : "veces"} · última {formatDate(e.lastSeenAt, { dateStyle: "short", timeStyle: "short" })}
+                      {e.status ? ` · ${e.status}` : ""} · {e.count} {e.count === 1 ? "vez" : "veces"} · última {formatDate(e.lastSeenAt, { dateStyle: "short", timeStyle: "short", hourCycle: "h23" })}
                     </span>
                   </span>
                 </button>
@@ -72,7 +72,7 @@ export default function ErrorEventsCard({ events }: { events: ErrorEventView[] }
               </div>
               {open === e.id ? (
                 <div className="border-t border-line bg-surface-2 px-3 py-2 text-xs text-ink-2">
-                  <p>Primera vez: {formatDate(e.firstSeenAt, { dateStyle: "medium", timeStyle: "short" })}</p>
+                  <p>Primera vez: {formatDate(e.firstSeenAt, { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" })}</p>
                   {e.stack ? <pre className="mt-2 overflow-x-auto whitespace-pre text-[11px] leading-relaxed">{e.stack}</pre> : <p className="mt-1">Sin stack.</p>}
                 </div>
               ) : null}

@@ -204,7 +204,7 @@ export async function bookAppointment(
   if (Number.isNaN(startAt.getTime())) throw new InboxError("Fecha u hora no válida.", 400, "INVALID_DATE");
   if (startAt.getTime() < Date.now() - 5 * 60_000) throw new InboxError("La hora elegida ya pasó.", 400, "PAST_DATE");
   const endAt = new Date(startAt.getTime() + input.durationMin * 60_000);
-  const label = new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(startAt);
+  const label = new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(startAt);
 
   if (inboxStoreKind() === "demo") {
     const professional = DEMO_PROFESSIONALS.find((item) => item.id === input.professionalId);

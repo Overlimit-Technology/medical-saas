@@ -33,7 +33,7 @@ const STATUS: Record<string, { label: string; tone: "neutral" | "success" | "acc
   VOIDED: { label: "Anulado", tone: "warning" },
 };
 
-const when = (iso: string) => new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+const when = (iso: string) => new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", dateStyle: "medium", timeStyle: "short", hourCycle: "h23" }).format(new Date(iso));
 
 async function readError(res: Response, fallback: string) {
   const json = await res.json().catch(() => null);

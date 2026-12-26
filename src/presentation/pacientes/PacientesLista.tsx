@@ -124,7 +124,7 @@ export default function PacientesLista() {
           type="search"
           value={query}
           onChange={(e) => onSearch(e.target.value)}
-          placeholder="Buscar por nombre, RUT, correo o teléfono"
+          placeholder="Nombre, RUT, correo o teléfono"
           aria-label="Buscar paciente"
         />
       </div>

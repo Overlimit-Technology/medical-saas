@@ -618,7 +618,7 @@ export class MetaChatService {
     if (input.snoozedUntil !== undefined) {
       const until = input.snoozedUntil ? new Date(input.snoozedUntil) : null;
       set.snoozedUntil = until;
-      notes.push(until ? `${actor} pospuso la conversación hasta ${until.toLocaleString("es-CL", { timeZone: "America/Santiago", dateStyle: "short", timeStyle: "short" })}` : `${actor} quitó la posposición`);
+      notes.push(until ? `${actor} pospuso la conversación hasta ${until.toLocaleString("es-CL", { timeZone: "America/Santiago", dateStyle: "short", timeStyle: "short", hourCycle: "h23" })}` : `${actor} quitó la posposición`);
     }
 
     if (input.patient !== undefined) {

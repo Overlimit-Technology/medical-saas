@@ -8,6 +8,7 @@ import LeadChat from "./LeadChat";
 import LeadAiInsight from "./LeadAiInsight";
 import { useConfirm } from "@/presentation/common/dialogs";
 import { ENGAGEMENT_TIER_LABEL, ENGAGEMENT_TIER_TONE, leadEngagement } from "@/lib/crm/engagement";
+import { readableDateTime } from "@/lib/chileTime";
 import { ago, calendarDay, daysInStage, lastTouchAt, nextStepOf, STALLED_DAYS, stageKindOf } from "../leadInsights";
 
 type Props = {
@@ -33,7 +34,7 @@ type Tab = "info" | "activity" | "notes" | "chat";
 function formatDate(iso: string) {
   const d = new Date(iso);
   return d.toLocaleDateString("es-CL", { day: "numeric", month: "short", year: undefined }) +
-    ", " + d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+    ", " + d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 }
 
 export default function LeadDetailPanel({ lead, columns, doctors, onClose, onEdit, onDelete, onArchive, onConvert, onMoveLead, pipelines = [], pipelineId = null, onMoveToPipeline, onAddNote, onAddMessage }: Props) {
@@ -235,8 +236,8 @@ export default function LeadDetailPanel({ lead, columns, doctors, onClose, onEdi
 
             {/* Metadata */}
             <div className="text-[11px] tabular-nums text-ink-3">
-              <p>Creado: {new Date(lead.createdAt).toLocaleString("es-CL")}</p>
-              <p>Actualizado: {new Date(lead.updatedAt).toLocaleString("es-CL")}</p>
+              <p>Creado: {readableDateTime(lead.createdAt)}</p>
+              <p>Actualizado: {readableDateTime(lead.updatedAt)}</p>
             </div>
 
             {/* Archive / Delete */}

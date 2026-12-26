@@ -81,7 +81,7 @@ export default function SuperAdminSettings({ data }: { data: SuperAdminPlatformD
         <SettingCard title="General" icon={Settings}>
           <SettingLine label="Nombre plataforma" value="Zensya" />
           <SettingLine label="Clínicas activas" value={`${data.stats.activeClinics}/${data.stats.totalClinics}`} href="/super-admin/clinicas" />
-          <SettingLine label="Última lectura" value={formatDate(data.generatedAt, { dateStyle: "medium", timeStyle: "short" })} />
+          <SettingLine label="Última lectura" value={formatDate(data.generatedAt, { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" })} />
           <SettingLine label="Trials activos" value={data.stats.activeTrials} href="/super-admin/trials" />
         </SettingCard>
 

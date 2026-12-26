@@ -16,7 +16,7 @@ const AUTH_MESSAGES: Record<string, number> = {
   "Debes cambiar tu contraseña.": 403,
   "Debes activar el segundo factor (2FA) para continuar.": 403,
   "Acceso denegado.": 403,
-  "La sede esta suspendida. Contacta a soporte.": 403,
+  "La sede está suspendida. Contacta a soporte.": 403,
   "Clínica no seleccionada.": 400,
 };
 

@@ -139,7 +139,7 @@ const csvCell = (value: string | null | undefined) => {
 /** CSV con separador ";" (Excel en español). Hasta 20.000 filas por exportación. */
 export async function exportAuditCsv(clinicId: string, filters: AuditFilters) {
   const { rows } = await listAudit(clinicId, filters, { limit: 20_000, offset: 0 });
-  const fmt = new Intl.DateTimeFormat("es-CL", { timeZone: CHILE, dateStyle: "short", timeStyle: "medium" });
+  const fmt = new Intl.DateTimeFormat("es-CL", { timeZone: CHILE, dateStyle: "short", timeStyle: "medium", hourCycle: "h23" });
   const header = ["Fecha", "Persona", "Módulo", "Acción", "Detalle", "IP", "Equipo", "Seguridad"];
   const lines = rows.map((r) =>
     [fmt.format(new Date(r.at)), r.actorName, r.module ? MODULE_LABEL[r.module] : "", r.actionLabel, r.summary, r.ip, r.device, r.security ? "Sí" : ""].map(csvCell).join(";")

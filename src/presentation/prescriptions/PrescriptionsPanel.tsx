@@ -429,18 +429,22 @@ function Builder({
     }, 220);
   }, [q]);
 
+  /** Medicamentos con la dosis traída de otra receta de quien firma: pudo ser para una persona muy distinta. */
+  const [copied, setCopied] = useState<string[]>([]);
   const add = (r: Result | null) => {
     const used = r?.used[0];
     const name = r ? r.name : q.trim();
     if (!name) return;
     if (r) setKnown((k) => ({ ...k, [r.name]: { forms: r.forms, control: r.control } }));
     setItems((list) => [...list, { ...EMPTY, name, presentation: r?.forms[0] ?? "", ...(used ?? {}) }]);
+    if (used) setCopied((c) => [...c, name]);
     setQ("");
     setResults([]);
     setWarnings(null);
   };
   const patch = (i: number, p: Partial<RxItem>) => {
     setItems((list) => list.map((x, k) => (k === i ? { ...x, ...p } : x)));
+    if ("dose" in p || "frequency" in p || "duration" in p) setCopied((c) => c.filter((n) => n !== items[i]?.name));
     setWarnings(null);
   };
 
@@ -571,6 +575,14 @@ function Builder({
                 <Button size="sm" variant="ghost" icon={Trash2} aria-label={`Quitar ${it.name}`} onClick={() => { setItems(items.filter((_, k) => k !== i)); setWarnings(null); }} />
               </div>
               <ItemNotice review={live} name={it.name} onRename={(name) => rename(i, name)} />
+              {copied.includes(it.name) ? (
+                <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm text-ink">
+                  Copiamos la dosis de tu última receta de este medicamento. Revisa que le sirva a esta persona.{" "}
+                  <button type="button" onClick={() => patch(i, { dose: "", frequency: "", duration: "", quantity: "" })} className="font-semibold text-accent-strong underline underline-offset-2">
+                    Dejar en blanco
+                  </button>
+                </p>
+              ) : null}
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Presentación" optional>
                   {forms.length > 1 ? (

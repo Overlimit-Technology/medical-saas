@@ -91,7 +91,7 @@ export default function ScheduledMessages({ conversationId, onClose }: { convers
         <ul className="sched-list">
           {items.map((item) => (
             <li key={item.id}>
-              <time dateTime={item.sendAt}>{new Date(item.sendAt).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" })}</time>
+              <time dateTime={item.sendAt}>{new Date(item.sendAt).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" })}</time>
               <span className="hint">{statusName[item.status]}</span>
               {item.status === "PENDING" && (
                 <button type="button" className="lnk" disabled={busy} onClick={() => void mutate("DELETE", item.id)}>Cancelar</button>

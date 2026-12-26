@@ -11,6 +11,7 @@ import { btnClass, zs } from "@/presentation/ui/zs";
 import { EventPreview } from "./EventCard";
 import Modal from "./Modal";
 import type { EventItem, EventOptions } from "./types";
+import { useLeave } from "./useLeave";
 
 type Draft = {
   location: "CLINIC" | "OTHER" | "";
@@ -150,6 +151,7 @@ export default function EventWizard({
   const [uploading, setUploading] = useState(false);
   const [conflicts, setConflicts] = useState<{ total: number; items: string[] } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const { touched, leave } = useLeave(onClose, "este evento");
 
   // Cada vez que se abre parte desde el paso 1 con los datos del evento (o en blanco).
   useEffect(() => {
@@ -160,10 +162,14 @@ export default function EventWizard({
     setError(null);
     setConflicts(null);
     setSaving(false);
+    touched.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initial]);
 
-  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+  const set = (patch: Partial<Draft>) => {
+    touched.current = true;
+    setDraft((d) => ({ ...d, ...patch }));
+  };
 
   // Al mover el inicio, el término se mueve igual (se mantiene la duración).
   const setStart = (patch: Partial<Pick<Draft, "startDate" | "startTime">>) =>
@@ -275,7 +281,7 @@ export default function EventWizard({
   ];
 
   return (
-    <Modal open={open} onClose={onClose} label={initial ? "Editar evento" : "Crear evento"} width={560}>
+    <Modal open={open} onClose={() => void leave()} label={initial ? "Editar evento" : "Crear evento"} width={560}>
       {/* Barra de progreso de 3 tramos, como Discord. */}
       <div className="grid grid-cols-3 gap-2 px-6 pt-6 max-sm:px-5">
         {STEPS.map((label, i) => (
@@ -507,7 +513,7 @@ export default function EventWizard({
             </div>
             <h2 className="mt-5 text-center font-display text-[19px] font-bold tracking-[-0.3px] text-slate-900">Aquí tienes una vista previa de tu evento.</h2>
             <p className="mt-1 text-center text-[13.5px] text-slate-600">
-              {initial ? "Los cambios se ven al tiro en la página de inscripción." : "Apenas lo crees, el link de inscripción queda listo para compartir."}
+              {initial ? "Los cambios se ven de inmediato en la página de inscripción." : "Apenas lo crees, el enlace de inscripción queda listo para compartir."}
             </p>
             {conflicts && conflicts.total > 0 ? (
               <div className="mt-4 rounded-2xl bg-amber-50 px-4 py-3 text-[13px] text-amber-900" role="status">
@@ -537,7 +543,7 @@ export default function EventWizard({
         ) : null}
         {missing ? <p className="min-w-0 text-[13px] text-slate-600" role="status">{missing}</p> : null}
         <div className="ml-auto flex shrink-0 gap-2">
-          <button type="button" onClick={onClose} className={btnClass("quiet", "sm")}>
+          <button type="button" onClick={() => void leave()} className={btnClass("quiet", "sm")}>
             Cancelar
           </button>
           {step < 2 ? (

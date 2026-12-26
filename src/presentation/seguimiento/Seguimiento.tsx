@@ -58,7 +58,7 @@ function formatNextAppt(iso: string | null): string {
   if (!iso) return "Sin cita agendada";
   const d = new Date(iso);
   const fecha = d.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" });
-  const hora = d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+  const hora = d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   return `${fecha.charAt(0).toUpperCase()}${fecha.slice(1)} - ${hora} hrs`;
 }
 
@@ -236,7 +236,7 @@ function PatientPanel({ group, onClose }: { group: PatientGroup; onClose: () => 
                     </div>
                     <p className="mt-2 text-[13px] text-slate-500">
                       {plan.sessions.nextSessionAt
-                        ? `Próxima sesión: ${new Date(plan.sessions.nextSessionAt).toLocaleString("es-CL", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}`
+                        ? `Próxima sesión: ${new Date(plan.sessions.nextSessionAt).toLocaleString("es-CL", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}`
                         : plan.status === "COMPLETED"
                           ? "Plan terminado."
                           : "Sin próxima sesión agendada."}

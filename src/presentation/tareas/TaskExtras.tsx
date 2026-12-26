@@ -20,7 +20,7 @@ export function formatMinutes(min: number) {
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 
-const COMMENT_TIME = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" });
+const COMMENT_TIME = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" });
 
 export default function TaskExtras({ task, team, onChanged }: { task: Task; team: TeamMember[]; onChanged: (t?: Task) => void }) {
   const [subtasks, setSubtasks] = useState<Subtask[] | null>(null);

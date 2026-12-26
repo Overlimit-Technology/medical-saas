@@ -469,7 +469,7 @@ export const FlowEngine = {
       } catch (error) {
         if (error instanceof DeferError) {
           // Horas de silencio: el mismo paso se hace al terminar.
-          push(node, true, `En horas de silencio: se enviará a las ${error.until.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" })}.`);
+          push(node, true, `En horas de silencio: se enviará a las ${error.until.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" })}.`);
           return finish("waiting", error.until);
         }
         const note = error instanceof StepError ? error.message : "No se pudo completar el paso.";

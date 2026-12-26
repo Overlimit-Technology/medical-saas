@@ -127,7 +127,7 @@ export async function requireClinicSession(): Promise<SessionContext> {
       freshUser(session.userId, session.sv),
     ]);
     if (!current || !current.isActive) {
-      throw new Error("La sede esta suspendida. Contacta a soporte.");
+      throw new Error("La sede está suspendida. Contacta a soporte.");
     }
     // 3.5: suscripción impaga por 7 días = solo lectura. Se puede ver todo (fichas incluidas, por razones
     // clínicas) y pagar, pero no crear ni cambiar. El método lo pone el middleware en cada pedido a la API.

@@ -67,7 +67,7 @@ export default function MyProfile() {
           {tab === "vacaciones" && <VacationSettings />}
           {tab === "boleta" && (
             <Suspense fallback={<Loading />}>
-              <MisBoletas />
+              <MisBoletas embedded />
             </Suspense>
           )}
           {tab === "liquidaciones" && <MyLiquidacionesTab />}

@@ -74,7 +74,7 @@ export default function LeadChat({ lead, onSendMessage }: Props) {
                     className={`mt-0.5 text-[11px] tabular-nums ${isOutbound ? "text-white/50" : "text-ink-3"}`}
                     style={{ fontVariantNumeric: "tabular-nums" }}
                   >
-                    {new Date(msg.createdAt).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}
+                    {new Date(msg.createdAt).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
                   </p>
                 </div>
               </div>

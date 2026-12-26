@@ -8,6 +8,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CalendarClock, Phone } from "lucide-react";
 import type { ContactDTO } from "@/lib/crm/contacts";
+import { readableDateTime } from "@/lib/chileTime";
 import { cn } from "@/presentation/ui/cn";
 import { ChannelIcon } from "@/presentation/interesados/components/channels";
 import { ago, initialsOf } from "@/presentation/interesados/leadInsights";
@@ -183,7 +184,7 @@ export default function ContactsTable({ rows, selected, now, canPatients, onTogg
               ) : null}
 
               {narrow ? null : (
-                <span role="cell" className="truncate text-[13px] text-slate-600" title={c.lastTouchAt ? new Date(c.lastTouchAt).toLocaleString("es-CL") : undefined}>
+                <span role="cell" className="truncate text-[13px] text-slate-600" title={c.lastTouchAt ? readableDateTime(c.lastTouchAt) : undefined}>
                   {c.lastTouchAt ? ago(c.lastTouchAt, now) : <span className="text-slate-400">Sin contacto</span>}
                 </span>
               )}

@@ -16,6 +16,8 @@ const KEY = (clinicId: string) => `zs-setup-guide-closed:${clinicId}`;
 export default function SetupGuide({ closable = false }: { closable?: boolean }) {
   const [data, setData] = useState<{ clinicId: string; facts: SetupFacts } | null>(null);
   const [closed, setClosed] = useState(false);
+  /** En celular se ve solo el paso que sigue; si no, la guía tapa todo lo demás. */
+  const [all, setAll] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -69,7 +71,7 @@ export default function SetupGuide({ closable = false }: { closable?: boolean })
       </div>
       <ol className="mt-3 grid gap-x-6 md:grid-cols-2">
         {steps.map((s) => (
-          <li key={s.id}>
+          <li key={s.id} className={cx(!all && s.id !== next?.id && "max-md:hidden")}>
             {s.done ? (
               <span className="flex items-center gap-3 py-2 text-[14px] text-slate-500">
                 <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-strong"><Check className="h-3.5 w-3.5" strokeWidth={2.6} /></span>
@@ -89,6 +91,11 @@ export default function SetupGuide({ closable = false }: { closable?: boolean })
           </li>
         ))}
       </ol>
+      {steps.length > 1 ? (
+        <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="mt-1 inline-flex min-h-[44px] items-center text-[14px] font-semibold text-accent-strong md:hidden">
+          {all ? "Ver solo el que sigue" : `Ver los ${steps.length} pasos`}
+        </button>
+      ) : null}
     </section>
   );
 }

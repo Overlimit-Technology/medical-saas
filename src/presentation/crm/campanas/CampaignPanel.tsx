@@ -330,7 +330,7 @@ function Share({ campaign: c, massStatus, clinicName }: { campaign: CampaignDto;
                       {history[it.id].map((h) => (
                         <li key={h.id} className="flex flex-wrap items-center gap-x-2 text-slate-600">
                           <span className="min-w-0 flex-1 truncate">{h.subject}</span>
-                          <span className="text-slate-400">{new Date(h.scheduledAt).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+                          <span className="text-slate-400">{new Date(h.scheduledAt).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</span>
                           <span className={cn("rounded-full px-1.5 py-px text-xs font-semibold", h.status === "CANCELLED" ? "bg-slate-100 text-slate-500" : h.status === "SENT" ? "bg-success-soft text-success" : "bg-[#fdf3e1] text-[#a14806]")}>
                             {h.status === "CANCELLED" ? "Cancelado" : h.status === "SENT" ? "Enviado" : "Pendiente"}
                           </span>

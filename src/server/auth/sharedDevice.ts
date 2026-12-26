@@ -170,7 +170,7 @@ export async function loadUser(
 /** Revalida en BD que el usuario pueda operar en la sede del equipo. */
 export async function assertUserCanUseDevice(user: DbUser, clinicId: string) {
   if (user.status !== "ACTIVE") {
-    throw new SharedAuthError("La cuenta esta inactiva o suspendida. Contacta al administrador.", 403, "USER_INACTIVE");
+    throw new SharedAuthError("La cuenta está inactiva o suspendida. Contacta al administrador.", 403, "USER_INACTIVE");
   }
   if (user.isSuperAdmin) {
     throw new SharedAuthError("Las cuentas de plataforma no pueden usar equipos compartidos.", 403, "SUPER_ADMIN");

@@ -86,7 +86,7 @@ export function formatChileDateTime(date: Date): string {
     day: "numeric",
     month: "long",
     hour: "2-digit",
-    minute: "2-digit",
+    minute: "2-digit", hourCycle: "h23",
   }).format(date);
 }
 
@@ -105,6 +105,12 @@ export function readableDay(dateStr: string, today: string = chileDateString(new
   const date = new Date(`${dateStr.slice(0, 10)}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) return dateStr;
   return new Intl.DateTimeFormat("es-CL", { timeZone: "UTC", day: "numeric", month: "short", year }).format(date).replace(".", "").replace(/ de /g, " ");
+}
+
+/** Fecha y hora como se leen en la app: «22 dic · 14:30». */
+export function readableDateTime(value: string | Date): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : `${readableDay(chileDateString(date))} · ${formatChile(date, "time")}`;
 }
 
 export type ChileFormatStyle = "full" | "date" | "time" | "short";

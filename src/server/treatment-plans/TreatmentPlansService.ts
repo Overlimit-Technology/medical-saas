@@ -381,7 +381,7 @@ export class TreatmentPlansService {
 
       if (conflict) {
         throw new Error(
-          `Conflicto de agenda en la sesión ${sessionIndex + 1} (${sessionStart.toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Santiago" })}): el box, el profesional o el paciente ya tiene una cita. Cambia la hora, el box o la fecha de inicio.`
+          `Conflicto de agenda en la sesión ${sessionIndex + 1} (${sessionStart.toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short", hourCycle: "h23", timeZone: "America/Santiago" })}): el box, el profesional o el paciente ya tiene una cita. Cambia la hora, el box o la fecha de inicio.`
         );
       }
       // Sesión 9 (B-11): ninguna sesión del plan cae en vacaciones aprobadas del profesional.

@@ -25,7 +25,7 @@ type Alert = { kind: string; paymentId: string; text: string };
 type Data = { payments: Row[]; alerts: Alert[]; canRefund: boolean };
 
 const clp = (n: number) => `$${Math.round(n).toLocaleString("es-CL")}`;
-const when = (iso: string) => new Date(iso).toLocaleString("es-CL", { timeZone: "America/Santiago", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString("es-CL", { timeZone: "America/Santiago", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const TONE: Record<string, string> = { APPROVED: "text-emerald-700", PENDING: "text-amber-700", REFUNDED: "text-slate-500", PARTIALLY_REFUNDED: "text-slate-600" };
 
 export default function OnlinePayments() {

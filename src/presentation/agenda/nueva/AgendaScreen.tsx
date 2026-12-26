@@ -408,8 +408,8 @@ export default function AgendaScreen() {
   return (
     <div className="mx-auto flex max-w-[1600px] flex-col gap-3">
       {/* Todo en una fila: así la grilla empieza arriba y se ve el día completo. */}
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="mr-1 font-display text-[30px] font-bold leading-[1.12] tracking-[-1px] text-ink">{ctx?.me.role === "DOCTOR" ? "Mi agenda" : "Agenda"}</h1>
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:gap-x-1.5">
+        <h1 className="mr-1 font-display text-[30px] font-bold leading-[1.12] tracking-[-1px] text-ink max-sm:sr-only">{ctx?.me.role === "DOCTOR" ? "Mi agenda" : "Agenda"}</h1>
         <div className="flex items-center gap-1">
           <IconButton icon={ChevronLeft} label="Anterior" variant="secondary" size="sm" onClick={() => move(-1)} />
           <Button size="sm" variant="secondary" onClick={() => setDate(today)}>Hoy</Button>
@@ -448,7 +448,7 @@ export default function AgendaScreen() {
             aria-hidden
           />
         </div>
-        <div className="ml-auto flex rounded-full border border-line bg-surface p-1" role="tablist" aria-label="Vista">
+        <div className="ml-auto flex rounded-full border border-line bg-surface p-1 max-sm:order-2 max-sm:ml-0" role="tablist" aria-label="Vista">
           {(Object.keys(VIEW_LABEL) as AgendaView[]).map((v) => (
             <button
               key={v}
@@ -464,6 +464,7 @@ export default function AgendaScreen() {
         </div>
         <MoreMenu
           label="Más"
+          className="max-sm:order-1 max-sm:ml-auto"
           count={ctx?.can.edit ? waitlist.count ?? 0 : 0}
           items={
             ctx?.can.edit
@@ -504,7 +505,7 @@ export default function AgendaScreen() {
         {ctx?.can.edit ? (
           <>
             <OpenFromLink onOpen={openNew} />
-            <Button icon={CalendarPlus} onClick={openNew}>
+            <Button icon={CalendarPlus} onClick={openNew} className="max-sm:order-3 max-sm:ml-auto">
               Agendar
             </Button>
           </>
@@ -554,7 +555,9 @@ export default function AgendaScreen() {
       {absent.length ? (
         <p className="flex flex-wrap items-center gap-x-2 px-1 text-sm text-ink-2">
           <span>
-            {date === today ? "Hoy" : "Este día"} no {absent.length === 1 ? "atiende" : "atienden"}: {absent.map((d) => d.name).join(", ")}.
+            {date === today ? "Hoy" : "Este día"} no {absent.length === 1 ? "atiende" : "atienden"}
+            <span className={absent.length > 1 ? "max-sm:hidden" : undefined}>: {absent.map((d) => d.name).join(", ")}.</span>
+            {absent.length > 1 ? <span className="sm:hidden"> {absent.length} profesionales.</span> : null}
           </span>
           <button type="button" onClick={() => setShowAbsent(!showAbsent)} className="font-semibold text-accent-strong hover:underline">
             {showAbsent ? "Esconder" : "Mostrar igual"}

@@ -201,7 +201,7 @@ export function LinkedTab({ contactKey }: { contactKey: string }) {
   if (!data) return <p className="text-sm text-slate-400">Cargando…</p>;
   const groups: Array<{ title: string; icon: typeof ListTodo; rows: Array<{ id: string; main: string; sub: string; href?: string }> }> = [
     { title: "Tareas", icon: ListTodo, rows: data.tasks.map((t) => ({ id: t.id, main: t.title, sub: `${TASK_STATUS[t.status] ?? t.status}${t.dueAt ? ` · vence ${day(t.dueAt)}` : ""}`, href: "/tareas" })) },
-    { title: "Citas", icon: CalendarDays, rows: data.appointments.map((a) => ({ id: a.id, main: new Date(a.startAt).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" }), sub: statusLabel(a.status) })) },
+    { title: "Citas", icon: CalendarDays, rows: data.appointments.map((a) => ({ id: a.id, main: new Date(a.startAt).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" }), sub: statusLabel(a.status) })) },
     { title: "Eventos", icon: CalendarHeart, rows: data.events.map((e) => ({ id: e.id, main: e.title, sub: day(e.at) })) },
     { title: "Automatizaciones", icon: Workflow, rows: data.flows.map((f) => ({ id: f.id, main: f.name, sub: `${RUN_STATUS[f.status] ?? f.status} · ${day(f.at)}`, href: `/crm/automatizaciones/${f.flowId}` })) },
     { title: "Correos de campaña", icon: Mail, rows: data.emails.map((e) => ({ id: e.id, main: e.name, sub: `${day(e.sentAt)}${e.clicked ? " · hizo clic" : e.opened ? " · lo abrió" : ""}`, href: `/crm/campanas/correo/${e.campaignId}` })) },

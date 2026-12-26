@@ -9,6 +9,7 @@ import { btnClass, zs } from "@/presentation/ui/zs";
 import Modal from "./Modal";
 import { PromotionPreview } from "./PromotionCard";
 import type { PromotionItem } from "./types";
+import { useLeave } from "./useLeave";
 
 type Draft = {
   title: string;
@@ -83,6 +84,7 @@ export default function PromotionWizard({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const { touched, leave } = useLeave(onClose, "esta promoción");
 
   useEffect(() => {
     if (!open) return;
@@ -90,9 +92,13 @@ export default function PromotionWizard({
     setDraft(initial ? fromItem(initial) : blank());
     setError(null);
     setSaving(false);
-  }, [open, initial]);
+    touched.current = false;
+  }, [open, initial, touched]);
 
-  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+  const set = (patch: Partial<Draft>) => {
+    touched.current = true;
+    setDraft((d) => ({ ...d, ...patch }));
+  };
   const go = (to: number) => {
     setDirection(to > step ? "next" : "back");
     setError(null);
@@ -151,7 +157,7 @@ export default function PromotionWizard({
   const validUntilIso = draft.hasEnd && draft.validUntil ? chileLocalToDate(draft.validUntil, "23:59").toISOString() : null;
 
   return (
-    <Modal open={open} onClose={onClose} label={initial ? "Editar promoción" : "Crear promoción"} width={560}>
+    <Modal open={open} onClose={() => void leave()} label={initial ? "Editar promoción" : "Crear promoción"} width={560}>
       <div className="grid grid-cols-3 gap-2 px-6 pt-6 max-sm:px-5">
         {STEPS.map((label, i) => (
           <div key={label} className="min-w-0">
@@ -261,7 +267,7 @@ export default function PromotionWizard({
       <div className="flex items-center gap-2 border-t border-slate-900/[0.06] px-6 py-4 max-sm:px-5">
         {step > 0 ? <button type="button" onClick={() => go(step - 1)} className="rounded-full px-2 py-1 text-[14px] font-medium text-slate-600 hover:text-slate-900">Atrás</button> : null}
         <div className="ml-auto flex gap-2">
-          <button type="button" onClick={onClose} className={btnClass("quiet", "sm")}>Cancelar</button>
+          <button type="button" onClick={() => void leave()} className={btnClass("quiet", "sm")}>Cancelar</button>
           {step < 2 ? (
             <button type="button" onClick={() => go(step + 1)} disabled={step === 0 ? !step0Ready || uploading : !step1Ready} className={btnClass("primary", "sm")}>Siguiente</button>
           ) : (

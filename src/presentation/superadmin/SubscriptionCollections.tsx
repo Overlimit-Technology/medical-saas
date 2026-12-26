@@ -283,7 +283,7 @@ export default function SubscriptionCollections() {
         <ul className="mt-2 divide-y divide-slate-100 text-[13px]">
           {data.audit.map((a) => (
             <li key={a.id} className="py-2">
-              <span className="tabular-nums text-slate-500">{new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", dateStyle: "short", timeStyle: "short" }).format(new Date(a.createdAt))}</span> · <b>{a.actorEmail}</b>
+              <span className="tabular-nums text-slate-500">{new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", dateStyle: "short", timeStyle: "short", hourCycle: "h23" }).format(new Date(a.createdAt))}</span> · <b>{a.actorEmail}</b>
               {a.clinic ? ` · ${a.clinic}` : ""} · {a.summary}
               {a.note ? <span className="text-slate-500"> ({a.note})</span> : null}
             </li>

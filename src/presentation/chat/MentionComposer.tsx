@@ -15,6 +15,7 @@ export function MentionComposer({
   onChange,
   onPaste,
   placeholder,
+  label = "Mensaje",
   className,
   members,
 }: {
@@ -22,6 +23,8 @@ export function MentionComposer({
   onChange: (v: string) => void;
   onPaste?: (e: ClipboardEvent<HTMLTextAreaElement>) => void;
   placeholder?: string;
+  /** Nombre del campo para lectores de pantalla. */
+  label?: string;
   className?: string;
   members: MentionMember[];
 }) {
@@ -84,7 +87,7 @@ export function MentionComposer({
         onBlur={() => window.setTimeout(() => setMention(null), 150)}
         rows={1}
         placeholder={placeholder}
-        aria-label="Mensaje"
+        aria-label={label}
         className={cn("w-full", className)}
       />
       {mention && options.length ? (

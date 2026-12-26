@@ -15,7 +15,7 @@ type Entry = { reserved?: string | null } & (
 );
 type Visit = { id: string; startedAt: string; label: string };
 
-const when = (iso: string) => new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+const when = (iso: string) => new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", dateStyle: "medium", timeStyle: "short", hourCycle: "h23" }).format(new Date(iso));
 const short = (v: string) => (v.length > 280 ? `${v.slice(0, 280)}…` : v);
 
 /**

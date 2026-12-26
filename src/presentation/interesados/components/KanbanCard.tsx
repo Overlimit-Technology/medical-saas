@@ -8,6 +8,7 @@
  */
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Archive, ArrowRight, Ellipsis, Flame, ListTodo, Phone, Tag, Trash2 } from "lucide-react";
+import { readableDateTime } from "@/lib/chileTime";
 import { CardExtras, useLeadsExtras } from "../extras";
 import type { Lead } from "@/domain/leads/entities/Lead";
 import { CHANNEL_LABELS } from "@/domain/leads/entities/Lead";
@@ -104,7 +105,7 @@ function KanbanCard({ lead, columnColor, now, nextStageName, onOpen, onAdvance, 
         {lead.converted ? <span className="shrink-0 rounded-full bg-success-soft px-1.5 py-px text-[11px] font-bold text-success">Paciente</span> : null}
       </p>
 
-      <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-slate-500" title={touch ? `Último contacto: ${new Date(touch).toLocaleString("es-CL")}` : "Todavía no hay mensajes ni notas"}>
+      <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-slate-500" title={touch ? `Último contacto: ${readableDateTime(touch)}` : "Todavía no hay mensajes ni notas"}>
         <ChannelIcon channel={lead.channel} className="h-3 w-3 shrink-0" />
         <span className="truncate">
           {CHANNEL_LABELS[lead.channel] ?? "Otro"} · {touch ? ago(touch, now) : "sin contacto"}

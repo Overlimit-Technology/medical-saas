@@ -277,12 +277,13 @@ export default function Tareas() {
                 setText(e.target.value);
                 if (!e.target.value.trim()) setFix(NO_FIX);
               }}
-              placeholder="Escribe una tarea y Enter · ej.: Llamar a Juan mañana a las 10"
+              placeholder="Ej.: Llamar a Juan mañana a las 10"
               aria-label="Nueva tarea"
               trailing={<kbd className="hidden items-center gap-1 rounded-md border border-line px-1.5 text-[11px] text-ink-3 sm:inline-flex"><CornerDownLeft className="h-3 w-3" aria-hidden />Enter</kbd>}
             />
           </div>
-          <Button type="submit" loading={adding} disabled={!text.trim()} className="hidden sm:inline-flex">Agregar</Button>
+          {/* En celular aparece al escribir: sin teclado con Enter a la vista no se sabía cómo guardarla. */}
+          <Button type="submit" loading={adding} disabled={!text.trim()} className={text.trim() ? undefined : "max-sm:hidden"}>Agregar</Button>
         </form>
         <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
           {parsed && (parsed.date || parsed.type !== "OTHER") ? (

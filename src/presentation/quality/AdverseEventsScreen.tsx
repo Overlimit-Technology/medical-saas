@@ -37,7 +37,7 @@ type Filter = "todos" | "REPORTADO" | "EN_ANALISIS" | "CERRADO";
 type PatientHit = { id: string; firstName: string; lastName: string; run?: string | null };
 
 const when = (iso: string) =>
-  new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" }).format(new Date(iso));
+  new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" }).format(new Date(iso));
 
 const severityTone = (s: string) => (s === "CENTINELA" || s === "GRAVE" ? "err" : s === "MODERADO" ? "warn" : s === "LEVE" ? "info" : "off");
 const statusTone = (s: string) => (s === "CERRADO" ? "ok" : s === "EN_ANALISIS" ? "info" : "warn");

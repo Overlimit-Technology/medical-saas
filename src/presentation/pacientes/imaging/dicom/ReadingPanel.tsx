@@ -11,7 +11,7 @@ export type KeyItem = { id: string; label: string; author: string };
 /** Frases que se agregan con un toque. Las elige quien lee la imagen: nada se escribe solo. */
 const PHRASES = ["Sin hallazgos de importancia.", "Sin lesiones óseas agudas.", "Cambios degenerativos leves.", "Sin cambios respecto del estudio anterior.", "Se sugiere control.", "Se sugiere complementar con otro examen."];
 
-const when = (iso: string) => new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+const when = (iso: string) => new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", dateStyle: "medium", timeStyle: "short", hourCycle: "h23" }).format(new Date(iso));
 const small = "inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#50C9D5]";
 
 /**

@@ -59,7 +59,7 @@ export default function BeforeAfterOverlay({ open, items, start, onClose }: { op
   const option = (p: ImagingStudy) => ({ value: p.id, label: `${chileShortDate(p.studiedAt)} · ${p.studyName}` });
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Comparar fotos antes y después" className="fixed inset-0 z-[9500] flex flex-col bg-slate-950/95 text-white">
+    <div role="dialog" aria-modal="true" aria-label="Comparar fotos antes y después" className="fixed inset-0 z-[9500] flex flex-col bg-[#05090d] text-white">
       <div className="flex flex-wrap items-end gap-3 px-4 py-3">
         <p className="mr-auto text-sm font-semibold">Antes y después</p>
         <label className="w-48 text-xs text-white/70">

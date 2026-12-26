@@ -303,7 +303,7 @@ function Analytics() {
                     {e.lead || "Interesado sin nombre"} · {e.note}
                   </span>
                 </span>
-                <span className="shrink-0 text-xs text-slate-400">{new Date(e.at).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+                <span className="shrink-0 text-xs text-slate-400">{new Date(e.at).toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</span>
               </li>
             ))}
           </ul>

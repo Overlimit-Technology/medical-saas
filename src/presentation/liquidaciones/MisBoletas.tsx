@@ -267,7 +267,8 @@ function InvoiceCard({
   );
 }
 
-export default function MisBoletas() {
+/** `embedded`: dentro de Mi cuenta, que ya tiene su título. */
+export default function MisBoletas({ embedded = false }: { embedded?: boolean }) {
   const searchParams = useSearchParams();
   const initialMonth = searchParams.get("month");
   const [month, setMonth] = useState(
@@ -299,14 +300,18 @@ export default function MisBoletas() {
   }, [load, month]);
 
   return (
-    <div className="mx-auto flex max-w-[1100px] flex-col gap-3">
+    <div className={embedded ? "flex flex-col gap-3" : "mx-auto flex max-w-[1100px] flex-col gap-3"}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-ink max-sm:text-[30px] max-sm:tracking-[-1px]">Mis boletas</h1>
-          <p className="mt-3 max-w-[640px] font-display text-[17px] font-medium leading-relaxed text-slate-600 max-sm:text-[15.5px]">
-            Copia los datos, emite la boleta en el SII y registra su número.
-          </p>
-        </div>
+        {embedded ? (
+          <p className="max-w-[640px] text-[15px] leading-relaxed text-ink-2">Copia los datos, emite la boleta en el SII y registra su número.</p>
+        ) : (
+          <div>
+            <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-ink max-sm:text-[30px] max-sm:tracking-[-1px]">Mis boletas</h1>
+            <p className="mt-3 max-w-[640px] font-display text-[17px] font-medium leading-relaxed text-slate-600 max-sm:text-[15.5px]">
+              Copia los datos, emite la boleta en el SII y registra su número.
+            </p>
+          </div>
+        )}
         <div className="flex items-center gap-2">
           <Select size="sm" wrapperClassName="w-48" ariaLabel="Mes" value={month} onChange={setMonth} options={monthOptions()} />
           <button

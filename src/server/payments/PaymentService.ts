@@ -221,7 +221,7 @@ export async function sendReceipt(paymentId: string) {
     prisma.clinic.findUnique({ where: { id: payment.clinicId }, select: { name: true } }),
   ]);
   if (!patient?.email) return false;
-  const when = (payment.approvedAt ?? new Date()).toLocaleString("es-CL", { timeZone: "America/Santiago", dateStyle: "long", timeStyle: "short" });
+  const when = (payment.approvedAt ?? new Date()).toLocaleString("es-CL", { timeZone: "America/Santiago", dateStyle: "long", timeStyle: "short", hourCycle: "h23" });
   const lines = [
     `Hola ${patient.firstName}:`,
     `Recibimos tu pago en ${clinic?.name ?? "la clínica"}.`,
