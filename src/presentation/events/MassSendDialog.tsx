@@ -222,12 +222,14 @@ export default function MassSendDialog({
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, correo o RUT" className={`${zs.input} pl-10`} aria-label="Buscar pacientes" />
               </label>
-              <Select
-                value={doctorId}
-                onChange={setDoctorId}
-                ariaLabel="Atendidos por"
-                options={[{ value: "", label: "Todos los profesionales" }, ...doctors.map((d) => ({ value: d.id, label: `Atendidos por ${d.name}` }))]}
-              />
+              {status.seesPatients ? (
+                <Select
+                  value={doctorId}
+                  onChange={setDoctorId}
+                  ariaLabel="Atendidos por"
+                  options={[{ value: "", label: "Todos los profesionales" }, ...doctors.map((d) => ({ value: d.id, label: `Atendidos por ${d.name}` }))]}
+                />
+              ) : null}
               <Select value={months} onChange={setMonths} ariaLabel="Última cita" options={MONTHS} searchable={false} />
             </div>
 

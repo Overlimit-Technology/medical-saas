@@ -12,11 +12,17 @@ type Item = readonly [UserPermission, string];
 export const ACCESS_GROUPS: { title: string; items: Item[] }[] = [
   { title: "Con los pacientes", items: [["AGENDA", "Ver y manejar la agenda"], ["PATIENTS", "Ver y editar pacientes"], ["CLINICAL_VISITS", "Atender y escribir fichas"], ["SEGUIMIENTO", "Ver el avance de los tratamientos"], ["REEMPLAZOS", "Autorizar reemplazos"]] },
   { title: "Con la plata", items: [["CAJA", "Cobrar y cerrar la caja"], ["REPORTES", "Ver reportes"], ["LIQUIDACIONES", "Preparar el pago a profesionales"]] },
-  { title: "Con mensajes y ventas", items: [["CHAT_META", "Responder WhatsApp y redes"], ["LEADS", "Seguir a los interesados"]] },
+  { title: "Con mensajes y ventas", items: [["CHAT_META", "Responder WhatsApp y redes"], ["LEADS", "Seguir a los interesados"], ["CAMPANAS", "Enviar campañas y armar automatizaciones"]] },
   { title: "Con el equipo", items: [["TAREAS", "Tareas"], ["CHAT", "Chat del equipo"], ["USERS", "Ver al equipo y aprobar vacaciones"]] },
   { title: "Con la clínica", items: [["TREATMENTS", "Cambiar tratamientos y precios"], ["BOXES", "Cambiar los boxes"], ["INVENTARIO", "Manejar el inventario"]] },
 ];
 const NAME = Object.fromEntries(ACCESS_GROUPS.flatMap((g) => g.items)) as Record<UserPermission, string>;
+
+/** Las campañas están dentro del CRM: al darlas se da también el acceso a los interesados, y al quitar los interesados se van las dos. */
+const withCrm = (before: string[], next: string[]) => {
+  if (!next.includes("CAMPANAS") || next.includes("LEADS")) return next;
+  return before.includes("LEADS") ? next.filter((p) => p !== "CAMPANAS") : [...next, "LEADS"];
+};
 
 /** Qué puede hacer un cargo o una persona: se toca lo que sí. Los límites finos quedan plegados. */
 export function AccessEditor({ value, baseRole, onChange }: { value: Access; baseRole: BaseRole; onChange: (next: Access) => void }) {
@@ -35,7 +41,7 @@ export function AccessEditor({ value, baseRole, onChange }: { value: Access; bas
             hint={g.items.length !== items.length ? "Las fichas clínicas no aparecen porque, por ley, solo las ve quien atiende." : undefined}
             values={value.permissions.filter((p) => keys.includes(p))}
             options={items.map(([k, label]) => ({ value: k as string, label }))}
-            onChange={(next) => set([...value.permissions.filter((p) => !keys.includes(p)), ...next])}
+            onChange={(next) => set(withCrm(value.permissions, [...value.permissions.filter((p) => !keys.includes(p)), ...next]))}
           />
         );
       })}

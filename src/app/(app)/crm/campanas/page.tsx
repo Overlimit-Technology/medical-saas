@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { MassSendService } from "@/server/mass/MassSendService";
 import { prisma } from "@/lib/prisma";
-import { hasPermission } from "@/lib/permissions";
+import { canRunCampaigns, hasPermission } from "@/lib/permissions";
 import { requireClinicSession } from "@/server/auth/requireSession";
 import { CampaignsService } from "@/server/campaigns/CampaignsService";
 import { EmailCampaignsService } from "@/server/crm/EmailCampaignsService";
@@ -16,7 +16,7 @@ export default async function CampanasPage() {
   const session = await requireClinicSession();
   if (!hasPermission(session.role, session.permissions, "LEADS", session.isSuperAdmin)) redirect("/sin-acceso");
 
-  const canManage = session.role === "ADMIN" || session.isSuperAdmin;
+  const canManage = canRunCampaigns(session);
   const [campaigns, massStatus, clinic, emails, templates, flows] = await Promise.all([
     CampaignsService.list(session),
     canManage ? MassSendService.status(session) : null,

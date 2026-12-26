@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { hasPermission } from "@/lib/permissions";
+import { canRunCampaigns, hasPermission } from "@/lib/permissions";
 import { requireClinicSession } from "@/server/auth/requireSession";
 import { EmailCampaignsService } from "@/server/crm/EmailCampaignsService";
 import EmailEditor from "@/presentation/crm/campanas/email/EmailEditor";
@@ -15,7 +15,7 @@ export default async function EmailEditorPage({ params }: { params: { id: string
   if (!campaign) notFound();
   const clinic = await prisma.clinic.findUnique({ where: { id: session.clinicId }, select: { name: true, logo: true, settings: { select: { googleReviewUrl: true } } } });
   // Solo administración edita; el resto ve la campaña sin cambios.
-  const admin = session.role === "ADMIN" || session.isSuperAdmin;
+  const admin = canRunCampaigns(session);
   return (
     <EmailEditor
       campaign={campaign}

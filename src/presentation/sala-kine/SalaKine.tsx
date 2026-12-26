@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, DoorOpen, Dumbbell, Lock, RefreshCw, Timer, UserRoundCheck } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, DoorOpen, Dumbbell, Lock, Timer, UserRoundCheck } from "lucide-react";
 import { Button, EmptyState, ErrorState, Skeleton, cn, useToast } from "@/presentation/ui";
 import ChargePanel from "@/presentation/caja/ChargePanel";
 import AppointmentPanel from "@/presentation/agenda/nueva/AppointmentPanel";
@@ -124,26 +124,19 @@ export default function SalaKine() {
   return (
     <div className="flex flex-col gap-5">
       {/* Encabezado */}
-      <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-        <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-accent-strong">Kinesiología</p>
-          <h1 className="mt-1 font-display text-[34px] font-bold leading-tight tracking-[-1px] text-ink max-sm:text-[28px]">Sala de kinesiología</h1>
-          <p className="mt-1 text-sm text-ink-2">Pacientes y sesiones del día en una sola vista. Se actualiza sola.</p>
-        </div>
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h1 className="font-display text-[34px] font-bold leading-tight tracking-[-1px] text-ink max-sm:text-[28px]">Sala kine</h1>
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 rounded-full border border-line bg-surface p-1">
-            <button type="button" aria-label="Día anterior" onClick={() => setDate((d) => addDays(d, -1))} className="grid h-8 w-8 place-items-center rounded-full text-ink-2 hover:bg-surface-2">
+            <button type="button" aria-label="Día anterior" onClick={() => setDate((d) => addDays(d, -1))} className="grid h-9 w-9 place-items-center rounded-full text-ink-2 hover:bg-surface-2">
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <button type="button" onClick={() => setDate(todayStr())} className={cn("h-8 rounded-full px-3 text-sm font-medium", isToday ? "bg-accent-soft text-accent-strong" : "text-ink-2 hover:bg-surface-2")}>
-              Hoy
-            </button>
-            <button type="button" aria-label="Día siguiente" onClick={() => setDate((d) => addDays(d, 1))} className="grid h-8 w-8 place-items-center rounded-full text-ink-2 hover:bg-surface-2">
+            <span aria-live="polite" className="min-w-[13ch] px-1 text-center text-sm font-semibold text-ink">{labelDay(date)}</span>
+            <button type="button" aria-label="Día siguiente" onClick={() => setDate((d) => addDays(d, 1))} className="grid h-9 w-9 place-items-center rounded-full text-ink-2 hover:bg-surface-2">
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
-          <span className="font-display text-sm font-semibold text-ink">{labelDay(date)}</span>
-          <Button variant="secondary" size="sm" icon={RefreshCw} onClick={() => void load(true)}>Actualizar</Button>
+          {isToday ? null : <Button variant="secondary" size="sm" onClick={() => setDate(todayStr())}>Volver a hoy</Button>}
         </div>
       </header>
 
@@ -179,14 +172,6 @@ export default function SalaKine() {
         </p>
       ) : null}
 
-      {/* Cifras */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Kpi label="En sala ahora" value={byLane.sala.length} tone="accent" />
-        <Kpi label="Por llegar" value={byLane.llegar.length} />
-        <Kpi label="Terminadas" value={byLane.listas.length} />
-        <Kpi label="Planes en curso" value={activePlans.length} sub={toSchedule.length ? `${toSchedule.length} sin próxima sesión` : undefined} />
-      </div>
-
       <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* Tablero del día */}
         <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,230px),1fr))] gap-4">
@@ -201,7 +186,7 @@ export default function SalaKine() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-display text-[15px] font-bold text-ink">{lane.title} <span className="text-ink-3">{list.length}</span></p>
-                    <p className="truncate text-[11.5px] text-ink-3">{lane.hint}</p>
+                    <p className="text-[12px] leading-snug text-ink-3">{lane.hint}</p>
                   </div>
                 </div>
 
@@ -234,7 +219,8 @@ export default function SalaKine() {
         <aside className="flex min-w-0 flex-col gap-3 rounded-[24px] border border-line bg-surface p-4" aria-label="Pacientes en tratamiento">
           <div>
             <p className="font-display text-[15px] font-bold text-ink">Pacientes en tratamiento</p>
-            <p className="text-[12px] text-ink-3">Planes activos y cuántas sesiones llevan.</p>
+            <p className="text-[12px] text-ink-3">Cuántas sesiones llevan de su plan.</p>
+            {toSchedule.length ? <p className="mt-0.5 text-[12.5px] font-medium text-warning">{toSchedule.length === 1 ? "A 1 le falta agendar la próxima." : `A ${toSchedule.length} les falta agendar la próxima.`}</p> : null}
           </div>
           {status === "loading" ? (
             <Skeleton className="h-40 rounded-2xl" />
@@ -292,16 +278,6 @@ export default function SalaKine() {
         />
       ) : null}
       <ChargePanel appointmentId={charging} onClose={() => setCharging(null)} onCharged={() => void load(true)} />
-    </div>
-  );
-}
-
-function Kpi({ label, value, sub, tone }: { label: string; value: number; sub?: string; tone?: "accent" }) {
-  return (
-    <div className={cn("rounded-2xl border px-4 py-3", tone === "accent" ? "border-accent/50 bg-accent-soft" : "border-line bg-surface")}>
-      <p className="text-[12px] font-medium text-ink-3">{label}</p>
-      <p className="font-display text-2xl font-bold tabular-nums text-ink">{value}</p>
-      {sub ? <p className="text-[11.5px] font-medium text-warning">{sub}</p> : null}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { fileNumberOf } from "@/lib/clinical/attentionCopy";
+import { genderName } from "@/lib/patients/gender";
 import { interestLabels } from "@/lib/events/audience";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CONSENT_ORIGIN_LABEL, type ConsentOrigin } from "@/lib/consent/consent";
@@ -374,7 +375,7 @@ export default function FichaPaciente({ id }: { id: string }) {
                 <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
                   {[
                     ["Nacimiento", p.birthDate ? `${new Date(String(p.birthDate)).toLocaleDateString("es-CL", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" })}${age !== null ? ` (${age} años)` : ""}` : null],
-                    ["Sexo asignado al nacer", p.gender ? ({ female: "Femenino", male: "Masculino", other: "Otro", f: "Femenino", m: "Masculino" } as Record<string, string>)[p.gender.toLowerCase()] ?? p.gender : null],
+                    ["Sexo asignado al nacer", genderName(p.gender) || null],
                     ["Dirección", [p.address, p.city].filter(Boolean).join(", ")],
                     ["Contacto de emergencia", [p.emergencyContactName, p.emergencyContactPhone].filter(Boolean).join(" · ")],
                     ["Número de ficha", fileNumberOf(p)],

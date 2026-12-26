@@ -1,4 +1,4 @@
-import { hasPermission } from "@/lib/permissions";
+import { canRunCampaigns, hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { MetaChatService } from "@/server/chat-meta/MetaChatService";
 import { configuredAppOrigin } from "@/server/http/trustedOrigin";
@@ -76,7 +76,7 @@ export async function processScheduled() {
         where: { clinicId: batch.clinicId, userId: batch.createdById, status: "ACTIVE", user: { status: "ACTIVE" } },
         select: { user: { select: { role: true, isSuperAdmin: true, permissions: true, actions: true } } },
       });
-      if (!batch.clinic.isActive || !batch.clinic.settings?.massMessagingEnabled || member?.user.role !== "ADMIN") {
+      if (!batch.clinic.isActive || !batch.clinic.settings?.massMessagingEnabled || !member || !canRunCampaigns(member.user)) {
         await prisma.massSend.updateMany({ where: { id: batch.id, status: "SENDING" }, data: { status: "CANCELLED", finishedAt: now } });
         continue;
       }

@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
+import { canRunCampaigns } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { chileDateString } from "@/lib/chileTime";
 import type { SessionContext } from "@/server/auth/requireSession";
@@ -73,9 +74,8 @@ export const linkInputSchema = z.object({
 });
 export type LinkInput = z.infer<typeof linkInputSchema>;
 
-const isAdmin = (s: SessionContext) => s.role === "ADMIN" || s.isSuperAdmin;
 function requireAdmin(s: SessionContext) {
-  if (!isAdmin(s)) throw new EventError("Solo administración puede cambiar los formularios y enlaces.");
+  if (!canRunCampaigns(s)) throw new EventError("Tu cuenta no puede cambiar los formularios ni los enlaces. Pídele ese permiso a administración.");
 }
 
 const slugify = (s: string) =>

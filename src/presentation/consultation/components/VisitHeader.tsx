@@ -7,11 +7,10 @@ import { AlertCircle, ArrowLeft, Check, CloudUpload, DoorOpen, FileText, FolderO
 import type { ConsultationAllergies, ConsultationPatient } from "@/domain/consultations/entities/Consultation";
 import { MoreMenu, useConfirm } from "@/presentation/ui";
 import { btnClass } from "@/presentation/ui/zs";
+import { genderName } from "@/lib/patients/gender";
 import type { SaveState, VisitProps } from "../ConsultationViewModel";
 import { formatTime, minutesBetween } from "../consultation.utils";
 import { partsOf } from "./VisitNote";
-
-const GENDER_LABEL: Record<string, string> = { female: "Femenino", male: "Masculino", other: "Otro", f: "Femenino", m: "Masculino" };
 
 const SAVE: Record<Exclude<SaveState, "idle">, { text: string; className: string; icon: typeof Check }> = {
   pending: { text: "Guardando…", className: "text-[#4a5c6d]", icon: CloudUpload },
@@ -23,7 +22,7 @@ const SAVE: Record<Exclude<SaveState, "idle">, { text: string; className: string
 const worst = (a: SaveState, b: SaveState) => (["error", "saving", "pending", "saved", "idle"] as SaveState[]).find((s) => s === a || s === b)!;
 
 export const initialsOf = (p: Pick<ConsultationPatient, "firstName" | "lastName">) => `${p.firstName.charAt(0)}${p.lastName.charAt(0)}`.toUpperCase();
-export const aboutPatient = (p: ConsultationPatient) => [`RUN ${p.run}`, p.age !== null ? `${p.age} años` : null, p.gender ? GENDER_LABEL[p.gender.toLowerCase()] ?? p.gender : null].filter(Boolean).join(" · ");
+export const aboutPatient = (p: ConsultationPatient) => [`RUN ${p.run}`, p.age !== null ? `${p.age} años` : null, genderName(p.gender) || null].filter(Boolean).join(" · ");
 
 const TONES = { red: "bg-[#fde4e4] text-[#b91c1c]", amber: "bg-[#fcefd6] text-[#8a5a0b]", slate: "bg-[#e8edf1] text-[#34465a]" };
 

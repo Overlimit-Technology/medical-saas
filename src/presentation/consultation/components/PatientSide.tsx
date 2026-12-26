@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, FileText, Lock } from "lucide-react";
+import { Check, ChevronDown, FileText, Lock } from "lucide-react";
 import { announceLock } from "@/data/consultations/ConsultationsRepository";
 import type { ConsultationBootstrap } from "@/domain/consultations/entities/Consultation";
 import type { AttentionCopy } from "@/lib/clinical/attentionCopy";
@@ -10,10 +10,13 @@ import { reservedText } from "@/lib/clinical/careReasons";
 import { CLINICAL_UNLOCKED_EVENT } from "@/presentation/clinical/ClinicalLock";
 import { ErrorState, SidePanel, Skeleton } from "@/presentation/ui";
 import type { BackgroundKey, VisitProps } from "../ConsultationViewModel";
-import { formatDate, formatDateTime, vitalRows } from "../consultation.utils";
+import { chileDateString, readableDay } from "@/lib/chileTime";
+import { formatTime, vitalRows } from "../consultation.utils";
 import { ui } from "../consultation.ui";
 import AttentionDocument, { type Correction } from "./AttentionDocument";
 import { GrowArea } from "./SectionField";
+
+const day = (iso: string) => readableDay(chileDateString(new Date(iso)));
 
 const BACKGROUND: Array<{ key: BackgroundKey; label: string; none: string; placeholder: string }> = [
   { key: "allergies", label: "Alergias", none: "Sin alergias conocidas", placeholder: "Penicilina, látex…" },
@@ -39,7 +42,16 @@ export default function PatientSide({ state, actions, readOnly }: VisitProps) {
     <div className="flex flex-col gap-3">
       <section aria-labelledby="side-background" className={card}>
         <h2 id="side-background" className={title}>Antecedentes</h2>
-        {inherited ? <p className="mt-1 text-[12.5px] leading-snug text-[#8a5a0b]">Vienen de la última consulta. Confírmalos con la persona.</p> : null}
+        {inherited ? (
+          <div className="mt-1.5 rounded-lg bg-[#fdf3dc] px-2.5 py-2 text-[12.5px] leading-snug text-[#7a4e08]">
+            Vienen de la última consulta. Pregúntale si siguen igual.
+            {readOnly ? null : (
+              <button type="button" onClick={actions.confirmBackground} className="mt-1.5 flex min-h-8 items-center gap-1 rounded-full border border-[#e8a020]/60 bg-[#ffffff] px-3 text-[12.5px] font-semibold text-[#7a4e08] hover:bg-[#fff9ec]">
+                <Check size={14} aria-hidden /> Siguen igual
+              </button>
+            )}
+          </div>
+        ) : null}
         <div className="mt-2.5 flex flex-col gap-3">
           {BACKGROUND.map((f) => {
             const value = background[f.key] ?? "";
@@ -81,7 +93,7 @@ export default function PatientSide({ state, actions, readOnly }: VisitProps) {
             {measured.map((v) => (
               <div key={v.key} className="flex items-baseline justify-between gap-2">
                 <dt className="min-w-0 truncate text-[#4a5c6d]">{v.name}</dt>
-                <dd className="shrink-0 font-semibold tabular-nums text-[#0d1b2a]" title={formatDate(history.lastVitals[v.key]!.effectiveAt)}>{v.text}</dd>
+                <dd className="shrink-0 font-semibold tabular-nums text-[#0d1b2a]" title={day(history.lastVitals[v.key]!.effectiveAt)}>{v.text}</dd>
               </div>
             ))}
           </dl>
@@ -95,7 +107,7 @@ export default function PatientSide({ state, actions, readOnly }: VisitProps) {
           <ul className="mt-2 flex flex-col gap-1.5 text-[13.5px]">
             {history.upcomingAppointments.slice(0, 4).map((a) => (
               <li key={a.id} className="leading-snug text-[#0d1b2a]">
-                {formatDateTime(a.startAt)}
+                {`${day(a.startAt)}, ${formatTime(a.startAt)}`}
                 <span className="block text-[12.5px] text-[#4a5c6d]">{a.doctorName}</span>
               </li>
             ))}
@@ -130,7 +142,7 @@ function PreviousVisits({ timeline, total, patientId }: { timeline: Visit[]; tot
               <li key={v.id}>
                 <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : v.id)} className="flex w-full items-start gap-2 rounded-xl px-2 py-2 text-left transition-colors hover:bg-[#f4f7f9]">
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[13.5px] font-medium text-[#0d1b2a]">{formatDate(v.startedAt)}</span>
+                    <span className="block text-[13.5px] font-medium text-[#0d1b2a]">{day(v.startedAt)}</span>
                     <span className="block truncate text-[12.5px] text-[#4a5c6d]">{v.doctorName}</span>
                     {!isOpen && lines.length ? <span className="block truncate text-[13px] text-[#34465a]">{v.diagnosis || v.chiefComplaint}</span> : null}
                   </span>

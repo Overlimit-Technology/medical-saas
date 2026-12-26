@@ -318,7 +318,7 @@ function Share({ campaign: c, massStatus, clinicName }: { campaign: CampaignDto;
                         <Mail className="h-3.5 w-3.5" /> {list ? `Correo a «${list.label}»` : "Enviar por correo"}
                       </button>
                     ) : null}
-                    {massStatus?.isAdmin ? (
+                    {massStatus?.canRun ? (
                       <button type="button" className="h-8 rounded-full px-3 text-[13px] font-medium text-slate-500 hover:text-slate-900" onClick={() => void loadHistory(it)}>
                         Secuencias
                       </button>

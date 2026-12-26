@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { hasPermission } from "@/lib/permissions";
+import { canRunCampaigns, hasPermission } from "@/lib/permissions";
 import { addDaysToDateString, chileDateString } from "@/lib/chileTime";
 import { quietUntil } from "@/lib/quietHours";
 import {
@@ -105,7 +105,7 @@ async function actorFor(clinicId: string, userId: string | null) {
     select: { user: { select: { id: true, role: true, permissions: true, isSuperAdmin: true } } },
   });
   const u = member?.user;
-  if (!u || !(u.role === "ADMIN" || u.isSuperAdmin) || !hasPermission(u.role, u.permissions, "LEADS", u.isSuperAdmin)) {
+  if (!u || !canRunCampaigns(u) || !hasPermission(u.role, u.permissions, "LEADS", u.isSuperAdmin)) {
     throw new StepError("Quien la activó ya no tiene permiso. Actívala otra vez desde Automatizaciones.");
   }
   return { userId: u.id, clinicId, role: u.role, permissions: u.permissions, isSuperAdmin: u.isSuperAdmin };

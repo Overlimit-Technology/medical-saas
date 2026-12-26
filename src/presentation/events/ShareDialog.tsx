@@ -87,13 +87,13 @@ export default function ShareDialog({
   }, [target, celebrate]);
 
   const loadHistory = useCallback(() => {
-    if (!target || !massStatus?.isAdmin) return setHistory([]);
+    if (!target || !massStatus?.canRun) return setHistory([]);
     const param = target.kind === "event" ? `eventId=${target.item.id}` : `promotionId=${target.item.id}`;
     fetch(`/api/mass-sends?${param}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((j) => setHistory(j.ok ? j.items : []))
       .catch(() => setHistory([]));
-  }, [target, massStatus?.isAdmin]);
+  }, [target, massStatus?.canRun]);
 
   useEffect(() => {
     setMassOpen(false);
@@ -168,11 +168,11 @@ export default function ShareDialog({
             </div>
           </div>
 
-          {massStatus?.isAdmin && target ? (
+          {massStatus?.canRun && target ? (
             <WhatsAppInvite key={target.item.id} param={isEvent ? `eventId=${target.item.id}` : `promotionId=${target.item.id}`} message={message} />
           ) : null}
 
-          {massStatus?.isAdmin ? (
+          {massStatus?.canRun ? (
             <div className="mt-5 rounded-2xl border border-white/80 bg-white/60 p-4">
               <p className="flex items-center gap-2 text-[14px] font-semibold text-slate-900">
                 <Mail className="h-4 w-4 text-accent-strong" /> Enviar a pacientes
@@ -188,10 +188,12 @@ export default function ShareDialog({
                 </>
               ) : (
                 <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
-                  Los envíos masivos están apagados en esta sede.{" "}
-                  <Link href="/configuracion/promociones" className="font-semibold text-accent-strong underline underline-offset-2">
-                    Activarlos en Configuración
-                  </Link>
+                  Los correos a muchas personas están apagados en esta sede.{" "}
+                  {massStatus.isAdmin ? (
+                    <Link href="/configuracion/promociones" className="font-semibold text-accent-strong underline underline-offset-2">
+                      Prenderlos en Configuración
+                    </Link>
+                  ) : "Pídele a administración que los prenda."}
                 </p>
               )}
               {history.length ? (

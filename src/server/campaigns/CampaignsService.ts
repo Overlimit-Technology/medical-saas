@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { canRunCampaigns } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { chileDateString, chileLocalToDate } from "@/lib/chileTime";
 import type { SessionContext } from "@/server/auth/requireSession";
@@ -30,7 +31,6 @@ export const SOURCE_LABELS: Record<string, string> = {
 const sourceKey = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
 const sourceLabel = (key: string) => SOURCE_LABELS[key] ?? (key ? key.charAt(0).toUpperCase() + key.slice(1) : "Directo o sin canal");
 
-const isAdmin = (s: SessionContext) => s.role === "ADMIN" || s.isSuperAdmin === true;
 
 type CampaignRow = {
   id: string;
@@ -187,7 +187,7 @@ function dto(c: CampaignRow, stats: Awaited<ReturnType<typeof computeStats>> ext
     stats: stats.totals,
     items: stats.items,
     bySource: stats.bySource,
-    can: { manage: isAdmin(session) },
+    can: { manage: canRunCampaigns(session) },
   };
 }
 
@@ -240,7 +240,7 @@ export class CampaignsService {
   }
 
   static async create(session: SessionContext, input: CampaignInput) {
-    if (!isAdmin(session)) throw new Error("Acceso denegado: solo administración crea campañas.");
+    if (!canRunCampaigns(session)) throw new Error("Acceso denegado: tu cuenta no puede crear campañas.");
     const data = clean(input);
     const created = await prisma.$transaction(async (tx) => {
       const campaign = await tx.clinicCampaign.create({ data: { ...data, clinicId: session.clinicId, createdById: session.userId }, select: { id: true } });
@@ -251,7 +251,7 @@ export class CampaignsService {
   }
 
   static async update(session: SessionContext, id: string, input: CampaignInput) {
-    if (!isAdmin(session)) throw new Error("Acceso denegado: solo administración edita campañas.");
+    if (!canRunCampaigns(session)) throw new Error("Acceso denegado: tu cuenta no puede cambiar campañas.");
     const current = await prisma.clinicCampaign.findFirst({ where: { id, clinicId: session.clinicId }, select: { id: true } });
     if (!current) throw new EventError("No encontramos la campaña.", "NOT_FOUND");
     const data = clean(input);
@@ -263,7 +263,7 @@ export class CampaignsService {
   }
 
   static async setArchived(session: SessionContext, id: string, archived: boolean) {
-    if (!isAdmin(session)) throw new Error("Acceso denegado: solo administración archiva campañas.");
+    if (!canRunCampaigns(session)) throw new Error("Acceso denegado: tu cuenta no puede archivar campañas.");
     const current = await prisma.clinicCampaign.findFirst({ where: { id, clinicId: session.clinicId }, select: { id: true } });
     if (!current) throw new EventError("No encontramos la campaña.", "NOT_FOUND");
     await prisma.clinicCampaign.update({ where: { id }, data: { archived } });

@@ -1,5 +1,6 @@
 "use client";
 
+import { genderName } from "@/lib/patients/gender";
 import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useState } from "react";
 import { Button, Field, Input, Select } from "@/presentation/ui";
@@ -79,7 +80,7 @@ function fromPatient(p: PatientDetail | null): FormState {
     phone: p.phone ?? "",
     email: p.email ?? "",
     birthDate: p.birthDate ? String(p.birthDate).slice(0, 10) : "",
-    gender: ({ female: "Femenino", male: "Masculino", f: "Femenino", m: "Masculino" } as Record<string, string>)[(p.gender ?? "").toLowerCase()] ?? p.gender ?? "",
+    gender: genderName(p.gender),
     address: p.address ?? "",
     city: p.city ?? "",
     emergencyContactName: p.emergencyContactName ?? "",

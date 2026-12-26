@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
+import { canRunCampaigns, hasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import type { SessionContext } from "@/server/auth/requireSession";
 import { AuditService } from "@/server/audit/AuditService";
@@ -13,13 +14,14 @@ import { toE164 } from "@/lib/phone";
 import { configuredAppOrigin } from "@/server/http/trustedOrigin";
 
 /**
- * Envíos masivos de un evento o una promoción por correo. Solo administración, solo si la sede
+ * Envíos masivos de un evento o una promoción por correo. Solo administración o quien tenga el permiso de campañas, y solo si la sede
  * los activó y solo a pacientes que aceptaron comunicaciones y tienen correo. El envío se hace por
  * lotes cortos que pide la pantalla (así no choca con el tiempo máximo de una función en Vercel).
  */
 
 const BATCH = 8;
 const isAdmin = (s: SessionContext) => s.role === "ADMIN" || s.isSuperAdmin === true;
+const canSeePatients = (s: SessionContext) => hasPermission(s.role, s.permissions, "PATIENTS", s.isSuperAdmin === true);
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export type Target = { eventId?: string | null; promotionId?: string | null };
@@ -73,7 +75,9 @@ export class MassSendService {
       maxRecipients: maxRecipients(provider),
       patients: { total, consented, emailable },
       isAdmin: isAdmin(session),
-      canSend: enabled && isAdmin(session),
+      canRun: canRunCampaigns(session),
+      canSend: enabled && canRunCampaigns(session),
+      seesPatients: canSeePatients(session),
     };
   }
 
@@ -91,16 +95,19 @@ export class MassSendService {
 
   /** Pacientes a los que se les puede enviar, con filtros. Marca a quienes ya recibieron este evento o promoción. */
   static async audience(session: SessionContext, opts: Target & { doctorId?: string | null; months?: number | null; q?: string | null; channel?: "email" | "whatsapp" }, now = new Date()) {
-    if (!isAdmin(session)) throw new Error("Acceso denegado: solo administración hace envíos masivos.");
+    if (!canRunCampaigns(session)) throw new Error("Acceso denegado: tu cuenta no puede hacer envíos a muchas personas.");
     const appointment: Prisma.AppointmentWhereInput = {};
-    if (opts.doctorId) appointment.doctorId = opts.doctorId;
+    // Con quién o en qué se atendió alguien es un dato de salud: quien solo hace campañas no filtra ni lo lee.
+    const seesPatients = canSeePatients(session);
+    const doctorId = seesPatients ? opts.doctorId : null;
+    if (doctorId) appointment.doctorId = doctorId;
     if (opts.months) appointment.startAt = { gte: new Date(now.getTime() - opts.months * 30 * 86_400_000) };
     const q = opts.q?.trim();
     const where: Prisma.PatientWhereInput = {
       ...(opts.channel === "whatsapp"
         ? { clinicId: session.clinicId, isActive: true, communicationsConsent: true, AND: [{ phone: { not: null } }, { phone: { not: "" } }] }
         : eligible(session.clinicId)),
-      ...(opts.doctorId || opts.months ? { appointments: { some: appointment } } : {}),
+      ...(doctorId || opts.months ? { appointments: { some: appointment } } : {}),
       ...(q
         ? {
             OR: [
@@ -151,7 +158,7 @@ export class MassSendService {
           const phone = toE164(p.phone);
           const declined = (p.channelConsent as { whatsapp?: boolean } | null)?.whatsapp === false;
           if (opts.channel === "whatsapp" && (!phone || declined || !hasConsent(p))) return [];
-          const { score, reasons } = affinity({ attended: p.eventRegistrations.length, treatments: p.patientTreatments.map((t) => t.treatment.name), interests: p.interests }, text);
+          const { score, reasons } = affinity({ attended: p.eventRegistrations.length, treatments: seesPatients ? p.patientTreatments.map((t) => t.treatment.name) : [], interests: p.interests }, text);
           return [{
             id: p.id,
             name: `${p.firstName} ${p.lastName}`.trim(),
@@ -171,7 +178,7 @@ export class MassSendService {
 
   static async create(session: SessionContext, input: Target & { subject: string; message: string; patientIds: string[]; steps?: { subject: string; message: string; sendAt: string }[] }) {
     const status = await this.status(session);
-    if (!status.isAdmin) throw new Error("Acceso denegado: solo administración hace envíos masivos.");
+    if (!canRunCampaigns(session)) throw new Error("Acceso denegado: tu cuenta no puede hacer envíos a muchas personas.");
     if (!status.enabled) throw new EventError("Los envíos masivos están apagados. Actívalos en Configuración → Comunicaciones.");
     const target = await resolveTarget(session.clinicId, input);
 
@@ -222,7 +229,7 @@ export class MassSendService {
 
   /** Envía el siguiente lote. La pantalla lo llama hasta que `done` sea true. */
   static async processBatch(session: SessionContext, sendId: string, origin: string) {
-    if (!isAdmin(session)) throw new Error("Acceso denegado: solo administración hace envíos masivos.");
+    if (!canRunCampaigns(session)) throw new Error("Acceso denegado: tu cuenta no puede hacer envíos a muchas personas.");
     const send = await prisma.massSend.findFirst({
       where: { id: sendId, clinicId: session.clinicId },
       include: {
@@ -326,7 +333,7 @@ export class MassSendService {
   }
 
   static async history(session: SessionContext, target: Target) {
-    if (!isAdmin(session)) return [];
+    if (!canRunCampaigns(session)) return [];
     const rows = await prisma.massSend.findMany({
       where: {
         clinicId: session.clinicId,

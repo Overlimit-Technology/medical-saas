@@ -109,7 +109,7 @@ export default function ConsultationConsole({ appointmentId }: { appointmentId: 
   if (state.closeResult) {
     return (
       <>
-        <ClosedSummary bootstrap={bootstrap} result={state.closeResult} />
+        <ClosedSummary bootstrap={bootstrap} result={state.closeResult} returnsAt={closure.next === "single" ? closure.slot?.startAt ?? null : null} />
         {state.visit?.id ? <div className="mx-auto mt-4 max-w-3xl"><VisitAttachments visitId={state.visit.id} /></div> : null}
       </>
     );

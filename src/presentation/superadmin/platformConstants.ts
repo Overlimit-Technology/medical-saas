@@ -135,6 +135,13 @@ export const PLATFORM_MODULES: Array<{
     description: "Aprobar que otra persona atienda en la sala de kinesiología",
     category: "ops",
   },
+  {
+    key: "CAMPANAS",
+    slug: "campanas",
+    label: "Campañas y automatizaciones",
+    description: "Crear y enviar campañas, formularios y mensajes automáticos",
+    category: "ops",
+  },
 ];
 
 export const MODULE_COLORS: Record<UserPermission, string> = {
@@ -154,6 +161,7 @@ export const MODULE_COLORS: Record<UserPermission, string> = {
   TAREAS: "bg-cyan-50 text-cyan-700 ring-cyan-100",
   INVENTARIO: "bg-orange-50 text-orange-700 ring-orange-100",
   REEMPLAZOS: "bg-violet-50 text-violet-700 ring-violet-100",
+  CAMPANAS: "bg-rose-50 text-rose-700 ring-rose-100",
 };
 
 export const MODULE_ACCENTS: Record<UserPermission, string> = {
@@ -173,6 +181,7 @@ export const MODULE_ACCENTS: Record<UserPermission, string> = {
   TAREAS: "bg-cyan-500",
   INVENTARIO: "bg-orange-500",
   REEMPLAZOS: "bg-violet-500",
+  CAMPANAS: "bg-rose-500",
 };
 
 export function moduleLabel(key: string) {

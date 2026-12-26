@@ -127,7 +127,7 @@ export function DateField({ value, onChange, min, max, placeholder = "Elegir fec
         )}
       >
         <CalendarDays className="h-4 w-4 shrink-0 text-ink-3" aria-hidden />
-        <span className={cn("flex-1 truncate capitalize", !datePart && "text-slate-500")}>
+        <span className={cn("block flex-1 truncate first-letter:uppercase", !datePart && "text-slate-500")}>
           {shown || placeholder}
           {timePart ? <span className="text-ink-2"> · {timePart}</span> : null}
         </span>
@@ -165,7 +165,7 @@ export function DateField({ value, onChange, min, max, placeholder = "Elegir fec
             <button type="button" aria-label="Mes anterior" onClick={() => shift(-1)} className="grid h-8 w-8 place-items-center rounded-full text-ink-2 hover:bg-surface-2">
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </button>
-            <p className="font-display text-[14px] font-bold capitalize text-ink">{monthLabel(view.y, view.m)}</p>
+            <p className="font-display text-[14px] font-bold first-letter:uppercase text-ink">{monthLabel(view.y, view.m)}</p>
             <button type="button" aria-label="Mes siguiente" onClick={() => shift(1)} className="grid h-8 w-8 place-items-center rounded-full text-ink-2 hover:bg-surface-2">
               <ChevronRight className="h-4 w-4" aria-hidden />
             </button>

@@ -19,6 +19,8 @@ export const USER_PERMISSIONS = [
   { key: "INVENTARIO", label: "Inventario" },
   // Rediseño fase 4: aprobar que otra persona atienda en lugar del profesional asignado (sala de kinesiología).
   { key: "REEMPLAZOS", label: "Autorizar reemplazos" },
+  // Crear y enviar campañas, y armar formularios, enlaces y mensajes automáticos. Va aparte de LEADS porque llega a mucha gente a la vez.
+  { key: "CAMPANAS", label: "Campañas y automatizaciones" },
 ] as const;
 
 export type UserPermission = (typeof USER_PERMISSIONS)[number]["key"];
@@ -39,6 +41,11 @@ export function hasPermission(
 ) {
   if (isSuperAdmin === true || role === "ADMIN") return true;
   return Boolean(permissions?.includes(permission));
+}
+
+/** ¿Puede crear y enviar campañas, formularios y automatizaciones? Administración siempre; los demás, si se les dio ese permiso. */
+export function canRunCampaigns(s: { role?: string | null; permissions?: readonly string[] | null; isSuperAdmin?: boolean }) {
+  return hasPermission(s.role, s.permissions, "CAMPANAS", s.isSuperAdmin === true);
 }
 
 export function normalizePermissions(values: readonly string[] | null | undefined) {

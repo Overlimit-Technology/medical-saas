@@ -1,5 +1,6 @@
 "use client";
 
+import { genderName } from "@/lib/patients/gender";
 import { useState } from "react";
 import { Calculator, History, Phone, Plus, Sparkles, Wand2 } from "lucide-react";
 import type { ConsultationBootstrap, ConsultationDraft, PatientBackgroundData } from "@/domain/consultations/entities/Consultation";
@@ -69,7 +70,7 @@ function NutritionCalc({ bootstrap, draft, readOnly, onChange }: Pick<Props, "bo
   return (
     <div className="mt-5 border-t border-[#e8edf1] pt-5">
       <p className="mb-3 text-[13px] text-[#4a5c6d]">
-        Cálculo automático · edad {patient.age ?? "sin dato"} · sexo {patient.gender || draft.blocks?.["nutri.sex"] || "sin dato"} (desde la ficha)
+        Se calcula solo con lo que está en su ficha: {patient.age != null ? `${patient.age} años` : "falta la edad"}, {genderName(patient.gender || draft.blocks?.["nutri.sex"]) || "falta el sexo"}.
       </p>
       <div className="grid gap-3 md:grid-cols-3">
         <CalcBox title={<><Calculator size={14} /> IMC</>}>
@@ -348,7 +349,7 @@ function BlockCard({ block, type, bootstrap, draft, readOnly, background, onChan
             ) : null;
           return (
             <div key={field.id} className={`min-w-0 ${span}`}>
-              <AttentionFieldInput field={field} hideLabel={field.label === block.title} value={value} previous={bootstrap.previousFields[field.id]} readOnly={readOnly} onChange={(id, v) => onChange({ [id]: v })} />
+              <AttentionFieldInput field={field} hideLabel={field.label === block.title && block.fields.length === 1} value={value} previous={bootstrap.previousFields[field.id]} readOnly={readOnly} onChange={(id, v) => onChange({ [id]: v })} />
               {extra}
             </div>
           );

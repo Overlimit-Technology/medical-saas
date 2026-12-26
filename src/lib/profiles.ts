@@ -37,6 +37,7 @@ export const PERMISSION_HELP: Record<UserPermission, string> = {
   SEGUIMIENTO: "Ver el avance y los pagos de los tratamientos de los pacientes.",
   INVENTARIO: "Ver y mover el stock de insumos y productos (entradas, salidas, conteos y traslados).",
   REEMPLAZOS: "Autorizar que otro profesional atienda a un paciente que no es suyo, y cambiar al profesional de una cita de kinesiología de hoy.",
+  CAMPANAS: "Crear y enviar campañas, y armar formularios, enlaces y mensajes automáticos.",
 };
 
 /** Permisos que dan acceso a datos clínicos. */
@@ -140,8 +141,9 @@ export const TEMPLATES: Record<TemplateKey, { name: string; description: string;
   },
   MARKETING: {
     name: "Marketing",
-    description: "Interesados y mensajes por redes. Sin agenda, sin caja y sin datos clínicos.",
+    description: "Interesados, mensajes por redes, campañas y formularios. Sin agenda, sin caja y sin datos clínicos.",
     answers: { name: "Marketing", atiende: false, clinica: false, pacientes: "redes", dinero: "no", equipo: false },
+    extra: ["CAMPANAS"],
   },
 };
 
@@ -157,7 +159,7 @@ export const ROLE_PRESETS: { key: PresetKey; name: string; hint: string }[] = [
   { key: "RECEPCION", name: "Recepción", hint: "Agenda, recibe, cobra y responde mensajes. No ve fichas clínicas." },
   { key: "COORDINADOR", name: "Coordinación", hint: "Organiza la agenda, los boxes, los precios y al equipo. No ve fichas clínicas." },
   { key: "CONTADOR", name: "Contabilidad", hint: "Ve la caja y los reportes, y prepara el pago a profesionales." },
-  { key: "MARKETING", name: "Marketing", hint: "Responde las redes sociales y sigue a los interesados." },
+  { key: "MARKETING", name: "Marketing", hint: "Responde las redes, sigue a los interesados y envía campañas." },
 ];
 
 export function roleFromPreset(key: PresetKey): Proposal {

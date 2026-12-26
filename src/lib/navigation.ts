@@ -407,7 +407,7 @@ export const NAV_MODULES: NavModule[] = [
     group: "diario",
     description: "Lo que se hace solo cuando alguien pregunta: tareas, avisos y correos",
     // Solo administración: los pasos se hacen en nombre de quien activa el flujo.
-    canAccess: (ctx) => perm(ctx, "LEADS") && (ctx.role === "ADMIN" || ctx.isSuperAdmin === true),
+    canAccess: (ctx) => perm(ctx, "LEADS") && perm(ctx, "CAMPANAS"),
   },
   {
     key: "crmAjustes",
@@ -498,7 +498,7 @@ export const ROUTE_RULES: RouteRule[] = [
   { prefix: "/crm/captacion", check: (ctx) => perm(ctx, "LEADS") },
   { prefix: "/crm/reportes", check: (ctx) => perm(ctx, "LEADS") },
   { prefix: "/crm/ajustes", check: (ctx) => perm(ctx, "LEADS") && (ctx.role === "ADMIN" || ctx.isSuperAdmin === true) },
-  { prefix: "/crm/automatizaciones", check: (ctx) => perm(ctx, "LEADS") && (ctx.role === "ADMIN" || ctx.isSuperAdmin === true) },
+  { prefix: "/crm/automatizaciones", check: (ctx) => perm(ctx, "LEADS") && perm(ctx, "CAMPANAS") },
   // Redirige a la pestaña Seguimiento de Interesados (D-153).
   { prefix: "/crm/seguimiento", check: (ctx) => perm(ctx, "LEADS") },
   { prefix: "/crm", check: canOpenCrm },

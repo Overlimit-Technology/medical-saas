@@ -2,7 +2,7 @@ import { randomBytes } from "crypto";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { hasPermission } from "@/lib/permissions";
+import { canRunCampaigns, hasPermission } from "@/lib/permissions";
 import { BUILTIN_LISTS, matchesContact, type ContactDTO, type ContactFilters } from "@/lib/crm/contacts";
 import { defaultDesign, designLinks, designSchema, fillVars, renderEmail, renderText, safeUrl, type EmailDesign } from "@/lib/crm/emailDesign";
 import { libraryItem } from "@/lib/crm/emailLibrary";
@@ -36,9 +36,8 @@ const saveSchema = z.object({
 });
 
 const BATCH = 25;
-const isAdmin = (s: { role: string; isSuperAdmin?: boolean }) => s.role === "ADMIN" || s.isSuperAdmin === true;
 function requireAdmin(s: SessionContext) {
-  if (!isAdmin(s)) throw new EventError("Solo administración puede crear y enviar campañas de correo.");
+  if (!canRunCampaigns(s)) throw new EventError("Tu cuenta no puede crear ni enviar campañas. Pídele ese permiso a administración.");
 }
 const audit = (event: string, s: { userId: string; clinicId: string }, detail: string) =>
   AuditService.log(event, s.userId, `clinic=${s.clinicId} ${detail}`).catch((e) => console.error("[audit]", e));
@@ -74,7 +73,7 @@ async function senderSession(clinicId: string, userId: string): Promise<Contacts
     select: { user: { select: { id: true, role: true, permissions: true, isSuperAdmin: true } } },
   });
   const u = m?.user;
-  if (!u || !isAdmin(u) || !hasPermission(u.role, u.permissions, "LEADS", u.isSuperAdmin)) throw new EventError("Quien creó la campaña ya no tiene permiso para enviarla.");
+  if (!u || !canRunCampaigns(u) || !hasPermission(u.role, u.permissions, "LEADS", u.isSuperAdmin)) throw new EventError("Quien creó la campaña ya no tiene permiso para enviarla.");
   return { userId: u.id, role: u.role, permissions: u.permissions, isSuperAdmin: u.isSuperAdmin, clinicId };
 }
 

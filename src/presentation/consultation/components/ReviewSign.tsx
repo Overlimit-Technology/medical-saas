@@ -10,7 +10,7 @@ import type { VisitProps } from "../ConsultationViewModel";
 import { formatDay, formatLongDay, formatTime, hasText } from "../consultation.utils";
 import AttentionDocument from "./AttentionDocument";
 
-type Note = { id: string; text: string; action?: string; field?: string };
+type Note = { id: string; text: string; action?: string; field?: string; /** Se resuelve aquí mismo, sin volver a la ficha. */ confirm?: { label: string; run: () => void } };
 
 /**
  * Lo último antes de firmar: qué falta corregir, qué conviene mirar, qué se agenda y cómo queda el documento. Solo lo
@@ -44,7 +44,7 @@ export default function ReviewSign({ open, onClose, onGoTo, state, actions }: Vi
   const notes: Note[] = [];
   if (allergies.status === "missing") notes.push({ id: "allergies", text: "No está anotado si tiene alergias.", action: "Anotarlas", field: "bg-allergies" });
   if (allergies.status === "unreadable") notes.push({ id: "allergies", text: "No pudimos leer sus alergias. Pregúntale y avísale a administración." });
-  if (!background.updatedAt && (hasText(background.diseases) || hasText(background.medications))) notes.push({ id: "background", text: "Sus antecedentes vienen de la última consulta y nadie los ha confirmado.", action: "Mirarlos", field: "bg-diseases" });
+  if (!background.updatedAt && (hasText(background.diseases) || hasText(background.medications))) notes.push({ id: "background", text: "Sus antecedentes vienen de la última consulta. ¿Le preguntaste si siguen igual?", action: "Mirarlos", field: "bg-diseases", confirm: { label: "Siguen igual", run: actions.confirmBackground } });
   if ((!attention || attention.classicStages) && !hasText(draft.sections.diagnosis)) notes.push({ id: "diagnosis", text: "No escribiste un diagnóstico.", action: "Escribirlo", field: "section-diagnosis" });
   for (const m of allergyMentions(draft.sections.indications ?? "", allergies.text)) notes.push({ id: m.item, text: `Las indicaciones nombran ${m.item}. ${m.reason}`, action: "Mirarlas", field: "section-indications" });
   for (const m of allergyMentions(draft.blocks?.["enf.medicine"] ?? "", allergies.text)) notes.push({ id: `given-${m.item}`, text: `Anotaste que se administró ${m.item}. ${m.reason}`, action: "Mirarlo", field: "field-enf.medicine" });
@@ -104,6 +104,7 @@ export default function ReviewSign({ open, onClose, onGoTo, state, actions }: Vi
             {notes.map((n) => (
               <li key={n.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-ink">
                 <span className="flex min-w-0 flex-1 items-start gap-2"><TriangleAlert size={16} className="mt-0.5 shrink-0 text-warning" aria-hidden /> {n.text}</span>
+                {n.confirm ? <Button size="sm" variant="secondary" onClick={n.confirm.run}>{n.confirm.label}</Button> : null}
                 {n.field ? <Button size="sm" variant="ghost" onClick={() => onGoTo(n.field!)}>{n.action}</Button> : null}
               </li>
             ))}

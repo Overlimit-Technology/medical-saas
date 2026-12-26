@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { canRunCampaigns } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { chileDateString } from "@/lib/chileTime";
 import { checkGraph, flowInputSchema, graphSchema, triggerSchema, type FlowGraph, type FlowRunLogEntry, type FlowStatus, type FlowTrigger } from "@/lib/crm/flows";
@@ -9,9 +10,8 @@ import { graphOf } from "./FlowEngine";
 
 /** Flujos del CRM: crear, editar en el lienzo, activar, pausar, cifras por nodo e historial (D-172, D-177). */
 
-const isAdmin = (s: SessionContext) => s.role === "ADMIN" || s.isSuperAdmin;
 function requireAdmin(s: SessionContext) {
-  if (!isAdmin(s)) throw new EventError("Solo administración puede cambiar las automatizaciones.");
+  if (!canRunCampaigns(s)) throw new EventError("Tu cuenta no puede cambiar las automatizaciones. Pídele ese permiso a administración.");
 }
 const audit = (event: string, s: SessionContext, detail: string) =>
   AuditService.log(event, s.userId, `clinic=${s.clinicId} ${detail}`).catch((e) => console.error("[audit]", e));

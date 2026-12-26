@@ -370,6 +370,12 @@ export function useConsultationViewModel(appointmentId: string) {
     [setSection],
   );
 
+  /** Se los preguntaron y siguen igual: quedan guardados con la fecha de hoy, sin tener que escribir nada. */
+  const confirmBackground = useCallback(() => {
+    setBackground((b) => (b ? { ...b, updatedAt: new Date().toISOString() } : b));
+    setBackgroundRevision((r) => r + 1);
+  }, []);
+
   /** Al recetar se anotaron sus alergias: ya quedaron en la ficha; aquí se muestran y pasan a la atención de hoy. */
   const noteAllergies = useCallback(
     (text: string) => {
@@ -569,6 +575,7 @@ export function useConsultationViewModel(appointmentId: string) {
       setVitals,
       setBlocks,
       setBackgroundField,
+      confirmBackground,
       updateClosure,
       setIssued,
       noteAllergies,

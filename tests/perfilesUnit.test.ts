@@ -36,7 +36,7 @@ test("las 4 plantillas existen y ninguna administrativa trae ficha clínica", ()
   for (const k of Object.keys(TEMPLATES) as (keyof typeof TEMPLATES)[]) {
     assert.equal(proposeFromTemplate(k).permissions.includes("CLINICAL_VISITS"), false, k);
   }
-  assert.deepEqual(proposeFromTemplate("MARKETING").permissions.sort(), ["CHAT", "CHAT_META", "LEADS", "TAREAS"]);
+  assert.deepEqual(proposeFromTemplate("MARKETING").permissions.sort(), ["CAMPANAS", "CHAT", "CHAT_META", "LEADS", "TAREAS"]);
 });
 
 test("ocultar un módulo lo saca del menú pero nunca el Inicio", () => {

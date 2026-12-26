@@ -41,7 +41,7 @@ const BORDER: Record<VitalFlag, string> = {
   invalid: "border-[#e5484d]",
 };
 
-function NumberInput({ vitalKey, value, readOnly, className, onChange }: { vitalKey: ConsultationVitalKey; value: string; readOnly: boolean; className: string; onChange: (v: string) => void }) {
+function NumberInput({ vitalKey, paired, value, readOnly, className, onChange }: { vitalKey: ConsultationVitalKey; paired: boolean; value: string; readOnly: boolean; className: string; onChange: (v: string) => void }) {
   const problem = readVital(vitalKey, value).problem;
   return (
     // Texto con teclado numérico: así se escribe con coma y un número imposible no se borra solo.
@@ -50,7 +50,8 @@ function NumberInput({ vitalKey, value, readOnly, className, onChange }: { vital
       type="text"
       inputMode="decimal"
       autoComplete="off"
-      aria-label={CONSULTATION_VITALS[vitalKey].label}
+      // Sola, se llama como se lee en pantalla («Pulso»); la presión tiene dos números y cada uno lleva su nombre.
+      aria-label={paired ? CONSULTATION_VITALS[vitalKey].label : undefined}
       aria-invalid={Boolean(problem)}
       aria-describedby={problem ? `vital-${vitalKey}-problem` : undefined}
       value={value}
@@ -81,7 +82,7 @@ function Tile({ name, keys, vitals, last, readOnly, onChange }: Props & { name: 
   const beforeText = before.every(Boolean) ? before.map((r) => comma(r!.value)).join("/") : "";
   const canReuse = keys[0] === "height" && !vitals.height?.trim() && beforeText && !readOnly;
   return (
-    <div className={`flex min-w-0 flex-col rounded-xl border bg-[#ffffff] px-3 pb-2 pt-1.5 transition-colors focus-within:border-accent focus-within:ring-[3px] focus-within:ring-accent/20 ${reversed ? BORDER.invalid : BORDER[flag]}`}>
+    <div className={`flex min-w-0 flex-col rounded-xl border bg-[#ffffff] px-3 pb-2 pt-1.5 transition-colors ${keys.length > 1 ? "sm:col-span-2" : ""} focus-within:border-accent focus-within:ring-[3px] focus-within:ring-accent/20 ${reversed ? BORDER.invalid : BORDER[flag]}`}>
       <div className="flex items-baseline justify-between gap-2">
         <label htmlFor={`vital-${keys[0]}`} className="truncate text-[12.5px] font-medium text-[#34465a]">{name}</label>
         {flag === "high" || flag === "low" ? <span className={`shrink-0 text-[12px] font-semibold ${flag === "high" ? "text-[#8a5a0b]" : "text-[#075985]"}`}>{flag === "high" ? "Alto" : "Bajo"}</span> : null}
@@ -90,7 +91,7 @@ function Tile({ name, keys, vitals, last, readOnly, onChange }: Props & { name: 
         {keys.map((k, i) => (
           <span key={k} className={`flex min-w-0 items-baseline gap-1 ${keys.length > 1 ? "" : "flex-1"}`}>
             {i > 0 ? <span className="text-[18px] text-[#8c9aa8]" aria-hidden>/</span> : null}
-            <NumberInput vitalKey={k} value={vitals[k] ?? ""} readOnly={readOnly} className={keys.length > 1 ? "w-[3ch]" : "w-full flex-1"} onChange={(v) => onChange({ [k]: v })} />
+            <NumberInput vitalKey={k} paired={keys.length > 1} value={vitals[k] ?? ""} readOnly={readOnly} className={keys.length > 1 ? "w-[3.2ch] shrink-0" : "w-full flex-1"} onChange={(v) => onChange({ [k]: v })} />
           </span>
         ))}
         <span className="ml-auto shrink-0 text-[12px] text-[#4a5c6d]">{unitOf(keys[0])}</span>

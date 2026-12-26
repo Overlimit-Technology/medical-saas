@@ -115,6 +115,11 @@ export type MassStatus = {
   provider: "resend" | "gmail";
   maxRecipients: number;
   patients: { total: number; consented: number; emailable: number };
+  /** Puede prender los envíos en Configuración. */
   isAdmin: boolean;
+  /** Puede hacer campañas; `canSend` es lo mismo con los envíos ya prendidos. */
+  canRun: boolean;
   canSend: boolean;
+  /** Ve pacientes: puede elegirlos según con quién se atienden. */
+  seesPatients: boolean;
 };

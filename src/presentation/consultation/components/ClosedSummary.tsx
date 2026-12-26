@@ -1,24 +1,31 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { CalendarCheck, CheckCircle2, Layers, Printer, UserX } from "lucide-react";
+import { ArrowRight, CalendarCheck, CheckCircle2, Layers, Printer, UserX } from "lucide-react";
 import type { ConsultationBootstrap, ConsultationClosureResult } from "@/domain/consultations/entities/Consultation";
 import { folioOf } from "@/lib/clinical/attentionCopy";
-import { formatDateTime } from "../consultation.utils";
+import { btnClass } from "@/presentation/ui/zs";
+import { formatDateTime, formatLongDay, formatTime } from "../consultation.utils";
 import AttentionDocument from "./AttentionDocument";
 
 type Props = {
   bootstrap: ConsultationBootstrap;
   result: ConsultationClosureResult;
+  /** Hora del próximo control que se agendó al firmar. */
+  returnsAt?: string | null;
 };
 
-/** Despues de firmar: el documento tal como quedo guardado, listo para imprimir, y lo que quedo agendado. */
-export default function ClosedSummary({ bootstrap, result }: Props) {
+/** Después de firmar: el documento tal como quedó guardado, listo para imprimir, y lo que quedó agendado. */
+export default function ClosedSummary({ bootstrap, result, returnsAt }: Props) {
   const isNoShow = result.appointmentStatus === "NO_SHOW";
+  // Se firma con la ficha bajada hasta el final: sin esto el documento aparece a la mitad.
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => top.current?.scrollIntoView({ block: "start" }), []);
 
   const outcomes = [
-    { icon: CalendarCheck, label: "Próximo control agendado", shown: Boolean(result.followUpAppointmentId) && !result.createdPlanId },
-    { icon: Layers, label: "Plan de sesiones creado con todas sus citas", shown: Boolean(result.createdPlanId) },
+    { icon: CalendarCheck, label: returnsAt ? `Vuelve el ${formatLongDay(returnsAt).toLowerCase()} a las ${formatTime(returnsAt)}` : "Próximo control agendado", shown: Boolean(result.followUpAppointmentId) && !result.createdPlanId },
+    { icon: Layers, label: "Quedaron agendadas todas sus sesiones", shown: Boolean(result.createdPlanId) },
   ].filter((item) => item.shown);
 
   if (isNoShow || !result.document) {
@@ -37,7 +44,7 @@ export default function ClosedSummary({ bootstrap, result }: Props) {
   }
 
   return (
-    <div className="animate-rise-in mx-auto grid w-full max-w-6xl gap-6 py-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div ref={top} className="animate-rise-in mx-auto grid w-full max-w-6xl scroll-mt-24 gap-6 py-4 lg:grid-cols-[minmax(0,1fr)_300px]">
       <AttentionDocument copy={result.document} signed={{ at: result.closedAt, folio: folioOf(bootstrap.appointment.id) }} className="print-target" />
 
       <aside className="no-print space-y-3 lg:sticky lg:top-24 lg:self-start">
@@ -48,7 +55,7 @@ export default function ClosedSummary({ bootstrap, result }: Props) {
           <p className="mt-1 text-[13px] text-emerald-800">Quedó guardada en la ficha de {bootstrap.patient.firstName}. La puedes abrir cuando quieras desde ahí, la agenda o Atenciones.</p>
           {outcomes.map((item) => (
             <p key={item.label} className="mt-2 flex items-center gap-2 text-[13px] text-emerald-800">
-              <item.icon size={13} /> {item.label}
+              <item.icon size={14} className="shrink-0" aria-hidden /> {item.label}
             </p>
           ))}
         </div>
@@ -59,19 +66,12 @@ export default function ClosedSummary({ bootstrap, result }: Props) {
           </p>
         ))}
 
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-slate-900/20 transition-all hover:-translate-y-0.5 hover:bg-slate-800"
-        >
-          <Printer size={16} /> Imprimir o guardar PDF
-        </button>
-        <Link
-          href="/agenda"
-          className="block rounded-full bg-accent px-5 py-3 text-center text-sm font-semibold text-on-accent shadow-lg shadow-accent/25 transition-all hover:-translate-y-0.5"
-        >
-          Siguiente paciente
+        <Link href="/atenciones" className={btnClass("primary", "md", "w-full")}>
+          Siguiente paciente <ArrowRight size={16} aria-hidden />
         </Link>
+        <button type="button" onClick={() => window.print()} className={btnClass("ghost", "md", "w-full")}>
+          <Printer size={16} aria-hidden /> Imprimir o guardar PDF
+        </button>
         <Link href={`/pacientes/${bootstrap.patient.id}`} className="block py-1 text-center text-[13px] font-medium text-[#4a5c6d] hover:text-accent-strong">
           Ver ficha del paciente
         </Link>

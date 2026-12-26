@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { hasPermission } from "@/lib/permissions";
+import { canRunCampaigns, hasPermission } from "@/lib/permissions";
 import { requireClinicSession } from "@/server/auth/requireSession";
 import { CaptureService } from "@/server/crm/CaptureService";
 import Captacion from "@/presentation/crm/captacion/Captacion";
@@ -11,7 +11,7 @@ export const metadata = { title: "Formularios y enlaces · CRM · Zensya" };
 export default async function CaptacionPage({ searchParams }: { searchParams?: { nuevo?: string } }) {
   const session = await requireClinicSession();
   if (!hasPermission(session.role, session.permissions, "LEADS", session.isSuperAdmin)) redirect("/sin-acceso");
-  const canManage = session.role === "ADMIN" || session.isSuperAdmin;
+  const canManage = canRunCampaigns(session);
   const [forms, links, columns, events, promotions, settings] = await Promise.all([
     CaptureService.listForms(session),
     CaptureService.listLinks(session),

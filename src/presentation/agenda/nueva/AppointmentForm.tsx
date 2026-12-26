@@ -2,7 +2,7 @@
 
 import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarPlus, Repeat, Search, UserPlus, UserRound, X } from "lucide-react";
+import { CalendarPlus, Plus, Repeat, Search, UserPlus, UserRound, X } from "lucide-react";
 import { Button, Chip, Field, Input, Select, DraftNotice, SidePanel, Textarea, formatCLP, useDraft } from "@/presentation/ui";
 import { refreshShell } from "@/presentation/shell/useShell";
 import { DAY_NAMES } from "@/lib/clinic/hours";
@@ -53,6 +53,7 @@ export default function AppointmentForm({
   const [notes, setNotes] = useState("");
   // PA11: salas y equipos que reserva la cita (opcional).
   const [resourceIds, setResourceIds] = useState<string[]>([]);
+  const [showResources, setShowResources] = useState(false);
   const [plan, setPlan] = useState(false);
   const [sessions, setSessions] = useState("6");
   const [every, setEvery] = useState("7");
@@ -140,6 +141,7 @@ export default function AppointmentForm({
       });
       setPlan(false);
     }
+    setShowResources(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editing, prefill]);
 
@@ -461,9 +463,17 @@ export default function AppointmentForm({
             {Array.from(new Set([...DURATIONS, usual, duration])).sort((a, b) => a - b).map((d) => <Chip key={d} label={`${d} min`} selected={duration === d} onClick={() => { setOwnDuration(true); setDuration(d); }} />)}
           </div>
         </fieldset>
-        {resourceChoices.length > 0 && !plan ? (
+        <Field label="Nota" optional>
+          <Textarea rows={2} maxLength={250} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ej: primera evaluación, viene con exámenes" />
+        </Field>
+        {resourceChoices.length > 0 && !plan && !showResources && !resourceIds.length ? (
+          <button type="button" onClick={() => setShowResources(true)} className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-full px-2 text-sm font-semibold text-accent-strong hover:bg-accent-mist">
+            <Plus className="h-4 w-4" aria-hidden /> Reservar también una sala o un equipo
+          </button>
+        ) : null}
+        {resourceChoices.length > 0 && !plan && (showResources || resourceIds.length > 0) ? (
           <fieldset>
-            <legend className="mb-2 text-sm font-medium text-ink">Salas y equipos <span className="font-normal text-ink-3">(opcional)</span></legend>
+            <legend className="mb-2 text-sm font-medium text-ink">Salas y equipos</legend>
             <div className="flex flex-wrap gap-2">
               {resourceChoices.map((r) => {
                 const down = r.status === "MAINTENANCE";
@@ -477,9 +487,6 @@ export default function AppointmentForm({
             <p className="mt-1.5 text-xs text-ink-3">Se reservan con la cita: no se pueden usar en otra a la misma hora.</p>
           </fieldset>
         ) : null}
-        <Field label="Nota" optional>
-          <Textarea rows={2} maxLength={250} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ej: primera evaluación, viene con exámenes" />
-        </Field>
 
         {!editing ? (
           <div className="rounded-xl border border-line p-3">
