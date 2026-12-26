@@ -37,10 +37,9 @@ test("1.4: ninguna ruta ni servicio vivo escribe en la caja antigua", () => {
   assert.deepEqual(offenders, []);
 });
 
-test("1.4: la pantalla antigua no ofrece acciones", () => {
-  const text = readFileSync("src/presentation/caja/Caja.tsx", "utf8");
-  assert.doesNotMatch(text, /method: "POST"/);
-  assert.match(text, /Solo para consultar/);
-  assert.match(readFileSync("src/presentation/caja/CajaTurno.tsx", "utf8"), /href="\/caja\/historial"/);
+test("1.4: el historial de caja solo se mira, no ofrece acciones", () => {
+  assert.doesNotMatch(readFileSync("src/presentation/caja/CashHistory.tsx", "utf8"), /method:/);
+  assert.doesNotMatch(readFileSync("src/app/api/caja/dia/route.ts", "utf8"), /export (async function|const) (POST|PUT|PATCH|DELETE)/);
+  assert.match(readFileSync("src/presentation/caja/CajaTurno.tsx", "utf8"), /"\/caja\/historial"/);
   assert.match(readFileSync("src/presentation/inicio/ProfileHomes.tsx", "utf8"), /assign\("\/caja\/historial"\)/);
 });

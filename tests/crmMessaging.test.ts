@@ -421,7 +421,7 @@ test("Plantillas: envío a aprobación con botones, cambio de estado por webhook
     assert.equal(created.status, "PENDING");
     const payloads = reminder.buttons!.map((b) => reminderButtonPayload(b.action, "pat_0000000001"));
     const send = () => sendWhatsAppTemplateMessage({ phoneNumberId, token: user.accessToken, to: "56900000101", name: reminder.name, language: reminder.language, bodyParameters: reminder.example, quickReplyPayloads: payloads });
-    await assert.rejects(send(), /no existe o no esta aprobada/);
+    await assert.rejects(send(), /no existe o no está aprobada/);
 
     // 2) Meta la aprueba y avisa por webhook: el evento se entiende.
     await fetch(`${fake.url}/__control/approve`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: reminder.name }) });

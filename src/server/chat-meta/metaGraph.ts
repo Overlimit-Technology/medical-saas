@@ -54,14 +54,14 @@ export function friendlyGraphMessage(code: number | null, subcode: number | null
   if (code === 132001) return "La plantilla no existe o no está aprobada en ese idioma.";
   if (code === 132000) return "La cantidad de variables no coincide con la plantilla.";
   if (code === 132012) return "El formato de una variable no es válido para la plantilla.";
-  if (code === 132015 || code === 132016) return "Meta pauso o deshabilito esta plantilla por baja calidad. Usa otra plantilla.";
+  if (code === 132015 || code === 132016) return "Meta pausó o deshabilitó esta plantilla por baja calidad. Usa otra plantilla.";
   if (code === 131049) return "Meta no entregó el mensaje para mantener una buena experiencia del contacto. Intenta más tarde.";
   if (code === 131026) return "El mensaje no se pudo entregar: el número no tiene WhatsApp o no aceptó los términos.";
   if (code === 200 || code === 10) return `Falta un permiso de Meta (revisa App Review y los permisos del flujo): ${fallback}`;
   if (code === 131030) return "Número no permitido: con el número de prueba solo puedes escribir a los números registrados en Meta.";
   if (code === 131047) return "Pasaron más de 24 horas desde el último mensaje del contacto; WhatsApp exige una plantilla aprobada.";
   if (code === 131042) return "Falta un método de pago en la cuenta de WhatsApp Business (WhatsApp Manager).";
-  if (code === 4 || code === 80007 || code === 131056) return "Meta limito temporalmente las solicitudes. Intenta de nuevo en unos minutos.";
+  if (code === 4 || code === 80007 || code === 131056) return "Meta limitó por un rato los envíos. Intenta de nuevo en unos minutos.";
   return fallback;
 }
 

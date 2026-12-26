@@ -134,7 +134,7 @@ test("entorno: faltantes con nombre y proposito; META_GRAPH_BASE_URL ignorada en
 });
 
 test("errores de Graph se traducen a mensajes utiles", () => {
-  assert.match(friendlyGraphMessage(100, 36007, "x"), /expiro/);
+  assert.match(friendlyGraphMessage(100, 36007, "x"), /expiró/);
   assert.match(friendlyGraphMessage(190, null, "x"), /revocado/);
   assert.equal(friendlyGraphMessage(999, null, "texto original"), "texto original");
 });
