@@ -138,7 +138,7 @@ export default function VisitHeader({ state, actions, readOnly, onReview, onChan
           <span className="tabular-nums max-sm:hidden">
             {formatTime(appointment.startAt)}, {minutesBetween(appointment.startAt, appointment.endAt)} min en {appointment.boxName}
           </span>
-          {appointment.treatmentPlan ? <span className="max-md:hidden">{appointment.treatmentPlan.name}{appointment.treatmentPlan.sessionIndex ? `: sesión ${appointment.treatmentPlan.sessionIndex} de ${appointment.treatmentPlan.totalSessions}` : ""}</span> : null}
+          {appointment.treatmentPlan ? <span className="max-md:hidden">{appointment.treatmentPlan.name}{appointment.treatmentPlan.sessionIndex ? `: sesión ${appointment.treatmentPlan.sessionIndex} de ${appointment.treatmentPlan.totalSessions}` : ""}</span> : appointment.service ? <span className="min-w-0 truncate">Viene a: <b className="font-semibold text-[#0d1b2a]">{appointment.service}</b></span> : null}
           {parts.length ? (
             <nav aria-label="Partes de la atención" className="flex min-w-0 gap-1 overflow-x-auto max-sm:basis-full sm:ml-auto">
               {parts.map((p) => <button key={p.id} type="button" onClick={() => onGoTo(p.id)} className="min-h-8 shrink-0 rounded-full px-2.5 font-medium text-[#1f3142] hover:bg-[#e8edf1]">{p.label}</button>)}

@@ -136,6 +136,8 @@ export type ConsultationAppointment = {
   clinicName: string;
   boxId: string;
   boxName: string;
+  /** A qué viene, según se agendó. */
+  service: string | null;
   treatmentPlan: {
     id: string;
     name: string;

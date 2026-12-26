@@ -91,7 +91,8 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
 
   // Si se cambia de atención o de persona mientras carga, la respuesta anterior ya no cuenta.
   const turn = useRef(0);
-  const hours = useRef<HTMLElement>(null);
+  const nextStep = useRef<HTMLElement>(null);
+  const bring = useRef(false);
   const load = useCallback(
     async (area: string, professional: string, start: string, before: Slot[]) => {
       const mine = ++turn.current;
@@ -126,6 +127,19 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
     setSlots(null);
     if (key) void load(key, who, chileToday(), []);
   }, [key, who, load]);
+
+  // En celular lo que sigue queda bajo la lista: sin esto parece que al tocar no pasó nada. Se repite cuando llegan
+  // las horas, porque antes la página es muy corta para bajar.
+  const goNext = useCallback(() => {
+    if (window.innerWidth >= 640) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    nextStep.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  }, []);
+  useEffect(() => {
+    if (!bring.current || loading || !slots) return;
+    bring.current = false;
+    goNext();
+  }, [loading, slots, goNext]);
 
   const open = (next: Panel) => {
     setFormError(null);
@@ -215,13 +229,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
     }
   };
 
-  // En celular las horas quedan bajo la lista: sin esto parece que al tocar no pasó nada.
-  const showHours = () =>
-    requestAnimationFrame(() => {
-      if (window.innerWidth >= 640) return;
-      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      hours.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-    });
+  const askWho = people.length > 1 && !found;
 
   const withWhom = doctor ? doctor.name : area ? `cualquier profesional de ${area.name.toLowerCase()}` : "cualquier profesional";
   const shown = found ?? slots;
@@ -345,7 +353,8 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
                       setAreaKey(a.key);
                       setDoctorId(ANY);
                       setFound(null);
-                      showHours();
+                      bring.current = area?.key !== a.key;
+                      requestAnimationFrame(goNext);
                     }}
                     className={pick(area?.key === a.key)}
                   >
@@ -357,8 +366,8 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
             </section>
           ) : null}
 
-          {area && people.length > 1 && !found ? (
-            <section className={card} aria-label="Con quién">
+          {area && askWho ? (
+            <section ref={nextStep} className={`${card} scroll-mt-4`} aria-label="Con quién">
               <h2 className={title}>¿Con quién?</h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 {[{ id: ANY, name: "Cualquiera" }, ...people].map((p) => (
@@ -372,7 +381,7 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
           ) : null}
 
           {area || found ? (
-            <section ref={hours} className={`${card} scroll-mt-4`} aria-label="Hora" aria-busy={loading}>
+            <section ref={askWho ? undefined : nextStep} className={`${card} scroll-mt-4`} aria-label="Hora" aria-busy={loading}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className={title}>{found ? "Horas que encontramos" : "¿Qué día y a qué hora?"}</h2>
                 {found ? (

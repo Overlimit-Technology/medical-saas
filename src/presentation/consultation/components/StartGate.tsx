@@ -81,6 +81,7 @@ export default function StartGate({ state, actions, direct }: Props) {
         </p>
         <div className="mt-3 flex flex-wrap gap-1.5"><AllergyChip allergies={bootstrap.allergies} /></div>
         <dl className="mt-4 flex flex-col gap-2.5 text-[14.5px] leading-snug text-[#0d1b2a]">
+          {appointment.service ? <div><dt className="text-[13px] text-[#4a5c6d]">Viene a</dt><dd>{appointment.service}</dd></div> : null}
           {reason ? <div><dt className="text-[13px] text-[#4a5c6d]">Motivo al agendar</dt><dd className="whitespace-pre-line">{reason}</dd></div> : null}
           {origin ? <div><dt className="text-[13px] text-[#4a5c6d]">Cómo se agendó</dt><dd>{origin}</dd></div> : null}
           <div>

@@ -111,6 +111,7 @@ const appointmentInclude = {
   },
   clinic: { select: { name: true } },
   box: true,
+  treatment: { select: { name: true } },
   treatmentPlan: {
     select: { id: true, name: true, _count: { select: { appointments: true } } },
   },
@@ -1203,6 +1204,7 @@ export class ConsultationsService {
       clinicName: appointment.clinic.name,
       boxId: appointment.boxId,
       boxName: appointment.box.name,
+      service: appointment.treatment?.name ?? null,
       treatmentPlan: appointment.treatmentPlan
         ? {
             id: appointment.treatmentPlan.id,
