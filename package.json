@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "prisma generate && next build --webpack",
+    "build": "prisma generate && node --max-old-space-size=4096 node_modules/next/dist/bin/next build --webpack",
     "postinstall": "prisma generate",
     "start": "next start",
     "lint": "eslint src --cache --cache-location .next/cache/eslint/ --pass-on-unpruned-suppressions",
@@ -163,6 +163,13 @@
     "tsx": "^4.21.0",
     "typescript": "^5"
   },
+  "browserslist": [
+    "chrome 64",
+    "edge 79",
+    "firefox 67",
+    "opera 51",
+    "safari 12"
+  ],
   "overrides": {
     "domutils": "^4.1.2",
     "effect": "^3.22.1",

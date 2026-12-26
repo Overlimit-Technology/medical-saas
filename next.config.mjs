@@ -35,7 +35,19 @@ const RENAMES = [
 ];
 
 const nextConfig = {
+  // De fábrica, `next dev` escribe un AGENTS.md con órdenes para asistentes de IA y sus avisos de versión nueva pueden
+  // detener una compilación. Las reglas del proyecto están en CLAUDE.md y las fallas se revisan con `npm audit`.
+  agentRules: false,
   experimental: {
+    agentUpgrade: false,
+    // Memoria al compilar: con el tope de fábrica de Node (2 GB en un equipo de 8, como la máquina estándar de Vercel) la
+    // compilación se cae. Por eso el comando `build` sube el tope a 4 GB y aquí cada etapa va en su propio proceso, que
+    // suelta su memoria al terminar (Next no lo hace solo cuando hay una función `webpack`, como la de abajo).
+    webpackBuildWorker: true,
+    webpackMemoryOptimizations: true,
+    // Los tipos se revisan dentro de Next: el `tsc` suelto, que es lo de fábrica, no recibe ese tope y se cae. Al pasar a
+    // TypeScript 7 hay que quitar esta línea.
+    useTypeScriptCli: false,
     // Como src/proxy.ts revisa todos los pedidos a la API, Next guarda en memoria lo que se sube y, sobre su tope (10 MB),
     // lo entrega CORTADO y sin dar error. Tiene que ser mayor que el archivo más pesado que acepta la app
     // (DICOM_MAX_INSTANCE_BYTES, 100 MB). En Vercel lo pesado sube directo al almacenamiento y no pasa por aquí.
