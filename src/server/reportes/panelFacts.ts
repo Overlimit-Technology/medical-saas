@@ -3,7 +3,7 @@ import { chileDateString, chileStartOfDay, addDaysToDateString, formatChileTime 
 import { originOf } from "@/lib/reportes/campaigns";
 import { NONE, type Facts, type Ref, type VisitFact } from "@/lib/reportes/panel";
 import { METHOD_LABEL, type Method } from "@/server/cash/CashService";
-import { firstShiftAt } from "@/server/cash/moneyRowsService";
+import { firstShiftAt, loadExpenses, loadOtherIncome } from "@/server/cash/moneyRowsService";
 
 /**
  * Rediseño fase 5 · Hechos del panel de Reportes para una sede y un rango de días: citas, dinero, gastos y saldos,
@@ -53,26 +53,11 @@ function split(amount: number, items: Array<{ total: number }>): number[] {
   });
 }
 
-/** Gastos de la sede: lo que salió de la caja y lo pagado por fuera. Un gasto pagado desde la caja se cuenta una vez. */
-export async function loadExpenses(clinicId: string, from: string, to: string, cutoff?: Date | null) {
-  const cut = cutoff === undefined ? await firstShiftAt(clinicId) : cutoff;
-  const gte = chileStartOfDay(from);
-  const lt = chileStartOfDay(addDaysToDateString(to, 1));
-  const [entries, expenses, legacy] = await Promise.all([
-    prisma.cashEntry.findMany({ where: { clinicId, type: "EXPENSE", voidedAt: null, createdAt: { gte, lt } }, select: { id: true, amount: true, description: true, createdAt: true, category: { select: { name: true } } }, take: MAX_ROWS }),
-    prisma.expense.findMany({ where: { clinicId, status: "PAID", cashEntryId: null, paidDate: { gte: from, lte: to } }, select: { id: true, amount: true, description: true, paidDate: true, category: { select: { name: true } }, supplier: { select: { name: true } } }, take: MAX_ROWS }),
-    !cut || gte < cut
-      ? prisma.cashMovement.findMany({ where: { clinicId, type: "EXPENSE", recordedAt: { gte, lt: cut && cut < lt ? cut : lt } }, select: { id: true, amount: true, description: true, recordedAt: true }, take: MAX_ROWS })
-      : [],
-  ]);
-  return [
-    ...entries.map((e) => ({ id: e.id, date: chileDateString(e.createdAt), amount: e.amount, category: e.category?.name ?? "Sin categoría", concept: e.description, supplier: "" })),
-    ...expenses.map((e) => ({ id: e.id, date: e.paidDate!, amount: e.amount, category: e.category?.name ?? "Sin categoría", concept: e.description, supplier: e.supplier?.name ?? "" })),
-    ...legacy.map((e) => ({ id: e.id, date: chileDateString(e.recordedAt), amount: Math.round(Number(e.amount)), category: "Sin categoría", concept: e.description, supplier: "" })),
-  ];
-}
-
-export async function loadFacts(clinic: { id: string; name: string }, from: string, to: string): Promise<{ facts: Facts; truncated: boolean }> {
+/**
+ * Citas, dinero y gastos del período. Lo que se debe no depende del período: es lo que falta cobrar hoy, así que se
+ * lee una sola vez (`debts`) y no se compara con el período anterior.
+ */
+export async function loadFacts(clinic: { id: string; name: string }, from: string, to: string, withDebts = true): Promise<{ facts: Facts; truncated: boolean }> {
   const clinicId = clinic.id;
   const branch: Ref = { id: clinic.id, label: clinic.name };
   const gte = chileStartOfDay(from);
@@ -82,30 +67,32 @@ export async function loadFacts(clinic: { id: string; name: string }, from: stri
   const legacyWindow = { gte, lt: cutoff && cutoff < lt ? cutoff : lt };
   const needLegacy = !cutoff || gte < cutoff;
 
-  const [appointments, payments, refunds, manual, openSales, legacyPayments, legacyIncome, expenses, agreements] = await Promise.all([
+  const LEGACY = { id: true, amount: true, status: true, method: true, recordedAt: true, appointmentId: true, patientTreatment: { select: { patientId: true, treatment: { select: { name: true } } } } } as const;
+  const [appointments, payments, refunds, manual, openSales, legacyPaid, legacyOwed, legacyIncome, expenses, agreements, other] = await Promise.all([
     prisma.appointment.findMany({ where: { clinicId, startAt: window }, select: APPOINTMENT, orderBy: { startAt: "desc" }, take: MAX_ROWS }),
     prisma.salePayment.findMany({ where: { clinicId, status: { not: "VOIDED" }, createdAt: window }, select: { id: true, amount: true, method: true, createdAt: true, sale: { select: SALE } }, orderBy: { createdAt: "desc" }, take: MAX_ROWS }),
     prisma.refund.findMany({ where: { clinicId, createdAt: window }, select: { id: true, amount: true, method: true, createdAt: true, sale: { select: SALE } }, take: MAX_ROWS }),
     prisma.cashEntry.findMany({ where: { clinicId, type: "INCOME", voidedAt: null, createdAt: window }, select: { id: true, amount: true, method: true, description: true, createdAt: true }, take: MAX_ROWS }),
-    prisma.sale.findMany({ where: { clinicId, createdAt: window, status: { in: ["OPEN", "PARTIAL"] }, balance: { gt: 0 } }, select: { ...SALE, balance: true, createdAt: true }, take: MAX_ROWS }),
-    needLegacy
-      ? prisma.paymentHistory.findMany({
-          where: { recordedAt: legacyWindow, status: { in: ["PAID", "PENDING"] }, patientTreatment: { patient: { clinicId } } },
-          select: { id: true, amount: true, status: true, method: true, recordedAt: true, appointmentId: true, patientTreatment: { select: { patientId: true, treatment: { select: { name: true } } } } },
-          take: MAX_ROWS,
-        })
+    withDebts ? prisma.sale.findMany({ where: { clinicId, status: { in: ["OPEN", "PARTIAL"] }, balance: { gt: 0 } }, select: { ...SALE, balance: true, createdAt: true }, take: MAX_ROWS }) : [],
+    needLegacy ? prisma.paymentHistory.findMany({ where: { recordedAt: legacyWindow, status: "PAID", patientTreatment: { patient: { clinicId } } }, select: LEGACY, take: MAX_ROWS }) : [],
+    withDebts
+      ? prisma.paymentHistory.findMany({ where: { status: "PENDING", amount: { gt: 0 }, ...(cutoff ? { recordedAt: { lt: cutoff } } : {}), patientTreatment: { patient: { clinicId } } }, select: LEGACY, take: MAX_ROWS })
       : [],
     needLegacy ? prisma.cashMovement.findMany({ where: { clinicId, type: "INCOME", recordedAt: legacyWindow }, select: { id: true, amount: true, method: true, description: true, recordedAt: true }, take: MAX_ROWS }) : [],
     loadExpenses(clinicId, from, to, cutoff),
     prisma.agreement.findMany({ where: { clinicId }, select: { id: true, name: true } }),
+    loadOtherIncome(clinicId, gte, lt),
   ]);
+  const otherSaleIds = Array.from(new Set(other.map((o) => o.saleId).filter((id): id is string => Boolean(id))));
+  const otherSales = new Map((otherSaleIds.length ? await prisma.sale.findMany({ where: { clinicId, id: { in: otherSaleIds } }, select: SALE }) : []).map((x) => [x.id, x]));
+  const legacyPayments = [...legacyPaid, ...legacyOwed];
 
   // Lo que hace falta para etiquetar: citas de los cobros, convenio y primera atención de cada persona, y nombres.
-  const sales = [...payments.map((p) => p.sale), ...refunds.map((r) => r.sale), ...openSales];
+  const sales = [...payments.map((p) => p.sale), ...refunds.map((r) => r.sale), ...openSales, ...Array.from(otherSales.values())];
   const known = new Map(appointments.map((a) => [a.id, a]));
   const missing = Array.from(new Set([...sales.map((s) => s.appointmentId), ...legacyPayments.map((p) => p.appointmentId)])).filter((id): id is string => Boolean(id) && !known.has(id!));
   const visitPatients = Array.from(new Set(appointments.map((a) => a.patientId)));
-  const moneyPatients = Array.from(new Set([...sales.map((s) => s.patientId), ...legacyPayments.map((p) => p.patientTreatment.patientId)].filter((id): id is string => Boolean(id))));
+  const moneyPatients = Array.from(new Set([...sales.map((s) => s.patientId), ...legacyPayments.map((p) => p.patientTreatment.patientId), ...other.map((o) => o.patientId)].filter((id): id is string => Boolean(id))));
   const doctorIds = Array.from(new Set(sales.flatMap((s) => [s.doctorId, ...s.items.map((i) => i.doctorId)]).filter((id): id is string => Boolean(id))));
   const treatmentIds = Array.from(new Set(sales.flatMap((s) => s.items.map((i) => i.treatmentId)).filter((id): id is string => Boolean(id))));
   const [extra, apptSales, own, firsts, people, doctors, treatments] = await Promise.all([
@@ -188,12 +175,19 @@ export async function loadFacts(clinic: { id: string; name: string }, from: stri
         ...payments.flatMap((p) => fromSale(p.sale, p.id, p.amount, p.createdAt, methodLabel(p.method), 1, "")),
         ...refunds.flatMap((r) => fromSale(r.sale, r.id, r.amount, r.createdAt, methodLabel(r.method), -1, "Devolución")),
         ...manual.map((m) => loose(m.id, m.amount, m.createdAt, m.method, m.description)),
-        ...legacyPayments.filter((p) => p.status === "PAID").map(fromLegacy),
+        ...legacyPaid.map(fromLegacy),
+        // Lo que pagó un convenio conserva a su paciente, profesional y tratamiento, para poder cruzarlo.
+        ...other.flatMap((o) => {
+          const sale = o.saleId ? otherSales.get(o.saleId) : undefined;
+          const method = o.kind === "agreement" ? "Convenio" : methodLabel(o.method ?? null);
+          const note = o.kind === "agreement" ? `Pagó ${o.label}` : o.label;
+          return sale ? fromSale(sale, o.id, o.amount, o.at, method, 1, note) : [{ ...loose(o.id, o.amount, o.at, null, note), method, agreement: agreementRef(o.agreementId) }];
+        }),
         ...legacyIncome.map((m) => loose(m.id, Math.round(Number(m.amount)), m.recordedAt, m.method, m.description)),
       ],
       debts: [
         ...openSales.flatMap((s) => fromSale(s, s.id, s.balance, s.createdAt, "", 1, "")),
-        ...legacyPayments.filter((p) => p.status === "PENDING").map(fromLegacy),
+        ...legacyOwed.map(fromLegacy),
       ],
       expenses: expenses.map((e) => ({ ...e, branch })),
     },

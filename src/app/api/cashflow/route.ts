@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { addDaysToDateString, chileDateString } from "@/lib/chileTime";
-import { FLOW_SOURCE_LABEL, type Granularity } from "@/lib/cashflow/flow";
+import { FLOW_SOURCE_LABEL, signOf, type Granularity } from "@/lib/cashflow/flow";
 import { monthLabel } from "@/lib/expenses/summary";
 import { AuditService } from "@/server/audit/AuditService";
 import { requireClinicSession } from "@/server/auth/requireSession";
@@ -32,19 +32,19 @@ export async function GET(req: Request) {
       const esc = (v: string | number | null) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const label = (k: string) => (granularity === "month" ? monthLabel(k) : k);
       const lines: Array<Array<string | number | null>> = [
-        ["Flujo de caja", `${desde} a ${hasta}`],
+        ["Entradas y salidas", `${desde} a ${hasta}`],
         [],
-        [granularity === "month" ? "Mes" : "Día", "Ingresos", "Egresos", "Neto", "Saldo acumulado"],
+        [granularity === "month" ? "Mes" : "Día", "Entró", "Salió", "Quedó", "Acumulado"],
         ...flow.buckets.map((b) => [label(b.key), b.income, b.outflow, b.net, b.cumulative]),
         ["Total", flow.totals.income, flow.totals.outflow, flow.totals.net, flow.totals.net],
         [],
         ["Origen", "Monto"],
-        ...flow.bySource.map((x) => [FLOW_SOURCE_LABEL[x.source], x.total]),
+        ...flow.bySource.map((x) => [FLOW_SOURCE_LABEL[x.source], signOf(x.source) === "−" ? -x.total : x.total]),
         [],
-        ["Ingresos por medio u origen", "Monto"],
+        ["Cómo entró", "Monto"],
         ...flow.incomeByMethod.map((x) => [x.name, x.total]),
         [],
-        ["Egresos por categoría", "Monto"],
+        ["En qué se gastó", "Monto"],
         ...flow.outflowByCategory.map((x) => [x.name, x.total]),
         [],
         ["Proyección", `${projection.from} a ${projection.to}`, `Asistencia ${Math.round(projection.attendance.rate * 100)} %`],

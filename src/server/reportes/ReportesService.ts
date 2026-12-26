@@ -3,9 +3,8 @@ import { addDaysToDateString } from "@/lib/chileTime";
 import { openMinutesBetween, weekOf, type WeekHours } from "@/lib/clinic/hours";
 import { dayRange, todayString } from "@/server/shell/ShellService";
 import { ResourceService } from "@/server/resources/ResourceService";
-import { sumRows } from "@/lib/cash/moneyRows";
-import { loadMoneyRows } from "@/server/cash/moneyRowsService";
-import { loadExpenses } from "@/server/reportes/panelFacts";
+import { incomeOf, sumRows } from "@/lib/cash/moneyRows";
+import { loadExpenses, loadMoneyRows } from "@/server/cash/moneyRowsService";
 import { avgTicket, recurrenceRate, retentionRate } from "@/lib/reportes/loyalty";
 import { campaignStats, type OriginRow } from "@/lib/reportes/campaigns";
 
@@ -62,7 +61,7 @@ async function metrics(clinicId: string, r: Range, boxes: number, week: WeekHour
       ).length
     : 0;
   const count = (s: string) => byStatus.find((x) => x.status === s)?._count._all ?? 0;
-  const income = Math.round(sumRows(money.collected) + sumRows(money.manualIn));
+  const income = Math.round(sumRows(incomeOf(money)));
   const expense = spent.reduce((total, e) => total + e.amount, 0);
   const completed = count("COMPLETED");
   const noShow = count("NO_SHOW");

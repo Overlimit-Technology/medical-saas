@@ -1,6 +1,7 @@
-import Caja from "@/presentation/caja/Caja";
+import CashHistory from "@/presentation/caja/CashHistory";
 
-// Caja anterior (cobros por día antes de los turnos): se conserva para consultar el historial.
+export const metadata = { title: "Historial de caja · Zensya" };
+
 export default function CajaHistorialPage() {
-  return <Caja />;
+  return <CashHistory />;
 }

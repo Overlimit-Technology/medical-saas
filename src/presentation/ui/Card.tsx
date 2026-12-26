@@ -51,11 +51,13 @@ export type KpiCardProps = {
   icon?: LucideIcon;
   /** Destaca la tarjeta (borde de marca). Úsalo en una sola por fila. */
   highlight?: boolean;
+  /** Aclaración corta cuando la cifra no se compara. */
+  hint?: string;
   onClick?: () => void;
 };
 
 /** Tarjeta de indicador con comparación contra el período anterior. */
-export function KpiCard({ label, value, format, previous, comparisonLabel = "vs período anterior", lowerIsBetter, icon: Icon, highlight, onClick }: KpiCardProps) {
+export function KpiCard({ label, value, format, previous, comparisonLabel = "vs período anterior", lowerIsBetter, icon: Icon, highlight, hint, onClick }: KpiCardProps) {
   const hasDelta = value !== null && previous !== null && previous !== undefined && previous !== 0;
   const delta = hasDelta ? ((value - previous) / Math.abs(previous)) * 100 : 0;
   const flat = hasDelta && Math.abs(delta) < 0.5;
@@ -97,6 +99,8 @@ export function KpiCard({ label, value, format, previous, comparisonLabel = "vs 
           </span>
           {comparisonLabel}
         </span>
+      ) : hint ? (
+        <span className="mt-2 text-xs text-ink-3">{hint}</span>
       ) : value !== null && previous !== undefined ? (
         <span className="mt-2 text-xs text-ink-3">Sin datos del período anterior para comparar</span>
       ) : null}

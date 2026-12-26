@@ -15,10 +15,10 @@ function summary(p: PanelData): Array<[string, number | null, number | null, Kin
   const k = p.kpis;
   const v = p.prev;
   return [
-    ["Cobrado", k.income, v.income, "money"],
+    ["Ingresos", k.income, v.income, "money"],
     ["Gastos", k.expense, v.expense, "money"],
     ["Resultado", k.net, v.net, "money"],
-    ["Por cobrar", k.debt, v.debt, "money"],
+    ["Por cobrar hoy", k.debt, null, "money"],
     ["Atenciones", k.completed, v.completed, "count"],
     ["No vinieron", k.noShow, v.noShow, "count"],
     ["Inasistencia", k.noShowRate, v.noShowRate, "percent"],
@@ -50,15 +50,15 @@ export function panelSheets(p: PanelData, filters: string, lists: { income: List
       name: "Cruces",
       widths: [34, 18, 18],
       rows: [
-        ...table("Cobrado por profesional", b.incomeByDoctor), ...table("Cobrado por tratamiento", b.incomeByTreatment), ...table("Cobrado por medio de pago", b.incomeByMethod),
-        ...table("Cobrado por convenio", b.incomeByAgreement), ...table("Cobrado por sede", b.incomeByBranch), ...table("Gastos por categoría", b.expenseByCategory),
+        ...table("Ingresos por profesional", b.incomeByDoctor), ...table("Ingresos por tratamiento", b.incomeByTreatment), ...table("Ingresos por medio de pago", b.incomeByMethod),
+        ...table("Ingresos por convenio", b.incomeByAgreement), ...table("Ingresos por sede", b.incomeByBranch), ...table("Gastos por categoría", b.expenseByCategory),
         ...table("Atenciones por cómo llegó", b.visitsByChannel), ...table("Atenciones por tratamiento", b.visitsByTreatment), ...table("No vinieron, por día", b.noShowByWeekday),
       ],
     },
     {
       name: "Equipo",
       widths: [30, 14, 14, 16, 14, 16, 20],
-      rows: [["Profesional", "Atenciones", "No vinieron", "Inasistencia %", "Canceladas", "Cobrado", "Promedio por atención"], ...p.doctors.map((d) => [d.name, d.completed, d.noShow, d.noShowRate, d.cancelled, d.income, d.ticket] as Cell[])],
+      rows: [["Profesional", "Atenciones", "No vinieron", "Inasistencia %", "Canceladas", "Ingresos", "Promedio por atención"], ...p.doctors.map((d) => [d.name, d.completed, d.noShow, d.noShowRate, d.cancelled, d.income, d.ticket] as Cell[])],
     },
     { name: "Cobros", widths: [12, 8, 30, 50, 14], rows: [["Fecha", "Hora", "Paciente o concepto", "Detalle", "Monto"], ...rows(lists.income, true)] },
     { name: "Citas", widths: [12, 8, 30, 60], rows: [["Fecha", "Hora", "Paciente", "Detalle"], ...rows(lists.visits, false)] },
@@ -171,9 +171,9 @@ export function panelPdf(p: PanelData, filters: string, letterhead: LetterheadIn
     y += 4;
   };
   const b = p.bars;
-  if (p.options.branch.length > 1 && !p.filters.branch) chart("Cobrado por sede", b.incomeByBranch, "money");
-  chart("Cobrado por profesional", b.incomeByDoctor, "money");
-  chart("Cobrado por tratamiento", b.incomeByTreatment, "money");
+  if (p.options.branch.length > 1 && !p.filters.branch) chart("Ingresos por sede", b.incomeByBranch, "money");
+  chart("Ingresos por profesional", b.incomeByDoctor, "money");
+  chart("Ingresos por tratamiento", b.incomeByTreatment, "money");
   chart("Gastos por categoría", b.expenseByCategory, "money");
   chart("Atenciones por cómo llegó", b.visitsByChannel, "count");
   chart("No vinieron, por día", b.noShowByWeekday, "count");

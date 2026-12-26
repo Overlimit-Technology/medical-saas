@@ -6,7 +6,7 @@ import { Download, TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { Card, CardHeader, ErrorState, Field, Input, KpiCard, SkeletonRows, formatCLP } from "@/presentation/ui";
 import { PageHead, Segmented, View } from "@/presentation/ui/zs";
 import { addDaysToDateString, chileDateString } from "@/lib/chileTime";
-import { FLOW_SOURCE_LABEL, isOutflow, type FlowResult, type Projection } from "@/lib/cashflow/flow";
+import { FLOW_SOURCE_LABEL, signOf, type FlowResult, type Projection } from "@/lib/cashflow/flow";
 import { monthLabel } from "@/lib/expenses/summary";
 
 type Mode = "dia" | "mes";
@@ -18,7 +18,7 @@ const LINE = "#1f2f4a";
 
 const shortDay = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
-/** Columnas de ingresos (arriba) y egresos (abajo) con el saldo acumulado como línea. */
+/** Columnas de lo que entró (arriba) y lo que salió (abajo), con lo acumulado como línea. */
 function FlowChart({ buckets, label }: { buckets: FlowResult["buckets"]; label: (k: string) => string }) {
   const W = 760;
   const H = 220;
@@ -35,7 +35,7 @@ function FlowChart({ buckets, label }: { buckets: FlowResult["buckets"]; label: 
   const points = buckets.map((b, i) => `${pad + colW * i + colW / 2},${y(b.cumulative)}`).join(" ");
   const every = Math.ceil(n / 8);
   return (
-    <svg viewBox={`0 0 ${W} ${H + 18}`} className="h-auto w-full" role="img" aria-label="Ingresos, egresos y saldo acumulado por período">
+    <svg viewBox={`0 0 ${W} ${H + 18}`} className="h-auto w-full" role="img" aria-label="Lo que entró, lo que salió y lo acumulado por período">
       <line x1={pad} x2={W - pad} y1={mid} y2={mid} stroke="currentColor" className="text-line" />
       {buckets.map((b, i) => {
         const x = pad + colW * i + (colW - barW) / 2;
@@ -64,11 +64,11 @@ function Legend() {
     <div className="mt-2 flex flex-wrap gap-4 text-[12px] text-ink-3">
       <span className="flex items-center gap-1.5">
         <span className="h-2 w-2 rounded-full" style={{ background: INCOME }} />
-        Ingresos
+        Entró
       </span>
       <span className="flex items-center gap-1.5">
         <span className="h-2 w-2 rounded-full" style={{ background: OUTFLOW }} />
-        Egresos
+        Salió
       </span>
       <span className="flex items-center gap-1.5">
         <span className="h-0.5 w-3" style={{ background: LINE }} />
@@ -159,10 +159,10 @@ export default function CashFlow() {
         tag="Caja"
         title="Entradas"
         accent="y salidas"
-        lead="Lo que entró (cobros de la caja, otros ingresos y pagos de convenios) y lo que salió (devoluciones y gastos pagados), y lo que se espera en los próximos 30 días."
+        lead="Lo que entró, lo que salió y lo que se espera en los próximos 30 días."
         actions={
           <>
-          <a href="/caja/historial" className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-white/70 px-4 text-[13px] font-medium text-ink hover:border-accent">Historial anterior</a>
+          <a href="/caja/historial" className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-white/70 px-4 text-[13px] font-medium text-ink hover:border-accent">Historial de caja</a>
           <a
             href={`/api/cashflow?${query}&formato=csv`}
             className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-white/70 px-4 text-[13px] font-medium text-ink hover:border-accent"
@@ -205,9 +205,9 @@ export default function CashFlow() {
       ) : (
         <>
           <div className="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
-            <KpiCard label="Ingresos" value={flow.totals.income} format={formatCLP} />
-            <KpiCard label="Egresos" value={flow.totals.outflow} format={formatCLP} />
-            <KpiCard highlight label="Saldo del período" value={flow.totals.net} format={formatCLP} />
+            <KpiCard label="Entró" value={flow.totals.income} format={formatCLP} />
+            <KpiCard label="Salió" value={flow.totals.outflow} format={formatCLP} />
+            <KpiCard highlight label="Quedó" value={flow.totals.net} format={formatCLP} />
             <div className="flex min-h-[124px] flex-col justify-between rounded-2xl border border-line bg-surface p-4 shadow-card">
               <span className="text-sm font-medium text-ink-2">Tendencia del neto</span>
               <span className="flex items-center gap-2 text-2xl font-semibold text-ink">
@@ -231,10 +231,10 @@ export default function CashFlow() {
           </Card>
 
           <Card>
-            <CardHeader title="De dónde vino y en qué se fue" />
+            <CardHeader title="El detalle" />
             <div className="grid gap-6 lg:grid-cols-3">
               <div>
-                <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3">Por origen</h3>
+                <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3">De dónde vino</h3>
                 {flow.bySource.length === 0 ? (
                   <p className="text-sm text-ink-2">Nada en el período.</p>
                 ) : (
@@ -242,8 +242,8 @@ export default function CashFlow() {
                     {flow.bySource.map((x) => (
                       <li key={x.source} className="flex justify-between gap-3 border-b border-line py-1.5 text-sm last:border-b-0">
                         <span className="text-ink">{FLOW_SOURCE_LABEL[x.source]}</span>
-                        <span className={`tabular-nums ${isOutflow(x.source) ? "text-[var(--err-text)]" : "text-ink"}`}>
-                          {isOutflow(x.source) ? "−" : "+"}
+                        <span className={`tabular-nums ${signOf(x.source) === "−" ? "text-[var(--err-text)]" : "text-ink"}`}>
+                          {signOf(x.source)}
                           {formatCLP(x.total)}
                         </span>
                       </li>
@@ -251,8 +251,8 @@ export default function CashFlow() {
                   </ul>
                 )}
               </div>
-              <Breakdown title="Ingresos por medio" rows={flow.incomeByMethod} total={incomeTotal} />
-              <Breakdown title="Egresos por categoría" rows={flow.outflowByCategory} total={outflowTotal} />
+              <Breakdown title="Cómo entró" rows={flow.incomeByMethod} total={incomeTotal} />
+              <Breakdown title="En qué se gastó" rows={flow.outflowByCategory} total={outflowTotal} />
             </div>
           </Card>
 

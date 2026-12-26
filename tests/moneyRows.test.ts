@@ -1,7 +1,7 @@
 // 1.2 · Los widgets de dinero de Inicio leen la caja por turno sin contar dos veces (sin base de datos).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildMoneyRows, splitPayment, sumRows, type LegacyPayment, type ShiftPayment } from "../src/lib/cash/moneyRows";
+import { buildMoneyRows, incomeOf, splitPayment, sumRows, type LegacyPayment, type ShiftPayment } from "../src/lib/cash/moneyRows";
 import { chileDateString } from "../src/lib/chileTime";
 
 const at = (iso: string) => new Date(iso);
@@ -100,4 +100,22 @@ test("1.2: un pago se reparte por ítem sin perder pesos", () => {
   });
   assert.equal(sumRows(parts), 10_000);
   assert.deepEqual(parts.map((p) => p.doctorId), ["x", "y", "z"], "sin profesional en el ítem se usa el del cobro");
+});
+
+test("ingresos: una sola suma con cobros, convenios y otros ingresos, menos devoluciones", () => {
+  const rows = buildMoneyRows(
+    {
+      ...empty,
+      payments: [{ createdAt: at("2026-12-20T15:00:00Z"), status: "APPROVED", amount: 40_000, method: "DEBIT", items: [], saleDoctorId: null }],
+      refunds: [{ createdAt: at("2026-12-20T16:00:00Z"), amount: 10_000, method: "CASH" }],
+      entries: [
+        { createdAt: at("2026-12-20T17:00:00Z"), type: "INCOME", amount: 5_000, voided: false },
+        { createdAt: at("2026-12-20T18:00:00Z"), type: "EXPENSE", amount: 13_400, voided: false },
+      ],
+      other: [{ id: "c1", kind: "agreement", at: at("2026-12-20T19:00:00Z"), amount: 20_000, label: "Isapre X", agreementId: "a", saleId: null, patientId: null, treatment: null, doctorId: null }],
+    },
+    CUTOFF
+  );
+  assert.equal(sumRows(incomeOf(rows)), 55_000, "lo que salió de la caja no baja los ingresos");
+  assert.deepEqual(rows.collected.map((r) => r.method), ["DEBIT", "CASH"]);
 });

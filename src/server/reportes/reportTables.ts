@@ -19,7 +19,7 @@ async function factsInChunks(clinic: { id: string; name: string }, from: string,
   const out: Facts = { visits: [], money: [], debts: [], expenses: [] };
   for (let d = from; d <= to; d = addDaysToDateString(d, CHUNK_DAYS)) {
     const end = addDaysToDateString(d, CHUNK_DAYS - 1);
-    const { facts } = await loadFacts(clinic, d, end < to ? end : to);
+    const { facts } = await loadFacts(clinic, d, end < to ? end : to, false);
     for (const k of Object.keys(out) as Array<keyof Facts>) (out[k] as unknown[]).push(...facts[k]);
   }
   return out;

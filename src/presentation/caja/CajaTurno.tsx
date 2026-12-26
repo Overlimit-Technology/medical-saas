@@ -149,6 +149,7 @@ export default function CajaTurno() {
                 items={[
                   { label: "Gastos", description: "Lo que paga la clínica: arriendo, insumos, cuentas", icon: Receipt, href: "/caja/gastos" },
                   { label: "Entradas y salidas", description: "Todo el dinero que entró y salió, y lo que viene", icon: Wallet, href: "/caja/flujo" },
+                  { label: "Historial de caja", description: "Un día a la vez: qué entró y cómo se cerró", icon: History, href: "/caja/historial" },
                   { label: "Pagos por internet", description: "Lo que pagaron los pacientes en línea", icon: Globe, href: "/caja/en-linea" },
                   { label: "Comparar con el banco", description: "Revisa que lo cobrado llegó a tu cuenta", icon: Scale, href: "/caja/conciliacion" },
                   { label: "Máquinas de tarjeta", description: "Agrega y prueba las máquinas para cobrar", icon: MonitorSmartphone, onClick: () => setTab("terminales") },
@@ -300,7 +301,7 @@ function OpenShift({ overview, onOpened }: { overview: Overview; onOpened: () =>
   };
   return (
     <View label="Caja">
-      <PageHead title="Caja" accent="cerrada" lead="Para cobrar o sacar dinero, abre la caja con el efectivo con el que partes." actions={<a className={btnClass("quiet")} href="/caja/historial"><History className="h-4 w-4" />Historial anterior</a>} />
+      <PageHead title="Caja" accent="cerrada" lead="Para cobrar o sacar dinero, abre la caja con el efectivo con el que partes." actions={<a className={btnClass("quiet")} href="/caja/historial"><History className="h-4 w-4" />Historial</a>} />
       <div className={`${zs.card} max-w-xl`}>
         <div className="flex flex-col gap-5">
           <div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-accent/25 to-accent-2/25 text-accent-deep"><Unlock className="h-5 w-5" /></span><div><b className="block font-display text-lg font-bold text-slate-900">Abrir caja</b><span className="text-sm text-slate-500">Queda a tu nombre hasta que la cierres o la traspases.</span></div></div>

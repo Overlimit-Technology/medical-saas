@@ -288,10 +288,10 @@ export function findings(input: {
     } else if (change >= 10) out.push({ id: "income_up", tone: "good", title: `Se cobró ${change} % más`, cause: `${clp(k.income)} contra ${clp(p.income)} en el período anterior.` });
   }
 
-  if (k.net !== null && k.net < 0) out.push({ id: "net", tone: "warn", title: "Salió más dinero del que entró", cause: `Gastos ${clp(k.expense ?? 0)}, cobrado ${clp(k.income)}.`, action: { label: "Ver los gastos", list: "expense" } });
+  if (k.net !== null && k.net < 0) out.push({ id: "net", tone: "warn", title: "Salió más dinero del que entró", cause: `Gastos ${clp(k.expense ?? 0)}, ingresos ${clp(k.income)}.`, action: { label: "Ver los gastos", list: "expense" } });
 
   if (k.debt > 0 && k.debt >= Math.max(20_000, k.income * 0.1))
-    out.push({ id: "debt", tone: "warn", title: `Falta cobrar ${clp(k.debt)}`, cause: `${plural(cur.debts.length, "cobro quedó", "cobros quedaron")} con saldo pendiente.`, action: { label: "Ver quién debe", list: "debt" } });
+    out.push({ id: "debt", tone: "warn", title: `Falta cobrar ${clp(k.debt)}`, cause: `${plural(cur.debts.length, "cobro tiene", "cobros tienen")} saldo pendiente hoy.`, action: { label: "Ver quién debe", list: "debt" } });
 
   if (enough && p.newPatients >= 5 && k.newPatients <= p.newPatients * 0.8)
     out.push({ id: "new_patients", tone: "warn", title: "Llegaron menos pacientes nuevos", cause: `${k.newPatients} contra ${p.newPatients} en el período anterior.`, action: { label: "Ver por dónde llegan", list: "newPatients" } });

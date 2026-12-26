@@ -24,10 +24,10 @@ test("agrupa por día y por mes, con saldo acumulado y sin saltar días", () => 
       ["2026-11-30", 10000, 0, 10000, 10000],
       ["2026-12-01", 20000, 5000, 15000, 25000],
       ["2026-12-02", 0, 0, 0, 25000],
-      ["2026-12-03", 15000, 2000, 13000, 38000],
+      ["2026-12-03", 13000, 0, 13000, 38000], // la devolución se resta de lo que entró
     ],
   );
-  assert.deepEqual(f.totals, { income: 45000, outflow: 7000, net: 38000 });
+  assert.deepEqual(f.totals, { income: 43000, outflow: 5000, net: 38000 });
   assert.deepEqual(
     f.bySource.map((x) => [x.source, x.total]),
     [
@@ -41,14 +41,14 @@ test("agrupa por día y por mes, con saldo acumulado y sin saltar días", () => 
   assert.ok(f.incomeByMethod.some((x) => x.name === "Convenios" && x.total === 15000));
   assert.deepEqual(
     f.outflowByCategory.map((x) => x.name),
-    ["Insumos", "Devoluciones"],
+    ["Insumos"],
   );
   const m = buildFlow(mv, "2026-11-01", "2026-12-31", "month");
   assert.deepEqual(
     m.buckets.map((b) => [b.key, b.income, b.outflow]),
     [
       ["2026-11", 10000, 0],
-      ["2026-12", 134999, 7000],
+      ["2026-12", 132999, 5000],
     ],
   );
   assert.deepEqual(bucketKeys("2026-11-15", "2027-02-01", "month"), ["2026-11", "2026-12", "2027-01", "2027-02"]);
@@ -205,8 +205,8 @@ test("integración: cobro, devolución, ingreso y egreso mueven el flujo de hoy"
   await Cash.addEntry(admin, { type: "WITHDRAWAL", amount: 1000, method: "CASH", description: `${tag} retiro`, shiftId });
   const next = await F.getCashFlow(admin, { from: today, to: today, granularity: "day" });
 
-  assert.equal(next.totals.income - prev.totals.income, 30000 + 6000, "cobro + ingreso suelto");
-  assert.equal(next.totals.outflow - prev.totals.outflow, 4000 + 9000, "devolución + gasto; el retiro no cuenta");
+  assert.equal(next.totals.income - prev.totals.income, 30000 - 4000 + 6000, "cobro menos devolución, más el ingreso suelto");
+  assert.equal(next.totals.outflow - prev.totals.outflow, 9000, "solo el gasto; el retiro no cuenta");
   assert.equal(next.buckets.length, 1);
   assert.equal(next.hasData, true);
   const src = (r: typeof next, s: string) => r.bySource.find((x) => x.source === s)?.total ?? 0;

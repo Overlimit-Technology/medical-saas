@@ -171,8 +171,8 @@ export const METRICS: MetricDef[] = [
   m({ id: "portal_accounts", label: "Cuentas del portal", group: "pacientes", unit: "count", shape: "trend", defaultChart: "spark", href: "/configuracion/portal", description: "Pacientes que crearon su cuenta en el portal." }),
 
   // Finanzas y caja
-  m({ id: "revenue", label: "Ingresos cobrados", group: "finanzas", unit: "money", shape: "trend", defaultChart: "area", description: "Pagos cobrados en la caja (cualquier medio) menos devoluciones. Antes del primer turno de caja, pagos marcados como pagados." }),
-  m({ id: "pending_payments", label: "Cobros pendientes", group: "finanzas", unit: "money", shape: "trend", defaultChart: "spark", higherIsBetter: false, description: "Saldo de los cobros abiertos o con abono creados en el periodo." }),
+  m({ id: "revenue", label: "Ingresos", group: "finanzas", unit: "money", shape: "trend", defaultChart: "area", description: "Todo lo que entró: cobros, convenios que pagaron y otros ingresos, menos las devoluciones. Es la misma cifra de Reportes." }),
+  m({ id: "pending_payments", label: "Por cobrar hoy", group: "finanzas", unit: "money", shape: "trend", defaultChart: "spark", higherIsBetter: false, href: "/caja", description: "Lo que deben los pacientes hoy, sin importar cuándo se atendieron." }),
   m({ id: "avg_ticket", label: "Ticket promedio", group: "finanzas", unit: "money", shape: "trend", defaultChart: "spark", description: "Monto promedio de cada pago cobrado en la caja." }),
   m({ id: "revenue_by_treatment", label: "Ingresos por tratamiento", group: "finanzas", unit: "money", shape: "breakdown", defaultChart: "hbar", description: "Lo cobrado, repartido por servicio." }),
   m({ id: "revenue_by_doctor", label: "Ingresos por profesional", group: "finanzas", unit: "money", shape: "breakdown", defaultChart: "hbar", description: "Lo cobrado, repartido por el profesional de cada servicio." }),

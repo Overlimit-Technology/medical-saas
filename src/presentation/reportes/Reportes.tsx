@@ -218,13 +218,13 @@ function Body({ tab, ...p }: BodyProps & { tab: Tab }) {
   const grid = "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4";
   const two = "grid gap-5 lg:grid-cols-2";
   const branches = data.options.branch.length > 1 && (!data.filters.branch || b.incomeByBranch.length > 1);
-  const income = <KpiCard highlight label="Cobrado" value={k.income} previous={v.income} format={formatCLP} comparisonLabel={cmp} onClick={() => onList("income")} />;
+  const income = <KpiCard highlight label="Ingresos" value={k.income} previous={v.income} format={formatCLP} comparisonLabel={cmp} onClick={() => onList("income")} />;
   const completed = <KpiCard label="Atenciones" value={k.completed} previous={v.completed} comparisonLabel={cmp} onClick={() => onList("completed")} />;
   const noShow = <KpiCard label="No vinieron" value={k.noShow} previous={v.noShow} lowerIsBetter comparisonLabel={k.noShowRate === null ? cmp : `· ${k.noShowRate} % de las citas`} onClick={() => onList("noShow")} />;
   const fresh = <KpiCard label="Pacientes nuevos" value={k.newPatients} previous={v.newPatients} comparisonLabel={cmp} onClick={() => onList("newPatients")} />;
-  const debt = <KpiCard label="Por cobrar" value={k.debt} previous={v.debt} lowerIsBetter format={formatCLP} comparisonLabel={cmp} onClick={() => onList("debt")} />;
+  const debt = <KpiCard label="Por cobrar hoy" value={k.debt} format={formatCLP} hint="Todo lo pendiente, de cualquier fecha" onClick={() => onList("debt")} />;
   const expense = k.expense === null ? null : <KpiCard label="Gastos" value={k.expense} previous={v.expense} lowerIsBetter format={formatCLP} comparisonLabel={cmp} onClick={() => onList("expense")} />;
-  const net = k.net === null ? null : <KpiCard label="Resultado (cobrado menos gastos)" value={k.net} previous={v.net} format={formatCLP} comparisonLabel={cmp} />;
+  const net = k.net === null ? null : <KpiCard label="Resultado (ingresos menos gastos)" value={k.net} previous={v.net} format={formatCLP} comparisonLabel={cmp} />;
   const boxes = k.occupancy === null ? null : <KpiCard label="Uso de boxes" value={k.occupancy} previous={v.occupancy} format={pct} comparisonLabel={cmp} />;
 
   if (tab === "resumen")
@@ -232,11 +232,11 @@ function Body({ tab, ...p }: BodyProps & { tab: Tab }) {
       <>
         <Findings items={data.findings} {...p} />
         <div className={grid}>{income}{expense}{net}{debt}{completed}{noShow}{fresh}{boxes}</div>
-        <Series title="Cobrado en el tiempo" points={data.series.income} unit="money" subtitle={subtitle} />
+        <Series title="Ingresos en el tiempo" points={data.series.income} unit="money" subtitle={subtitle} />
         <div className={two}>
-          {branches ? chart("Cobrado por sede", b.incomeByBranch, "money", "branch") : null}
-          {chart("Cobrado por profesional", b.incomeByDoctor, "money", "doctor")}
-          {chart("Cobrado por tratamiento", b.incomeByTreatment, "money", "treatment")}
+          {branches ? chart("Ingresos por sede", b.incomeByBranch, "money", "branch") : null}
+          {chart("Ingresos por profesional", b.incomeByDoctor, "money", "doctor")}
+          {chart("Ingresos por tratamiento", b.incomeByTreatment, "money", "treatment")}
           {chart("Atenciones por cómo llegó", b.visitsByChannel, "count", "channel", "Por dónde se agendó la cita.")}
           {chart("No vinieron, por día", b.noShowByWeekday, "count", "weekday")}
         </div>
@@ -257,7 +257,7 @@ function Body({ tab, ...p }: BodyProps & { tab: Tab }) {
           <>
             <div className={grid}>{income}{expense}{net}{debt}<KpiCard label="Promedio por atención" value={k.ticket} previous={v.ticket} format={formatCLP} comparisonLabel={cmp} /></div>
             {k.expense === null ? <Notice>Los gastos son de toda la sede: no se reparten por profesional, tratamiento, convenio ni canal. Quita ese filtro para verlos.</Notice> : null}
-            <Series title="Cobrado en el tiempo" points={data.series.income} unit="money" subtitle={subtitle} />
+            <Series title="Ingresos en el tiempo" points={data.series.income} unit="money" subtitle={subtitle} />
             <div className={two}>
               {chart("Por profesional", b.incomeByDoctor, "money", "doctor")}
               {chart("Por tratamiento", b.incomeByTreatment, "money", "treatment")}

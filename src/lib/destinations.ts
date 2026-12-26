@@ -29,7 +29,7 @@ const admin = (ctx: AccessContext) => ctx.role === "ADMIN" || ctx.isSuperAdmin =
 
 /** Pantallas propias que no están en el menú ni en Configuración. */
 const SCREENS: Extra[] = [
-  { href: "/caja/historial", label: "Historial de caja", description: "Los turnos cerrados y sus cobros.", icon: "History", section: "Caja" },
+  { href: "/caja/historial", label: "Historial de caja", description: "Un día a la vez: qué entró, qué salió y cómo se cerró.", icon: "History", section: "Caja" },
   { href: "/caja/en-linea", label: "Pagos por internet", description: "Lo que pagaron los pacientes por internet.", icon: "CreditCard", section: "Caja" },
   { href: "/caja/conciliacion", label: "Comparar con el banco", description: "Revisa que lo cobrado llegó a tu cuenta.", icon: "Landmark", section: "Caja", keywords: "conciliacion banco cartola" },
   { href: "/caja/gastos", label: "Gastos", description: "Lo que paga la clínica.", icon: "Receipt", section: "Caja", keywords: "egresos compras arriendo" },

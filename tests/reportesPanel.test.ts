@@ -9,8 +9,10 @@ import { addDaysToDateString, chileDateString, chileStartOfDay } from "../src/li
 import { listOf } from "../src/server/reportes/PanelService";
 import { loadFacts } from "../src/server/reportes/panelFacts";
 import { reportTable } from "../src/server/reportes/reportTables";
-import { loadMoneyRows } from "../src/server/cash/moneyRowsService";
-import { sumRows } from "../src/lib/cash/moneyRows";
+import { loadDebts, loadMoneyRows } from "../src/server/cash/moneyRowsService";
+import { flowMovements } from "../src/server/cashflow/CashFlowService";
+import { buildFlow } from "../src/lib/cashflow/flow";
+import { incomeOf, sumRows } from "../src/lib/cash/moneyRows";
 
 after(() => prisma.$disconnect());
 
@@ -65,7 +67,12 @@ test("lo cobrado en Reportes calza con la caja, y las tablas externas no llevan 
   const from = addDaysToDateString(to, -89);
   const { facts: real } = await loadFacts(clinic, from, to);
   const rows = await loadMoneyRows(clinic.id, chileStartOfDay(from), chileStartOfDay(addDaysToDateString(to, 1)));
-  assert.equal(real.money.reduce((a, m) => a + m.amount, 0), sumRows(rows.collected) + sumRows(rows.manualIn));
+  assert.equal(real.money.reduce((a, m) => a + m.amount, 0), sumRows(incomeOf(rows)), "Reportes suma lo mismo que Inicio");
+  const debts = await loadDebts(clinic.id);
+  assert.equal(real.debts.reduce((a, d) => a + d.amount, 0), debts.reduce((a, d) => a + d.amount, 0), "lo que se debe hoy, de cualquier fecha");
+  const flow = buildFlow(await flowMovements(clinic.id, from, to), from, to, "day");
+  assert.equal(flow.totals.income, real.money.reduce((a, m) => a + m.amount, 0), "«Entradas y salidas» muestra lo mismo que entró");
+  assert.equal(flow.totals.outflow, real.expenses.reduce((a, e) => a + e.amount, 0), "y lo mismo que salió");
   const people = await prisma.patient.findMany({ where: { clinicId: clinic.id }, select: { firstName: true, lastName: true, email: true, phone: true } });
   for (const { key, columns } of REPORT_TABLES) {
     const table = await reportTable(clinic.id, key, from, to);

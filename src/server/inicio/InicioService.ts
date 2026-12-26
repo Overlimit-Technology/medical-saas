@@ -9,7 +9,7 @@ import { VacationsService } from "@/server/vacations/VacationsService";
 import { TareasService } from "@/server/tareas/TareasService";
 import { cashTotal, dayRange, pendingChargesToday, todayString, type ShellSession } from "@/server/shell/ShellService";
 import { loadMoneyRows } from "@/server/cash/moneyRowsService";
-import { sumRows } from "@/lib/cash/moneyRows";
+import { incomeOf, sumRows } from "@/lib/cash/moneyRows";
 
 /**
  * Datos del Inicio de cada rol (arquitectura.md, sección 4). Solo datos reales de la sede activa:
@@ -78,10 +78,10 @@ async function onlineBookingsToConfirm(clinicId: string, now: Date) {
   return rows.map(serializeAppointment);
 }
 
-/** Cobrado neto (cobrado + ingresos manuales − egresos) entre dos días de Chile, inclusive. Caja por turno y antigua sin duplicar (1.2). */
-async function sumPaidFor(clinicId: string, fromStr: string, toStrInclusive: string) {
+/** Ingresos entre dos días de Chile, inclusive: la misma cifra para administración, contabilidad y Reportes. */
+async function incomeBetween(clinicId: string, fromStr: string, toStrInclusive: string) {
   const rows = await loadMoneyRows(clinicId, dayRange(fromStr).start, dayRange(toStrInclusive).end);
-  return sumRows(rows.collected) + sumRows(rows.manualIn) - sumRows(rows.cashOut);
+  return sumRows(incomeOf(rows));
 }
 
 /** Mes anterior a `today` ("AAAA-MM") y su nombre. */
@@ -102,10 +102,10 @@ async function financeData(clinicId: string, today: string) {
   const prevMonthDays = new Date(Date.UTC(y, m - 1, 0)).getUTCDate();
   const prevMonthSameDay = addDaysToDateString(prev.start, Math.min(dayOfMonth, prevMonthDays) - 1);
   const [incomeToday, incomeLastWeek, incomeMonth, incomePrevMonth, sessions, notified, invoicesOpen] = await Promise.all([
-    sumPaidFor(clinicId, today, today),
-    sumPaidFor(clinicId, addDaysToDateString(today, -7), addDaysToDateString(today, -7)),
-    sumPaidFor(clinicId, monthStart, today),
-    sumPaidFor(clinicId, prev.start, prevMonthSameDay),
+    incomeBetween(clinicId, today, today),
+    incomeBetween(clinicId, addDaysToDateString(today, -7), addDaysToDateString(today, -7)),
+    incomeBetween(clinicId, monthStart, today),
+    incomeBetween(clinicId, prev.start, prevMonthSameDay),
     prisma.appointment.count({ where: { clinicId, status: "COMPLETED", startAt: { gte: dayRange(prev.start).start, lt: dayRange(prev.end).start } } }),
     prisma.professionalInvoice.count({ where: { clinicId, month: prev.key, notifiedAt: { not: null } } }),
     prisma.professionalInvoice.count({ where: { clinicId, month: prev.key, status: { in: ["PENDING", "ISSUED"] } } }),
@@ -262,7 +262,7 @@ export async function getInicio(session: ShellSession, firstName: string, now = 
   const weekStart = addDaysToDateString(today, -weekday);
   const prevWeekStart = addDaysToDateString(weekStart, -7);
 
-  const sumPaid = (fromStr: string, toStrInclusive: string) => sumPaidFor(session.clinicId, fromStr, toStrInclusive);
+  const sumPaid = (fromStr: string, toStrInclusive: string) => incomeBetween(session.clinicId, fromStr, toStrInclusive);
 
   const countStatus = (fromStr: string, toStrInclusive: string, status: AppointmentStatus) =>
     prisma.appointment.count({

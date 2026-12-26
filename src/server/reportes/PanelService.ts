@@ -43,8 +43,8 @@ async function scope(session: SessionContext, get: (k: string) => string | null,
   return { clinics, selected: filters.branch ? clinics.filter((c) => c.id === filters.branch) : clinics, filters, start, today };
 }
 
-async function gather(clinics: Clinic[], range: { from: string; to: string }) {
-  const parts = await Promise.all(clinics.map((c) => loadFacts(c, range.from, range.to)));
+async function gather(clinics: Clinic[], range: { from: string; to: string }, withDebts = true) {
+  const parts = await Promise.all(clinics.map((c) => loadFacts(c, range.from, range.to, withDebts)));
   const facts: Facts = {
     visits: parts.flatMap((p) => p.facts.visits),
     money: parts.flatMap((p) => p.facts.money),
@@ -102,7 +102,7 @@ async function suppliesOf(clinics: Clinic[], f: PanelFilters, now: Date) {
 export const LIST_KINDS = ["income", "expense", "debt", "completed", "noShow", "cancelled", "visits", "patients", "newPatients"] as const;
 export type ListKind = (typeof LIST_KINDS)[number];
 export const LIST_LABEL: Record<ListKind, string> = {
-  income: "Cobrado", expense: "Gastos", debt: "Por cobrar", completed: "Atenciones", noShow: "No vinieron", cancelled: "Canceladas", visits: "Citas", patients: "Pacientes atendidos", newPatients: "Pacientes nuevos",
+  income: "Ingresos", expense: "Gastos", debt: "Por cobrar hoy", completed: "Atenciones", noShow: "No vinieron", cancelled: "Canceladas", visits: "Citas", patients: "Pacientes atendidos", newPatients: "Pacientes nuevos",
 };
 export type ListRow = { id: string; date: string; time?: string; title: string; detail: string; amount: number | null; href: string | null };
 
@@ -136,7 +136,7 @@ export async function getPanel(session: SessionContext, get: (k: string) => stri
   const previous = previousRange(filters);
   const [a, b, supplies, equipment] = await Promise.all([
     gather(selected, filters),
-    gather(selected, previous),
+    gather(selected, previous, false),
     suppliesOf(selected, filters, now),
     Promise.all(selected.map((c) => MaintenanceService.schedule(c.id, today))).then((x) => x.flat()),
   ]);

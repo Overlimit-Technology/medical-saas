@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { addDaysToDateString, chileDateString, chileStartOfDay } from "@/lib/chileTime";
 import { attendanceRate, buildFlow, projectFlow, PROJECTION_DAYS, type Granularity, type Movement } from "@/lib/cashflow/flow";
 import { METHOD_LABEL, type Method } from "@/server/cash/CashService";
+import { firstShiftAt, loadExpenses, loadMoneyRows } from "@/server/cash/moneyRowsService";
 
 export type FlowSession = { userId: string; clinicId: string; role: string; permissions: readonly string[]; isSuperAdmin?: boolean };
 
@@ -34,44 +35,20 @@ const HISTORY_DAYS = 90;
 
 const methodLabel = (m: string) => METHOD_LABEL[m as Method] ?? m;
 
-/** Movimientos del período, en días de Chile. */
+/** Movimientos del período, en días de Chile. Suma lo mismo que Inicio y Reportes (`loadMoneyRows` y `loadExpenses`). */
 export async function flowMovements(clinicId: string, from: string, to: string): Promise<Movement[]> {
-  const gte = chileStartOfDay(from);
-  const lt = chileStartOfDay(addDaysToDateString(to, 1));
-  const [payments, refunds, incomes, agreements, expenses, unapplied] = await Promise.all([
-    // Igual que el arqueo: lo cobrado menos lo anulado; las devoluciones salen aparte.
-    prisma.salePayment.findMany({
-      where: { clinicId, status: { not: "VOIDED" }, createdAt: { gte, lt } },
-      select: { amount: true, method: true, createdAt: true },
-    }),
-    prisma.refund.findMany({ where: { clinicId, createdAt: { gte, lt } }, select: { amount: true, method: true, createdAt: true } }),
-    prisma.cashEntry.findMany({ where: { clinicId, type: "INCOME", createdAt: { gte, lt } }, select: { amount: true, method: true, createdAt: true } }),
-    prisma.agreementReceivable.findMany({
-      where: { clinicId, status: "PAID", paidAt: { gte, lt } },
-      select: { amount: true, paidAmount: true, paidAt: true, agreement: { select: { name: true } } },
-    }),
-    prisma.expense.findMany({
-      where: { clinicId, status: "PAID", paidDate: { gte: from, lte: to } },
-      select: { amount: true, paidDate: true, category: { select: { name: true } } },
-    }),
-    // F-033 · Pagos en línea aprobados que no se pudieron aplicar a una venta (salePaymentId «unapplied»): el dinero
-    // entró, pero no está en la caja. Neto de lo ya devuelto, en el día en que se aprobó.
-    prisma.payment.findMany({
-      where: { clinicId, salePaymentId: "unapplied", status: { in: ["APPROVED", "PARTIALLY_REFUNDED"] }, approvedAt: { gte, lt } },
-      select: { amount: true, refundedAmount: true, approvedAt: true, provider: true },
-    }),
+  const cut = await firstShiftAt(clinicId);
+  const [money, expenses] = await Promise.all([
+    loadMoneyRows(clinicId, chileStartOfDay(from), chileStartOfDay(addDaysToDateString(to, 1)), cut),
+    loadExpenses(clinicId, from, to, cut),
   ]);
-  const out: Movement[] = [];
-  for (const p of payments) out.push({ date: chileDateString(p.createdAt), amount: p.amount, source: "caja", category: methodLabel(p.method) });
-  for (const r of refunds) out.push({ date: chileDateString(r.createdAt), amount: r.amount, source: "devolucion", category: "Devoluciones" });
-  for (const i of incomes) out.push({ date: chileDateString(i.createdAt), amount: i.amount, source: "ingreso", category: methodLabel(i.method) });
-  for (const a of agreements) out.push({ date: chileDateString(a.paidAt!), amount: a.paidAmount ?? a.amount, source: "convenio", category: a.agreement.name });
-  for (const u of unapplied) {
-    const net = u.amount - u.refundedAmount;
-    if (net > 0 && u.approvedAt) out.push({ date: chileDateString(u.approvedAt), amount: net, source: "en_linea", category: "Pago en línea" });
-  }
-  for (const e of expenses) out.push({ date: e.paidDate!, amount: e.amount, source: "gasto", category: e.category?.name ?? null });
-  return out;
+  const label = (m: string | null | undefined) => (m ? methodLabel(m) : null);
+  return [
+    ...money.collected.map((r): Movement => ({ date: chileDateString(r.at), amount: Math.abs(r.amount), source: r.amount < 0 ? "devolucion" : "caja", category: label(r.method) })),
+    ...money.manualIn.map((r): Movement => ({ date: chileDateString(r.at), amount: r.amount, source: "ingreso", category: label(r.method) })),
+    ...money.otherIn.map((r): Movement => ({ date: chileDateString(r.at), amount: r.amount, source: r.kind === "agreement" ? "convenio" : "en_linea", category: r.kind === "agreement" ? r.label : label(r.method) })),
+    ...expenses.map((e): Movement => ({ date: e.date, amount: e.amount, source: "gasto", category: e.category })),
+  ];
 }
 
 export async function getCashFlow(s: FlowSession, input: { from: string; to: string; granularity: Granularity }) {

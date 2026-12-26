@@ -15,8 +15,10 @@ export const FLOW_SOURCE_LABEL: Record<FlowSource, string> = {
   devolucion: "Devoluciones",
   gasto: "Gastos pagados",
 };
-/** Las devoluciones y los gastos salen; lo demás entra. */
-export const isOutflow = (source: FlowSource) => source === "devolucion" || source === "gasto";
+/** Solo los gastos salen. Una devolución es un cobro que se deshizo: se resta de lo que entró, igual que en Reportes. */
+export const isOutflow = (source: FlowSource) => source === "gasto";
+/** Con qué signo se muestra cada origen. */
+export const signOf = (source: FlowSource) => (source === "gasto" || source === "devolucion" ? "−" : "+");
 
 export type Movement = { date: string; amount: number; source: FlowSource; /** Gastos: categoría. Cobros: medio de pago. */ category?: string | null };
 export type Granularity = "day" | "month";
@@ -84,14 +86,15 @@ export function buildFlow(movements: Movement[], from: string, to: string, g: Gr
     if (m.date < from || m.date > to || !m.amount) continue;
     const b = map.get(bucketKey(m.date, g));
     if (!b) continue;
+    const income = m.source === "devolucion" ? -m.amount : m.amount;
     if (isOutflow(m.source)) b.outflow += m.amount;
-    else b.income += m.amount;
+    else b.income += income;
     bySource.set(m.source, (bySource.get(m.source) ?? 0) + m.amount);
-    const name = m.category?.trim() || (m.source === "devolucion" ? "Devoluciones" : "Sin categoría");
-    if (m.source === "gasto" || m.source === "devolucion") byCategory.set(name, (byCategory.get(name) ?? 0) + m.amount);
+    const name = m.category?.trim() || (m.source === "devolucion" ? "Devoluciones" : isOutflow(m.source) ? "Sin categoría" : "Sin medio registrado");
+    if (isOutflow(m.source)) byCategory.set(name, (byCategory.get(name) ?? 0) + m.amount);
     else {
       const key = m.source === "convenio" ? "Convenios" : name;
-      byMethod.set(key, (byMethod.get(key) ?? 0) + m.amount);
+      byMethod.set(key, (byMethod.get(key) ?? 0) + income);
     }
   }
   let running = 0;

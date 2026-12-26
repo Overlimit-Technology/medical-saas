@@ -8,8 +8,8 @@ import { addDaysToDateString, chileDateString, chileLocalToDate, formatChile, fo
 import { METRIC_BY_ID, isTool, type BreakdownItem, type ListRow, type MetricResult, type SeriesPoint } from "@/lib/dashboard/catalog";
 import { bucketIndex, type PeriodRange } from "@/lib/dashboard/period";
 import { VacationsService } from "@/server/vacations/VacationsService";
-import { firstShiftAt, loadMoneyRows } from "@/server/cash/moneyRowsService";
-import type { MoneyRow } from "@/lib/cash/moneyRows";
+import { firstShiftAt, loadDebts, loadMoneyRows } from "@/server/cash/moneyRowsService";
+import { incomeOf, type MoneyRow } from "@/lib/cash/moneyRows";
 import { GoogleReputationService } from "@/server/crm/google/GoogleReputationService";
 import { reputationWidgetRows } from "@/lib/reputation/googleReviews";
 import { adverseBreakdown, onlinePaymentBreakdown, automationBreakdown, consentBreakdown, examBreakdown, npsByDoctor, responseTimes, shiftRows, stockAlertRows, sumByName } from "@/lib/dashboard/moduleMetrics";
@@ -251,7 +251,7 @@ export class DashboardMetrics {
       const doctorId = this.filters.doctorId;
       if (!doctorId) return rows;
       const only = (list: MoneyRow[]) => list.filter((r) => r.doctorId === doctorId);
-      return { ...rows, collected: only(rows.collected), pending: only(rows.pending) };
+      return { ...rows, collected: only(rows.collected), pending: only(rows.pending), manualIn: [], otherIn: [] };
     });
   }
 
@@ -259,8 +259,20 @@ export class DashboardMetrics {
     return this.money(w).then((m) => m.collected);
   }
 
-  private pendingMoney(w: Which) {
-    return this.money(w).then((m) => m.pending);
+  /** Todo lo que entró; con un profesional elegido, solo lo cobrado por sus atenciones. */
+  private income(w: Which) {
+    return this.money(w).then((m) => incomeOf(m));
+  }
+
+  /** Lo que deben los pacientes hoy, sin importar cuándo nació la deuda. La línea muestra cómo se fue juntando. */
+  private async owedNow(): Promise<MetricResult> {
+    const doctorId = this.filters.doctorId;
+    const debts = await loadDebts(this.clinicId, doctorId);
+    const from = this.win.cur.from;
+    const before = debts.filter((d) => d.at < from).reduce((a, d) => a + d.amount, 0);
+    let running = before;
+    const series = bucketSeries(this.range, debts.filter((d) => d.at >= from), (d) => d.at, (d) => d.amount).map((point) => ({ ...point, value: (running += point.value) }));
+    return { shape: "trend", value: debts.reduce((a, d) => a + d.amount, 0), previous: null, series };
   }
 
   private cashIn(w: Which) {
@@ -460,7 +472,7 @@ export class DashboardMetrics {
       case "attendance_rate":
         return this.rateTrend(this.appointments, startAt, (a) => a.status === "COMPLETED", (a) => a.status === "COMPLETED" || a.status === "NO_SHOW");
       case "no_show_rate":
-        return this.rateTrend(this.appointments, startAt, (a) => a.status === "NO_SHOW", (a) => notCancelled(a) && isPast(a));
+        return this.rateTrend(this.appointments, startAt, (a) => a.status === "NO_SHOW", (a) => a.status === "COMPLETED" || a.status === "NO_SHOW");
       case "cancellation_rate":
         return this.rateTrend(this.appointments, startAt, (a) => a.status === "CANCELLED", () => true);
       case "confirmation_rate":
@@ -553,9 +565,9 @@ export class DashboardMetrics {
 
       // Finanzas
       case "revenue":
-        return this.countTrend(this.collected, (p) => p.at, () => true, (p) => p.amount);
+        return this.countTrend(this.income, (p) => p.at, () => true, (p) => p.amount);
       case "pending_payments":
-        return this.countTrend(this.pendingMoney, (p) => p.at, () => true, (p) => p.amount);
+        return this.owedNow();
       case "avg_ticket":
         return this.avgTrend(this.collected, (p) => p.at, (p) => p.amount > 0, (p) => p.amount);
       case "revenue_by_treatment": {
