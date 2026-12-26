@@ -1358,9 +1358,12 @@ Todo lo que quedaba de la auditoría. Ver D-282 a D-310.
 
 ## Dependencias al día: Next 16 y React 19 (26-12-2026, rama `actualizar-next`)
 
-Sin publicar. Ver D-311 a D-318.
+Sin publicar. Ver D-311 a D-322. `npm audit` pasa de 28 paquetes con fallas a 0.
 
-- **Visto en pantalla, con pacientes inventados:** reserva por internet, agenda, consulta con receta y firma, visor de imágenes (hasta 64 MB y seis formatos comprimidos), caja y cierre, portal y CRM.
-- **Comparado con la app de hoy:** más de 70 pantallas en tamaño computador, iguales a la vista. Única diferencia: en Reputación el navegador registra un error de React (418), porque la invitación usa la dirección del sitio y en el servidor va vacía (`Reputacion.tsx:241`). La pantalla se ve bien. Falta corregirlo.
-- **Pruebas:** tipos y estilo sin errores. Pruebas con base: 52 de 55 archivos corridos; 22 pruebas fallan, y fallan igual en la app de hoy.
-- **Falta con Next 16:** `npm run test:unit`, compilación completa, revisiones FHIR, `crmChannelsApi`, `metaApi` y `crmDemoApi` (necesitan `next dev`), abrir una ficha con PIN en la sala kine, equipo compartido, solo lectura, celular y vista previa en Vercel.
+- **Recorrido en pantalla, con pacientes inventados:** reserva por internet, agenda, consulta con receta y firma, visor de imágenes (hasta 64 MB y seis formatos comprimidos), caja y cierre, portal y CRM. También sala kine con PIN (malo, bueno, bloquear, reabrir y terminar), equipo compartido, solo lectura (nada se guarda) e ingreso en dos pasos.
+- **Comparado con la app de hoy:** 119 pantallas en computador y 119 en celular, con todos los cargos, super administración y el portal con sesión. Se ven iguales y no hay errores nuevos.
+- **Equipos antiguos:** Chrome 109 (Windows 7 y 8) y iPhone con iOS 15 y iOS 12 quedan igual que hoy (D-318). Se imitó lo que esos navegadores no entienden; no se probó en aparatos reales.
+- **Pruebas:** `test:unit` 569 bien y 5 omitidas; tipos y estilo sin errores; las cuatro revisiones FHIR pasan. Las 55 pruebas con base están corridas: 25 casos fallan, y fallan igual en la app de hoy.
+- **Compilación completa** con `npm run build`: unos 6 minutos y 6 GB (D-319).
+- **Falta:** la vista previa en Vercel. Ahí confirmar que compile con `npm run build` y con Node 20.9 o más.
+- **Ya pasaba antes, sin tocar:** en iPhone y iPad con iOS anterior a 16.4 la consulta no abre (`src/lib/prescriptions/recognize.ts:107`) y anotar una tarea rompe la pantalla (`src/lib/tasks/parse.ts:147`): usan una forma de buscar texto que esos equipos no entienden.

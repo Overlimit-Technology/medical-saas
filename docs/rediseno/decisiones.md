@@ -445,7 +445,11 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-315 | **ESLint 9 con `eslint.config.mjs`** (`next lint` ya no existe). Los 359 casos que ya había de las reglas nuevas de React quedan en `eslint-suppressions.json`: no fallan, pero lo nuevo sí. Se limpian con `npx eslint src --prune-suppressions`. |
 | D-316 | **nodemailer 10.6 y `@react-email/render` 2.1, no lo último**: nodemailer 11 rechaza direcciones mal formadas y render 2.3 cambia el texto plano de los correos. |
 | D-317 | **`overrides` en `package.json`** (domutils, effect, mysql2, uuid, fflate): corrigen fallas de paquetes indirectos. Se sacan cuando sus dueños se actualicen. |
-| D-318 | **Mínimos nuevos**: Node 20.9; Chrome, Edge y Firefox 111; Safari 16.4. |
+| D-318 | **Se mantienen los navegadores de hoy**, con la lista de Next 14 en `browserslist` (`package.json`). Con la de fábrica de Next 16 (Safari 16.4, Chrome 111) la reserva quedaba en blanco en iPhone con iOS 15. No sacarla. En el servidor, el mínimo sube a Node 20.9. |
+| D-319 | **Compilar usa hasta 4 GB por proceso**: `--max-old-space-size=4096` en `build`; cada etapa en su propio proceso y los tipos dentro de Next (`webpackBuildWorker` y `useTypeScriptCli: false` en `next.config.mjs`). Con los 2 GB que Node usa de fábrica en un equipo de 8 GB, la compilación se cae. En total ocupa unos 6 GB. |
+| D-320 | **`agentRules` y `agentUpgrade` apagados**: Next escribía un `AGENTS.md` con órdenes para asistentes de IA y sus avisos de versión podían detener una compilación. |
+| D-321 | **Los enlaces completos del sitio usan `useSiteOrigin()`** (`src/presentation/common/useSiteOrigin.ts`), no `window.location` al dibujar: el servidor no conoce la dirección y React marca error. |
+| D-322 | **En el portal, Lexend va solo en 300, 400 y 600.** Desde Next 15 la letra de la app trae todos los grosores, y lo que pedía 500 o 700 se veía más grueso que antes. |
 
 ## CRM · Comentarios de Instagram · 2026-12-06
 
