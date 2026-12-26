@@ -30,7 +30,8 @@ const STEPS: Array<{ title: string; body: string }> = [
   },
 ];
 
-export default async function EliminacionDeDatosPage({ searchParams }: { searchParams: { codigo?: string } }) {
+export default async function EliminacionDeDatosPage(props: { searchParams: Promise<{ codigo?: string }> }) {
+  const searchParams = await props.searchParams;
   const email = contactEmail();
   const code = typeof searchParams.codigo === "string" ? searchParams.codigo.trim().toUpperCase() : "";
   const request = code ? await findDeletionRequest(code).catch(() => null) : null;

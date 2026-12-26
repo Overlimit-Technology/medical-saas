@@ -6,10 +6,11 @@ import { MAX_TAGS, MAX_TAG_LENGTH } from "@/domain/messaging/inboxRules";
 
 export const dynamic = "force-dynamic";
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
 // Mensajes de la conversacion (la marca como leida).
-export async function GET(req: Request, { params }: Params) {
+export async function GET(req: Request, props: Params) {
+  const params = await props.params;
   try {
     const session = await requireMetaChat(req, { mutating: false });
     const data = await MetaChatService.listMessages(session.clinicId, session.userId, params.id);
@@ -21,7 +22,8 @@ export async function GET(req: Request, { params }: Params) {
 
 const noteSchema = z.object({ text: z.string().trim().min(1).max(2000) });
 
-export async function POST(req: Request, { params }: Params) {
+export async function POST(req: Request, props: Params) {
+  const params = await props.params;
   try {
     const session = await requireMetaChat(req, { mutating: true });
     const parsed = noteSchema.safeParse(await req.json().catch(() => null));
@@ -47,7 +49,8 @@ const patchSchema = z
   .refine((value) => Object.keys(value).length > 0, "Nada que cambiar.");
 
 // Estado (Abierta/Pendiente/Resuelta), asignacion y etiquetas. Deja mensajes de sistema.
-export async function PATCH(req: Request, { params }: Params) {
+export async function PATCH(req: Request, props: Params) {
+  const params = await props.params;
   try {
     const session = await requireMetaChat(req, { mutating: true });
     const parsed = patchSchema.safeParse(await req.json().catch(() => null));

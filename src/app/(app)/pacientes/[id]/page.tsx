@@ -1,5 +1,6 @@
 import FichaPaciente from "@/presentation/pacientes/FichaPaciente";
 
-export default function FichaPacientePage({ params }: { params: { id: string } }) {
+export default async function FichaPacientePage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   return <FichaPaciente id={params.id} />;
 }

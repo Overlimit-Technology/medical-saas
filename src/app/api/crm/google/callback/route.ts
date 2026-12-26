@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   } catch {
     return back(`error=${encodeURIComponent("Solo Administración puede conectar Google.")}`);
   }
-  const [state, clinicId] = (cookies().get("zs_google_state")?.value ?? "").split(".");
+  const [state, clinicId] = ((await cookies()).get("zs_google_state")?.value ?? "").split(".");
   if (!state || state !== url.searchParams.get("state") || clinicId !== session.clinicId) return back(`error=${encodeURIComponent("La autorización no coincide. Intenta conectar de nuevo.")}`);
   const code = url.searchParams.get("code");
   if (!code) return back(`error=${encodeURIComponent(url.searchParams.get("error") === "access_denied" ? "No se autorizó el acceso en Google." : "Google no autorizó la conexión.")}`);

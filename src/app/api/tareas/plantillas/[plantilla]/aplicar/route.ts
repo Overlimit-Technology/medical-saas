@@ -4,7 +4,8 @@ import { fail, invalid, taskSession } from "../../../guard";
 import { applyTemplateSchema } from "../../../schemas";
 
 /** POST /api/tareas/plantillas/[plantilla]/aplicar -> crea sus tareas desde una fecha, para alguien. */
-export async function POST(req: Request, { params }: { params: { plantilla: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ plantilla: string }> }) {
+  const params = await props.params;
   try {
     const session = await taskSession();
     const parsed = applyTemplateSchema.safeParse(await req.json().catch(() => ({})));

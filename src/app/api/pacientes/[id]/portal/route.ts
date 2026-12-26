@@ -7,7 +7,8 @@ import { apiError } from "@/server/http/apiError";
 export const dynamic = "force-dynamic";
 
 /** GET -> si el paciente tiene un enlace vigente. POST -> crea uno nuevo (revoca el anterior). DELETE -> lo revoca. Requiere PATIENTS. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "PATIENTS");
@@ -17,7 +18,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   }
 }
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "PATIENTS", "edit");
@@ -31,7 +33,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   }
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "PATIENTS", "delete");

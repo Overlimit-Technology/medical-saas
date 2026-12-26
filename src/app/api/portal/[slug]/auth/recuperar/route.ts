@@ -11,7 +11,8 @@ const bodySchema = z.object({
 });
 
 /** Paso 1 de recuperar la contrasena: envia el codigo al correo de la cuenta, si existe. */
-export async function POST(req: Request, { params }: { params: { slug: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "portalAuth")) return tooMany();
     const clinic = await requirePortalClinic(params.slug);

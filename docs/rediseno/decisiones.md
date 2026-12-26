@@ -438,6 +438,18 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-308 | En celular, «Agendar» queda fijo abajo, la pestaña elegida siempre se ve entera y la reserva por internet baja sola a las horas. |
 | D-309 | En la sala kine, alergias y contraindicaciones se anotan ahí mismo («No tiene» o «Anotar»). Quedan en los antecedentes de siempre, con la persona del PIN como autora. Sin autorización de reemplazo no se pueden tocar. |
 | D-310 | La consulta muestra a qué viene la persona («Viene a») cuando la cita lo tiene. |
+| D-311 | **Next 16.5 y React 19.3**: la corrección de `next` 14 pedía pasar a la 16, y `npm audit` daba 28 paquetes con fallas (1 crítica, 20 altas, 7 moderadas). |
+| D-312 | **Se sigue compilando con webpack (`--webpack`), no con Turbopack**: es el mismo empaquetador de antes y el visor de imágenes usa archivos `.wasm`. |
+| D-313 | **`src/middleware.ts` pasa a `src/proxy.ts`** con la misma lógica, y `proxyClientMaxBodySize` queda en 110 MB: sobre los 10 MB de fábrica un archivo llegaría cortado y sin error. |
+| D-314 | **`staleTimes.dynamic` en 30 segundos**: volver a una página sigue siendo inmediato, como en Next 14. |
+| D-315 | **ESLint 9 con `eslint.config.mjs`** (`next lint` ya no existe). Los 359 casos que ya había de las reglas nuevas de React quedan en `eslint-suppressions.json`: no fallan, pero lo nuevo sí. Se limpian con `npx eslint src --prune-suppressions`. |
+| D-316 | **nodemailer 10.6 y `@react-email/render` 2.1, no lo último**: nodemailer 11 rechaza direcciones mal formadas y render 2.3 cambia el texto plano de los correos. |
+| D-317 | **`overrides` en `package.json`** (domutils, effect, mysql2, uuid, fflate): corrigen fallas de paquetes indirectos. Se sacan cuando sus dueños se actualicen. |
+| D-318 | **Se mantienen los navegadores de hoy**, con la lista de Next 14 en `browserslist` (`package.json`). Con la de fábrica de Next 16 (Safari 16.4, Chrome 111) la reserva quedaba en blanco en iPhone con iOS 15. No sacarla. En el servidor, el mínimo sube a Node 20.9. |
+| D-319 | **Compilar usa hasta 4 GB por proceso**: `--max-old-space-size=4096` en `build`; cada etapa en su propio proceso y los tipos dentro de Next (`webpackBuildWorker` y `useTypeScriptCli: false` en `next.config.mjs`). Con los 2 GB que Node usa de fábrica en un equipo de 8 GB, la compilación se cae. En total ocupa unos 6 GB. |
+| D-320 | **`agentRules` y `agentUpgrade` apagados**: Next escribía un `AGENTS.md` con órdenes para asistentes de IA y sus avisos de versión podían detener una compilación. |
+| D-321 | **Los enlaces completos del sitio usan `useSiteOrigin()`** (`src/presentation/common/useSiteOrigin.ts`), no `window.location` al dibujar: el servidor no conoce la dirección y React marca error. |
+| D-322 | **En el portal, Lexend va solo en 300, 400 y 600.** Desde Next 15 la letra de la app trae todos los grosores, y lo que pedía 500 o 700 se veía más grueso que antes. |
 | D-323 | **Lo que baja al navegador no usa `(?<=…)` ni `(?<!…)`.** Safari anterior a 16.4 (iPhone y iPad sin actualizar) no las entiende y la pantalla entera no abre: pasaba con la consulta y con las tareas. Lo cuida una prueba en `tests/tareasUnit.test.ts`. En el servidor se pueden usar. |
 | D-324 | **El comando con que compila Vercel queda escrito en `vercel.json`** (`npm run build`) y manda sobre lo que diga el panel. Motivo: nadie del equipo de desarrollo ve ese panel, y con Next 16 `next build` a secas se queda sin memoria. |
 | D-325 | **El portal del paciente no toma el color guardado por el personal:** quien lo abre desde el computador de la clínica ve lo mismo que el paciente. |

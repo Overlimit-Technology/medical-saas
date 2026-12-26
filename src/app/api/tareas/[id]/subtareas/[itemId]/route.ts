@@ -4,7 +4,8 @@ import { fail, invalid, taskSession } from "../../../guard";
 import { subtaskPatchSchema } from "../../../schemas";
 
 /** PATCH /api/tareas/[id]/subtareas/[itemId] -> marcar o renombrar un paso. */
-export async function PATCH(req: Request, { params }: { params: { id: string; itemId: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string; itemId: string }> }) {
+  const params = await props.params;
   try {
     const session = await taskSession();
     const parsed = subtaskPatchSchema.safeParse(await req.json().catch(() => ({})));
@@ -17,7 +18,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string; it
 }
 
 /** DELETE /api/tareas/[id]/subtareas/[itemId] */
-export async function DELETE(_req: Request, { params }: { params: { id: string; itemId: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string; itemId: string }> }) {
+  const params = await props.params;
   try {
     const session = await taskSession();
     await TareasService.removeSubtask(session, params.id, params.itemId);

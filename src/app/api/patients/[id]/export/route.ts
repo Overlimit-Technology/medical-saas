@@ -21,7 +21,8 @@ const bodySchema = z.object({ secret: z.string().min(4).max(200) });
  * queda en el Historial (Exportaciones) y en el registro de accesos de la ficha, y se avisa a quien atiende. Las notas
  * de salud mental van solo con su fecha: las entrega quien las escribió.
  */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["ADMIN"]);

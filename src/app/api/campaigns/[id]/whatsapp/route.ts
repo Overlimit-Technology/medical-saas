@@ -10,7 +10,7 @@ import { sendTemplateSchema } from "@/server/chat-meta/metaTemplates";
 
 export const dynamic = "force-dynamic";
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 type AdminSession = Awaited<ReturnType<typeof requireMetaCampaigns>>;
 
 const sendSchema = sendTemplateSchema.pick({ templateName: true, language: true, params: true }).extend({
@@ -48,7 +48,8 @@ async function eligibleRecipients({ clinicId, userId }: AdminSession) {
   });
 }
 
-export async function GET(req: Request, { params }: Params) {
+export async function GET(req: Request, props: Params) {
+  const params = await props.params;
   try {
     const session = await requireMetaCampaigns(req, { mutating: false });
     await checkCampaign(session, params.id);
@@ -61,7 +62,8 @@ export async function GET(req: Request, { params }: Params) {
   }
 }
 
-export async function POST(req: Request, { params }: Params) {
+export async function POST(req: Request, props: Params) {
+  const params = await props.params;
   try {
     const session = await requireMetaCampaigns(req, { mutating: true });
     await checkCampaign(session, params.id);

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 // Acciones reversibles sobre una sede: suspender, reactivar, extender/terminar prueba, marcar morosa/cancelada.
 // No existe accion para borrar una sede.
-export async function POST(req: Request, context: { params: { clinicId: string } }) {
+export async function POST(req: Request, context: { params: Promise<{ clinicId: string }> }) {
   const g = await requireSuperAdmin();
   if (!g.ok) return g.response;
 
@@ -17,7 +17,7 @@ export async function POST(req: Request, context: { params: { clinicId: string }
   if (!parsed.success) return jsonError("Acción inválida.", 400);
 
   const clinic = await prisma.clinic.findUnique({
-    where: { id: context.params.clinicId },
+    where: { id: (await context.params).clinicId },
     select: {
       id: true,
       name: true,

@@ -18,7 +18,7 @@ Constantes en `src/server/auth/sharedDevice.ts`: maximo 6 perfiles por equipo, c
 
 ## Mecanica
 
-- `mg_session` sigue siendo la **unica sesion viva** (perfil activo). El middleware no cambia.
+- `mg_session` sigue siendo la **unica sesion viva** (perfil activo). El proxy (`src/proxy.ts`) no cambia.
 - `mg_device` (httpOnly, firmada con `SESSION_SECRET`, sameSite lax, secure en produccion) guarda solo la lista de perfiles estacionados: `{userId, nombre visible, rol, lastAuthAt}` y la sede. No contiene credenciales ni permisos (menos de 1 KB con 6 perfiles).
 - En cada cambio la sesion se **reconstruye desde la BD** (rol y permisos actuales, no los de la cookie).
 - La vigencia de `mg_session` en modo compartido es `min(8 h, lastAuthAt + horasMaximas)`: aunque el navegador quede abierto, la sesion expira y exige contrasena.

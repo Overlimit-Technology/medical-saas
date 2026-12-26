@@ -7,14 +7,15 @@ import { MetaChatService } from "@/server/chat-meta/MetaChatService";
 import { errorResponse, requireMetaChat } from "@/server/chat-meta/metaApi";
 import { isCrmDemoMode } from "@/server/chat-meta/crmMode";
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
 const schema = z.object({
   sendAt: z.string().datetime(),
   text: z.string().trim().min(1).max(4096),
 });
 
-export async function GET(req: Request, { params }: Params) {
+export async function GET(req: Request, props: Params) {
+  const params = await props.params;
   try {
     const { clinicId } = await requireMetaChat(req, { mutating: false });
     const items = await prisma.crmScheduledMessage.findMany({
@@ -29,7 +30,8 @@ export async function GET(req: Request, { params }: Params) {
   }
 }
 
-export async function POST(req: Request, { params }: Params) {
+export async function POST(req: Request, props: Params) {
+  const params = await props.params;
   try {
     const { clinicId, userId } = await requireMetaChat(req, { mutating: true });
     if (!process.env.CRON_SECRET || !process.env.CLINICAL_DATA_KEY) return NextResponse.json({ ok: false, error: "La programación aún no está habilitada en este entorno." }, { status: 503 });
@@ -56,7 +58,8 @@ export async function POST(req: Request, { params }: Params) {
   }
 }
 
-export async function DELETE(req: Request, { params }: Params) {
+export async function DELETE(req: Request, props: Params) {
+  const params = await props.params;
   try {
     const { clinicId } = await requireMetaChat(req, { mutating: true });
     const id = new URL(req.url).searchParams.get("id") ?? "";

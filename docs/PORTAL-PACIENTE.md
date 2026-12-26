@@ -35,7 +35,7 @@ Usa los mismos límites que el registro. Los códigos llevan un propósito (`SIG
 
 ## Subdominios por clínica
 
-Con la variable `PORTAL_ROOT_DOMAIN=zensya.cl`, `revitamed.zensya.cl` muestra el portal de la sede con enlace `revitamed`. El middleware reescribe `revitamed.zensya.cl/citas` a `/portal/revitamed/citas`. En un subdominio de portal la app del equipo no responde: cualquier ruta cae dentro del portal.
+Con la variable `PORTAL_ROOT_DOMAIN=zensya.cl`, `revitamed.zensya.cl` muestra el portal de la sede con enlace `revitamed`. El proxy (`src/proxy.ts`) reescribe `revitamed.zensya.cl/citas` a `/portal/revitamed/citas`. En un subdominio de portal la app del equipo no responde: cualquier ruta cae dentro del portal.
 
 Para activarlo en producción:
 1. En Vercel → proyecto → Settings → Domains, agrega `*.zensya.cl`. Vercel pide que el dominio use sus nameservers para emitir el certificado comodín.
@@ -62,7 +62,7 @@ Cada sección es una página propia y el menú marca en cuál está el paciente.
 
 - **Sesión.** La sesión del paciente usa la cookie `zs_portal`. Es distinta de la del equipo (`mg_session`) y se firma con una llave derivada de `SESSION_SECRET`, así que una nunca sirve como la otra.
 - **Acceso a datos.** Cada consulta filtra por la sede y por el paciente de la sesión.
-- **Rutas.** Las del portal (`/portal/*` y `/api/portal/*`) son públicas en el middleware y cada una valida su propia sesión. La ruta del equipo `/portal-paciente` sigue protegida.
+- **Rutas.** Las del portal (`/portal/*` y `/api/portal/*`) son públicas en el proxy (`src/proxy.ts`) y cada una valida su propia sesión. La ruta del equipo `/portal-paciente` sigue protegida.
 
 ## Variables de entorno
 

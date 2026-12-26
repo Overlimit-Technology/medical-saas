@@ -6,7 +6,8 @@ import { agreementFail, badRequest, tariffSchema } from "@/server/agreements/agr
 export const dynamic = "force-dynamic";
 
 /** GC05 · POST: agrega una tarifa al convenio (rechaza vigencias que se cruzan con otra de la misma prestación). */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const body = tariffSchema.safeParse(await req.json().catch(() => null));

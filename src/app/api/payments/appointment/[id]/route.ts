@@ -6,7 +6,8 @@ import { appointmentDeposit } from "@/server/payments/RefundService";
 export const dynamic = "force-dynamic";
 
 /** 3.3 · ¿La cita tiene un abono pagado en línea? (para preguntar «¿Devolver el abono?» al cancelar). */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const deposit = await appointmentDeposit(session.clinicId, params.id);

@@ -5,7 +5,8 @@ import { budgetFail, budgetInputSchema, budgetSession } from "@/server/budgets/b
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: Request, { params }: { params: { budgetId: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ budgetId: string }> }) {
+  const params = await props.params;
   try {
     const session = await budgetSession("view");
     return NextResponse.json({ ok: true, budget: await BudgetService.get(session.clinicId, params.budgetId) }, { headers: { "Cache-Control": "no-store" } });
@@ -15,7 +16,8 @@ export async function GET(_req: Request, { params }: { params: { budgetId: strin
 }
 
 /** GC08 · Edita un borrador (lo enviado ya no cambia). */
-export async function PATCH(req: Request, { params }: { params: { budgetId: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ budgetId: string }> }) {
+  const params = await props.params;
   try {
     const session = await budgetSession("edit");
     const body = budgetInputSchema.extend({ patientId: z.string().min(1).max(60) }).safeParse(await req.json().catch(() => null));
@@ -28,7 +30,8 @@ export async function PATCH(req: Request, { params }: { params: { budgetId: stri
 }
 
 /** GC08 · Borra un borrador. */
-export async function DELETE(_req: Request, { params }: { params: { budgetId: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ budgetId: string }> }) {
+  const params = await props.params;
   try {
     const session = await budgetSession("edit");
     await BudgetService.discard(session, params.budgetId);

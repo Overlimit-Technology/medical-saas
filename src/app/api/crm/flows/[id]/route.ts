@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 const statusSchema = z.object({ action: z.literal("status"), status: z.enum(["draft", "active", "paused"]) });
 
 /** GET -> el flujo con su lienzo. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "LEADS");
@@ -20,7 +21,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 /** PATCH -> { action: "status", status } cambia el estado; cualquier otro cuerpo guarda el flujo. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "LEADS");
@@ -36,7 +38,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "LEADS");

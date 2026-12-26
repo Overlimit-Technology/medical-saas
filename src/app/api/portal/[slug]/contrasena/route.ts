@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({ current: z.string().min(1).max(120), next: z.string().min(8).max(120) });
 
-export async function POST(req: Request, { params }: { params: { slug: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "portalAuth")) return tooMany();
     const ctx = await requirePortalApi(params.slug);

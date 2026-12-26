@@ -7,7 +7,8 @@ import { landingFail } from "@/server/landing/http";
 export const dynamic = "force-dynamic";
 
 /** F-048 · GET → la página con sus bloques y los datos de la clínica para la vista previa. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const [item, clinic] = await Promise.all([LandingPagesService.get(session, params.id), LandingPagesService.previewClinic(session.clinicId)]);
@@ -26,7 +27,8 @@ const patchSchema = z.object({
 });
 
 /** F-048 · PATCH {title?, blocks?} guarda; {published} publica o despublica; {archived} archiva o restaura. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (Number(req.headers.get("content-length") ?? 0) > 200_000) return NextResponse.json({ ok: false, error: "La página es demasiado grande." }, { status: 413 });
     const session = await requireClinicSession();

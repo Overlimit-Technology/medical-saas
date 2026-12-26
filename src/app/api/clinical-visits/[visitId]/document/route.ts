@@ -14,7 +14,8 @@ import { historyFail } from "@/server/clinical/historyHttp";
 export const dynamic = "force-dynamic";
 
 /** Una atención firmada, tal como quedó, con sus correcciones. Acepta el id de la atención o el de su cita. */
-export async function GET(req: Request, { params }: { params: { visitId: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ visitId: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     if (!canSeeClinical(session)) throw new Error("Acceso denegado.");

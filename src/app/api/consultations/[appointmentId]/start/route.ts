@@ -8,7 +8,8 @@ import { clinicalError } from "@/server/clinical/clinicalRoute";
 
 // POST /api/consultations/:appointmentId/start -> abre el encuentro clinico con el tipo de atencion elegido.
 // Es idempotente: volver a entrar a una consulta abierta devuelve la misma.
-export async function POST(req: Request, { params }: { params: { appointmentId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ appointmentId: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["DOCTOR"]);

@@ -36,14 +36,14 @@ export async function apiError(error: unknown, fallback: string) {
   const unexpected = classifyUnexpected(error);
   if (unexpected && !unexpected.report) return NextResponse.json({ ok: false, error: unexpected.message }, { status: unexpected.status });
   if (unexpected?.report) {
-    await reportErrorNow(error, { source: "api", route: currentRoute() ?? fallback, status: 500 });
+    await reportErrorNow(error, { source: "api", route: (await currentRoute()) ?? fallback, status: 500 });
     return NextResponse.json({ ok: false, error: `${fallback} Ya quedó registrado para revisarlo.` }, { status: 500 });
   }
   const message = error instanceof Error ? error.message : fallback;
   const lower = message.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); // sin tildes, para comparar
   // QA sesión 10: si falta un servicio externo (p. ej. la base del chat), no mostrar el texto técnico.
   if (lower.includes("mongodb") || lower.includes("mongoserver") || lower.includes("econnrefused")) {
-    await reportErrorNow(error, { source: "api", route: currentRoute() ?? fallback, status: 503 });
+    await reportErrorNow(error, { source: "api", route: (await currentRoute()) ?? fallback, status: 503 });
     return NextResponse.json(
       { ok: false, error: "Esta sección no está disponible en este momento. Inténtalo más tarde o avísale al administrador." },
       { status: 503 }

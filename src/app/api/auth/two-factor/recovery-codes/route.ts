@@ -9,7 +9,7 @@ export async function POST(req: Request) {
     const { user } = await currentTwoFactorUser();
     const body = (await req.json().catch(() => null)) as { password?: unknown } | null;
     await assertCurrentPassword(user, body?.password, req);
-    const meta = requestMeta(req);
+    const meta = await requestMeta(req);
     const recoveryCodes = await regenerateRecoveryCodes({ userId: user.id, ip: meta.ip, userAgent: meta.userAgent });
     return NextResponse.json({ ok: true, recoveryCodes }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

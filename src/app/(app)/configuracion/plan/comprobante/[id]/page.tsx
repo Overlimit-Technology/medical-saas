@@ -12,7 +12,8 @@ const date = (d: Date) => new Intl.DateTimeFormat("es-CL", { timeZone: "America/
 const METHOD: Record<string, string> = { CARD: "Tarjeta (Flow)", TRANSFER: "Transferencia", CASH: "Efectivo", OTHER: "Otro" };
 
 /** 3.5 · Comprobante de un pago de la suscripción (imprimible). Solo administración de la propia sede. */
-export default async function ReceiptPage({ params }: { params: { id: string } }) {
+export default async function ReceiptPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await requireClinicSession();
   if (session.role !== "ADMIN" && !session.isSuperAdmin) redirect("/sin-acceso");
   const p = await paymentReceipt(session.clinicId, params.id);

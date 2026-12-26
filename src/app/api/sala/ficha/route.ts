@@ -63,7 +63,7 @@ export async function POST(req: Request) {
       await ClinicalAccessService.log({ ...entry, action: "CLOSE" });
       // Quien reemplaza pierde el acceso al cerrar.
       if (grant.replacementId) {
-        clearSala();
+        await clearSala();
         return ok(null);
       }
     }
@@ -78,7 +78,7 @@ export async function DELETE(req: Request) {
   try {
     const session = await salaSession();
     const claims = await readSala(session);
-    clearSala();
+    await clearSala();
     if (claims) {
       const appt = await prisma.appointment.findFirst({ where: { id: claims.a, clinicId: session.clinicId }, select: { patientId: true } });
       await ClinicalAccessService.log({ clinicId: session.clinicId, patientId: appt?.patientId ?? "-", userId: claims.u, action: "LOCK", resource: "sala", resourceId: claims.a, req });

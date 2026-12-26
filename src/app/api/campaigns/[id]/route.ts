@@ -7,7 +7,8 @@ import { eventErrorResponse } from "@/server/events/http";
 export const dynamic = "force-dynamic";
 
 /** GET /api/campaigns/:id -> campaña con sus cifras por evento, promoción y canal. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "LEADS");
@@ -30,7 +31,8 @@ const updateSchema = z.object({
 const patchSchema = z.union([z.object({ action: z.enum(["archive", "unarchive"]) }), updateSchema]);
 
 /** PATCH /api/campaigns/:id -> { action: "update", ...campos } | { action: "archive" | "unarchive" }. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const body = patchSchema.parse(await req.json());

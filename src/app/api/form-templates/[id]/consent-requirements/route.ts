@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 const schema = z.object({ treatmentIds: z.array(z.string().min(1)).max(200), attentionTypeKeys: z.array(z.string().min(1).max(120)).max(50) });
 
 /** PA04 · Tratamientos y tipos de atención que piden este consentimiento. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["ADMIN", "DOCTOR"]);
@@ -19,7 +20,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   }
 }
 
-export async function PUT(req: Request, { params }: { params: { id: string } }) {
+export async function PUT(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["ADMIN"]);

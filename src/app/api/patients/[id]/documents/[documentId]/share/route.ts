@@ -10,7 +10,11 @@ export const runtime = "nodejs";
 const schema = z.object({ via: z.enum(["email", "portal"]), remove: z.boolean().optional() });
 
 /** PA07 · Envía el documento por correo al paciente o lo publica (o quita) en su portal. */
-export async function POST(req: Request, { params }: { params: { id: string; documentId: string } }) {
+export async function POST(
+  req: Request,
+  props: { params: Promise<{ id: string; documentId: string }> }
+) {
+  const params = await props.params;
   try {
     const { session, actor, needsReason } = await documentSession("edit", params.id);
     const body = schema.safeParse(await req.json().catch(() => null));

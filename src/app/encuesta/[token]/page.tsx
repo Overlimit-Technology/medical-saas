@@ -20,7 +20,8 @@ async function load(token: string): Promise<PublicSurveyData | null> {
   }
 }
 
-export default async function SurveyPage({ params }: { params: { token: string } }) {
+export default async function SurveyPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const data = await load(params.token);
   if (!data) {
     return (

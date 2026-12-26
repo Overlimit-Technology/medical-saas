@@ -5,7 +5,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** GC08 · PDF del presupuesto: vista previa del borrador o el que se envió. */
-export async function GET(_req: Request, { params }: { params: { budgetId: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ budgetId: string }> }) {
+  const params = await props.params;
   try {
     const session = await budgetSession("view");
     const { buffer, name } = await BudgetService.file(session, params.budgetId);

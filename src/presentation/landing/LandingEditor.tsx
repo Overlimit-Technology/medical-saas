@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, Archive, ChevronLeft, Copy, ExternalLink, Eye, Imag
 import { Badge, Button, Card, Field, Input, Select, Textarea } from "@/presentation/ui";
 import { Loading, Notice } from "@/presentation/ui/zs";
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
+import { useSiteOrigin } from "@/presentation/common/useSiteOrigin";
 import { BLOCK_LABEL, CTA_LABEL, emptyBlock, LANDING_MAX_BLOCKS, type CtaTarget, type LandingBlock, type LandingBlockKind } from "@/lib/landing/landingBlocks";
 import type { LandingDto } from "@/server/landing/LandingPagesService";
 import LandingView, { type LandingClinic } from "./LandingView";
@@ -184,6 +185,7 @@ function BlockForm({ block, onChange }: { block: LandingBlock; onChange: (b: Lan
 /** F-048 · Editor de una landing: bloques a la izquierda, vista previa en vivo a la derecha. */
 export default function LandingEditor({ id }: { id: string }) {
   const toast = useToast();
+  const origin = useSiteOrigin();
   const confirm = useConfirm();
   const [page, setPage] = useState<LandingDto | null>(null);
   const [clinic, setClinic] = useState<LandingClinic | null>(null);
@@ -281,7 +283,7 @@ export default function LandingEditor({ id }: { id: string }) {
     setDirty(true);
   };
 
-  const link = page ? `${typeof window === "undefined" ? "" : window.location.origin}/l/${page.slug}` : "";
+  const link = page ? `${origin}/l/${page.slug}` : "";
 
   if (error && !page) return <Notice tone="err">{error}</Notice>;
   if (!page || !clinic) return <Loading />;

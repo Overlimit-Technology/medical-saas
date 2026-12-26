@@ -5,10 +5,11 @@ import { errorResponse, requireMetaChat } from "@/server/chat-meta/metaApi";
 
 export const dynamic = "force-dynamic";
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
 // Ficha lateral: paciente vinculado y sus ultimas citas (solo de la sede de la sesion).
-export async function GET(req: Request, { params }: Params) {
+export async function GET(req: Request, props: Params) {
+  const params = await props.params;
   try {
     const session = await requireMetaChat(req, { mutating: false });
     const card = await getContactCard(session, params.id);
@@ -21,7 +22,8 @@ export async function GET(req: Request, { params }: Params) {
 const linkSchema = z.object({ patientId: z.string().min(1).max(64).nullable() });
 
 // Vincula (o desvincula) el contacto con un paciente de la sede.
-export async function PUT(req: Request, { params }: Params) {
+export async function PUT(req: Request, props: Params) {
+  const params = await props.params;
   try {
     const session = await requireMetaChat(req, { mutating: true });
     const parsed = linkSchema.safeParse(await req.json().catch(() => null));

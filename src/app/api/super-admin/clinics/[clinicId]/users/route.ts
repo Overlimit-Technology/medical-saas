@@ -3,7 +3,7 @@ import { apiError } from "@/server/http/apiError";
 import { prisma } from "@/lib/prisma";
 import { requireAuthSession } from "@/server/auth/requireSession";
 
-export async function GET(_: Request, context: { params: { clinicId: string } }) {
+export async function GET(_: Request, context: { params: Promise<{ clinicId: string }> }) {
   try {
     const session = await requireAuthSession();
     if (!session.isSuperAdmin) {
@@ -11,7 +11,7 @@ export async function GET(_: Request, context: { params: { clinicId: string } })
     }
 
     const clinic = await prisma.clinic.findUnique({
-      where: { id: context.params.clinicId },
+      where: { id: (await context.params).clinicId },
       select: { id: true, name: true, city: true, isActive: true },
     });
 

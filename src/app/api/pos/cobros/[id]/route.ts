@@ -7,7 +7,8 @@ import { cancelCharge, chargeStatus, reverseCharge } from "@/server/pos/PosServi
 export const dynamic = "force-dynamic";
 
 /** GET -> estado del intento (consulta al proveedor y marca el timeout si corresponde). */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     return NextResponse.json({ ok: true, data: await chargeStatus(session, params.id) });
@@ -17,7 +18,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 /** POST {action: cancel | reverse} */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const parsed = z.object({ action: z.enum(["cancel", "reverse"]) }).safeParse(await req.json().catch(() => null));

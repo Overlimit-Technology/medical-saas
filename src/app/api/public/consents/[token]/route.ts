@@ -4,7 +4,8 @@ import { ConsentError, ConsentRequestService } from "@/server/consents/ConsentRe
 export const dynamic = "force-dynamic";
 
 /** PA04 · Página de firma (pública): sede, título y qué dato se pide para verificar. Sin datos del paciente. */
-export async function GET(_req: Request, { params }: { params: { token: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   try {
     return NextResponse.json({ ok: true, ...(await ConsentRequestService.publicInfo(params.token)) }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

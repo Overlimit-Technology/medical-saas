@@ -6,7 +6,8 @@ import { ApiAuthError, ApiKeyService } from "@/server/api/ApiKeyService";
 export const dynamic = "force-dynamic";
 
 /** DELETE · F-062: revoca una llave (deja de funcionar al tiro; queda en la lista como revocada). */
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"]);

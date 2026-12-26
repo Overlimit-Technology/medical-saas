@@ -19,7 +19,8 @@ const schema = z.object({
 const consentError = (error: ConsentError) => NextResponse.json({ ok: false, error: error.message }, { status: error.status });
 
 /** F-019 · GET: texto del consentimiento pendiente del propio paciente (la sesión del portal reemplaza la verificación). */
-export async function GET(req: Request, { params }: { params: { slug: string; id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ slug: string; id: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "read")) return tooMany();
     const ctx = await requirePortalApi(params.slug);
@@ -31,7 +32,8 @@ export async function GET(req: Request, { params }: { params: { slug: string; id
 }
 
 /** F-019 · POST: firma el consentimiento desde el portal. */
-export async function POST(req: Request, { params }: { params: { slug: string; id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ slug: string; id: string }> }) {
+  const params = await props.params;
   try {
     if (Number(req.headers.get("content-length") ?? 0) > 500_000) return NextResponse.json({ ok: false, error: "La firma es demasiado grande." }, { status: 413 });
     if (await isPublicRateLimited(req, "selfService")) return tooMany();

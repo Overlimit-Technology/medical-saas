@@ -6,7 +6,13 @@ import { hasValidPortalSession } from "@/server/portal/PortalService";
 
 export const dynamic = "force-dynamic";
 
-export default async function PortalAccessLayout({ children, params }: { children: React.ReactNode; params: { slug: string } }) {
+export default async function PortalAccessLayout(props: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
+  const params = await props.params;
+
+  const {
+    children
+  } = props;
+
   const clinic = await resolvePortalClinic(params.slug);
   if (!clinic) notFound();
   if (await hasValidPortalSession(params.slug)) redirect(`/portal/${params.slug}`);

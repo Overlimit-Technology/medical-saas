@@ -21,14 +21,14 @@ const serialize = (c: { id: string; month: string; category: string; description
   amount: Number(c.amount),
 });
 
-export async function PATCH(req: Request, context: { params: { id: string } }) {
+export async function PATCH(req: Request, context: { params: Promise<{ id: string }> }) {
   const g = await requireSuperAdmin();
   if (!g.ok) return g.response;
 
   const parsed = patchSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success || Object.keys(parsed.data).length === 0) return jsonError("Datos inválidos.", 400);
 
-  const before = await prisma.platformCost.findUnique({ where: { id: context.params.id }, select });
+  const before = await prisma.platformCost.findUnique({ where: { id: (await context.params).id }, select });
   if (!before) return jsonError("Costo no encontrado.", 404);
 
   const item = await prisma.platformCost.update({ where: { id: before.id }, data: parsed.data, select });
@@ -41,11 +41,11 @@ export async function PATCH(req: Request, context: { params: { id: string } }) {
 }
 
 // Borra solo el registro de un costo de plataforma (no afecta a ninguna sede).
-export async function DELETE(_req: Request, context: { params: { id: string } }) {
+export async function DELETE(_req: Request, context: { params: Promise<{ id: string }> }) {
   const g = await requireSuperAdmin();
   if (!g.ok) return g.response;
 
-  const before = await prisma.platformCost.findUnique({ where: { id: context.params.id }, select });
+  const before = await prisma.platformCost.findUnique({ where: { id: (await context.params).id }, select });
   if (!before) return jsonError("Costo no encontrado.", 404);
 
   await prisma.platformCost.delete({ where: { id: before.id } });

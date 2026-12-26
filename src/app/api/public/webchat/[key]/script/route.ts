@@ -10,7 +10,8 @@ const JS = { "Content-Type": "text/javascript; charset=utf-8" };
  * <script src="https://app.zensya.cl/api/public/webchat/{clave}/script" async></script>.
  * Agrega un botón flotante que abre la ventana del chat (/chat-sitio/{clave}) en un iframe.
  */
-export async function GET(req: Request, { params }: { params: { key: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   const config = await WebChatService.publicConfig(params.key).catch(() => null);
   if (!config) return new Response("/* Chat no disponible */", { headers: JS });
   if (!originAllowed(config.allowedOrigins, req.headers.get("origin") ?? req.headers.get("referer"))) {

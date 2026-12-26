@@ -6,10 +6,11 @@ import { actorOf, dicomError, dicomReader } from "@/server/imaging/dicomRoute";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-type P = { params: { id: string; imagingId: string } };
+type P = { params: Promise<{ id: string; imagingId: string }> };
 
 /** Lecturas de una imagen de la ficha, con quién las escribió y cuándo. */
-export async function GET(_req: Request, { params }: P) {
+export async function GET(_req: Request, props: P) {
+  const params = await props.params;
   try {
     const actor = actorOf(await dicomReader());
     const items = await ImagingReadingService.list(actor, params.imagingId, params.id);
@@ -20,7 +21,8 @@ export async function GET(_req: Request, { params }: P) {
 }
 
 /** Guarda la lectura. Si ya había una, queda la anterior guardada y esta pasa a ser la vigente. */
-export async function POST(req: Request, { params }: P) {
+export async function POST(req: Request, props: P) {
+  const params = await props.params;
   try {
     const actor = actorOf(await dicomReader());
     const parsed = z.object({ text: z.string().max(READING_MAX + 200) }).safeParse(await req.json().catch(() => null));

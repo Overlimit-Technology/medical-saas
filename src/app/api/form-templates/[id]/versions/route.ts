@@ -7,7 +7,8 @@ import { apiError } from "@/server/http/apiError";
 export const dynamic = "force-dynamic";
 
 /** PA07 · Versiones guardadas de una plantilla, con quién y cuándo. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["ADMIN", "DOCTOR"]);

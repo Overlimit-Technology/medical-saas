@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** Sirve un archivo guardado en modo local, solo a la sede que lo subio. */
-export async function GET(req: Request, { params }: { params: { key: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["ADMIN"]);

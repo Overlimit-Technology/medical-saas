@@ -7,7 +7,8 @@ import { saleActionSchema } from "../schemas";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     return NextResponse.json({ ok: true, data: await getSale(session, params.id) });
@@ -17,7 +18,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 /** POST {action: pay | void | refund} */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "CAJA", "edit");

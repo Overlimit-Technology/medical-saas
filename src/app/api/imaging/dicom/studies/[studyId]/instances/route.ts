@@ -7,7 +7,8 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /** PA18 · Confirma instancias ya subidas: el servidor lee su encabezado guardado antes de registrarlas. */
-export async function POST(req: Request, { params }: { params: { studyId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ studyId: string }> }) {
+  const params = await props.params;
   try {
     const session = await dicomWriter();
     const input = confirmSchema.parse(await req.json());

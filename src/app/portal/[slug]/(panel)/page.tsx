@@ -7,7 +7,8 @@ import { PortalService, requirePortalPage } from "@/server/portal/PortalService"
 
 export const dynamic = "force-dynamic";
 
-export default async function PortalInicio({ params }: { params: { slug: string } }) {
+export default async function PortalInicio(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const ctx = await requirePortalPage(params.slug);
   const base = `/portal/${params.slug}`;
   const [appointments, plans, payments] = await Promise.all([

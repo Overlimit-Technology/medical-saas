@@ -359,7 +359,7 @@ function ProfileMenu({
   children,
 }: {
   open: boolean;
-  anchorRef: React.RefObject<HTMLButtonElement>;
+  anchorRef: React.RefObject<HTMLButtonElement | null>;
   collapsed: boolean;
   onClose: () => void;
   children: React.ReactNode;

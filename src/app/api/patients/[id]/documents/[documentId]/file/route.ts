@@ -8,7 +8,11 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** PA07 · PDF de un documento emitido (se ve dentro de la app; los clínicos piden PIN y quedan registrados). */
-export async function GET(req: Request, { params }: { params: { id: string; documentId: string } }) {
+export async function GET(
+  req: Request,
+  props: { params: Promise<{ id: string; documentId: string }> }
+) {
+  const params = await props.params;
   try {
     const { session, actor, needsReason } = await documentSession("view", params.id);
     const meta = await prisma.patientDocument.findFirst({ where: { id: params.documentId, clinicId: session.clinicId, patientId: params.id, deletedAt: null }, select: { clinical: true } });

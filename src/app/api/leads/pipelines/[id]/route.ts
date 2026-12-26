@@ -18,7 +18,8 @@ const updateSchema = z
   .refine((d) => d.name !== undefined || d.isDefault !== undefined || d.folder !== undefined, "No hay nada que cambiar.");
 
 /** PATCH /api/leads/pipelines/:id -> renombrar o marcar como principal. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "LEADS", "edit");
@@ -33,7 +34,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 /** DELETE /api/leads/pipelines/:id -> solo si está vacío y no es el principal. */
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "LEADS", "delete");

@@ -3,8 +3,8 @@ import { PANEL_SLUGS } from "@/lib/settings/catalog";
 
 /**
  * Fuente única de la navegación de Zensya (arquitectura.md, sección 10).
- * De aquí leen la barra lateral, la barra inferior del celular, el buscador Ctrl+K y el middleware.
- * No importa íconos ni React para poder usarse también en el middleware (edge).
+ * De aquí leen la barra lateral, la barra inferior del celular, el buscador Ctrl+K y src/proxy.ts.
+ * No importa íconos ni React para poder usarse también en src/proxy.ts, que corre en cada pedido.
  *
  * Las rutas son las actuales; la sesión 4 las cambia a las definitivas en español (arquitectura.md, sección 8)
  * cambiando solo `href` aquí.
@@ -481,7 +481,7 @@ type RouteRule = { prefix: string; exact?: boolean; check: (ctx: AccessContext) 
 const anyOf = (...ps: Parameters<typeof hasPermission>[2][]) => (ctx: AccessContext) => ps.some((p) => perm(ctx, p));
 
 /**
- * Quién puede abrir cada pantalla (arquitectura.md, sección 7). El middleware aplica esta lista:
+ * Quién puede abrir cada pantalla (arquitectura.md, sección 7). src/proxy.ts aplica esta lista:
  * si una pantalla no está en el menú de la persona, la ruta responde "no tienes acceso".
  * Orden: lo más específico primero. Una ruta sin regla queda abierta para cualquier sesión con sede.
  */

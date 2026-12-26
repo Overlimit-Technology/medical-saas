@@ -19,7 +19,7 @@ export default function ConfigureTwoFactor() {
       <TwoFactorSetup
         doneLabel="Continuar"
         onDone={() => {
-          // La sesión ya se renovó sin la marca pendiente; el middleware lleva a la sede o a la consola.
+          // La sesión ya se renovó sin la marca pendiente; src/proxy.ts lleva a la sede o a la consola.
           router.replace("/elegir-sede");
           router.refresh();
         }}

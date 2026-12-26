@@ -10,7 +10,8 @@ export const maxDuration = 60;
  * PA18 · Única puerta a una imagen DICOM: sesión de la sede y permiso clínico. Se entrega en flujo (sin el tope
  * de 4,5 MB de las respuestas de Vercel) y sin caché compartida. La apertura del estudio ya quedó registrada.
  */
-export async function GET(_req: Request, { params }: { params: { instanceId: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ instanceId: string }> }) {
+  const params = await props.params;
   try {
     const session = await dicomReader();
     const inst = await DicomService.instanceFile(actorOf(session), params.instanceId);

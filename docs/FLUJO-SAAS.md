@@ -107,7 +107,7 @@ npx prisma migrate deploy
 
 ## Cómo se probó
 
-- `tsc` y `next lint` pasan sin errores, y el build de producción compila.
+- `tsc` y `npm run lint` pasan sin errores, y el build de producción compila.
 - Se probó en una base temporal con un admin, una secretaria y un profesional de prueba. Se revisaron capturas en Edge headless de:
   - Vista general, Mi clínica y Configuración;
   - correos, servicios, Boxes y mapa;

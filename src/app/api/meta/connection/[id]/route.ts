@@ -11,7 +11,8 @@ const bodySchema = z
   .refine((v) => v.label !== undefined || v.isDefault !== undefined, "Nada que cambiar.");
 
 /** 2.3 · Nombre del numero y numero por defecto de la sede. Solo ADMIN (cambia una integracion). */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireMetaAdmin(req, { mutating: true });
     const blocked = demoModeBlocked();

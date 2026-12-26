@@ -21,7 +21,8 @@ const patchSchema = z.object({
 });
 
 /** PA17 · PATCH: nombre, cupo, hora, profesional o box (mover la sesión mueve las citas de todos). */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "AGENDA", "edit");
@@ -43,7 +44,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 /** PA17 · DELETE {reason?}: cancela la sesión y las citas de los inscritos, y les avisa. */
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "AGENDA", "edit");

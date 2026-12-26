@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** PA18 · Permisos de subida por lote: firma directa a Cloudinary, o la ruta propia con almacenamiento local. */
-export async function POST(req: Request, { params }: { params: { studyId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ studyId: string }> }) {
+  const params = await props.params;
   try {
     const session = await dicomWriter();
     const input = ticketsSchema.parse(await req.json());
@@ -19,7 +20,8 @@ export async function POST(req: Request, { params }: { params: { studyId: string
 }
 
 /** Solo con IMAGING_STORAGE=local (desarrollo y pruebas): recibe los bytes de una instancia. */
-export async function PUT(req: Request, { params }: { params: { studyId: string } }) {
+export async function PUT(req: Request, props: { params: Promise<{ studyId: string }> }) {
+  const params = await props.params;
   try {
     const session = await dicomWriter();
     const url = new URL(req.url);

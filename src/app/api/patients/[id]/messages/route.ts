@@ -7,7 +7,8 @@ import { MessagingService } from "@/server/messaging/MessagingService";
 export const dynamic = "force-dynamic";
 
 /** PS12 · Mensajes enviados a un paciente (recordatorios, confirmaciones…): canal, estado y motivo, sin el texto. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], ["PATIENTS", "AGENDA"]);

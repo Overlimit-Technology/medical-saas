@@ -6,10 +6,11 @@ import { actorOf, dicomError, dicomReader } from "@/server/imaging/dicomRoute";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-type P = { params: { studyId: string } };
+type P = { params: Promise<{ studyId: string }> };
 
 /** PA18 · Mediciones y anotaciones guardadas del estudio, con autor y fecha. */
-export async function GET(_req: Request, { params }: P) {
+export async function GET(_req: Request, props: P) {
+  const params = await props.params;
   try {
     const session = await dicomReader();
     return NextResponse.json({ ok: true, items: await DicomReviewService.annotations(actorOf(session), params.studyId) }, { headers: { "Cache-Control": "private, no-store" } });
@@ -19,7 +20,8 @@ export async function GET(_req: Request, { params }: P) {
 }
 
 /** Crea o actualiza una medición (por su annotationUID). Solo quien la hizo o un administrador la cambia. */
-export async function PUT(req: Request, { params }: P) {
+export async function PUT(req: Request, props: P) {
+  const params = await props.params;
   try {
     const session = await dicomReader();
     const parsed = z.object({ seriesId: z.string().min(1).max(40), annotation: z.record(z.string(), z.unknown()) }).safeParse(await req.json().catch(() => null));
@@ -30,7 +32,8 @@ export async function PUT(req: Request, { params }: P) {
   }
 }
 
-export async function DELETE(req: Request, { params }: P) {
+export async function DELETE(req: Request, props: P) {
+  const params = await props.params;
   try {
     const session = await dicomReader();
     const uid = new URL(req.url).searchParams.get("uid") ?? "";

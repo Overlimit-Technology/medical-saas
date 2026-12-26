@@ -16,7 +16,11 @@ export const runtime = "nodejs";
  * PA14 · Única puerta al archivo de un estudio de imagenología: sesión de la sede, permiso clínico, el estudio
  * tiene que ser de ese paciente y esa sede, y cada lectura queda en el registro de accesos clínicos.
  */
-export async function GET(req: Request, { params }: { params: { id: string; imagingId: string } }) {
+export async function GET(
+  req: Request,
+  props: { params: Promise<{ id: string; imagingId: string }> }
+) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], ["PATIENTS", "CLINICAL_VISITS"]);

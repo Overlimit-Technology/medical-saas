@@ -10,7 +10,8 @@ export const maxDuration = 60;
 const MAX_DAYS = 731;
 
 /** GET /api/v1/reports/{citas|ingresos|tratamientos|insumos|sedes}?from&to → CSV sin datos de pacientes (último año por omisión). */
-export async function GET(req: Request, { params }: { params: { table: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ table: string }> }) {
+  const params = await props.params;
   return apiV1("reports:read", "GET /api/v1/reports", async (ctx, url) => {
     if (!isReportTable(params.table)) throw new ApiInputError("La tabla debe ser citas, ingresos, tratamientos, insumos o sedes.");
     const day = (name: string, fallback: string) => {

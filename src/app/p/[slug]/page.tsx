@@ -18,7 +18,8 @@ async function load(slug: string): Promise<Data | null> {
 }
 
 /** Título, descripción e imagen para la vista previa del link en WhatsApp, Instagram o un correo. */
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const data = await load(params.slug);
   if (!data) return { title: "Promoción", robots: { index: false, follow: false } };
   const title = `${data.promotion.highlight ? `${data.promotion.highlight} · ` : ""}${data.promotion.title} · ${data.clinic.name}`;
@@ -48,7 +49,11 @@ function Linkified({ text }: { text: string }) {
 }
 
 /** Página pública de una promoción: imagen, lo que se destaca, vigencia y el botón a la reserva online. */
-export default async function PublicPromotionPage({ params, searchParams }: { params: { slug: string }; searchParams: { ref?: string } }) {
+export default async function PublicPromotionPage(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ ref?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const data = await load(params.slug);
   if (!data) {
     return (

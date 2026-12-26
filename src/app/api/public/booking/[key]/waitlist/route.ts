@@ -31,7 +31,8 @@ const bodySchema = z.object({
 });
 
 /** F-016 · «Avísame si se libera una hora» desde la reserva online pública. */
-export async function POST(req: Request, { params }: { params: { key: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "waitlist")) {
       return NextResponse.json({ ok: false, error: "Demasiados intentos. Espera unos minutos o llama a la clínica." }, { status: 429 });

@@ -20,7 +20,8 @@ const bodySchema = z.object({
   interests: z.array(z.enum(INTEREST_KEYS)).max(INTEREST_KEYS.length).optional(),
 });
 
-export async function PATCH(req: Request, { params }: { params: { slug: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   try {
     const ctx = await requirePortalApi(params.slug);
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));

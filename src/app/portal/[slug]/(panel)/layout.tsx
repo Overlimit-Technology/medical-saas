@@ -3,7 +3,13 @@ import { PortalService, requirePortalPage } from "@/server/portal/PortalService"
 
 export const dynamic = "force-dynamic";
 
-export default async function PortalPanelLayout({ children, params }: { children: React.ReactNode; params: { slug: string } }) {
+export default async function PortalPanelLayout(props: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
+  const params = await props.params;
+
+  const {
+    children
+  } = props;
+
   const ctx = await requirePortalPage(params.slug);
   const badges = await PortalService.badges(ctx);
   const { patient, clinic } = ctx;

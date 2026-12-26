@@ -81,12 +81,12 @@ export async function GET() {
     }
 
     // Sesión 8: si el rol o los permisos cambiaron (por ejemplo, al cambiar su perfil), se renueva la
-    // cookie para que el middleware use los nuevos sin tener que volver a entrar. Se conserva el vencimiento.
+    // cookie para que src/proxy.ts use los nuevos sin tener que volver a entrar. Se conserva el vencimiento.
     const raw = await requireAuthSession();
     const same = raw.role === user.role && JSON.stringify([...(raw.permissions ?? [])].sort()) === JSON.stringify([...user.permissions].sort());
     if (!same && process.env.SESSION_SECRET) {
       const value = createSessionCookieValue({ ...raw, role: user.role, permissions: user.permissions, isSuperAdmin: user.isSuperAdmin }, process.env.SESSION_SECRET);
-      cookies().set("mg_session", value, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", expires: new Date(raw.exp * 1000) });
+      (await cookies()).set("mg_session", value, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", expires: new Date(raw.exp * 1000) });
     }
 
     const clinicLabel = await resolveSingleClinicLabel(session.clinicId);

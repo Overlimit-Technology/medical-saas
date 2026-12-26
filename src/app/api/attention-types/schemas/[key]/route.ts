@@ -13,7 +13,8 @@ const saveSchema = z.object({
 });
 
 // GET /api/attention-types/schemas/:key -> ficha de fábrica, la de la sede y sus versiones.
-export async function GET(_req: Request, { params }: { params: { key: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   try {
     const session = await schemaAdminSession();
     const item = await AttentionSchemasService.get(session.clinicId, decodeURIComponent(params.key));
@@ -24,7 +25,8 @@ export async function GET(_req: Request, { params }: { params: { key: string } }
 }
 
 // PUT /api/attention-types/schemas/:key -> guarda una versión nueva del esquema de la sede.
-export async function PUT(req: Request, { params }: { params: { key: string } }) {
+export async function PUT(req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   try {
     const session = await schemaAdminSession();
     const parsed = saveSchema.safeParse(await req.json().catch(() => null));
@@ -37,7 +39,8 @@ export async function PUT(req: Request, { params }: { params: { key: string } })
 }
 
 // DELETE /api/attention-types/schemas/:key?base=N -> vuelve a la ficha de fábrica (queda en el historial).
-export async function DELETE(req: Request, { params }: { params: { key: string } }) {
+export async function DELETE(req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   try {
     const session = await schemaAdminSession();
     const base = Number(new URL(req.url).searchParams.get("base"));

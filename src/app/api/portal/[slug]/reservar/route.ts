@@ -28,7 +28,8 @@ async function bookingClinic(ctx: PortalContext): Promise<PublicClinic> {
 }
 
 /** Horas libres de un profesional en los proximos 14 dias. */
-export async function GET(req: Request, { params }: { params: { slug: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "read")) return tooMany();
     const ctx = await requirePortalApi(params.slug);
@@ -46,7 +47,8 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
 
 const bodySchema = z.object({ doctorId: z.string().min(1).max(60), area: z.string().min(1).max(80).optional(), startAt: z.string().min(10).max(40), treatmentId: z.string().min(1).max(60).optional() });
 
-export async function POST(req: Request, { params }: { params: { slug: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "book")) return tooMany();
     const ctx = await requirePortalApi(params.slug);

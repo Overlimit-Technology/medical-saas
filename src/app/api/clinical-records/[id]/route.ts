@@ -27,7 +27,8 @@ async function openRecord(session: Awaited<ReturnType<typeof requireClinicSessio
   await requireCareAccess(session, record.patientId);
 }
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     if (!canSeeClinical(session)) throw new Error("Acceso denegado.");
@@ -41,7 +42,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   }
 }
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "CLINICAL_VISITS", "edit");

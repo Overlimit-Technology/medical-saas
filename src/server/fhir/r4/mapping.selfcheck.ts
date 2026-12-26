@@ -130,7 +130,6 @@ function run() {
   runAppointmentChecks();
   runObservationChecks();
   // Keep output short so CI logs stay readable.
-  // eslint-disable-next-line no-console
   console.log("FHIR mapping self-check passed.");
 }
 

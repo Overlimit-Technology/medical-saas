@@ -35,7 +35,7 @@ export type SuperAdminAuditInput = {
   note?: string | null;
 };
 
-type AuditDb = Pick<Prisma.TransactionClient, "superAdminAuditLog" | "auditLog">;
+type AuditDb = Pick<Prisma.TransactionClient | typeof prisma, "superAdminAuditLog" | "auditLog">;
 
 function toJson(value: unknown): Prisma.InputJsonValue | typeof Prisma.JsonNull {
   if (value === undefined || value === null) return Prisma.JsonNull;

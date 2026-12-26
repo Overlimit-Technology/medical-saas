@@ -14,7 +14,8 @@ const fail = (error: unknown, fallback: string) =>
   error instanceof WaitlistError ? NextResponse.json({ ok: false, error: error.message }, { status: error.status }) : apiError(error, fallback);
 
 /** PA16 · DELETE /api/waitlist/[id] → sacar de la lista. */
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "AGENDA", "edit");
@@ -29,7 +30,8 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
 const offerSchema = z.object({ startAt: z.string().datetime(), doctorId: z.string().min(1).max(64), minutes: z.number().int().min(5).max(480).default(30) });
 
 /** PA16 · POST /api/waitlist/[id] {startAt, doctorId} → recepción ofrece a mano una hora libre a esta persona. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "AGENDA", "create");
@@ -49,7 +51,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 }
 
 /** PA16 · GET /api/waitlist/[id]?date=YYYY-MM-DD → horas libres de ese día que calzan con la inscripción (para ofrecer a mano). */
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], ["AGENDA"]);

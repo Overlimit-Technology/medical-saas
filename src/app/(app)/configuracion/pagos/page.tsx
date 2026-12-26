@@ -5,7 +5,8 @@ import PaymentsSettings from "@/presentation/settings/pages/PaymentsSettings";
 export const metadata = { title: "Pagos por internet · Zensya" };
 
 /** 3.1 · Configuración › Pagos: conectar Mercado Pago (y luego Klap). Solo administración. */
-export default async function PagosPage({ searchParams }: { searchParams: { ok?: string; error?: string } }) {
+export default async function PagosPage(props: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   const session = await requireClinicSession();
   if (session.role !== "ADMIN" && !session.isSuperAdmin) redirect("/sin-acceso");
   return <PaymentsSettings ok={searchParams.ok ?? null} error={searchParams.error ?? null} />;

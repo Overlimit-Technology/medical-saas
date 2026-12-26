@@ -3,7 +3,8 @@ import { requireClinicSession } from "@/server/auth/requireSession";
 import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
 import { mapErrorToHttpStatus } from "@/server/fhir/r4/response";
 
-export async function PATCH(_req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const ok = await InternalAlertsService.markAsRead(params.id, session.userId);

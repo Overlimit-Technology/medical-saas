@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 const schema = z.object({ answer: z.string().trim().min(1).max(40) });
 
 /** PA04 · Verifica la identidad (fecha de nacimiento o RUT) y devuelve el texto a firmar. */
-export async function POST(req: Request, { params }: { params: { token: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   try {
     const body = schema.safeParse(await req.json().catch(() => null));
     if (!body.success) return NextResponse.json({ ok: false, error: "Escribe el dato que se pide." }, { status: 400 });

@@ -7,7 +7,8 @@ import { parseVisitorStart } from "@/lib/webchat/webChatRules";
 export const dynamic = "force-dynamic";
 
 /** POST { name, email?, phone?, consent: true } -> abre el chat y entrega el token del visitante. */
-export async function POST(req: Request, { params }: { params: { key: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "webchatStart")) return limited();
     const config = await WebChatService.publicConfig(params.key);

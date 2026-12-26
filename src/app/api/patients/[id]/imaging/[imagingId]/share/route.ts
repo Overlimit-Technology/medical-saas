@@ -8,7 +8,11 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** «El paciente lo ve en su portal»: por defecto, no. */
-export async function POST(req: Request, { params }: { params: { id: string; imagingId: string } }) {
+export async function POST(
+  req: Request,
+  props: { params: Promise<{ id: string; imagingId: string }> }
+) {
+  const params = await props.params;
   try {
     const session = await dicomReader();
     const parsed = z.object({ shared: z.boolean() }).safeParse(await req.json().catch(() => null));

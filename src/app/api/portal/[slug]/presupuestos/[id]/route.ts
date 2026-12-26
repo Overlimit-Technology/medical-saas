@@ -8,7 +8,8 @@ import { clientIp } from "@/server/consents/consentHttp";
 export const dynamic = "force-dynamic";
 
 /** GC08 · El paciente acepta (todo o por etapas) o rechaza un presupuesto desde su portal. */
-export async function POST(req: Request, { params }: { params: { slug: string; id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ slug: string; id: string }> }) {
+  const params = await props.params;
   try {
     const ctx = await requirePortalApi(params.slug);
     const body = respondSchema.safeParse(await req.json().catch(() => null));

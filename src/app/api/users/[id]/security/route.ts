@@ -25,7 +25,8 @@ async function findMember(id: string, clinicId: string) {
   });
 }
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["ADMIN"]);
@@ -46,7 +47,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 
 const bodySchema = z.object({ action: z.enum(["unlock", "reset2fa"]) }).strict();
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["ADMIN"]);
@@ -63,7 +65,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         return NextResponse.json({ ok: false, error: "Tu propio segundo factor se gestiona en Mi cuenta › Seguridad." }, { status: 400 });
       }
       if (!user.totp) return NextResponse.json({ ok: false, error: "Esta persona no tiene el segundo factor activo." }, { status: 400 });
-      const meta = requestMeta(req);
+      const meta = await requestMeta(req);
       await resetTwoFactorByAdmin({
         targetUserId: user.id,
         actorId: session.userId,

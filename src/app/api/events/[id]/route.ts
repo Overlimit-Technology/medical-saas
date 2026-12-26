@@ -7,7 +7,8 @@ import { eventErrorResponse, eventInputSchema } from "@/server/events/http";
 export const dynamic = "force-dynamic";
 
 /** GET /api/events/:id -> evento con sus fechas e inscritos. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const data = await EventsService.get(session, params.id);
@@ -20,7 +21,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 const patchSchema = z.union([z.object({ action: z.literal("cancel") }), eventInputSchema.extend({ action: z.literal("update") })]);
 
 /** PATCH /api/events/:id -> { action: "update", ...campos } o { action: "cancel" }. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const body = patchSchema.parse(await req.json());

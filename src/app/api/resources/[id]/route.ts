@@ -21,7 +21,8 @@ const patchSchema = z.object({
 });
 
 /** PA11 · PATCH /api/resources/[id] {name?, status?, notes?} → editar o poner en mantención. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "BOXES", "edit");
@@ -36,7 +37,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 /** PA11 · DELETE /api/resources/[id] → quitar una sala o equipo (sin citas futuras). */
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "BOXES", "delete");

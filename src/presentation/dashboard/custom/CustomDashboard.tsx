@@ -155,7 +155,7 @@ export default function CustomDashboard({ scope = "clinica" }: { scope?: Dashboa
   const [cache, setCache] = useState<Record<string, MetricMap>>({});
   const [fetchError, setFetchError] = useState<string | null>(null);
   const inFlight = useRef(new Set<string>());
-  const saveTimer = useRef<ReturnType<typeof setTimeout>>();
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const layoutRef = useRef<DashboardLayout | null>(null);
   layoutRef.current = layout;
   // Modo edición: `original` es el panel tal como estaba al entrar.

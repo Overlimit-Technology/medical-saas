@@ -15,7 +15,8 @@ const schema = z.object({
 });
 
 /** PATCH · GC06: Administración analiza, registra medidas y cierra (o reabre). */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"]);

@@ -7,7 +7,11 @@ import { selfServiceRules } from "@/server/appointments/SelfService";
 
 export const dynamic = "force-dynamic";
 
-export default async function PortalCitas({ params, searchParams }: { params: { slug: string }; searchParams: { ver?: string } }) {
+export default async function PortalCitas(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ ver?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const ctx = await requirePortalPage(params.slug);
   const base = `/portal/${params.slug}/citas`;
   const [all, rules] = await Promise.all([PortalService.appointments(ctx), selfServiceRules(ctx.clinic.clinicId)]);

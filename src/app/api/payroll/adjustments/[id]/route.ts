@@ -6,7 +6,8 @@ import { payrollFail } from "@/server/professional-payouts/payrollHttp";
 export const dynamic = "force-dynamic";
 
 /** GC03 · DELETE: anula un ajuste (no se borra; queda en el historial). */
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     await voidAdjustment(session, params.id);

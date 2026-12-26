@@ -18,7 +18,8 @@ const querySchema = z.object({
 });
 
 /** Horas disponibles. Se calculan en el servidor con la agenda real. */
-export async function GET(req: Request, { params }: { params: { key: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "read")) {
       return NextResponse.json({ ok: false, error: "Demasiadas solicitudes." }, { status: 429 });

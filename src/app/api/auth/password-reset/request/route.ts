@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "Escribe un correo válido." }, { status: 400 });
   }
-  const meta = requestMeta(req);
+  const meta = await requestMeta(req);
   const origin = trustedAppOrigin(req);
   try {
     if (origin) {

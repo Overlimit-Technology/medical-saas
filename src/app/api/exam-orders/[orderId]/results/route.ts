@@ -17,7 +17,8 @@ const dataSchema = z.object({
 });
 
 /** GC04 · Adjunta un resultado: formulario con `data` (JSON) y, si hay, `file` (PDF, hasta 15 MB). */
-export async function POST(req: Request, { params }: { params: { orderId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ orderId: string }> }) {
+  const params = await props.params;
   try {
     const session = await examSession({ orderId: params.orderId });
     const form = await req.formData().catch(() => null);

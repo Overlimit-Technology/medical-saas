@@ -12,7 +12,8 @@ const PLAN_STATUS = {
   CANCELLED: { label: "Cancelado", tone: "off" },
 } as const;
 
-export default async function PortalTratamiento({ params }: { params: { slug: string } }) {
+export default async function PortalTratamiento(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const ctx = await requirePortalPage(params.slug);
   const [plans, budgets] = await Promise.all([PortalService.plans(ctx), BudgetService.portalList(ctx.clinic.clinicId, ctx.patient.id)]);
 

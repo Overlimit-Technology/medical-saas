@@ -7,7 +7,8 @@ import SimulatedCheckout from "@/presentation/payments/SimulatedCheckout";
 export const dynamic = "force-dynamic";
 
 /** 3.1 · Página de pago del modo de prueba (reemplaza al checkout real en desarrollo). */
-export default async function PagoSimulado({ params }: { params: { id: string } }) {
+export default async function PagoSimulado(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   if (!simulatedAllowed()) notFound();
   const payment = await prisma.payment.findUnique({ where: { id: params.id }, select: { id: true, amount: true, title: true, status: true } });
   if (!payment) notFound();

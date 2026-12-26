@@ -5,7 +5,7 @@ import { errorResponse, requireMetaChat } from "@/server/chat-meta/metaApi";
 
 export const dynamic = "force-dynamic";
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
 const bodySchema = z.object({
   professionalId: z.string().min(1).max(64),
@@ -16,7 +16,8 @@ const bodySchema = z.object({
 });
 
 // "Agendar cita" desde la ficha lateral (requiere permiso de agenda en modo real).
-export async function POST(req: Request, { params }: Params) {
+export async function POST(req: Request, props: Params) {
+  const params = await props.params;
   try {
     const session = await requireMetaChat(req, { mutating: true });
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));

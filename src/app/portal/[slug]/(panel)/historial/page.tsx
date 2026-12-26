@@ -6,7 +6,11 @@ import { PortalService, requirePortalPage } from "@/server/portal/PortalService"
 
 export const dynamic = "force-dynamic";
 
-export default async function PortalHistorial({ params, searchParams }: { params: { slug: string }; searchParams: { esp?: string } }) {
+export default async function PortalHistorial(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ esp?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const ctx = await requirePortalPage(params.slug);
   const base = `/portal/${params.slug}/historial`;
   const now = new Date();

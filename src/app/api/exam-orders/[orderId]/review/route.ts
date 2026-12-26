@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 const schema = z.object({ note: z.string().max(2000).nullish() });
 
 /** GC04 · El profesional marca el resultado como revisado (con una nota opcional, cifrada). */
-export async function POST(req: Request, { params }: { params: { orderId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ orderId: string }> }) {
+  const params = await props.params;
   try {
     const session = await examSession({ orderId: params.orderId });
     const body = schema.safeParse(await req.json().catch(() => ({})));

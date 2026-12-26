@@ -12,9 +12,9 @@ Este documento explica como esta compuesto el software, que stack usa, como se o
   - `ZENSYA`: nombre visible en UI, correos y algunos textos de negocio.
 
 ## 2. Stack Tecnico
-- Frontend: `Next.js 14.2.35`, `React 18`, `TypeScript 5`, `Tailwind CSS 3.4.1`.
+- Frontend: `Next.js 16`, `React 19`, `TypeScript 5`, `Tailwind CSS 3.4.1`.
 - Backend HTTP: `Next.js Route Handlers` dentro de `src/app/api`.
-- ORM y acceso relacional: `Prisma 7.1.0` con `@prisma/adapter-pg` + `pg`.
+- ORM y acceso relacional: `Prisma 7` con `@prisma/adapter-pg` + `pg`.
 - Base de datos principal: `PostgreSQL`.
 - Base de datos secundaria: `MongoDB` para mensajeria interna y Meta inbox.
 - Validacion: `Zod`.
@@ -113,7 +113,7 @@ Archivos clave:
 - `src/server/auth/mgSession.ts`
 - `src/server/clinics/mgClinic.ts`
 - `src/server/auth/requireSession.ts`
-- `src/middleware.ts`
+- `src/proxy.ts`
 
 ### 6.2 Multi-sede
 La multi-tenencia se apoya en:

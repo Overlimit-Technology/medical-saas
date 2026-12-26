@@ -1,5 +1,6 @@
 import PortalLogin from "@/presentation/portal/PortalLogin";
 
-export default function PortalIngresar({ params }: { params: { slug: string } }) {
+export default async function PortalIngresar(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   return <PortalLogin slug={params.slug} />;
 }

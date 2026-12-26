@@ -6,7 +6,8 @@ import { agreementFail, badRequest, receivableActionSchema } from "@/server/agre
 export const dynamic = "force-dynamic";
 
 /** GC05 · PATCH: marca la cuenta como facturada (N.º de factura), pagada o la vuelve a «por facturar». Administración. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const body = receivableActionSchema.safeParse(await req.json().catch(() => null));

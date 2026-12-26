@@ -15,7 +15,8 @@ const schema = z.discriminatedUnion("action", [
 ]);
 
 /** POST /api/enlace/[token]/citas/[id] {action} -> el paciente confirma, cancela o cambia la hora de su propia cita. */
-export async function POST(req: Request, { params }: { params: { token: string; id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ token: string; id: string }> }) {
+  const params = await props.params;
   if (await isPublicRateLimited(req, "selfService")) return NextResponse.json({ ok: false, error: "Demasiados intentos. Espera unos minutos." }, { status: 429 });
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ ok: false, error: "Acción inválida." }, { status: 400 });

@@ -8,7 +8,8 @@ import FlowEditor from "@/presentation/crm/automatizaciones/editor/FlowEditor";
 export const metadata = { title: "Editor de flujo · CRM · Zensya" };
 
 /** Editor de un flujo a pantalla completa (D-177). Solo administración. */
-export default async function FlowEditorPage({ params }: { params: { id: string } }) {
+export default async function FlowEditorPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await requireClinicSession();
   const admin = canRunCampaigns(session);
   if (!admin || !hasPermission(session.role, session.permissions, "LEADS", session.isSuperAdmin)) redirect("/sin-acceso");

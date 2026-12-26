@@ -81,7 +81,7 @@ export async function issueStaffSession(userId: string) {
     },
     secret(),
   );
-  cookies().set("mg_session", value, { ...cookieBase(), expires: new Date(exp * 1000) });
+  (await cookies()).set("mg_session", value, { ...cookieBase(), expires: new Date(exp * 1000) });
   return { user, mfaSetup };
 }
 
@@ -92,26 +92,26 @@ type PendingPayload = { u: string; sv: number; exp: number };
 export async function setPendingTwoFactor(userId: string, sessionVersion: number) {
   const exp = nowSeconds() + PENDING_TTL_SECONDS;
   const value = await signPayload({ u: userId, sv: sessionVersion, exp, k: "mfa" }, secret());
-  cookies().set(PENDING_COOKIE, value, { ...cookieBase(), expires: new Date(exp * 1000) });
+  (await cookies()).set(PENDING_COOKIE, value, { ...cookieBase(), expires: new Date(exp * 1000) });
 }
 
 export async function readPendingTwoFactor(): Promise<PendingPayload | null> {
-  const raw = cookies().get(PENDING_COOKIE)?.value;
+  const raw = (await cookies()).get(PENDING_COOKIE)?.value;
   const payload = await verifyPayload<{ u: string; sv: number; exp: number; k: string }>(raw, secret());
   if (!payload || payload.k !== "mfa" || typeof payload.u !== "string" || typeof payload.exp !== "number") return null;
   if (payload.exp <= nowSeconds()) return null;
   return { u: payload.u, sv: Number(payload.sv) || 0, exp: payload.exp };
 }
 
-export function clearPendingTwoFactor() {
-  cookies().set(PENDING_COOKIE, "", { ...cookieBase(), expires: new Date(0) });
+export async function clearPendingTwoFactor() {
+  (await cookies()).set(PENDING_COOKIE, "", { ...cookieBase(), expires: new Date(0) });
 }
 
 // ---------- Equipo recordado ----------
 
 /** Un equipo con perfiles compartidos (cookie `mg_device`) nunca se recuerda. */
-export function isSharedDevice() {
-  return Boolean(cookies().get(DEVICE_COOKIE_NAME)?.value);
+export async function isSharedDevice() {
+  return Boolean((await cookies()).get(DEVICE_COOKIE_NAME)?.value);
 }
 
 export async function setTrustedDevice(user: { id: string; sessionVersion: number; enabledAt: Date }) {
@@ -120,12 +120,12 @@ export async function setTrustedDevice(user: { id: string; sessionVersion: numbe
     { u: user.id, sv: user.sessionVersion, t: Math.floor(user.enabledAt.getTime() / 1000), exp, k: "trust" },
     secret(),
   );
-  cookies().set(TRUST_COOKIE, value, { ...cookieBase(), expires: new Date(exp * 1000) });
+  (await cookies()).set(TRUST_COOKIE, value, { ...cookieBase(), expires: new Date(exp * 1000) });
 }
 
 export async function isTrustedDevice(user: { id: string; sessionVersion: number; enabledAt: Date }) {
-  if (isSharedDevice()) return false;
-  const raw = cookies().get(TRUST_COOKIE)?.value;
+  if (await isSharedDevice()) return false;
+  const raw = (await cookies()).get(TRUST_COOKIE)?.value;
   const p = await verifyPayload<{ u: string; sv: number; t: number; exp: number; k: string }>(raw, secret());
   if (!p || p.k !== "trust" || typeof p.exp !== "number" || p.exp <= nowSeconds()) return false;
   return p.u === user.id && p.sv === user.sessionVersion && p.t === Math.floor(user.enabledAt.getTime() / 1000);

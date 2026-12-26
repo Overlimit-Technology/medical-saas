@@ -6,12 +6,13 @@ import { errorResponse, requireMetaChat } from "@/server/chat-meta/metaApi";
 
 export const dynamic = "force-dynamic";
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
 const bodySchema = z.object({ text: z.string().trim().min(1).max(1000) });
 
 // Solo modo prototipo: simula que el contacto escribe (no leidos, ventana de 24 h, reapertura).
-export async function POST(req: Request, { params }: Params) {
+export async function POST(req: Request, props: Params) {
+  const params = await props.params;
   try {
     if (!isCrmDemoMode()) return NextResponse.json({ ok: false, error: "Solo disponible en modo prototipo." }, { status: 404 });
     const session = await requireMetaChat(req, { mutating: true });

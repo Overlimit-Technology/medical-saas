@@ -11,7 +11,8 @@ import { afterResponse } from "@/server/http/afterResponse";
 export const dynamic = "force-dynamic";
 
 /** F-017 · GET: sesiones grupales con cupos que la sede ofrece en línea (sin datos de inscritos). */
-export async function GET(req: Request, { params }: { params: { key: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "read")) return NextResponse.json({ ok: false, error: "Demasiadas solicitudes." }, { status: 429 });
     const clinic = await BookingService.resolveClinic(params.key);
@@ -39,7 +40,8 @@ const bodySchema = z.object({
 });
 
 /** F-017 · POST: toma un cupo de una sesión grupal con los datos del paciente (mismo límite que reservar). */
-export async function POST(req: Request, { params }: { params: { key: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   try {
     if (await isPublicRateLimited(req, "book")) return NextResponse.json({ ok: false, error: "Demasiados intentos. Espera unos minutos o llama a la clínica." }, { status: 429 });
     const body = await req.json().catch(() => null);

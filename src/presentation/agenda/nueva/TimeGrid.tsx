@@ -29,7 +29,7 @@ const SNAP = 15;
 const HEAD = 56; // alto de la fila con los nombres
 
 /** Alto libre bajo la grilla: en computador, el día se acomoda ahí y no hay que bajar. En celular baja la página entera. */
-function useRoom(ref: RefObject<HTMLDivElement>) {
+function useRoom(ref: RefObject<HTMLDivElement | null>) {
   const [room, setRoom] = useState<number | null>(null);
   useLayoutEffect(() => {
     const main = ref.current?.closest("main");

@@ -21,7 +21,7 @@ export async function GET() {
     );
   }
 
-  const value = cookies().get("mg_session")?.value;
+  const value = (await cookies()).get("mg_session")?.value;
   if (!value) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
@@ -41,7 +41,7 @@ export async function GET() {
         where: { userId: payload.userId },
         select: { firstName: true, lastName: true },
       }),
-      Promise.resolve(readMgClinic(cookies().get("mg_clinic")?.value)),
+      Promise.resolve(readMgClinic((await cookies()).get("mg_clinic")?.value)),
     ]);
 
     if (profile) {

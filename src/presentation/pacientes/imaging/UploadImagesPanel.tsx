@@ -420,8 +420,8 @@ export default function UploadImagesPanel({
           multiple
           className="hidden"
           aria-label="Elegir carpeta"
-          // @ts-expect-error: atributos no estándar para elegir carpetas (Firefox y Safari).
           webkitdirectory=""
+          // @ts-expect-error: atributo no estándar para elegir carpetas.
           directory=""
           onChange={(e) => take(e, "FOLDER", false)}
         />

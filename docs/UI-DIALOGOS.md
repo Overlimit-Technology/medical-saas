@@ -4,7 +4,7 @@
 
 No se permite `alert()`, `confirm()`, `prompt()` ni `window.alert/confirm/prompt` (ni `globalThis.*`).
 ESLint lo bloquea con `no-alert`, `no-restricted-globals` y `no-restricted-properties`
-(ver `.eslintrc.json`). `npx eslint src --quiet` debe pasar sin errores.
+(ver `eslint.config.mjs`). `npm run lint` debe pasar sin errores.
 
 Motivos: no respetan el tema ni la tipografia, no se pueden traducir ni estilizar, bloquean el hilo
 y no funcionan bien en pantalla completa o dentro de otros modales.

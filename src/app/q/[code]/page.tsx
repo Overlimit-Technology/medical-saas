@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Enlace", robots: { index: false, follow: false } };
 
 /** Enlace corto y QR (D-174): cuenta el escaneo y lleva al destino; si no se puede, lo explica. */
-export default async function ShortLinkPage({ params }: { params: { code: string } }) {
+export default async function ShortLinkPage(props: { params: Promise<{ code: string }> }) {
+  const params = await props.params;
   const code = params.code.toLowerCase().slice(0, 20);
   const result = await CaptureService.open(code).catch(() => ({ closed: "No pudimos abrir este enlace. Inténtalo de nuevo." }));
   if ("to" in result) redirect(result.to);

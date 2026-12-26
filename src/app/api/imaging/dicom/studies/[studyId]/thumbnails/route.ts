@@ -12,7 +12,8 @@ const schema = z.object({
 });
 
 /** Guarda la miniatura de cada serie: la dibuja el navegador al importar o la primera vez que se abre el estudio. */
-export async function POST(req: Request, { params }: { params: { studyId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ studyId: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], ["PATIENTS", "CLINICAL_VISITS"]);

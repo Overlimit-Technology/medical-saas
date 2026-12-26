@@ -6,7 +6,8 @@ import { apiError } from "@/server/http/apiError";
 export const dynamic = "force-dynamic";
 
 /** POST /api/perfiles/duplicar/{id} -> copia el cargo con otro nombre (solo Administrador). */
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const item = await PerfilesService.duplicate(session, params.id);

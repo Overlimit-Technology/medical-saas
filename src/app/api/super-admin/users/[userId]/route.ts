@@ -9,7 +9,7 @@ const updateSchema = z.object({
   usesNewPlatform: z.boolean().optional(),
 });
 
-export async function PATCH(req: Request, context: { params: { userId: string } }) {
+export async function PATCH(req: Request, context: { params: Promise<{ userId: string }> }) {
   try {
     const session = await requireAuthSession();
     if (!session.isSuperAdmin) {
@@ -30,7 +30,7 @@ export async function PATCH(req: Request, context: { params: { userId: string } 
     }
 
     if (
-      context.params.userId === session.userId &&
+      (await context.params).userId === session.userId &&
       (parsed.data.status === "SUSPENDED" || parsed.data.usesNewPlatform === false)
     ) {
       return NextResponse.json(
@@ -40,7 +40,7 @@ export async function PATCH(req: Request, context: { params: { userId: string } 
     }
 
     const user = await prisma.user.update({
-      where: { id: context.params.userId },
+      where: { id: (await context.params).userId },
       data: {
         ...(hasStatus ? { status: parsed.data.status } : {}),
         ...(hasPlatform ? { usesNewPlatform: parsed.data.usesNewPlatform } : {}),

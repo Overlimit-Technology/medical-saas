@@ -8,7 +8,8 @@ const icsDate = (iso: string) => iso.replace(/[-:]/g, "").replace(/\.\d{3}/, "")
 const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 
 /** GET /api/public/events/:slug/ics?at=<inicio ISO> -> archivo .ics para agregar esa fecha al calendario. */
-export async function GET(req: Request, { params }: { params: { slug: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   if (await isPublicRateLimited(req, "read")) return new NextResponse("Demasiadas consultas.", { status: 429 });
   try {
     const at = new URL(req.url).searchParams.get("at") ?? "";

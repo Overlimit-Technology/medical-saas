@@ -17,7 +17,8 @@ function scopeFor(session: { role: string; userId: string; clinicId: string }) {
   };
 }
 
-export async function GET(req: Request, { params }: { params: { appointmentId: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ appointmentId: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     // Sesión 6: la consola trae antecedentes clínicos; solo quien puede ver datos clínicos (D-87).
@@ -48,7 +49,8 @@ export async function GET(req: Request, { params }: { params: { appointmentId: s
   }
 }
 
-export async function PATCH(req: Request, { params }: { params: { appointmentId: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ appointmentId: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["DOCTOR"]);

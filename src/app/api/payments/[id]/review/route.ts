@@ -7,7 +7,8 @@ import { markPaymentReviewed } from "@/server/payments/RefundService";
 export const dynamic = "force-dynamic";
 
 /** 3.3 · Marcar como revisada una alerta de pago (duplicado, abono de cita cancelada o pago sin aplicar). Solo ADMIN. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"]);

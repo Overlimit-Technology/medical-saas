@@ -8,7 +8,8 @@ import Captacion from "@/presentation/crm/captacion/Captacion";
 export const metadata = { title: "Formularios y enlaces · CRM · Zensya" };
 
 /** Captación (fase 3, D-173 a D-175): formularios, enlaces con QR y botón para el sitio. */
-export default async function CaptacionPage({ searchParams }: { searchParams?: { nuevo?: string } }) {
+export default async function CaptacionPage(props: { searchParams?: Promise<{ nuevo?: string }> }) {
+  const searchParams = await props.searchParams;
   const session = await requireClinicSession();
   if (!hasPermission(session.role, session.permissions, "LEADS", session.isSuperAdmin)) redirect("/sin-acceso");
   const canManage = canRunCampaigns(session);

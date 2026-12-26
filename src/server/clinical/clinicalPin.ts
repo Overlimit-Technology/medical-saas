@@ -60,7 +60,7 @@ const now = () => Math.floor(Date.now() / 1000);
 
 async function writeUnlock(userId: string, clinicId: string) {
   const token = await signPayload({ v: 1, u: userId, c: clinicId, exp: now() + UNLOCK_SECONDS }, secret());
-  cookies().set(CLINICAL_COOKIE, token, {
+  (await cookies()).set(CLINICAL_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
@@ -70,7 +70,7 @@ async function writeUnlock(userId: string, clinicId: string) {
 }
 
 async function readUnlock(session: Pick<SessionContext, "userId" | "clinicId">) {
-  const raw = cookies().get(CLINICAL_COOKIE)?.value;
+  const raw = (await cookies()).get(CLINICAL_COOKIE)?.value;
   const p = await verifyPayload<{ v: number; u: string; c: string; exp: number }>(raw, secret());
   return Boolean(p && p.v === 1 && p.u === session.userId && p.c === session.clinicId && p.exp > now());
 }
@@ -167,6 +167,6 @@ export async function unlockWithPin(session: SessionContext, pin: string) {
 }
 
 export async function lockClinical(session: SessionContext, req?: Request) {
-  cookies().delete(CLINICAL_COOKIE);
+  (await cookies()).delete(CLINICAL_COOKIE);
   await ClinicalAccessService.log({ clinicId: session.clinicId, patientId: "-", userId: session.userId, action: "LOCK", resource: "pin", req });
 }

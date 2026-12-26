@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 const schema = z.object({ names: z.array(z.string().max(120)).max(20), allergies: z.string().max(1000).nullish() });
 
 /** POST: revisa alergias y tipo de receta mientras se arma. No guarda nada. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await rxSession({ patientId: params.id });
     const body = schema.safeParse(await req.json().catch(() => null));

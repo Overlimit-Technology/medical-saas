@@ -8,7 +8,8 @@ import { SurveyError, SurveyService } from "@/server/surveys/SurveyService";
 export const dynamic = "force-dynamic";
 
 /** POST /api/appointments/:id/survey-link -> enlace personal de la encuesta para mandarlo por WhatsApp. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "AGENDA", "edit");

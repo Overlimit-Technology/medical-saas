@@ -6,7 +6,8 @@ import { automationFail } from "@/server/automations/http";
 export const dynamic = "force-dynamic";
 
 /** OP01 · GET /api/automations/[id]/runs → últimas 50 ejecuciones (panel lateral). */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"]);

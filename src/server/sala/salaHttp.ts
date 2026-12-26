@@ -21,7 +21,7 @@ export async function openGrant() {
   if (!claims) throw new SalaError("La ficha se bloqueó. Pon tu PIN para seguir.", 423, "SALA_LOCKED");
   const grant = await SalaAccess.resolve(session.clinicId, claims.a, claims.u);
   if (grant.professional.pinSetAt !== claims.t) {
-    clearSala();
+    await clearSala();
     throw new SalaError("Cambió el PIN. Ponlo de nuevo para seguir.", 423, "SALA_LOCKED");
   }
   await writeSala(claims);

@@ -9,11 +9,12 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Chat", robots: { index: false, follow: false } };
 
 /** Ventana del chat del sitio de la clínica. Se abre dentro del botón que agrega el script del sitio. */
-export default async function WebChatPage({ params }: { params: { key: string } }) {
+export default async function WebChatPage(props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   const config = await WebChatService.publicConfig(params.key).catch(() => null);
   // Se abre dentro de un iframe: el Referer es la página de la clínica. Abierta directo, no hay Referer.
-  const referer = headers().get("referer");
-  const fromOtherSite = referer && new URL(referer).host !== headers().get("host");
+  const referer = (await headers()).get("referer");
+  const fromOtherSite = referer && new URL(referer).host !== (await headers()).get("host");
   const allowed = config && (!fromOtherSite || originAllowed(config.allowedOrigins, referer));
   if (!config || !allowed) {
     return (

@@ -8,7 +8,8 @@ import { simulateOnlineResult } from "@/server/payments/providers/simulated";
 export const dynamic = "force-dynamic";
 
 /** 3.1 · Modo de prueba: aprobar o rechazar un pago simulado. Nunca existe en producción. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   if (!simulatedAllowed()) return NextResponse.json({ ok: false, error: "No disponible." }, { status: 404 });
   const parsed = z.object({ approve: z.boolean() }).safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });

@@ -5,7 +5,8 @@ import { budgetFail, budgetInputSchema, budgetSession } from "@/server/budgets/b
 export const dynamic = "force-dynamic";
 
 /** GC08 · GET: presupuestos del paciente (con ?setup=1, además el catálogo, sus planes y el tope de descuento). */
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await budgetSession("view");
     const items = await BudgetService.list(session.clinicId, params.id);
@@ -17,7 +18,8 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
 }
 
 /** GC08 · POST: crea un borrador. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await budgetSession("edit");
     const body = budgetInputSchema.safeParse(await req.json().catch(() => null));

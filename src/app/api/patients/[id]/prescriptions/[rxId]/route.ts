@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** F-006 · DELETE {reason}: anula la receta (no se borra: queda en el historial como anulada). */
-export async function DELETE(req: Request, { params }: { params: { id: string; rxId: string } }) {
+export async function DELETE(req: Request, props: { params: Promise<{ id: string; rxId: string }> }) {
+  const params = await props.params;
   try {
     const session = await rxSession({ patientId: params.id });
     const body = z.object({ reason: z.string().max(1000) }).safeParse(await req.json().catch(() => null));

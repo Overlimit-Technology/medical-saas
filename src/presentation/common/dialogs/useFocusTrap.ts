@@ -6,7 +6,7 @@ const FOCUSABLE =
   'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 /** Atrapa el foco dentro de `ref` mientras `active`, y lo devuelve al elemento previo al cerrar. */
-export function useFocusTrap(ref: RefObject<HTMLElement>, active: boolean, initialFocus?: RefObject<HTMLElement>) {
+export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean, initialFocus?: RefObject<HTMLElement | null>) {
   useEffect(() => {
     if (!active) return;
     const previous = document.activeElement as HTMLElement | null;

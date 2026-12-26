@@ -5,9 +5,10 @@ import { eventErrorResponse } from "@/server/events/http";
 
 export const dynamic = "force-dynamic";
 
-type P = { params: { id: string } };
+type P = { params: Promise<{ id: string }> };
 
-export async function GET(_req: Request, { params }: P) {
+export async function GET(_req: Request, props: P) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN", "SECRETARY", "DOCTOR"], "LEADS");
@@ -18,7 +19,8 @@ export async function GET(_req: Request, { params }: P) {
 }
 
 /** PATCH -> guarda el borrador (nombre, asunto, diseño y audiencia). */
-export async function PATCH(req: Request, { params }: P) {
+export async function PATCH(req: Request, props: P) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "LEADS");
@@ -29,7 +31,8 @@ export async function PATCH(req: Request, { params }: P) {
   }
 }
 
-export async function DELETE(_req: Request, { params }: P) {
+export async function DELETE(_req: Request, props: P) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "LEADS");

@@ -49,7 +49,6 @@ function run() {
   checkTextRedaction();
   checkStructuredRedaction();
   checkRateLimitBlocking();
-  // eslint-disable-next-line no-console
   console.log("FHIR security self-check passed.");
 }
 

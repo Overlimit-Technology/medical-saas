@@ -6,7 +6,8 @@ import { badRequest, expenseFail, nameSchema } from "@/server/expenses/expensesH
 export const dynamic = "force-dynamic";
 
 /** GC02 · PATCH: renombra, desactiva o reactiva un centro de costo. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const body = nameSchema.safeParse(await req.json().catch(() => null));

@@ -8,7 +8,8 @@ import EmailEditor from "@/presentation/crm/campanas/email/EmailEditor";
 export const metadata = { title: "Editor de correo · CRM · Zensya" };
 
 /** Editor de una campaña de correo a pantalla completa (D-178). */
-export default async function EmailEditorPage({ params }: { params: { id: string } }) {
+export default async function EmailEditorPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await requireClinicSession();
   if (!hasPermission(session.role, session.permissions, "LEADS", session.isSuperAdmin)) redirect("/sin-acceso");
   const campaign = await EmailCampaignsService.get(session, params.id).catch(() => null);

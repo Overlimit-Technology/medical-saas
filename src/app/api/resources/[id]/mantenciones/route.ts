@@ -17,7 +17,8 @@ const schema = z.object({
 });
 
 /** F-029 · GET /api/resources/[id]/mantenciones → ficha, próxima fecha e historial. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "BOXES");
@@ -28,7 +29,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 /** F-029 · POST /api/resources/[id]/mantenciones {date, kind, provider?, cost?, notes?} → registrar una mantención hecha. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "BOXES", "edit");

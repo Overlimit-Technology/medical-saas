@@ -6,7 +6,8 @@ import { clinicalError } from "@/server/clinical/clinicalRoute";
 import { ConsultationsService } from "@/server/consultations/ConsultationsService";
 
 /** Salir de una atención que se abrió por error, sin haber escrito nada. */
-export async function POST(req: Request, { params }: { params: { appointmentId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ appointmentId: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session.role, ["DOCTOR"]);

@@ -5,7 +5,8 @@ import PublicForm from "@/presentation/crm/captacion/PublicForm";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const form = await CaptureService.publicForm(params.slug).catch(() => null);
   return {
     title: form ? `${form.title} · ${form.clinicName}` : "Formulario",
@@ -15,7 +16,11 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 }
 
 /** Formulario de captación público (D-173). Con `?embed=1` se muestra sin fondo, para el botón del sitio. */
-export default async function PublicFormPage({ params, searchParams }: { params: { slug: string }; searchParams: { ref?: string; embed?: string } }) {
+export default async function PublicFormPage(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ ref?: string; embed?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const embed = searchParams.embed === "1";
   // Las vistas (también las embebidas) las registra el navegador, una por visitante y día (1.1).
   const form = await CaptureService.publicForm(params.slug).catch(() => null);

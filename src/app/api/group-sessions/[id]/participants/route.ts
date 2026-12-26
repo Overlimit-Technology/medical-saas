@@ -8,7 +8,8 @@ import { groupFail } from "@/server/group-sessions/http";
 export const dynamic = "force-dynamic";
 
 /** PA17 · POST {patientId} → inscribe al paciente (crea su cita dentro del cupo). */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "AGENDA", "create");
@@ -23,7 +24,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 }
 
 /** PA17 · DELETE ?appointmentId= → saca al participante (su cita queda cancelada). */
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "AGENDA", "edit");

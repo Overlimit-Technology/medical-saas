@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** PA18 · Series e imágenes del estudio para el visor. La apertura queda en el registro de accesos clínicos. */
-export async function GET(_req: Request, { params }: { params: { studyId: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ studyId: string }> }) {
+  const params = await props.params;
   try {
     const session = await dicomReader();
     const study = await DicomService.manifest(actorOf(session), params.studyId);

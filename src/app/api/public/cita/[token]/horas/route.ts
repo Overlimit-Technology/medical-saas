@@ -6,7 +6,8 @@ import { reportError } from "@/server/monitoring/errorMonitor";
 export const dynamic = "force-dynamic";
 
 /** PA15 · GET /api/public/cita/[token]/horas?appointmentId=&from=YYYY-MM-DD&doctorId= → horas libres para mover la cita. */
-export async function GET(req: Request, { params }: { params: { token: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   if (await isPublicRateLimited(req, "read")) return NextResponse.json({ ok: false, error: "Demasiadas consultas. Espera un momento." }, { status: 429 });
   const url = new URL(req.url);
   const appointmentId = url.searchParams.get("appointmentId") ?? "";

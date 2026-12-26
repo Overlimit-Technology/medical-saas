@@ -6,7 +6,8 @@ import { agreementFail, agreementSchema, badRequest } from "@/server/agreements/
 export const dynamic = "force-dynamic";
 
 /** GC05 · PATCH: edita, desactiva o reactiva un convenio (Administración). */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const body = agreementSchema.safeParse(await req.json().catch(() => null));

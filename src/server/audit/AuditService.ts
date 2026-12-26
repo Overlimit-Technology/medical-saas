@@ -21,9 +21,9 @@ export type AuditInput = {
 };
 
 /** IP y navegador del pedido en curso (vacíos fuera de un pedido, por ejemplo en un cron). */
-export function requestMeta(req?: Request): { ip: string | null; userAgent: string | null } {
+export async function requestMeta(req?: Request): Promise<{ ip: string | null; userAgent: string | null }> {
   try {
-    const h = req ? req.headers : headers();
+    const h = req ? req.headers : await headers();
     const forwarded = h.get("x-forwarded-for")?.split(",")[0]?.trim();
     return { ip: forwarded || h.get("x-real-ip") || null, userAgent: h.get("user-agent")?.slice(0, 400) || null };
   } catch {
@@ -54,7 +54,7 @@ export class AuditService {
   /** Registra un evento del historial. Nunca corta la acción que lo origina: si falla, queda en el log del servidor. */
   static async record(input: AuditInput, req?: Request) {
     try {
-      const meta = input.ip !== undefined || input.userAgent !== undefined ? { ip: input.ip ?? null, userAgent: input.userAgent ?? null } : requestMeta(req);
+      const meta = input.ip !== undefined || input.userAgent !== undefined ? { ip: input.ip ?? null, userAgent: input.userAgent ?? null } : await requestMeta(req);
       const actorName = input.actorName ?? (await nameOf(input.actorId));
       await prisma.auditLog.create({
         data: {

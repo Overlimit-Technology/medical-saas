@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** PA07 · Documentos emitidos del paciente y plantillas con las que se pueden emitir. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const { session, actor } = await documentSession("view", params.id);
     const patient = await prisma.patient.findFirst({ where: { id: params.id, clinicId: session.clinicId }, select: { id: true } });
@@ -21,7 +22,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 /** Emite el documento: genera el PDF y lo guarda en privado en Documentos. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const { session, actor, needsReason } = await documentSession("edit", params.id);
     const body = documentInputSchema.safeParse(await req.json().catch(() => null));

@@ -63,12 +63,12 @@ function serialize(c: DetailRow) {
 }
 
 // Detalle de una sede para el panel lateral: datos comerciales, usuarios (sin datos sensibles) y ultimos eventos.
-export async function GET(_req: Request, context: { params: { clinicId: string } }) {
+export async function GET(_req: Request, context: { params: Promise<{ clinicId: string }> }) {
   const g = await requireSuperAdmin();
   if (!g.ok) return g.response;
 
   const clinic = await prisma.clinic.findUnique({
-    where: { id: context.params.clinicId },
+    where: { id: (await context.params).clinicId },
     select: {
       ...detailSelect,
       memberships: {
@@ -117,7 +117,7 @@ export async function GET(_req: Request, context: { params: { clinicId: string }
 }
 
 // Edita nombre, ciudad, plan y precio mensual. El estado comercial y el acceso cambian con /action.
-export async function PATCH(req: Request, context: { params: { clinicId: string } }) {
+export async function PATCH(req: Request, context: { params: Promise<{ clinicId: string }> }) {
   const g = await requireSuperAdmin();
   if (!g.ok) return g.response;
 
@@ -125,7 +125,7 @@ export async function PATCH(req: Request, context: { params: { clinicId: string 
   const parsed = patchSchema.safeParse(body);
   if (!parsed.success || Object.keys(parsed.data).length === 0) return jsonError("Datos inválidos.", 400);
 
-  const before = await prisma.clinic.findUnique({ where: { id: context.params.clinicId }, select: detailSelect });
+  const before = await prisma.clinic.findUnique({ where: { id: (await context.params).clinicId }, select: detailSelect });
   if (!before) return jsonError("Sede no encontrada.", 404);
 
   const d = parsed.data;

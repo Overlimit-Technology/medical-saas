@@ -31,7 +31,8 @@ function toCharge(item: Item) {
   };
 }
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "CAJA");
@@ -44,7 +45,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 /** POST: cobro de la cita en el modelo antiguo -> 410. Desde 1.4 la cita se cobra en la caja por turno (/api/caja/ventas). */
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     requireAction(session, "CAJA", "edit");

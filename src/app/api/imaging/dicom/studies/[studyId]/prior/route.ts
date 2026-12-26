@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** PA18 · Estudios anteriores del mismo paciente con alguna modalidad en común, para comparar. */
-export async function GET(_req: Request, { params }: { params: { studyId: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ studyId: string }> }) {
+  const params = await props.params;
   try {
     const session = await dicomReader();
     return NextResponse.json({ ok: true, items: await DicomReviewService.priorStudies(actorOf(session), params.studyId) });

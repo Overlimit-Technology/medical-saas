@@ -34,7 +34,7 @@ export async function clinicalError(error: unknown, fallback: string) {
   const unexpected = classifyUnexpected(error);
   if (unexpected && !unexpected.report) return NextResponse.json({ ok: false, error: unexpected.message }, { status: unexpected.status });
   if (unexpected?.report) {
-    await reportErrorNow(error, { source: "api", route: currentRoute() ?? fallback, status: 500 });
+    await reportErrorNow(error, { source: "api", route: (await currentRoute()) ?? fallback, status: 500 });
     return NextResponse.json({ ok: false, error: `${fallback} Ya quedó registrado para revisarlo.` }, { status: 500 });
   }
   const message = error instanceof Error ? error.message : fallback;

@@ -7,7 +7,11 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Dejar de recibir correos", robots: { index: false, follow: false } };
 
 /** Página del enlace de baja que va al pie de cada envío masivo. */
-export default async function UnsubscribePage({ params, searchParams }: { params: { token: string }; searchParams: { r?: string } }) {
+export default async function UnsubscribePage(
+  props: { params: Promise<{ token: string }>; searchParams: Promise<{ r?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const token = decodeURIComponent(params.token);
   let patientId: string | null = null;
   try {

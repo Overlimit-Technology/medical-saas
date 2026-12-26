@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Términos y consentimiento informado", robots: { index: false, follow: false } };
 
 /** 2.6 · Texto del consentimiento de la sede, con una sección por finalidad. */
-export default async function ConsentimientoPage({ params }: { params: { key: string } }) {
+export default async function ConsentimientoPage(props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   const clinic = await BookingService.resolveClinic(params.key).catch(() => null);
   if (!clinic) notFound();
   const consent = await activeConsent(clinic.clinicId);

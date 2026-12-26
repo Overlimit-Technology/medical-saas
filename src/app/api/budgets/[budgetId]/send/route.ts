@@ -9,7 +9,8 @@ export const runtime = "nodejs";
 const schema = z.object({ via: z.array(z.enum(["email", "whatsapp", "portal"])).max(3) });
 
 /** GC08 · Envía el presupuesto (correo con el PDF, WhatsApp con el enlace y/o el portal). */
-export async function POST(req: Request, { params }: { params: { budgetId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ budgetId: string }> }) {
+  const params = await props.params;
   try {
     const session = await budgetSession("edit");
     const body = schema.safeParse(await req.json().catch(() => null));

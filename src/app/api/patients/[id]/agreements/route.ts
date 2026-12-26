@@ -6,7 +6,8 @@ import { agreementFail, badRequest, patientAgreementSchema } from "@/server/agre
 export const dynamic = "force-dynamic";
 
 /** GC05 · GET: convenios del paciente y los que la sede tiene para agregar. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const data = await listPatientAgreements(session, params.id);
@@ -17,7 +18,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 /** GC05 · POST: agrega o actualiza un convenio del paciente con su número de afiliado. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     const body = patientAgreementSchema.safeParse(await req.json().catch(() => null));

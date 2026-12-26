@@ -17,7 +17,8 @@ async function load(slug: string): Promise<Data> {
 }
 
 /** Título, descripción e imagen para la vista previa del enlace en WhatsApp, Instagram o un correo. */
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const data = await load(params.slug);
   if (!data) return { title: "Página no disponible", robots: { index: false, follow: false } };
   const hero = data.blocks.find((b) => b.kind === "hero");
@@ -28,7 +29,11 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 }
 
 /** F-048 · Landing armada con el editor de bloques. Solo existe mientras está publicada. */
-export default async function PublicLandingPage({ params, searchParams }: { params: { slug: string }; searchParams: { ref?: string } }) {
+export default async function PublicLandingPage(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ ref?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const data = await load(params.slug);
   if (!data) {
     return (

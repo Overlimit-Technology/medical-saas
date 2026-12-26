@@ -173,7 +173,7 @@ function roleHomePath(role: unknown, isSuperAdmin: boolean) {
   return homePathFor(typeof role === "string" ? role : null, isSuperAdmin);
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   // 3.5: la API solo recibe el método y la ruta reales (no los que mande el navegador), para que
   // requireClinicSession pueda dejar en solo lectura una cuenta con la suscripción impaga.
   if (req.nextUrl.pathname.startsWith("/api/")) {
@@ -218,7 +218,7 @@ export async function middleware(req: NextRequest) {
   if (legacy.kind === "redirect") return NextResponse.redirect(legacy.url);
   if (legacy.kind === "warn") {
     console.warn(
-      `[middleware] Usuario ${String(sessionPayload?.userId ?? "?")} tiene usesNewPlatform=false, pero LEGACY_SOFTWARE_URL no está configurada: entra a la plataforma nueva.`,
+      `[proxy] Usuario ${String(sessionPayload?.userId ?? "?")} tiene usesNewPlatform=false, pero LEGACY_SOFTWARE_URL no está configurada: entra a la plataforma nueva.`,
     );
   }
 

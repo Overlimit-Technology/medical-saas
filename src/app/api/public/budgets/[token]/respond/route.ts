@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 const schema = respondSchema.extend({ answer: z.string().trim().min(1).max(40) });
 
 /** GC08 · El paciente acepta (todo o por etapas) o rechaza desde el enlace. Queda la hora, su nombre y la IP. */
-export async function POST(req: Request, { params }: { params: { token: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   try {
     const body = schema.safeParse(await req.json().catch(() => null));
     if (!body.success) return NextResponse.json({ ok: false, error: "Revisa tu respuesta." }, { status: 400 });

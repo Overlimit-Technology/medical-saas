@@ -11,7 +11,8 @@ import { buildClinicalSnapshot, type SnapshotExam } from "@/lib/clinical/clinica
 
 // GET /api/patients/:id/clinical-summary -> resumen clinico para imprimir y (IA05) el resumen de un vistazo en JSON.
 // Pide PIN y queda en el registro de accesos.
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await requireClinicSession();
     if (!canSeeClinical(session)) throw new Error("Acceso denegado.");
