@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import dns from "dns";
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 
 // Forzar IPv4 desde el inicio del modulo
 dns.setDefaultResultOrder("ipv4first");
@@ -17,7 +17,7 @@ export type EmailPayload = {
 
 type TransportAttempt = {
   label: string;
-  transporter: nodemailer.Transporter;
+  transporter: Transporter;
 };
 
 /**
@@ -70,7 +70,7 @@ function buildTransportAttempts(smtpHost: string, gmailUser: string, appPassword
         port: 587,
         secure: false,
         requireTLS: true,
-      } as nodemailer.TransportOptions),
+      }),
     },
     {
       label: "puerto 465 (SSL)",
@@ -78,7 +78,7 @@ function buildTransportAttempts(smtpHost: string, gmailUser: string, appPassword
         ...common,
         port: 465,
         secure: true,
-      } as nodemailer.TransportOptions),
+      }),
     },
   ];
 }
