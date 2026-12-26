@@ -438,6 +438,9 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-308 | En celular, «Agendar» queda fijo abajo, la pestaña elegida siempre se ve entera y la reserva por internet baja sola a las horas. |
 | D-309 | En la sala kine, alergias y contraindicaciones se anotan ahí mismo («No tiene» o «Anotar»). Quedan en los antecedentes de siempre, con la persona del PIN como autora. Sin autorización de reemplazo no se pueden tocar. |
 | D-310 | La consulta muestra a qué viene la persona («Viene a») cuando la cita lo tiene. |
+| D-323 | **Lo que baja al navegador no usa `(?<=…)` ni `(?<!…)`.** Safari anterior a 16.4 (iPhone y iPad sin actualizar) no las entiende y la pantalla entera no abre: pasaba con la consulta y con las tareas. Lo cuida una prueba en `tests/tareasUnit.test.ts`. En el servidor se pueden usar. |
+| D-324 | **El comando con que compila Vercel queda escrito en `vercel.json`** (`npm run build`) y manda sobre lo que diga el panel. Motivo: nadie del equipo de desarrollo ve ese panel, y con Next 16 `next build` a secas se queda sin memoria. |
+| D-325 | **El portal del paciente no toma el color guardado por el personal:** quien lo abre desde el computador de la clínica ve lo mismo que el paciente. |
 
 ## CRM · Comentarios de Instagram · 2026-12-06
 

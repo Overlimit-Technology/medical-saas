@@ -17,12 +17,19 @@ const TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
  * Ver: quien ve campañas (Interesados). Subir y quitar: solo administración, igual que editar campañas.
  */
 export async function GET() {
+  let clinicId: string;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN", "SECRETARY", "DOCTOR"], "LEADS");
-    return NextResponse.json({ ok: true, items: await listCampaignImages(session.clinicId) });
+    clinicId = session.clinicId;
   } catch (error) {
-    if (error instanceof Error && /acceso|permiso|sesi/i.test(error.message)) return eventErrorResponse(error, "No se pudo cargar la biblioteca.");
+    // Sin sesión o sin permiso no es una falla: no va al registro de errores.
+    return eventErrorResponse(error, "No se pudo cargar la biblioteca.");
+  }
+
+  try {
+    return NextResponse.json({ ok: true, items: await listCampaignImages(clinicId) });
+  } catch (error) {
     console.error("[crm/email/imagen] GET falló:", error);
     await reportError(error, { source: "api", route: "/api/crm/email/imagen", status: 500 });
     return NextResponse.json({ ok: false, error: "No se pudo cargar la biblioteca de imágenes. Revisa que Cloudinary esté configurado." }, { status: 500 });
@@ -30,10 +37,15 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  let session: Awaited<ReturnType<typeof requireClinicSession>>;
   try {
-    const session = await requireClinicSession();
+    session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "LEADS");
+  } catch (error) {
+    return eventErrorResponse(error, "No se pudo subir la imagen.");
+  }
 
+  try {
     const file = (await req.formData()).get("file");
     if (!(file instanceof File)) return NextResponse.json({ ok: false, error: "Archivo no válido." }, { status: 400 });
     if (!TYPES.has(file.type)) {
@@ -55,7 +67,6 @@ export async function POST(req: Request) {
     }
   } catch (error) {
     if (error instanceof StorageFullError) return NextResponse.json(storageFullBody(error), { status: 507 });
-    if (error instanceof Error && /acceso|permiso|sesi/i.test(error.message)) return eventErrorResponse(error, "No se pudo subir la imagen.");
     console.error("[crm/email/imagen] POST falló:", error);
     await reportError(error, { source: "api", route: "/api/crm/email/imagen", status: 500 });
     return NextResponse.json({ ok: false, error: "No se pudo subir la imagen. Revisa que Cloudinary esté configurado." }, { status: 500 });

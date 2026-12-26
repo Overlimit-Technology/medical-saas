@@ -106,5 +106,6 @@ export const BRAND_LOGO_KEY = "zs-brand-logo";
 /**
  * Script en línea para el <head>: aplica el color guardado antes de pintar, así la app no parpadea
  * en turquesa al abrir. Después ClinicBrandTheme lo confirma con el dato del servidor.
+ * En el portal del paciente no se aplica: quien lo abre desde el computador de la clínica ve lo mismo que el paciente.
  */
-export const BRAND_BOOT_SCRIPT = `try{var c=localStorage.getItem("${BRAND_CSS_KEY}");if(c){var s=document.createElement("style");s.id="${BRAND_STYLE_ID}";s.textContent=c;document.head.appendChild(s)}}catch(e){}`;
+export const BRAND_BOOT_SCRIPT = `try{var c=location.pathname.indexOf("/portal/")===0?null:localStorage.getItem("${BRAND_CSS_KEY}");if(c){var s=document.createElement("style");s.id="${BRAND_STYLE_ID}";s.textContent=c;document.head.appendChild(s)}}catch(e){}`;

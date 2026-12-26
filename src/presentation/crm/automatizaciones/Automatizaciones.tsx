@@ -24,7 +24,8 @@ export const STATUS_LABEL: Record<FlowStatus, string> = { draft: "Sin terminar",
 export const STATUS_TONE: Record<FlowStatus, string> = { draft: "bg-slate-100 text-slate-500", active: "bg-success-soft text-success", paused: "bg-amber-50 text-amber-700" };
 
 const BLANK: FlowInput = { name: "Flujo sin nombre", allowReentry: false, trigger: { type: "lead_created", channel: null }, graph: { nodes: [{ id: "trigger", kind: "trigger", x: 0, y: 0 }], edges: [] } };
-const COLS = "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.3fr)_130px_200px_100px_20px]";
+// En un notebook de 1.200 px el nombre se cortaba a la mitad: manda el nombre, y «Personas» solo crece si sobra ancho.
+const COLS = "lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1.2fr)_140px_minmax(120px,0.8fr)_84px_20px]";
 
 export default function Automatizaciones({ flows, refs }: { flows: FlowDto[]; refs: Refs }) {
   const router = useRouter();
@@ -193,7 +194,7 @@ function FlowRow({ flow: f, refs }: { flow: FlowDto; refs: Refs }) {
           <Workflow className="h-4 w-4" strokeWidth={2} />
         </span>
         <span className="min-w-0">
-          <span className="block truncate text-sm font-semibold text-slate-900">{f.name}</span>
+          <span className="line-clamp-2 text-sm font-semibold text-slate-900">{f.name}</span>
           <span className="text-xs text-slate-500">
             {steps} {steps === 1 ? "paso" : "pasos"}
           </span>
@@ -201,28 +202,11 @@ function FlowRow({ flow: f, refs }: { flow: FlowDto; refs: Refs }) {
       </span>
       <span className="pointer-events-none flex min-w-0 items-center gap-1.5 text-[13px] text-slate-600">
         <TriggerIcon className="h-3.5 w-3.5 shrink-0 text-accent-strong" strokeWidth={2} />
-        <span className="truncate">{triggerSentence(f.triggerReady ? f.trigger : null, refs)}</span>
+        <span className="line-clamp-2">{triggerSentence(f.triggerReady ? f.trigger : null, refs)}</span>
       </span>
       <span className="relative z-[1] flex items-center gap-2">
         <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", STATUS_TONE[f.status])}>{STATUS_LABEL[f.status]}</span>
         {f.status !== "draft" ? <Switch checked={active} disabled={busy} onChange={toggle} label={active ? "Pausar" : "Activar"} /> : null}
-        <button
-          type="button"
-          aria-label={`Duplicar ${f.name}`}
-          title="Duplicar"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            const res = await fetch(`/api/crm/flows/${f.id}/duplicate`, { method: "POST" });
-            const d = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; item?: { id: string } } | null;
-            setBusy(false);
-            if (!res.ok || !d?.ok || !d.item) return toast({ tone: "error", message: d?.error || "No se pudo duplicar." });
-            router.push(`/crm/automatizaciones/${d.item.id}`);
-          }}
-          className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 opacity-0 transition hover:bg-slate-100 hover:text-slate-800 group-hover:opacity-100"
-        >
-          <Copy className="h-3.5 w-3.5" />
-        </button>
       </span>
       <span className="pointer-events-none text-[13px] tabular-nums text-slate-600">
         {f.enrolled ? (
@@ -236,6 +220,23 @@ function FlowRow({ flow: f, refs }: { flow: FlowDto; refs: Refs }) {
         {f.failed ? <span className="ml-1.5 text-red-600">· {f.failed} con error</span> : null}
       </span>
       <span className="pointer-events-none text-xs text-slate-500">{new Date(f.updatedAt).toLocaleDateString("es-CL", { day: "numeric", month: "short" })}</span>
+      <button
+        type="button"
+        aria-label={`Duplicar ${f.name}`}
+        title="Duplicar"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          const res = await fetch(`/api/crm/flows/${f.id}/duplicate`, { method: "POST" });
+          const d = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; item?: { id: string } } | null;
+          setBusy(false);
+          if (!res.ok || !d?.ok || !d.item) return toast({ tone: "error", message: d?.error || "No se pudo duplicar." });
+          router.push(`/crm/automatizaciones/${d.item.id}`);
+        }}
+        className="absolute right-10 top-1/2 z-[1] grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-slate-400 opacity-0 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:opacity-100 group-hover:opacity-100 max-lg:right-3 max-lg:top-7"
+      >
+        <Copy className="h-3.5 w-3.5" />
+      </button>
       <ChevronRight className="pointer-events-none hidden h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-500 lg:block" />
     </div>
   );

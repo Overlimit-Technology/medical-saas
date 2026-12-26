@@ -104,7 +104,8 @@ const STEMS: Array<[RegExp, string]> = [
   [/(profeno|fenaco|oxicam|coxib)$/, "AINE"],
   [/(azepam|azolam|bazam)$/, "Benzodiazepinas"],
   [/nidazol$/, "Nitroimidazoles"],
-  [/(?<!pi)prazol$/, "Inhibidores de la bomba de protones"],
+  // Omeprazol sí, aripiprazol no. Sin `(?<!…)`: Safari anterior a 16.4 no lo entiende y la consulta no abre.
+  [/^(?!.*piprazol$).*prazol$/, "Inhibidores de la bomba de protones"],
   [/caina$/, "Anestésicos locales"],
   [/pril$/, "Antihipertensivos (IECA)"],
 ];

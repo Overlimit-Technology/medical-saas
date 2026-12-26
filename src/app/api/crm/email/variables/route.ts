@@ -15,10 +15,17 @@ export const dynamic = "force-dynamic";
  * página de cada evento o promoción). Sin datos de pacientes: los ejemplos de persona son ficticios.
  */
 export async function GET(req: Request) {
+  let clinicId: string;
   try {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN", "SECRETARY", "DOCTOR"], "LEADS");
-    const clinicId = session.clinicId;
+    clinicId = session.clinicId;
+  } catch (error) {
+    // Sin sesión o sin permiso no es una falla: no va al registro de errores.
+    return eventErrorResponse(error, "No se pudieron cargar las variables.");
+  }
+
+  try {
     const now = new Date();
 
     const [clinic, events, promos] = await Promise.all([
@@ -65,7 +72,6 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ ok: true, vars, links });
   } catch (error) {
-    if (error instanceof Error && /acceso|permiso|sesi/i.test(error.message)) return eventErrorResponse(error, "No se pudieron cargar las variables.");
     console.error("[crm/email/variables] GET falló:", error);
     await reportError(error, { source: "api", route: "/api/crm/email/variables", status: 500 });
     return NextResponse.json({ ok: false, error: "No se pudieron cargar las variables." }, { status: 500 });

@@ -143,8 +143,9 @@ export function parseTask(input: string, today: string, options: ParseOptions = 
     const PART = "\\s*(am|pm|a\\.m\\.?|p\\.m\\.?|de la manana|de la tarde|de la noche|de la madrugada)?";
     const A_LAS = "\\s(?:a\\s*(?:las?|ls|lsa|als|los)|als)";
     const words = Object.keys(NUMBERS).filter((w) => NUMBERS[w] <= 12 && w !== "un" && w !== "uno").join("|");
-    // "a las 10", "als 8", "a las 10:30", "a las ocho y media de la tarde"
-    timeText = cut(`${A_LAS}\\s*(\\d{1,2}|(?<=\\s)(?:${words}))(?:[:.](\\d{2})|\\s+(y media|y cuarto|menos cuarto))?(?:\\s*(?:hrs?|horas?|h))?${PART}${END}`, (m) => {
+    // "a las 10", "als 8", "a las 10:30", "a las ocho y media de la tarde". Pegado solo vale un número ("alas8"): la palabra pide
+    // un espacio antes. Sin `(?<=…)`: Safari anterior a 16.4 no lo entiende y se cae la pantalla.
+    timeText = cut(`${A_LAS}(?:\\s+|(?=\\d))(\\d{1,2}|(?:${words}))(?:[:.](\\d{2})|\\s+(y media|y cuarto|menos cuarto))?(?:\\s*(?:hrs?|horas?|h))?${PART}${END}`, (m) => {
       const n = NUMBERS[m[1]] ?? Number(m[1]);
       if (!m[2] && !m[3] && !m[4] && countsThings(m)) return false;
       const extra = m[3] === "y media" ? 30 : m[3] === "y cuarto" ? 15 : m[3] === "menos cuarto" ? -15 : Number(m[2] ?? 0);

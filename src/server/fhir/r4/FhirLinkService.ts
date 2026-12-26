@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { uniqueFields } from "@/lib/uniqueFields";
 
 // Identificador externo FHIR (system + value) usado para resolver correlaciones.
 export type FhirLinkIdentifier = {
@@ -56,11 +57,7 @@ function mapUniqueConstraintMessage(error: unknown) {
     return null;
   }
 
-  const target = Array.isArray(error.meta?.target)
-    ? error.meta?.target.join(",")
-    : typeof error.meta?.target === "string"
-      ? error.meta?.target
-      : "desconocido";
+  const target = uniqueFields(error).join(",");
 
   if (target.includes("fhirId")) {
     return "El fhirId ya existe para este recurso y clínica.";

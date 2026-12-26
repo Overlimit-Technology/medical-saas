@@ -1,5 +1,7 @@
 // Sesión 7: lógica pura del módulo de Tareas (no necesita servidor ni base).
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import { parseTask } from "../src/lib/tasks/parse";
 import { canSeeTask, isMine } from "../src/lib/tasks/visibility";
@@ -141,4 +143,21 @@ test("escritura rápida: el 15, abreviado y con puntuación", () => {
   assert.equal(parseTask("Pagar arriendo el 5", HOY).date, "2026-12-05");
   assert.equal(parseTask("Control 3 dic", HOY).date, "2026-12-03");
   assert.deepEqual(read("Mañana, a las 11, llamar a Rosa."), ["Llamar a Rosa.", "2026-11-13", "11:00"]);
+});
+
+test("«a las» seguido de una palabra pide un espacio; con un número puede ir pegado", () => {
+  assert.equal(parseTask("Llamar a Ana a las ocho y media de la tarde", HOY).time, "20:30");
+  assert.equal(parseTask("Llamar a Ana a las10", HOY).time, "10:00");
+  assert.equal(parseTask("Comprar alsocho", HOY).time, null);
+});
+
+// Safari anterior a 16.4 (iPhone y iPad sin actualizar) no entiende `(?<=…)` ni `(?<!…)`: con una sola, la pantalla que la
+// carga no abre. Pasó con la consulta y con las tareas. En el servidor no hay problema.
+test("lo que baja al navegador no usa expresiones que un iPhone antiguo no entiende", () => {
+  const root = path.join(__dirname, "../src");
+  const bad = (readdirSync(root, { recursive: true }) as string[])
+    .map((f) => f.replace(/\\/g, "/"))
+    .filter((f) => /\.tsx?$/.test(f) && !/^(server|app\/api)\//.test(f))
+    .filter((f) => readFileSync(path.join(root, f), "utf8").split("\n").some((line) => /\(\?<[=!]/.test(line.replace(/\/\/.*$/, ""))));
+  assert.deepEqual(bad, []);
 });
