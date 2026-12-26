@@ -29,7 +29,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-/** Íconos de los módulos de src/lib/navigation.ts (allí van por nombre para poder usarse en el middleware). */
+/** Íconos de los módulos de src/lib/navigation.ts (allí van por nombre para poder usarse en src/proxy.ts). */
 export const MODULE_ICONS: Record<string, LucideIcon> = {
   BarChart3,
   Building2,

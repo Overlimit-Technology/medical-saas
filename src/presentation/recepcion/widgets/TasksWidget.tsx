@@ -51,7 +51,6 @@ export default function TasksWidget({ options }: { options: WidgetOptions["tasks
     const pick = filter === "today" ? todayList : filter === "overdue" ? overdue : done;
     const sorted = [...pick].sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] || (a.dueAt ?? "9").localeCompare(b.dueAt ?? "9"));
     return { shown: sorted.slice(0, 40), counts: { today: todayList.length, overdue: overdue.length, done: done.length } };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tasks, filter, options.scope, today]);
 
   const toggle = async (t: Task) => {

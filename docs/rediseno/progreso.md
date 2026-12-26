@@ -1355,3 +1355,12 @@ Todo lo que quedaba de la auditoría. Ver D-282 a D-310.
 - **Páginas:** nadie puede mostrar Zensya dentro de otro sitio, salvo el chat y los formularios de las clínicas.
 
 **Bloqueado o sin poder probar aquí:** subida directa de archivos grandes a Cloudinary, WhatsApp, Instagram, pagos y Power BI con cuentas reales; el horario de Vercel (solo corre publicado); cajón de dinero (necesita una impresora real).
+
+## Dependencias al día: Next 16 y React 19 (26-12-2026, rama `actualizar-next`)
+
+Sin publicar. Ver D-311 a D-318.
+
+- **Visto en pantalla, con pacientes inventados:** reserva por internet, agenda, consulta con receta y firma, visor de imágenes (hasta 64 MB y seis formatos comprimidos), caja y cierre, portal y CRM.
+- **Comparado con la app de hoy:** más de 70 pantallas en tamaño computador, iguales a la vista. Única diferencia: en Reputación el navegador registra un error de React (418), porque la invitación usa la dirección del sitio y en el servidor va vacía (`Reputacion.tsx:241`). La pantalla se ve bien. Falta corregirlo.
+- **Pruebas:** tipos y estilo sin errores. Pruebas con base: 52 de 55 archivos corridos; 22 pruebas fallan, y fallan igual en la app de hoy.
+- **Falta con Next 16:** `npm run test:unit`, compilación completa, revisiones FHIR, `crmChannelsApi`, `metaApi` y `crmDemoApi` (necesitan `next dev`), abrir una ficha con PIN en la sala kine, equipo compartido, solo lectura, celular y vista previa en Vercel.

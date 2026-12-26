@@ -20,7 +20,7 @@ export default function ChangePassword() {
             width={280}
             height={80}
             className="h-16 w-auto object-contain dark:brightness-0 dark:invert"
-            priority
+            preload
           />
         </div>
 

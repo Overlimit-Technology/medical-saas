@@ -62,7 +62,7 @@ suspendida o cancelada, rechaza la solicitud (el super admin queda exento para p
 elegir una sede inactiva `ClinicsService.selectActiveClinic` y el listado de sedes del usuario. Se comprueba en
 `tests/dashboardApi.test.mjs` (el admin de la sede Centro opera, se suspende, la API deja de responder, se reactiva y vuelve).
 
-Limite: el `middleware` (edge) solo valida la cookie firmada, no consulta la base. Un usuario de una sede suspendida que ya tenia
+Limite: el proxy (`src/proxy.ts`) solo valida la cookie firmada, no consulta la base. Un usuario de una sede suspendida que ya tenia
 una pagina abierta ve la interfaz pero toda llamada a datos falla con "La sede esta suspendida".
 
 ## Rutas de API (todas con `requireSuperAdmin()`)

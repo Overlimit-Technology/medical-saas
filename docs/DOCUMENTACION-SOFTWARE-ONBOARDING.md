@@ -18,7 +18,7 @@ Objetivo: entregar un mapa tecnico corto, preciso y util para onboarding. Este d
 
 ## 2. Stack tecnico
 
-- Frontend: `Next.js 14`, `React 18`, `TypeScript`, `Tailwind CSS`.
+- Frontend: `Next.js 16`, `React 19`, `TypeScript`, `Tailwind CSS`.
 - Backend HTTP: `Route Handlers` de Next.js en `src/app/api`.
 - Persistencia relacional: `PostgreSQL` con `Prisma`.
 - Persistencia documental: `MongoDB` para chat interno y Meta inbox.
@@ -64,7 +64,7 @@ Objetivo: entregar un mapa tecnico corto, preciso y util para onboarding. Este d
 
 - La sesion usa `mg_session` para identidad, rol, permisos, expiracion y `mustChangePassword`.
 - La sede activa usa `mg_clinic`.
-- El middleware protege rutas y redirige segun sesion valida, cambio de contrasena obligatorio y sede seleccionada.
+- El proxy (`src/proxy.ts`, antes llamado middleware) protege rutas y redirige segun sesion valida, cambio de contrasena obligatorio y sede seleccionada.
 - La mayoria de los servicios filtra por `clinicId`; ese contexto es estructural, no opcional.
 - La seguridad se apoya en:
 - cookies `httpOnly` firmadas
@@ -137,7 +137,7 @@ MongoDB se usa solo para mensajeria:
 - Objetivo: autenticar al usuario, forzar cambio de contrasena inicial y crear contexto de acceso.
 - Rutas UI: `/login`, `/change-password`.
 - APIs: `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`, `/api/auth/change-password`, `/api/auth/presence`.
-- Piezas clave: `AuthServiceDb.ts`, `mgSession.ts`, `session.ts`, `middleware.ts`.
+- Piezas clave: `AuthServiceDb.ts`, `mgSession.ts`, `session.ts`, `proxy.ts`.
 
 ### Modulo 2. Seleccion de sede y contexto multi-clinica
 
@@ -278,7 +278,7 @@ MongoDB se usa solo para mensajeria:
 ## 7. Puntos que un ingeniero nuevo debe entender rapido
 
 - El software es multi-sede por diseno. Casi toda regla importante depende de `clinicId`.
-- `middleware.ts` y `requireClinicSession` son parte del comportamiento real, no solo seguridad decorativa.
+- `proxy.ts` y `requireClinicSession` son parte del comportamiento real, no solo seguridad decorativa.
 - `src/server` contiene la mayor parte de las reglas de negocio que importan.
 - El nombre `CRM` esta sobrecargado:
 - `api/crm/*` = cobros, caja y pagos
@@ -291,7 +291,7 @@ MongoDB se usa solo para mensajeria:
 
 1. `package.json`
 2. `prisma/schema.prisma`
-3. `src/middleware.ts`
+3. `src/proxy.ts`
 4. `src/lib/permissions.ts`
 5. `src/lib/session.ts`
 6. `src/app/(app)` para ubicar las rutas protegidas reales

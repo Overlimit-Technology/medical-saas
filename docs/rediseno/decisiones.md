@@ -438,6 +438,14 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-308 | En celular, «Agendar» queda fijo abajo, la pestaña elegida siempre se ve entera y la reserva por internet baja sola a las horas. |
 | D-309 | En la sala kine, alergias y contraindicaciones se anotan ahí mismo («No tiene» o «Anotar»). Quedan en los antecedentes de siempre, con la persona del PIN como autora. Sin autorización de reemplazo no se pueden tocar. |
 | D-310 | La consulta muestra a qué viene la persona («Viene a») cuando la cita lo tiene. |
+| D-311 | **Next 16.5 y React 19.3**: la corrección de `next` 14 pedía pasar a la 16, y `npm audit` daba 28 paquetes con fallas (1 crítica, 20 altas, 7 moderadas). |
+| D-312 | **Se sigue compilando con webpack (`--webpack`), no con Turbopack**: es el mismo empaquetador de antes y el visor de imágenes usa archivos `.wasm`. |
+| D-313 | **`src/middleware.ts` pasa a `src/proxy.ts`** con la misma lógica, y `proxyClientMaxBodySize` queda en 110 MB: sobre los 10 MB de fábrica un archivo llegaría cortado y sin error. |
+| D-314 | **`staleTimes.dynamic` en 30 segundos**: volver a una página sigue siendo inmediato, como en Next 14. |
+| D-315 | **ESLint 9 con `eslint.config.mjs`** (`next lint` ya no existe). Los 359 casos que ya había de las reglas nuevas de React quedan en `eslint-suppressions.json`: no fallan, pero lo nuevo sí. Se limpian con `npx eslint src --prune-suppressions`. |
+| D-316 | **nodemailer 10.6 y `@react-email/render` 2.1, no lo último**: nodemailer 11 rechaza direcciones mal formadas y render 2.3 cambia el texto plano de los correos. |
+| D-317 | **`overrides` en `package.json`** (domutils, effect, mysql2, uuid, fflate): corrigen fallas de paquetes indirectos. Se sacan cuando sus dueños se actualicen. |
+| D-318 | **Mínimos nuevos**: Node 20.9; Chrome, Edge y Firefox 111; Safari 16.4. |
 
 ## CRM · Comentarios de Instagram · 2026-12-06
 

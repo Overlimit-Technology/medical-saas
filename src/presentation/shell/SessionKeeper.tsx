@@ -283,6 +283,7 @@ function ComeBack({ closed, person, onIn }: { closed: Closed; person: Person | n
         )}
         <div className="mt-5 border-t border-line pt-4 text-center">
           {other ? (
+            // eslint-disable-next-line @next/next/no-html-link-for-pages -- recarga completa a propósito: en este equipo quedó abierta otra cuenta
             <a href="/" className="text-sm font-medium text-accent-strong hover:underline">Ir a la cuenta que está abierta</a>
           ) : (
             <form action="/api/auth/logout" method="post">

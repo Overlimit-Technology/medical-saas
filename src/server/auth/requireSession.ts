@@ -96,7 +96,7 @@ async function assertWritableRequest() {
 }
 
 /**
- * 3.5 · Para server actions (no pasan por el middleware de la API): si la sede está en solo lectura por un pago
+ * 3.5 · Para server actions (no pasan por la parte de src/proxy.ts que marca los pedidos a la API): si la sede está en solo lectura por un pago
  * atrasado, no se permite escribir.
  */
 export async function assertClinicWritable(clinicId: string) {
@@ -130,7 +130,7 @@ export async function requireClinicSession(): Promise<SessionContext> {
       throw new Error("La sede está suspendida. Contacta a soporte.");
     }
     // 3.5: suscripción impaga por 7 días = solo lectura. Se puede ver todo (fichas incluidas, por razones
-    // clínicas) y pagar, pero no crear ni cambiar. El método lo pone el middleware en cada pedido a la API.
+    // clínicas) y pagar, pero no crear ni cambiar. El método lo pone src/proxy.ts en cada pedido a la API.
     if (current.billingReadOnlyAt) await assertWritableRequest();
     return {
       userId: session.userId,

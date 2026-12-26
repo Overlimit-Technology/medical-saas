@@ -1,10 +1,10 @@
 # MediGest
 
-Sistema de gestión clínica multi-tenant desarrollado con Next.js 14, diseñado para administrar citas, pacientes, equipo de trabajo y operaciones clínicas con soporte para múltiples clínicas y roles de usuario.
+Sistema de gestión clínica multi-tenant desarrollado con Next.js 16, diseñado para administrar citas, pacientes, equipo de trabajo y operaciones clínicas con soporte para múltiples clínicas y roles de usuario.
 
 ## 🚀 Tecnologías
 
-- **Frontend**: Next.js 14 (App Router), React 18, Tailwind CSS
+- **Frontend**: Next.js 16 (App Router), React 19, Tailwind CSS
 - **Backend**: Next.js API Routes, TypeScript
 - **Base de datos**: PostgreSQL con Prisma ORM 7
 - **Autenticación**: Cookies firmadas (HMAC-SHA256)
@@ -12,7 +12,7 @@ Sistema de gestión clínica multi-tenant desarrollado con Next.js 14, diseñado
 
 ## 📋 Requisitos previos
 
-- Node.js 20+ 
+- Node.js 20.9 o superior 
 - PostgreSQL 14+
 - npm o yarn
 
@@ -118,7 +118,7 @@ medigest/
 │   ├── presentation/          # Componentes UI y ViewModels
 │   ├── server/                # Servicios server-side
 │   └── lib/                   # Utilidades (prisma, session, password)
-└── src/middleware.ts          # Middleware de protección de rutas
+└── src/proxy.ts               # Protección de rutas (hasta Next 15 se llamaba middleware.ts)
 ```
 
 ## 🔒 Seguridad

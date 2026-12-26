@@ -955,7 +955,6 @@ async function run() {
     await executeValidationCase(validationCase);
   }
 
-  // eslint-disable-next-line no-console
   console.log(`FHIR validation suite passed: ${cases.length} cases (valid and invalid).`);
 }
 

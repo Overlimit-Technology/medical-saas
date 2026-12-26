@@ -24,7 +24,7 @@ export type PortalClinic = {
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
 
-// Tambien son subdominios de zensya.cl: no pueden ser el enlace de una clinica (ver src/middleware.ts).
+// Tambien son subdominios de zensya.cl: no pueden ser el enlace de una clinica (ver src/proxy.ts).
 const RESERVED_SLUGS = new Set(["app", "www", "api", "admin", "staging", "preview", "dev"]);
 
 export function isValidPortalSlug(slug: string) {

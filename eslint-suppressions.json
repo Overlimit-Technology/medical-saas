@@ -1,0 +1,1035 @@
+{
+  "src/presentation/agenda/components/AttentionTypeSelect.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/agenda/nueva/AgendaScreen.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    }
+  },
+  "src/presentation/agenda/nueva/AppointmentForm.tsx": {
+    "react-hooks/preserve-manual-memoization": {
+      "count": 2
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 4
+    }
+  },
+  "src/presentation/agenda/nueva/AppointmentPanel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/agenda/nueva/GroupSessionPanel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/agenda/nueva/TimeGrid.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/presentation/agenda/nueva/WaitlistPanel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    }
+  },
+  "src/presentation/agreements/AgreementsReport.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/agreements/PatientAgreementsCard.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/atenciones/Atenciones.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    }
+  },
+  "src/presentation/billing/BillingBanner.tsx": {
+    "@next/next/no-html-link-for-pages": {
+      "count": 1
+    }
+  },
+  "src/presentation/booking/PublicBooking.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/caja/CajaTurno.tsx": {
+    "react-hooks/purity": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 5
+    },
+    "react-hooks/static-components": {
+      "count": 4
+    }
+  },
+  "src/presentation/caja/CashHistory.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/caja/ChargePanel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/caja/SalePanel.tsx": {
+    "react-hooks/immutability": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    }
+  },
+  "src/presentation/cashflow/CashFlow.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/chat/Chat.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/presentation/chat/ChatViewModel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/chat/GroupDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/clinical-history/ClinicalHistoryPanel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/clinical-history/VisitAttachments.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/clinical/CareGate.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/clinical/ClinicalLock.tsx": {
+    "react-hooks/purity": {
+      "count": 1
+    }
+  },
+  "src/presentation/clinical/ClinicalSnapshot.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/clinical/SignedVisit.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/common/ImageViewerOverlay.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/common/RescheduleSlotPicker.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/common/Select.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    }
+  },
+  "src/presentation/common/SharedSessionSwitcher.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    }
+  },
+  "src/presentation/common/Sidebar.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    },
+    "react-hooks/static-components": {
+      "count": 1
+    }
+  },
+  "src/presentation/common/WysiwygEditor.tsx": {
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "src/presentation/common/dialogs/usePortalTarget.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/consents/AppointmentConsents.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/consents/PatientConsentsList.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/consultation/ConsultationViewModel.tsx": {
+    "react-hooks/purity": {
+      "count": 1
+    },
+    "react-hooks/refs": {
+      "count": 2
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/consultation/components/PatientSide.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/consultation/components/VisitHeader.tsx": {
+    "react-hooks/purity": {
+      "count": 1
+    }
+  },
+  "src/presentation/crm/PrivateMode.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/crm/WhatsAppCampaign.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/crm/automatizaciones/editor/FlowEditor.tsx": {
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "src/presentation/crm/automatizaciones/editor/nodes.tsx": {
+    "react-hooks/static-components": {
+      "count": 2
+    }
+  },
+  "src/presentation/crm/campanas/CampaignPanel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/crm/campanas/CampanasHub.tsx": {
+    "react-hooks/purity": {
+      "count": 1
+    }
+  },
+  "src/presentation/crm/campanas/Plan.tsx": {
+    "react-hooks/immutability": {
+      "count": 2
+    },
+    "react-hooks/refs": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/crm/campanas/email/EmailEditor.tsx": {
+    "react-hooks/refs": {
+      "count": 2
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/crm/campanas/email/ImageLibrary.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/crm/campanas/email/ImageZonesEditor.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/presentation/crm/campanas/email/fields.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/presentation/crm/campanas/email/vars.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/presentation/crm/captacion/FormPanel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/crm/captacion/LinkPanel.tsx": {
+    "react-hooks/purity": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/crm/contactos/ContactsTable.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/crm/contactos/ImportContacts.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/crm/contactos/extras.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 5
+    }
+  },
+  "src/presentation/crm/contactos/useContacts.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/crm/reputacion/GoogleReputationCard.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/dashboard/AdminDashboardViewModel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/dashboard/DoctorDashboardViewModel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/dashboard/custom/Panels.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/dashboard/custom/WidgetCard.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/presentation/dashboard/custom/charts.tsx": {
+    "react-hooks/immutability": {
+      "count": 1
+    }
+  },
+  "src/presentation/dashboard/superadmin/Clinics.jsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    },
+    "react-hooks/static-components": {
+      "count": 2
+    }
+  },
+  "src/presentation/dictado/DictationPanel.tsx": {
+    "react-hooks/purity": {
+      "count": 1
+    }
+  },
+  "src/presentation/events/Confetti.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/events/EventDetail.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/events/EventWizard.tsx": {
+    "react-hooks/immutability": {
+      "count": 2
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/events/EventsScreen.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/events/MassSendDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/events/Modal.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/presentation/events/PromotionWizard.tsx": {
+    "react-hooks/immutability": {
+      "count": 3
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/events/ShareDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    }
+  },
+  "src/presentation/exams/ExamOrdersPanel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 4
+    }
+  },
+  "src/presentation/expenses/Expenses.tsx": {
+    "react-hooks/preserve-manual-memoization": {
+      "count": 6
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/inicio/Inicio.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/interesados/Interesados.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/interesados/LeadsViewModel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/interesados/components/KanbanBoard.tsx": {
+    "react-hooks/purity": {
+      "count": 1
+    },
+    "react-hooks/refs": {
+      "count": 5
+    }
+  },
+  "src/presentation/interesados/components/LeadAiInsight.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/interesados/extras.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/interesados/seguimiento/SeguimientoBoard.tsx": {
+    "react-hooks/purity": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/interesados/seguimiento/TemplatesPanel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/inventory/CountFlow.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/inventory/InventoryScreen.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 7
+    }
+  },
+  "src/presentation/inventory/OrderView.tsx": {
+    "react-hooks/immutability": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/inventory/SetupPanels.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/landing/LandingEditor.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/landing/LandingsScreen.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/liquidaciones/InvoiceBoard.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/liquidaciones/LiquidacionesViewModel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/liquidaciones/MisBoletas.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/messaging/ChatPane.tsx": {
+    "react-hooks/immutability": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/messaging/ContactPanel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/messaging/MessagingInbox.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 4
+    }
+  },
+  "src/presentation/messaging/ScheduledMessages.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/messaging/useCrmTheme.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/notifications/NotificationPanelCard.tsx": {
+    "react-hooks/static-components": {
+      "count": 1
+    }
+  },
+  "src/presentation/notifications/NotificationSidebarListItem.tsx": {
+    "react-hooks/static-components": {
+      "count": 1
+    }
+  },
+  "src/presentation/notifications/NotificationsQuickView.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/onboarding/Illustrations.tsx": {
+    "react-hooks/static-components": {
+      "count": 4
+    }
+  },
+  "src/presentation/onboarding/Onboarding.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/pacientes/FichaPaciente.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/pacientes/PacientesLista.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/pacientes/PatientForm.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/pacientes/PortalAccess.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/pacientes/SentMessagesCard.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/pacientes/SignedVisits.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/pacientes/budgets/PatientBudgets.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    }
+  },
+  "src/presentation/pacientes/documents/PatientDocuments.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/pacientes/imaging/BeforeAfterOverlay.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/pacientes/imaging/PatientImages.tsx": {
+    "react-hooks/refs": {
+      "count": 3
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/pacientes/imaging/PictureViewer.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/pacientes/imaging/UploadImagesPanel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/pacientes/imaging/dicom/DicomViewer.tsx": {
+    "react-hooks/immutability": {
+      "count": 1
+    },
+    "react-hooks/refs": {
+      "count": 9
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    }
+  },
+  "src/presentation/pacientes/imaging/dicom/ReadingPanel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/payroll/CommissionRules.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/payroll/PayrollReview.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/portal/PortalBooking.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/portal/PortalConsents.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/portal/PortalLink.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/portal/PortalShell.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/prescriptions/PrescriptionsPanel.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    }
+  },
+  "src/presentation/quality/AdverseEventsScreen.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    }
+  },
+  "src/presentation/recepcion/ReceptionPanel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/recepcion/useClinicEvents.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/presentation/recepcion/useReceptionData.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/recepcion/widgets/CashWidget.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/recepcion/widgets/ChatsWidget.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/recepcion/widgets/TasksWidget.tsx": {
+    "react-hooks/preserve-manual-memoization": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/reportes/Reportes.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    }
+  },
+  "src/presentation/sala-kine/ReplacementDecision.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/sala-kine/SalaDock.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/sala-kine/SalaKine.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/sala-kine/SalaPanel.tsx": {
+    "react-hooks/purity": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/security/TwoFactorProfileCard.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/seguimiento/Seguimiento.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/seguimiento/SeguimientoViewModel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/settings/SettingsHub.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/settings/channels/useChannels.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/settings/forms/DocumentEditor.tsx": {
+    "react-hooks/refs": {
+      "count": 3
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/settings/forms/SpecialtyForm.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/settings/hours/HoursSettings.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/settings/kit.tsx": {
+    "react-hooks/refs": {
+      "count": 3
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/settings/notices/MessageEditor.tsx": {
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "src/presentation/settings/pages/AgreementsSettings.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/settings/pages/ClinicSettings.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/settings/pages/ConnectSettings.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/settings/pages/EquipmentSettings.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/settings/pages/FirstMessages.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/settings/pages/HistorySettings.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/settings/pages/RepliesSettings.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/settings/pages/TeamSettings.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    }
+  },
+  "src/presentation/settings/tabs/ClinicTab.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/settings/tabs/MyLiquidacionesTab.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/settings/team/WorkHours.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/shell/AppShell.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/shell/GlobalSearch.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/shell/MenuEditor.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/presentation/shell/OpenFromLink.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/presentation/shell/SessionKeeper.tsx": {
+    "react-hooks/refs": {
+      "count": 9
+    }
+  },
+  "src/presentation/shell/SidebarContent.tsx": {
+    "@next/next/no-html-link-for-pages": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/shell/useShell.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/sucursales/Sucursales.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/superadmin/SuperAdminDashboard.tsx": {
+    "react-hooks/refs": {
+      "count": 5
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/superadmin/SuperAdminUserManagement.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/superadmin/dashboard/ClinicPanel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/superadmin/dashboard/ClinicPlanEditor.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/superadmin/dashboard/CostsModal.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/superadmin/dashboard/charts.tsx": {
+    "react-hooks/immutability": {
+      "count": 1
+    }
+  },
+  "src/presentation/superadmin/marketing/Campanas.jsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/superadmin/marketing/Pixeles.jsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/superadmin/marketing/comun.jsx": {
+    "react-hooks/use-memo": {
+      "count": 1
+    }
+  },
+  "src/presentation/tareas/AppointmentAutomations.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/tareas/BatchPanels.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 3
+    }
+  },
+  "src/presentation/tareas/Tareas.tsx": {
+    "react-hooks/preserve-manual-memoization": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/tareas/TaskExtras.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/tareas/TaskPanel.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/presentation/ui/CommandPalette.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/ui/Nav.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/ui/SidePanel.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/presentation/ui/motion.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/ui/useDraft.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/presentation/vacations/VacationSettings.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/vacations/VacationsTeam.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/presentation/webchat/WebChatWindow.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  }
+}

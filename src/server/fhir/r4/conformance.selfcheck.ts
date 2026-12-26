@@ -139,7 +139,6 @@ function run() {
   checkAppointmentConformance();
   checkObservationConformance();
   checkCapabilityStatementConformance();
-  // eslint-disable-next-line no-console
   console.log("FHIR conformance self-check passed.");
 }
 
