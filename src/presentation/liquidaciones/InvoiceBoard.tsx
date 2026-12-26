@@ -71,7 +71,7 @@ function ReceiverForm({ onSaved }: { onSaved: () => void }) {
   return (
     <div className="flex flex-col gap-2 rounded-[18px] border border-line bg-surface-2 px-3.5 py-3 lg:flex-row lg:items-end">
       <label className="flex min-w-0 flex-1 flex-col gap-1 text-[12px] font-medium text-ink-2">
-        Razon social (receptor de la boleta)
+        Razón social (receptor de la boleta)
         <input
           id="invoice-legal-name"
           value={legalName}
@@ -170,7 +170,7 @@ export default function InvoiceBoard({
 
         {rateWarning && rateWarning.legalRatePercent !== null ? (
           <p className="rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-[12px] text-warning">
-            La retencion del SII para este ano es {rateWarning.legalRatePercent}% y esta
+            La retención del SII para este año es {rateWarning.legalRatePercent}% y esta
             configurada en {rateWarning.siiPercentage}%. Ajustala en el campo % SII y vuelve a cerrar el mes.
           </p>
         ) : null}
@@ -188,10 +188,10 @@ export default function InvoiceBoard({
                 <tr>
                   <th className="px-4 py-2.5">Profesional</th>
                   <th className="px-4 py-2.5">Monto boleta</th>
-                  <th className="px-4 py-2.5">Retencion SII</th>
+                  <th className="px-4 py-2.5">Retención SII</th>
                   <th className="px-4 py-2.5">Liquido</th>
                   <th className="px-4 py-2.5">Estado</th>
-                  <th className="px-4 py-2.5">Autorizacion SII</th>
+                  <th className="px-4 py-2.5">Autorización SII</th>
                   <th className="px-4 py-2.5">Acciones</th>
                 </tr>
               </thead>

@@ -79,7 +79,7 @@ export class AuthRepositoryHttp implements AuthRepository {
 
     const data = await res.json().catch(() => null);
     if (!res.ok) {
-      const msg = data?.error ?? "No se pudo actualizar la contrasena.";
+      const msg = data?.error ?? "No se pudo actualizar la contraseña.";
       throw new Error(msg);
     }
   }

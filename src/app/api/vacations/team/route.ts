@@ -33,7 +33,7 @@ export async function PATCH(req: Request) {
     const body = await req.json();
     const parsed = statusSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     }
 
     await VacationsService.updateStatus({
@@ -55,7 +55,7 @@ export async function PUT(req: Request) {
     const body = await req.json();
     const parsed = limitSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     }
     await VacationsService.setMaxConsecutiveDays({
       clinicId: session.clinicId,

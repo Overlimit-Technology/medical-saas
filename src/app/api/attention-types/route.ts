@@ -21,7 +21,7 @@ export async function GET(req: Request) {
     const item = await AttentionTypesService.listFor({ clinicId: session.clinicId, userId });
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    return clinicalError(error, "No se pudieron cargar los tipos de atencion.");
+    return clinicalError(error, "No se pudieron cargar los tipos de atención.");
   }
 }
 
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     requireRole(session.role, ["DOCTOR", "ADMIN"]);
     const parsed = attentionTypeInputSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message ?? "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." }, { status: 400 });
     }
     const item = await AttentionTypesService.create({
       clinicId: session.clinicId,
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
-    return clinicalError(error, "No se pudo crear el tipo de atencion.");
+    return clinicalError(error, "No se pudo crear el tipo de atención.");
   }
 }
 
@@ -54,7 +54,7 @@ export async function PUT(req: Request) {
   try {
     const session = await requireClinicSession();
     const parsed = prefsSchema.safeParse(await req.json().catch(() => null));
-    if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     await AttentionTypesService.savePrefs(session.userId, parsed.data.prefs);
     return NextResponse.json({ ok: true, item: null });
   } catch (error) {

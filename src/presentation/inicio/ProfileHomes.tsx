@@ -9,14 +9,14 @@ type Finance = NonNullable<Secretary["finance"]>;
 type Comercial = NonNullable<Secretary["comercial"]>;
 
 /** Inicio "Finanzas" (perfil Contador, sesión 8): ingresos, cobros, liquidación del mes pasado, boletas y exportaciones. */
-export function FinanceHome({ f, pendingCount }: { f: Finance; pendingCount: number }) {
+export function FinanceHome({ f }: { f: Finance }) {
   const p = f.payouts;
   return (
     <>
       <section aria-label="Indicadores" className="zs-stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div style={{ ["--i" as string]: 0 }}><KpiCard highlight label="Ingresos de hoy" value={f.kpis.incomeToday.value} previous={f.kpis.incomeToday.previous} comparisonLabel="vs mismo día semana pasada" format={formatCLP} icon={Wallet} /></div>
         <div style={{ ["--i" as string]: 1 }}><KpiCard label="Ingresos del mes" value={f.kpis.incomeMonth.value} previous={f.kpis.incomeMonth.previous} comparisonLabel="vs mismos días del mes pasado" format={formatCLP} icon={TrendingUp} /></div>
-        <div style={{ ["--i" as string]: 2 }}><KpiCard label="Por cobrar ahora" value={pendingCount} lowerIsBetter icon={ReceiptText} onClick={() => window.location.assign("/caja")} /></div>
+        <div style={{ ["--i" as string]: 2 }}><KpiCard label="Por cobrar" value={f.kpis.owed} format={formatCLP} hint="Todo lo que deben hoy" icon={ReceiptText} onClick={() => window.location.assign("/caja")} /></div>
         <div style={{ ["--i" as string]: 3 }}><KpiCard label={`Boletas de ${p.monthLabel} por pagar`} value={p.invoicesOpen} lowerIsBetter icon={Calculator} onClick={() => window.location.assign("/liquidaciones")} /></div>
       </section>
       <div className="grid gap-6 lg:grid-cols-2">
@@ -28,7 +28,7 @@ export function FinanceHome({ f, pendingCount }: { f: Finance; pendingCount: num
           </div>
         </Card>
         <Card>
-          <CardHeader title="Exportaciones" description="Para la contabilidad." />
+          <CardHeader title="Para la contabilidad" description="Lo que más se descarga." />
           <ul className="mt-3 flex flex-col gap-2 text-sm">
             <li><Button size="sm" variant="secondary" icon={Download} onClick={() => window.location.assign("/liquidaciones")}>Liquidaciones a Excel</Button></li>
             <li><Button size="sm" variant="secondary" icon={Wallet} onClick={() => window.location.assign("/caja/historial")}>Historial de caja</Button></li>

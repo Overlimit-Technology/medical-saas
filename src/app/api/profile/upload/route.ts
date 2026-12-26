@@ -13,11 +13,11 @@ export async function POST(req: Request) {
     const file = formData.get("file");
 
     if (!(file instanceof File)) {
-      return NextResponse.json({ ok: false, error: "Archivo no valido." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Archivo no válido." }, { status: 400 });
     }
 
     if (!file.type.startsWith("image/")) {
-      return NextResponse.json({ ok: false, error: "Solo se permiten imagenes." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Solo se permiten imágenes." }, { status: 400 });
     }
 
     const bytes = await file.arrayBuffer();

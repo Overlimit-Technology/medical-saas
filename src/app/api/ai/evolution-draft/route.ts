@@ -13,7 +13,7 @@ const bodySchema = z.object({
     .string()
     .trim()
     .min(10, "Escribe al menos una frase con las notas de la consulta.")
-    .max(4000, "Las notas son demasiado largas (maximo 4000 caracteres)."),
+    .max(4000, "Las notas son demasiado largas (máximo 4000 caracteres)."),
   /** Si el dictado es de una atención, se usa para borrar el nombre del paciente antes de enviarlo. */
   appointmentId: z.string().min(1).optional().nullable(),
 });
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     const parsed = bodySchema.safeParse(await req.json());
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: parsed.error.issues[0]?.message ?? "Datos invalidos." },
+        { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." },
         { status: 400 }
       );
     }

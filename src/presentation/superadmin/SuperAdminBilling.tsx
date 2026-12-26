@@ -37,7 +37,7 @@ function MrrChart({ months }: { months: BillingMetrics["months"] }) {
   const h = (v: number) => ((H - pad.t - pad.b) * v) / max;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="MRR y costos de los ultimos meses" className="w-full">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="MRR y costos de los últimos meses" className="w-full">
       {months.map((m, i) => {
         const x = pad.l + i * slot + slot / 2;
         const base = H - pad.b;
@@ -67,7 +67,7 @@ export default function SuperAdminBilling({ data }: { data: BillingMetrics }) {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Comercial"
-        title="Facturacion"
+        title="Facturación"
         description="Ingresos recurrentes, churn y margen de la plataforma. Solo visible para super admin."
       />
 

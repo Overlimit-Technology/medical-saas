@@ -7,7 +7,7 @@ import { ProfessionalPayoutsService } from "@/server/professional-payouts/Profes
 export const dynamic = "force-dynamic";
 
 const monthSchema = z.object({
-  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes invalido. Usa el formato YYYY-MM."),
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes inválido. Usa el formato YYYY-MM."),
 });
 
 export async function GET(req: Request) {
@@ -22,7 +22,7 @@ export async function GET(req: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: parsed.error.issues[0]?.message ?? "Mes invalido." },
+        { ok: false, error: parsed.error.issues[0]?.message ?? "Mes inválido." },
         { status: 400 }
       );
     }
@@ -34,6 +34,6 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ ok: true, data });
   } catch (error) {
-    return apiError(error, "No se pudo calcular la liquidacion mensual.");
+    return apiError(error, "No se pudo calcular la liquidación mensual.");
   }
 }

@@ -19,7 +19,7 @@ export async function GET(req: Request) {
 
   const params = Object.fromEntries(new URL(req.url).searchParams.entries());
   const parsed = querySchema.safeParse(params);
-  if (!parsed.success) return jsonError("Filtros invalidos.", 400);
+  if (!parsed.success) return jsonError("Filtros inválidos.", 400);
 
   try {
     const { months, ...rest } = parsed.data;

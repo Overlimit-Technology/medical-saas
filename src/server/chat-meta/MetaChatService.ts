@@ -158,7 +158,7 @@ async function ensureIndexes(store: StoreKind) {
         );
       } catch (error) {
         console.error(
-          "[meta-chat] no se pudo crear el indice unico de deduplicacion; revisa mensajes duplicados",
+          "[meta-chat] no se pudo crear el índice único de deduplicación; revisa mensajes duplicados",
           error instanceof Error ? error.message : error
         );
       }
@@ -252,7 +252,7 @@ function mapMessage(doc: MetaMessageDoc): MetaMessageItem {
 }
 
 async function findConversationIn(ctx: Collections, clinicId: string, conversationId: string) {
-  if (!ObjectId.isValid(conversationId)) throw new Error("Conversacion no valida.");
+  if (!ObjectId.isValid(conversationId)) throw new Error("Conversación no válida.");
   const conversation = await ctx.conversations.findOne({ _id: new ObjectId(conversationId), clinicId });
   if (!conversation || !conversation._id) throw new Error("Conversacion no encontrada.");
   return conversation;
@@ -399,7 +399,7 @@ async function dispatchOutbound(input: {
     if (externalMessageId) await reconcileIn(ctx, clinicId, externalMessageId);
     if (countsQuota) await WhatsAppQuota.record(clinicId);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : "Meta rechazo el mensaje.";
+    const reason = error instanceof Error ? error.message : "Meta rechazó el mensaje.";
     await ctx.messages.updateOne({ _id: insertedId }, { $set: { status: "FAILED" satisfies MetaMessageStatus, errorMessage: reason } });
     if (error instanceof InboxError) throw new InboxError(`${input.failureLabel}: ${reason}`, error.status, error.code);
     throw new InboxError(`${input.failureLabel}: ${reason}`, 400, "SEND_FAILED");
@@ -1078,7 +1078,7 @@ export class MetaChatService {
   // Datos para descargar un medio: solo de mensajes de la sede indicada.
   static async findAttachment(clinicId: string, userId: string, messageId: string, index: number) {
     const ctx = await prepareInbox(clinicId, userId);
-    if (!ObjectId.isValid(messageId)) throw new Error("Mensaje no valido.");
+    if (!ObjectId.isValid(messageId)) throw new Error("Mensaje no válido.");
     const message = await ctx.messages.findOne({ _id: new ObjectId(messageId), clinicId });
     const attachment = message?.attachments?.[index];
     if (!message || !attachment || !(attachment.mediaId || attachment.url || attachment.demoAsset)) throw new Error("Adjunto no encontrado.");

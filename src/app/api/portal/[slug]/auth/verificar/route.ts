@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
   run: z.string().trim().min(7).max(14),
-  code: z.string().trim().regex(/^\d{6}$/, "El codigo tiene 6 numeros."),
-  password: z.string().min(8, "La contrasena debe tener al menos 8 caracteres.").max(120),
+  code: z.string().trim().regex(/^\d{6}$/, "El código tiene 6 números."),
+  password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres.").max(120),
 });
 
 /** Paso 2 del registro: valida el codigo, crea la cuenta e inicia la sesion. */

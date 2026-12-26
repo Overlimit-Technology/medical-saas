@@ -41,7 +41,7 @@ export async function touchConnectionEvent(connectionId: string) {
   await prisma.metaConnection
     .update({ where: { id: connectionId }, data: { lastEventAt: new Date() } })
     .catch((error) => {
-      console.error("[meta-webhook] no se pudo guardar el ultimo evento", error instanceof Error ? error.message : error);
+      console.error("[meta-webhook] no se pudo guardar el último evento", error instanceof Error ? error.message : error);
     });
 }
 
@@ -50,11 +50,11 @@ export type TokenResult = { ok: true; token: string } | { ok: false; reason: str
 // Descifra solo cuando hace falta (enviar un mensaje). Nunca lanza: devuelve el motivo para mostrarlo.
 export function readConnectionToken(connection: Pick<MetaConnection, "accessTokenEnc">): TokenResult {
   if (!connection.accessTokenEnc) {
-    return { ok: false, reason: "La conexion no tiene token guardado. Vuelve a conectar el canal." };
+    return { ok: false, reason: "La conexión no tiene token guardado. Vuelve a conectar el canal." };
   }
   try {
     const token = decryptSecret(connection.accessTokenEnc);
-    return token ? { ok: true, token } : { ok: false, reason: "La conexion no tiene token guardado." };
+    return token ? { ok: true, token } : { ok: false, reason: "La conexión no tiene token guardado." };
   } catch (error) {
     if (error instanceof SecretBoxError) return { ok: false, reason: error.message };
     throw error;

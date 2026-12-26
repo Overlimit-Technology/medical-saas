@@ -21,14 +21,14 @@ function toNumber(value: { toString(): string } | number) {
 function parseMonthBounds(month: string) {
   const match = /^(\d{4})-(\d{2})$/.exec(month);
   if (!match) {
-    throw new Error("Mes invalido. Usa el formato YYYY-MM.");
+    throw new Error("Mes inválido. Usa el formato YYYY-MM.");
   }
 
   const year = Number(match[1]);
   const monthIndex = Number(match[2]) - 1;
 
   if (!Number.isInteger(year) || !Number.isInteger(monthIndex) || monthIndex < 0 || monthIndex > 11) {
-    throw new Error("Mes invalido. Usa el formato YYYY-MM.");
+    throw new Error("Mes inválido. Usa el formato YYYY-MM.");
   }
 
   return {
@@ -328,7 +328,7 @@ export class ProfessionalPayoutsService {
                 monthLabel,
                 clinicName: clinicLabel,
                 grossAmount: formatCurrency(amounts.grossAmount),
-                clinicLabel: commission ? "Clinica (segun tus comisiones)" : `Clinica (${formatPercentage(settings.clinicPercentage)})`,
+                clinicLabel: commission ? "Clínica (según tus comisiones)" : `Clínica (${formatPercentage(settings.clinicPercentage)})`,
                 clinicRetention: formatCurrency(amounts.clinicRetentionAmount),
                 siiLabel: `SII (${formatPercentage(settings.siiPercentage)})`,
                 siiRetention: formatCurrency(amounts.siiRetentionAmount),

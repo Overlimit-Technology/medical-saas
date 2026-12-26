@@ -20,13 +20,13 @@ export type ProfessionalPayoutEmailProps = {
 export function ProfessionalPayoutEmail(p: ProfessionalPayoutEmailProps) {
   return (
     <EmailLayout
-      previewText={`Tu liquidacion de ${p.monthLabel} en ${p.clinicName}`}
+      previewText={`Tu liquidación de ${p.monthLabel} en ${p.clinicName}`}
       clinicName={p.clinicName}
-      footerNote="Los montos son estimados segun los porcentajes vigentes de la sede."
+      footerNote="Los montos son estimados según los porcentajes vigentes de la sede."
     >
-      <EmailTitle>Liquidacion de {p.monthLabel}</EmailTitle>
+      <EmailTitle>Liquidación de {p.monthLabel}</EmailTitle>
       <EmailParagraph>Hola {p.professionalName},</EmailParagraph>
-      <EmailParagraph>Te compartimos tu resumen de liquidacion correspondiente a {p.monthLabel}.</EmailParagraph>
+      <EmailParagraph>Te compartimos tu resumen de liquidación correspondiente a {p.monthLabel}.</EmailParagraph>
       <DetailsCard
         rows={[
           { label: "Sede", value: p.clinicName },

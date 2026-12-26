@@ -26,7 +26,7 @@ export class ProfessionalPayoutsRepositoryHttp implements ProfessionalPayoutsRep
     const data = (await res.json().catch(() => null)) as ProfessionalPayoutResponse | null;
 
     if (!res.ok || !data?.ok || !data.data) {
-      throw new Error(data?.error ?? "No se pudo cargar la liquidacion mensual.");
+      throw new Error(data?.error ?? "No se pudo cargar la liquidación mensual.");
     }
 
     return data.data;

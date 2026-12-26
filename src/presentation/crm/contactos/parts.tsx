@@ -26,16 +26,17 @@ const TIER_BAR: Record<EngagementTier, string> = {
 
 /** Puntaje 0-100 con una barra fina que se llena al aparecer (la animación la da .zs-bar-grow). */
 export function ScoreBar({ score, tier, compact = false }: { score: number; tier: EngagementTier; compact?: boolean }) {
+  // La columna ya se llama «Interés»: aquí basta «Alto», «Medio» o «Bajo».
+  const word = ENGAGEMENT_TIER_LABEL[tier].replace(/^Interés (.)/, (_, c: string) => c.toUpperCase());
   return (
     <span
-      className="flex min-w-0 items-center gap-2"
-      title={`Interacción ${score} de 100 · ${ENGAGEMENT_TIER_LABEL[tier]}. Suma mensajes, notas, avances, citas y eventos; pierde la mitad cada 14 días sin novedades.`}
+      className="flex min-w-0 flex-col gap-1.5"
+      title={`${score} de 100 · ${ENGAGEMENT_TIER_LABEL[tier]}. Sube con mensajes, notas, citas y eventos; baja a la mitad cada 14 días sin novedades.`}
     >
-      <span className="w-6 shrink-0 text-right text-[13px] font-semibold tabular-nums text-slate-800">{score}</span>
-      <span className={cn("relative h-1 overflow-hidden rounded-full bg-slate-100", compact ? "w-10" : "w-14")}>
+      {!compact ? <span className="truncate text-[13px] font-medium leading-none text-slate-800">{word}</span> : null}
+      <span className={cn("relative h-1 overflow-hidden rounded-full bg-slate-100", compact ? "w-10" : "w-16")}>
         <span className="zs-bar-grow absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.max(4, score)}%`, backgroundColor: TIER_BAR[tier] }} />
       </span>
-      {!compact ? <span className="truncate text-xs text-slate-500">{ENGAGEMENT_TIER_LABEL[tier]}</span> : null}
     </span>
   );
 }

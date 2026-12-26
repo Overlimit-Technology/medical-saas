@@ -42,7 +42,7 @@ export function planClinicAction(clinic: CommercialClinic, action: ClinicAction,
 
   switch (action.action) {
     case "suspend":
-      if (!clinic.isActive) return fail("La sede ya esta suspendida.");
+      if (!clinic.isActive) return fail("La sede ya está suspendida.");
       return { ok: true, data: { isActive: false }, event: "SUPERADMIN_CLINIC_SUSPEND" };
 
     case "reactivate": {
@@ -75,11 +75,11 @@ export function planClinicAction(clinic: CommercialClinic, action: ClinicAction,
       return { ok: true, data: { billingStatus: "PAST_DUE" }, event: "SUPERADMIN_CLINIC_PAST_DUE" };
 
     case "mark_paid":
-      if (clinic.billingStatus !== "PAST_DUE") return fail("La sede no esta morosa.");
+      if (clinic.billingStatus !== "PAST_DUE") return fail("La sede no está morosa.");
       return { ok: true, data: { billingStatus: "ACTIVE" }, event: "SUPERADMIN_CLINIC_PAID" };
 
     case "cancel":
-      if (clinic.billingStatus === "CANCELED") return fail("La sede ya esta cancelada.");
+      if (clinic.billingStatus === "CANCELED") return fail("La sede ya está cancelada.");
       return {
         ok: true,
         data: { billingStatus: "CANCELED", canceledAt: now, isActive: false },
@@ -97,7 +97,7 @@ export function planClinicAction(clinic: CommercialClinic, action: ClinicAction,
     }
 
     case "end_trial":
-      if (clinic.billingStatus !== "TRIAL") return fail("La sede no esta en prueba.");
+      if (clinic.billingStatus !== "TRIAL") return fail("La sede no está en prueba.");
       if (action.outcome === "cancel") {
         return {
           ok: true,
@@ -105,7 +105,7 @@ export function planClinicAction(clinic: CommercialClinic, action: ClinicAction,
           event: "SUPERADMIN_CLINIC_END_TRIAL_CANCEL",
         };
       }
-      if (!hasPrice) return fail("Define un precio mensual antes de convertir la prueba en suscripcion.");
+      if (!hasPrice) return fail("Define un precio mensual antes de convertir la prueba en suscripción.");
       return {
         ok: true,
         data: { billingStatus: "ACTIVE", subscriptionStartedAt: now, trialEndsAt: null, isActive: true },

@@ -31,7 +31,7 @@ export async function POST(req: Request) {
 
     const parsed = bodySchema.safeParse(await req.json());
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     }
 
     const [turns, clinicContext] = await Promise.all([

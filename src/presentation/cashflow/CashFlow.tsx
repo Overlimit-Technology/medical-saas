@@ -145,8 +145,10 @@ export default function CashFlow() {
   const trendText = !flow
     ? ""
     : flow.trend.direction === "flat"
-      ? "Estable"
-      : `${flow.trend.direction === "up" ? "Sube" : "Baja"}${flow.trend.change !== null ? ` ${Math.abs(flow.trend.change)} %` : ""}`;
+      ? "Parejo"
+      : flow.trend.direction === "up"
+        ? "Mejorando"
+        : "Empeorando";
   const outflowTotal = flow?.outflowByCategory.reduce((a, r) => a + r.total, 0) ?? 0;
   const incomeTotal = flow?.incomeByMethod.reduce((a, r) => a + r.total, 0) ?? 0;
 
@@ -209,12 +211,12 @@ export default function CashFlow() {
             <KpiCard label="Salió" value={flow.totals.outflow} format={formatCLP} />
             <KpiCard highlight label="Quedó" value={flow.totals.net} format={formatCLP} />
             <div className="flex min-h-[124px] flex-col justify-between rounded-2xl border border-line bg-surface p-4 shadow-card">
-              <span className="text-sm font-medium text-ink-2">Tendencia del neto</span>
+              <span className="text-sm font-medium text-ink-2">Cómo vas</span>
               <span className="flex items-center gap-2 text-2xl font-semibold text-ink">
                 <TrendIcon className="h-6 w-6" aria-hidden />
                 {trendText}
               </span>
-              <span className="text-[12.5px] text-ink-3">Segunda mitad del período contra la primera.</span>
+              <span className="text-[12.5px] text-ink-3">Lo que quedó en la segunda mitad, contra la primera.</span>
             </div>
           </div>
 

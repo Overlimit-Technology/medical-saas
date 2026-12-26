@@ -111,6 +111,6 @@ export async function GET(req: Request) {
       connections: rows.map(toPublicConnection),
     });
   } catch (error) {
-    return errorResponse(error, "No se pudo cargar el estado de la conexion con Meta.");
+    return errorResponse(error, "No se pudo cargar el estado de la conexión con Meta.");
   }
 }

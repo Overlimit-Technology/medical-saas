@@ -327,7 +327,7 @@ export async function getSuperAdminPlatformData(): Promise<SuperAdminPlatformDat
     .slice(0, 5)
     .map((clinic) => ({
       id: `clinic-${clinic.id}`,
-      text: `Clinica ${clinic.name} fue creada`,
+      text: `Clínica ${clinic.name} fue creada`,
       timeLabel: timeAgo(clinic.createdAt),
       tone: "teal",
     }));

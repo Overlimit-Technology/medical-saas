@@ -48,6 +48,6 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
 
     return NextResponse.json({ ok: true, item, snapshot }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
-    return clinicalError(error, "No se pudo generar el resumen clinico.");
+    return clinicalError(error, "No se pudo generar el resumen clínico.");
   }
 }

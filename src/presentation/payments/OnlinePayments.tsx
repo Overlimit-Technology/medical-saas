@@ -125,9 +125,11 @@ export default function OnlinePayments() {
       ) : null}
       {!data ? <p className="text-sm text-slate-500">Cargando…</p> : null}
       {data && !data.payments.length ? (
-        <p className="flex items-center gap-2 text-sm text-slate-600">
-          <Globe size={16} aria-hidden /> Aún no hay pagos en línea en los últimos 60 días.
-        </p>
+        <div className="zs-glass flex flex-col items-center gap-1.5 rounded-[24px] px-6 py-12 text-center">
+          <Globe size={22} className="text-accent-strong" aria-hidden />
+          <p className="font-display text-[17px] font-bold text-slate-900">Nadie ha pagado por internet</p>
+          <p className="max-w-[460px] text-sm text-slate-600">Aquí verás los pagos de los últimos 60 días. Para recibirlos, conecta tu forma de cobro en Configuración › Pagos por internet.</p>
+        </div>
       ) : null}
       {data?.payments.length ? (
         <div className="zs-glass overflow-x-auto rounded-[24px]">

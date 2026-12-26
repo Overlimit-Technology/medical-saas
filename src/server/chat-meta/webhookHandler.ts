@@ -57,7 +57,7 @@ export async function handleMetaWebhookEvent(req: Request) {
     return NextResponse.json({ ok: false, error: "Cuerpo demasiado grande." }, { status: 413 });
   }
   if (!isValidMetaSignature(rawBody, req.headers.get("x-hub-signature-256"), secret)) {
-    return NextResponse.json({ ok: false, error: "Firma invalida." }, { status: 401 });
+    return NextResponse.json({ ok: false, error: "Firma inválida." }, { status: 401 });
   }
 
   let payload: Record<string, unknown>;
@@ -66,7 +66,7 @@ export async function handleMetaWebhookEvent(req: Request) {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("no objeto");
     payload = parsed as Record<string, unknown>;
   } catch {
-    return NextResponse.json({ ok: false, error: "JSON invalido." }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "JSON inválido." }, { status: 400 });
   }
 
   // 3) Enrutar por activo y guardar. Los eventos de activos no conectados se ignoran con 200.

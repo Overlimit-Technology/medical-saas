@@ -20,7 +20,7 @@ export async function GET() {
     requireRole(session.role, ["ADMIN"]);
     return NextResponse.json({ ok: true, ...(await getSharedConfig(session.clinicId)) });
   } catch (error) {
-    return apiError(error, "No se pudo cargar la configuracion.");
+    return apiError(error, "No se pudo cargar la configuración.");
   }
 }
 
@@ -31,7 +31,7 @@ export async function PATCH(req: Request) {
 
     const parsed = patchSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     }
 
     const data = {
@@ -50,6 +50,6 @@ export async function PATCH(req: Request) {
 
     return NextResponse.json({ ok: true, ...(await getSharedConfig(session.clinicId)) });
   } catch (error) {
-    return apiError(error, "No se pudo guardar la configuracion.");
+    return apiError(error, "No se pudo guardar la configuración.");
   }
 }

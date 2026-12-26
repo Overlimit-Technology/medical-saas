@@ -140,7 +140,7 @@ function InvoiceCard({
               La clínica aún no configura su razón social y RUT. Pídeselos a un administrador.
             </p>
           ) : null}
-          <Field label="Razon social del receptor" value={invoice.receiver.legalName} />
+          <Field label="Razón social del receptor" value={invoice.receiver.legalName} />
           <Field label="RUT del receptor" value={invoice.receiver.taxId} />
           <Field label="Descripción del servicio" value={invoice.concept} />
           <Field
@@ -158,7 +158,7 @@ function InvoiceCard({
               <strong>{formatCurrency(invoice.baseAmount)}</strong>
             </div>
             <div className="flex justify-between py-0.5">
-              <span>Retencion SII ({formatPercent(invoice.siiPercentage)})</span>
+              <span>Retención SII ({formatPercent(invoice.siiPercentage)})</span>
               <strong>- {formatCurrency(invoice.siiRetentionAmount)}</strong>
             </div>
             <div className="mt-1 flex justify-between border-t border-line pt-2 text-[14px] text-accent-strong">
@@ -168,7 +168,7 @@ function InvoiceCard({
           </div>
           {!invoice.rateMatchesLegal && invoice.legalRatePercent !== null ? (
             <p className="rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-[12px] text-warning">
-              El SII retiene {formatPercent(invoice.legalRatePercent)} en este ano y la clinica tiene
+              El SII retiene {formatPercent(invoice.legalRatePercent)} en este año y la clínica tiene
               configurado {formatPercent(invoice.siiPercentage)}. El liquido real puede diferir.
             </p>
           ) : null}
@@ -225,9 +225,9 @@ function InvoiceCard({
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" />
             <p className="text-[12px] text-ink-2">
               Si prefieres que la clínica emita tu boleta, autoriza a un usuario de la clínica en
-              la Oficina Virtual del SII (dura hasta un ano) y registra aquí la fecha de termino.
+              la Oficina Virtual del SII (dura hasta un año) y registra aquí la fecha de término.
               {invoice.delegationActive && invoice.delegationUntil
-                ? ` Autorizacion vigente hasta ${new Date(invoice.delegationUntil).toLocaleDateString("es-CL")}.`
+                ? ` Autorización vigente hasta ${new Date(invoice.delegationUntil).toLocaleDateString("es-CL")}.`
                 : ""}
             </p>
           </div>
@@ -240,7 +240,7 @@ function InvoiceCard({
                 void send(
                   "/api/professional-payouts/delegation",
                   { until: delegationDate },
-                  "Autorizacion registrada."
+                  "Autorización registrada."
                 )
               }
               className="h-9 rounded-xl border border-line bg-surface px-3 text-[12px] font-medium text-ink transition hover:border-line disabled:opacity-50"
@@ -253,7 +253,7 @@ function InvoiceCard({
                 disabled={busy}
                 onClick={() => {
                   setDelegationDate("");
-                  void send("/api/professional-payouts/delegation", { until: null }, "Autorizacion retirada.");
+                  void send("/api/professional-payouts/delegation", { until: null }, "Autorización retirada.");
                 }}
                 className="h-9 rounded-xl border border-line bg-surface px-3 text-[12px] font-medium text-ink transition hover:border-line disabled:opacity-50"
               >

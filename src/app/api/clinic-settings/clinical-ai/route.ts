@@ -24,7 +24,7 @@ export async function PATCH(req: Request) {
     const session = await requireClinicSession();
     requireRole(session.role, ["ADMIN"]);
     const parsed = z.object({ enabled: z.boolean() }).safeParse(await req.json().catch(() => null));
-    if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
 
     const row = await prisma.clinicSettings.upsert({
       where: { clinicId: session.clinicId },

@@ -63,14 +63,14 @@ export default function SuperAdminSettings({ data }: { data: SuperAdminPlatformD
     <div className="space-y-6">
       <PageHeader
         eyebrow="Plataforma"
-        title="Configuracion"
+        title="Configuración"
         description="Vista operacional de configuración, seguridad y estado global de Zensya."
       />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <StatTile label="Clinicas" value={data.stats.totalClinics} icon={Settings} tone="cyan" />
+        <StatTile label="Clínicas" value={data.stats.totalClinics} icon={Settings} tone="cyan" />
         <StatTile label="Super admins" value={superAdmins} icon={Shield} tone="rose" />
-        <StatTile label="Modulos usados" value={activeModuleCount} icon={KeyRound} tone="violet" />
+        <StatTile label="Módulos usados" value={activeModuleCount} icon={KeyRound} tone="violet" />
         <StatTile label="Registros" value={formatNumber(data.stats.totalRecords)} icon={Database} tone="teal" />
       </div>
 
@@ -92,9 +92,9 @@ export default function SuperAdminSettings({ data }: { data: SuperAdminPlatformD
           <SettingLine label="Usuarios en software clasico" value={classicUsers} href="/super-admin/usuarios" />
         </SettingCard>
 
-        <SettingCard title="Modulos y roles" icon={KeyRound}>
-          <SettingLine label="Modulos disponibles" value={data.modules.length} href="/super-admin/modulos" />
-          <SettingLine label="Modulos con uso" value={activeModuleCount} href="/super-admin/modulos" />
+        <SettingCard title="Módulos y roles" icon={KeyRound}>
+          <SettingLine label="Módulos disponibles" value={data.modules.length} href="/super-admin/modulos" />
+          <SettingLine label="Módulos con uso" value={activeModuleCount} href="/super-admin/modulos" />
           <SettingLine label="Roles configurados" value={data.roles.length} href="/super-admin/roles" />
           <SettingLine
             label="Asignaciones de permisos"

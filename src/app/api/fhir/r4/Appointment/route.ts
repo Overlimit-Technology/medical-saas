@@ -144,7 +144,7 @@ export const GET = withFhirTransaction(
 
       const statusRaw = searchParams.get("status");
       if (statusRaw && !ALLOWED_FHIR_APPOINTMENT_STATUSES.has(statusRaw)) {
-        return fhirErrorResponse(400, "Appointment.status no valido para FHIR R4.", "invalid");
+        return fhirErrorResponse(400, "Appointment.status no válido para FHIR R4.", "invalid");
       }
       const status = statusRaw ? mapFhirAppointmentStatusToInternal(statusRaw as never) : null;
 

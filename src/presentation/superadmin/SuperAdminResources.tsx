@@ -38,7 +38,7 @@ export default function SuperAdminResources({ data }: { data: SuperAdminPlatform
               Base de datos
             </button>
             <button type="button" onClick={() => setTab("operations")} className={`rounded-md px-3 py-2 text-sm font-semibold ${tabClass(tab === "operations")}`}>
-              Operacion
+              Operación
             </button>
           </div>
         }

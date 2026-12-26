@@ -199,7 +199,7 @@
 .zp .sessions { display: flex; gap: 6px; margin: 16px 0 8px; flex-wrap: wrap; }
 .zp .sessions i { flex: 1 0 14px; height: 10px; border-radius: 10px; background: var(--zs-surface); }
 .zp .sessions i.done { background: var(--zs-accent); }
-.zp .sessions i.next { background: transparent; border: 1.5px dashed var(--zs-accent); }
+.zp .sessions i.next { padding: 0; border-radius: 10px; box-shadow: none; background: transparent; border: 1.5px dashed var(--zs-accent); }
 .zp .sessions i.miss { background: var(--zs-warn-bg); border: 1px solid rgba(232, 160, 32, .5); }
 .zp .empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 36px 16px; text-align: center; }
 .zp .empty .logo { width: 44px; }
@@ -312,7 +312,19 @@
   .zp .date { width: 58px; }
   .zp .date b { font-size: 25px; }
   .zp .auth-art h1 { font-size: 30px; }
+  /* En el celular la persona viene a entrar: el formulario va arriba y no después de la presentación. */
+  .zp .auth { min-height: 0; }
+  .zp .auth-art { padding: 20px 20px 0; border-bottom: 0; background: none; gap: 0; }
+  .zp .auth-art > :not(.brand) { display: none !important; }
+  .zp .auth-form { padding: 24px 20px 40px; }
+  /* De los tres pasos se lee el nombre del que toca. */
+  .zp .stepper { display: flex; }
+  .zp .stepper li.on { flex: 1; justify-content: flex-start; }
+  .zp .stepper li.on em { display: inline; }
 }
 @media (prefers-reduced-motion: reduce) {
   .zp *, .zp *::before, .zp *::after { animation: none !important; transition: none !important; }
 }
+
+/* La propiedad «font» borra los números altos de la app: aquí se reponen. */
+.zp * { font-feature-settings: "lnum" 1 !important; }

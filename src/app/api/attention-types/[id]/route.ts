@@ -9,7 +9,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     requireRole(session.role, ["DOCTOR", "ADMIN"]);
     const parsed = attentionTypeInputSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message ?? "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." }, { status: 400 });
     }
     const item = await AttentionTypesService.update({
       clinicId: session.clinicId,
@@ -20,7 +20,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     });
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    return clinicalError(error, "No se pudo guardar el tipo de atencion.");
+    return clinicalError(error, "No se pudo guardar el tipo de atención.");
   }
 }
 
@@ -31,6 +31,6 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     await AttentionTypesService.archive({ clinicId: session.clinicId, userId: session.userId, isAdmin: session.role === "ADMIN", id: params.id });
     return NextResponse.json({ ok: true, item: null });
   } catch (error) {
-    return clinicalError(error, "No se pudo eliminar el tipo de atencion.");
+    return clinicalError(error, "No se pudo eliminar el tipo de atención.");
   }
 }

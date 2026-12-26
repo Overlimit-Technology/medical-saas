@@ -87,7 +87,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const parsed = createSchema.safeParse(body);
   if (!parsed.success) {
-    return jsonError(parsed.error.issues[0]?.message || "Datos invalidos.", 400);
+    return jsonError(parsed.error.issues[0]?.message || "Datos inválidos.", 400);
   }
   const d = parsed.data;
 

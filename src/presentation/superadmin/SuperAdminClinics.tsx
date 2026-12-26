@@ -62,7 +62,7 @@ function ClinicCard({ clinic, onOpen }: { clinic: SuperAdminClinicRow; onOpen: (
 
         <div className="mt-5 grid grid-cols-3 gap-2">
           <MiniStat label="Usuarios" value={clinic.totalUsers} />
-          <MiniStat label="Modulos" value={clinic.activeModules.length} />
+          <MiniStat label="Módulos" value={clinic.activeModules.length} />
           <MiniStat label="DB" value={`${clinic.resources.usagePercent}%`} />
         </div>
 
@@ -116,10 +116,10 @@ function DetailTabs({
 }) {
   const tabs: Array<{ id: DetailTab; label: string; icon: typeof Grid2x2 }> = [
     { id: "overview", label: "Resumen", icon: Grid2x2 },
-    { id: "modules", label: "Modulos", icon: ShieldCheck },
+    { id: "modules", label: "Módulos", icon: ShieldCheck },
     { id: "users", label: "Usuarios", icon: Users },
     { id: "resources", label: "Recursos", icon: Database },
-    { id: "settings", label: "Configuracion", icon: Settings },
+    { id: "settings", label: "Configuración", icon: Settings },
   ];
 
   return (
@@ -160,7 +160,7 @@ function ClinicDetail({ clinic, onBack }: { clinic: SuperAdminClinicRow; onBack:
             className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-ink-2 transition hover:bg-surface-2"
           >
             <ChevronLeft className="h-4 w-4" />
-            Clinicas
+            Clínicas
           </button>
           <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-accent-soft text-lg font-black text-[#0e88ab]">
             {clinic.name.charAt(0).toUpperCase()}
@@ -197,7 +197,7 @@ function ClinicOverview({ clinic }: { clinic: SuperAdminClinicRow }) {
     <div className="space-y-5">
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <StatTile label="Usuarios" value={clinic.totalUsers} sub={`${clinic.activeUsers} activos`} icon={Users} tone="cyan" />
-        <StatTile label="Modulos" value={clinic.activeModules.length} sub={`de ${PLATFORM_MODULES.length}`} icon={Grid2x2} tone="violet" />
+        <StatTile label="Módulos" value={clinic.activeModules.length} sub={`de ${PLATFORM_MODULES.length}`} icon={Grid2x2} tone="violet" />
         <StatTile label="Pacientes" value={clinic.resources.patients} icon={Users} tone="emerald" />
         <StatTile label="Registros" value={formatNumber(clinic.resources.totalRecords)} icon={Database} tone="teal" />
       </div>
@@ -207,8 +207,8 @@ function ClinicOverview({ clinic }: { clinic: SuperAdminClinicRow }) {
           <h3 className="text-sm font-semibold text-ink">Equipo activo</h3>
           <div className="mt-4 grid grid-cols-3 gap-3">
             <MiniStat label="Admins" value={clinic.admins} />
-            <MiniStat label="Medicos" value={clinic.doctors} />
-            <MiniStat label="Recepcion" value={clinic.secretaries} />
+            <MiniStat label="Médicos" value={clinic.doctors} />
+            <MiniStat label="Recepción" value={clinic.secretaries} />
           </div>
         </div>
         <div className="rounded-xl border border-line p-4">
@@ -247,7 +247,7 @@ function ClinicModules({ clinic }: { clinic: SuperAdminClinicRow }) {
 
 function ClinicUsers({ clinic }: { clinic: SuperAdminClinicRow }) {
   if (clinic.users.length === 0) {
-    return <EmptyState title="Sin usuarios asignados">Esta clínica todavia no tiene miembros activos.</EmptyState>;
+    return <EmptyState title="Sin usuarios asignados">Esta clínica todavía no tiene miembros activos.</EmptyState>;
   }
 
   return (

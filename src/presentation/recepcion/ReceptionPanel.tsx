@@ -6,6 +6,7 @@ import { GRID_COLS, MAX_ROWS, WIDGETS, normalizeWidget, type PanelLayout, type P
 import ChargePanel from "@/presentation/caja/ChargePanel";
 import { useConfirm } from "@/presentation/common/dialogs";
 import { Choice, SettingPage } from "@/presentation/settings/kit";
+import { greeting } from "@/presentation/shell/format";
 import { Button, SidePanel } from "@/presentation/ui";
 import { Loading, Notice, PageHead, View, zs } from "@/presentation/ui/zs";
 import { toast } from "@/presentation/ui/toast";
@@ -18,10 +19,6 @@ type Meta = { source: "mine" | "clinic" | "factory"; canSetClinicDefault: boolea
 const cx = (...p: Array<string | false | null | undefined>) => p.filter(Boolean).join(" ");
 const WIDTHS = ["Angosto", "Mediano", "Ancho", "Todo el ancho"];
 const HEIGHTS = ["Bajo", "Medio", "Alto", "Muy alto"];
-const greeting = () => {
-  const h = Number(new Intl.DateTimeFormat("es-CL", { hour: "numeric", hourCycle: "h23", timeZone: "America/Santiago" }).format(new Date()));
-  return h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches";
-};
 
 /**
  * Panel de inicio personalizable (centro de operaciones de recepción).

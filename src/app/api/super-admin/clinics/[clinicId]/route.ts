@@ -123,7 +123,7 @@ export async function PATCH(req: Request, context: { params: { clinicId: string 
 
   const body = await req.json().catch(() => null);
   const parsed = patchSchema.safeParse(body);
-  if (!parsed.success || Object.keys(parsed.data).length === 0) return jsonError("Datos invalidos.", 400);
+  if (!parsed.success || Object.keys(parsed.data).length === 0) return jsonError("Datos inválidos.", 400);
 
   const before = await prisma.clinic.findUnique({ where: { id: context.params.clinicId }, select: detailSelect });
   if (!before) return jsonError("Sede no encontrada.", 404);

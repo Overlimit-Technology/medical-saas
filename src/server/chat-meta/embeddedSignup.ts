@@ -55,7 +55,7 @@ async function auditAuthor(userId: string) {
 }
 
 function graphMessage(error: unknown) {
-  return error instanceof MetaGraphError ? error.message : "No se pudo completar la operacion con Meta.";
+  return error instanceof MetaGraphError ? error.message : "No se pudo completar la operación con Meta.";
 }
 
 async function markError(id: string, message: string) {
@@ -112,7 +112,7 @@ export async function completeEmbeddedSignup(input: CompleteInput) {
   const existing = await prisma.metaConnection.findUnique({ where: { phoneNumberId: input.phoneNumberId } });
   if (existing && existing.clinicId !== input.clinicId) {
     if (existing.status === "CONNECTED") {
-      throw new MetaApiError("Este numero de WhatsApp ya esta conectado a otra sede.", 409, "PHONE_IN_USE");
+      throw new MetaApiError("Este número de WhatsApp ya está conectado a otra sede.", 409, "PHONE_IN_USE");
     }
     // Una conexion abandonada de otra sede libera el numero.
     await prisma.metaConnection.delete({ where: { id: existing.id } });
@@ -149,7 +149,7 @@ export async function completeEmbeddedSignup(input: CompleteInput) {
     const numbers = await listWabaPhoneNumbers(input.wabaId, token);
     const match = numbers.find((item) => item.id === input.phoneNumberId);
     if (!match) {
-      throw new MetaApiError("El numero no pertenece a la cuenta de WhatsApp Business autorizada.", 403, "PHONE_NOT_IN_WABA");
+      throw new MetaApiError("El número no pertenece a la cuenta de WhatsApp Business autorizada.", 403, "PHONE_NOT_IN_WABA");
     }
     phone = { display: match.display_phone_number, name: match.verified_name };
   } catch (error) {
@@ -179,7 +179,7 @@ export async function completeEmbeddedSignup(input: CompleteInput) {
       : await prisma.metaConnection.create({ data });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      throw new MetaApiError("Este numero de WhatsApp ya esta conectado a otra sede.", 409, "PHONE_IN_USE");
+      throw new MetaApiError("Este número de WhatsApp ya está conectado a otra sede.", 409, "PHONE_IN_USE");
     }
     throw error;
   }
@@ -213,9 +213,9 @@ export async function completeEmbeddedSignup(input: CompleteInput) {
 export async function retryConnection(clinicId: string, userId: string, connectionId: string) {
   requireMetaEnv();
   const connection = await prisma.metaConnection.findFirst({ where: { id: connectionId, clinicId } });
-  if (!connection) throw new MetaApiError("Conexion no encontrada.", 404, "NOT_FOUND");
+  if (!connection) throw new MetaApiError("Conexión no encontrada.", 404, "NOT_FOUND");
   if (connection.status === "DISCONNECTED") {
-    throw new MetaApiError("La conexion esta desconectada: vuelve a pulsar \"Conectar WhatsApp\".", 409, "DISCONNECTED");
+    throw new MetaApiError("La conexión está desconectada: vuelve a pulsar \"Conectar WhatsApp\".", 409, "DISCONNECTED");
   }
 
   const token = readConnectionToken(connection);
@@ -224,7 +224,7 @@ export async function retryConnection(clinicId: string, userId: string, connecti
   try {
     const numbers = await listWabaPhoneNumbers(connection.wabaId as string, token.token);
     const match = numbers.find((item) => item.id === connection.phoneNumberId);
-    if (!match) throw new MetaApiError("El numero ya no pertenece a la cuenta autorizada.", 403, "PHONE_NOT_IN_WABA");
+    if (!match) throw new MetaApiError("El número ya no pertenece a la cuenta autorizada.", 403, "PHONE_NOT_IN_WABA");
     const activated = await activate(connection, token.token, false);
     const connected = await finish(activated, userId, { display: match.display_phone_number, name: match.verified_name });
     return connected;
@@ -240,7 +240,7 @@ export async function disconnectConnection(clinicId: string, userId: string, con
     where: connectionId ? { id: connectionId, clinicId } : { clinicId, status: { not: "DISCONNECTED" } },
     orderBy: { createdAt: "asc" },
   });
-  if (!connection) throw new MetaApiError("No hay una conexion para desconectar.", 404, "NOT_FOUND");
+  if (!connection) throw new MetaApiError("No hay una conexión para desconectar.", 404, "NOT_FOUND");
 
   let warning: string | null = null;
   const token = readConnectionToken(connection);

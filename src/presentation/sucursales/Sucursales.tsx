@@ -33,7 +33,7 @@ function Delta({ kind, value, previous, lowerIsBetter }: { kind: "clp" | "count"
     <span className={cn("inline-flex items-center gap-0.5 text-[11.5px] font-semibold", good ? "text-success" : "text-danger")}>
       <Icon className="h-3 w-3" aria-hidden />
       {Math.abs(diff)}
-      {kind === "pct" ? " pts" : " %"}
+      {kind === "pct" ? " puntos" : " %"}
     </span>
   );
 }
@@ -135,7 +135,7 @@ export default function Sucursales() {
 
           {many && (
             <section aria-label="Todas tus sedes" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <KpiCard highlight label={`Ingresos netos · ${data.rows.length} sedes`} value={data.totals.net} previous={data.totalsPrev.net} format={formatCLP} comparisonLabel={cmp} icon={Wallet} />
+              <KpiCard highlight label={`Quedó · ${data.rows.length} sedes`} value={data.totals.net} previous={data.totalsPrev.net} format={formatCLP} comparisonLabel={cmp} icon={Wallet} />
               <KpiCard label="Atenciones" value={data.totals.completed} previous={data.totalsPrev.completed} comparisonLabel={cmp} icon={Stethoscope} />
               <KpiCard label="Inasistencia" value={data.totals.noShowRate} previous={data.totalsPrev.noShowRate} format={pct} lowerIsBetter comparisonLabel={cmp} icon={CalendarDays} />
               <KpiCard label="Pacientes nuevos" value={data.totals.newPatients} previous={data.totalsPrev.newPatients} comparisonLabel={cmp} icon={UserPlus} />
@@ -230,7 +230,7 @@ export default function Sucursales() {
                   </dl>
                   {!many && row && (
                     <p className="text-[13px] text-ink-2">
-                      {formatCLP(row.kpis.net)} netos y {row.kpis.completed} atenciones en el período.
+                      Quedaron {formatCLP(row.kpis.net)} y hubo {row.kpis.completed} atenciones en el período.
                     </p>
                   )}
                   <div className="mt-auto flex flex-wrap gap-2">

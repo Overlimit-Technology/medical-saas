@@ -15,7 +15,7 @@ export type MetaEnvVariable =
   | "CREDENTIALS_ENCRYPTION_KEY";
 
 const REQUIRED: Array<{ name: MetaEnvVariable; purpose: string }> = [
-  { name: "META_APP_ID", purpose: "ID de la app de Meta (Configuracion de la app > Basica)" },
+  { name: "META_APP_ID", purpose: "ID de la app de Meta (Configuración de la app > Básica)" },
   { name: "META_APP_SECRET", purpose: "Clave secreta de la app (firma de webhooks y canje del code)" },
   { name: "META_EMBEDDED_SIGNUP_CONFIG_ID", purpose: "config_id de Facebook Login for Business (Embedded Signup)" },
   { name: "META_WEBHOOK_VERIFY_TOKEN", purpose: "Texto secreto para verificar el webhook en el panel de Meta" },
@@ -74,7 +74,7 @@ export class MetaNotConfiguredError extends Error {
       ...status.problems,
     ];
     super(
-      `Meta no esta configurado en el servidor. Falta o es invalido: ${parts.join(", ")}. Revisa docs/CRM-META-TECH-PROVIDER.md.`
+      `Meta no está configurado en el servidor. Falta o es inválido: ${parts.join(", ")}. Revisa docs/CRM-META-TECH-PROVIDER.md.`
     );
     this.name = "MetaNotConfiguredError";
   }

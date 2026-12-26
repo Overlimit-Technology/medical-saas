@@ -18,7 +18,7 @@ export type BranchRow = { clinicId: string; name: string; kpis: BranchKpis; prev
 export type MetricKey = "net" | "completed" | "occupancy" | "noShowRate" | "newPatients";
 
 export const METRICS: Array<{ key: MetricKey; label: string; lowerIsBetter?: boolean; kind: "clp" | "count" | "pct" }> = [
-  { key: "net", label: "Ingresos netos", kind: "clp" },
+  { key: "net", label: "Quedó", kind: "clp" },
   { key: "completed", label: "Atenciones", kind: "count" },
   { key: "occupancy", label: "Ocupación de boxes", kind: "pct" },
   { key: "noShowRate", label: "Inasistencia", kind: "pct", lowerIsBetter: true },

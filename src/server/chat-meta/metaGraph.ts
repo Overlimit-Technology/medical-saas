@@ -35,32 +35,32 @@ type GraphErrorBody = {
 // Traduce los errores de Meta que mas aparecen al conectar una sede o responder un mensaje.
 export function friendlyGraphMessage(code: number | null, subcode: number | null, fallback: string) {
   if (code === 100 && subcode === 36007) {
-    return "El codigo de autorizacion de Meta expiro (dura 30 segundos). Vuelve a pulsar \"Conectar WhatsApp\".";
+    return "El código de autorización de Meta expiró (dura 30 segundos). Vuelve a pulsar \"Conectar WhatsApp\".";
   }
   if (code === 100 && subcode === 36009) {
-    return "El codigo de autorizacion de Meta ya fue usado. Vuelve a pulsar \"Conectar WhatsApp\".";
+    return "El código de autorización de Meta ya fue usado. Vuelve a pulsar \"Conectar WhatsApp\".";
   }
-  if (code === 190) return "El token de Meta expiro o fue revocado. Desconecta y vuelve a conectar WhatsApp.";
+  if (code === 190) return "El token de Meta expiró o fue revocado. Desconecta y vuelve a conectar WhatsApp.";
   if (code === 10 && subcode === 2018278) {
-    return "Pasaron mas de 24 horas desde el ultimo mensaje del contacto; Meta no permite responder con texto libre.";
+    return "Pasaron más de 24 horas desde el último mensaje del contacto; Meta no permite responder con texto libre.";
   }
   if (code === 100 && subcode === 33) {
     return "El ID no existe o el token no tiene acceso a esa cuenta. Revisa los permisos concedidos en el flujo de Meta.";
   }
-  if (code === 133005) return "El PIN de verificacion en dos pasos del numero no coincide. Desactiva la verificacion en dos pasos del numero en WhatsApp Manager e intenta de nuevo.";
-  if (code === 133010) return "El numero no esta registrado en WhatsApp Cloud API todavia. Reintenta la conexion.";
-  if (code === 133015) return "El numero se elimino hace poco; Meta pide esperar unos minutos antes de registrarlo de nuevo.";
+  if (code === 133005) return "El PIN de verificación en dos pasos del número no coincide. Desactiva la verificación en dos pasos del número en WhatsApp Manager e intenta de nuevo.";
+  if (code === 133010) return "El número no está registrado en WhatsApp Cloud API todavía. Reintenta la conexión.";
+  if (code === 133015) return "El número se eliminó hace poco; Meta pide esperar unos minutos antes de registrarlo de nuevo.";
   if (subcode === 2388023) return "Ya existe una plantilla con ese nombre en ese idioma. Cambia el nombre.";
-  if (code === 132001) return "La plantilla no existe o no esta aprobada en ese idioma.";
+  if (code === 132001) return "La plantilla no existe o no está aprobada en ese idioma.";
   if (code === 132000) return "La cantidad de variables no coincide con la plantilla.";
-  if (code === 132012) return "El formato de una variable no es valido para la plantilla.";
+  if (code === 132012) return "El formato de una variable no es válido para la plantilla.";
   if (code === 132015 || code === 132016) return "Meta pauso o deshabilito esta plantilla por baja calidad. Usa otra plantilla.";
-  if (code === 131049) return "Meta no entrego el mensaje para mantener una buena experiencia del contacto. Intenta mas tarde.";
-  if (code === 131026) return "El mensaje no se pudo entregar: el numero no tiene WhatsApp o no acepto los terminos.";
+  if (code === 131049) return "Meta no entregó el mensaje para mantener una buena experiencia del contacto. Intenta más tarde.";
+  if (code === 131026) return "El mensaje no se pudo entregar: el número no tiene WhatsApp o no aceptó los términos.";
   if (code === 200 || code === 10) return `Falta un permiso de Meta (revisa App Review y los permisos del flujo): ${fallback}`;
-  if (code === 131030) return "Numero no permitido: con el numero de prueba solo puedes escribir a los numeros registrados en Meta.";
-  if (code === 131047) return "Pasaron mas de 24 horas desde el ultimo mensaje del contacto; WhatsApp exige una plantilla aprobada.";
-  if (code === 131042) return "Falta un metodo de pago en la cuenta de WhatsApp Business (WhatsApp Manager).";
+  if (code === 131030) return "Número no permitido: con el número de prueba solo puedes escribir a los números registrados en Meta.";
+  if (code === 131047) return "Pasaron más de 24 horas desde el último mensaje del contacto; WhatsApp exige una plantilla aprobada.";
+  if (code === 131042) return "Falta un método de pago en la cuenta de WhatsApp Business (WhatsApp Manager).";
   if (code === 4 || code === 80007 || code === 131056) return "Meta limito temporalmente las solicitudes. Intenta de nuevo en unos minutos.";
   return fallback;
 }
@@ -102,14 +102,14 @@ export async function graphRequest<T>(path: string, options: GraphRequestOptions
         data.error?.error_user_msg ||
         data.error?.error_data?.details ||
         data.error?.message ||
-        `Meta respondio ${res.status}.`;
+        `Meta respondió ${res.status}.`;
       throw new MetaGraphError(friendlyGraphMessage(code, subcode, raw), code, subcode, res.status);
     }
     return data;
   } catch (error) {
     if (error instanceof MetaGraphError) throw error;
     if (error instanceof Error && error.name === "AbortError") {
-      throw new MetaGraphError("Meta no respondio a tiempo. Intenta de nuevo.", null, null);
+      throw new MetaGraphError("Meta no respondió a tiempo. Intenta de nuevo.", null, null);
     }
     throw new MetaGraphError("No se pudo contactar a Meta.", null, null);
   } finally {
@@ -126,7 +126,7 @@ export async function exchangeCodeForToken(input: { appId: string; appSecret: st
     { query: { client_id: input.appId, client_secret: input.appSecret, code: input.code } }
   );
   if (!data.access_token) {
-    throw new MetaGraphError("Meta no devolvio un token al canjear el codigo.", null, null);
+    throw new MetaGraphError("Meta no devolvió un token al canjear el código.", null, null);
   }
   return {
     accessToken: data.access_token,
@@ -147,7 +147,7 @@ export async function listWabaPhoneNumbers(wabaId: string, token: string) {
 // POST /{WABA_ID}/subscribed_apps: la app recibe los webhooks de esa cuenta.
 export async function subscribeAppToWaba(wabaId: string, token: string) {
   const res = await graphRequest<{ success?: boolean }>(`${wabaId}/subscribed_apps`, { token, method: "POST" });
-  if (res.success !== true) throw new MetaGraphError("Meta no confirmo la suscripcion de la app a la cuenta.", null, null);
+  if (res.success !== true) throw new MetaGraphError("Meta no confirmó la suscripción de la app a la cuenta.", null, null);
 }
 
 export async function unsubscribeAppFromWaba(wabaId: string, token: string) {
@@ -161,7 +161,7 @@ export async function registerPhoneNumber(phoneNumberId: string, pin: string, to
     method: "POST",
     body: { messaging_product: "whatsapp", pin },
   });
-  if (res.success !== true) throw new MetaGraphError("Meta no confirmo el registro del numero.", null, null);
+  if (res.success !== true) throw new MetaGraphError("Meta no confirmó el registro del número.", null, null);
 }
 
 // ---------- Envio de mensajes ----------
@@ -214,7 +214,7 @@ export async function createMessageTemplate(
     method: "POST",
     body,
   });
-  if (!data.id) throw new MetaGraphError("Meta no confirmo la creacion de la plantilla.", null, null);
+  if (!data.id) throw new MetaGraphError("Meta no confirmó la creación de la plantilla.", null, null);
   return { id: data.id, status: data.status ?? "PENDING", category: data.category ?? body.category };
 }
 
@@ -270,14 +270,14 @@ export async function graphUpload<T>(path: string, token: string, form: FormData
     if (!res.ok || data.error) {
       const code = data.error?.code ?? null;
       const subcode = data.error?.error_subcode ?? null;
-      const raw = data.error?.error_user_msg || data.error?.message || `Meta respondio ${res.status}.`;
+      const raw = data.error?.error_user_msg || data.error?.message || `Meta respondió ${res.status}.`;
       throw new MetaGraphError(friendlyGraphMessage(code, subcode, raw), code, subcode, res.status);
     }
     return data;
   } catch (error) {
     if (error instanceof MetaGraphError) throw error;
     if (error instanceof Error && error.name === "AbortError") {
-      throw new MetaGraphError("Meta no respondio a tiempo al subir el archivo.", null, null);
+      throw new MetaGraphError("Meta no respondió a tiempo al subir el archivo.", null, null);
     }
     throw new MetaGraphError("No se pudo subir el archivo a Meta.", null, null);
   } finally {
@@ -366,7 +366,7 @@ export async function listUserPages(userToken: string): Promise<GraphPage[]> {
     .filter((item) => item.id && /^\d{1,32}$/.test(item.id) && item.access_token)
     .map((item) => ({
       id: item.id as string,
-      name: item.name?.trim() || "Pagina sin nombre",
+      name: item.name?.trim() || "Página sin nombre",
       accessToken: item.access_token as string,
       instagram:
         item.instagram_business_account?.id && /^\d{1,32}$/.test(item.instagram_business_account.id)
@@ -420,7 +420,7 @@ export async function subscribePage(pageId: string, pageToken: string) {
     method: "POST",
     query: { subscribed_fields: PAGE_SUBSCRIBED_FIELDS },
   });
-  if (res.success !== true) throw new MetaGraphError("Meta no confirmo la suscripcion de la pagina.", null, null);
+  if (res.success !== true) throw new MetaGraphError("Meta no confirmó la suscripción de la página.", null, null);
 }
 
 export async function unsubscribePage(pageId: string, pageToken: string) {

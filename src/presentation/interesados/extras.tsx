@@ -109,8 +109,8 @@ export function CardExtras({ lead, now }: { lead: Lead; now: Date }) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1 text-xs">
       {prefs.score ? (
-        <span className={cn("rounded-full px-1.5 py-px font-bold tabular-nums", SCORE_BAND_TONE[scoreBand(score)])} title="Puntuación de la oportunidad">
-          {score} pts
+        <span className={cn("rounded-full px-1.5 py-px font-bold tabular-nums", SCORE_BAND_TONE[scoreBand(score)])} title={`${score} de 100 según tus reglas`}>
+          Prioridad {scoreBand(score)}
         </span>
       ) : null}
       {prefs.days ? <span className={cn("rounded-full px-1.5 py-px", days > 14 ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-500")}>{days} d en etapa</span> : null}
@@ -129,7 +129,7 @@ export function CardExtras({ lead, now }: { lead: Lead; now: Date }) {
 // ─── Paneles ─────────────────────────────────────────────────────────────────
 export function CardPanel({ open, prefs, onChange, onClose }: { open: boolean; prefs: CardPrefs; onChange: (p: CardPrefs) => void; onClose: () => void }) {
   const items: Array<[keyof CardPrefs, string, string]> = [
-    ["score", "Puntuación", "Los puntos de la oportunidad según tus reglas"],
+    ["score", "Prioridad", "Alta, media o baja, según tus reglas"],
     ["days", "Días en la etapa", "Se marca en ámbar después de 14 días"],
     ["owner", "Responsable", "Quién lleva a este interesado"],
     ["tags", "Etiquetas", "Las dos primeras"],
@@ -213,8 +213,8 @@ export function ScorePanel({ open, rules, leads, scoreOf, onSaved, onClose }: { 
       open={open}
       onClose={onClose}
       width={600}
-      title="Puntuación de oportunidades"
-      description="Cada regla que se cumple suma o resta puntos; el total va de 0 a 100. Solo datos de contacto."
+      title="Qué hace prioritario a alguien"
+      description="Cada regla que se cumple suma o resta. Con 60 o más, la prioridad es alta; con 30, media. Solo usa datos de contacto."
       footer={
         <>
           <button type="button" className={btnClass("ghost", "sm", "!h-9 mr-auto")} disabled={busy} onClick={() => void save(null)}>

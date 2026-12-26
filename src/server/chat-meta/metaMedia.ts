@@ -68,7 +68,7 @@ export function isTrustedMediaUrl(raw: string) {
 export type DownloadedMedia = { data: Buffer; mimeType: string; inline: boolean };
 
 export async function downloadWhatsAppMedia(mediaId: string, token: string): Promise<DownloadedMedia> {
-  if (!/^\d{1,32}$/.test(mediaId)) throw new MediaError("Adjunto no valido.", 400);
+  if (!/^\d{1,32}$/.test(mediaId)) throw new MediaError("Adjunto no válido.", 400);
   const limit = maxMediaBytes();
 
   let info: { url?: string; mime_type?: string; file_size?: number };
@@ -83,9 +83,9 @@ export async function downloadWhatsAppMedia(mediaId: string, token: string): Pro
   const rule = ALLOWED_MEDIA_TYPES[mimeType];
   if (!rule) throw new MediaError("Este tipo de archivo no se puede abrir desde la bandeja.", 415);
   if (typeof info.file_size === "number" && info.file_size > limit) {
-    throw new MediaError(`El archivo supera el maximo permitido de ${Math.floor(limit / 1024 / 1024)} MB.`, 413);
+    throw new MediaError(`El archivo supera el máximo permitido de ${Math.floor(limit / 1024 / 1024)} MB.`, 413);
   }
-  if (!info.url || !isTrustedMediaUrl(info.url)) throw new MediaError("Meta devolvio una direccion de descarga no valida.", 502);
+  if (!info.url || !isTrustedMediaUrl(info.url)) throw new MediaError("Meta devolvió una dirección de descarga no válida.", 502);
 
   const downloaded = await fetchLimited(info.url, token, limit);
   return { data: downloaded.data, mimeType, inline: rule.inline };
@@ -107,9 +107,9 @@ async function fetchLimited(url: string, token: string | null, limit: number) {
   const timeout = setTimeout(() => controller.abort(), 20_000);
   try {
     const res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: controller.signal, cache: "no-store", redirect: "error" });
-    if (!res.ok || !res.body) throw new MediaError("Meta no entrego el archivo. Puede haber expirado.", 502);
+    if (!res.ok || !res.body) throw new MediaError("Meta no entregó el archivo. Puede haber expirado.", 502);
     const declared = Number(res.headers.get("content-length"));
-    if (Number.isFinite(declared) && declared > limit) throw new MediaError("El archivo supera el maximo permitido.", 413);
+    if (Number.isFinite(declared) && declared > limit) throw new MediaError("El archivo supera el máximo permitido.", 413);
 
     // Se lee por partes y se corta al pasar el tope, sin confiar en los encabezados.
     const chunks: Buffer[] = [];
@@ -121,7 +121,7 @@ async function fetchLimited(url: string, token: string | null, limit: number) {
       total += value.byteLength;
       if (total > limit) {
         await reader.cancel();
-        throw new MediaError("El archivo supera el maximo permitido.", 413);
+        throw new MediaError("El archivo supera el máximo permitido.", 413);
       }
       chunks.push(Buffer.from(value));
     }

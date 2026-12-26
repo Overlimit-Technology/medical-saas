@@ -186,7 +186,7 @@ export async function requireFhirClinicSession(req: Request): Promise<FhirSessio
   const technical = technicalSession(req);
   if (technical) return technical;
   await userSession();
-  throw new Error("Acceso denegado: esta conexion es solo para sistemas externos autorizados.");
+  throw new Error("Acceso denegado: esta conexión es solo para sistemas externos autorizados.");
 }
 
 /** La bitacora de la conexion no trae datos clinicos: tambien la puede revisar una persona (la ruta exige ADMIN). */

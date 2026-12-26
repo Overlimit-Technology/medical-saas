@@ -68,7 +68,7 @@ export default async function PortalTratamiento({ params }: { params: { slug: st
                   Próxima sesión: {longDate(plan.next.startAt)} con {plan.next.doctorName}.
                 </p>
               ) : null}
-              {plan.missed ? <p className="small">Faltaste a {plan.missed} sesión{plan.missed > 1 ? "es" : ""}.</p> : null}
+              {plan.missed ? <p className="small">Faltaste a {plan.missed} {plan.missed > 1 ? "sesiones" : "sesión"}.</p> : null}
               {plan.treatments.length ? (
                 <div className="row" style={{ marginTop: 14, gap: 8 }}>
                   {plan.treatments.map((t) => (

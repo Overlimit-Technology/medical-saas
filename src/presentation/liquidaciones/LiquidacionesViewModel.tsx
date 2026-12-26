@@ -64,7 +64,7 @@ function validatePercentageInput(value: string) {
   const parsed = parsePercentageInput(value);
   if (parsed === null) return "Ingresa un porcentaje.";
   if (parsed < 0 || parsed > 100) return "Debe estar entre 0 y 100.";
-  if (Number(parsed.toFixed(2)) !== parsed) return "Maximo 2 decimales.";
+  if (Number(parsed.toFixed(2)) !== parsed) return "Máximo 2 decimales.";
   return null;
 }
 
@@ -292,7 +292,7 @@ export function useLiquidacionesViewModel() {
         setError(
           loadError instanceof Error
             ? loadError.message
-            : "No se pudo cargar la liquidacion mensual."
+            : "No se pudo cargar la liquidación mensual."
         );
       } finally {
         setLoading(false);

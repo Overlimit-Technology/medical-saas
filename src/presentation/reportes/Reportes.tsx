@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, ChevronRight, FileSpreadsheet, FileText, Image as ImageIcon, Info, Plug, Table2, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronRight, FileSpreadsheet, FileText, Image as ImageIcon, Info, Plug, SlidersHorizontal, Table2, X } from "lucide-react";
 import { Button, Card, EmptyState, ErrorState, Field, IconButton, Input, KpiCard, SERVER_ERROR_TEXT, Select, SidePanel, Skeleton, cn, formatCLP, useToast } from "@/presentation/ui";
 import { Loading, Notice, Segmented } from "@/presentation/ui/zs";
 import { MoreMenu } from "@/presentation/ui/MoreMenu";
@@ -59,6 +59,7 @@ export default function Reportes() {
   const [loading, setLoading] = useState(true);
   const [list, setList] = useState<ListKind | null>(null);
   const [custom, setCustom] = useState(false);
+  const [moreFilters, setMoreFilters] = useState(false); // solo en el celular, para que las cifras queden a la vista
   const turn = useRef(0);
 
   // La dirección manda al entrar (enlaces compartidos y botón Atrás del navegador).
@@ -144,14 +145,19 @@ export default function Reportes() {
           />
         </Field>
         {DIMENSIONS.filter((d) => d !== "weekday" && (d !== "branch" || (data?.options.branch.length ?? 0) > 1)).map((d) => (
-          <Field key={d} label={DIMENSION_LABEL[d]}>
+          <div key={d} className={moreFilters ? undefined : "max-sm:hidden"}>
+          <Field label={DIMENSION_LABEL[d]}>
             <Select
               value={data?.filters[d] ?? (d === "branch" ? "all" : "")}
               onChange={(v) => setDim(d, v || undefined)}
               options={[{ value: d === "branch" ? "all" : "", label: d === "branch" ? "Todas" : "Todos" }, ...(data?.options[d] ?? []).map((o) => ({ value: o.id, label: o.label }))]}
             />
           </Field>
+          </div>
         ))}
+        <button type="button" aria-expanded={moreFilters} onClick={() => setMoreFilters((v) => !v)} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink sm:hidden">
+          <SlidersHorizontal className="h-4 w-4" aria-hidden /> {moreFilters ? "Menos filtros" : "Más filtros"}
+        </button>
       </section>
       {range === "otro" ? <RangeForm key={`${filters.from}${filters.to}`} from={filters.from} to={filters.to} min={data?.start ?? undefined} max={today} onApply={(from, to) => setFilters({ ...filters, from, to })} /> : null}
       {data?.start ? <p className="text-xs text-ink-3">Tu plan muestra los reportes desde el {shortDay(data.start)} de {data.start.slice(0, 4)}.</p> : null}
@@ -224,7 +230,7 @@ function Body({ tab, ...p }: BodyProps & { tab: Tab }) {
   const fresh = <KpiCard label="Pacientes nuevos" value={k.newPatients} previous={v.newPatients} comparisonLabel={cmp} onClick={() => onList("newPatients")} />;
   const debt = <KpiCard label="Por cobrar hoy" value={k.debt} format={formatCLP} hint="Todo lo pendiente, de cualquier fecha" onClick={() => onList("debt")} />;
   const expense = k.expense === null ? null : <KpiCard label="Gastos" value={k.expense} previous={v.expense} lowerIsBetter format={formatCLP} comparisonLabel={cmp} onClick={() => onList("expense")} />;
-  const net = k.net === null ? null : <KpiCard label="Resultado (ingresos menos gastos)" value={k.net} previous={v.net} format={formatCLP} comparisonLabel={cmp} />;
+  const net = k.net === null ? null : <KpiCard label="Quedó" value={k.net} previous={v.net} format={formatCLP} comparisonLabel={cmp} />;
   const boxes = k.occupancy === null ? null : <KpiCard label="Uso de boxes" value={k.occupancy} previous={v.occupancy} format={pct} comparisonLabel={cmp} />;
 
   if (tab === "resumen")

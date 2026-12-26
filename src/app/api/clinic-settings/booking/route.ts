@@ -44,7 +44,7 @@ export async function PATCH(req: Request) {
 
     const parsed = patchSchema.safeParse(await req.json());
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     }
 
     const current = await prisma.clinicSettings.findUnique({

@@ -43,7 +43,7 @@ export default function TodayTasks({ data }: { data: { total: number; items: Tas
   return (
     <Card padded={false} className="overflow-hidden animate-rise">
       <div className="flex items-start justify-between gap-3 px-5 pt-5">
-        <CardHeader title="Tus tareas de hoy" description={pending > 0 ? `${pending} pendientes, vencidas primero.` : undefined} />
+        <CardHeader title="Tus tareas de hoy" description={pending > 0 ? pending === 1 ? "1 pendiente." : `${pending} pendientes, vencidas primero.` : undefined} />
         <Button size="sm" variant="ghost" onClick={() => window.location.assign("/tareas")}>Ver todas</Button>
       </div>
       {data.items.length === 0 ? (

@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     const audio = form.get("audio");
 
     if (!(audio instanceof File) || audio.size === 0) {
-      return NextResponse.json({ ok: false, error: "No se recibio ningun audio." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "No se recibió ningún audio." }, { status: 400 });
     }
     if (!isAllowedAudioType(audio.type)) {
       return NextResponse.json({ ok: false, error: "Formato de audio no soportado." }, { status: 400 });

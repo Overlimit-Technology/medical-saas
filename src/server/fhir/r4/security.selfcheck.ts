@@ -4,7 +4,7 @@ import { checkRateLimit } from "@/server/fhir/r4/rateLimit";
 
 // Verifica redaccion de PII en texto libre.
 function checkTextRedaction() {
-  const input = "Paciente Juan Perez, RUN 12.345.678-9, correo juan@test.cl, telefono +56912345678";
+  const input = "Paciente Juan Perez, RUN 12.345.678-9, correo juan@test.cl, teléfono +56912345678";
   const output = redactSensitiveText(input);
   assert.ok(output.includes("[REDACTED_RUN]"), "RUN should be redacted.");
   assert.ok(output.includes("[REDACTED_EMAIL]"), "Email should be redacted.");

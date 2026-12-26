@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   if (raw.length > 8192) return NextResponse.json({ ok: false, error: "Cuerpo demasiado grande." }, { status: 413 });
   const signed = new URLSearchParams(raw).get("signed_request") ?? "";
   const payload = parseSignedRequest(signed, secret);
-  if (!payload) return NextResponse.json({ ok: false, error: "Solicitud no valida." }, { status: 400 });
+  if (!payload) return NextResponse.json({ ok: false, error: "Solicitud no válida." }, { status: 400 });
 
   try {
     const code = await recordDeletionRequest(payload.userId);

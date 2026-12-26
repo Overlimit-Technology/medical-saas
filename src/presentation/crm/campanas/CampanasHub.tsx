@@ -177,7 +177,7 @@ function Resumen({ emails }: { emails: EmailCampaignDto[] }) {
     const d = now - before;
     if (Math.abs(d) < 0.05) return { text: "= igual", tone: "text-slate-400" };
     const good = lowerIsBetter ? d < 0 : d > 0;
-    return { text: `${d > 0 ? "▲" : "▼"} ${Math.abs(d) >= 10 ? Math.round(Math.abs(d)) : Math.abs(d).toFixed(1)} pts`, tone: good ? "text-success" : "text-red-600" };
+    return { text: `${d > 0 ? "▲" : "▼"} ${Math.abs(d) >= 10 ? Math.round(Math.abs(d)) : Math.abs(d).toFixed(1)} puntos`, tone: good ? "text-success" : "text-red-600" };
   };
   const kpis: Array<{ label: string; value: string; target: string; ok: boolean | null; dot: string; delta?: { text: string; tone: string } | null }> = [
     { label: "Llegaron", value: String(s.delivered), target: `de ${s.recipients} enviados`, ok: null, dot: "bg-slate-400" },
@@ -203,9 +203,17 @@ function Resumen({ emails }: { emails: EmailCampaignDto[] }) {
           </label>
         ) : null}
       </div>
+      {!s.recipients ? (
+        // Sin envíos, siete ceros no dicen nada: se explica qué va a aparecer.
+        <div className="rounded-[18px] border border-dashed border-slate-300/70 px-6 py-14 text-center">
+          <p className="font-display text-[17px] font-bold text-slate-900">{sentList.length ? "No mandaste correos en estos días" : "Todavía no mandas ningún correo"}</p>
+          <p className="mx-auto mt-1 max-w-[460px] text-sm text-slate-500">Cuando mandes uno, aquí verás a cuántas personas les llegó, cuántas lo abrieron y cuántas tocaron un enlace.</p>
+        </div>
+      ) : (
+      <>
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[18px] border border-slate-200/70 bg-slate-200/70 md:grid-cols-4 xl:grid-cols-7">
         {kpis.map((k, i) => (
-          <div key={k.label} className="zs-row-in bg-white px-4 py-3.5" style={{ "--k": i } as CSSProperties}>
+          <div key={k.label} className="zs-row-in bg-white px-4 py-3.5 last:col-span-2 xl:last:col-span-1" style={{ "--k": i } as CSSProperties}>
             <p className="flex items-center gap-1.5 text-xs text-slate-500">
               <span className={cn("h-2 w-2 rounded-full", k.dot)} /> {k.label}
             </p>
@@ -279,6 +287,8 @@ function Resumen({ emails }: { emails: EmailCampaignDto[] }) {
           <p className="rounded-[18px] border border-dashed border-slate-300/70 px-6 py-10 text-center text-sm text-slate-500">No hay correos enviados en este período.</p>
         )}
       </Section>
+      </>
+      )}
     </div>
   );
 }

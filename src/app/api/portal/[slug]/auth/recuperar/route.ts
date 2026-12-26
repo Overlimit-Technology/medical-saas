@@ -20,6 +20,6 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
     await PortalAuthService.requestResetCode(clinic, parsed.data.identifier);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return portalErrorResponse(error, "No pudimos enviar el codigo.");
+    return portalErrorResponse(error, "No pudimos enviar el código.");
   }
 }

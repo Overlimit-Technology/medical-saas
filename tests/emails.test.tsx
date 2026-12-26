@@ -59,7 +59,7 @@ test("el correo USER_WELCOME muestra usuario y clave temporal y el boton de ingr
   const { html, text } = await renderEmail(sample.element);
   assert.match(html, /Tmp-8Kq2vX/);
   assert.match(html, /href="https:\/\/app\.zensya\.cl\/login"/);
-  assert.match(text, /Iniciar sesion/);
+  assert.match(text, /Iniciar sesión/);
 });
 
 test("correo manual: el HTML del ADMIN se sanea y el texto se escapa", async () => {

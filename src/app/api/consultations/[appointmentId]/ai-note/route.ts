@@ -14,9 +14,9 @@ export async function POST() {
 
     const settings = await prisma.clinicSettings.findUnique({ where: { clinicId: session.clinicId }, select: { clinicalAiEnabled: true } });
     if (!settings?.clinicalAiEnabled) {
-      return NextResponse.json({ ok: false, error: "La IA no esta activada en esta sede." }, { status: 403 });
+      return NextResponse.json({ ok: false, error: "La IA no está activada en esta sede." }, { status: 403 });
     }
-    return NextResponse.json({ ok: false, error: "La IA todavia no esta conectada. El dictado quedo guardado en la ficha." }, { status: 501 });
+    return NextResponse.json({ ok: false, error: "La IA todavía no está conectada. El dictado quedó guardado en la ficha." }, { status: 501 });
   } catch (error) {
     return clinicalError(error, "No se pudo generar la nota.");
   }

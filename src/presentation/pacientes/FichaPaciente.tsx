@@ -1,6 +1,6 @@
 "use client";
 
-import { folioOf } from "@/lib/clinical/attentionCopy";
+import { fileNumberOf } from "@/lib/clinical/attentionCopy";
 import { interestLabels } from "@/lib/events/audience";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CONSENT_ORIGIN_LABEL, type ConsentOrigin } from "@/lib/consent/consent";
@@ -79,11 +79,6 @@ type Tab = "resumen" | "citas" | "tratamientos" | "pagos" | "imagenes" | "docume
 type Load<T> = { status: "idle" | "loading" | "error" | "ready"; data: T };
 
 const doctorLabel = (a: FichaAppointment) => professionalName(a.doctor);
-
-function fileNumber(p: PatientDetail) {
-  const d = new Date(p.createdAt);
-  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}-${p.id.slice(-4).toUpperCase()}`;
-}
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { cache: "no-store" });
@@ -312,7 +307,7 @@ export default function FichaPaciente({ id }: { id: string }) {
             <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">{fullName(p)}</h1>
             <p className="mt-1 text-sm text-ink-2">
               RUT {p.run}
-              {age !== null ? ` · ${age} años` : ""} · Ficha N° {fileNumber(p)}
+              {age !== null ? ` · ${age} años` : ""} · Ficha N° {fileNumberOf(p)}
             </p>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
               {p.phone ? (
@@ -379,10 +374,10 @@ export default function FichaPaciente({ id }: { id: string }) {
                 <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
                   {[
                     ["Nacimiento", p.birthDate ? `${new Date(String(p.birthDate)).toLocaleDateString("es-CL", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" })}${age !== null ? ` (${age} años)` : ""}` : null],
-                    ["Sexo asignado al nacer", p.gender ? ({ female: "Femenino", male: "Masculino", other: "Otro" } as Record<string, string>)[p.gender.toLowerCase()] ?? p.gender : null],
+                    ["Sexo asignado al nacer", p.gender ? ({ female: "Femenino", male: "Masculino", other: "Otro", f: "Femenino", m: "Masculino" } as Record<string, string>)[p.gender.toLowerCase()] ?? p.gender : null],
                     ["Dirección", [p.address, p.city].filter(Boolean).join(", ")],
                     ["Contacto de emergencia", [p.emergencyContactName, p.emergencyContactPhone].filter(Boolean).join(" · ")],
-                    ["Número de ficha", folioOf(p.id)],
+                    ["Número de ficha", fileNumberOf(p)],
                     ["A qué se dedica", p.occupation],
                     ["Previsión de salud", p.healthInsurance],
                     // Solo cuenta si es menor de edad o alguien responde por la persona.

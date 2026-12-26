@@ -347,7 +347,7 @@ function TeamCategoryManager() {
         <div>
           <h3 className="text-base font-semibold text-ink">Equipos de trabajo</h3>
           <p className="text-xs text-ink-2">
-            Define los equipos disponibles (ej. Kinesiologia, Enfermeria)
+            Define los equipos disponibles (ej. Kinesiología, Enfermería)
           </p>
         </div>
       </div>

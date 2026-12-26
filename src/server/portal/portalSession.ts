@@ -17,7 +17,7 @@ export type PortalSessionPayload = {
 
 export function portalSecret() {
   const base = process.env.PATIENT_PORTAL_SECRET ?? process.env.SESSION_SECRET;
-  if (!base) throw new Error("SESSION_SECRET no esta configurado.");
+  if (!base) throw new Error("SESSION_SECRET no está configurado.");
   return createHmac("sha256", base).update("zensya-patient-portal").digest("hex");
 }
 

@@ -39,7 +39,7 @@ export default function AttentionTypeSelect({ doctorId, value, onChange }: Props
 
   return (
     <div>
-      <p className="mb-2 text-xs font-semibold text-slate-500">Tipo de atencion <span className="font-normal text-slate-400">(opcional)</span></p>
+      <p className="mb-2 text-xs font-semibold text-slate-500">Tipo de atención <span className="font-normal text-slate-400">(opcional)</span></p>
       <div className="flex flex-wrap gap-1.5">
         {types.map((type) => {
           const on = value === type.key;

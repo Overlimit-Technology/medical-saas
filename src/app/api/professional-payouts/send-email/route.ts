@@ -7,7 +7,7 @@ import { ProfessionalPayoutsService } from "@/server/professional-payouts/Profes
 export const dynamic = "force-dynamic";
 
 const sendProfessionalPayoutEmailsSchema = z.object({
-  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes invalido. Usa el formato YYYY-MM."),
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes inválido. Usa el formato YYYY-MM."),
 });
 
 export async function POST(req: Request) {
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: parsed.error.issues[0]?.message ?? "Mes invalido." },
+        { ok: false, error: parsed.error.issues[0]?.message ?? "Mes inválido." },
         { status: 400 }
       );
     }

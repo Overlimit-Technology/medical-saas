@@ -124,18 +124,18 @@ export async function listCostCenters(s: ExpenseSession, includeInactive = false
 export async function saveCostCenter(s: ExpenseSession, input: { name: string; active?: boolean }, id?: string) {
   requireAdmin(s);
   const name = clean(input.name, 80);
-  if (!name) throw new ExpenseError("Escribe el nombre del centro de costo.");
+  if (!name) throw new ExpenseError("Escribe el nombre del área.");
   const clash = await prisma.costCenter.findFirst({ where: { clinicId: s.clinicId, name, ...(id ? { id: { not: id } } : {}) }, select: { id: true } });
-  if (clash) throw new ExpenseError("Ya hay un centro de costo con ese nombre.", 409);
+  if (clash) throw new ExpenseError("Ya hay un área con ese nombre.", 409);
   if (id) {
     const current = await prisma.costCenter.findFirst({ where: { id, clinicId: s.clinicId } });
-    if (!current) throw new ExpenseError("Centro de costo no encontrado.", 404);
+    if (!current) throw new ExpenseError("No encontramos esa área.", 404);
     const row = await prisma.costCenter.update({ where: { id }, data: { name, active: input.active ?? current.active } });
-    await audit(s, "cost_center_updated", `Editó el centro de costo «${row.name}»`, row.id);
+    await audit(s, "cost_center_updated", `Editó el área «${row.name}»`, row.id);
     return row;
   }
   const row = await prisma.costCenter.create({ data: { clinicId: s.clinicId, name } });
-  await audit(s, "cost_center_created", `Creó el centro de costo «${row.name}»`, row.id);
+  await audit(s, "cost_center_created", `Creó el área «${row.name}»`, row.id);
   return row;
 }
 
@@ -191,7 +191,7 @@ async function references(s: ExpenseSession, input: Pick<ExpenseInput, "supplier
   ]);
   if (input.supplierId && !supplier) throw new ExpenseError("Proveedor no encontrado.", 404);
   if (input.categoryId && !category) throw new ExpenseError("Categoría no encontrada.", 404);
-  if (input.costCenterId && !costCenter) throw new ExpenseError("Centro de costo no encontrado.", 404);
+  if (input.costCenterId && !costCenter) throw new ExpenseError("No encontramos esa área.", 404);
 }
 
 function expenseData(input: ExpenseInput) {

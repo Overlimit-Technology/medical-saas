@@ -295,7 +295,7 @@ export default function LeadsToolbar(p: Props) {
               {p.onScoring ? (
                 <button type="button" role="menuitem" className={menuItem} style={{ "--k": 1 } as CSSProperties} onClick={() => { setMoreOpen(false); p.onScoring?.(); }}>
                   <Gauge className="h-4 w-4" strokeWidth={1.9} />
-                  Puntuación
+                  Prioridad
                 </button>
               ) : null}
               {p.onCardPrefs ? (

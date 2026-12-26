@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 const querySchema = z.object({
   month: z
     .string()
-    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes invalido. Usa el formato YYYY-MM.")
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes inválido. Usa el formato YYYY-MM.")
     .optional(),
 });
 
@@ -25,7 +25,7 @@ export async function GET(req: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: parsed.error.issues[0]?.message ?? "Mes invalido." },
+        { ok: false, error: parsed.error.issues[0]?.message ?? "Mes inválido." },
         { status: 400 }
       );
     }

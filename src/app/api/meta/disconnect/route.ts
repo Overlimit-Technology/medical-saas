@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     if (blocked) return blocked;
     const parsed = bodySchema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     }
     const result = await disconnectConnection(session.clinicId, session.userId, parsed.data.connectionId);
     return NextResponse.json({ ok: true, warning: result.warning, connection: toPublicConnection(result.connection) });

@@ -31,7 +31,7 @@ function sampleVariables(eventType: EmailTemplateType) {
 }
 
 const CTA: Partial<Record<EmailTemplateType, { url: string; label: string }>> = {
-  USER_WELCOME: { url: "https://app.zensya.cl/login", label: "Iniciar sesion" },
+  USER_WELCOME: { url: "https://app.zensya.cl/login", label: "Iniciar sesión" },
 };
 
 /** Todos los correos del sistema con datos de ejemplo (previsualizacion y pruebas). */
@@ -41,7 +41,7 @@ export function getEmailSamples(): EmailSample[] {
   for (const eventType of EMAIL_TEMPLATE_TYPES) {
     const vars = sampleVariables(eventType);
     const content = buildDefaultContent(eventType, vars);
-    const clinicName = vars.clinicName ?? "Clinica Dental Central";
+    const clinicName = vars.clinicName ?? "Clínica Dental Central";
 
     if (eventType === "PROFESSIONAL_PAYOUT") {
       samples.push({
@@ -54,7 +54,7 @@ export function getEmailSamples(): EmailSample[] {
             monthLabel={vars.month}
             clinicName={clinicName}
             grossAmount={vars.grossAmount}
-            clinicLabel="Clinica (30%)"
+            clinicLabel="Clínica (30%)"
             clinicRetention={vars.clinicRetention}
             siiLabel="SII (10.5%)"
             siiRetention={vars.siiRetention}
@@ -82,14 +82,14 @@ export function getEmailSamples(): EmailSample[] {
     {
       patientName: '<script>alert("xss")</script> <img src=x onerror=alert(1)>',
       dateTime: "15 de enero 2026, 10:30",
-      clinicName: "Clinica Dental Central",
+      clinicName: "Clínica Dental Central",
     },
   );
   samples.push({
     id: "plantilla-personalizada-html",
     label: "Plantilla personalizada (HTML con nombre hostil)",
     subject: hostile.subject,
-    element: <TemplateEmail eventType="APPOINTMENT_CONFIRMATION" content={hostile} clinicName="Clinica Dental Central" />,
+    element: <TemplateEmail eventType="APPOINTMENT_CONFIRMATION" content={hostile} clinicName="Clínica Dental Central" />,
   });
 
   samples.push({

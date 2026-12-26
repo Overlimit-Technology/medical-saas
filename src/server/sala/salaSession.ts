@@ -26,7 +26,7 @@ type Signed = SalaClaims & { k: "sala"; exp: number };
 // Firma propia: una cookie de otra parte de la app no sirve aquí, ni al revés.
 function secret() {
   const value = process.env.SESSION_SECRET;
-  if (!value) throw new Error("SESSION_SECRET no esta definido");
+  if (!value) throw new Error("SESSION_SECRET no está definido");
   return `${value}:sala`;
 }
 

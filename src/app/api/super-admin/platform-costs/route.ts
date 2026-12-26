@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const costSchema = z
   .object({
-    month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes invalido (use AAAA-MM)."),
+    month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes inválido (use AAAA-MM)."),
     category: z.string().trim().min(1).max(60),
     description: z.string().trim().max(200).nullable().optional(),
     amount: z.number().min(0).max(1_000_000_000),
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
   if (!g.ok) return g.response;
 
   const parsed = costSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return jsonError(parsed.error.issues[0]?.message || "Datos invalidos.", 400);
+  if (!parsed.success) return jsonError(parsed.error.issues[0]?.message || "Datos inválidos.", 400);
 
   const item = await prisma.platformCost.create({
     data: { ...parsed.data, description: parsed.data.description ?? null },

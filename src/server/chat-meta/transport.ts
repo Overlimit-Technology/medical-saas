@@ -74,7 +74,7 @@ function graphFailure(error: unknown, fallback: string): never {
 
 async function sendMediaInner(ctx: SendContext, to: string, file: OutboundFile): Promise<{ externalMessageId: string | null; mediaId: string | null }> {
   if (ctx.channel === "WHATSAPP") {
-    if (!ctx.phoneNumberId) throw new InboxError("La conexion de WhatsApp no tiene numero.", 409, "NOT_CONNECTED");
+    if (!ctx.phoneNumberId) throw new InboxError("La conexión de WhatsApp no tiene número.", 409, "NOT_CONNECTED");
     const mediaId = await uploadWhatsAppMedia({ phoneNumberId: ctx.phoneNumberId, token: ctx.token, bytes: file.bytes, mimeType: file.mimeType, filename: file.filename });
     const externalMessageId = await sendWhatsAppMedia({
       phoneNumberId: ctx.phoneNumberId,
@@ -118,7 +118,7 @@ export const realTransport: MessagingTransport = {
 
   async sendText(ctx, to, text) {
     if (ctx.channel === "WHATSAPP") {
-      if (!ctx.phoneNumberId) throw new InboxError("La conexion de WhatsApp no tiene numero.", 409, "NOT_CONNECTED");
+      if (!ctx.phoneNumberId) throw new InboxError("La conexión de WhatsApp no tiene número.", 409, "NOT_CONNECTED");
       const phoneNumberId = ctx.phoneNumberId;
       return withRevocationCheck(ctx.connection?.id, () => sendWhatsAppText({ phoneNumberId, token: ctx.token, to, text }));
     }
@@ -157,7 +157,7 @@ export const realTransport: MessagingTransport = {
   },
 
   resolveApprovedTemplate(clinicId, ctx, name, language) {
-    if (!ctx.connection) throw new InboxError("WhatsApp no esta conectado.", 409, "NOT_CONNECTED");
+    if (!ctx.connection) throw new InboxError("WhatsApp no está conectado.", 409, "NOT_CONNECTED");
     return resolveApprovedTemplate(clinicId, ctx.connection, name, language);
   },
 

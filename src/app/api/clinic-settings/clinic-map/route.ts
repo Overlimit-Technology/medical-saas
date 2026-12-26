@@ -45,7 +45,7 @@ export async function PUT(req: Request) {
     requireRole(session, ["ADMIN"], "BOXES");
     const parsed = mapSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message ?? "Mapa invalido." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: parsed.error.issues[0]?.message ?? "Mapa inválido." }, { status: 400 });
     }
 
     // Solo se aceptan boxes de esta sede.

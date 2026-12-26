@@ -154,7 +154,7 @@ function mapMessage(doc: MessageDoc): ChatMessageItem {
 export class ChatService {
   static async listMessages(clinicId: string, userId: string, contactId: string) {
     if (!contactId || contactId === userId) {
-      throw new Error("Debes seleccionar un contacto valido.");
+      throw new Error("Debes seleccionar un contacto válido.");
     }
 
     await Promise.all([

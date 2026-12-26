@@ -53,7 +53,7 @@ export default function SuperAdminTrials({ data }: { data: SuperAdminPlatformDat
       <PageHeader
         eyebrow="Plataforma"
         title="Trials"
-        description="Seguimiento de periodos de prueba calculado desde la fecha de creacion de cada clínica."
+        description="Seguimiento de periodos de prueba calculado desde la fecha de creación de cada clínica."
       />
 
       <div className="grid gap-4 md:grid-cols-3">

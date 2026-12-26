@@ -8,8 +8,8 @@ import { recordPasswordChanged } from "@/server/audit/authEvents";
 import { resetLoginCounter } from "@/server/auth/loginRateLimit";
 
 const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, "La contrasena actual es obligatoria"),
-  newPassword: z.string().min(8, "La nueva contrasena debe tener al menos 8 caracteres"),
+  currentPassword: z.string().min(1, "La contraseña actual es obligatoria"),
+  newPassword: z.string().min(8, "La nueva contraseña debe tener al menos 8 caracteres"),
 });
 
 
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
 
     if (parsed.data.currentPassword === parsed.data.newPassword) {
       return NextResponse.json(
-        { ok: false, error: "La nueva contrasena debe ser distinta." },
+        { ok: false, error: "La nueva contraseña debe ser distinta." },
         { status: 400 }
       );
     }
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     const isPasswordValid = await verifyPassword(parsed.data.currentPassword, user.passwordHash);
     if (!isPasswordValid) {
       return NextResponse.json(
-        { ok: false, error: "Contrasena actual incorrecta." },
+        { ok: false, error: "Contraseña actual incorrecta." },
         { status: 400 }
       );
     }
@@ -63,7 +63,7 @@ export async function POST(req: Request) {
     const { mfaSetup } = await issueStaffSession(session.userId);
     return NextResponse.json({ ok: true, mfaSetup }, { status: 200 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo actualizar la contrasena.";
+    const message = error instanceof Error ? error.message : "No se pudo actualizar la contraseña.";
     const status = message.includes("No autorizado") ? 401 : 400;
     return NextResponse.json({ ok: false, error: message }, { status });
   }

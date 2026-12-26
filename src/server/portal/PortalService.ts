@@ -80,8 +80,8 @@ export async function hasValidPortalSession(slug: string): Promise<boolean> {
 /** Para rutas de API: lanza PortalError (401/404) en vez de redirigir. */
 export async function requirePortalApi(slug: string): Promise<PortalContext> {
   const ctx = await loadContext(slug);
-  if (ctx === "no-clinic") throw new PortalError("El portal no esta disponible.");
-  if (ctx === "no-session") throw new PortalError("Tu sesion termino. Vuelve a ingresar.");
+  if (ctx === "no-clinic") throw new PortalError("El portal no está disponible.");
+  if (ctx === "no-session") throw new PortalError("Tu sesión terminó. Vuelve a ingresar.");
   return ctx;
 }
 
@@ -100,11 +100,7 @@ function doctorName(doctor: DoctorRow) {
 }
 
 function doctorSpecialty(doctor: DoctorRow) {
-  return (
-    [doctor.doctorProfile?.profession?.name, doctor.doctorProfile?.specialty?.trim()]
-      .filter((part, index, all) => part && all.indexOf(part) === index)
-      .join(" · ") || "Atencion general"
-  );
+  return doctor.doctorProfile?.specialty?.trim() || doctor.doctorProfile?.profession?.name || "Atención general";
 }
 
 export type PortalAppointment = {

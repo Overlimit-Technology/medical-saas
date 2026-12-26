@@ -61,7 +61,7 @@ export const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 function secret() {
   const value = process.env.SESSION_SECRET;
-  if (!value) throw new Error("SESSION_SECRET no esta definido");
+  if (!value) throw new Error("SESSION_SECRET no está definido");
   return value;
 }
 
@@ -180,7 +180,7 @@ export async function assertUserCanUseDevice(user: DbUser, clinicId: string) {
   }
   if (user.mustChangePassword) {
     throw new SharedAuthError(
-      "Esta cuenta debe cambiar su contrasena. Inicia sesion normalmente para hacerlo.",
+      "Esta cuenta debe cambiar su contraseña. Inicia sesión normalmente para hacerlo.",
       403,
       "MUST_CHANGE_PASSWORD"
     );
@@ -228,14 +228,14 @@ export async function checkPassword(
   const ok = hash ? await verifyPassword(password, hash) : false;
   const meta = requestMeta();
   if (!ok) {
-    await AuditService.log(FAILED_EVENT, key, "Contrasena incorrecta en equipo compartido");
+    await AuditService.log(FAILED_EVENT, key, "Contraseña incorrecta en equipo compartido");
     await registerLoginFailure({ email: key, ip: meta.ip, userAgent: meta.userAgent });
-    throw new SharedAuthError("Contrasena incorrecta.", 401, "BAD_PASSWORD");
+    throw new SharedAuthError("Contraseña incorrecta.", 401, "BAD_PASSWORD");
   }
   if (secondFactor && (await twoFactorEnabledAt(secondFactor.userId))) {
     const code = secondFactor.code?.trim();
     if (!code) {
-      throw new SharedAuthError("Escribe el codigo de tu app autenticadora.", 401, "TOTP_REQUIRED");
+      throw new SharedAuthError("Escribe el código de tu app autenticadora.", 401, "TOTP_REQUIRED");
     }
     const result = await verifySecondFactor(secondFactor.userId, code);
     if (!result.ok) {

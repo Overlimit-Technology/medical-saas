@@ -218,7 +218,7 @@ export default function SharedSessionSwitcher({ collapsed }: { collapsed: boolea
                   setOpen(false);
                   const ok = await confirmDialog({
                     title: "Desactivar modo compartido",
-                    message: "Se cerraran las sesiones de los demas perfiles de este equipo y se desactivara el modo compartido. Tu sesión sigue abierta.",
+                    message: "Se cerrarán las sesiones de los demás perfiles de este equipo y se desactivará el modo compartido. Tu sesión sigue abierta.",
                     confirmLabel: "Desactivar",
                     tone: "danger",
                   });
@@ -565,7 +565,7 @@ export function CredentialsForm({
         </label>
       )}
       <label className="block text-xs font-medium text-ink-2">
-        Contrasena
+        Contraseña
         <input type="password" autoComplete="current-password" autoFocus={!askEmail} value={password} onChange={(e) => setPassword(e.target.value)} className={`${inputClass} mt-1`} />
       </label>
       {askCode && (

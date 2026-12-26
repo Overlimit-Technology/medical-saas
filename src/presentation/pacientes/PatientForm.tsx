@@ -79,7 +79,7 @@ function fromPatient(p: PatientDetail | null): FormState {
     phone: p.phone ?? "",
     email: p.email ?? "",
     birthDate: p.birthDate ? String(p.birthDate).slice(0, 10) : "",
-    gender: ({ female: "Femenino", male: "Masculino" } as Record<string, string>)[(p.gender ?? "").toLowerCase()] ?? p.gender ?? "",
+    gender: ({ female: "Femenino", male: "Masculino", f: "Femenino", m: "Masculino" } as Record<string, string>)[(p.gender ?? "").toLowerCase()] ?? p.gender ?? "",
     address: p.address ?? "",
     city: p.city ?? "",
     emergencyContactName: p.emergencyContactName ?? "",

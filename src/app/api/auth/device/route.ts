@@ -82,7 +82,7 @@ export async function GET() {
 }
 
 const activateSchema = z.object({
-  password: z.string().min(1, "La contrasena es obligatoria"),
+  password: z.string().min(1, "La contraseña es obligatoria"),
   accept: z.literal(true, { message: "Debes aceptar los riesgos." }),
 });
 
@@ -93,7 +93,7 @@ export async function POST(req: Request) {
     const parsed = activateSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: parsed.error.issues[0]?.message ?? "Datos invalidos." },
+        { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." },
         { status: 400 }
       );
     }

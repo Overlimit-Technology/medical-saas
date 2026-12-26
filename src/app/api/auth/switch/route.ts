@@ -41,12 +41,12 @@ export async function POST(req: Request) {
   try {
     const parsed = schema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     }
     const { userId, password } = parsed.data;
 
     const device = await readDevice();
-    if (!device) throw new SharedAuthError("Este equipo no esta en modo compartido.", 403, "NOT_SHARED");
+    if (!device) throw new SharedAuthError("Este equipo no está en modo compartido.", 403, "NOT_SHARED");
 
     const config = await getSharedConfig(device.clinicId);
     if (!config.enabled) {
@@ -55,7 +55,7 @@ export async function POST(req: Request) {
     }
 
     const target = device.p.find((p) => p.u === userId);
-    if (!target) throw new SharedAuthError("Ese perfil no esta en este equipo.", 404, "NOT_IN_DEVICE");
+    if (!target) throw new SharedAuthError("Ese perfil no está en este equipo.", 404, "NOT_IN_DEVICE");
 
     const session = await readMgSession(cookies().get("mg_session")?.value);
     const callerInDevice = !!session && device.p.some((p) => p.u === session.userId);
@@ -85,7 +85,7 @@ export async function POST(req: Request) {
 
     if (!passwordless) {
       if (!password) {
-        throw new SharedAuthError("Ingresa la contrasena de este usuario para continuar.", 401, "PASSWORD_REQUIRED");
+        throw new SharedAuthError("Ingresa la contraseña de este usuario para continuar.", 401, "PASSWORD_REQUIRED");
       }
       await checkPassword(user.email, user.passwordHash, password, { userId: user.id, code: parsed.data.code });
       authAt = nowSeconds();
@@ -101,10 +101,10 @@ export async function POST(req: Request) {
     await AuditService.log(
       "SESION_COMPARTIDA_CAMBIO",
       user.email,
-      `Cambio de perfil ${from ? `desde ${from.email}` : "desde pantalla bloqueada"} (${passwordless ? "sin contrasena, dentro de ventana" : "con contrasena"}).`
+      `Cambio de perfil ${from ? `desde ${from.email}` : "desde pantalla bloqueada"} (${passwordless ? "sin contraseña, dentro de ventana" : "con contraseña"}).`
     );
     return NextResponse.json({ ok: true, passwordless });
   } catch (error) {
-    return errorResponse(error, "No se pudo cambiar de sesion.");
+    return errorResponse(error, "No se pudo cambiar de sesión.");
   }
 }

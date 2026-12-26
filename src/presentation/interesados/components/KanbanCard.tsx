@@ -107,7 +107,7 @@ function KanbanCard({ lead, columnColor, now, nextStageName, onOpen, onAdvance, 
       <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-slate-500" title={touch ? `Último contacto: ${new Date(touch).toLocaleString("es-CL")}` : "Todavía no hay mensajes ni notas"}>
         <ChannelIcon channel={lead.channel} className="h-3 w-3 shrink-0" />
         <span className="truncate">
-          {CHANNEL_LABELS[lead.channel]} · {touch ? ago(touch, now) : "sin contacto"}
+          {CHANNEL_LABELS[lead.channel] ?? "Otro"} · {touch ? ago(touch, now) : "sin contacto"}
         </span>
       </p>
 

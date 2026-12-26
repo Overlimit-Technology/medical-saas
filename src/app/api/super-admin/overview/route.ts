@@ -117,7 +117,7 @@ export async function GET() {
     const clinicEvents = recentClinics.map((clinic) => ({
       id: `clinic-${clinic.id}`,
       time: clinic.createdAt.getTime(),
-      text: `Clinica ${clinic.name} fue creada`,
+      text: `Clínica ${clinic.name} fue creada`,
       tone: "teal" as const,
     }));
 

@@ -42,7 +42,7 @@ export default function SuperAdminModules({ data }: { data: SuperAdminPlatformDa
     <div className="space-y-6">
       <PageHeader
         eyebrow="Plataforma"
-        title="Acceso a Modulos"
+        title="Acceso a Módulos"
         description="Matriz real de permisos por clínica y por rol, calculada desde los usuarios de la base."
         actions={
           <div className="flex rounded-lg border border-line bg-surface p-1 shadow-sm">
@@ -57,10 +57,10 @@ export default function SuperAdminModules({ data }: { data: SuperAdminPlatformDa
       />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <StatTile label="Modulos" value={data.modules.length} icon={Grid2x2} tone="cyan" />
+        <StatTile label="Módulos" value={data.modules.length} icon={Grid2x2} tone="cyan" />
         <StatTile label="Con uso" value={activeModules} icon={Check} tone="emerald" />
         <StatTile label="Asignaciones" value={formatNumber(totalAssignments)} icon={Users} tone="violet" />
-        <StatTile label="Clinicas" value={data.clinics.length} icon={Shield} tone="teal" />
+        <StatTile label="Clínicas" value={data.clinics.length} icon={Shield} tone="teal" />
       </div>
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
@@ -97,7 +97,7 @@ function ClinicMatrix({ data }: { data: SuperAdminPlatformData }) {
     <section className="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
       <div className="border-b border-line px-5 py-4">
         <h2 className="text-base font-semibold text-ink">Matriz por clínica</h2>
-        <p className="mt-1 text-sm text-ink-2">Un modulo queda activo cuando al menos un usuario de la clínica tiene ese permiso.</p>
+        <p className="mt-1 text-sm text-ink-2">Un módulo queda activo cuando al menos un usuario de la clínica tiene ese permiso.</p>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1040px] text-left text-sm">
@@ -116,7 +116,7 @@ function ClinicMatrix({ data }: { data: SuperAdminPlatformData }) {
               <tr key={clinic.id} className="border-b border-line last:border-b-0">
                 <td className="sticky left-0 z-10 bg-surface px-5 py-4">
                   <p className="font-semibold text-ink">{clinic.name}</p>
-                  <p className="text-xs text-ink-2">{clinic.activeModules.length} modulos activos</p>
+                  <p className="text-xs text-ink-2">{clinic.activeModules.length} módulos activos</p>
                 </td>
                 {PLATFORM_MODULES.map((module) => {
                   const enabled = clinic.activeModules.includes(module.key);
@@ -153,7 +153,7 @@ function RoleMatrix({ data }: { data: SuperAdminPlatformData }) {
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead>
             <tr className="border-b border-line bg-surface-2 text-xs uppercase tracking-[0.08em] text-ink-3">
-              <th className="px-5 py-3 font-semibold">Modulo</th>
+              <th className="px-5 py-3 font-semibold">Módulo</th>
               {roles.map((role) => (
                 <th key={role.role} className="px-4 py-3 text-center font-semibold">
                   {ROLE_LABELS[role.role as PlatformRole]}

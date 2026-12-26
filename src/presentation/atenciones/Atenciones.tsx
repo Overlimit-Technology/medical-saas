@@ -99,7 +99,7 @@ export default function Atenciones() {
         <div>
           <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-ink max-sm:text-[30px] max-sm:tracking-[-1px]">Atenciones</h1>
           <p className="mt-3 max-w-[640px] font-display text-[17px] font-medium leading-relaxed text-slate-600 max-sm:text-[15.5px]">
-            {data ? `Hoy: ${seen} de ${data.today.filter((a) => a.status !== "NO_SHOW").length} atendidos.` : ""} Atiende, dicta y cierra la ficha de cada paciente.
+            {data ? `Hoy: ${seen} de ${data.today.filter((a) => a.status !== "NO_SHOW").length} atendidos.` : ""} Atiende y firma la ficha de cada paciente.
           </p>
         </div>
         <Button variant="secondary" icon={UserPlus} onClick={() => setWalkIn(true)}>Atención sin cita</Button>

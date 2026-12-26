@@ -12,7 +12,7 @@ const percentageSchema = z
   .min(0)
   .max(100)
   .refine((value) => Number(value.toFixed(2)) === value, {
-    message: "Cada porcentaje debe tener como maximo 2 decimales.",
+    message: "Cada porcentaje debe tener como máximo 2 decimales.",
   });
 
 const professionalPayoutSettingsSchema = z.object({
@@ -27,7 +27,7 @@ export async function GET() {
     const item = await ClinicSettingsService.getProfessionalPayoutSettings(session.clinicId);
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    return apiError(error, "Error al cargar configuracion de liquidaciones.");
+    return apiError(error, "Error al cargar configuración de liquidaciones.");
   }
 }
 
@@ -40,7 +40,7 @@ export async function PUT(req: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: parsed.error.issues[0]?.message ?? "Datos invalidos." },
+        { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." },
         { status: 400 }
       );
     }
@@ -52,6 +52,6 @@ export async function PUT(req: Request) {
 
     return NextResponse.json({ ok: true, item: parsed.data });
   } catch (error) {
-    return apiError(error, "Error al guardar configuracion de liquidaciones.");
+    return apiError(error, "Error al guardar configuración de liquidaciones.");
   }
 }

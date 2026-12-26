@@ -46,7 +46,7 @@ export function CountUp({
 }
 
 /** Formato de pesos chilenos: 385000 → "$385.000". */
-export const formatCLP = (n: number) => `$${Math.round(n).toLocaleString("es-CL")}`;
+export const formatCLP = (n: number) => `${Math.round(n) < 0 ? "-" : ""}$${Math.abs(Math.round(n)).toLocaleString("es-CL")}`;
 
 /**
  * Círculo de logro: el ✓ se dibuja, el círculo rebota y un anillo se expande.

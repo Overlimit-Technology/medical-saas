@@ -22,12 +22,12 @@ export async function POST(req: Request) {
     requireRole(session, ["ADMIN"], "USERS");
     const parsed = createSchema.safeParse(await req.json());
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "El nombre de la profesion no es valido." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "El nombre de la profesión no es válido." }, { status: 400 });
     }
     const item = await ProfessionsService.createForClinic(session.clinicId, parsed.data.name);
     return NextResponse.json({ ok: true, item }, { status: 201 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo crear la profesion.";
+    const message = error instanceof Error ? error.message : "No se pudo crear la profesión.";
     return NextResponse.json({ ok: false, error: message }, { status: message === "Acceso denegado." ? 403 : 400 });
   }
 }

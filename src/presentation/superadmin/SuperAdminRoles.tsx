@@ -112,8 +112,8 @@ export default function SuperAdminRoles({ data }: { data: SuperAdminPlatformData
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-surface-2 text-xs uppercase tracking-[0.08em] text-ink-3">
-                  <th className="px-5 py-3 font-semibold">Modulo</th>
-                  <th className="px-5 py-3 font-semibold">Categoria</th>
+                  <th className="px-5 py-3 font-semibold">Módulo</th>
+                  <th className="px-5 py-3 font-semibold">Categoría</th>
                   <th className="px-5 py-3 font-semibold">Usuarios con acceso</th>
                   <th className="px-5 py-3 font-semibold">Cobertura</th>
                   <th className="px-5 py-3 font-semibold">Estado</th>

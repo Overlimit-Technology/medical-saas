@@ -19,7 +19,7 @@ export async function GET(req: Request) {
     const to = parseDate(searchParams.get("to"));
 
     if (!from || !to) {
-      return NextResponse.json({ ok: false, error: "Rango diario invalido." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Rango diario inválido." }, { status: 400 });
     }
 
     const data = await PagosService.getDailyCashSummary(session.clinicId, from, to);

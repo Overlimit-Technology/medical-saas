@@ -16,11 +16,11 @@ export async function POST(req: Request) {
     if (blocked) return blocked;
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     }
     const connection = await retryConnection(session.clinicId, session.userId, parsed.data.connectionId);
     return NextResponse.json({ ok: true, connection: toPublicConnection(connection) });
   } catch (error) {
-    return errorResponse(error, "No se pudo reintentar la conexion con Meta.");
+    return errorResponse(error, "No se pudo reintentar la conexión con Meta.");
   }
 }

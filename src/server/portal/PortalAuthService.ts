@@ -114,7 +114,7 @@ async function issueCode(
     },
   });
   if (recent >= MAX_CODES_PER_WINDOW) {
-    throw new PortalError(`Ya te enviamos varios codigos. Espera ${CODE_MINUTES} minutos y vuelve a intentarlo.`);
+    throw new PortalError(`Ya te enviamos varios códigos. Espera ${CODE_MINUTES} minutos y vuelve a intentarlo.`);
   }
 
   const code = String(randomInt(100000, 1000000));
@@ -144,7 +144,7 @@ async function issueCode(
   if (!sent.ok) {
     // Un codigo que nunca llego no debe quedar vigente ni contar para el limite.
     await prisma.patientPortalCode.delete({ where: { id: saved.id } });
-    throw new PortalError("No pudimos enviar el correo. Intentalo de nuevo en unos minutos.");
+    throw new PortalError("No pudimos enviar el correo. Inténtalo de nuevo en unos minutos.");
   }
 }
 
@@ -155,11 +155,11 @@ async function checkCode(clinic: PortalClinic, purpose: CodePurpose, runNormaliz
     orderBy: { createdAt: "desc" },
   });
   if (!pending || pending.expiresAt < new Date() || pending.attempts >= MAX_ATTEMPTS) {
-    throw new PortalError("El codigo vencio. Pide uno nuevo.");
+    throw new PortalError("El código venció. Pide uno nuevo.");
   }
   if (!sameHash(pending.codeHash, hashCode(clinic.clinicId, purpose, runNormalized, code.trim()))) {
     await prisma.patientPortalCode.update({ where: { id: pending.id }, data: { attempts: { increment: 1 } } });
-    throw new PortalError("El codigo no es correcto. Revisalo e intentalo de nuevo.");
+    throw new PortalError("El código no es correcto. Revísalo e inténtalo de nuevo.");
   }
   return pending;
 }
@@ -189,7 +189,7 @@ export class PortalAuthService {
     clinic: PortalClinic,
     input: { run: string; email: string; firstName?: string; lastName?: string; phone?: string }
   ) {
-    if (!isValidRun(input.run)) throw new PortalError("El RUT no es valido. Revisa el numero y el digito verificador.");
+    if (!isValidRun(input.run)) throw new PortalError("El RUT no es válido. Revisa el número y el dígito verificador.");
     const runNormalized = normalizeId(input.run);
     const typedEmail = input.email.trim().toLowerCase();
 
@@ -199,13 +199,13 @@ export class PortalAuthService {
     });
 
     if (patient?.portalAccount) throw new PortalError("Ya tienes una cuenta. Ingresa con tu RUT o correo.");
-    if (patient && !patient.isActive) throw new PortalError("No pudimos crear tu cuenta con estos datos. Llama a la clinica.");
+    if (patient && !patient.isActive) throw new PortalError("No pudimos crear tu cuenta con estos datos. Llama a la clínica.");
 
     let targetEmail: string;
     let firstName: string;
     if (patient) {
       if (!patient.email) {
-        throw new PortalError("Tu ficha no tiene un correo registrado. Pide en recepcion que lo agreguen para crear tu cuenta.");
+        throw new PortalError("Tu ficha no tiene un correo registrado. Pide en recepción que lo agreguen para crear tu cuenta.");
       }
       targetEmail = patient.email.trim().toLowerCase();
       firstName = patient.firstName;
@@ -237,8 +237,8 @@ export class PortalAuthService {
 
   /** Paso 2: valida el codigo, crea la cuenta (y la ficha si es paciente nuevo) y devuelve la cuenta. */
   static async verifyAndCreate(clinic: PortalClinic, input: { run: string; code: string; password: string }) {
-    if (input.password.length < MIN_PASSWORD) throw new PortalError(`La contrasena debe tener al menos ${MIN_PASSWORD} caracteres.`);
-    if (!isValidRun(input.run)) throw new PortalError("El RUT no es valido.");
+    if (input.password.length < MIN_PASSWORD) throw new PortalError(`La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`);
+    if (!isValidRun(input.run)) throw new PortalError("El RUT no es válido.");
     const runNormalized = normalizeId(input.run);
 
     const pending = await checkCode(clinic, "SIGNUP", runNormalized, input.code);
@@ -249,14 +249,14 @@ export class PortalAuthService {
         where: { id: pending.id, consumedAt: null },
         data: { consumedAt: new Date() },
       });
-      if (consumed.count === 0) throw new PortalError("El codigo ya se uso. Ingresa con tu RUT o correo.");
+      if (consumed.count === 0) throw new PortalError("El código ya se usó. Ingresa con tu RUT o correo.");
 
       let patient = await tx.patient.findFirst({
         where: { clinicId: clinic.clinicId, runNormalized },
         select: { id: true, isActive: true, portalAccount: { select: { id: true } } },
       });
       if (patient?.portalAccount) throw new PortalError("Ya tienes una cuenta. Ingresa con tu RUT o correo.");
-      if (patient && !patient.isActive) throw new PortalError("No pudimos crear tu cuenta con estos datos. Llama a la clinica.");
+      if (patient && !patient.isActive) throw new PortalError("No pudimos crear tu cuenta con estos datos. Llama a la clínica.");
 
       if (!patient) {
         if (!pending.firstName || !pending.lastName) throw new PortalError("Faltan tus datos. Vuelve a empezar el registro.");
@@ -290,7 +290,7 @@ export class PortalAuthService {
 
   /** Ingreso con RUT o correo y contrasena. El error es siempre el mismo para no revelar que cuentas existen. */
   static async login(clinic: PortalClinic, input: { identifier: string; password: string }) {
-    const generic = new PortalError("RUT, correo o contrasena incorrectos.");
+    const generic = new PortalError("RUT, correo o contraseña incorrectos.");
     const account = await findAccount(clinic.clinicId, input.identifier);
 
     if (!account || !account.patient.isActive) {
@@ -321,9 +321,9 @@ export class PortalAuthService {
 
   /** Paso 2: valida el codigo, guarda la nueva contrasena y devuelve la cuenta para iniciar la sesion. */
   static async resetPassword(clinic: PortalClinic, input: { identifier: string; code: string; password: string }) {
-    if (input.password.length < MIN_PASSWORD) throw new PortalError(`La contrasena debe tener al menos ${MIN_PASSWORD} caracteres.`);
+    if (input.password.length < MIN_PASSWORD) throw new PortalError(`La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`);
     const account = await findAccount(clinic.clinicId, input.identifier);
-    if (!account?.patient.isActive) throw new PortalError("El codigo no es correcto. Revisalo e intentalo de nuevo.");
+    if (!account?.patient.isActive) throw new PortalError("El código no es correcto. Revísalo e inténtalo de nuevo.");
 
     const pending = await checkCode(clinic, "RESET", account.patient.runNormalized, input.code);
     const passwordHash = await hashPassword(input.password);
@@ -333,7 +333,7 @@ export class PortalAuthService {
         where: { id: pending.id, consumedAt: null },
         data: { consumedAt: new Date() },
       });
-      if (consumed.count === 0) throw new PortalError("El codigo ya se uso. Pide uno nuevo.");
+      if (consumed.count === 0) throw new PortalError("El código ya se usó. Pide uno nuevo.");
       await tx.patientAccount.update({ where: { id: account.id }, data: { passwordHash, lastLoginAt: new Date() } });
     });
 
@@ -341,10 +341,10 @@ export class PortalAuthService {
   }
 
   static async changePassword(accountId: string, current: string, next: string) {
-    if (next.length < MIN_PASSWORD) throw new PortalError(`La nueva contrasena debe tener al menos ${MIN_PASSWORD} caracteres.`);
+    if (next.length < MIN_PASSWORD) throw new PortalError(`La nueva contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`);
     const account = await prisma.patientAccount.findUnique({ where: { id: accountId }, select: { passwordHash: true } });
     if (!account || !(await verifyPassword(current, account.passwordHash))) {
-      throw new PortalError("Tu contrasena actual no es correcta.");
+      throw new PortalError("Tu contraseña actual no es correcta.");
     }
     await prisma.patientAccount.update({ where: { id: accountId }, data: { passwordHash: await hashPassword(next) } });
   }

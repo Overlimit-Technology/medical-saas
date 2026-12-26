@@ -38,7 +38,7 @@ function useRoom(ref: RefObject<HTMLDivElement>) {
       const el = ref.current;
       if (!el) return;
       const top = el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
-      setRoom(window.innerWidth >= 768 && main.clientHeight >= 520 ? Math.max(380, Math.round(main.clientHeight - top - 24)) : null);
+      setRoom(window.innerWidth >= 768 && main.clientHeight >= 520 ? Math.max(380, Math.round(main.clientHeight - top - 56)) : null);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -144,7 +144,7 @@ export default function TimeGrid({
           <div className="sticky top-0 z-[1] h-14 border-b border-line bg-surface" />
           <div className="relative" style={{ height }}>
             {hours.map((m) => (
-              <span key={m} className="absolute right-2 -translate-y-1/2 text-xs tabular-nums text-ink-3" style={{ top: (m - open) * PPM }}>
+              <span key={m} className={cn("absolute right-2 text-xs tabular-nums text-ink-3", m === open ? "translate-y-0.5" : "-translate-y-1/2")} style={{ top: (m - open) * PPM }}>
                 {hhmm(m)}
               </span>
             ))}

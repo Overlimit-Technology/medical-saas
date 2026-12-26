@@ -93,7 +93,7 @@ export function PageHead({
 
 export function Tag({ children, icon: Icon }: { children: ReactNode; icon?: LucideIcon }) {
   return (
-    <span className="inline-flex items-center gap-2 self-start whitespace-nowrap rounded-full bg-accent/10 bg-gradient-to-r from-accent/30 to-accent/[0.08] px-3.5 py-1.5 font-display text-sm text-accent-strong">
+    <span className="inline-flex items-center gap-2 self-start whitespace-nowrap rounded-full bg-accent/10 max-sm:whitespace-normal max-sm:rounded-2xl bg-gradient-to-r from-accent/30 to-accent/[0.08] px-3.5 py-1.5 font-display text-sm text-accent-strong">
       {Icon ? <Icon className="h-[15px] w-[15px]" strokeWidth={1.8} /> : null}
       {children}
     </span>
@@ -454,12 +454,12 @@ export function Stat({
           )
         ) : null}
       </div>
-      <b className="mt-1 block font-display text-[32px] font-bold leading-none tracking-[-1px] tabular-nums">{typeof value === "string" || typeof value === "number" ? <CountText text={String(value)} /> : value}</b>
+      <b className="mt-1 block font-display text-[32px] font-bold leading-none tracking-[-1px] tabular-nums max-sm:mt-2 max-sm:text-[23px]">{typeof value === "string" || typeof value === "number" ? <CountText text={String(value)} /> : value}</b>
       {hint ? <span className={cx("mt-2 block text-[13px]", highlight ? "text-on-accent/70" : "text-slate-500")}>{hint}</span> : null}
     </>
   );
   const className = cx(
-    "relative block min-w-0 overflow-hidden rounded-[var(--radius-card)] border p-5 [&>*]:relative transition-[transform,box-shadow,background-color] duration-200",
+    "relative block min-w-0 overflow-hidden rounded-[var(--radius-card)] border p-5 max-sm:p-4 [&>*]:relative transition-[transform,box-shadow,background-color] duration-200",
     highlight
       ? "border-accent bg-gradient-to-br from-accent to-accent-2 text-on-accent shadow-[0_14px_32px_rgb(var(--rd-accent)/.28)]"
       : "zs-glass text-slate-900",

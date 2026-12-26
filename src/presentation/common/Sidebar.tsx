@@ -569,7 +569,7 @@ export default function Sidebar({
           <div className="relative mt-3 flex min-h-0 flex-1 flex-col">
           <nav
             ref={navRef}
-            className={cx("sidebar-scrollbar relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto scroll-pb-12 pb-3", rail ? "px-2" : "px-3")}
+            className={cx("sidebar-scrollbar relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-3", rail ? "px-2" : "px-3")}
             aria-label="Secciones"
             onMouseLeave={() => {
               hoverTo(null);
@@ -625,13 +625,13 @@ export default function Sidebar({
             ) : null}
           </nav>
           {below ? (
-            <div className={cx("pointer-events-none absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-white/90 to-transparent pb-1.5 pt-6", rail ? "px-2" : "px-3")}>
+            <div className={cx("flex shrink-0 justify-center border-t border-slate-200/60 py-1.5", rail ? "px-2" : "px-3")}>
               <button
                 type="button"
                 onClick={() => navRef.current?.scrollBy({ top: navRef.current.clientHeight * 0.8, behavior: "smooth" })}
                 aria-label="Ver más secciones"
                 className={cx(
-                  "zs-press pointer-events-auto flex h-8 items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white text-[12.5px] font-semibold text-slate-700 shadow-[0_6px_16px_-8px_rgba(13,27,42,.45)] hover:text-slate-900",
+                  "zs-press flex h-8 w-full items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white text-[12.5px] font-semibold text-slate-700 shadow-[0_6px_16px_-8px_rgba(13,27,42,.45)] hover:text-slate-900",
                   rail ? "w-11" : "px-3.5"
                 )}
               >

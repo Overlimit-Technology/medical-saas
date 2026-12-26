@@ -233,7 +233,7 @@ export default function SuperAdminDashboard() {
       )}
       {error && data && (
         <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft px-4 py-2 text-sm text-danger">
-          {error} (se muestran los ultimos datos cargados)
+          {error} (se muestran los últimos datos cargados)
         </div>
       )}
 
@@ -274,7 +274,7 @@ export default function SuperAdminDashboard() {
         </div>
         <p className="mt-2 text-xs text-ink-2">
           {data ? `${data.totals.filteredClinics} de ${data.totals.allClinics} sedes` : "Cargando..."}. MRR, estados y trials son de hoy;
-          altas, bajas y graficas cubren los ultimos {range} meses.
+          altas, bajas y gráficas cubren los últimos {range} meses.
           {data?.filtersActive && " Con filtros de sede no se muestran costos ni margen: los costos son de toda la plataforma."}
         </p>
       </section>
@@ -286,7 +286,7 @@ export default function SuperAdminDashboard() {
           ))}
         </div>
       ) : data.totals.allClinics === 0 ? (
-        <EmptyState title="Todavia no hay sedes">Crea la primera con el boton Nueva sede.</EmptyState>
+        <EmptyState title="Todavía no hay sedes">Crea la primera con el boton Nueva sede.</EmptyState>
       ) : (
         <div className={`space-y-6 transition-opacity ${loading ? "opacity-60" : ""}`}>
           {/* Dinero */}
@@ -439,11 +439,11 @@ export default function SuperAdminDashboard() {
                 onOpen={open}
               />
             </Card>
-            <Card title="Pruebas por vencer" subtitle="Ordenadas por fecha de termino">
+            <Card title="Pruebas por vencer" subtitle="Ordenadas por fecha de término">
               <TopList
                 rows={data.expiringTrials}
                 empty="No hay sedes en prueba."
-                value={(r) => (r.trialDaysLeft! < 0 ? `Vencio hace ${-r.trialDaysLeft!} d` : `${r.trialDaysLeft} d`)}
+                value={(r) => (r.trialDaysLeft! < 0 ? `Venció hace ${-r.trialDaysLeft!} d` : `${r.trialDaysLeft} d`)}
                 sub={(r) => `Termina el ${dateLabel(r.trialEndsAt)}`}
                 onOpen={open}
               />

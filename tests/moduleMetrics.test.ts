@@ -166,11 +166,11 @@ test("1.3: gastos por centro de costo y ventas por convenio", () => {
     ],
     (r) => r.cc,
     (r) => r.amount,
-    "Sin centro de costo"
+    "Sin área"
   );
   assert.deepEqual(items, [
     { label: "Kine", value: 15_000 },
-    { label: "Sin centro de costo", value: 7_000 },
+    { label: "Sin área", value: 7_000 },
   ]);
 });
 

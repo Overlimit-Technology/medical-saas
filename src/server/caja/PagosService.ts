@@ -47,7 +47,7 @@ export class PagosService {
     });
 
     if (!patient) {
-      throw new Error("Paciente no encontrado en la clinica.");
+      throw new Error("Paciente no encontrado en la clínica.");
     }
 
     const rows = await prisma.paymentHistory.findMany({
@@ -215,7 +215,7 @@ export class PagosService {
     ]);
 
     if (!patient) {
-      throw new Error("Paciente no encontrado en la clinica.");
+      throw new Error("Paciente no encontrado en la clínica.");
     }
     if (!treatment) {
       throw new Error("Tratamiento no encontrado.");
@@ -280,7 +280,7 @@ export class PagosService {
     method?: PaymentMethod | null;
   }) {
     if (!input.description.trim()) {
-      throw new Error("La descripcion es obligatoria.");
+      throw new Error("La descripción es obligatoria.");
     }
     if (input.amount <= 0) {
       throw new Error("El monto debe ser mayor a 0.");

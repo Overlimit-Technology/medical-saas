@@ -20,13 +20,13 @@ export async function POST(req: Request) {
     const file = formData.get("file");
 
     if (!(file instanceof File)) {
-      return NextResponse.json({ ok: false, error: "Archivo no valido." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Archivo no válido." }, { status: 400 });
     }
 
     // Mismo criterio que /api/profile/upload; Cloudinary normaliza el resto.
     if (!file.type.startsWith("image/")) {
       return NextResponse.json(
-        { ok: false, error: `Solo se permiten imagenes (recibido: ${file.type || "desconocido"}).` },
+        { ok: false, error: `Solo se permiten imágenes (recibido: ${file.type || "desconocido"}).` },
         { status: 400 }
       );
     }

@@ -30,7 +30,7 @@ async function auditAuthor(userId: string) {
 }
 
 function graphMessage(error: unknown) {
-  return error instanceof MetaGraphError ? error.message : "No se pudo completar la operacion con Meta.";
+  return error instanceof MetaGraphError ? error.message : "No se pudo completar la operación con Meta.";
 }
 
 function eligible(pages: GraphPage[], channel: PageChannel) {
@@ -44,7 +44,7 @@ async function finalize(row: MetaConnection, page: GraphPage, channel: PageChann
   const uniqueWhere = channel === "MESSENGER" ? { pageId: page.id } : { instagramAccountId: page.instagram?.id as string };
   const other = await prisma.metaConnection.findFirst({ where: { ...uniqueWhere, id: { not: row.id } } });
   if (other && other.clinicId !== row.clinicId && other.status === "CONNECTED") {
-    throw new MetaApiError(`Esta ${channel === "MESSENGER" ? "pagina" : "cuenta de Instagram"} ya esta conectada a otra sede.`, 409, "ASSET_IN_USE");
+    throw new MetaApiError(`Esta ${channel === "MESSENGER" ? "pagina" : "cuenta de Instagram"} ya está conectada a otra sede.`, 409, "ASSET_IN_USE");
   }
   if (other) await prisma.metaConnection.delete({ where: { id: other.id } });
 
@@ -86,7 +86,7 @@ async function finalize(row: MetaConnection, page: GraphPage, channel: PageChann
     return connected;
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      throw new MetaApiError("Esta pagina ya esta conectada a otra sede.", 409, "ASSET_IN_USE");
+      throw new MetaApiError("Esta página ya está conectada a otra sede.", 409, "ASSET_IN_USE");
     }
     throw error;
   }
@@ -111,8 +111,8 @@ export async function completePageConnection(input: { clinicId: string; userId: 
   if (pages.length === 0) {
     throw new MetaApiError(
       input.channel === "INSTAGRAM"
-        ? "Ninguna pagina autorizada tiene una cuenta profesional de Instagram vinculada. Vinculala en Meta Business Suite y vuelve a conectar."
-        : "No autorizaste ninguna pagina de Facebook. Vuelve a conectar y elige la pagina de la clinica.",
+        ? "Ninguna página autorizada tiene una cuenta profesional de Instagram vinculada. Vincúlala en Meta Business Suite y vuelve a conectar."
+        : "No autorizaste ninguna página de Facebook. Vuelve a conectar y elige la página de la clínica.",
       400,
       "NO_PAGES"
     );
@@ -148,10 +148,10 @@ export async function completePageConnection(input: { clinicId: string; userId: 
 // Segundo paso cuando el usuario administra varias paginas.
 export async function selectPage(input: { clinicId: string; userId: string; connectionId: string; pageId: string }) {
   requireMetaEnv();
-  if (!/^\d{1,32}$/.test(input.pageId)) throw new MetaApiError("Pagina no valida.", 400, "INVALID_PAGE");
+  if (!/^\d{1,32}$/.test(input.pageId)) throw new MetaApiError("Página no válida.", 400, "INVALID_PAGE");
   const row = await prisma.metaConnection.findFirst({ where: { id: input.connectionId, clinicId: input.clinicId, status: "PENDING" } });
   if (!row || (row.channel !== "MESSENGER" && row.channel !== "INSTAGRAM")) {
-    throw new MetaApiError("No hay una conexion pendiente. Vuelve a pulsar Conectar.", 404, "NOT_FOUND");
+    throw new MetaApiError("No hay una conexión pendiente. Vuelve a pulsar Conectar.", 404, "NOT_FOUND");
   }
   const token = readConnectionToken(row);
   if (!token.ok) throw new MetaApiError(token.reason, 409, "TOKEN_UNREADABLE");
@@ -162,7 +162,7 @@ export async function selectPage(input: { clinicId: string; userId: string; conn
     throw new MetaApiError(`${graphMessage(error)} Vuelve a pulsar Conectar.`, 400, "PAGES_ACCESS_DENIED");
   }
   const page = pages.find((item) => item.id === input.pageId);
-  if (!page) throw new MetaApiError("Esa pagina no esta entre las autorizadas.", 403, "PAGE_NOT_AUTHORIZED");
+  if (!page) throw new MetaApiError("Esa página no está entre las autorizadas.", 403, "PAGE_NOT_AUTHORIZED");
   return finalize(row, page, row.channel, input.userId);
 }
 

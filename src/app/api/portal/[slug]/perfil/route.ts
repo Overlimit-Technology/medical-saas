@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 const phone = z
   .string()
   .trim()
-  .regex(/^$|^[+\d][\d\s-]{7,15}$/, "Escribe un telefono valido.");
+  .regex(/^$|^[+\d][\d\s-]{7,15}$/, "Escribe un teléfono válido.");
 
 const bodySchema = z.object({
   phone,

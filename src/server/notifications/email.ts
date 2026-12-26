@@ -14,7 +14,7 @@ export type SendEmailResult =
   | { ok: false; error: string };
 
 function normalizeEmailError(detail: string) {
-  const message = detail.toLowerCase();
+  const message = detail.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); // sin tildes, para comparar
 
   if (
     message.includes("invalid login") ||
@@ -26,15 +26,15 @@ function normalizeEmailError(detail: string) {
   }
 
   if (message.includes("econnrefused") || message.includes("connection refused")) {
-    return "El servidor de correo rechazo la conexion.";
+    return "El servidor de correo rechazó la conexión.";
   }
 
   if (message.includes("etimedout") || message.includes("timeout")) {
-    return "El servidor de correo no respondio a tiempo.";
+    return "El servidor de correo no respondió a tiempo.";
   }
 
   if (message.includes("datos invalidos") || message.includes("se requieren")) {
-    return "Los datos del correo son invalidos.";
+    return "Los datos del correo son inválidos.";
   }
 
   return "No se pudo enviar el correo.";

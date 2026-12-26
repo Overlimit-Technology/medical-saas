@@ -70,7 +70,7 @@ export function KpiCard({ label, value, format, previous, comparisonLabel = "vs 
       type={onClick ? "button" : undefined}
       onClick={onClick}
       className={cn(
-        "flex min-h-[124px] flex-col justify-between rounded-2xl border bg-surface p-4 text-left shadow-card transition duration-base ease-brand",
+        "flex h-full min-h-[124px] w-full flex-col justify-between rounded-2xl border bg-surface p-4 text-left shadow-card transition duration-base ease-brand",
         highlight ? "border-accent-strong ring-1 ring-accent-strong" : "border-line",
         onClick && "hover:-translate-y-0.5 hover:shadow-pop",
       )}

@@ -297,7 +297,7 @@ export default function Tareas() {
           ) : (
             <span>Puedes escribir “hoy”, “mañana”, “el viernes”, “15/11” o “a las 10”.</span>
           )}
-          <span className="ml-auto flex gap-1">
+          <span className="ml-auto flex flex-wrap justify-end gap-1">
             <Button size="sm" variant="ghost" icon={SlidersHorizontal} onClick={() => setPanel({ open: true, task: null })}>Más opciones</Button>
             {data?.can.batch ? <Button size="sm" variant="ghost" icon={Mail} onClick={() => setNewBatch(true)}>Correo a varios pacientes</Button> : null}
           </span>

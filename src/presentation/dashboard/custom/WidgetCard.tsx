@@ -330,7 +330,7 @@ function WidgetCard({
             <>
               <IconBadge icon={iconOf(widget)} className="group-hover:-rotate-6 group-hover:scale-105" />
               <div className="min-w-0 flex-1" title={title}>
-                <h2 className="truncate font-display text-[15.5px] font-bold leading-snug tracking-[-0.2px] text-slate-900">{title}</h2>
+                <h2 className="line-clamp-2 font-display text-[15.5px] font-bold leading-[1.2] tracking-[-0.2px] text-slate-900">{title}</h2>
                 {subtitle && fitsSubtitle(w, h) ? <span className="block truncate text-xs text-slate-500">{subtitle}</span> : null}
               </div>
             </>

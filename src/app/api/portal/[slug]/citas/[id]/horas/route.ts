@@ -12,7 +12,7 @@ export async function GET(req: Request, { params }: { params: { slug: string; id
     const ctx = await requirePortalApi(params.slug);
     const url = new URL(req.url);
     const from = url.searchParams.get("from") ?? undefined;
-    if (from && !/^\d{4}-\d{2}-\d{2}$/.test(from)) return invalid("Fecha invalida.");
+    if (from && !/^\d{4}-\d{2}-\d{2}$/.test(from)) return invalid("Fecha inválida.");
     const data = await PortalService.rescheduleSlots(ctx, params.id, { fromDate: from, doctorId: url.searchParams.get("doctorId") });
     return NextResponse.json({ ok: true, ...data });
   } catch (error) {

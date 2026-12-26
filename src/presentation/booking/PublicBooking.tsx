@@ -132,7 +132,13 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  if (loadError) return <Notice>{loadError}</Notice>;
+  if (loadError)
+    return (
+      <Notice>
+        <b className="block font-display text-lg font-semibold text-ink">{loadError}</b>
+        <span className="mt-1.5 block text-[15px] text-ink-2">Puede que el enlace esté cortado o que la clínica lo haya cambiado. Pídeles el nuevo o llámalos para reservar.</span>
+      </Notice>
+    );
   if (!info) return <Notice>Cargando…</Notice>;
   const { clinic } = info;
 

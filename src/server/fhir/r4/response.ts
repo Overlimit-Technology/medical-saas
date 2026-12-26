@@ -14,7 +14,7 @@ export function fhirErrorResponse(status: number, diagnostics: string, code = "p
 
 // Traduce mensajes de error libres a codigos HTTP consistentes.
 export function mapErrorToHttpStatus(message: string) {
-  const normalized = message.toLowerCase();
+  const normalized = message.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); // sin tildes, para comparar
   // Falta configurar el cifrado de la ficha: es del servidor, no de lo que mandó la persona.
   if (normalized.includes("clinical_data_key")) return 503;
   if (normalized.includes("no autorizado") || normalized.includes("unauthorized")) return 401;

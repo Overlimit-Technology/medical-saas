@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
   run: z.string().trim().min(7, "Escribe tu RUT.").max(14),
-  email: z.string().trim().email("Escribe un correo valido.").max(120),
+  email: z.string().trim().email("Escribe un correo válido.").max(120),
   firstName: z.string().trim().max(60).optional(),
   lastName: z.string().trim().max(60).optional(),
   phone: z.string().trim().max(20).optional(),
@@ -24,6 +24,6 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
     const result = await PortalAuthService.requestSignupCode(clinic, parsed.data);
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
-    return portalErrorResponse(error, "No pudimos enviar el codigo.");
+    return portalErrorResponse(error, "No pudimos enviar el código.");
   }
 }

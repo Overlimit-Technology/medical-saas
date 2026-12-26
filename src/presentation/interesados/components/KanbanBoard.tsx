@@ -532,7 +532,7 @@ export default function KanbanBoard({
         data-colid={col.id}
         onClick={onShowTable}
         className={cx(
-          "zs-end group relative flex h-[136px] flex-none flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed px-2 py-4 text-center transition-colors",
+          "zs-end group relative flex h-[136px] flex-none flex-col max-sm:h-16 max-sm:flex-1 max-sm:flex-row max-sm:py-2 items-center justify-center gap-2 rounded-[18px] border border-dashed px-2 py-4 text-center transition-colors",
           hot && "is-over"
         )}
         style={{ "--t": won ? "#16a34a" : "#94a3b8" } as CSSProperties}
@@ -566,7 +566,7 @@ export default function KanbanBoard({
   return (
     <div
       ref={boardRef}
-      className="flex h-full gap-3 pb-1"
+      className="flex h-full gap-3 pb-1 max-sm:flex-col"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={() => (live.current ? finish(false) : cancelPress())}
@@ -576,7 +576,7 @@ export default function KanbanBoard({
         if (performance.now() - lastDrop.current < 250) e.stopPropagation();
       }}
     >
-      <div ref={colsRef} className="flex min-w-0 flex-1 gap-3 overflow-x-auto pb-2 pr-1">
+      <div ref={colsRef} className="flex min-h-0 min-w-0 flex-1 gap-3 overflow-x-auto pb-2 pr-1">
         {openCols.map((col) => {
           const items = view.get(col.id) ?? [];
           const all = byCol.get(col.id) ?? [];
@@ -680,7 +680,7 @@ export default function KanbanBoard({
         })}
       </div>
       {wonCol || lostCol ? (
-        <div className="flex w-[112px] shrink-0 flex-col gap-3 pb-2 max-sm:w-[88px]">
+        <div className="flex w-[112px] shrink-0 flex-col gap-3 pb-2 max-sm:w-full max-sm:flex-row">
           {endZone(wonCol, true)}
           {endZone(lostCol, false)}
         </div>

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
   identifier: z.string().trim().min(3, "Escribe tu RUT o correo.").max(120),
-  password: z.string().min(1, "Escribe tu contrasena.").max(120),
+  password: z.string().min(1, "Escribe tu contraseña.").max(120),
 });
 
 export async function POST(req: Request, { params }: { params: { slug: string } }) {
@@ -22,6 +22,6 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
     await setPortalSession({ accountId: account.id, patientId: account.patientId, clinicId: account.clinicId });
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return portalErrorResponse(error, "No pudimos iniciar tu sesion.");
+    return portalErrorResponse(error, "No pudimos iniciar tu sesión.");
   }
 }

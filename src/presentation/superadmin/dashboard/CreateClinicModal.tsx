@@ -99,7 +99,7 @@ export default function CreateClinicModal({
               </button>
             </div>
             <p className="mt-2 text-xs text-warning">
-              No se envio por correo. Entregala por un canal seguro: el usuario debera cambiarla al entrar por primera vez.
+              No se envió por correo. Entrégala por un canal seguro: el usuario deberá cambiarla al entrar por primera vez.
             </p>
           </div>
         </div>

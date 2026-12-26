@@ -336,3 +336,6 @@
   .zcrm .tpl-row { grid-template-columns: minmax(0, 1fr) auto; }
   .zcrm .tpl-cat { display: none; }
 }
+
+/* La propiedad «font» borra los números altos de la app: aquí se reponen. */
+.zcrm * { font-feature-settings: "lnum" 1 !important; }

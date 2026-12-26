@@ -17,7 +17,7 @@ export async function PATCH(req: Request, { params }: { params: { slug: string; 
   try {
     const ctx = await requirePortalApi(params.slug);
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));
-    if (!parsed.success) return invalid("Accion invalida.");
+    if (!parsed.success) return invalid("Acción inválida.");
     const input = parsed.data;
     if (input.action === "reschedule" && (await isPublicRateLimited(req, "selfService"))) return tooMany();
     const result = await PortalService.changeAppointment(

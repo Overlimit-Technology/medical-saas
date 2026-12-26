@@ -25,7 +25,7 @@ export async function POST(req: Request) {
         await AuditService.log(
           closeAll ? "SESION_COMPARTIDA_CIERRE_TOTAL" : "SESION_COMPARTIDA_CIERRE",
           user?.email ?? "pantalla-bloqueo",
-          closeAll ? "Se cerraron todas las sesiones del equipo." : "Cierre de la sesion propia."
+          closeAll ? "Se cerraron todas las sesiones del equipo." : "Cierre de la sesión propia."
         );
       }
     }

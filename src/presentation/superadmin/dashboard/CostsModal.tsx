@@ -67,7 +67,7 @@ export default function CostsModal({ onClose, onChanged }: { onClose: () => void
         <Field label="Mes">
           <input className={inputClass} type="month" value={form.month} onChange={(e) => setForm({ ...form, month: e.target.value })} required />
         </Field>
-        <Field label="Categoria">
+        <Field label="Categoría">
           <input className={inputClass} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} required maxLength={60} placeholder="Infraestructura, IA..." />
         </Field>
         <Field label="Monto (CLP)">
@@ -89,7 +89,7 @@ export default function CostsModal({ onClose, onChanged }: { onClose: () => void
           <thead className="sticky top-0 bg-surface-2 text-xs uppercase tracking-wide text-ink-2">
             <tr>
               <th className="px-3 py-2">Mes</th>
-              <th className="px-3 py-2">Categoria</th>
+              <th className="px-3 py-2">Categoría</th>
               <th className="px-3 py-2 text-right">Monto</th>
               <th className="px-3 py-2" />
             </tr>
@@ -102,7 +102,7 @@ export default function CostsModal({ onClose, onChanged }: { onClose: () => void
             )}
             {items?.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-3 py-4 text-ink-2">Sin costos registrados en los ultimos 13 meses.</td>
+                <td colSpan={4} className="px-3 py-4 text-ink-2">Sin costos registrados en los últimos 13 meses.</td>
               </tr>
             )}
             {items?.map((c) => (

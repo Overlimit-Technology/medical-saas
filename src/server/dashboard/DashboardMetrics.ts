@@ -829,7 +829,7 @@ export class DashboardMetrics {
           where: { clinicId: this.clinicId, status: { not: "VOIDED" }, date: { gte: this.range.start, lt: this.range.end } },
           select: { amount: true, costCenter: { select: { name: true } } },
         });
-        return breakdown(sumByName(rows, (r) => r.costCenter?.name, (r) => r.amount, "Sin centro de costo"));
+        return breakdown(sumByName(rows, (r) => r.costCenter?.name, (r) => r.amount, "Sin área"));
       }
       case "cash_projection": {
         const p = await projectionFor(this.clinicId, this.now);

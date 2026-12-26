@@ -115,6 +115,7 @@ export type ConsultationPatient = {
   healthInsurance: string | null;
   legalGuardianName: string | null;
   legalGuardianRun: string | null;
+  createdAt: string;
 };
 
 export type ConsultationAppointment = {

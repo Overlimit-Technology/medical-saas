@@ -35,7 +35,7 @@ export function loadFacebookSdk(appId: string, version: string) {
     script.defer = true;
     script.crossOrigin = "anonymous";
     script.onerror = () =>
-      reject(new Error("No se pudo cargar el SDK de Facebook. Revisa tu conexion o el bloqueador de anuncios."));
+      reject(new Error("No se pudo cargar el SDK de Facebook. Revisa tu conexión o el bloqueador de anuncios."));
     document.body.appendChild(script);
   });
 }
@@ -73,7 +73,7 @@ export function parseSignupEvent(raw: unknown): SignupEvent | null {
   if (typeof message.event === "string" && message.event.startsWith("FINISH")) {
     const phoneNumberId = numeric(payload.phone_number_id);
     const wabaId = numeric(payload.waba_id);
-    if (!phoneNumberId || !wabaId) return { kind: "ERROR", message: "Meta no entrego el numero o la cuenta de WhatsApp." };
+    if (!phoneNumberId || !wabaId) return { kind: "ERROR", message: "Meta no entregó el número o la cuenta de WhatsApp." };
     return { kind: "FINISH", phoneNumberId, wabaId, businessId: numeric(payload.business_id), eventType: message.event };
   }
   if (message.event === "CANCEL") {

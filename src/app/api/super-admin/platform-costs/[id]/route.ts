@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const patchSchema = z
   .object({
-    month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes invalido (use AAAA-MM).").optional(),
+    month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mes inválido (use AAAA-MM).").optional(),
     category: z.string().trim().min(1).max(60).optional(),
     description: z.string().trim().max(200).nullable().optional(),
     amount: z.number().min(0).max(1_000_000_000).optional(),
@@ -26,7 +26,7 @@ export async function PATCH(req: Request, context: { params: { id: string } }) {
   if (!g.ok) return g.response;
 
   const parsed = patchSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success || Object.keys(parsed.data).length === 0) return jsonError("Datos invalidos.", 400);
+  if (!parsed.success || Object.keys(parsed.data).length === 0) return jsonError("Datos inválidos.", 400);
 
   const before = await prisma.platformCost.findUnique({ where: { id: context.params.id }, select });
   if (!before) return jsonError("Costo no encontrado.", 404);

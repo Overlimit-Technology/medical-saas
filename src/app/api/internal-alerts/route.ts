@@ -52,7 +52,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = createInternalAlertSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     }
 
     const result = await InternalAlertsService.createAndDispatch({

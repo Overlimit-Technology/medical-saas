@@ -29,7 +29,7 @@ export async function GET() {
 
     return NextResponse.json({ ok: true, item: row ?? {} });
   } catch (error) {
-    return apiError(error, "Error al cargar configuracion CRM.");
+    return apiError(error, "Error al cargar configuración CRM.");
   }
 }
 
@@ -43,7 +43,7 @@ export async function PUT(request: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: "Datos invalidos.", details: parsed.error.flatten() },
+        { ok: false, error: "Datos inválidos.", details: parsed.error.flatten() },
         { status: 400 },
       );
     }
@@ -57,6 +57,6 @@ export async function PUT(request: Request) {
 
     return NextResponse.json({ ok: true, item: row });
   } catch (error) {
-    return apiError(error, "Error al actualizar configuracion CRM.");
+    return apiError(error, "Error al actualizar configuración CRM.");
   }
 }

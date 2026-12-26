@@ -124,7 +124,7 @@ export default function ClinicPanel({
               {[
                 ["Precio mensual", row.monthlyPrice > 0 ? clp(row.monthlyPrice) : "-"],
                 ["Paga hoy", row.paying ? "Si" : "No"],
-                ["Alta de suscripcion", dateLabel(row.subscriptionStartedAt)],
+                ["Alta de suscripción", dateLabel(row.subscriptionStartedAt)],
                 ["Fin de prueba", row.billingStatus === "TRIAL" ? dateLabel(row.trialEndsAt) : "-"],
                 ["Cancelada el", dateLabel(row.canceledAt)],
                 ["Creada el", dateLabel(row.createdAt)],

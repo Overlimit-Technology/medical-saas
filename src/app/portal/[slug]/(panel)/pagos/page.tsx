@@ -40,7 +40,7 @@ export default async function PortalPagos({ params }: { params: { slug: string }
             {clp(pendingTotal)}
           </b>
           <p className="small" style={{ marginTop: 10 }}>
-            {online && openSales.length ? "Puedes pagar en línea aquí abajo o en recepción." : "Puedes pagar en recepción en tu próxima atención."}
+            {!pendingCount ? "No tienes nada por pagar." : online && openSales.length ? "Puedes pagar en línea aquí abajo o en recepción." : "Puedes pagar en recepción en tu próxima atención."}
           </p>
         </div>
         <div className="card">

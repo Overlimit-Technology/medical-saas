@@ -8,7 +8,7 @@ import { hasPermission } from "@/lib/permissions";
 import { VacationsService } from "@/server/vacations/VacationsService";
 import { TareasService } from "@/server/tareas/TareasService";
 import { cashTotal, dayRange, pendingChargesToday, todayString, type ShellSession } from "@/server/shell/ShellService";
-import { loadMoneyRows } from "@/server/cash/moneyRowsService";
+import { loadDebts, loadMoneyRows } from "@/server/cash/moneyRowsService";
 import { incomeOf, sumRows } from "@/lib/cash/moneyRows";
 import { visitStage } from "@/lib/agenda/visitState";
 
@@ -107,7 +107,7 @@ async function financeData(clinicId: string, today: string) {
   const prev = previousMonth(today);
   const prevMonthDays = new Date(Date.UTC(y, m - 1, 0)).getUTCDate();
   const prevMonthSameDay = addDaysToDateString(prev.start, Math.min(dayOfMonth, prevMonthDays) - 1);
-  const [incomeToday, incomeLastWeek, incomeMonth, incomePrevMonth, sessions, notified, invoicesOpen] = await Promise.all([
+  const [incomeToday, incomeLastWeek, incomeMonth, incomePrevMonth, sessions, notified, invoicesOpen, debts] = await Promise.all([
     incomeBetween(clinicId, today, today),
     incomeBetween(clinicId, addDaysToDateString(today, -7), addDaysToDateString(today, -7)),
     incomeBetween(clinicId, monthStart, today),
@@ -115,9 +115,10 @@ async function financeData(clinicId: string, today: string) {
     prisma.appointment.count({ where: { clinicId, status: "COMPLETED", startAt: { gte: dayRange(prev.start).start, lt: dayRange(prev.end).start } } }),
     prisma.professionalInvoice.count({ where: { clinicId, month: prev.key, notifiedAt: { not: null } } }),
     prisma.professionalInvoice.count({ where: { clinicId, month: prev.key, status: { in: ["PENDING", "ISSUED"] } } }),
+    loadDebts(clinicId),
   ]);
   return {
-    kpis: { incomeToday: { value: incomeToday, previous: incomeLastWeek }, incomeMonth: { value: incomeMonth, previous: incomePrevMonth } },
+    kpis: { incomeToday: { value: incomeToday, previous: incomeLastWeek }, incomeMonth: { value: incomeMonth, previous: incomePrevMonth }, owed: debts.reduce((a, d) => a + d.amount, 0) },
     payouts: { monthKey: prev.key, monthLabel: prev.label, sessions, closed: notified > 0, invoicesOpen },
   };
 }

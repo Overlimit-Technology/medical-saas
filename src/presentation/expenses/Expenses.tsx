@@ -319,7 +319,7 @@ export default function Expenses({ isAdmin }: { isAdmin: boolean }) {
     const res = await call(kind === "center" ? "/api/expenses/cost-centers" : "/api/expenses/categories", "POST", { name });
     if (!res.ok) return toast({ message: res.error, tone: "error" });
     setNewName({ ...newName, [kind]: "" });
-    toast({ message: kind === "center" ? "Centro de costo agregado." : "Categoría agregada.", tone: "success" });
+    toast({ message: kind === "center" ? "Área agregada." : "Categoría agregada.", tone: "success" });
     void loadLists();
   };
   const toggleCenter = async (c: Named) => {
@@ -338,7 +338,7 @@ export default function Expenses({ isAdmin }: { isAdmin: boolean }) {
     { id: "gastos", label: "Gastos" },
     { id: "pagar", label: "Por pagar", count: payables?.items.length ?? 0 },
     { id: "proveedores", label: "Proveedores", count: suppliers.filter((s) => s.active).length },
-    { id: "centros", label: "Centros de costo y categorías" },
+    { id: "centros", label: "Áreas y categorías" },
   ];
 
   return (
@@ -408,12 +408,12 @@ export default function Expenses({ isAdmin }: { isAdmin: boolean }) {
                   ariaLabel="Categoría"
                 />
               </Field>
-              <Field label="Centro de costo">
+              <Field label="Área">
                 <Select
                   value={filters.centro}
                   onChange={(v) => setFilters({ ...filters, centro: v })}
                   options={[{ value: "", label: "Todos" }, ...centers.map((c) => ({ value: c.id, label: c.name }))]}
-                  ariaLabel="Centro de costo"
+                  ariaLabel="Área"
                 />
               </Field>
             </div>
@@ -686,7 +686,7 @@ export default function Expenses({ isAdmin }: { isAdmin: boolean }) {
       {tab === "centros" ? (
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
-            <CardHeader title="Centros de costo" description="Para separar gastos por área (p. ej. Kinesiología, Administración)." />
+            <CardHeader title="Áreas" description="Para saber cuánto gasta cada parte de la clínica, como Kinesiología o Administración. En contabilidad se llama centro de costo." />
             <ul className="divide-y divide-line">
               {centers.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-3 py-2 text-sm">
@@ -704,9 +704,9 @@ export default function Expenses({ isAdmin }: { isAdmin: boolean }) {
                 <Input
                   value={newName.center}
                   onChange={(e) => setNewName({ ...newName, center: e.target.value })}
-                  placeholder="Nuevo centro de costo"
+                  placeholder="Nueva área"
                   maxLength={80}
-                  aria-label="Nuevo centro de costo"
+                  aria-label="Nueva área"
                 />
                 <Button variant="secondary" onClick={() => void addNamed("center")}>
                   Agregar
@@ -801,12 +801,12 @@ export default function Expenses({ isAdmin }: { isAdmin: boolean }) {
                 ariaLabel="Categoría"
               />
             </Field>
-            <Field label="Centro de costo" optional>
+            <Field label="Área" optional>
               <Select
                 value={form.costCenterId}
                 onChange={(v) => setForm({ ...form, costCenterId: v })}
                 options={[{ value: "", label: "Sin centro" }, ...centerOptions]}
-                ariaLabel="Centro de costo"
+                ariaLabel="Área"
               />
             </Field>
           </div>

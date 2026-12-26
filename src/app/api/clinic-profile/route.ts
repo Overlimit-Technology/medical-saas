@@ -11,7 +11,7 @@ const patchSchema = z.object({
   phone: z.string().optional(),
   legalName: z.string().trim().max(160).optional(),
   taxId: z.string().trim().max(20).optional(),
-  email: z.union([z.literal(""), z.string().trim().email("El correo no es valido.").max(160)]).optional(),
+  email: z.union([z.literal(""), z.string().trim().email("El correo no es válido.").max(160)]).optional(),
   websiteUrl: z
     .string()
     .trim()
@@ -26,7 +26,7 @@ const patchSchema = z.object({
   logoUrl: z
     .string()
     .refine((v) => v === "" || /^https?:\/\//.test(v), {
-      message: "El logo debe ser una URL valida.",
+      message: "El logo debe ser una URL válida.",
     })
     .nullable()
     .optional(),

@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
   identifier: z.string().trim().min(3).max(120),
-  code: z.string().trim().regex(/^\d{6}$/, "El codigo tiene 6 numeros."),
-  password: z.string().min(8, "La contrasena debe tener al menos 8 caracteres.").max(120),
+  code: z.string().trim().regex(/^\d{6}$/, "El código tiene 6 números."),
+  password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres.").max(120),
 });
 
 /** Paso 2 de recuperar la contrasena: valida el codigo, guarda la nueva e inicia la sesion. */
@@ -24,6 +24,6 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
     await setPortalSession({ accountId: account.id, patientId: account.patientId, clinicId: account.clinicId });
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return portalErrorResponse(error, "No pudimos cambiar tu contrasena.");
+    return portalErrorResponse(error, "No pudimos cambiar tu contraseña.");
   }
 }

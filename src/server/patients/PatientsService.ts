@@ -160,7 +160,7 @@ export class PatientsService {
         });
       }
 
-      throw new Error("El RUN ya esta registrado.");
+      throw new Error("El RUN ya está registrado.");
     }
 
     return prisma.patient.create({

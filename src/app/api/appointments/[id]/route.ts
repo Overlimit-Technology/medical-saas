@@ -86,18 +86,18 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     const body = await req.json();
     const parsed = appointmentUpdateSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     }
 
     const startAt = parsed.data.startAt ? parseDate(parsed.data.startAt) : undefined;
     const endAt = parsed.data.endAt ? parseDate(parsed.data.endAt) : undefined;
     if ((parsed.data.startAt && !startAt) || (parsed.data.endAt && !endAt)) {
-      return NextResponse.json({ ok: false, error: "Rango de horario invalido." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Rango de horario inválido." }, { status: 400 });
     }
 
     if (parsed.data.status === "CANCELLED") {
       return NextResponse.json(
-        { ok: false, error: "Para cancelar una cita debes usar el flujo de cancelacion con motivo." },
+        { ok: false, error: "Para cancelar una cita debes usar el flujo de cancelación con motivo." },
         { status: 400 }
       );
     }
@@ -332,7 +332,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
     const parsed = appointmentCancelSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: "Debes ingresar un motivo de cancelacion (maximo 250 caracteres)." },
+        { ok: false, error: "Debes ingresar un motivo de cancelación (máximo 250 caracteres)." },
         { status: 400 }
       );
     }

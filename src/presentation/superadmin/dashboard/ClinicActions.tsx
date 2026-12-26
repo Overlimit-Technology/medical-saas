@@ -28,7 +28,7 @@ export function actionMenu(c: ActionTarget, pick: (kind: ActionKind) => void): M
     { label: "Suspender acceso", onClick: () => pick("suspend"), danger: true, hidden: !c.isActive },
     { label: "Dar acceso / reactivar", onClick: () => pick("reactivate"), hidden: c.isActive && c.billingStatus !== "CANCELED" },
     { label: "Extender prueba", onClick: () => pick("extend_trial"), hidden: c.billingStatus !== "TRIAL" },
-    { label: "Terminar prueba: convertir en suscripcion", onClick: () => pick("end_trial_convert"), hidden: c.billingStatus !== "TRIAL" },
+    { label: "Terminar prueba: convertir en suscripción", onClick: () => pick("end_trial_convert"), hidden: c.billingStatus !== "TRIAL" },
     { label: "Terminar prueba sin conversion", onClick: () => pick("end_trial_cancel"), danger: true, hidden: c.billingStatus !== "TRIAL" },
     { label: "Marcar como morosa", onClick: () => pick("mark_past_due"), hidden: c.billingStatus !== "ACTIVE" },
     { label: "Marcar pago regularizado", onClick: () => pick("mark_paid"), hidden: c.billingStatus !== "PAST_DUE" },
@@ -41,7 +41,7 @@ const COPY: Record<ActionKind, { title: string; confirm: string; danger?: boolea
     title: "Suspender acceso",
     confirm: "Suspender",
     danger: true,
-    text: (n) => `${n} quedara sin acceso: sus usuarios no podran operar hasta que la reactives. No se borra ningun dato.`,
+    text: (n) => `${n} quedará sin acceso: sus usuarios no podrán operar hasta que la reactives. No se borra ningún dato.`,
   },
   reactivate: {
     title: "Dar acceso a la sede",
@@ -51,7 +51,7 @@ const COPY: Record<ActionKind, { title: string; confirm: string; danger?: boolea
   mark_past_due: {
     title: "Marcar como morosa",
     confirm: "Marcar morosa",
-    text: (n) => `${n} pasara a pago atrasado. Sigue contando en el MRR pero tambien en el ingreso en riesgo. El acceso no cambia.`,
+    text: (n) => `${n} pasará a pago atrasado. Sigue contando en el MRR pero también en el ingreso en riesgo. El acceso no cambia.`,
   },
   mark_paid: {
     title: "Pago regularizado",
@@ -62,13 +62,13 @@ const COPY: Record<ActionKind, { title: string; confirm: string; danger?: boolea
     title: "Marcar como cancelada",
     confirm: "Cancelar sede",
     danger: true,
-    text: (n) => `${n} se registrara como baja (churn) y perdera el acceso. Podras reactivarla despues.`,
+    text: (n) => `${n} se registrará como baja (churn) y perderá el acceso. Podrás reactivarla después.`,
   },
   extend_trial: { title: "Extender prueba", confirm: "Extender", text: (n) => `Agrega días a la prueba de ${n}.` },
   end_trial_convert: {
-    title: "Convertir prueba en suscripcion",
+    title: "Convertir prueba en suscripción",
     confirm: "Convertir",
-    text: (n) => `${n} pasara a activa y empezara a contar en el MRR con su precio mensual.`,
+    text: (n) => `${n} pasará a activa y empezará a contar en el MRR con su precio mensual.`,
   },
   end_trial_cancel: {
     title: "Terminar prueba sin conversion",
@@ -119,7 +119,7 @@ export function ActionDialog({
       }}
     >
       {kind === "extend_trial" && (
-        <Field label="Días a agregar" hint="Entre 1 y 90. Se suman al fin de la prueba vigente (o desde hoy si ya vencio).">
+        <Field label="Días a agregar" hint="Entre 1 y 90. Se suman al fin de la prueba vigente (o desde hoy si ya venció).">
           <input
             type="number"
             min={1}

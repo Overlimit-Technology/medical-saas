@@ -153,7 +153,7 @@ export default function Contactos() {
         }
       />
 
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[214px_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[214px_minmax(0,1fr)]">
         <ListsRail state={state} actions={actions} />
 
         <section className="flex min-h-0 flex-col gap-3">
@@ -744,7 +744,7 @@ function ContactsSkeleton() {
           <Skel key={i} className="h-[58px] rounded-2xl" />
         ))}
       </div>
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[214px_1fr]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[214px_minmax(0,1fr)]">
         <div className="hidden flex-col gap-2 lg:flex">
           {Array.from({ length: 7 }, (_, i) => (
             <Skel key={i} className="h-7 rounded-xl" />

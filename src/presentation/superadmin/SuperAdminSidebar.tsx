@@ -33,10 +33,10 @@ type NavItem = {
 // Clínicas: administración de la plataforma (el Overview vive en /super-admin/resumen; /super-admin es el Inicio)
 const ITEMS: NavItem[] = [
   { href: "/super-admin/resumen", label: "Dashboard", icon: Grid2x2 },
-  { href: "/super-admin/clinicas", label: "Clinicas", icon: Building2 },
+  { href: "/super-admin/clinicas", label: "Clínicas", icon: Building2 },
   { href: "/super-admin/usuarios", label: "Usuarios", icon: Users },
   { href: "/super-admin/roles", label: "Roles y Permisos", icon: Shield },
-  { href: "/super-admin/modulos", label: "Acceso a Modulos", icon: Puzzle },
+  { href: "/super-admin/modulos", label: "Acceso a Módulos", icon: Puzzle },
   { href: "/super-admin/trials", label: "Trials", icon: Timer },
   { href: "/super-admin/cobranza", label: "Cobranza", icon: Receipt },
   { href: "/super-admin/recursos", label: "Recursos", icon: BookOpen },
@@ -46,7 +46,7 @@ const ITEMS: NavItem[] = [
 // Marketing del sitio web zensya.cl
 const MARKETING: NavItem[] = [
   { href: "/super-admin/marketing", label: "Resumen del sitio", icon: BarChart3 },
-  { href: "/super-admin/marketing/paginas", label: "Paginas", icon: FileText },
+  { href: "/super-admin/marketing/paginas", label: "Páginas", icon: FileText },
   { href: "/super-admin/marketing/tests", label: "Tests A/B", icon: FlaskConical },
   { href: "/super-admin/marketing/campanas", label: "Campanas y VSL", icon: Megaphone },
   { href: "/super-admin/marketing/pixeles", label: "Pixeles", icon: Plug },
@@ -129,7 +129,7 @@ export default function SuperAdminSidebar() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pt-4">
-        <p className="px-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5a759d]">Clinicas</p>
+        <p className="px-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5a759d]">Clínicas</p>
         <nav className="mt-3 space-y-1">{ITEMS.map(renderItem)}</nav>
 
         <p className="mt-5 px-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5a759d]">Marketing</p>
@@ -144,7 +144,7 @@ export default function SuperAdminSidebar() {
           }`}
         >
           <Settings className="h-4 w-4" strokeWidth={2} />
-          <span>Configuracion</span>
+          <span>Configuración</span>
         </Link>
 
         <form action="/api/auth/logout" method="post">
@@ -153,7 +153,7 @@ export default function SuperAdminSidebar() {
             className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-[#a8bfdc] transition hover:bg-[#0f2c54] hover:text-white"
           >
             <LogOut className="h-4 w-4" strokeWidth={2} />
-            <span>Cerrar sesion</span>
+            <span>Cerrar sesión</span>
           </button>
         </form>
 

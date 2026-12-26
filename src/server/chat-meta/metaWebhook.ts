@@ -194,7 +194,7 @@ const ATTACHMENT_LABELS: Record<string, string> = {
   video: "[Video]",
   audio: "[Audio]",
   file: "[Archivo]",
-  share: "[Publicacion compartida]",
+  share: "[Publicación compartida]",
   story_mention: "[Mencion en historia]",
   ig_reel: "[Reel]",
   reel: "[Reel]",
@@ -323,10 +323,10 @@ function mapWhatsAppStatus(status: string | null): MetaMessageStatus | null {
 function describeWhatsAppError(error: Json) {
   const code = Number(error.code);
   if (code === 131047) {
-    return "Pasaron mas de 24 horas desde el ultimo mensaje del paciente; WhatsApp exige una plantilla aprobada.";
+    return "Pasaron más de 24 horas desde el último mensaje del paciente; WhatsApp exige una plantilla aprobada.";
   }
-  if (code === 131026) return "El numero no tiene WhatsApp o no puede recibir el mensaje.";
-  if (code === 131042) return "Falta un metodo de pago en la cuenta de WhatsApp Business.";
+  if (code === 131026) return "El número no tiene WhatsApp o no puede recibir el mensaje.";
+  if (code === 131042) return "Falta un método de pago en la cuenta de WhatsApp Business.";
   return (
     asString(asRecord(error.error_data)?.details) ??
     asString(error.message) ??

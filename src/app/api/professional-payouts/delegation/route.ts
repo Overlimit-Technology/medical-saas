@@ -10,7 +10,7 @@ const bodySchema = z.object({
   // Fecha YYYY-MM-DD hasta la que dura la autorizacion en el SII, o null para revocar.
   until: z
     .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha invalida.")
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida.")
     .nullable(),
 });
 
@@ -24,7 +24,7 @@ export async function PATCH(req: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: parsed.error.issues[0]?.message ?? "Fecha invalida." },
+        { ok: false, error: parsed.error.issues[0]?.message ?? "Fecha inválida." },
         { status: 400 }
       );
     }
@@ -41,7 +41,7 @@ export async function PATCH(req: Request) {
       }
       if (diffDays > MAX_DELEGATION_DAYS) {
         return NextResponse.json(
-          { ok: false, error: "La autorizacion del SII dura como maximo un ano." },
+          { ok: false, error: "La autorización del SII dura como máximo un año." },
           { status: 400 }
         );
       }

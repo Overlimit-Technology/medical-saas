@@ -21,7 +21,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: parsed.error.issues[0]?.message ?? "Datos invalidos." },
+        { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." },
         { status: 400 }
       );
     }

@@ -11,7 +11,7 @@ export async function POST(req: Request) {
     const session = await requireMetaChat(req, { mutating: true });
     const parsed = sendTemplateSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, code: "VALIDATION", error: "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, code: "VALIDATION", error: "Datos inválidos." }, { status: 400 });
     }
     const item = await MetaChatService.sendTemplate({
       clinicId: session.clinicId,

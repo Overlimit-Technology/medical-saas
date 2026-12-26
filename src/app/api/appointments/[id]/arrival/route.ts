@@ -38,7 +38,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     const parsed = arrivalSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: "Datos de llegada invalidos." },
+        { ok: false, error: "Datos de llegada inválidos." },
         { status: 400 }
       );
     }
@@ -95,8 +95,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         status === "DELAYED"
           ? `${patientName} llegara con ${delayMinutes} min de retraso a la cita de ${formatTime(appointment.startAt)} (${appointment.box.name}).`
           : status === "ARRIVED"
-            ? `${patientName} ya esta en sala para la cita de ${formatTime(appointment.startAt)} (${appointment.box.name}).`
-            : `${patientName} espera en recepcion para la cita de ${formatTime(appointment.startAt)} (${appointment.box.name}).`;
+            ? `${patientName} ya está en sala para la cita de ${formatTime(appointment.startAt)} (${appointment.box.name}).`
+            : `${patientName} espera en recepción para la cita de ${formatTime(appointment.startAt)} (${appointment.box.name}).`;
 
       try {
         const alert = await InternalAlertsService.createAndDispatch({

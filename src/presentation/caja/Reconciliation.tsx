@@ -149,13 +149,22 @@ export default function Reconciliation() {
   const activeMachines = (data?.machines ?? []).filter((m) => m.active);
   const exportUrl = `/api/caja/conciliacion/export?from=${range.from}&to=${range.to}${range.machine ? `&machine=${encodeURIComponent(range.machine)}` : ""}`;
 
+  const addMachine = (
+    <>
+      <input className={zs.input} value={newMachine} maxLength={60} onChange={(e) => setNewMachine(e.target.value)} placeholder="Ej.: BCI, Transbank, Getnet" aria-label="Nombre de la máquina" />
+      <button type="button" className={btnClass("quiet")} disabled={!newMachine.trim() || busy !== null} onClick={() => void run("m-add", async () => { await post({ action: "machine-add", name: newMachine }); setNewMachine(""); return "Máquina agregada. Ya aparece en «Cobrar» como «Máquina externa»."; })}>
+        <Plus className="h-4 w-4" aria-hidden /> Agregar
+      </button>
+    </>
+  );
+
   return (
     <View label="Comparar con el banco">
       <PageHead
         tag="Caja"
         title="Comparar"
         accent="con el banco"
-        lead="Sube el archivo de movimientos que baja del banco y Zensya te muestra qué cobro no llegó o no se anotó. Compara las máquinas de tarjeta del banco."
+        lead="Sube el archivo que bajaste del banco y Zensya te muestra qué cobro con tarjeta no llegó o no se anotó."
         actions={
           <>
             <a className={btnClass("quiet")} href={exportUrl}>
@@ -179,10 +188,16 @@ export default function Reconciliation() {
           {/* Carga */}
           <section className="zs-glass flex flex-col gap-3 rounded-[24px] p-5" aria-labelledby="up-h">
             <h2 id="up-h" className="flex items-center gap-2 text-base font-semibold text-slate-900">
-              <FileUp size={18} aria-hidden /> Cargar cartola o liquidación
+              <FileUp size={18} aria-hidden /> {activeMachines.length ? "Sube el archivo del banco" : "Primero, ¿con qué máquina de tarjeta cobras?"}
             </h2>
             {!activeMachines.length ? (
-              <p className="text-sm text-slate-600">{data.isAdmin ? "Primero agrega las máquinas de la sede más abajo (por ejemplo «BCI» o «Transbank»)." : "Administración aún no agregó las máquinas externas de la sede."}</p>
+              data.isAdmin ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {addMachine}
+                </div>
+              ) : (
+                <p className="text-sm text-slate-600">La administración todavía no anota las máquinas de tarjeta de la sede.</p>
+              )
             ) : (
               <div className="flex flex-wrap items-end gap-3">
                 <label className="flex flex-col gap-1 text-sm">
@@ -206,10 +221,10 @@ export default function Reconciliation() {
             {preview ? (
               <div className="flex flex-col gap-3 rounded-xl bg-slate-50 p-4">
                 <p className="text-sm text-slate-700">
-                  {preview.rowCount} filas. {preview.preset ? `Parece una cartola de ${PRESET_LABEL[preview.preset]}.` : "No reconocimos el formato: indica las columnas."}
+                  {preview.rowCount} filas. {preview.preset ? `Es un archivo de ${PRESET_LABEL[preview.preset]}.` : "No conocemos este archivo: dinos qué trae cada columna."}
                 </p>
                 <label className="flex flex-col gap-1 text-sm">
-                  <span className="font-medium text-slate-900">Formato</span>
+                  <span className="font-medium text-slate-900">¿De dónde es el archivo?</span>
                   <select className={zs.input} value={format} onChange={(e) => setFormat(e.target.value)}>
                     {Object.entries(PRESET_LABEL).map(([k, v]) => (
                       <option key={k} value={`preset:${k}`}>
@@ -221,7 +236,7 @@ export default function Reconciliation() {
                         Guardado: {m.name}
                       </option>
                     ))}
-                    <option value="custom">Otro formato (indicar columnas)</option>
+                    <option value="custom">Otro (elegir las columnas)</option>
                   </select>
                 </label>
                 {format === "custom" ? (
@@ -256,8 +271,8 @@ export default function Reconciliation() {
                       </select>
                     </label>
                     <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-                      <span className="text-slate-700">Guardar este mapeo como (opcional)</span>
-                      <input className={zs.input} value={cols.saveAs} maxLength={60} onChange={(e) => setCols({ ...cols, saveAs: e.target.value })} placeholder="Ej.: Liquidación Santander" />
+                      <span className="text-slate-700">Guardar estas columnas con un nombre, para la próxima vez (opcional)</span>
+                      <input className={zs.input} value={cols.saveAs} maxLength={60} onChange={(e) => setCols({ ...cols, saveAs: e.target.value })} placeholder="Ej.: Archivo Santander" />
                     </label>
                   </div>
                 ) : null}
@@ -277,7 +292,7 @@ export default function Reconciliation() {
                 ) : null}
                 <div>
                   <button type="button" className={btnClass("navy")} disabled={busy !== null} onClick={() => void doImport()}>
-                    {busy === "import" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null} Cargar y cruzar
+                    {busy === "import" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null} Subir y comparar
                   </button>
                 </div>
               </div>
@@ -285,6 +300,8 @@ export default function Reconciliation() {
           </section>
 
           {/* Filtros */}
+          {data.machines.length ? (
+          <>
           <div className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-slate-700">Desde</span>
@@ -308,7 +325,6 @@ export default function Reconciliation() {
             <button type="button" className={btnClass("quiet")} onClick={() => load(range)}>
               Ver
             </button>
-            <span className="text-[12.5px] text-slate-500">Tolerancia de hora: {data.tolerance} min</span>
           </div>
 
           {/* Reporte */}
@@ -340,10 +356,11 @@ export default function Reconciliation() {
               </table>
             </div>
           ) : (
-            <p className="text-sm text-slate-600">No hay ventas con máquina externa ni cartolas en este rango.</p>
+            <p className="text-sm text-slate-600">No hay cobros con tarjeta ni archivos del banco en estas fechas.</p>
           )}
 
           {/* Diferencias */}
+          {data.report.length || shown.length || Object.values(counts).some(Boolean) ? (
           <section className="flex flex-col gap-3" aria-label="Detalle">
             <div className="flex flex-wrap gap-2" role="tablist">
               {(["BANK_ONLY", "ZENSYA_ONLY", "MATCHED", "REVIEWED"] as const).map((k) => (
@@ -368,7 +385,7 @@ export default function Reconciliation() {
                     <span className="flex gap-2">
                       {i.state === "BANK_ONLY" ? (
                         <button type="button" className={btnClass("quiet", "sm")} disabled={busy !== null} onClick={() => void run(`c-${i.id}`, async () => { const { result } = await post<{ result: { number: number } }>({ action: "create", lineId: i.id }); return `Se creó el cobro N.º ${result.number} en tu caja.`; })}>
-                          <Plus className="h-4 w-4" aria-hidden /> Crear pago faltante
+                          <Plus className="h-4 w-4" aria-hidden /> Anotar este cobro
                         </button>
                       ) : null}
                       {i.state === "BANK_ONLY" || i.state === "ZENSYA_ONLY" ? (
@@ -396,15 +413,18 @@ export default function Reconciliation() {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-slate-600">{tab === "BANK_ONLY" || tab === "ZENSYA_ONLY" ? "Sin diferencias en este rango." : "Nada por aquí."}</p>
+              <p className="text-sm text-slate-600">{tab === "BANK_ONLY" || tab === "ZENSYA_ONLY" ? "No hay diferencias en estas fechas." : "Nada por aquí."}</p>
             )}
           </section>
+          ) : null}
+          </>
+          ) : null}
 
           {/* Configuración (ADMIN) */}
-          {data.isAdmin ? (
+          {data.isAdmin && data.machines.length ? (
             <section className="zs-glass flex flex-col gap-3 rounded-[24px] p-5" aria-labelledby="cfg-h">
               <h2 id="cfg-h" className="text-base font-semibold text-slate-900">
-                Máquinas externas de la sede
+                Tus máquinas de tarjeta
               </h2>
               <div className="flex flex-wrap gap-2">
                 {data.machines.map((m) => (
@@ -416,15 +436,10 @@ export default function Reconciliation() {
                   </span>
                 ))}
               </div>
-              <div className="flex flex-wrap items-end gap-2">
-                <input className={zs.input} value={newMachine} maxLength={60} onChange={(e) => setNewMachine(e.target.value)} placeholder="Ej.: BCI, Transbank, Getnet" aria-label="Nombre de la máquina" />
-                <button type="button" className={btnClass("quiet")} disabled={!newMachine.trim() || busy !== null} onClick={() => void run("m-add", async () => { await post({ action: "machine-add", name: newMachine }); setNewMachine(""); return "Máquina agregada. Ya aparece en «Cobrar» como «Máquina externa»."; })}>
-                  <Plus className="h-4 w-4" aria-hidden /> Agregar
-                </button>
-              </div>
+              <div className="flex flex-wrap items-center gap-2">{addMachine}</div>
               <div className="flex flex-wrap items-end gap-2">
                 <label className="flex flex-col gap-1 text-sm">
-                  <span className="text-slate-700">Tolerancia de hora para el cruce (minutos)</span>
+                  <span className="text-slate-700">¿Cuántos minutos puede haber entre el cobro y el banco?</span>
                   <input className={`${zs.input} w-28 tabular-nums`} inputMode="numeric" value={tol} onChange={(e) => setTol(e.target.value.replace(/\D/g, "").slice(0, 3))} />
                 </label>
                 <button type="button" className={btnClass("quiet")} disabled={!tol || busy !== null} onClick={() => void run("tol", async () => { await post({ action: "tolerance", minutes: Number(tol) }); return "Tolerancia guardada."; })}>
@@ -433,7 +448,7 @@ export default function Reconciliation() {
               </div>
               {data.mappings.length ? (
                 <p className="text-sm text-slate-600">
-                  Mapeos guardados:{" "}
+                  Archivos que ya conoce:{" "}
                   {data.mappings.map((m) => (
                     <span key={m.id} className="mr-2">
                       {m.name}{" "}

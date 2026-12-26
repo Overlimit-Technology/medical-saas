@@ -64,7 +64,7 @@ function loadKeyring(): Keyring {
   const currentId = process.env.CREDENTIALS_ENCRYPTION_KEY_ID?.trim() || "k1";
   if (!KEY_ID_PATTERN.test(currentId)) {
     throw new SecretBoxError(
-      "CREDENTIALS_ENCRYPTION_KEY_ID solo admite letras, numeros, guion y guion bajo (maximo 16).",
+      "CREDENTIALS_ENCRYPTION_KEY_ID solo admite letras, números, guion y guion bajo (máximo 16).",
       "KEY_INVALID"
     );
   }
@@ -124,7 +124,7 @@ export function decryptSecret(stored: string | null | undefined): string | null 
     const key = separator > 0 ? keys.get(keyId) : undefined;
     if (!key) {
       throw new SecretBoxError(
-        `La credencial esta cifrada con la clave "${keyId}", que ya no esta configurada. Agregala a CREDENTIALS_ENCRYPTION_KEYS_PREVIOUS o reconecta la sede.`,
+        `La credencial esta cifrada con la clave "${keyId}", que ya no está configurada. Agrégala a CREDENTIALS_ENCRYPTION_KEYS_PREVIOUS o reconecta la sede.`,
         "KEY_UNKNOWN"
       );
     }

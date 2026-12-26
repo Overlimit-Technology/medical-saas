@@ -14,9 +14,14 @@ const PAGE_SIZE = 25;
 function relative(iso: string | null, future: boolean) {
   if (!iso) return <span className="text-ink-3">{future ? "Sin hora" : "Todavía no"}</span>;
   return (
-    <span className="text-ink-2">
+    <span className="whitespace-nowrap text-ink-2">
       {chileShortDate(iso)}
-      {future ? ` · ${chileTime(iso)}` : ""}
+      {future ? (
+        <span className="max-sm:block">
+          <span className="max-sm:hidden"> · </span>
+          {chileTime(iso)}
+        </span>
+      ) : null}
     </span>
   );
 }

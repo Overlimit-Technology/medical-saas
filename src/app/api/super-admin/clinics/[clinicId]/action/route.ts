@@ -14,7 +14,7 @@ export async function POST(req: Request, context: { params: { clinicId: string }
 
   const body = await req.json().catch(() => null);
   const parsed = clinicActionSchema.safeParse(body);
-  if (!parsed.success) return jsonError("Accion invalida.", 400);
+  if (!parsed.success) return jsonError("Acción inválida.", 400);
 
   const clinic = await prisma.clinic.findUnique({
     where: { id: context.params.clinicId },

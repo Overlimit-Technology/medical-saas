@@ -45,7 +45,7 @@ const FILTERS: FilterButton[] = [
   { key: "appointments", label: "Agenda", icon: CalendarClock },
   { key: "messages", label: "Mensajes", icon: MessageSquareText },
   { key: "payments", label: "Cobros", icon: CreditCard },
-  { key: "clinic", label: "Clinica", icon: Settings2 },
+  { key: "clinic", label: "Clínica", icon: Settings2 },
 ];
 
 const absoluteDateFormatter = new Intl.DateTimeFormat("es-CL", {

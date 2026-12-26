@@ -90,13 +90,13 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = appointmentCreateSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     }
 
     const startAt = parseDate(parsed.data.startAt);
     const endAt = parseDate(parsed.data.endAt);
     if (!startAt || !endAt || endAt <= startAt) {
-      return NextResponse.json({ ok: false, error: "Rango de horario invalido." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Rango de horario inválido." }, { status: 400 });
     }
 
     const patientFirstName = parsed.data.patientFirstName?.trim();

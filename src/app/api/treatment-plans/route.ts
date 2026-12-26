@@ -64,13 +64,13 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = createTreatmentPlanSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos para crear el plan." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Datos inválidos para crear el plan." }, { status: 400 });
     }
 
     const firstSessionStartAt = parseDate(parsed.data.firstSessionStartAt);
     const firstSessionEndAt = parseDate(parsed.data.firstSessionEndAt);
     if (!firstSessionStartAt || !firstSessionEndAt || firstSessionEndAt <= firstSessionStartAt) {
-      return NextResponse.json({ ok: false, error: "Rango de horario invalido para la primera sesion." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Rango de horario inválido para la primera sesión." }, { status: 400 });
     }
 
     const patientFirstName = parsed.data.patientFirstName?.trim();

@@ -70,7 +70,7 @@ export default function LeadAiInsight({ lead }: { lead: Lead }) {
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between">
-        <p className="text-sm font-semibold text-slate-800">Analisis IA</p>
+        <p className="text-sm font-semibold text-slate-800">Análisis IA</p>
         <button
           type="button"
           onClick={() => void analyze()}
@@ -95,7 +95,7 @@ export default function LeadAiInsight({ lead }: { lead: Lead }) {
           ) : null}
           {insight.scoredAt ? (
             <p className="mt-2 text-[11px] text-ink-3">
-              Analizado el {new Date(insight.scoredAt).toLocaleDateString("es-CL")}. Es una sugerencia, no una decision.
+              Analizado el {new Date(insight.scoredAt).toLocaleDateString("es-CL")}. Es una sugerencia, no una decisión.
             </p>
           ) : null}
         </div>

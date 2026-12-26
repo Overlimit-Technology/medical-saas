@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = sendMessageSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     }
 
     const { recipientId, text, attachment } = parsed.data;

@@ -136,7 +136,7 @@ export default function Automatizaciones({ flows, refs }: { flows: FlowDto[]; re
       )}
 
       {view === "flows" ? (
-      <Section title="Empezar con una lista">
+      <Section title="Empezar con una ya hecha">
         <ul className="grid gap-2 md:grid-cols-3">
           {FLOW_TEMPLATES.map((t, i) => (
             <li key={t.key} className="zs-row-in" style={{ "--k": i } as CSSProperties}>
@@ -225,7 +225,14 @@ function FlowRow({ flow: f, refs }: { flow: FlowDto; refs: Refs }) {
         </button>
       </span>
       <span className="pointer-events-none text-[13px] tabular-nums text-slate-600">
-        <b className="font-semibold text-slate-900">{f.enrolled}</b> · {f.inProgress} · {f.completed}
+        {f.enrolled ? (
+          <>
+            <b className="font-semibold text-slate-900">{f.enrolled}</b> {f.enrolled === 1 ? "entró" : "entraron"}
+            <span className="block text-xs text-slate-500">{f.inProgress} en camino · {f.completed} {f.completed === 1 ? "terminó" : "terminaron"}</span>
+          </>
+        ) : (
+          "Nadie todavía"
+        )}
         {f.failed ? <span className="ml-1.5 text-red-600">· {f.failed} con error</span> : null}
       </span>
       <span className="pointer-events-none text-xs text-slate-500">{new Date(f.updatedAt).toLocaleDateString("es-CL", { day: "numeric", month: "short" })}</span>

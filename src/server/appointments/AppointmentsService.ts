@@ -446,11 +446,11 @@ export class AppointmentsService {
   static async updatePayment(id: string, input: AppointmentPaymentInput) {
     const nextStatus = toPaymentStatus(input.status);
     if (!nextStatus) {
-      throw new Error("Estado de pago invalido.");
+      throw new Error("Estado de pago inválido.");
     }
 
     if (!Number.isFinite(input.amount) || input.amount <= 0) {
-      throw new Error("Monto invalido.");
+      throw new Error("Monto inválido.");
     }
 
     const [appointment, treatment] = await Promise.all([
@@ -602,7 +602,7 @@ export class AppointmentsService {
     ]);
     if (clinicalData.some((count) => count > 0)) {
       throw new Error(
-        "La cita tiene ficha clinica o atencion registrada y no se puede eliminar. Dejala como cancelada."
+        "La cita tiene ficha clínica o atención registrada y no se puede eliminar. Déjala como cancelada."
       );
     }
 
@@ -693,7 +693,7 @@ export class AppointmentsService {
     if (input.enforceOverbookRules === false) return { isOverbook: true };
 
     if (!config.enabled) {
-      throw new Error("Los sobrecupos estan desactivados en esta clinica.");
+      throw new Error("Los sobrecupos están desactivados en esta clínica.");
     }
     await this.assertOverbookLimit(input, config);
     return { isOverbook: true };
@@ -759,7 +759,7 @@ export class AppointmentsService {
 
     if (used >= config.maxPerDay) {
       throw new Error(
-        `Este profesional ya tiene ${used} sobrecupo${used === 1 ? "" : "s"} ese dia (maximo ${config.maxPerDay}).`
+        `Este profesional ya tiene ${used} sobrecupo${used === 1 ? "" : "s"} ese día (máximo ${config.maxPerDay}).`
       );
     }
   }
@@ -804,9 +804,9 @@ export class AppointmentsService {
       prisma.box.findFirst({ where: { id: boxId, clinicId, isActive: true } }),
     ]);
 
-    if (!patient) throw new Error("Paciente no encontrado en la clinica.");
-    if (!doctor) throw new Error("Doctor no encontrado en la clinica.");
-    if (!box) throw new Error("Box no encontrado en la clinica.");
+    if (!patient) throw new Error("Paciente no encontrado en la clínica.");
+    if (!doctor) throw new Error("Doctor no encontrado en la clínica.");
+    if (!box) throw new Error("Box no encontrado en la clínica.");
   }
 
   private static async ensureTreatmentPlan(input: {

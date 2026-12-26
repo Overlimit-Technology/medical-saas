@@ -64,7 +64,7 @@ export const EVENT_LABEL: Record<string, string> = {
   SUPERADMIN_CLINIC_PAID: "Pago regularizado",
   SUPERADMIN_CLINIC_CANCEL: "Marcada como cancelada",
   SUPERADMIN_CLINIC_EXTEND_TRIAL: "Prueba extendida",
-  SUPERADMIN_CLINIC_END_TRIAL_CONVERT: "Prueba convertida en suscripcion",
+  SUPERADMIN_CLINIC_END_TRIAL_CONVERT: "Prueba convertida en suscripción",
   SUPERADMIN_CLINIC_END_TRIAL_CANCEL: "Prueba terminada sin conversion",
   SUPERADMIN_CLINIC_PLAN_UPDATE: "Plan, adicionales o excepciones editados",
 };

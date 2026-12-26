@@ -71,7 +71,7 @@ export default function ClinicsTable({
   if (rows.length === 0) {
     return (
       <div className="p-5">
-        <EmptyState title="Ninguna sede coincide con los filtros">Cambia o limpia los filtros para ver mas sedes.</EmptyState>
+        <EmptyState title="Ninguna sede coincide con los filtros">Cambia o limpia los filtros para ver más sedes.</EmptyState>
       </div>
     );
   }
@@ -136,13 +136,13 @@ export default function ClinicsTable({
               <td className="px-4 py-3 text-right tabular-nums">{r.paying ? clp(r.monthlyPrice) : r.monthlyPrice > 0 ? <span className="text-ink-3">{clp(r.monthlyPrice)}</span> : "-"}</td>
               <td className="px-4 py-3 text-right tabular-nums">{num(r.patients)}</td>
               <td className="px-4 py-3 text-right tabular-nums">{num(r.appointmentsMonth)}</td>
-              <td className="px-4 py-3 text-right tabular-nums" title="Activos / entraron en los ultimos 30 días">
+              <td className="px-4 py-3 text-right tabular-nums" title="Activos / entraron en los últimos 30 días">
                 {r.activeUsers} <span className="text-xs text-ink-3">({r.activeUsers30d} en 30 d)</span>
               </td>
               <td className="px-4 py-3 text-ink-2">
                 {r.billingStatus === "TRIAL" ? (
                   <span className={r.trialDaysLeft !== null && r.trialDaysLeft <= 7 ? "font-semibold text-warning" : ""}>
-                    {r.trialDaysLeft === null ? "-" : r.trialDaysLeft < 0 ? `Vencio hace ${-r.trialDaysLeft} d` : `Vence en ${r.trialDaysLeft} d`}
+                    {r.trialDaysLeft === null ? "-" : r.trialDaysLeft < 0 ? `Venció hace ${-r.trialDaysLeft} d` : `Vence en ${r.trialDaysLeft} d`}
                   </span>
                 ) : (
                   dateLabel(r.subscriptionStartedAt)

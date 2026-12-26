@@ -279,6 +279,7 @@ export class ConsultationsService {
         healthInsurance: appointment.patient.healthInsurance,
         legalGuardianName: appointment.patient.legalGuardianName,
         legalGuardianRun: appointment.patient.legalGuardianRun,
+        createdAt: appointment.patient.createdAt.toISOString(),
       },
       visit: visit
         ? { id: visit.id, startedAt: visit.startedAt.toISOString(), isClosed: false }

@@ -1337,3 +1337,18 @@ Quién lee la ficha, y la consulta de punta a punta. Ver D-270 a D-281.
   - Las reglas automáticas «al terminar la atención» no se disparan al firmar desde la consulta.
   - Si la misma persona cambia de sede en otra pestaña, la pestaña vieja guardaría en la sede nueva.
   - Las atenciones firmadas antes de esta versión no tienen copia: el documento se arma con sus registros y lo dice.
+
+## Parte médica, avisos, reservas, plata y CRM (24 al 26-12-2026, rama `parte-medica`)
+
+Todo lo que quedaba de la auditoría. Ver D-282 a D-298.
+
+- **Imágenes:** radiografías, fotos y PDF juntos, con miniatura, comparación, medidas que se leen, lectura guardada, quitar con motivo y deshacer, y compartir con el paciente a elección.
+- **Consulta:** una sola pantalla con paciente, atención y cierre. Fichas propias de enfermería, trabajo social, dermatología y ginecología. Próximo control con horas reales.
+- **Avisos:** se revisan cada 15 minutos. Los correos y automatizaciones ya no se pierden cuando el servidor se congela al responder, y los errores quedan guardados en `ErrorEvent`.
+- **Reserva por internet:** pregunta qué necesita la persona, respeta el horario y la duración de cada profesional y no mezcla especialidades.
+- **Citas y cobro:** la cita guarda a qué viene la persona y Cobrar trae el precio.
+- **Plata:** Inicio, Reportes, Sucursales y Entradas y salidas dan lo mismo.
+- **CRM:** mismas palabras, letra y paneles que el resto. Se usa en el celular.
+- **Páginas:** nadie puede mostrar Zensya dentro de otro sitio, salvo el chat y los formularios de las clínicas.
+
+**Bloqueado o sin poder probar aquí:** subida directa de archivos grandes a Cloudinary, WhatsApp, Instagram, pagos y Power BI con cuentas reales; el horario de Vercel (solo corre publicado); cajón de dinero (necesita una impresora real).

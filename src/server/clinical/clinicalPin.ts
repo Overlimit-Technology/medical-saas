@@ -52,7 +52,7 @@ export class ClinicalLockedError extends Error {
 
 function secret() {
   const value = process.env.SESSION_SECRET;
-  if (!value) throw new Error("SESSION_SECRET no esta definido");
+  if (!value) throw new Error("SESSION_SECRET no está definido");
   return value;
 }
 

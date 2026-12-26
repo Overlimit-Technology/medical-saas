@@ -149,7 +149,7 @@ export class ProfessionalInvoicesService {
     siiPercentage: number;
   }) {
     if (!MONTH_RE.test(input.month)) {
-      throw new Error("Mes invalido. Usa el formato YYYY-MM.");
+      throw new Error("Mes inválido. Usa el formato YYYY-MM.");
     }
 
     const created: string[] = [];
@@ -255,7 +255,7 @@ export class ProfessionalInvoicesService {
   }) {
     const number = input.invoiceNumber.trim();
     if (!/^\d{1,10}$/.test(number)) {
-      throw new Error("El numero de boleta debe tener solo digitos (maximo 10).");
+      throw new Error("El número de boleta debe tener solo dígitos (máximo 10).");
     }
 
     const record = await this.getOwned(input.clinicId, input.id);
@@ -268,7 +268,7 @@ export class ProfessionalInvoicesService {
       throw new Error("No tienes permiso para registrar esta boleta.");
     }
     if (record.status === "PAID" || record.status === "CANCELLED") {
-      throw new Error("La boleta ya esta cerrada y no se puede modificar.");
+      throw new Error("La boleta ya está cerrada y no se puede modificar.");
     }
 
     await prisma.professionalInvoice.update({

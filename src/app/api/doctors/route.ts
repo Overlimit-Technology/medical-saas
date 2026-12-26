@@ -39,7 +39,7 @@ async function sendWelcomeEmail(
     email: payload.email,
     password: payload.password,
     clinics,
-  }, { cta: { url: `${origin}/login`, label: "Iniciar sesion" } });
+  }, { cta: { url: `${origin}/login`, label: "Iniciar sesión" } });
 
   if (!tpl.enabled) return;
 

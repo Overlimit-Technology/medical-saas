@@ -56,7 +56,7 @@ export const createTemplateSchema = z
       .trim()
       .min(1, "Escribe un nombre.")
       .max(120, "El nombre es demasiado largo.")
-      .regex(/^[a-z0-9_]+$/, "El nombre solo admite minusculas, numeros y guion bajo (sin espacios ni tildes)."),
+      .regex(/^[a-z0-9_]+$/, "El nombre solo admite minúsculas, números y guion bajo (sin espacios ni tildes)."),
     category: z.enum(TEMPLATE_CATEGORIES),
     language: z.enum(TEMPLATE_LANGUAGES).default("es"),
     body: z.string().trim().min(1, "Escribe el cuerpo del mensaje.").max(MAX_TEMPLATE_BODY, "El cuerpo supera los 1024 caracteres."),
@@ -100,7 +100,7 @@ export type PublicTemplate = {
 
 const STATUS_LABELS: Record<PublicTemplate["status"], string> = {
   APPROVED: "Aprobada",
-  PENDING: "En revision",
+  PENDING: "En revisión",
   REJECTED: "Rechazada",
   PAUSED: "Pausada",
   DISABLED: "Deshabilitada",
@@ -173,7 +173,7 @@ async function templateConnection(clinicId: string, connection?: MetaConnection 
   if (!row || !row.wabaId) {
     throw new TemplateError("WhatsApp no está conectado. Conéctalo en Configuración › Conectar WhatsApp e Instagram.", 409, "NOT_CONNECTED");
   }
-  if (row.clinicId !== clinicId) throw new TemplateError("Conexion no encontrada.", 404, "NOT_FOUND");
+  if (row.clinicId !== clinicId) throw new TemplateError("Conexión no encontrada.", 404, "NOT_FOUND");
   const token = readConnectionToken(row);
   if (!token.ok) throw new TemplateError(token.reason, 409, "TOKEN_UNAVAILABLE");
   return { connection: row, wabaId: row.wabaId, token: token.token };

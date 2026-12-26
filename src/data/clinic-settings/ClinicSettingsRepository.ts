@@ -50,7 +50,7 @@ export class ClinicSettingsRepositoryHttp implements ClinicSettingsRepository {
     const data = (await res.json().catch(() => null)) as ClinicInfoResponse | null;
 
     if (!res.ok || !data?.ok || !data.item) {
-      throw new Error(data?.error ?? "No se pudo cargar los datos de la clinica.");
+      throw new Error(data?.error ?? "No se pudo cargar los datos de la clínica.");
     }
 
     return data.item;
@@ -66,7 +66,7 @@ export class ClinicSettingsRepositoryHttp implements ClinicSettingsRepository {
     const data = (await res.json().catch(() => null)) as ClinicInfoResponse | null;
 
     if (!res.ok || !data?.ok || !data.item) {
-      throw new Error(data?.error ?? "No se pudo actualizar los datos de la clinica.");
+      throw new Error(data?.error ?? "No se pudo actualizar los datos de la clínica.");
     }
 
     return data.item;
@@ -80,7 +80,7 @@ export class ClinicSettingsRepositoryHttp implements ClinicSettingsRepository {
     const data = (await res.json().catch(() => null)) as CrmSettingsResponse | null;
 
     if (!res.ok || !data?.ok || !data.item) {
-      throw new Error(data?.error ?? "No se pudo cargar la configuracion CRM.");
+      throw new Error(data?.error ?? "No se pudo cargar la configuración CRM.");
     }
 
     return data.item;
@@ -96,7 +96,7 @@ export class ClinicSettingsRepositoryHttp implements ClinicSettingsRepository {
     const data = (await res.json().catch(() => null)) as CrmSettingsResponse | null;
 
     if (!res.ok || !data?.ok || !data.item) {
-      throw new Error(data?.error ?? "No se pudo actualizar la configuracion CRM.");
+      throw new Error(data?.error ?? "No se pudo actualizar la configuración CRM.");
     }
 
     return data.item;
@@ -150,7 +150,7 @@ export class ClinicSettingsRepositoryHttp implements ClinicSettingsRepository {
     const data = (await res.json().catch(() => null)) as ProfessionalPayoutSettingsResponse | null;
 
     if (!res.ok || !data?.ok || !data.item) {
-      throw new Error(data?.error ?? "No se pudo cargar la configuracion de liquidaciones.");
+      throw new Error(data?.error ?? "No se pudo cargar la configuración de liquidaciones.");
     }
 
     return data.item;
@@ -166,7 +166,7 @@ export class ClinicSettingsRepositoryHttp implements ClinicSettingsRepository {
     const data = (await res.json().catch(() => null)) as ProfessionalPayoutSettingsResponse | null;
 
     if (!res.ok || !data?.ok) {
-      throw new Error(data?.error ?? "No se pudo guardar la configuracion de liquidaciones.");
+      throw new Error(data?.error ?? "No se pudo guardar la configuración de liquidaciones.");
     }
   }
 

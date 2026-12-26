@@ -44,12 +44,12 @@ export async function GET() {
     });
 
     if (!clinic) {
-      return NextResponse.json({ ok: false, error: "Clinica no encontrada." }, { status: 404 });
+      return NextResponse.json({ ok: false, error: "Clínica no encontrada." }, { status: 404 });
     }
 
     return NextResponse.json({ ok: true, item: clinic });
   } catch (error) {
-    return apiError(error, "Error al cargar datos de la clinica.");
+    return apiError(error, "Error al cargar datos de la clínica.");
   }
 }
 
@@ -63,7 +63,7 @@ export async function PUT(request: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: "Datos invalidos.", details: parsed.error.flatten() },
+        { ok: false, error: "Datos inválidos.", details: parsed.error.flatten() },
         { status: 400 },
       );
     }
@@ -76,6 +76,6 @@ export async function PUT(request: Request) {
 
     return NextResponse.json({ ok: true, item: clinic });
   } catch (error) {
-    return apiError(error, "Error al actualizar la clinica.");
+    return apiError(error, "Error al actualizar la clínica.");
   }
 }

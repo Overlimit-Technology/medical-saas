@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
       return NextResponse.json(
-        { message: "Datos invalidos", error: parsed.error.issues[0]?.message ?? "Datos invalidos." },
+        { message: "Datos inválidos", error: parsed.error.issues[0]?.message ?? "Datos inválidos." },
         { status: 400 }
       );
     }

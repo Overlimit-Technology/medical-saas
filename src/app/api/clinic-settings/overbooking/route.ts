@@ -18,7 +18,7 @@ export async function GET() {
     const session = await requireClinicSession();
     return NextResponse.json({ ok: true, ...(await getOverbookingConfig(session.clinicId)) });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo cargar la configuracion.";
+    const message = error instanceof Error ? error.message : "No se pudo cargar la configuración.";
     return NextResponse.json({ ok: false, error: message }, { status: 400 });
   }
 }
@@ -31,7 +31,7 @@ export async function PATCH(req: Request) {
 
     const parsed = patchSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Datos inválidos." }, { status: 400 });
     }
 
     const data = {
@@ -49,7 +49,7 @@ export async function PATCH(req: Request) {
 
     return NextResponse.json({ ok: true, ...(await getOverbookingConfig(session.clinicId)) });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo guardar la configuracion.";
+    const message = error instanceof Error ? error.message : "No se pudo guardar la configuración.";
     return NextResponse.json({ ok: false, error: message }, { status: 400 });
   }
 }

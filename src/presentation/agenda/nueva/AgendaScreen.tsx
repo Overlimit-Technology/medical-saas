@@ -15,7 +15,7 @@ import WaitlistPanel, { useWaitlistCount } from "./WaitlistPanel";
 import GroupSessionPanel, { GroupSessionForm } from "./GroupSessionPanel";
 import TimeGrid, { type Column } from "./TimeGrid";
 import { useConfirm } from "@/presentation/common/dialogs";
-import { weekdayOf } from "@/lib/chileTime";
+import { readableDay, weekdayOf } from "@/lib/chileTime";
 import { addDays, chileMinutes, dateOf, dayBounds, labelDay, labelMonth, labelWeekday, dayNumber, mondayOf, outsideOf, rangeFor, todayStr, toInstant, worksAt } from "./time";
 import { STATUS_FILTERS, doctorName, patientName, visibleState, type AgendaAppointment, type AgendaContext, type AgendaEventBlock, type AgendaGroupSession, type AgendaView, type LaneMode } from "./types";
 
@@ -307,6 +307,10 @@ export default function AgendaScreen() {
 
   const title = view === "dia" ? labelDay(date) : view === "semana" ? `Semana del ${dayNumber(mondayOf(date))} de ${labelMonth(mondayOf(date)).split(" ")[0].toLowerCase()}` : labelMonth(date);
 
+  // En un notebook la fecha va corta: así «Agendar» no se cae a otra fila.
+  const shortDay = (d: string) => readableDay(d, d);
+  const shortTitle = view === "dia" ? `${labelDay(date).slice(0, 3)} ${shortDay(date)}` : view === "semana" ? `Semana del ${shortDay(mondayOf(date))}` : title;
+
   const openNew = () => setForm({ open: true, prefill: { date: view === "dia" ? date : today, minutes: Math.max(openMin, Math.ceil(chileMinutes(now) / 15) * 15) }, editing: null });
   const reload = () => {
     void loadItems(true);
@@ -428,7 +432,8 @@ export default function AgendaScreen() {
               className="inline-flex items-center gap-2 rounded-full px-2 py-1 hover:bg-surface-2"
               title="Elegir otra fecha"
             >
-              {title}
+              <span className="2xl:hidden">{shortTitle}</span>
+              <span className="max-2xl:hidden">{title}</span>
               <CalendarDays className="h-4 w-4 text-ink-3" aria-hidden />
               <span className="sr-only">(elegir otra fecha)</span>
             </button>

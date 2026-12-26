@@ -33,7 +33,7 @@ export class ProfessionsService {
   static async createForClinic(clinicId: string, rawName: string): Promise<ProfessionItem> {
     const name = rawName.trim().replace(/\s+/g, " ");
     const slug = professionSlug(name);
-    if (!name || !slug) throw new Error("El nombre de la profesion no es valido.");
+    if (!name || !slug) throw new Error("El nombre de la profesión no es válido.");
 
     const existing = await prisma.profession.findFirst({
       where: { slug, OR: [{ clinicId: null }, { clinicId }] },
@@ -52,14 +52,14 @@ export class ProfessionsService {
   static async rename(clinicId: string, id: string, rawName: string): Promise<ProfessionItem> {
     const name = rawName.trim().replace(/\s+/g, " ");
     const slug = professionSlug(name);
-    if (!name || !slug) throw new Error("El nombre de la profesion no es valido.");
+    if (!name || !slug) throw new Error("El nombre de la profesión no es válido.");
     const current = await prisma.profession.findFirst({ where: { id, clinicId } });
-    if (!current) throw new Error("Profesion no encontrada.");
+    if (!current) throw new Error("Profesión no encontrada.");
     const clash = await prisma.profession.findFirst({
       where: { slug, id: { not: id }, OR: [{ clinicId: null }, { clinicId }] },
       select: { id: true },
     });
-    if (clash) throw new Error("Ya existe una profesion con ese nombre.");
+    if (clash) throw new Error("Ya existe una profesión con ese nombre.");
     const updated = await prisma.profession.update({ where: { id }, data: { name, slug } });
     return { id: updated.id, name: updated.name, isGlobal: false };
   }
@@ -67,7 +67,7 @@ export class ProfessionsService {
   /** Solo se eliminan profesiones propias de la sede; quienes la tenian quedan sin profesion. */
   static async remove(clinicId: string, id: string) {
     const current = await prisma.profession.findFirst({ where: { id, clinicId } });
-    if (!current) throw new Error("Profesion no encontrada.");
+    if (!current) throw new Error("Profesión no encontrada.");
     await prisma.profession.delete({ where: { id } });
   }
 
@@ -88,12 +88,12 @@ export class ProfessionsService {
         },
         select: { id: true, name: true },
       });
-      if (!found) throw new Error("La profesion seleccionada no es valida.");
+      if (!found) throw new Error("La profesión seleccionada no es válida.");
       return found;
     }
     if (input.professionName?.trim()) {
       const clinicId = clinicIds[0];
-      if (!clinicId) throw new Error("Falta la sede para crear la profesion.");
+      if (!clinicId) throw new Error("Falta la sede para crear la profesión.");
       const created = await this.createForClinic(clinicId, input.professionName);
       return { id: created.id, name: created.name };
     }

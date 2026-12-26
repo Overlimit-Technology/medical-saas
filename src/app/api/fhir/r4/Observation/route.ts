@@ -131,7 +131,7 @@ export const GET = withFhirTransaction(
 
       const statusRaw = searchParams.get("status");
       if (statusRaw && !ALLOWED_FHIR_OBSERVATION_STATUSES.has(statusRaw)) {
-        return fhirErrorResponse(400, "Observation.status no valido para FHIR R4.", "invalid");
+        return fhirErrorResponse(400, "Observation.status no válido para FHIR R4.", "invalid");
       }
       const status = statusRaw
         ? mapFhirObservationStatusToInternal(statusRaw as FhirObservation["status"])

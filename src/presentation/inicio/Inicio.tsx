@@ -107,10 +107,10 @@ export default function Inicio() {
         <>
           <Chips reception={data.reception} admin={data.role === "ADMIN" ? data.admin : null} />
           {data.role === "ADMIN" ? <AdminKpis a={data.admin} /> : null}
-          {data.role === "SECRETARY" && data.finance ? <FinanceHome f={data.finance} pendingCount={data.reception.pending.length} /> : null}
+          {data.role === "SECRETARY" && data.finance ? <FinanceHome f={data.finance} /> : null}
           {data.role === "SECRETARY" && data.comercial ? <ComercialHome c={data.comercial} /> : null}
-          <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-            <div className="flex min-w-0 flex-col gap-6">
+          <div className={data.reception.canAgenda || data.role === "ADMIN" ? "grid gap-6 lg:grid-cols-[1fr_340px]" : "flex flex-col gap-6"}>
+            <div className={data.reception.canAgenda || data.role === "ADMIN" ? "flex min-w-0 flex-col gap-6" : "hidden"}>
               {data.reception.canAgenda ? <TodayLanes r={data.reception} now={now} onCharge={setCharging} /> : null}
               {data.role === "ADMIN" ? <HealthCard a={data.admin} /> : null}
             </div>

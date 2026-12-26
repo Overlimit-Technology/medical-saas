@@ -258,20 +258,20 @@ export class TreatmentPlansService {
     }
 
     if (input.totalSessions > 90) {
-      throw new Error("No se pueden crear mas de 90 sesiones en un solo plan.");
+      throw new Error("No se pueden crear más de 90 sesiones en un solo plan.");
     }
 
     if (!Number.isInteger(input.frequencyDays) || input.frequencyDays < 1) {
-      throw new Error("La frecuencia de dias debe ser un entero mayor o igual a 1.");
+      throw new Error("La frecuencia de días debe ser un entero mayor o igual a 1.");
     }
 
     if (input.frequencyDays > 60) {
-      throw new Error("La frecuencia de dias no puede superar 60.");
+      throw new Error("La frecuencia de días no puede superar 60.");
     }
 
     const durationMs = input.firstSessionEndAt.getTime() - input.firstSessionStartAt.getTime();
     if (durationMs <= 0) {
-      throw new Error("El rango horario de la primera sesion es invalido.");
+      throw new Error("El rango horario de la primera sesión es inválido.");
     }
 
     const treatmentIds = Array.from(new Set(input.treatmentIds.map((id) => id.trim()).filter(Boolean)));
@@ -316,15 +316,15 @@ export class TreatmentPlansService {
       }),
     ]);
 
-    if (!patient) throw new Error("Paciente no encontrado en la clinica.");
-    if (!doctor) throw new Error("Doctor no encontrado en la clinica.");
-    if (!box) throw new Error("Box no encontrado en la clinica.");
+    if (!patient) throw new Error("Paciente no encontrado en la clínica.");
+    if (!doctor) throw new Error("Doctor no encontrado en la clínica.");
+    if (!box) throw new Error("Box no encontrado en la clínica.");
     if (chosen) {
       const ids = Array.from(new Set(chosen.map((s) => s.boxId)));
-      if ((await tx.box.count({ where: { id: { in: ids }, clinicId: input.clinicId, isActive: true } })) !== ids.length) throw new Error("Box no encontrado en la clinica.");
+      if ((await tx.box.count({ where: { id: { in: ids }, clinicId: input.clinicId, isActive: true } })) !== ids.length) throw new Error("Box no encontrado en la clínica.");
     }
     if (treatments.length !== treatmentIds.length) {
-      throw new Error("Uno o mas tratamientos no existen.");
+      throw new Error("Uno o más tratamientos no existen.");
     }
 
     const plan = await tx.treatmentPlan.create({
@@ -381,7 +381,7 @@ export class TreatmentPlansService {
 
       if (conflict) {
         throw new Error(
-          `Conflicto de agenda en la sesion ${sessionIndex + 1} (${sessionStart.toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Santiago" })}): el box, el profesional o el paciente ya tiene una cita. Cambia la hora, el box o la fecha de inicio.`
+          `Conflicto de agenda en la sesión ${sessionIndex + 1} (${sessionStart.toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Santiago" })}): el box, el profesional o el paciente ya tiene una cita. Cambia la hora, el box o la fecha de inicio.`
         );
       }
       // Sesión 9 (B-11): ninguna sesión del plan cae en vacaciones aprobadas del profesional.
@@ -396,7 +396,7 @@ export class TreatmentPlansService {
         where: { clinicId: input.clinicId, status: "ACTIVE", startAt: { lt: sessionEnd }, endAt: { gt: sessionStart }, OR: [{ doctorId: input.doctorId }, { boxId }] },
         select: { title: true },
       });
-      if (group) throw new Error(`Conflicto de agenda en la sesion ${sessionIndex + 1}: choca con la sesión grupal «${group.title}».`);
+      if (group) throw new Error(`Conflicto de agenda en la sesión ${sessionIndex + 1}: choca con la sesión grupal «${group.title}».`);
       const resources = await ResourceService.resolve(tx, { clinicId: input.clinicId, startAt: sessionStart, endAt: sessionEnd, required });
       if (!resources.ok) throw new Error(`Sesión ${sessionIndex + 1}: ${resources.message}`);
 

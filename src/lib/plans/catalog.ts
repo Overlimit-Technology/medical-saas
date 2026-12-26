@@ -194,8 +194,8 @@ const FEATURE_TABLE: Array<Omit<FeatureRow, "esencial"> & { esencial?: Availabil
     label: "Pagos y gastos",
     module: GC,
     consulta: "Ingresos y egresos",
-    plus: "Centros de costo y cuentas por pagar",
-    total: "Centros de costo y cuentas por pagar",
+    plus: "Gastos por área y cuentas por pagar",
+    total: "Gastos por área y cuentas por pagar",
   },
   {
     key: "payroll", at: ["/liquidaciones", "/api/payroll"],

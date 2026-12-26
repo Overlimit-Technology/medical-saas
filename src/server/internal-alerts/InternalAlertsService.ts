@@ -90,7 +90,7 @@ export class InternalAlertsService {
     const title = input.title.trim();
     const message = input.message.trim();
     if (!title || !message) {
-      throw new Error("La alerta interna requiere titulo y mensaje.");
+      throw new Error("La alerta interna requiere título y mensaje.");
     }
 
     const eventType = normalizeEventType(input.eventType);
@@ -575,7 +575,7 @@ export class InternalAlertsService {
           externalSkipDetails.push(
             toAuditDetail({
               clinicId: input.clinicId,
-              reason: "Se solicito notificar doctor, pero no hay doctor asociado valido.",
+              reason: "Se solicitó notificar doctor, pero no hay doctor asociado válido.",
             })
           );
         }

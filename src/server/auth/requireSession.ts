@@ -108,7 +108,7 @@ export async function requireClinicSession(): Promise<SessionContext> {
   // La versión de sesión se revisa en freshUser (una sola consulta a la persona por pedido).
   const session = await readSessionCookie();
   if (session.mustChangePassword) {
-    throw new Error("Debes cambiar tu contrasena.");
+    throw new Error("Debes cambiar tu contraseña.");
   }
   if (session.mfaSetup) {
     throw new Error(TWO_FACTOR_SETUP_MESSAGE);
@@ -166,7 +166,7 @@ export async function requireClinicSession(): Promise<SessionContext> {
     }
   }
 
-  throw new Error("Clinica no seleccionada.");
+  throw new Error("Clínica no seleccionada.");
 }
 
 export { requireRole } from "./requireRole";

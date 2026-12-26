@@ -179,6 +179,7 @@ export default function PortalBooking({ slug, doctors, clinicAddress, reasons: o
                           setDoctor(d);
                           setDate(null);
                           setSlot(null);
+                          setStep(1); // elegir ya es continuar: un toque menos
                         }}
                       >
                         <span className="avatar" style={{ width: 46, height: 46, fontSize: 15 }}>
@@ -227,7 +228,12 @@ export default function PortalBooking({ slug, doctors, clinicAddress, reasons: o
               {date ? (
                 <div className="slots">
                   {daySlots.map((s) => (
-                    <button key={s.startAt} type="button" className="slot" aria-pressed={slot?.startAt === s.startAt} onClick={() => setSlot(s)}>
+                    <button key={s.startAt} type="button" className="slot" aria-pressed={slot?.startAt === s.startAt}
+                      onClick={() => {
+                        setSlot(s);
+                        setStep(2);
+                      }}
+                    >
                       {s.time}
                     </button>
                   ))}
@@ -290,15 +296,18 @@ export default function PortalBooking({ slug, doctors, clinicAddress, reasons: o
             </p>
           ) : null}
 
-          <div className="row" style={{ justifyContent: "space-between", marginTop: 24, paddingTop: 20, borderTop: "1px solid var(--zs-line)" }}>
+          <div className="row" style={{ display: !step && !ready ? "none" : undefined, justifyContent: "space-between", marginTop: 24, paddingTop: 20, borderTop: "1px solid var(--zs-line)" }}>
             <button className="btn quiet" type="button" style={{ visibility: step ? "visible" : "hidden" }} onClick={() => setStep(step - 1)}>
               <ArrowLeft size={16} />
               Atrás
             </button>
             {step < 2 ? (
-              <button className="btn" type="button" disabled={!ready} onClick={() => setStep(step + 1)}>
-                Continuar <ArrowRight size={16} className="go" />
-              </button>
+              // Solo aparece al volver atrás, con algo ya elegido.
+              ready ? (
+                <button className="btn" type="button" onClick={() => setStep(step + 1)}>
+                  Continuar <ArrowRight size={16} className="go" />
+                </button>
+              ) : null
             ) : (
               <button className="btn" type="button" disabled={busy} onClick={book}>
                 <Check size={16} />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Archive, LogOut, Pencil, Plus, Users } from "lucide-react";
+import { Archive, ArrowLeft, LogOut, Pencil, Plus, Users } from "lucide-react";
 import { useConfirm } from "@/presentation/common/dialogs";
 import GroupDialog from "./GroupDialog";
 import { AudioMessage, AudioRecorder } from "./AudioNote";
@@ -111,6 +111,12 @@ export default function Chat() {
   // Integrantes que se pueden mencionar con @ (sin uno mismo). En conversaciones de a dos no hay menciones.
   const mentionable = group ? group.memberIds.map((id, i) => ({ id, name: group.memberNames[i] ?? "" })).filter((m) => m.id !== state.currentUserId && m.name) : [];
   const active = Boolean(state.selectedContact || group);
+  // En el celular se ve una cosa a la vez: la lista o la conversación que se abrió.
+  const [reading, setReading] = useState(false);
+  const open = (id: string) => {
+    actions.setSelectedId(id);
+    setReading(true);
+  };
 
   const leave = async (g: ChatGroup) => {
     const yes = await confirm({ title: `¿Salir de «${g.name}»?`, message: "Dejarás de ver sus mensajes. Para volver, alguien que lo administre debe agregarte.", confirmLabel: "Salir", tone: "danger" });
@@ -131,13 +137,13 @@ export default function Chat() {
 
       <div className="grid h-full min-h-0 flex-1 overflow-hidden rounded-[24px] border border-line bg-surface shadow-[0_28px_70px_-52px_rgba(15,23,42,0.45)] lg:grid-cols-[296px_minmax(0,1fr)] 2xl:grid-cols-[312px_minmax(0,1fr)]">
         {/* ── Contact list ── */}
-        <section className="flex min-h-0 flex-col overflow-hidden border-r border-line bg-surface">
+        <section className={`flex min-h-0 flex-col overflow-hidden border-r border-line bg-surface ${reading && active ? "max-lg:hidden" : ""}`}>
           <div className="border-b border-line px-4 py-3.5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h1 className="font-display text-xl font-bold tracking-tight text-ink">Chat del equipo</h1>
                 <p className="mt-1 text-xs text-ink-2">
-                  {state.clinicLabel} - recientes primero
+                  {state.clinicLabel}
                 </p>
               </div>
               <div className="flex items-center gap-2.5 text-[11px] text-ink-2">
@@ -156,7 +162,8 @@ export default function Chat() {
               <input
                 value={state.search}
                 onChange={(e) => actions.setSearch(e.target.value)}
-                placeholder="Buscar por nombre, correo o rol"
+                placeholder="Buscar por nombre, correo o cargo"
+                aria-label="Buscar a alguien del equipo"
                 className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-3"
               />
             </label>
@@ -198,7 +205,7 @@ export default function Chat() {
                   <button
                     key={g.id}
                     type="button"
-                    onClick={() => actions.setSelectedId(GROUP_PREFIX + g.id)}
+                    onClick={() => open(GROUP_PREFIX + g.id)}
                     className={`w-full rounded-[20px] border px-3 py-3 text-left transition ${
                       selected ? "border-line bg-surface-2 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.4)]" : "border-transparent bg-transparent hover:border-line hover:bg-surface-2"
                     }`}
@@ -245,7 +252,7 @@ export default function Chat() {
                   <button
                     key={contact.id}
                     type="button"
-                    onClick={() => actions.setSelectedId(contact.id)}
+                    onClick={() => open(contact.id)}
                     className={`w-full rounded-[20px] border px-3 py-3 text-left transition ${
                       selected
                         ? "border-line bg-surface-2 shadow-[0_20px_45px_-35px_rgba(15,23,42,0.4)]"
@@ -296,7 +303,7 @@ export default function Chat() {
 
         {/* ── Messages panel ── */}
         <section
-          className="relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(246,248,252,0.96))]"
+          className={`relative flex min-h-0 min-w-0 flex-col overflow-hidden ${reading && active ? "" : "max-lg:hidden"} bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(246,248,252,0.96))]`}
           onDragEnter={active ? actions.handleDragEnter : undefined}
           onDragLeave={active ? actions.handleDragLeave : undefined}
           onDragOver={active ? actions.handleDragOver : undefined}
@@ -307,7 +314,7 @@ export default function Chat() {
               <div className="text-center">
                 <PaperclipIcon className="mx-auto h-10 w-10 text-accent-strong" />
                 <p className="mt-3 text-base font-semibold text-accent-strong">Suelta el archivo aquí</p>
-                <p className="mt-1 text-sm text-accent-strong">Imágenes, PDFs, documentos (max 10MB)</p>
+                <p className="mt-1 text-sm text-accent-strong">Imágenes, PDFs, documentos (hasta 10 MB)</p>
               </div>
             </div>
           )}
@@ -315,6 +322,9 @@ export default function Chat() {
           {active ? (
             <>
               <div className="border-b border-line px-4 py-3">
+                <button type="button" onClick={() => setReading(false)} className="-ml-1 mb-2 inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-accent-strong lg:hidden">
+                  <ArrowLeft className="h-4 w-4" aria-hidden /> Todas las conversaciones
+                </button>
                 {group ? (
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
@@ -383,7 +393,7 @@ export default function Chat() {
 
                     {!state.messagesLoading && state.messages.length === 0 && (
                       <div className="rounded-[28px] border border-dashed border-line bg-surface px-4 py-10 text-center text-sm text-ink-2">
-                        {group ? "Aún no hay mensajes en este grupo." : "Aun no hay mensajes con este usuario."}
+                        {group ? "Aún no hay mensajes en este grupo." : "Aún no hay mensajes con esta persona."}
                       </div>
                     )}
 

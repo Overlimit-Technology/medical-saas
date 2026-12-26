@@ -63,15 +63,15 @@ function mapUniqueConstraintMessage(error: unknown) {
       : "desconocido";
 
   if (target.includes("fhirId")) {
-    return "El fhirId ya existe para este recurso y clinica.";
+    return "El fhirId ya existe para este recurso y clínica.";
   }
   if (target.includes("internalId")) {
-    return "El internalId ya tiene una correlacion FHIR para este recurso y clinica.";
+    return "El internalId ya tiene una correlación FHIR para este recurso y clínica.";
   }
   if (target.includes("identifierKey")) {
-    return "El identifier ya esta asociado a otro recurso interno en esta clinica.";
+    return "El identifier ya está asociado a otro recurso interno en esta clínica.";
   }
-  return "No se pudo guardar la correlacion FHIR por restriccion unica.";
+  return "No se pudo guardar la correlación FHIR por restricción única.";
 }
 
 export class FhirLinkService {
@@ -98,12 +98,12 @@ export class FhirLinkService {
 
     if (existing) {
       if (providedFhirId && existing.fhirId !== providedFhirId) {
-        throw new Error("El internalId ya esta correlacionado con otro fhirId.");
+        throw new Error("El internalId ya está correlacionado con otro fhirId.");
       }
 
       if (normalizedIdentifier) {
         if (existing.identifierKey && existing.identifierKey !== normalizedIdentifier.key) {
-          throw new Error("El internalId ya esta correlacionado con otro identifier.");
+          throw new Error("El internalId ya está correlacionado con otro identifier.");
         }
 
         if (!existing.identifierKey) {

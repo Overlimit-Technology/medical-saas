@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     const session = await requireClinicSession();
     const device = await readDevice();
     if (!device || device.clinicId !== session.clinicId || !device.p.some((p) => p.u === session.userId)) {
-      throw new SharedAuthError("Este equipo no esta en modo compartido.", 400, "NOT_SHARED");
+      throw new SharedAuthError("Este equipo no está en modo compartido.", 400, "NOT_SHARED");
     }
     await writeDevice(
       device.clinicId,

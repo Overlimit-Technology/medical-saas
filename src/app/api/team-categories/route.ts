@@ -39,7 +39,7 @@ export async function POST(request: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: "Datos invalidos.", details: parsed.error.flatten() },
+        { ok: false, error: "Datos inválidos.", details: parsed.error.flatten() },
         { status: 400 },
       );
     }

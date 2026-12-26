@@ -198,7 +198,7 @@ export async function seedAgenda(ctx: Ctx, patients: PatientRec[]) {
             patient = showcase;
             showcaseCount += 1;
             if (kineDay) {
-              planFields = { treatmentPlanId: kinePlan.id, planSessionIndex: planIndex };
+              planFields = { treatmentPlanId: kinePlan.id, planSessionIndex: planIndex + 1 };
               planIndex += 1;
             }
           } else {

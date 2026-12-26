@@ -30,11 +30,11 @@ function getGmailConfig() {
   const gmailUser = process.env.GMAIL_USER;
 
   if (!appPassword) {
-    throw new Error("APP_PASSWORD_GMAIL no esta definido en .env");
+    throw new Error("APP_PASSWORD_GMAIL no está definido en .env");
   }
 
   if (!gmailUser) {
-    throw new Error("GMAIL_USER no esta definido en .env");
+    throw new Error("GMAIL_USER no está definido en .env");
   }
 
   return { appPassword, gmailUser };

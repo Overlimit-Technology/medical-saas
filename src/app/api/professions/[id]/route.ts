@@ -11,12 +11,12 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     requireRole(session, ["ADMIN"], "USERS");
     const parsed = updateSchema.safeParse(await req.json());
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "El nombre de la profesion no es valido." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "El nombre de la profesión no es válido." }, { status: 400 });
     }
     const item = await ProfessionsService.rename(session.clinicId, params.id, parsed.data.name);
     return NextResponse.json({ ok: true, item });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo actualizar la profesion.";
+    const message = error instanceof Error ? error.message : "No se pudo actualizar la profesión.";
     return NextResponse.json({ ok: false, error: message }, { status: message === "Acceso denegado." ? 403 : message.includes("Ya existe") ? 409 : message.includes("no encontrada") ? 404 : 400 });
   }
 }
@@ -28,7 +28,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     await ProfessionsService.remove(session.clinicId, params.id);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo eliminar la profesion.";
+    const message = error instanceof Error ? error.message : "No se pudo eliminar la profesión.";
     return NextResponse.json({ ok: false, error: message }, { status: message === "Acceso denegado." ? 403 : message.includes("no encontrada") ? 404 : 400 });
   }
 }

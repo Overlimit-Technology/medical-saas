@@ -238,10 +238,10 @@ export class ObservationsService {
         : Promise.resolve(null),
     ]);
 
-    if (!patient) throw new Error("Paciente no encontrado en la clinica.");
-    if (!doctor) throw new Error("Doctor no encontrado en la clinica.");
+    if (!patient) throw new Error("Paciente no encontrado en la clínica.");
+    if (!doctor) throw new Error("Doctor no encontrado en la clínica.");
     if (clinicalVisitId && !clinicalVisit) {
-      throw new Error("ClinicalVisit no encontrada para doctor/paciente en la clinica.");
+      throw new Error("ClinicalVisit no encontrada para doctor/paciente en la clínica.");
     }
   }
 }

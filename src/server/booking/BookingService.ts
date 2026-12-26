@@ -153,10 +153,7 @@ export class BookingService {
           id: doctor.id,
           // Nunca se expone el correo en la pagina publica.
           name: name || "Profesional",
-          specialty:
-            [doctor.doctorProfile?.profession?.name, doctor.doctorProfile?.specialty?.trim()]
-              .filter((part, index, all) => part && all.indexOf(part) === index)
-              .join(" · ") || "Atención general",
+          specialty: doctor.doctorProfile?.specialty?.trim() || doctor.doctorProfile?.profession?.name || "Atención general",
           area: areaOf(doctor.doctorProfile),
         };
       })

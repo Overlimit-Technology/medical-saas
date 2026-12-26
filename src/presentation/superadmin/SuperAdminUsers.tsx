@@ -138,7 +138,7 @@ export default function SuperAdminUsers({ data }: { data: SuperAdminPlatformData
             className="!h-10 !text-sm"
             value={clinicFilter}
             onChange={setClinicFilter}
-            ariaLabel="Clinica"
+            ariaLabel="Clínica"
             options={[{ value: "all", label: "Todas las clínicas" }, ...clinics.map((clinic) => ({ value: clinic.id, label: clinic.name }))]}
           />
           <Select
@@ -152,7 +152,7 @@ export default function SuperAdminUsers({ data }: { data: SuperAdminPlatformData
               { value: "all", label: "Todos los roles" },
               { value: "SUPER_ADMIN", label: "Super Admin" },
               { value: "ADMIN", label: "Admin Clínica" },
-              { value: "DOCTOR", label: "Medico" },
+              { value: "DOCTOR", label: "Médico" },
               { value: "SECRETARY", label: "Recepcionista" },
             ]}
           />
