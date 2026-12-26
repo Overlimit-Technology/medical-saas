@@ -7,6 +7,7 @@ import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
 import { requirePortalApi, type PortalContext } from "@/server/portal/PortalService";
 import { invalid, portalErrorResponse, tooMany } from "@/server/portal/apiResponse";
 import { startDeposit } from "@/server/payments/DepositService";
+import { afterResponse } from "@/server/http/afterResponse";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
     const url = new URL(req.url);
     const slots = await BookingService.getSlots(await bookingClinic(ctx), {
       doctorId: url.searchParams.get("doctorId"),
+      area: url.searchParams.get("area"),
       days: 14,
     });
     return NextResponse.json({ ok: true, slots });
@@ -42,7 +44,7 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
   }
 }
 
-const bodySchema = z.object({ doctorId: z.string().min(1).max(60), startAt: z.string().min(10).max(40), treatmentId: z.string().min(1).max(60).optional() });
+const bodySchema = z.object({ doctorId: z.string().min(1).max(60), area: z.string().min(1).max(80).optional(), startAt: z.string().min(10).max(40), treatmentId: z.string().min(1).max(60).optional() });
 
 export async function POST(req: Request, { params }: { params: { slug: string } }) {
   try {
@@ -56,6 +58,8 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
     const booking = await BookingService.book({
       clinic,
       doctorId: parsed.data.doctorId,
+      area: parsed.data.area,
+      treatmentId: parsed.data.treatmentId,
       startAt: parsed.data.startAt,
       patient: {
         firstName: patient.firstName,
@@ -67,7 +71,7 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
     });
 
     // Aviso a recepcion y correo al paciente: no bloquean la respuesta.
-    void notifyOnlineBooking({
+    afterResponse(() => notifyOnlineBooking({
       clinicId: clinic.clinicId,
       clinicName: clinic.name,
       appointmentId: booking.appointmentId,
@@ -77,7 +81,7 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
       patientEmail: patient.email,
       when: booking.when,
       origin: new URL(req.url).origin,
-    });
+    }));
 
     // 3.2: abono en línea del tratamiento elegido. Si falla el proveedor, se paga en recepción.
     const deposit = parsed.data.treatmentId

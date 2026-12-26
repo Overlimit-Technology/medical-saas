@@ -55,13 +55,13 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
     requireRole(session, ["ADMIN"], ["AGENDA"]);
     const date = new URL(req.url).searchParams.get("date") ?? chileDateString(new Date());
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return NextResponse.json({ ok: false, error: "Fecha inválida." }, { status: 400 });
-    const entry = await prisma.waitlistEntry.findFirst({ where: { id: params.id, clinicId: session.clinicId }, select: { doctorId: true, timePreference: true } });
+    const entry = await prisma.waitlistEntry.findFirst({ where: { id: params.id, clinicId: session.clinicId }, select: { doctorId: true, area: true, timePreference: true } });
     if (!entry) return NextResponse.json({ ok: false, error: "No encontramos esa inscripción." }, { status: 404 });
     const clinic = await BookingService.clinicById(session.clinicId);
-    const slots = await BookingService.computeSlots(prisma, clinic, { doctorId: entry.doctorId, fromDate: date, days: 1 });
+    const slots = await BookingService.computeSlots(prisma, clinic, { doctorId: entry.doctorId, area: entry.area, fromDate: date, days: 1 });
     // Respeta mañana/tarde de la inscripción (la tarde parte a las 13:00, igual que el calce automático).
     const fits = (time: string) => (entry.timePreference === "morning" ? time < "13:00" : entry.timePreference === "afternoon" ? time >= "13:00" : true);
-    return NextResponse.json({ ok: true, minutes: clinic.slotMinutes, slots: slots.filter((s) => fits(s.time)).slice(0, 80).map((s) => ({ doctorId: s.doctorId, time: s.time, startAt: s.startAt })) });
+    return NextResponse.json({ ok: true, slots: slots.filter((s) => fits(s.time)).slice(0, 80).map((s) => ({ doctorId: s.doctorId, time: s.time, startAt: s.startAt, minutes: Math.round((new Date(s.endAt).getTime() - new Date(s.startAt).getTime()) / 60_000) })) });
   } catch (error) {
     return fail(error, "No se pudieron cargar las horas.");
   }

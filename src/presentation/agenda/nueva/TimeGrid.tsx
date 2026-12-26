@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { CalendarHeart, Plus, UsersRound } from "lucide-react";
 import { cn } from "@/presentation/ui";
 import { freeGaps, placeOverlaps } from "./layout";
@@ -21,10 +21,40 @@ export type Column = {
   events?: AgendaEventBlock[];
   /** PA17: sesiones grupales de este carril (un bloque con sus inscritos). */
   groups?: AgendaGroupSession[];
+  /** Horas en que ese profesional no atiende (en minutos del día): se ven apagadas y no se ofrecen como libres. */
+  off?: Array<[number, number]>;
 };
 
-const PPM = 1.3; // pixeles por minuto (78 px por hora)
 const SNAP = 15;
+const HEAD = 56; // alto de la fila con los nombres
+
+/** Alto libre bajo la grilla: en computador, el día se acomoda ahí y no hay que bajar. En celular baja la página entera. */
+function useRoom(ref: RefObject<HTMLDivElement>) {
+  const [room, setRoom] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const main = ref.current?.closest("main");
+    if (!main) return;
+    const measure = () => {
+      const el = ref.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+      setRoom(window.innerWidth >= 768 && main.clientHeight >= 520 ? Math.max(380, Math.round(main.clientHeight - top - 24)) : null);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(main);
+    if (ref.current?.parentElement) observer.observe(ref.current.parentElement);
+    return () => observer.disconnect();
+  }, [ref]);
+  return room;
+}
+
+/** Pixeles por minuto: los justos para ver el día completo, sin que la cita más corta deje de leerse. */
+function scaleFor(columns: Column[], minutes: number, room: number | null) {
+  const shortest = Math.min(30, ...columns.flatMap((c) => c.items.map((a) => Math.max(10, chileMinutes(a.endAt) - chileMinutes(a.startAt)))));
+  const least = Math.max(0.9, 23 / shortest);
+  return room ? Math.max(least, Math.min(1.6, (room - HEAD - 2) / minutes)) : Math.max(1.2, least);
+}
 
 const TONE_BLOCK: Record<string, string> = {
   porconfirmar: "border-l-warning bg-warning-soft/70",
@@ -54,7 +84,7 @@ export default function TimeGrid({
   onMove,
   onOpenGroup,
   onMoveGroup,
-  columnWidth = 220,
+  columnWidth: minWidth = 220,
 }: {
   columns: Column[];
   open: number;
@@ -70,8 +100,12 @@ export default function TimeGrid({
   onOpenGroup?: (id: string) => void;
   /** F-017: arrastrar el bloque de una sesión grupal (mueve las citas de todos sus inscritos). */
   onMoveGroup?: (g: AgendaGroupSession, col: Column, startMinutes: number) => void;
+  /** Ancho mínimo de cada columna: si sobra espacio, crecen. */
   columnWidth?: number;
 }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const room = useRoom(boxRef);
+  const PPM = scaleFor(columns, close - open, room);
   const height = (close - open) * PPM;
   const hours: number[] = [];
   for (let m = Math.ceil(open / 60) * 60; m <= close; m += 60) hours.push(m);
@@ -80,6 +114,17 @@ export default function TimeGrid({
   const [drag, setDrag] = useState<{ id: string; dy: number; colIndex: number; moved: boolean } | null>(null);
   const dragStart = useRef<{ x: number; y: number; colIndex: number } | null>(null);
   const justDragged = useRef(false);
+  const widthOf = (i: number) => colRefs.current[i]?.offsetWidth ?? minWidth;
+  const shift = (from: number, to: number) => (colRefs.current[to]?.getBoundingClientRect().left ?? 0) - (colRefs.current[from]?.getBoundingClientRect().left ?? 0);
+
+  // Si el día no cabe entero, parte donde importa: la hora de ahora, o la primera cita.
+  const first = Math.min(...columns.flatMap((c) => c.items.map((a) => chileMinutes(a.startAt))), close);
+  const target = columns.some((c) => c.date === todayStr) && nowMin > open && nowMin < close ? nowMin - 60 : first < close ? first - 15 : open;
+  const view = `${columns.length}:${columns[0]?.date ?? ""}:${room ? 1 : 0}`;
+  useEffect(() => {
+    if (room) boxRef.current?.scrollTo({ top: Math.max(0, (target - open) * PPM) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
 
   const colIndexAt = (clientX: number, fallback: number) => {
     const i = colRefs.current.findIndex((el) => {
@@ -91,10 +136,10 @@ export default function TimeGrid({
   };
 
   return (
-    <div className="overflow-x-auto zs-glass rounded-[24px]">
+    <div ref={boxRef} className="overflow-auto overscroll-x-contain zs-glass rounded-[24px]" style={room ? { maxHeight: room } : undefined}>
       <div className="flex min-w-max">
-        <div className="sticky left-0 z-[3] w-14 shrink-0 border-r border-line bg-surface">
-          <div className="h-14 border-b border-line" />
+        <div className="sticky left-0 z-[7] w-14 shrink-0 border-r border-line bg-surface">
+          <div className="sticky top-0 z-[1] h-14 border-b border-line bg-surface" />
           <div className="relative" style={{ height }}>
             {hours.map((m) => (
               <span key={m} className="absolute right-2 -translate-y-1/2 text-xs tabular-nums text-ink-3" style={{ top: (m - open) * PPM }}>
@@ -113,11 +158,11 @@ export default function TimeGrid({
           const groupBlocks = (col.groups ?? []).map((g) => ({ g, start: chileMinutes(g.startAt), end: Math.max(chileMinutes(g.endAt), chileMinutes(g.startAt) + 15) }));
           const gaps =
             showGaps && canEdit && !col.blockedLabel
-              ? freeGaps(col.items, open, close, isToday ? nowMin : col.date < todayStr ? close : open, 30, [...eventBlocks, ...groupBlocks].map((b) => [b.start, b.end] as const))
+              ? freeGaps(col.items, open, close, isToday ? nowMin : col.date < todayStr ? close : open, 30, [...[...eventBlocks, ...groupBlocks].map((b) => [b.start, b.end] as const), ...(col.off ?? [])])
               : [];
           return (
-            <div key={col.id} className="shrink-0 border-r border-line last:border-r-0" style={{ width: columnWidth }}>
-              <div className={cn("sticky top-0 z-[2] flex h-14 flex-col justify-center border-b border-line bg-surface px-3", isToday && columns.length === 7 && "bg-accent-soft")}>
+            <div key={col.id} className="shrink-0 grow border-r border-line last:border-r-0" style={{ flexBasis: minWidth }}>
+              <div className={cn("sticky top-0 z-[6] flex h-14 flex-col justify-center border-b border-line bg-surface px-3", isToday && columns.length === 7 && "bg-accent-soft")}>
                 <p className="truncate text-sm font-semibold text-ink">{col.title}</p>
                 {col.subtitle ? <p className="truncate text-xs text-ink-3">{col.subtitle}</p> : null}
               </div>
@@ -135,6 +180,9 @@ export default function TimeGrid({
                     <span className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink-2 shadow-card">{col.blockedLabel}</span>
                   </div>
                 ) : null}
+                {(col.blockedLabel ? [] : (col.off ?? [])).map(([from, to]) => (
+                  <div key={`off-${from}`} className="pointer-events-none absolute inset-x-0 bg-[rgb(var(--rd-line)/0.38)]" style={{ top: (from - open) * PPM, height: (to - from) * PPM }} aria-hidden />
+                ))}
                 {eventBlocks.map(({ e, start, end }) => (
                   <Link
                     key={`ev-${e.eventId}-${e.startAt}`}
@@ -209,7 +257,7 @@ export default function TimeGrid({
                       style={{
                         top: (start - open) * PPM + 1 + (dragging ? drag.dy : 0),
                         height: Math.max(22, (end - start) * PPM - 2),
-                        transform: dragging && drag.colIndex !== ci ? `translateX(${(drag.colIndex - ci) * columnWidth}px)` : undefined,
+                        transform: dragging && drag.colIndex !== ci ? `translateX(${shift(ci, drag.colIndex)}px)` : undefined,
                         touchAction: draggable ? "none" : undefined,
                       }}
                       title={`Sesión grupal: ${g.title} · ${taken}/${g.capacity}`}
@@ -249,7 +297,7 @@ export default function TimeGrid({
                   const h = Math.max(22, (end - start) * PPM - 2);
                   const draggable = canEdit && (a.status === "SCHEDULED" || a.status === "CONFIRMED");
                   // Varias citas a la misma hora en una columna angosta (semana): bloque compacto.
-                  const narrow = columnWidth / cols < 96;
+                  const narrow = widthOf(ci) / cols < 96;
                   return (
                     <button
                       key={a.id}
@@ -297,7 +345,7 @@ export default function TimeGrid({
                         height: h,
                         left: `calc(${(c / cols) * 100}% + 4px)`,
                         width: `calc(${100 / cols}% - 8px)`,
-                        transform: dragging && drag.colIndex !== ci ? `translateX(${(drag.colIndex - ci) * columnWidth}px)` : undefined,
+                        transform: dragging && drag.colIndex !== ci ? `translateX(${shift(ci, drag.colIndex)}px)` : undefined,
                         touchAction: draggable ? "none" : undefined,
                       }}
                       aria-label={`${a.isOverbook ? "Sobrecupo, " : ""}${hhmm(start)} ${patientName(a)}, ${st.label}`}
@@ -315,6 +363,7 @@ export default function TimeGrid({
                           <span className="block truncate font-semibold text-ink">
                             <span className="tabular-nums">{hhmm(start)}</span> {patientName(a)}
                           </span>
+                          {a.treatment && h > 50 ? <span className="block truncate text-ink-2">{a.treatment.name}</span> : null}
                           {h > 34 ? <span className="block truncate text-ink-2">{st.label}{columns.length === 7 || columns[0]?.id.startsWith("box:") ? "" : ` · ${a.box.name}`}</span> : null}
                         </>
                       )}

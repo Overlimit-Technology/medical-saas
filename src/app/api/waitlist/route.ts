@@ -12,6 +12,7 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const addSchema = z.object({
   patientId: z.string().min(1).max(64),
   doctorId: z.string().min(1).max(64).nullish(),
+  area: z.string().min(1).max(80).nullish(),
   fromDate: day,
   toDate: day,
   timePreference: z.enum(["any", "morning", "afternoon"]).default("any"),

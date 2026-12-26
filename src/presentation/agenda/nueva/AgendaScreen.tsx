@@ -15,7 +15,8 @@ import WaitlistPanel, { useWaitlistCount } from "./WaitlistPanel";
 import GroupSessionPanel, { GroupSessionForm } from "./GroupSessionPanel";
 import TimeGrid, { type Column } from "./TimeGrid";
 import { useConfirm } from "@/presentation/common/dialogs";
-import { addDays, chileMinutes, dateOf, dayBounds, labelDay, labelMonth, labelWeekday, dayNumber, mondayOf, rangeFor, todayStr, toInstant } from "./time";
+import { weekdayOf } from "@/lib/chileTime";
+import { addDays, chileMinutes, dateOf, dayBounds, labelDay, labelMonth, labelWeekday, dayNumber, mondayOf, outsideOf, rangeFor, todayStr, toInstant, worksAt } from "./time";
 import { STATUS_FILTERS, doctorName, patientName, visibleState, type AgendaAppointment, type AgendaContext, type AgendaEventBlock, type AgendaGroupSession, type AgendaView, type LaneMode } from "./types";
 
 const VIEW_LABEL: Record<AgendaView, string> = { dia: "Día", semana: "Semana", mes: "Mes" };
@@ -44,6 +45,7 @@ export default function AgendaScreen() {
   const [groupOpen, setGroupOpen] = useState<string | null>(null);
   const [groupFormOpen, setGroupFormOpen] = useState(false);
   const [status, setStatus] = useState<"loading" | "error" | "ready">("loading");
+  const [showAbsent, setShowAbsent] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [openId, setOpenId] = useState<string | null>(null);
   // 1.5: /agenda?cita=ID&ver=fichas abre el panel directo en las fichas clínicas de la cita.
@@ -200,17 +202,31 @@ export default function AgendaScreen() {
   const today = todayStr();
   const inBoxNow = items.filter((a) => visibleState(a, now).key === "enbox");
 
+  // Quien no atiende ese día y no tiene nada agendado no ocupa una columna: se nombra arriba.
+  const isAbsent = (id: string) => {
+    const hours = ctx?.doctors.find((d) => d.id === id)?.hours;
+    return Boolean(hours && ctx?.week?.[weekdayOf(date)] && !worksAt(ctx, hours, date).length);
+  };
+  const absent = view === "dia" && laneMode === "profesional" && !doctorFilter && ctx ? ctx.doctors.filter((d) => isAbsent(d.id) && !items.some((a) => a.doctorId === d.id && dateOf(a.startAt) === date && a.status !== "CANCELLED") && !dayGroups(date).some((g) => g.doctorId === d.id)) : [];
+
   const columns: Column[] = useMemo(() => {
     if (!ctx) return [];
     const closedOn = (d: string) => (ctx.closedDays ?? []).find((c) => c.date === d);
     const closedToday = closedOn(date)?.name;
+    // Lo que queda fuera del horario de alguien, para apagarlo en la grilla.
+    const offOf = (doctorId: string, d: string) => {
+      const hours = ctx.doctors.find((x) => x.id === doctorId)?.hours;
+      return hours ? outsideOf(worksAt(ctx, hours, d), 0, 24 * 60) : undefined;
+    };
     if (view === "semana") {
       const mon = mondayOf(date);
-      return Array.from({ length: 7 }, (_, i) => {
-        const d = addDays(mon, i);
+      const hasAnything = (d: string) => dayItems(d).length + dayEvents(d).length + dayGroups(d).length > 0;
+      const days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
+      // El día que la clínica nunca abre no ocupa espacio, salvo que tenga algo.
+      return days.filter((d) => closedOn(d)?.kind !== "weekday" || hasAnything(d)).map((d) => {
         const evs = dayEvents(d).filter((e) => (!doctorFilter || e.hostId === doctorFilter) && (!boxFilter || e.boxId === boxFilter));
         const closedName = closedOn(d)?.name;
-        return { id: `dia:${d}`, title: `${labelWeekday(d)} ${dayNumber(d)}`, subtitle: closedName, date: d, items: dayItems(d), events: evs, groups: dayGroups(d), blockedLabel: closedName };
+        return { id: `dia:${d}`, title: `${labelWeekday(d)} ${dayNumber(d)}`, subtitle: closedName, date: d, items: dayItems(d), events: evs, groups: dayGroups(d), blockedLabel: closedName, off: doctorFilter ? offOf(doctorFilter, d) : undefined };
       });
     }
     const list = dayItems(date);
@@ -262,7 +278,7 @@ export default function AgendaScreen() {
     }
     const onVacation = (userId: string) => (ctx.vacations ?? []).some((v) => v.userId === userId && v.startDate <= date && v.endDate >= date);
     const lanes = ctx.doctors
-      .filter((d) => !doctorFilter || d.id === doctorFilter)
+      .filter((d) => (doctorFilter ? d.id === doctorFilter : showAbsent || !absent.some((x) => x.id === d.id)))
       .map((d) => ({
         id: `doc:${d.id}`,
         title: d.name,
@@ -271,12 +287,13 @@ export default function AgendaScreen() {
         items: list.filter((a) => a.doctorId === d.id),
         events: evsToday.filter((e) => e.hostId === d.id),
         groups: dayGroups(date).filter((g) => g.doctorId === d.id),
-        blockedLabel: closedToday ?? (onVacation(d.id) ? "De vacaciones" : undefined),
+        blockedLabel: closedToday ?? (onVacation(d.id) ? "De vacaciones" : isAbsent(d.id) ? "No atiende este día" : undefined),
+        off: offOf(d.id, date),
       }));
     // Quien atiende solo ve lo suyo: para esa persona, los demás no «salieron del equipo».
     return doctorFilter || ctx.me.role === "DOCTOR" ? lanes : [...gone("doc", ctx.doctors, (x) => x.doctorId, doctorName), ...lanes];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctx, view, date, laneMode, doctorFilter, boxFilter, items, events, groups, statusFilter]);
+  }, [ctx, view, date, laneMode, doctorFilter, boxFilter, items, events, groups, statusFilter, showAbsent]);
 
   const move = (dir: -1 | 1) => {
     if (view === "dia") setDate(addDays(date, dir));
@@ -290,6 +307,7 @@ export default function AgendaScreen() {
 
   const title = view === "dia" ? labelDay(date) : view === "semana" ? `Semana del ${dayNumber(mondayOf(date))} de ${labelMonth(mondayOf(date)).split(" ")[0].toLowerCase()}` : labelMonth(date);
 
+  const openNew = () => setForm({ open: true, prefill: { date: view === "dia" ? date : today, minutes: Math.max(openMin, Math.ceil(chileMinutes(now) / 15) * 15) }, editing: null });
   const reload = () => {
     void loadItems(true);
     refreshShell();
@@ -384,30 +402,17 @@ export default function AgendaScreen() {
   }
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[40px] font-bold leading-[1.12] tracking-[-1.5px] text-ink max-sm:text-[30px] max-sm:tracking-[-1px]">{ctx?.me.role === "DOCTOR" ? "Mi agenda" : "Agenda"}</h1>
-          <p className="mt-3 max-w-[640px] font-display text-[17px] font-medium leading-relaxed text-slate-600 max-sm:text-[15.5px]">{ctx?.can.edit ? "Toca una cita para confirmarla, cobrarla o moverla. Arrástrala para cambiarla de hora." : "Toca una cita para ver el detalle o atender."}</p>
-        </div>
-        {ctx?.can.edit ? (
-          <div className="flex flex-wrap gap-2">
-            <OpenFromLink onOpen={() => setForm({ open: true, prefill: { date: view === "dia" ? date : today, minutes: Math.max(openMin, Math.ceil(chileMinutes(now) / 15) * 15) }, editing: null })} />
-            <Button icon={CalendarPlus} onClick={() => setForm({ open: true, prefill: { date: view === "dia" ? date : today, minutes: Math.max(openMin, Math.ceil(chileMinutes(now) / 15) * 15) }, editing: null })}>
-              Agendar
-            </Button>
-          </div>
-        ) : null}
-      </header>
-
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="mx-auto flex max-w-[1600px] flex-col gap-3">
+      {/* Todo en una fila: así la grilla empieza arriba y se ve el día completo. */}
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="mr-1 font-display text-[30px] font-bold leading-[1.12] tracking-[-1px] text-ink">{ctx?.me.role === "DOCTOR" ? "Mi agenda" : "Agenda"}</h1>
         <div className="flex items-center gap-1">
           <IconButton icon={ChevronLeft} label="Anterior" variant="secondary" size="sm" onClick={() => move(-1)} />
           <Button size="sm" variant="secondary" onClick={() => setDate(today)}>Hoy</Button>
           <IconButton icon={ChevronRight} label="Siguiente" variant="secondary" size="sm" onClick={() => move(1)} />
         </div>
         {/* QA sesión 10: tocar la fecha abre un calendario para saltar a cualquier día. */}
-        <div className="relative min-w-[200px]">
+        <div className="relative">
           <h2 className="font-display text-lg font-bold text-ink">
             <button
               type="button"
@@ -491,7 +496,15 @@ export default function AgendaScreen() {
             </div>
           ) : null}
         </MoreMenu>
-      </div>
+        {ctx?.can.edit ? (
+          <>
+            <OpenFromLink onOpen={openNew} />
+            <Button icon={CalendarPlus} onClick={openNew}>
+              Agendar
+            </Button>
+          </>
+        ) : null}
+      </header>
 
       {ctx && ctx.doctors.length > 1 ? (
         <DoctorTabs ctx={ctx} value={doctorFilter} onChange={setDoctorFilter} items={items} />
@@ -533,6 +546,17 @@ export default function AgendaScreen() {
         </div>
       ) : null}
 
+      {absent.length ? (
+        <p className="flex flex-wrap items-center gap-x-2 px-1 text-sm text-ink-2">
+          <span>
+            {date === today ? "Hoy" : "Este día"} no {absent.length === 1 ? "atiende" : "atienden"}: {absent.map((d) => d.name).join(", ")}.
+          </span>
+          <button type="button" onClick={() => setShowAbsent(!showAbsent)} className="font-semibold text-accent-strong hover:underline">
+            {showAbsent ? "Esconder" : "Mostrar igual"}
+          </button>
+        </p>
+      ) : null}
+
       {!ctx || status === "loading" ? (
         <Skeleton className="h-[520px] rounded-2xl" />
       ) : status === "error" ? (
@@ -557,7 +581,7 @@ export default function AgendaScreen() {
             todayStr={today}
             canEdit={ctx.can.edit}
             showGaps={statusFilter === "todas"}
-            columnWidth={view === "semana" ? 200 : 220}
+            columnWidth={view === "semana" ? 136 : 200}
             onOpen={(a) => setOpenId(a.id)}
             onOpenGroup={(id) => setGroupOpen(id)}
             onMoveGroup={(g, col, start) => void onMoveGroup(g, col, start)}
@@ -575,6 +599,8 @@ export default function AgendaScreen() {
               {statusFilter === "todas" ? (view === "dia" ? "No hay citas este día." : "No hay citas esta semana.") : `No hay citas "${statusMatch.label.toLowerCase()}" en esta vista.`}
               {ctx.can.edit && statusFilter === "todas" ? " Toca un espacio libre para agendar." : ""}
             </p>
+          ) : ctx.can.edit ? (
+            <p className="px-1 text-[13px] text-ink-3">Toca una cita para confirmarla, cobrarla o cambiarla. También puedes arrastrarla a otra hora.</p>
           ) : null}
         </>
       )}

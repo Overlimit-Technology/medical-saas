@@ -35,6 +35,8 @@ export async function publicWaitlistEnabled(clinicId: string) {
 export async function joinPublicWaitlist(input: {
   clinic: PublicClinic;
   doctorId: string | null;
+  /** Sin profesional elegido: qué atención espera. */
+  area?: string | null;
   fromDate: string;
   toDate: string;
   timePreference: TimePreference;
@@ -42,16 +44,20 @@ export async function joinPublicWaitlist(input: {
   now?: Date;
 }) {
   const { clinic } = input;
-  if (!isValidRun(input.patient.run)) throw new BookingError("El RUN no es valido. Revisa el numero y el digito verificador.");
-  if (!(await publicWaitlistEnabled(clinic.clinicId))) throw new BookingError("La lista de espera no esta disponible en esta clinica.");
+  if (!isValidRun(input.patient.run)) throw new BookingError("El RUN no es válido. Revisa el número y el dígito verificador.");
+  if (!(await publicWaitlistEnabled(clinic.clinicId))) throw new BookingError("La lista de espera no está disponible en esta clínica.");
   const rangeError = checkWaitlistRange(input.fromDate, input.toDate, chileDateString(input.now ?? new Date()));
   if (rangeError) throw new BookingError(rangeError);
 
   let doctorName: string | null = null;
+  let area: string | null = null;
+  const doctors = await BookingService.listDoctors(clinic.clinicId);
   if (input.doctorId) {
-    const doctor = (await BookingService.listDoctors(clinic.clinicId)).find((d) => d.id === input.doctorId);
-    if (!doctor) throw new BookingError("Ese profesional no esta disponible para reservas online.");
+    const doctor = doctors.find((d) => d.id === input.doctorId);
+    if (!doctor) throw new BookingError("Ese profesional no está disponible para reservas online.");
     doctorName = doctor.name;
+  } else {
+    area = BookingService.areaFor(doctors, input.area);
   }
 
   const patient = await BookingService.findOrCreatePatient(prisma, clinic.clinicId, input.patient);
@@ -61,6 +67,7 @@ export async function joinPublicWaitlist(input: {
       clinicId: clinic.clinicId,
       patientId: patient.id,
       doctorId: input.doctorId,
+      area,
       fromDate: input.fromDate,
       toDate: input.toDate,
       timePreference: input.timePreference,
@@ -70,7 +77,7 @@ export async function joinPublicWaitlist(input: {
     });
   } catch (error) {
     if (error instanceof WaitlistError && error.status === 409) {
-      throw new BookingError("Ya estas en la lista de espera. Te avisaremos si se libera una hora.");
+      throw new BookingError("Ya estás en la lista de espera. Te avisaremos si se libera una hora.");
     }
     throw error;
   }

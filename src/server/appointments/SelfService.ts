@@ -184,7 +184,7 @@ export const SelfService = {
     return { status: "CANCELLED" as const, changed: true, via };
   },
 
-  /** Horas libres para mover la cita (mismo profesional, u otro si la sede lo permite). */
+  /** Horas libres para mover la cita (mismo profesional, u otro que atienda lo mismo si la sede lo permite). */
   async slots(scope: Scope, appointmentId: string, options: { fromDate?: string; days?: number; doctorId?: string | null } = {}, now = new Date()) {
     const rules = await selfServiceRules(scope.clinicId);
     const appt = await loadOwned(scope, appointmentId);
@@ -192,14 +192,16 @@ export const SelfService = {
     const doctorId = rules.otherProfessional ? options.doctorId || null : appt.doctorId;
     const clinic = await BookingService.clinicById(scope.clinicId);
     const durationMinutes = Math.max(5, Math.round((appt.endAt.getTime() - appt.startAt.getTime()) / 60_000));
+    const area = rules.otherProfessional ? (await BookingService.areaOfDoctor(appt.doctorId)).key : null;
     const slots = await BookingService.computeSlots(prisma, clinic, {
       doctorId,
+      area,
       fromDate: options.fromDate ?? chileDateString(now),
       days: options.days ?? 7,
       excludeAppointmentId: appt.id,
       durationMinutes,
     });
-    const doctors = rules.otherProfessional ? await BookingService.listDoctors(scope.clinicId) : [];
+    const doctors = area ? (await BookingService.listDoctors(scope.clinicId)).filter((d) => d.area.key === area) : [];
     return {
       currentStartAt: appt.startAt.toISOString(),
       currentDoctorId: appt.doctorId,
@@ -235,6 +237,10 @@ export const SelfService = {
       const doctorId = rules.otherProfessional && input.doctorId ? input.doctorId : appt.doctorId;
       if (!rules.otherProfessional && input.doctorId && input.doctorId !== appt.doctorId) {
         throw new SelfServiceError("Esta sede no permite cambiar de profesional por tu cuenta. Elige una hora con el mismo profesional o llama a la clínica.");
+      }
+      if (doctorId !== appt.doctorId) {
+        const [from, to] = [await BookingService.areaOfDoctor(appt.doctorId, tx), await BookingService.areaOfDoctor(doctorId, tx)];
+        if (from.key !== to.key) throw new SelfServiceError(`Elige a alguien de ${from.name}, o llama a la clínica para cambiar de atención.`);
       }
       const durationMs = appt.endAt.getTime() - appt.startAt.getTime();
       const newEnd = new Date(newStart.getTime() + durationMs);

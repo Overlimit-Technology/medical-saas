@@ -26,6 +26,8 @@ const config: Config = {
         canvas: token("canvas"),
         surface: { DEFAULT: token("surface"), 2: token("surface-2") },
         line: token("line"),
+        // Borde de los campos: 3:1 sobre blanco, para que se vea dónde se escribe.
+        field: token("field"),
         ink: { DEFAULT: token("ink"), 2: token("ink-2"), 3: token("ink-3") },
         accent: {
           DEFAULT: token("accent"),

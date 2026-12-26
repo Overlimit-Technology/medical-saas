@@ -111,6 +111,15 @@ test("quien es médico o médica con otra especialidad parte con su ficha y cons
   assert.equal(suggestType(types, { previousVisits: 3, lastTypeKey: "medicina.control", specialty: "medicina" }), "medicina.control");
 });
 
+test("ginecología parte por el control ginecológico, salvo que venga por su embarazo", () => {
+  const gine = DEFAULT_ATTENTION_TYPES.filter((t) => t.specialty === "matroneria");
+  const prenatal = gine.find((t) => t.kind === "first")!;
+  assert.equal(suggestType(gine, { previousVisits: 0, specialty: "matroneria" }), "matroneria.ginecologico");
+  assert.equal(suggestType(gine, { previousVisits: 4, lastTypeKey: "medicina.control", specialty: "matroneria" }), "matroneria.ginecologico");
+  assert.equal(suggestType(gine, { previousVisits: 1, lastTypeKey: prenatal.key, specialty: "matroneria" }), "matroneria.control");
+  assert.equal(suggestType(gine, { previousVisits: 5, lastTypeKey: "matroneria.control", specialty: "matroneria" }), "matroneria.control");
+});
+
 test("embarazo: semanas y fecha probable de parto desde la última regla", () => {
   assert.deepEqual(gestation("2026-10-01", new Date(2026, 11, 24)), { weeks: 12, days: 0, due: "2027-07-08" });
   assert.equal(gestation("2025-01-01", new Date(2026, 11, 24)), null, "una fecha que no calza no inventa semanas");

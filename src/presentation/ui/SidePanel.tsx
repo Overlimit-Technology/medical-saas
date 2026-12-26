@@ -36,6 +36,7 @@ export function SidePanel({
   title,
   description,
   footer,
+  notice,
   width = 480,
   modal = false,
   children,
@@ -46,6 +47,8 @@ export function SidePanel({
   description?: string;
   /** Botones al pie (acción principal a la derecha). */
   footer?: React.ReactNode;
+  /** Lo que falta o salió mal: queda pegado a los botones, siempre a la vista aunque el formulario sea largo. */
+  notice?: React.ReactNode;
   width?: number;
   /** Oscurece y bloquea el resto hasta cerrar. */
   modal?: boolean;
@@ -131,7 +134,8 @@ export function SidePanel({
           <IconButton icon={X} label="Cerrar" onClick={onClose} />
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">{children}</div>
-        {footer ? <footer className="flex flex-col-reverse gap-2 border-t border-white/70 px-5 py-4 sm:flex-row sm:justify-end">{footer}</footer> : null}
+        {notice ? <div className="border-t border-white/70 px-5 pt-4">{notice}</div> : null}
+        {footer ? <footer className={cn("flex flex-col-reverse gap-2 px-5 py-4 sm:flex-row sm:justify-end", !notice && "border-t border-white/70")}>{footer}</footer> : null}
       </div>
     </div>,
     target,

@@ -123,7 +123,7 @@ export function DateField({ value, onChange, min, max, placeholder = "Elegir fec
         onClick={() => setOpen((o) => !o)}
         className={cn(
           "flex h-11 w-full items-center gap-2.5 rounded-xl border bg-white/70 px-3.5 text-left text-[15px] text-ink shadow-[inset_0_1px_2px_rgba(13,27,42,.06)] outline-none transition duration-200 hover:bg-white/85 focus:border-accent focus:bg-white focus:ring-[3px] focus:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-60",
-          invalid ? "border-danger" : "border-white/80",
+          invalid ? "border-danger" : "border-field",
         )}
       >
         <CalendarDays className="h-4 w-4 shrink-0 text-ink-3" aria-hidden />

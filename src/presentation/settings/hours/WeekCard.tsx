@@ -11,8 +11,23 @@ const LETTER = ["D", "L", "M", "M", "J", "V", "S"];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const same = (a: DayHours | null, b: DayHours | null) => a?.open === b?.open && a?.close === b?.close;
 
+type WeekProps = { week: WeekHours; onChange: (w: WeekHours) => void; disabled?: boolean };
+
+/** Los días y las horas de la clínica. */
+export default function WeekCard({ week, onChange, disabled }: WeekProps) {
+  const closed = WEEK_ORDER.filter((d) => !week[d]);
+  return (
+    <SettingCard title="¿Qué días atiendes?" hint="Toca un día para encenderlo o apagarlo. Los apagados no reciben citas.">
+      <WeekFields week={week} onChange={onChange} disabled={disabled} from="Abres a las" to="y cierras a las" />
+      <p className="rounded-2xl bg-accent-soft px-4 py-3 text-[14.5px] leading-relaxed text-ink" aria-live="polite">
+        Atiendes <b className="font-semibold">{describeWeek(week)}</b>.{closed.length ? ` Cerrado: ${dayRange(closed)}.` : ""}
+      </p>
+    </SettingCard>
+  );
+}
+
 /** Qué días se atiende y a qué horas: un horario para todos los días y, si hace falta, uno distinto para alguno. */
-export default function WeekCard({ week, onChange, disabled }: { week: WeekHours; onChange: (w: WeekHours) => void; disabled?: boolean }) {
+export function WeekFields({ week, onChange, disabled, from, to, closed = [] }: WeekProps & { from: string; to: string; /** Días en que la clínica no abre: no se pueden encender. */ closed?: number[] }) {
   const toast = useToast();
   const [picking, setPicking] = useState(false);
   const main = mainHours(week);
@@ -40,16 +55,16 @@ export default function WeekCard({ week, onChange, disabled }: { week: WeekHours
   }
 
   return (
-    <SettingCard title="¿Qué días atiendes?" hint="Toca un día para encenderlo o apagarlo. Los apagados no reciben citas.">
+    <>
       <div className="flex flex-wrap gap-2 max-sm:justify-between max-sm:gap-1" role="group" aria-label="Días de atención">
         {WEEK_ORDER.map((d) => (
           <button
             key={d}
             type="button"
-            disabled={disabled}
+            disabled={disabled || closed.includes(d)}
             aria-pressed={Boolean(week[d])}
             aria-label={cap(DAY_NAMES[d])}
-            title={cap(DAY_NAMES[d])}
+            title={closed.includes(d) ? `La clínica no abre los ${DAY_NAMES[d]}${DAY_NAMES[d].endsWith("s") ? "" : "s"}` : cap(DAY_NAMES[d])}
             onClick={() => toggle(d)}
             className={cn(
               "grid h-12 w-12 place-items-center rounded-full border font-display text-[17px] font-bold outline-none transition duration-200 focus-visible:ring-[3px] focus-visible:ring-accent/40 disabled:opacity-60 max-sm:h-10 max-sm:w-10",
@@ -63,12 +78,12 @@ export default function WeekCard({ week, onChange, disabled }: { week: WeekHours
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[15.5px] text-ink">
         <span className="flex items-center gap-3">
-          Abres a las
-          <TimeSelect label="Hora en que abres" value={main.open} disabled={disabled} onChange={(open) => hours(attended.filter((d) => same(week[d], main)), main, { open })} />
+          {from}
+          <TimeSelect label={from} value={main.open} disabled={disabled} onChange={(open) => hours(attended.filter((d) => same(week[d], main)), main, { open })} />
         </span>
         <span className="flex items-center gap-3">
-          y cierras a las
-          <TimeSelect label="Hora en que cierras" value={main.close} disabled={disabled} onChange={(close) => hours(attended.filter((d) => same(week[d], main)), main, { close })} />
+          {to}
+          <TimeSelect label={to} value={main.close} disabled={disabled} onChange={(close) => hours(attended.filter((d) => same(week[d], main)), main, { close })} />
         </span>
       </div>
 
@@ -100,11 +115,6 @@ export default function WeekCard({ week, onChange, disabled }: { week: WeekHours
           <Plus className="h-4 w-4" aria-hidden /> Un día tiene otro horario
         </button>
       ) : null}
-
-      <p className="rounded-2xl bg-accent-soft px-4 py-3 text-[14.5px] leading-relaxed text-ink" aria-live="polite">
-        Atiendes <b className="font-semibold">{describeWeek(week)}</b>.
-        {attended.length < 7 ? ` Cerrado: ${dayRange(WEEK_ORDER.filter((d) => !week[d]))}.` : ""}
-      </p>
-    </SettingCard>
+    </>
   );
 }

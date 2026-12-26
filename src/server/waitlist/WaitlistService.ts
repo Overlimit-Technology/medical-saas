@@ -13,7 +13,7 @@ import { professionalName } from "@/lib/people/professionalName";
  * PA16 · Lista de espera de citas.
  *
  * Cuando se libera un cupo (el paciente cancela o cambia de hora, recepción cancela), se busca a los inscritos que
- * calzan (profesional o «cualquiera», rango de fechas, mañana/tarde, sin otra cita a esa hora), por prioridad y
+ * calzan (ese profesional o cualquiera de la misma atención, rango de fechas, mañana/tarde, sin otra cita a esa hora), por prioridad y
  * antigüedad, y se le ofrece a un grupo (3 por defecto) con un enlace. El primero que acepta se queda la hora: la
  * aceptación corre bajo el mismo candado por sede que la reserva y además hay un índice único parcial (una sola
  * oferta ACCEPTED por cupo). A los demás les aparece «ya fue tomada». Si nadie acepta antes del vencimiento
@@ -42,13 +42,15 @@ const minutesOfDay = (d: Date) => {
   return h * 60 + m;
 };
 
-/** Regla pura: ¿la inscripción calza con el cupo? (sin mirar la agenda del paciente). */
+/** Regla pura: ¿la inscripción calza con el cupo? (sin mirar la agenda del paciente). `area` es lo que atiende el profesional del cupo. */
 export function entryMatches(
-  entry: { doctorId: string | null; fromDate: string; toDate: string; timePreference: string; status: string },
-  slot: { doctorId: string; startAt: Date },
+  entry: { doctorId: string | null; area?: string | null; fromDate: string; toDate: string; timePreference: string; status: string },
+  slot: { doctorId: string; startAt: Date; area?: string | null },
 ) {
   if (entry.status !== "ACTIVE") return false;
   if (entry.doctorId && entry.doctorId !== slot.doctorId) return false;
+  // Quien espera kinesiología con «cualquiera» no recibe una hora de psicología.
+  if (!entry.doctorId && entry.area && entry.area !== slot.area) return false;
   const day = chileDateString(slot.startAt);
   if (day < entry.fromDate || day > entry.toDate) return false;
   const minute = minutesOfDay(slot.startAt);
@@ -77,6 +79,8 @@ export const WaitlistService = {
     clinicId: string;
     patientId: string;
     doctorId?: string | null;
+    /** Sin profesional: de qué atención (`areaOf`). null = de cualquiera. */
+    area?: string | null;
     fromDate: string;
     toDate: string;
     timePreference?: TimePreference;
@@ -92,16 +96,18 @@ export const WaitlistService = {
       const doctor = await prisma.user.findFirst({ where: { id: input.doctorId, clinicMemberships: { some: { clinicId: input.clinicId, status: "ACTIVE" } } }, select: { id: true } });
       if (!doctor) throw new WaitlistError("Profesional no encontrado en la sede.", 404);
     }
+    const area = input.doctorId ? null : input.area || null;
     const dup = await prisma.waitlistEntry.findFirst({
-      where: { clinicId: input.clinicId, patientId: input.patientId, doctorId: input.doctorId ?? null, status: { in: ["ACTIVE", "OFFERED"] } },
+      where: { clinicId: input.clinicId, patientId: input.patientId, doctorId: input.doctorId ?? null, area, status: { in: ["ACTIVE", "OFFERED"] } },
       select: { id: true },
     });
-    if (dup) throw new WaitlistError("Este paciente ya está en la lista de espera para ese profesional.", 409);
+    if (dup) throw new WaitlistError(input.doctorId ? "Ya está en la lista de espera con ese profesional." : "Ya está en la lista de espera para esa atención.", 409);
     const entry = await prisma.waitlistEntry.create({
       data: {
         clinicId: input.clinicId,
         patientId: input.patientId,
         doctorId: input.doctorId ?? null,
+        area,
         fromDate: input.fromDate,
         toDate: input.toDate,
         timePreference: input.timePreference ?? "any",
@@ -144,11 +150,13 @@ export const WaitlistService = {
     });
     const patientIds = Array.from(new Set(entries.map((e) => e.patientId)));
     const doctorIds = Array.from(new Set(entries.map((e) => e.doctorId).filter((d): d is string => Boolean(d))));
-    const [patients, doctors, recovered] = await Promise.all([
+    const [patients, doctors, recovered, team] = await Promise.all([
       prisma.patient.findMany({ where: { id: { in: patientIds }, clinicId }, select: { id: true, firstName: true, lastName: true, phone: true } }),
       prisma.user.findMany({ where: { id: { in: doctorIds } }, select: { id: true, profile: { select: { firstName: true, lastName: true } } } }),
       prisma.waitlistOffer.count({ where: { clinicId, status: "ACCEPTED", respondedAt: { gte: new Date(Date.now() - 30 * 86_400_000) } } }),
+      entries.some((e) => e.area) ? BookingService.listDoctors(clinicId) : Promise.resolve([]),
     ]);
+    const areaName = new Map(team.map((d) => [d.area.key, d.area.name]));
     const pName = new Map(patients.map((p) => [p.id, { name: `${p.firstName} ${p.lastName}`.trim(), phone: p.phone }]));
     const dName = new Map(doctors.map((d) => [d.id, [d.profile?.firstName ?? "", d.profile?.lastName ?? ""].join(" ").trim() || "Profesional"]));
     return {
@@ -159,7 +167,7 @@ export const WaitlistService = {
         patientName: pName.get(e.patientId)?.name ?? "Paciente",
         patientPhone: pName.get(e.patientId)?.phone ?? null,
         doctorId: e.doctorId,
-        doctorName: e.doctorId ? (dName.get(e.doctorId) ?? "Profesional") : "Cualquiera",
+        doctorName: e.doctorId ? (dName.get(e.doctorId) ?? "Profesional") : e.area && areaName.has(e.area) ? `Cualquiera de ${areaName.get(e.area)}` : "Cualquiera",
         fromDate: e.fromDate,
         toDate: e.toDate,
         timePreference: e.timePreference,
@@ -188,7 +196,9 @@ export const WaitlistService = {
       orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
       take: 50,
     });
-    const matching = entries.filter((e) => entryMatches(e, slot));
+    if (!entries.length) return [];
+    const { key: area } = await BookingService.areaOfDoctor(slot.doctorId);
+    const matching = entries.filter((e) => entryMatches(e, { ...slot, area }));
     if (!matching.length) return [];
     const busy = await prisma.appointment.findMany({
       where: { clinicId: slot.clinicId, patientId: { in: matching.map((e) => e.patientId) }, status: { in: ["SCHEDULED", "CONFIRMED"] }, startAt: { lt: slot.endAt }, endAt: { gt: slot.startAt } },
@@ -272,11 +282,12 @@ export const WaitlistService = {
     const clinic = await BookingService.clinicById(slot.clinicId, db as never).catch(() => null);
     if (!clinic) return false;
     const minutes = Math.round((slot.endAt.getTime() - slot.startAt.getTime()) / 60_000);
-    const slots = await BookingService.computeSlots(db, { ...clinic, slotMinutes: 5 }, {
+    const slots = await BookingService.computeSlots(db, clinic, {
       doctorId: slot.doctorId,
       fromDate: chileDateString(slot.startAt),
       days: 1,
       durationMinutes: minutes,
+      stepMinutes: 5,
     });
     return slots.some((s) => s.startAt === slot.startAt.toISOString());
   },

@@ -18,13 +18,13 @@ export default function ChargePanel({ appointmentId, onClose, onCharged }: { app
       .then((r) => r.json())
       .then((j) => {
         if (!alive || !j?.ok) return;
-        const a = j.item as { patient: { id?: string; firstName: string; lastName: string }; doctorId?: string | null; paymentEntry: { treatment: { id: string } } | null; treatmentPlan: { treatments: Array<{ id: string }> } | null };
+        const a = j.item as { patient: { id?: string; firstName: string; lastName: string }; doctorId?: string | null; paymentEntry: { treatment: { id: string } } | null; treatment: { id: string } | null; treatmentPlan: { treatments: Array<{ id: string }> } | null };
         setPrefill({
           appointmentId,
           patientId: a.patient.id ?? null,
           patientName: `${a.patient.firstName} ${a.patient.lastName}`.trim(),
           doctorId: a.doctorId ?? null,
-          treatmentId: a.paymentEntry?.treatment.id ?? a.treatmentPlan?.treatments[0]?.id ?? null,
+          treatmentId: a.paymentEntry?.treatment.id ?? a.treatment?.id ?? a.treatmentPlan?.treatments[0]?.id ?? null,
         });
       })
       .catch(() => undefined);

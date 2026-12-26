@@ -26,6 +26,7 @@ function toCharge(item: Item) {
     paymentEntry: item.paymentEntry
       ? { status: item.paymentEntry.status, amount: item.paymentEntry.amount, treatment: item.paymentEntry.treatment }
       : null,
+    treatment: item.treatment,
     treatmentPlan: item.treatmentPlan ? { treatments: item.treatmentPlan.treatments } : null,
   };
 }

@@ -73,7 +73,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           "h-11 px-3.5",
           Icon && "pl-10",
           trailing ? "pr-12" : undefined,
-          invalid ? "border-danger focus:border-danger focus:ring-danger/20" : "border-white/80",
+          invalid ? "border-danger focus:border-danger focus:ring-danger/20" : "border-field",
           className,
         )}
         {...rest}
@@ -93,7 +93,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
     <textarea
       ref={ref}
       rows={rows}
-      className={cn(controlBase, "px-3.5 py-2.5 leading-6", invalid ? "border-danger" : "border-white/80", className)}
+      className={cn(controlBase, "px-3.5 py-2.5 leading-6", invalid ? "border-danger" : "border-field", className)}
       {...rest}
     />
   );

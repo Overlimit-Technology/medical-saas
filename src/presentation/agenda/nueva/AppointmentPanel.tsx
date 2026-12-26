@@ -255,8 +255,11 @@ export default function AppointmentPanel({
               <dd className="font-medium">{a.paymentStatus === "PAID" ? "Cobrada" : a.paymentStatus === "WAIVED" ? "Exenta" : "Pendiente"}</dd>
             </div>
             <div className="rounded-xl bg-surface-2 p-3">
-              <dt className="text-ink-3">Plan</dt>
-              <dd className="font-medium">{a.treatmentPlan ? `Sesión ${a.treatmentPlan.sessionIndex ?? "?"} de ${a.treatmentPlan.totalSessions}` : "Atención puntual"}</dd>
+              <dt className="text-ink-3">Viene a</dt>
+              <dd className="font-medium">
+                {a.treatment?.name ?? a.treatmentPlan?.name ?? "Sin definir"}
+                {a.treatmentPlan ? <span className="block text-[13px] font-normal text-ink-2">Sesión {a.treatmentPlan.sessionIndex ?? "?"} de {a.treatmentPlan.totalSessions}</span> : null}
+              </dd>
             </div>
           </dl>
           {a.resources && a.resources.length ? (

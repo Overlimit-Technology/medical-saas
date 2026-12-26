@@ -115,7 +115,9 @@ export class AttentionTypesService {
     const { slug, specialties } = params.specialty ? { slug: null, specialties: [params.specialty] } : await this.profileOf(params.userId);
     const specialty = specialties[0];
     const legacy = LEGACY_SPECIALTY[specialty];
-    const defaults = specialties.flatMap((key) => DEFAULT_ATTENTION_TYPES.filter((t) => t.specialty === key));
+    // Con dos especialidades, lo que se llama igual en ambas («Atención libre») sale una vez.
+    const names = new Set<string>();
+    const defaults = specialties.flatMap((key) => DEFAULT_ATTENTION_TYPES.filter((t) => t.specialty === key)).filter((t) => !names.has(t.name) && names.add(t.name));
     const [rows, prefs, overrides] = await Promise.all([
       prisma.attentionType.findMany({
         where: {

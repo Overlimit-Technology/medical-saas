@@ -1,5 +1,6 @@
 import { addDaysToDateString, chileDateString, chileLocalToDate, weekdayOf } from "@/lib/chileTime";
 import type { WeekHours } from "@/lib/clinic/hours";
+import { blocksOn, type OwnHours } from "@/lib/clinic/ownHours";
 
 /** Fecha de hoy en Chile (YYYY-MM-DD). */
 export const todayStr = () => chileDateString(new Date());
@@ -27,6 +28,24 @@ export const parseHHMM = (v: string, fallback: number) => {
 export function dayBounds(ctx: { openingTime: string; closingTime: string; week?: WeekHours } | null, dateStr: string | null) {
   const day = dateStr ? ctx?.week?.[weekdayOf(dateStr)] : null;
   return { open: parseHHMM(day?.open ?? ctx?.openingTime ?? "", 8 * 60), close: parseHHMM(day?.close ?? ctx?.closingTime ?? "", 20 * 60) };
+}
+
+/** Los tramos del día (en minutos) en que atiende ese profesional. Vacío = ese día no atiende. */
+export function worksAt(ctx: { week?: WeekHours } | null, hours: OwnHours | null, dateStr: string): Array<[number, number]> {
+  const day = ctx?.week?.[weekdayOf(dateStr)];
+  return blocksOn(day ?? null, hours, dateStr).map((b) => [parseHHMM(b.open, 0), parseHHMM(b.close, 24 * 60)]);
+}
+
+/** Lo que queda fuera de esos tramos dentro de la jornada que se dibuja. */
+export function outsideOf(blocks: Array<[number, number]>, open: number, close: number): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  let at = open;
+  for (const [from, to] of blocks) {
+    if (from > at) out.push([at, Math.min(from, close)]);
+    at = Math.max(at, to);
+  }
+  if (at < close) out.push([at, close]);
+  return out;
 }
 
 /** Instante a partir de fecha local y minutos del día. */

@@ -19,9 +19,13 @@ const FONASA = [
 
 const controlText = (days: number) => CONTROL.find((c) => c.value === days)?.label ?? `${days} días`;
 
+type Areas = Array<{ key: string; name: string }>;
+
 /** Lo que tiene de especial un tratamiento, en una línea. Nada si no tiene nada. */
-function details(t: Treatment) {
+function details(t: Treatment, areas: Areas) {
   const parts: string[] = [];
+  const area = areas.length > 1 ? areas.find((a) => a.key === t.area) : null;
+  if (area) parts.push(area.name);
   if (t.depositMode && t.depositValue) parts.push(`Abono de ${t.depositMode === "PERCENT" ? `${t.depositValue} %` : formatCLP(t.depositValue)}`);
   if (t.controlEveryDays) parts.push(`Control: ${controlText(t.controlEveryDays)}`);
   if (t.fonasaCode) parts.push(`Fonasa ${t.fonasaCode}`);
@@ -32,7 +36,7 @@ function details(t: Treatment) {
 export default function TreatmentsSettings() {
   const toast = useToast();
   const confirm = useConfirm();
-  const list = useSetting("/api/treatments", (j) => ({ items: ((j.items as Treatment[]) ?? []).map((t) => ({ ...t, price: Math.round(Number(t.price)) })) }));
+  const list = useSetting("/api/treatments", (j) => ({ items: ((j.items as Treatment[]) ?? []).map((t) => ({ ...t, price: Math.round(Number(t.price)) })), areas: (j.areas as Areas) ?? [] }));
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -70,12 +74,12 @@ export default function TreatmentsSettings() {
   /** Guarda un cambio de un tratamiento; el servidor pide siempre la ficha completa. */
   async function update(t: Treatment, patch: Partial<Treatment>) {
     const n = { ...t, ...patch };
-    const res = await request(`/api/treatments/${t.id}`, "PUT", { name: n.name, price: n.price, fonasaCode: n.fonasaCode || null, controlEveryDays: n.controlEveryDays || null, depositMode: n.depositMode || null, depositValue: n.depositMode ? n.depositValue : null });
+    const res = await request(`/api/treatments/${t.id}`, "PUT", { name: n.name, price: n.price, fonasaCode: n.fonasaCode || null, controlEveryDays: n.controlEveryDays || null, depositMode: n.depositMode || null, depositValue: n.depositMode ? n.depositValue : null, area: n.area ?? null });
     if (!res.ok) {
       toast({ message: res.error, tone: "error" });
       return false;
     }
-    list.setValue((v) => (v ? { items: v.items.map((x) => (x.id === t.id ? n : x)) } : v));
+    list.setValue((v) => (v ? { ...v, items: v.items.map((x) => (x.id === t.id ? n : x)) } : v));
     return true;
   }
   async function remove(t: Treatment) {
@@ -111,12 +115,12 @@ export default function TreatmentsSettings() {
               <ItemRow
                 key={t.id}
                 title={t.name}
-                detail={details(t) || undefined}
+                detail={details(t, list.value?.areas ?? []) || undefined}
                 open={open === t.id}
                 onToggle={() => setOpen(open === t.id ? null : t.id)}
                 trailing={<AutoInput money value={String(t.price)} aria-label={`Precio de ${t.name}`} onSave={(v) => update(t, { price: Number(v) })} className="w-[128px] shrink-0" />}
               >
-                <Editor item={t} update={(patch) => update(t, patch)} remove={() => void remove(t)} />
+                <Editor item={t} areas={list.value?.areas ?? []} update={(patch) => update(t, patch)} remove={() => void remove(t)} />
               </ItemRow>
             ))}
           </ItemList>
@@ -128,7 +132,7 @@ export default function TreatmentsSettings() {
   );
 }
 
-function Editor({ item: t, update, remove }: { item: Treatment; update: (patch: Partial<Treatment>) => Promise<boolean>; remove: () => void }) {
+function Editor({ item: t, areas, update, remove }: { item: Treatment; areas: Areas; update: (patch: Partial<Treatment>) => Promise<boolean>; remove: () => void }) {
   const known = !t.fonasaCode || Boolean(fonasaLabel(t.fonasaCode));
   const [other, setOther] = useState(!known);
   const toast = useToast();
@@ -136,6 +140,15 @@ function Editor({ item: t, update, remove }: { item: Treatment; update: (patch: 
   return (
     <>
       <Field label="Nombre"><AutoInput value={t.name} maxLength={120} onSave={(name) => update({ name })} /></Field>
+      {areas.length > 1 ? (
+        <Choice
+          label="¿Quién lo hace?"
+          hint="Así sale solo con esos profesionales al agendar, y la persona puede elegirlo al reservar por internet."
+          value={areas.some((a) => a.key === t.area) ? (t.area as string) : ""}
+          options={[{ value: "", label: "Cualquiera" }, ...areas.map((a) => ({ value: a.key, label: a.name }))]}
+          onChange={(v) => void update({ area: v || null })}
+        />
+      ) : null}
       <div className="flex flex-col gap-3">
         <Choice
           label="¿Pedir un abono al reservar por internet?"

@@ -8,4 +8,6 @@ export type Treatment = {
   /** 3.2: abono al reservar (FIXED en CLP o PERCENT del precio). */
   depositMode?: string | null;
   depositValue?: number | null;
+  /** Quién lo hace (src/lib/booking/areas.ts). null = cualquier profesional. */
+  area?: string | null;
 };

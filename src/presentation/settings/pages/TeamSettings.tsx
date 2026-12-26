@@ -11,6 +11,8 @@ import { useConfirm, useToast } from "@/presentation/common/dialogs";
 import { Avatar, Badge, Button, Field, Input, Select, normalizeText } from "@/presentation/ui";
 import { AutoInput, Banner, Choice, Fold, ItemList, ItemRow, Multi, SaveBar, SettingCard, SettingPage, SettingWait, linkButton, request, useSetting } from "../kit";
 import { cleanLimits } from "@/lib/accessLimits";
+import type { OwnHours } from "@/lib/clinic/ownHours";
+import WorkHours, { type ClinicHours } from "../team/WorkHours";
 import { AccessEditor, type Access } from "./AccessEditor";
 
 type Person = {
@@ -23,6 +25,9 @@ type Person = {
   customAccess: boolean;
   accessProfileId: string | null;
   lastLoginAt: string | null;
+  /** Solo quienes atienden: sus días y horas en esta sede (null = los de la clínica) y cuánto duran sus citas. */
+  weeklyHours: OwnHours | null;
+  visitMinutes: number | null;
   profile: { firstName: string; lastName: string; phone: string | null; rut: string | null } | null;
   doctorProfile: { rut: string | null; specialty: string | null; professionId: string | null; profession: { id: string; name: string } | null } | null;
 };
@@ -36,7 +41,7 @@ const hour = (iso: string) => new Intl.DateTimeFormat("es-CL", { timeZone: "Amer
 
 /** Equipo y seguridad › Personas: quién entra a Zensya, su cargo y sus datos. Todo se cambia tocando el nombre. */
 export default function TeamSettings({ admin, me, openId }: { admin: boolean; me: string; openId?: string }) {
-  const team = useSetting("/api/users", (j) => (j.items as Person[]) ?? []);
+  const team = useSetting("/api/users", (j) => ({ people: (j.items as Person[]) ?? [], clinic: j.clinic as ClinicHours }));
   const former = useSetting(admin ? "/api/users/former" : null, (j) => (j.items as Former[]) ?? []);
   const [loadedRoles, setRoles] = useState<Role[] | null>(null);
   const roles = useMemo(() => loadedRoles ?? [], [loadedRoles]);
@@ -58,7 +63,7 @@ export default function TeamSettings({ admin, me, openId }: { admin: boolean; me
     if (loaded && openId) document.getElementById(`persona-${openId}`)?.scrollIntoView({ block: "center" });
   }, [loaded, openId]);
 
-  const people = useMemo(() => [...(team.value ?? [])].sort((a, b) => fullName(a).localeCompare(fullName(b), "es")), [team.value]);
+  const people = useMemo(() => [...(team.value?.people ?? [])].sort((a, b) => fullName(a).localeCompare(fullName(b), "es")), [team.value]);
   const q = normalizeText(query.trim());
   const shown = q ? people.filter((p) => normalizeText(`${fullName(p)} ${p.email} ${job(p, roles)}`).includes(q)) : people;
   const reload = async () => {
@@ -99,7 +104,7 @@ export default function TeamSettings({ admin, me, openId }: { admin: boolean; me
                 onToggle={() => setOpen(open === p.id ? null : p.id)}
                 badge={p.id === me ? <Badge tone="neutral">Tú</Badge> : !isAdmin(p) && !p.permissions.length ? <Badge tone="warning">Falta su cargo</Badge> : p.role === "DOCTOR" && !p.doctorProfile?.professionId ? <Badge tone="warning">Falta su profesión</Badge> : null}
               >
-                <PersonEditor person={p} admin={admin} mine={p.id === me} roles={roles} reload={reload} />
+                <PersonEditor person={p} admin={admin} mine={p.id === me} roles={roles} clinic={team.value!.clinic} reload={reload} />
               </ItemRow>
             ))}
           </ItemList>
@@ -118,7 +123,7 @@ function job(p: Person, roles: Role[]) {
   return [p.role === "DOCTOR" ? (p.doctorProfile?.profession?.name ?? "Profesional") : null, role ?? (p.role === "DOCTOR" ? null : "Equipo administrativo")].filter(Boolean).join(" · ");
 }
 
-function PersonEditor({ person: p, admin, mine, roles, reload }: { person: Person; admin: boolean; mine: boolean; roles: Role[]; reload: () => Promise<void> }) {
+function PersonEditor({ person: p, admin, mine, roles, clinic, reload }: { person: Person; admin: boolean; mine: boolean; roles: Role[]; clinic: ClinicHours; reload: () => Promise<void> }) {
   const toast = useToast();
   const confirm = useConfirm();
   const name = p.profile?.firstName ?? fullName(p);
@@ -218,6 +223,7 @@ function PersonEditor({ person: p, admin, mine, roles, reload }: { person: Perso
           ) : null}
         </div>
       ) : null}
+      {admin && p.role === "DOCTOR" ? <WorkHours id={p.id} name={name} saved={{ weeklyHours: p.weeklyHours, visitMinutes: p.visitMinutes }} clinic={clinic} onSaved={reload} /> : null}
       <p className="text-[14.5px] text-ink-2">Entra con {p.email}{p.lastLoginAt ? "" : ". Todavía no ha entrado"}.</p>
       {admin && !mine ? <SignInHelp id={p.id} name={name} /> : null}
       {mine ? <Link href="/mi-cuenta" className={`${linkButton()} self-start`}>Cambiar mi foto o mi contraseña</Link> : admin && !p.isSuperAdmin ? <Button size="sm" variant="ghost" icon={UserMinus} className="self-start !text-danger" loading={busy} onClick={() => void remove()}>Quitar del equipo</Button> : null}

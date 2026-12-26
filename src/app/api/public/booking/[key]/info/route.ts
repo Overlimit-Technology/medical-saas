@@ -3,7 +3,8 @@ import { BookingError, BookingService } from "@/server/booking/BookingService";
 import { isPublicRateLimited } from "@/server/booking/publicRateLimit";
 import { publicWaitlistEnabled } from "@/server/booking/bookingWaitlist";
 import { reportError } from "@/server/monitoring/errorMonitor";
-import { depositOptions } from "@/server/payments/DepositService";
+import { bookingReasons } from "@/server/booking/bookingReasons";
+import { aiConnected } from "@/server/ai";
 import { clinicHoursText } from "@/server/holidays/hoursText";
 
 export const dynamic = "force-dynamic";
@@ -16,10 +17,10 @@ export async function GET(req: Request, { params }: { params: { key: string } })
     }
 
     const clinic = await BookingService.resolveClinic(params.key);
-    const [doctors, waitlist, deposits, hours] = await Promise.all([
-      BookingService.listDoctors(clinic.clinicId),
+    const doctors = await BookingService.listDoctors(clinic.clinicId);
+    const [waitlist, reasons, hours] = await Promise.all([
       publicWaitlistEnabled(clinic.clinicId),
-      depositOptions(clinic.clinicId).catch(() => null),
+      bookingReasons(clinic.clinicId, doctors),
       clinicHoursText(clinic.clinicId),
     ]);
 
@@ -35,14 +36,16 @@ export async function GET(req: Request, { params }: { params: { key: string } })
       doctors,
       // F-016: muestra «Avísame si se libera una hora» si el plan incluye la lista de espera.
       waitlist,
-      // 3.2: tratamientos con abono en línea (null si la sede no cobra en línea).
-      deposits: deposits && deposits.treatments.length ? deposits : null,
+      // «¿A qué vienes?», con el abono en línea de los que lo piden.
+      reasons,
+      // Sin un asistente conectado no se ofrece escribirle.
+      assistant: aiConnected(),
     });
   } catch (error) {
     if (error instanceof BookingError) {
       return NextResponse.json({ ok: false, error: error.message }, { status: 404 });
     }
     await reportError(error, { source: "api", route: "/api/public/booking/[key]/info", status: 500 });
-    return NextResponse.json({ ok: false, error: "No se pudo cargar la reserva." }, { status: 500 });
+    return NextResponse.json({ ok: false, error: "No pudimos cargar la reserva." }, { status: 500 });
   }
 }

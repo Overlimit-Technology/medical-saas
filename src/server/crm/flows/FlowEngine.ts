@@ -27,6 +27,7 @@ import { designSchema, fillVars, renderEmail, renderText, type EmailDesign } fro
 import { clinicVars, designKeys, personVars } from "@/server/crm/emailVars";
 import { libraryItem } from "@/lib/crm/emailLibrary";
 import { configuredAppOrigin } from "@/server/http/trustedOrigin";
+import { afterResponse } from "@/server/http/afterResponse";
 
 /**
  * Motor de flujos del CRM (fase 3, D-172; lienzo con ramas, D-177).
@@ -302,7 +303,7 @@ async function execute(step: FlowStep, flow: { id: string; clinicId: string; upd
       if (other.status !== "active") return `«${other.name}» no está activo: no se inscribió.`;
       const runId = await FlowEngine.enroll(other, flow.clinicId, lead.id);
       if (!runId) return `Ya estaba en «${other.name}».`;
-      void FlowEngine.advance(runId);
+      afterResponse(() => FlowEngine.advance(runId));
       return `Inscrito en «${other.name}».`;
     }
     case "exit_flow": {

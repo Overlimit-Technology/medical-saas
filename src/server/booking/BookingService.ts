@@ -4,6 +4,7 @@ import { HolidayService } from "@/server/holidays/HolidayService";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { ANY_PROFESSIONAL, mergeAnySlots, pickProfessional } from "@/lib/booking/anyProfessional";
+import { areaOf, areasIn, type Area } from "@/lib/booking/areas";
 import { normalizeId } from "@/lib/normalize";
 import { isValidRun, formatRun } from "@/lib/run";
 import {
@@ -14,11 +15,13 @@ import {
   formatChileTime,
 } from "@/lib/chileTime";
 import { toMinutes } from "@/lib/clinic/hours";
+import { blocksOn, readOwnHours, type OwnHours } from "@/lib/clinic/ownHours";
 
 const BLOCKING_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
 export const MIN_LEAD_MINUTES = 120;
 export const MAX_DAYS_AHEAD = 30;
-const MAX_SLOTS = 300;
+/** Tope de horas distintas por consulta (dos semanas cada 15 minutos caben enteras). Se corta siempre al terminar un día. */
+const MAX_TIMES = 1000;
 /**
  * Reservar y reagendar calculan las horas dentro de la transacción (bajo el candado por sede): son varias consultas
  * seguidas y con una base lejana pasan los 5 s por defecto de Prisma. Se da más margen (PA15).
@@ -36,7 +39,7 @@ export type PublicClinic = {
   slotMinutes: number;
 };
 
-export type PublicDoctor = { id: string; name: string; specialty: string };
+export type PublicDoctor = { id: string; name: string; specialty: string; /** Qué atiende, para elegir por eso. */ area: Area };
 
 export type BookingSlot = {
   doctorId: string;
@@ -60,7 +63,7 @@ export type BookingPatientInput = {
 
 export class BookingError extends Error {}
 
-type Db = Pick<typeof prisma, "appointment" | "box" | "user" | "patient" | "clinicEvent">;
+type Db = Pick<typeof prisma, "appointment" | "box" | "user" | "patient" | "clinicEvent" | "clinicMembership">;
 
 function minutesToTime(total: number) {
   return `${`${Math.floor(total / 60)}`.padStart(2, "0")}:${`${total % 60}`.padStart(2, "0")}`;
@@ -92,7 +95,7 @@ export class BookingService {
     });
 
     if (!settings || !settings.bookingEnabled || !settings.clinic.isActive) {
-      throw new BookingError("La reserva online no esta disponible.");
+      throw new BookingError("La reserva online no está disponible.");
     }
 
     return {
@@ -139,7 +142,7 @@ export class BookingService {
         id: true,
         email: true,
         profile: { select: { firstName: true, lastName: true } },
-        doctorProfile: { select: { specialty: true, profession: { select: { name: true } } } },
+        doctorProfile: { select: { specialty: true, profession: { select: { name: true, slug: true } } } },
       },
     });
 
@@ -153,10 +156,17 @@ export class BookingService {
           specialty:
             [doctor.doctorProfile?.profession?.name, doctor.doctorProfile?.specialty?.trim()]
               .filter((part, index, all) => part && all.indexOf(part) === index)
-              .join(" · ") || "Atencion general",
+              .join(" · ") || "Atención general",
+          area: areaOf(doctor.doctorProfile),
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name, "es"));
+  }
+
+  /** Quienes tienen días, horas o una duración de cita propios en la sede (los demás siguen a la clínica). */
+  static async ownSchedules(clinicId: string, db: Db = prisma): Promise<Map<string, { hours: OwnHours | null; minutes: number | null }>> {
+    const rows = await db.clinicMembership.findMany({ where: { clinicId, user: { role: "DOCTOR" } }, select: { userId: true, weeklyHours: true, visitMinutes: true } });
+    return new Map(rows.map((r) => [r.userId, { hours: readOwnHours(r.weeklyHours), minutes: r.visitMinutes }]));
   }
 
   /** Todo se consulta por `db`: dentro de una transacción, usar otra conexión puede dejarla esperando a sí misma. */
@@ -165,8 +175,12 @@ export class BookingService {
     clinic: PublicClinic,
     options: {
       doctorId?: string | null;
+      /** Sin profesional elegido: solo quienes atienden esto (`areaOf`). */
+      area?: string | null;
       fromDate?: string;
       days?: number;
+      /** Cada cuántos minutos puede partir una cita (por defecto, lo que dura). */
+      stepMinutes?: number;
       /** PA15: al reagendar, la cita que se mueve no ocupa su propia hora. */
       excludeAppointmentId?: string;
       /** PA15: largo de la cita que se mueve (por defecto, el bloque de la reserva). */
@@ -198,8 +212,8 @@ export class BookingService {
     const rangeEnd = chileLocalToDate(addDaysToDateString(dates[dates.length - 1], 1), "00:00");
 
     // Consultas independientes en paralelo (con una base lejana, en serie tardaban varios segundos).
-    const [allDoctors, boxes, busy, events, vacations, sessions] = await Promise.all([
-      inside && options.doctorId ? Promise.resolve([{ id: options.doctorId }]) : this.listDoctors(clinic.clinicId, db),
+    const [allDoctors, boxes, busy, events, vacations, sessions, schedules] = await Promise.all([
+      inside && options.doctorId ? Promise.resolve([{ id: options.doctorId, area: null }]) : this.listDoctors(clinic.clinicId, db),
       db.box.findMany({ where: { clinicId: clinic.clinicId, isActive: true, NOT: { resource: { is: { status: "MAINTENANCE" } } } }, select: { id: true } }),
       db.appointment.findMany({
         where: {
@@ -220,50 +234,60 @@ export class BookingService {
         where: { clinicId: clinic.clinicId, status: "ACTIVE", startAt: { lt: rangeEnd }, endAt: { gt: rangeStart } },
         select: { doctorId: true, boxId: true, startAt: true, endAt: true },
       }),
+      this.ownSchedules(clinic.clinicId, db),
     ]);
-    const doctors = options.doctorId ? allDoctors.filter((d) => d.id === options.doctorId) : allDoctors;
+    const doctors = allDoctors.filter((d) => (options.doctorId ? d.id === options.doctorId : !options.area || d.area?.key === options.area));
     if (doctors.length === 0 || boxes.length === 0) return [];
     busy.push(...events.map((e) => ({ doctorId: e.hostId ?? "", boxId: e.boxId ?? "", startAt: e.startAt, endAt: e.endAt, patientId: "" })));
     busy.push(...sessions.map((s) => ({ ...s, patientId: "" })));
     const onVacation = (doctorId: string, date: string) => vacations.some((v) => v.userId === doctorId && v.startDate <= date && v.endDate >= date);
 
-    const step = clinic.slotMinutes;
-    const length = options.durationMinutes && options.durationMinutes > 0 ? Math.min(options.durationMinutes, 8 * 60) : step;
+    const fixed = options.durationMinutes && options.durationMinutes > 0 ? Math.min(options.durationMinutes, 8 * 60) : null;
     const slots: BookingSlot[] = [];
+    const times = new Set<string>();
 
     for (const date of dates) {
-      const hours = calendar.hoursOn(date)!;
-      const close = toMinutes(hours.close);
       const dayStart = chileLocalToDate(date, "00:00");
       const dayEnd = chileLocalToDate(addDaysToDateString(date, 1), "00:00");
       const busyToday = busy.filter((item) => item.startAt < dayEnd && item.endAt > dayStart);
-      for (let minute = toMinutes(hours.open); minute + length <= close; minute += step) {
-        const time = minutesToTime(minute);
-        const startAt = chileLocalToDate(date, time);
-        if (startAt < earliest) continue;
-        const endAt = new Date(startAt.getTime() + length * 60_000);
+      const daySlots: BookingSlot[] = [];
+      for (const doctor of doctors) {
+        if (onVacation(doctor.id, date)) continue;
+        const own = schedules.get(doctor.id);
+        const length = fixed ?? own?.minutes ?? clinic.slotMinutes;
+        const step = options.stepMinutes ?? own?.minutes ?? clinic.slotMinutes;
+        for (const block of blocksOn(calendar.hoursOn(date), own?.hours ?? null, date)) {
+          const close = toMinutes(block.close);
+          for (let minute = toMinutes(block.open); minute + length <= close; minute += step) {
+            const time = minutesToTime(minute);
+            const startAt = chileLocalToDate(date, time);
+            if (startAt < earliest) continue;
+            const endAt = new Date(startAt.getTime() + length * 60_000);
 
-        const overlapping = busyToday.filter((item) => item.startAt < endAt && item.endAt > startAt);
-        if (inside && overlapping.some((item) => item.patientId === inside.patientId)) continue;
-        const busyBoxes = new Set(overlapping.map((item) => item.boxId));
-        const freeBoxes = boxes.filter((box) => !busyBoxes.has(box.id));
-        if (!freeBoxes.length) continue;
+            const overlapping = busyToday.filter((item) => item.startAt < endAt && item.endAt > startAt);
+            if (overlapping.some((item) => item.doctorId === doctor.id)) continue;
+            if (inside && overlapping.some((item) => item.patientId === inside.patientId)) continue;
+            const busyBoxes = new Set(overlapping.map((item) => item.boxId));
+            const freeBoxes = boxes.filter((box) => !busyBoxes.has(box.id));
+            if (!freeBoxes.length) continue;
 
-        for (const doctor of doctors) {
-          if (overlapping.some((item) => item.doctorId === doctor.id)) continue;
-          if (onVacation(doctor.id, date)) continue;
-          slots.push({
-            doctorId: doctor.id,
-            date,
-            time,
-            startAt: startAt.toISOString(),
-            endAt: endAt.toISOString(),
-            // El mismo box de hoy si está libre; si no, cualquiera que lo esté.
-            ...(inside ? { boxId: (freeBoxes.find((box) => box.id === inside.boxId) ?? freeBoxes[0]).id } : {}),
-          });
-          if (!inside && slots.length >= MAX_SLOTS) return slots;
+            daySlots.push({
+              doctorId: doctor.id,
+              date,
+              time,
+              startAt: startAt.toISOString(),
+              endAt: endAt.toISOString(),
+              // El mismo box de hoy si está libre; si no, cualquiera que lo esté.
+              ...(inside ? { boxId: (freeBoxes.find((box) => box.id === inside.boxId) ?? freeBoxes[0]).id } : {}),
+            });
+          }
         }
       }
+      // Por hora; a la misma hora, en el orden del equipo.
+      daySlots.sort((a, b) => a.startAt.localeCompare(b.startAt));
+      slots.push(...daySlots);
+      for (const slot of daySlots) times.add(slot.startAt);
+      if (!inside && times.size >= MAX_TIMES) break;
     }
 
     return slots;
@@ -271,11 +295,34 @@ export class BookingService {
 
   static async getSlots(
     clinic: PublicClinic,
-    options: { doctorId?: string | null; fromDate?: string; days?: number }
+    options: { doctorId?: string | null; area?: string | null; fromDate?: string; days?: number }
   ) {
-    // F-017: «cualquier profesional» ofrece cada hora una sola vez.
-    if (options.doctorId === ANY_PROFESSIONAL) return mergeAnySlots(await this.computeSlots(prisma, clinic, { ...options, doctorId: null }));
+    // F-017: «cualquier profesional» ofrece cada hora una sola vez, siempre dentro de la misma atención.
+    if (options.doctorId === ANY_PROFESSIONAL) {
+      const area = this.areaFor(await this.listDoctors(clinic.clinicId), options.area);
+      return mergeAnySlots(await this.computeSlots(prisma, clinic, { ...options, doctorId: null, area }));
+    }
     return this.computeSlots(prisma, clinic, options);
+  }
+
+  /** Qué atiende un profesional, aunque ya no reciba reservas. */
+  static async areaOfDoctor(doctorId: string, db: Pick<typeof prisma, "user"> = prisma): Promise<Area> {
+    const row = await db.user.findUnique({ where: { id: doctorId }, select: { doctorProfile: { select: { specialty: true, profession: { select: { name: true, slug: true } } } } } });
+    return areaOf(row?.doctorProfile);
+  }
+
+  /** La atención pedida. Si la clínica tiene una sola no hace falta decirla; si tiene varias, hay que elegir. */
+  static areaFor(doctors: PublicDoctor[], wanted: string | null | undefined): string | null {
+    const areas = areasIn(doctors);
+    if (areas.length <= 1) return areas[0]?.key ?? null;
+    if (wanted && areas.some((a) => a.key === wanted)) return wanted;
+    throw new BookingError("Elige primero qué atención necesitas.");
+  }
+
+  /** El motivo elegido al reservar, si la clínica todavía lo ofrece. */
+  static async treatmentFor(db: Pick<typeof prisma, "treatment">, clinicId: string, treatmentId: string | null | undefined): Promise<string | null> {
+    if (!treatmentId) return null;
+    return (await db.treatment.findFirst({ where: { id: treatmentId, clinicId, isActive: true }, select: { id: true } }))?.id ?? null;
   }
 
   /**
@@ -290,7 +337,7 @@ export class BookingService {
     const runNormalized = normalizeId(patient.run);
     const existing = await db.patient.findFirst({ where: { clinicId, runNormalized }, select: { id: true, isActive: true } });
     if (existing && !existing.isActive) {
-      throw new BookingError("No pudimos completar la reserva con estos datos. Llama a la clinica.");
+      throw new BookingError("No pudimos completar la reserva con estos datos. Llama a la clínica.");
     }
     if (existing) return existing;
     return db.patient.create({
@@ -313,6 +360,10 @@ export class BookingService {
   static async book(input: {
     clinic: PublicClinic;
     doctorId: string;
+    /** Con «cualquier profesional»: de qué atención. */
+    area?: string | null;
+    /** A qué viene. */
+    treatmentId?: string | null;
     startAt: string;
     patient: BookingPatientInput;
     /** PA01/FI01: campaña (`c`) y `utm_*` del enlace. */
@@ -321,12 +372,12 @@ export class BookingService {
     const { clinic, patient } = input;
 
     if (!isValidRun(patient.run)) {
-      throw new BookingError("El RUN no es valido. Revisa el numero y el digito verificador.");
+      throw new BookingError("El RUN no es válido. Revisa el número y el dígito verificador.");
     }
 
     const startAt = new Date(input.startAt);
     if (Number.isNaN(startAt.getTime())) {
-      throw new BookingError("La hora seleccionada no es valida.");
+      throw new BookingError("La hora elegida no es válida.");
     }
 
     const date = chileDateString(startAt);
@@ -336,14 +387,16 @@ export class BookingService {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`booking:${clinic.clinicId}`}))::text AS locked`;
 
       const any = input.doctorId === ANY_PROFESSIONAL;
+      const doctors = any ? await this.listDoctors(clinic.clinicId, tx as unknown as Db) : [];
       const slots = await this.computeSlots(tx as unknown as Db, clinic, {
         doctorId: any ? null : input.doctorId,
+        area: any ? this.areaFor(doctors, input.area) : null,
         fromDate: date,
         days: 1,
       });
       const free = slots.filter((item) => item.startAt === startAt.toISOString());
       if (!free.length) {
-        throw new BookingError("Esa hora ya no esta disponible. Elige otra.");
+        throw new BookingError("Esa hora ya no está disponible. Elige otra.");
       }
       // F-017: con «cualquier profesional», la cita queda con quien tenga menos citas ese día entre los libres.
       let doctorId = input.doctorId;
@@ -355,7 +408,7 @@ export class BookingService {
           where: { clinicId: clinic.clinicId, doctorId: { in: free.map((f) => f.doctorId) }, status: { in: [...BLOCKING_STATUSES] }, startAt: { gte: dayStart, lt: dayEnd } },
           _count: { _all: true },
         });
-        const names = new Map((await this.listDoctors(clinic.clinicId, tx as unknown as Db)).map((d) => [d.id, d.name]));
+        const names = new Map(doctors.map((d) => [d.id, d.name]));
         doctorId = pickProfessional(free.map((f) => f.doctorId), new Map(counts.map((c) => [c.doctorId, c._count._all])), names) ?? free[0].doctorId;
       }
       const slot = free.find((item) => item.doctorId === doctorId) ?? free[0];
@@ -398,7 +451,7 @@ export class BookingService {
       });
       const freeBox = boxes.find((box) => !busyBoxes.has(box.id));
       if (!freeBox) {
-        throw new BookingError("Esa hora ya no esta disponible. Elige otra.");
+        throw new BookingError("Esa hora ya no está disponible. Elige otra.");
       }
 
       const appointment = await tx.appointment.create({
@@ -407,10 +460,11 @@ export class BookingService {
           patientId: existing.id,
           doctorId: slot.doctorId,
           boxId: freeBox.id,
+          treatmentId: await this.treatmentFor(tx, clinic.clinicId, input.treatmentId),
           startAt,
           endAt,
           status: "SCHEDULED",
-          notes: "Reserva online. Pendiente de confirmacion por recepcion.",
+          notes: "Reserva online. Pendiente de confirmación por recepción.",
           bookingCampaign: input.origin?.campaign || null,
           utmSource: input.origin?.utmSource || null,
           utmMedium: input.origin?.utmMedium || null,

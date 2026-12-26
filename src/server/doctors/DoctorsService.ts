@@ -3,6 +3,10 @@ import { assertCanAddMember } from "@/server/plans/EntitlementsService";
 import { normalizeId } from "@/lib/normalize";
 import { hashPassword } from "@/lib/password";
 import { Prisma } from "@prisma/client";
+import { chileDateString, formatChileTime, weekdayOf } from "@/lib/chileTime";
+import { weekOf } from "@/lib/clinic/hours";
+import { blocksOn, describeOwn, type OwnHours } from "@/lib/clinic/ownHours";
+import { AuditService } from "@/server/audit/AuditService";
 import { ProfessionsService } from "@/server/professions/ProfessionsService";
 
 export type DoctorInput = {
@@ -45,7 +49,7 @@ export class DoctorsService {
         status: true,
         createdAt: true,
         profile: { select: { firstName: true, lastName: true } },
-        doctorProfile: { include: { profession: { select: { id: true, name: true } } } },
+        doctorProfile: { include: { profession: { select: { id: true, name: true, slug: true } } } },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -73,7 +77,7 @@ export class DoctorsService {
         status: true,
         createdAt: true,
         profile: { select: { firstName: true, lastName: true } },
-        doctorProfile: { include: { profession: { select: { id: true, name: true } } } },
+        doctorProfile: { include: { profession: { select: { id: true, name: true, slug: true } } } },
       },
     });
 
@@ -125,7 +129,7 @@ export class DoctorsService {
       },
       include: {
         profile: true,
-        doctorProfile: { include: { profession: { select: { id: true, name: true } } } },
+        doctorProfile: { include: { profession: { select: { id: true, name: true, slug: true } } } },
       },
     });
   }
@@ -171,6 +175,43 @@ export class DoctorsService {
     if (!doctor) {
       throw new Error("Doctor no encontrado.");
     }
+  }
+
+  /**
+   * Cuándo atiende en la sede y cuánto duran sus citas (lo que viene `undefined` no cambia). Devuelve las citas ya
+   * agendadas que quedan fuera del horario nuevo: no se mueven solas.
+   */
+  static async setSchedule(userId: string, clinicId: string, input: { hours?: OwnHours | null; minutes?: number | null }, actorId: string, now = new Date()) {
+    await this.assertMemberInClinic(userId, clinicId);
+    const { hours, minutes } = input;
+    await prisma.clinicMembership.updateMany({
+      where: { userId, clinicId },
+      data: { ...(hours === undefined ? {} : { weeklyHours: hours ?? Prisma.DbNull }), ...(minutes === undefined ? {} : { visitMinutes: minutes }) },
+    });
+    const [person, clinic, upcoming] = await Promise.all([
+      prisma.userProfile.findUnique({ where: { userId }, select: { firstName: true, lastName: true } }),
+      prisma.clinic.findUnique({ where: { id: clinicId }, select: { weeklyHours: true, openingTime: true, closingTime: true } }),
+      hours === undefined
+        ? Promise.resolve([])
+        : prisma.appointment.findMany({ where: { clinicId, doctorId: userId, status: { in: ["SCHEDULED", "CONFIRMED"] }, startAt: { gt: now } }, select: { id: true, startAt: true, endAt: true }, orderBy: { startAt: "asc" }, take: 500 }),
+    ]);
+    await AuditService.record({
+      clinicId,
+      actorId,
+      module: "usuarios",
+      action: "schedule_updated",
+      entityType: "user",
+      entityId: userId,
+      summary: `Cambió cuándo atiende ${[person?.firstName, person?.lastName].filter(Boolean).join(" ") || "un profesional"}`,
+      detail: hours ? describeOwn(hours) : hours === null ? "igual que la clínica" : undefined,
+    });
+    const week = weekOf(clinic);
+    const out = upcoming.filter((a) => {
+      const date = chileDateString(a.startAt);
+      const [from, to] = [formatChileTime(a.startAt), formatChileTime(a.endAt)];
+      return !blocksOn(week[weekdayOf(date)], hours ?? null, date).some((b) => b.open <= from && b.close >= to);
+    });
+    return out.length ? { count: out.length, first: out[0].id } : null;
   }
 
   static async update(

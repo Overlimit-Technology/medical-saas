@@ -5,13 +5,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarPlus, Repeat, Search, UserPlus, UserRound, X } from "lucide-react";
 import { Button, Chip, Field, Input, Select, DraftNotice, SidePanel, Textarea, formatCLP, useDraft } from "@/presentation/ui";
 import { refreshShell } from "@/presentation/shell/useShell";
-import { chileMinutes, dateOf, dayBounds, hhmm, labelDay, parseHHMM, toInstant } from "./time";
+import { DAY_NAMES } from "@/lib/clinic/hours";
+import { treatmentsFor } from "@/lib/booking/areas";
+import { weekdayOf } from "@/lib/chileTime";
+import { chileMinutes, dateOf, dayBounds, hhmm, labelDay, parseHHMM, toInstant, worksAt } from "./time";
 import { patientName, type AgendaAppointment, type AgendaContext } from "./types";
 
 export type FormPrefill = { date: string; minutes: number; doctorId?: string; boxId?: string; patient?: PatientHit };
 
 export type PatientHit = { id: string; firstName: string; lastName: string; run: string; phone: string | null };
-type Treatment = { id: string; name: string; price: number };
 
 const DURATIONS = [15, 30, 45, 60, 90];
 
@@ -43,14 +45,15 @@ export default function AppointmentForm({
   const [boxId, setBoxId] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
-  const [duration, setDuration] = useState(30);
+  const [treatmentId, setTreatmentId] = useState("");
+  const [duration, setDuration] = useState(ctx.visitMinutes);
+  // Mientras no se elija a mano, la duración es la del profesional.
+  const [ownDuration, setOwnDuration] = useState(false);
   const { open: openMin, close: closeMin } = dayBounds(ctx, date || null);
   const [notes, setNotes] = useState("");
   // PA11: salas y equipos que reserva la cita (opcional).
   const [resourceIds, setResourceIds] = useState<string[]>([]);
   const [plan, setPlan] = useState(false);
-  const [treatments, setTreatments] = useState<Treatment[]>([]);
-  const [planTreatment, setPlanTreatment] = useState("");
   const [sessions, setSessions] = useState("6");
   const [every, setEvery] = useState("7");
   const [error, setError] = useState<string | null>(null);
@@ -62,16 +65,18 @@ export default function AppointmentForm({
 
   const draft = useDraft(
     open && !editing ? "cita:nueva" : null,
-    { patient, newPatient, np, doctorId, boxId, date, time, duration, notes, resourceIds },
+    { patient, newPatient, np, treatmentId, doctorId, boxId, date, time, duration, ownDuration, notes, resourceIds },
     (v) => {
       setPatient(v.patient);
       setNewPatient(v.newPatient);
       setNp(v.np);
+      setTreatmentId(v.treatmentId ?? "");
       setDoctorId(v.doctorId);
       setBoxId(v.boxId);
       setDate(v.date);
       setTime(v.time);
       setDuration(v.duration);
+      setOwnDuration(v.ownDuration ?? false);
       setNotes(v.notes);
       setResourceIds(v.resourceIds);
     },
@@ -111,7 +116,9 @@ export default function AppointmentForm({
       setBoxId(ctx.boxes.some((b) => b.id === editing.boxId) ? editing.boxId : "");
       setDate(dateOf(editing.startAt));
       setTime(hhmm(chileMinutes(editing.startAt)));
-      setDuration(Math.max(15, chileMinutes(editing.endAt) - chileMinutes(editing.startAt)));
+      setTreatmentId(editing.treatment?.id ?? "");
+      setDuration(Math.max(5, chileMinutes(editing.endAt) - chileMinutes(editing.startAt)));
+      setOwnDuration(true);
       setNotes(editing.notes ?? "");
       setResourceIds((editing.resources ?? []).map((r) => r.id));
     } else {
@@ -121,11 +128,13 @@ export default function AppointmentForm({
         patient: prefill?.patient ?? null,
         newPatient: false,
         np: { run: "", firstName: "", lastName: "", phone: "", email: "" },
+        treatmentId: "",
         doctorId: prefill?.doctorId ?? (ctx.doctors.length === 1 ? ctx.doctors[0].id : ""),
         boxId: prefill?.boxId ?? (ctx.boxes.length === 1 ? ctx.boxes[0].id : ""),
         date: prefill?.date ?? "",
         time: prefill ? hhmm(prefill.minutes) : "",
-        duration: 30,
+        duration: ctx.visitMinutes,
+        ownDuration: false,
         notes: "",
         resourceIds: [],
       });
@@ -153,13 +162,27 @@ export default function AppointmentForm({
     setOverbookOffer(null);
   }, [doctorId, boxId, date, time, duration]);
 
+  const doctor = ctx.doctors.find((d) => d.id === doctorId);
+  const usual = doctor?.minutes ?? ctx.visitMinutes;
   useEffect(() => {
-    if (!plan || treatments.length) return;
-    fetch("/api/caja/tratamientos", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((j) => j.ok && setTreatments(j.items ?? []))
-      .catch(() => undefined);
-  }, [plan, treatments.length]);
+    if (open && !ownDuration) setDuration(usual);
+  }, [open, ownDuration, usual]);
+
+  // Se muestran los tratamientos de ese profesional, o los profesionales que hacen ese tratamiento.
+  const areaKeys = ctx.doctors.map((d) => d.area.key);
+  const treatment = ctx.treatments.find((t) => t.id === treatmentId);
+  const treatmentOptions = treatmentsFor(ctx.treatments, doctor?.area.key ?? null, areaKeys);
+  const pickTreatment = (id: string) => {
+    setTreatmentId(id);
+    const area = ctx.treatments.find((t) => t.id === id)?.area;
+    const able = area ? ctx.doctors.filter((d) => d.area.key === area) : [];
+    if (!doctorId && able.length === 1) setDoctorId(able[0].id);
+  };
+  const pickDoctor = (id: string) => {
+    setDoctorId(id);
+    const area = ctx.doctors.find((d) => d.id === id)?.area.key ?? null;
+    if (treatment && !treatmentsFor([treatment], area, areaKeys).length) setTreatmentId("");
+  };
 
   const search = (q: string) => {
     setQuery(q);
@@ -202,8 +225,17 @@ export default function AppointmentForm({
     };
   }, [open, date]);
 
+  const blocks = useMemo(() => (doctor && date ? worksAt(ctx, doctor.hours, date) : null), [ctx, doctor, date]);
+  const dayOff = Boolean(doctor?.hours && blocks && !blocks.length && ctx.week?.[weekdayOf(date)]);
   const busyLabel = useMemo(() => {
     const map = new Map<string, string>();
+    // Fuera de su horario se puede agendar igual (un favor, una urgencia), pero se avisa.
+    if (doctor?.hours && blocks?.length) {
+      for (const s of slots) {
+        const m = parseHHMM(s, 0);
+        if (!blocks.some(([from, to]) => m >= from && m + duration <= to)) map.set(s, "No atiende a esa hora");
+      }
+    }
     const active = dayItems.filter((a) => a.id !== editing?.id && a.status !== "CANCELLED" && a.status !== "NO_SHOW");
     for (const s of slots) {
       const m = parseHHMM(s, 0);
@@ -217,7 +249,7 @@ export default function AppointmentForm({
       }
     }
     return map;
-  }, [dayItems, slots, duration, doctorId, boxId, editing?.id]);
+  }, [dayItems, slots, duration, doctorId, doctor?.hours, blocks, boxId, editing?.id]);
 
   const save = async (asOverbook = false) => {
     setError(null);
@@ -227,19 +259,19 @@ export default function AppointmentForm({
     if (!doctorId) return setError("Elige el profesional.");
     if (!boxId) return setError("Elige el box.");
     if (!date || !time) return setError("Elige el día y la hora.");
-    if (plan && !planTreatment) return setError("Para un plan, elige qué tratamiento es.");
+    if (plan && !treatmentId) return setError("Para repetirla, elige a qué viene.");
     const startMin = parseHHMM(time, openMin);
     const startAt = toInstant(date, startMin).toISOString();
     const endAt = toInstant(date, startMin + duration).toISOString();
     setSaving(true);
     try {
       if (editing) {
-        const before = { startAt: editing.startAt, endAt: editing.endAt, doctorId: editing.doctorId, boxId: editing.boxId, notes: editing.notes };
+        const before = { startAt: editing.startAt, endAt: editing.endAt, doctorId: editing.doctorId, boxId: editing.boxId, notes: editing.notes, treatmentId: editing.treatment?.id ?? null };
         const res = await fetch(`/api/appointments/${editing.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           // Un sobrecupo puede seguir encima de otra cita al moverlo; si cae en un hueco libre, queda normal.
-          body: JSON.stringify({ startAt, endAt, doctorId, boxId, notes: notes.trim() || null, isOverbook: asOverbook || editing.isOverbook === true, resourceIds }),
+          body: JSON.stringify({ startAt, endAt, doctorId, boxId, treatmentId: treatmentId || null, notes: notes.trim() || null, isOverbook: asOverbook || editing.isOverbook === true, resourceIds }),
         });
         const json = await res.json().catch(() => null);
         if (res.status === 409 && json?.overbookable && !asOverbook) return setOverbookOffer(String(json.error ?? ""));
@@ -267,14 +299,13 @@ export default function AppointmentForm({
       }
 
       if (plan) {
-        const t = treatments.find((x) => x.id === planTreatment);
         const res = await fetch("/api/treatment-plans", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             patientId,
-            name: `Plan de ${t?.name ?? "tratamiento"}`,
-            treatmentIds: [planTreatment],
+            name: `Plan de ${treatment?.name ?? "tratamiento"}`,
+            treatmentIds: [treatmentId],
             doctorId,
             boxId,
             firstSessionStartAt: startAt,
@@ -294,7 +325,7 @@ export default function AppointmentForm({
       const res = await fetch("/api/appointments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patientId, doctorId, boxId, startAt, endAt, notes: notes.trim() || null, isOverbook: asOverbook, ...(resourceIds.length ? { resourceIds } : {}) }),
+        body: JSON.stringify({ patientId, doctorId, boxId, treatmentId: treatmentId || null, startAt, endAt, notes: notes.trim() || null, isOverbook: asOverbook, ...(resourceIds.length ? { resourceIds } : {}) }),
       });
       const json = await res.json().catch(() => null);
       if (res.status === 409 && json?.overbookable && !asOverbook) return setOverbookOffer(String(json.error ?? ""));
@@ -314,7 +345,8 @@ export default function AppointmentForm({
     }
   };
 
-  const doctorOptions = ctx.doctors.map((d) => ({ value: d.id, label: d.name, hint: d.profession ?? undefined }));
+  const able = treatment?.area && areaKeys.includes(treatment.area) ? ctx.doctors.filter((d) => d.area.key === treatment.area || d.id === doctorId) : ctx.doctors;
+  const doctorOptions = able.map((d) => ({ value: d.id, label: d.name, hint: d.profession ?? undefined }));
   const boxOptions = ctx.boxes.map((b) => ({ value: b.id, label: b.name, hint: b.maintenance ? "En mantención" : undefined }));
   const resourceChoices = ctx.resources ?? [];
   const toggleResource = (id: string) => setResourceIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
@@ -325,6 +357,23 @@ export default function AppointmentForm({
       onClose={close}
       title={editing ? "Reprogramar o cambiar la cita" : "Agendar una cita"}
       description={editing ? patientName(editing) : "Busca al paciente por nombre o RUT. Si no existe, agrégalo aquí mismo."}
+      notice={
+        overbookOffer !== null ? (
+          <div role="alert" className="rounded-xl border border-line bg-warning-soft px-3 py-3 text-sm text-ink">
+            <p className="font-semibold">Ese horario ya está ocupado</p>
+            <p className="mt-1 text-ink-2">
+              {overbookOffer.replace(/^Conflicto de (agenda|cita)[.:]?\s*/i, "")} Puedes agendarla igual como <strong>sobrecupo</strong>: quedará marcada en la agenda.
+              {overbookMax > 0 ? ` Máximo ${overbookMax} sobrecupo${overbookMax === 1 ? "" : "s"} por profesional al día.` : ""}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" loading={saving} onClick={() => void save(true)}>Agendar como sobrecupo</Button>
+              <Button size="sm" variant="ghost" onClick={() => setOverbookOffer(null)}>Elegir otro horario</Button>
+            </div>
+          </div>
+        ) : error ? (
+          <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>
+        ) : null
+      }
       footer={
         <>
           <Button variant="ghost" onClick={close}>Cancelar</Button>
@@ -382,18 +431,34 @@ export default function AppointmentForm({
           </div>
         )}
 
+        {ctx.treatments.length ? (
+          <Field label="¿A qué viene?" optional hint={treatment ? undefined : "Así Cobrar ya trae el precio."}>
+            <Select
+              value={treatmentId}
+              onChange={pickTreatment}
+              placeholder="Elige"
+              searchable={treatmentOptions.length > 8}
+              options={[{ value: "", label: "Sin definir" }, ...treatmentOptions.map((t) => ({ value: t.id, label: t.name, hint: formatCLP(t.price) }))]}
+            />
+          </Field>
+        ) : null}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Profesional"><Select value={doctorId} onChange={setDoctorId} options={doctorOptions} placeholder="Elige" /></Field>
+          <Field label="Profesional"><Select value={doctorId} onChange={pickDoctor} options={doctorOptions} placeholder="Elige" /></Field>
           <Field label="Box"><Select value={boxId} onChange={setBoxId} options={boxOptions} placeholder="Elige" /></Field>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Día"><DateField value={date} onChange={setDate} allowClear={false} /></Field>
-          <Field label="Hora" hint={busyLabel.size ? "Las horas marcadas chocan con otra cita." : undefined}><Select value={time} onChange={setTime} options={slots.map((s) => ({ value: s, label: s, hint: busyLabel.get(s) }))} placeholder="Elige" /></Field>
+          <Field label="Hora" hint={busyLabel.size ? "Las marcadas chocan con otra cita o son fuera de su horario." : undefined}><Select value={time} onChange={setTime} options={slots.map((s) => ({ value: s, label: s, hint: busyLabel.get(s) }))} placeholder="Elige" /></Field>
         </div>
+        {dayOff && doctor ? (
+          <p role="status" className="rounded-xl bg-warning-soft px-3 py-2 text-sm text-ink">
+            {doctor.name} no atiende los {DAY_NAMES[weekdayOf(date)].replace(/([^s])$/, "$1s")}. Puedes agendar igual si ya lo conversaron.
+          </p>
+        ) : null}
         <fieldset>
           <legend className="mb-2 text-sm font-medium text-ink">Duración</legend>
           <div className="flex flex-wrap gap-2">
-            {DURATIONS.map((d) => <Chip key={d} label={`${d} min`} selected={duration === d} onClick={() => setDuration(d)} />)}
+            {Array.from(new Set([...DURATIONS, usual, duration])).sort((a, b) => a - b).map((d) => <Chip key={d} label={`${d} min`} selected={duration === d} onClick={() => { setOwnDuration(true); setDuration(d); }} />)}
           </div>
         </fieldset>
         {resourceChoices.length > 0 && !plan ? (
@@ -426,31 +491,13 @@ export default function AppointmentForm({
               </span>
             </label>
             {plan ? (
-              <div className="mt-3 flex flex-col gap-3">
-                <Field label="Tratamiento"><Select value={planTreatment} onChange={setPlanTreatment} options={treatments.map((t) => ({ value: t.id, label: t.name, hint: formatCLP(t.price) }))} placeholder="Elige" /></Field>
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label="Sesiones"><Input inputMode="numeric" value={sessions} onChange={(e) => setSessions(e.target.value.replace(/\D/g, ""))} /></Field>
-                  <Field label="Cada cuántos días"><Input inputMode="numeric" value={every} onChange={(e) => setEvery(e.target.value.replace(/\D/g, ""))} /></Field>
-                </div>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <Field label="Sesiones"><Input inputMode="numeric" value={sessions} onChange={(e) => setSessions(e.target.value.replace(/\D/g, ""))} /></Field>
+                <Field label="Cada cuántos días"><Input inputMode="numeric" value={every} onChange={(e) => setEvery(e.target.value.replace(/\D/g, ""))} /></Field>
               </div>
             ) : null}
           </div>
         ) : null}
-
-        {overbookOffer !== null ? (
-          <div role="alert" className="rounded-xl border border-line bg-warning-soft px-3 py-3 text-sm text-ink">
-            <p className="font-semibold">Ese horario ya está ocupado</p>
-            <p className="mt-1 text-ink-2">
-              {overbookOffer.replace(/^Conflicto de (agenda|cita)[.:]?\s*/i, "")} Puedes agendarla igual como <strong>sobrecupo</strong>: quedará marcada en la agenda.
-              {overbookMax > 0 ? ` Máximo ${overbookMax} sobrecupo${overbookMax === 1 ? "" : "s"} por profesional al día.` : ""}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button size="sm" loading={saving} onClick={() => void save(true)}>Agendar como sobrecupo</Button>
-              <Button size="sm" variant="ghost" onClick={() => setOverbookOffer(null)}>Elegir otro horario</Button>
-            </div>
-          </div>
-        ) : null}
-        {error ? <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
       </div>
     </SidePanel>
   );

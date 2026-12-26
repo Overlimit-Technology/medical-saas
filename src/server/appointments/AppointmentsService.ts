@@ -55,6 +55,8 @@ const appointmentInclude = {
   // Solo los datos publicos del doctor: nunca permisos, rol ni credenciales.
   doctor: { select: { id: true, email: true, profile: { select: { firstName: true, lastName: true } } } },
   box: true,
+  // A qué viene (opcional): con esto Cobrar abre con el tratamiento y el precio puestos.
+  treatment: { select: { id: true, name: true } },
   // PA11: salas y equipos que reserva la cita.
   resources: { select: { resource: { select: { id: true, name: true, kind: true } } } },
   treatmentPlan: {
@@ -166,6 +168,8 @@ export type AppointmentInput = {
   patientId: string;
   doctorId: string;
   boxId: string;
+  /** A qué viene: un tratamiento de la clínica. */
+  treatmentId?: string | null;
   treatmentPlanId?: string | null;
   planSessionIndex?: number | null;
   startAt: Date;
@@ -271,15 +275,20 @@ export class AppointmentsService {
         treatmentPlanId: input.treatmentPlanId,
       });
     }
+    await this.ensureTreatment(input.clinicId, input.treatmentId);
     const { isOverbook } = await this.assertNoConflicts(input);
     // Sesión 9 (B-11): no se agenda a un profesional en vacaciones aprobadas.
     await VacationsService.assertNotOnVacation(input.clinicId, input.doctorId, input.startAt);
     // PA01: feriados y cierres de la sede.
     await HolidayService.assertOpen(input.clinicId, input.startAt);
     await this.assertNoEventConflict(input);
-    // PA11: box en mantención, y salas o equipos libres (los del plan se eligen solos entre sus alternativas).
+    // PA11: box en mantención, y salas o equipos libres (los que pide el tratamiento o el plan se eligen solos).
     await this.assertBoxAvailable(input.boxId);
-    const required = input.treatmentPlanId ? await this.planRequirements(input.treatmentPlanId) : [];
+    const required = input.treatmentPlanId
+      ? await this.planRequirements(input.treatmentPlanId)
+      : input.treatmentId
+        ? await ResourceService.requirementsFor(prisma, [input.treatmentId])
+        : [];
     const resolved = await ResourceService.resolve(prisma, { clinicId: input.clinicId, startAt: input.startAt, endAt: input.endAt, required, explicit: input.resourceIds });
     if (!resolved.ok) throw new AppointmentConflictError(resolved.message, false);
 
@@ -289,6 +298,7 @@ export class AppointmentsService {
         patientId: input.patientId,
         doctorId: input.doctorId,
         boxId: input.boxId,
+        treatmentId: input.treatmentId || null,
         treatmentPlanId: input.treatmentPlanId ?? null,
         planSessionIndex:
           input.planSessionIndex !== null && input.planSessionIndex !== undefined
@@ -376,13 +386,16 @@ export class AppointmentsService {
     // PA11: al cambiar de box, que no esté en mantención; al mover la cita o cambiar sus recursos, que sigan libres.
     if (input.boxId !== undefined && input.boxId !== current.boxId) await this.assertBoxAvailable(next.boxId);
     const timeChanged = next.startAt.getTime() !== current.startAt.getTime() || next.endAt.getTime() !== current.endAt.getTime();
+    const newTreatment = input.treatmentId && input.treatmentId !== current.treatmentId ? input.treatmentId : null;
+    if (newTreatment) await this.ensureTreatment(clinicId, newTreatment);
     let nextResources: string[] | null = null;
-    if (input.resourceIds !== undefined || timeChanged) {
+    if (input.resourceIds !== undefined || timeChanged || newTreatment) {
       const currentIds = (await prisma.appointmentResource.findMany({ where: { appointmentId: id }, select: { resourceId: true } })).map((r) => r.resourceId);
       const explicit = input.resourceIds ?? currentIds;
-      const resolved = await ResourceService.resolve(prisma, { clinicId, startAt: next.startAt, endAt: next.endAt, explicit, excludeAppointmentId: id });
+      const required = newTreatment ? await ResourceService.requirementsFor(prisma, [newTreatment]) : undefined;
+      const resolved = await ResourceService.resolve(prisma, { clinicId, startAt: next.startAt, endAt: next.endAt, required, explicit, excludeAppointmentId: id });
       if (!resolved.ok) throw new AppointmentConflictError(resolved.message, false);
-      if (input.resourceIds !== undefined) nextResources = resolved.resourceIds;
+      if (input.resourceIds !== undefined || newTreatment) nextResources = resolved.resourceIds;
     }
 
     const item = await prisma.appointment.update({
@@ -396,6 +409,7 @@ export class AppointmentsService {
         status: toAppointmentStatus(input.status),
         paymentStatus: toPaymentStatus(input.paymentStatus),
         notes: input.notes ?? undefined,
+        treatmentId: input.treatmentId === undefined ? undefined : input.treatmentId || null,
         attentionTypeKey: input.attentionTypeKey === undefined ? undefined : input.attentionTypeKey || null,
         isOverbook,
         // Si la cita cambia de hora, el recordatorio ya enviado no vale: el cron vuelve a enviarlo.
@@ -683,6 +697,12 @@ export class AppointmentsService {
     }
     await this.assertOverbookLimit(input, config);
     return { isOverbook: true };
+  }
+
+  /** El motivo tiene que ser un tratamiento de esta clínica. */
+  private static async ensureTreatment(clinicId: string, treatmentId: string | null | undefined) {
+    if (!treatmentId) return;
+    if (!(await prisma.treatment.count({ where: { id: treatmentId, clinicId } }))) throw new Error("Ese tratamiento ya no está en la clínica. Elige otro.");
   }
 
   /** PA11: un box en mantención no se agenda. */

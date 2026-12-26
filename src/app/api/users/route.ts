@@ -5,6 +5,8 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { uniqueFields } from "@/lib/uniqueFields";
+import { weekOf } from "@/lib/clinic/hours";
+import { readOwnHours } from "@/lib/clinic/ownHours";
 import { generatePassword, hashPassword } from "@/lib/password";
 import { normalizeId } from "@/lib/normalize";
 import { ClinicsService } from "@/server/clinics/ClinicsService";
@@ -123,21 +125,27 @@ export async function GET() {
       include: {
         profile: true,
         doctorProfile: { include: { profession: { select: { id: true, name: true } } } },
+        clinicMemberships: { where: { clinicId: session.clinicId }, select: { weeklyHours: true, visitMinutes: true } },
       },
       orderBy: { createdAt: "desc" },
+    });
+    const clinic = await prisma.clinic.findUnique({
+      where: { id: session.clinicId },
+      select: { weeklyHours: true, openingTime: true, closingTime: true, settings: { select: { bookingSlotMinutes: true } } },
     });
 
     // QA sesión 10 (mínimo acceso): RUN, teléfono y firma del personal solo para el Administrador.
     const admin = session.role === "ADMIN" || session.isSuperAdmin === true;
+    const people = items.map(({ clinicMemberships: [here], ...u }) => ({ ...u, weeklyHours: readOwnHours(here?.weeklyHours), visitMinutes: here?.visitMinutes ?? null }));
     const visible = admin
-      ? items
-      : items.map((u) => ({
+      ? people
+      : people.map((u) => ({
           ...u,
           profile: u.profile ? { ...u.profile, rut: null, phone: null, signatureUrl: null } : null,
           doctorProfile: u.doctorProfile ? { ...u.doctorProfile, rut: null, rutNormalized: null } : null,
         }));
 
-    return NextResponse.json({ ok: true, items: visible });
+    return NextResponse.json({ ok: true, items: visible, clinic: { week: weekOf(clinic), minutes: clinic?.settings?.bookingSlotMinutes ?? 30 } });
   } catch (error) {
     return apiError(error, "No se pudieron cargar los usuarios.");
   }

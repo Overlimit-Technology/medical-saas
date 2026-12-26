@@ -49,14 +49,14 @@ export async function POST(req: Request, { params }: { params: { key: string } }
 
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Datos invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Faltan datos o no son válidos." }, { status: 400 });
     }
 
     const clinic = await BookingService.resolveClinic(params.key);
 
     if (!consumeDaily(clinic.clinicId)) {
       return NextResponse.json(
-        { ok: false, error: "El asistente no esta disponible hoy. Elige la hora manualmente." },
+        { ok: false, error: "El asistente no está disponible hoy. Elige la hora manualmente." },
         { status: 429 }
       );
     }

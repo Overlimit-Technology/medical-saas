@@ -3,6 +3,7 @@ import { apiError } from "@/server/http/apiError";
 import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { DoctorsService } from "@/server/doctors/DoctorsService";
+import { readOwnHours } from "@/lib/clinic/ownHours";
 import { prisma } from "@/lib/prisma";
 
 const doctorUpdateSchema = z.object({
@@ -14,6 +15,9 @@ const doctorUpdateSchema = z.object({
   professionId: z.string().min(1).optional().nullable(),
   professionName: z.string().trim().max(60).optional().nullable(),
   clinicIds: z.array(z.string()).optional(),
+  // Cuándo atiende en esta sede (null = igual que la clínica) y cuánto duran sus citas.
+  weeklyHours: z.unknown().optional(),
+  visitMinutes: z.number().int().min(5).max(480).nullable().optional(),
 });
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
@@ -56,8 +60,15 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       return NextResponse.json({ ok: false, error: "Revisa los datos: hay uno que no es válido." }, { status: 400 });
     }
 
-    const item = await DoctorsService.update(params.id, session.clinicId, parsed.data, session.userId);
-    return NextResponse.json({ ok: true, item });
+    const { weeklyHours, visitMinutes, ...data } = parsed.data;
+    let outside: { count: number; first: string } | null = null;
+    if (weeklyHours !== undefined || visitMinutes !== undefined) {
+      const hours = readOwnHours(weeklyHours);
+      if (weeklyHours && !hours) return NextResponse.json({ ok: false, error: "Deja al menos un día con hora de inicio y de término." }, { status: 400 });
+      outside = await DoctorsService.setSchedule(params.id, session.clinicId, { hours: weeklyHours === undefined ? undefined : hours, minutes: visitMinutes }, session.userId);
+    }
+    const item = await DoctorsService.update(params.id, session.clinicId, data, session.userId);
+    return NextResponse.json({ ok: true, item, outside });
   } catch (error) {
     return apiError(error, "No se pudieron guardar los datos.");
   }

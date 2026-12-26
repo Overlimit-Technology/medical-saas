@@ -8,6 +8,8 @@ export const dynamic = "force-dynamic";
 
 const querySchema = z.object({
   doctorId: z.string().min(1).max(60).optional(),
+  // Con «cualquier profesional»: qué atención necesita.
+  area: z.string().min(1).max(80).optional(),
   from: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -25,16 +27,18 @@ export async function GET(req: Request, { params }: { params: { key: string } })
     const url = new URL(req.url);
     const parsed = querySchema.safeParse({
       doctorId: url.searchParams.get("doctorId") ?? undefined,
+      area: url.searchParams.get("area") || undefined,
       from: url.searchParams.get("from") ?? undefined,
       days: url.searchParams.get("days") ?? undefined,
     });
     if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Parametros invalidos." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "No entendimos la búsqueda. Vuelve a cargar la página." }, { status: 400 });
     }
 
     const clinic = await BookingService.resolveClinic(params.key);
     const slots = await BookingService.getSlots(clinic, {
       doctorId: parsed.data.doctorId,
+      area: parsed.data.area,
       fromDate: parsed.data.from,
       days: parsed.data.days,
     });

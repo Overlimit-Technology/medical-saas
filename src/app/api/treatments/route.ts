@@ -4,6 +4,8 @@ import { z } from "zod";
 import { requireClinicSession, requireRole } from "@/server/auth/requireSession";
 import { requireAction } from "@/server/auth/requireAction";
 import { TreatmentsService } from "@/server/treatments/TreatmentsService";
+import { DoctorsService } from "@/server/doctors/DoctorsService";
+import { areaOf, areasIn } from "@/lib/booking/areas";
 import { normalizeDeposit } from "@/lib/payments/deposit";
 
 const createTreatmentSchema = z.object({
@@ -16,6 +18,8 @@ const createTreatmentSchema = z.object({
   // 3.2: abono al reservar en línea.
   depositMode: z.enum(["FIXED", "PERCENT"]).nullable().optional(),
   depositValue: z.number().int().min(1).max(10_000_000).nullable().optional(),
+  // Quién lo hace: la atención de src/lib/booking/areas.ts, o null para cualquiera.
+  area: z.string().trim().min(1).max(80).nullable().optional(),
 });
 
 export async function GET() {
@@ -23,8 +27,9 @@ export async function GET() {
     const session = await requireClinicSession();
     requireRole(session, ["ADMIN"], "TREATMENTS");
 
-    const items = await TreatmentsService.list(session.clinicId);
-    return NextResponse.json({ ok: true, items });
+    const [items, doctors] = await Promise.all([TreatmentsService.list(session.clinicId), DoctorsService.list(session.clinicId)]);
+    const areas = areasIn(doctors.map((d) => ({ area: areaOf(d.doctorProfile) }))).map(({ key, name }) => ({ key, name }));
+    return NextResponse.json({ ok: true, items, areas });
   } catch (error) {
     return apiError(error, "No se pudieron cargar los tratamientos.");
   }

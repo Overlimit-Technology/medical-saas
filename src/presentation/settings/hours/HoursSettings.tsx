@@ -113,6 +113,15 @@ export default function HoursSettings() {
           ) : null}
 
           <WeekCard week={base.week} onChange={changeWeek} disabled={!base.canEdit} />
+          {base.canEdit ? (
+            <p className="px-1 text-[14.5px] text-ink-2">
+              ¿Alguien del equipo atiende otros días u horas? Ponlo tocando su nombre en{" "}
+              <Link href="/equipo" className="font-semibold text-accent-deep underline-offset-2 hover:underline">
+                Personas y permisos
+              </Link>
+              .
+            </p>
+          ) : null}
 
           <ToggleCard
             icon={PartyPopper}

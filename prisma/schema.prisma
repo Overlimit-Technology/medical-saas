@@ -603,6 +603,10 @@ model ClinicMembership {
   crmDashboardLayout Json?
   // Menú lateral de esta persona en esta sede: fijados, ocultos y orden. null = el inicial de su cargo. Ver src/lib/menu.ts.
   menuLayout         Json?
+  // Días y horas en que atiende aquí: { week, pause }. null = los de la clínica. Ver src/lib/clinic/ownHours.ts.
+  weeklyHours        Json?
+  // Cuánto duran sus citas (null = lo de la clínica).
+  visitMinutes       Int?
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
 
@@ -751,6 +755,8 @@ model Appointment {
   notes            String?
   // Tipo de atencion que dejo elegido recepcion (clave del catalogo o "custom:<id>").
   attentionTypeKey String?
+  // A qué viene la persona: con esto Cobrar ya trae el tratamiento y el precio.
+  treatmentId      String?
   // Sobrecupo: cita agendada a proposito encima de otra del mismo profesional/box.
   isOverbook       Boolean           @default(false)
   createdBy        String?
@@ -787,6 +793,7 @@ model Appointment {
   doctor             User                  @relation("AppointmentDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
   box                Box                   @relation(fields: [boxId], references: [id], onDelete: Restrict)
   groupSession       GroupSession?         @relation(fields: [groupSessionId], references: [id], onDelete: SetNull)
+  treatment          Treatment?            @relation(fields: [treatmentId], references: [id], onDelete: SetNull)
   treatmentPlan      TreatmentPlan?        @relation(fields: [treatmentPlanId], references: [id], onDelete: SetNull)
   createdByUser      User?                 @relation("AppointmentCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
   clinicalVisits     ClinicalVisit[]
@@ -804,6 +811,7 @@ model Appointment {
   @@index([patientId, startAt])
   @@index([treatmentPlanId, startAt])
   @@index([groupSessionId])
+  @@index([treatmentId])
   @@index([clinicId, arrivedAt])
   @@index([clinicId, updatedAt])
 }
@@ -957,8 +965,11 @@ model Treatment {
   depositValue     Int?
   // La clínica dejó de ofrecerlo: no aparece para elegir, pero sigue en el historial de quienes se lo hicieron.
   isActive         Boolean @default(true)
+  // Quién lo hace (src/lib/booking/areas.ts). null = cualquier profesional.
+  area             String?
 
   clinic            Clinic?                  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  appointments      Appointment[]
   patientTreatments PatientTreatment[]
   treatmentPlans    TreatmentPlanTreatment[]
   resources         TreatmentResource[]
@@ -3588,6 +3599,8 @@ model WaitlistEntry {
   patientId           String
   /// null = cualquier profesional
   doctorId            String?
+  /// Con «cualquier profesional»: de qué atención (src/lib/booking/areas.ts). null = de cualquiera.
+  area                String?
   /// Rango de fechas (YYYY-MM-DD, hora de Chile)
   fromDate            String
   toDate              String

@@ -16,6 +16,8 @@ const updateTreatmentSchema = z.object({
   // 3.2: abono al reservar en línea.
   depositMode: z.enum(["FIXED", "PERCENT"]).nullable().optional(),
   depositValue: z.number().int().min(1).max(10_000_000).nullable().optional(),
+  // Quién lo hace: la atención de src/lib/booking/areas.ts, o null para cualquiera.
+  area: z.string().trim().min(1).max(80).nullable().optional(),
 });
 
 export async function PUT(req: Request, { params }: { params: { id: string } }) {

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Hourglass, Loader2, Send, Trash2, UserPlus } from "lucide-react";
 import { Button, DateField, Field, Input, Select, SidePanel, Textarea, useToast } from "@/presentation/ui";
 import { useClinicEvents } from "@/presentation/recepcion/useClinicEvents";
+import { areasIn, type Area } from "@/lib/booking/areas";
 
 /**
  * PA16 · Lista de espera de la sede: inscribir pacientes que quieren una hora antes, verlos por día y ofrecerles a mano
@@ -25,7 +26,8 @@ type Entry = {
   status: string;
 };
 type PatientHit = { id: string; firstName: string; lastName: string; run?: string | null };
-type Slot = { doctorId: string; time: string; startAt: string };
+type Slot = { doctorId: string; time: string; startAt: string; minutes: number };
+type Doctors = Array<{ id: string; name: string; area?: Area }>;
 
 const PREF: Record<string, string> = { any: "Cualquier hora", morning: "Mañana", afternoon: "Tarde" };
 const PRIORITY: Record<number, string> = { 0: "Normal", 1: "Alta", 2: "Urgente" };
@@ -55,7 +57,7 @@ function WaitlistPanelInner({
   open: boolean;
   onClose: () => void;
   date: string;
-  doctors: Array<{ id: string; name: string }>;
+  doctors: Doctors;
   onChanged: () => void;
 }) {
   const toast = useToast();
@@ -180,7 +182,7 @@ function WaitlistPanelInner({
 export function WaitlistAddButton({ patient }: { patient: PatientHit }) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
-  const [doctors, setDoctors] = useState<Array<{ id: string; name: string }> | null>(null);
+  const [doctors, setDoctors] = useState<Doctors | null>(null);
   useEffect(() => {
     if (!open || doctors) return;
     fetch("/api/agenda/contexto", { cache: "no-store" })
@@ -222,7 +224,7 @@ function AddForm({
   onSaved,
 }: {
   date: string;
-  doctors: Array<{ id: string; name: string }>;
+  doctors: Doctors;
   fixedPatient?: PatientHit;
   onCancel: () => void;
   onSaved: () => void;
@@ -230,7 +232,10 @@ function AddForm({
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<PatientHit[] | null>(null);
   const [patient, setPatient] = useState<PatientHit | null>(fixedPatient ?? null);
-  const [doctorId, setDoctorId] = useState("");
+  // «Cualquiera» es siempre alguien de la misma atención: una hora de psicología no le sirve a quien espera kinesiología.
+  const areas = areasIn(doctors.flatMap((d) => (d.area ? [{ area: d.area }] : [])));
+  const anyone = areas.length > 1 ? areas.map((a) => ({ value: `area:${a.key}`, label: `Cualquiera de ${a.name}` })) : [{ value: "", label: "Cualquiera" }];
+  const [doctorId, setDoctorId] = useState(anyone.length === 1 ? "" : "none");
   const [fromDate, setFromDate] = useState(date);
   const [toDate, setToDate] = useState(date);
   const [pref, setPref] = useState("any");
@@ -253,6 +258,7 @@ function AddForm({
 
   const save = async () => {
     if (!patient) return setError("Elige un paciente.");
+    if (doctorId === "none") return setError("Elige con quién quiere la hora.");
     if (!fromDate || !toDate) return setError("Indica desde y hasta qué día le sirve.");
     setSaving(true);
     setError(null);
@@ -260,7 +266,7 @@ function AddForm({
       const res = await fetch("/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patientId: patient.id, doctorId: doctorId || null, fromDate, toDate, timePreference: pref, priority: Number(priority), notes: notes.trim() || null }),
+        body: JSON.stringify({ patientId: patient.id, ...(doctorId.startsWith("area:") ? { doctorId: null, area: doctorId.slice(5) } : { doctorId: doctorId || null }), fromDate, toDate, timePreference: pref, priority: Number(priority), notes: notes.trim() || null }),
       });
       const j = await res.json().catch(() => null);
       if (!res.ok || !j?.ok) throw new Error(j?.error ?? "No se pudo inscribir.");
@@ -298,7 +304,7 @@ function AddForm({
         </ul>
       ) : null}
       <Field label="Profesional">
-        <Select value={doctorId} onChange={setDoctorId} options={[{ value: "", label: "Cualquiera" }, ...doctors.map((d) => ({ value: d.id, label: d.name }))]} />
+        <Select value={doctorId} onChange={setDoctorId} placeholder="Elige" options={[...anyone, ...doctors.map((d) => ({ value: d.id, label: d.name, hint: d.area?.name }))]} />
       </Field>
       <div className="grid grid-cols-2 gap-2">
         <Field label="Desde">
@@ -328,10 +334,9 @@ function AddForm({
   );
 }
 
-function OfferPicker({ entryId, date, doctors, onSent }: { entryId: string; date: string; doctors: Array<{ id: string; name: string }>; onSent: (sent: boolean) => void }) {
+function OfferPicker({ entryId, date, doctors, onSent }: { entryId: string; date: string; doctors: Doctors; onSent: (sent: boolean) => void }) {
   const [day, setDay] = useState(date);
   const [slots, setSlots] = useState<Slot[] | null>(null);
-  const [minutes, setMinutes] = useState(30);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState<string | null>(null);
 
@@ -345,7 +350,6 @@ function OfferPicker({ entryId, date, doctors, onSent }: { entryId: string; date
         if (cancelled) return;
         if (!j?.ok) throw new Error(j?.error ?? "No se pudieron cargar las horas.");
         setSlots(j.slots);
-        setMinutes(j.minutes ?? 30);
       })
       .catch((e) => !cancelled && setError(e instanceof Error ? e.message : "No se pudieron cargar las horas."));
     return () => {
@@ -360,7 +364,7 @@ function OfferPicker({ entryId, date, doctors, onSent }: { entryId: string; date
       const res = await fetch(`/api/waitlist/${entryId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ startAt: s.startAt, doctorId: s.doctorId, minutes }),
+        body: JSON.stringify({ startAt: s.startAt, doctorId: s.doctorId, minutes: s.minutes }),
       });
       const j = await res.json().catch(() => null);
       if (!res.ok || !j?.ok) throw new Error(j?.error ?? "No se pudo enviar la oferta.");

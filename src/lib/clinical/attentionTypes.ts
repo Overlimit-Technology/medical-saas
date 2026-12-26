@@ -1094,6 +1094,9 @@ export function fieldIdsOf(type: Pick<AttentionTypeDef, "blocks" | "noteFormat">
 
 export const findDefaultType = (key: string) => DEFAULT_ATTENTION_TYPES.find((t) => t.key === key) ?? null;
 
+/** Donde la primera ficha de la lista no es la más común: la mayoría de las consultas de ginecología no son de embarazo. */
+const USUAL: Partial<Record<SpecialtyKey, string>> = { matroneria: "matroneria.ginecologico" };
+
 /**
  * La tarjeta mas probable: la que preselecciono recepcion; si no, la primera vez cuando el paciente
  * no tiene atenciones previas con esta especialidad; si no, el mismo tipo de seguimiento de la ultima vez
@@ -1102,9 +1105,11 @@ export const findDefaultType = (key: string) => DEFAULT_ATTENTION_TYPES.find((t)
 export function suggestType(types: AttentionTypeDef[], opts: { preselected?: string | null; previousVisits: number; lastTypeKey?: string | null; specialty?: SpecialtyKey }) {
   const visible = types;
   if (opts.preselected && visible.some((t) => t.key === opts.preselected)) return opts.preselected;
-  if (opts.previousVisits === 0) return visible.find((t) => t.kind === "first")?.key ?? visible[0]?.key ?? null;
+  const usual = opts.specialty ? visible.find((t) => t.key === USUAL[opts.specialty as SpecialtyKey])?.key : undefined;
+  if (opts.previousVisits === 0) return usual ?? visible.find((t) => t.kind === "first")?.key ?? visible[0]?.key ?? null;
   // Si la última vez se usó una ficha general, se propone la de su especialidad.
   const last = visible.find((t) => t.key === opts.lastTypeKey && (t.custom || !opts.specialty || t.specialty === opts.specialty));
   if (last && last.kind !== "first" && last.kind !== "closure") return last.key;
+  if (!last && usual) return usual;
   return visible.find((t) => t.kind === "followup")?.key ?? visible[0]?.key ?? null;
 }

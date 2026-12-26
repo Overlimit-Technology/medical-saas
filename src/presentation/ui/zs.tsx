@@ -27,7 +27,7 @@ export const zs = {
   small: "text-[13px] leading-normal text-slate-500",
   text: "text-[14.5px] leading-relaxed text-slate-600",
   input:
-    "min-h-12 w-full rounded-xl border border-white/80 bg-white/70 px-4 py-[11px] text-[15px] text-slate-900 shadow-[inset_0_1px_2px_rgba(13,27,42,.06)] outline-none transition duration-200 placeholder:text-slate-500 hover:bg-white/85 focus:border-accent focus:bg-white focus:ring-[3px] focus:ring-accent/25",
+    "min-h-12 w-full rounded-xl border border-field bg-white/70 px-4 py-[11px] text-[15px] text-slate-900 shadow-[inset_0_1px_2px_rgba(13,27,42,.06)] outline-none transition duration-200 placeholder:text-slate-500 hover:bg-white/85 focus:border-accent focus:bg-white focus:ring-[3px] focus:ring-accent/25",
   link: "inline-flex items-center gap-1.5 font-display text-sm font-semibold text-accent-strong [&>svg]:transition-transform hover:[&>svg]:translate-x-1",
   btn: {
     base: "relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border font-display font-medium outline-none transition-[transform,box-shadow,background-color,color,border-color] duration-200 [transition-timing-function:cubic-bezier(.22,1,.36,1)] focus-visible:ring-[3px] focus-visible:ring-accent/40 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45",

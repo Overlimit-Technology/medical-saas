@@ -1,6 +1,8 @@
 import { professionalName } from "@/lib/people/professionalName";
 import type { BadgeTone } from "@/presentation/ui";
+import type { Area } from "@/lib/booking/areas";
 import type { WeekHours } from "@/lib/clinic/hours";
+import type { OwnHours } from "@/lib/clinic/ownHours";
 
 export type AgendaStatus = "SCHEDULED" | "CONFIRMED" | "COMPLETED" | "NO_SHOW" | "CANCELLED";
 
@@ -19,6 +21,8 @@ export type AgendaAppointment = {
   patient: { id: string; firstName: string; lastName: string; run?: string; phone?: string | null };
   doctor: { id: string; email: string; profile: { firstName: string; lastName: string } | null };
   box: { id: string; name: string };
+  /** A qué viene. */
+  treatment?: { id: string; name: string } | null;
   treatmentPlan: { name: string; sessionIndex: number | null; totalSessions: number } | null;
   /** Sobrecupo: cita agendada a propósito encima de otra del mismo profesional o box. */
   isOverbook?: boolean;
@@ -47,7 +51,12 @@ export type AgendaContext = {
   boxes: { id: string; name: string; maintenance?: boolean }[];
   /** PA11: salas y equipos reservables de la sede (los boxes van aparte). */
   resources?: { id: string; name: string; kind: "ROOM" | "EQUIPMENT"; status: "ACTIVE" | "MAINTENANCE"; overdue?: boolean }[];
-  doctors: { id: string; name: string; profession: string | null }[];
+  /** `hours`: sus días y horas (null = los de la clínica). `minutes`: cuánto duran sus citas (null = lo de la clínica). */
+  doctors: { id: string; name: string; profession: string | null; area: Area; hours: OwnHours | null; minutes: number | null }[];
+  /** Cuánto dura una cita en la clínica. */
+  visitMinutes: number;
+  /** A qué puede venir la persona. `area`: quién lo hace (null = cualquiera). */
+  treatments: { id: string; name: string; price: number; area: string | null }[];
   me: { id: string; role: string };
   /** Vacaciones aprobadas (días AAAA-MM-DD, inclusive): bloquean el carril del profesional. */
   vacations: { userId: string; startDate: string; endDate: string }[];

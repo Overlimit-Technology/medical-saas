@@ -13,6 +13,7 @@ import { publish } from "@/server/realtime/bus";
 import { actionLinkHtml, dayActionLink } from "@/server/appointments/actionLink";
 import { formatChile } from "@/lib/chileTime";
 import { professionalName } from "@/lib/people/professionalName";
+import { afterResponse } from "@/server/http/afterResponse";
 
 const appointmentCreateSchema = z.object({
   patientId: z.string().min(1),
@@ -30,6 +31,8 @@ const appointmentCreateSchema = z.object({
   paymentStatus: z.string().optional(),
   notes: z.string().optional().nullable(),
   attentionTypeKey: z.string().max(80).optional().nullable(),
+  // A qué viene: un tratamiento de la clínica.
+  treatmentId: z.string().min(1).max(64).optional().nullable(),
   isOverbook: z.boolean().optional(),
   // PA11: salas y equipos elegidos a mano.
   resourceIds: z.array(z.string().min(1).max(64)).max(10).optional(),
@@ -140,6 +143,7 @@ export async function POST(req: Request) {
         paymentStatus: parsed.data.paymentStatus,
         notes: parsed.data.notes,
         attentionTypeKey: parsed.data.attentionTypeKey ?? null,
+        treatmentId: parsed.data.treatmentId ?? null,
         isOverbook: parsed.data.isOverbook === true,
         resourceIds: parsed.data.resourceIds,
         createdBy: session.userId,
@@ -194,9 +198,9 @@ export async function POST(req: Request) {
       internalAlertWarning = error instanceof Error ? error.message : "No se pudo generar la alerta interna.";
     }
 
-    // Email de confirmacion al paciente — fire-and-forget, nunca bloquea la respuesta
+    // Correo de confirmación al paciente: nunca hace esperar a quien agenda.
     if (item.patient.email) {
-      void (async () => {
+      afterResponse(async () => {
         try {
           const origin = new URL(req.url).origin;
           const clinicLabel = await resolveSingleClinicLabel(session.clinicId);
@@ -214,7 +218,7 @@ export async function POST(req: Request) {
         } catch {
           // No interrumpir el flujo si falla el email
         }
-      })();
+      });
     }
 
     await publish(session.clinicId, "appointments");

@@ -19,6 +19,7 @@ import { capitalize, longDateLabel, timeRangeLabel } from "@/lib/events/format";
 import { sendEmail } from "@/server/notifications/email";
 import { activeCampaigns, campaignIdFor } from "@/server/campaigns/campaignRef";
 import type { SessionContext } from "@/server/auth/requireSession";
+import { afterResponse } from "@/server/http/afterResponse";
 
 /**
  * Eventos de la clínica (al estilo de los eventos de Discord): terapias grupales, charlas, talleres.
@@ -381,7 +382,8 @@ export class EventsService {
     });
 
     if (promoted?.email) {
-      void this.sendConfirmation(origin, reg.event, promoted.occurrenceAt, promoted.email, promoted.firstName, "promoted");
+      const { occurrenceAt, email, firstName } = promoted;
+      afterResponse(() => this.sendConfirmation(origin, reg.event, occurrenceAt, email, firstName, "promoted"));
     }
     return { ok: true, promotedName: promoted ? `${promoted.firstName} ${promoted.lastName}` : null };
   }
@@ -622,7 +624,7 @@ export class EventsService {
       await FlowEngine.emit(e.clinicId, { type: "lead_created", channel: result.newLeadChannel }, result.newLeadId);
     }
     if (email && result.status === "REGISTERED") {
-      void this.sendConfirmation(origin, e, at, email, input.firstName.trim(), "registered");
+      afterResponse(() => this.sendConfirmation(origin, e, at, email, input.firstName.trim(), "registered"));
     }
 
     const endAt = new Date(at.getTime() + (e.endAt.getTime() - e.startAt.getTime()));

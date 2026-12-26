@@ -33,6 +33,8 @@ const appointmentUpdateSchema = z.object({
   paymentMethod: z.enum(["CASH", "DEBIT", "CREDIT", "TRANSFER", "OTHER"]).optional().nullable(),
   notes: z.string().optional().nullable(),
   attentionTypeKey: z.string().max(80).optional().nullable(),
+  // A qué viene: un tratamiento de la clínica.
+  treatmentId: z.string().min(1).max(64).optional().nullable(),
   isOverbook: z.boolean().optional(),
   // PA11: salas y equipos de la cita (reemplaza la lista).
   resourceIds: z.array(z.string().min(1).max(64)).max(10).optional(),
@@ -132,6 +134,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
         parsed.data.paymentNotes !== undefined ||
         parsed.data.notes !== undefined ||
         parsed.data.attentionTypeKey !== undefined ||
+        parsed.data.treatmentId !== undefined ||
         parsed.data.isOverbook !== undefined ||
         parsed.data.resourceIds !== undefined;
 
@@ -156,6 +159,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       status: parsed.data.status,
       notes: parsed.data.notes,
       attentionTypeKey: parsed.data.attentionTypeKey,
+      treatmentId: parsed.data.treatmentId,
       isOverbook: parsed.data.isOverbook,
       resourceIds: parsed.data.resourceIds,
     };
@@ -169,6 +173,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       data.status !== undefined ||
       data.notes !== undefined ||
       data.attentionTypeKey !== undefined ||
+      data.treatmentId !== undefined ||
       data.isOverbook !== undefined ||
       data.resourceIds !== undefined;
 

@@ -25,7 +25,7 @@ export async function listPublicGroupSessions(clinicId: string, now?: Date) {
 
 export async function joinPublicGroupSession(input: { clinic: PublicClinic; sessionId: string; patient: BookingPatientInput; now?: Date }) {
   const { clinic } = input;
-  if (!isValidRun(input.patient.run)) throw new BookingError("El RUN no es valido. Revisa el numero y el digito verificador.");
+  if (!isValidRun(input.patient.run)) throw new BookingError("El RUN no es válido. Revisa el número y el dígito verificador.");
   // Solo sesiones que hoy se ofrecen en la página (marcadas, activas, con cupo y dentro del plazo).
   const offered = (await listPublicGroupSessions(clinic.clinicId, input.now)).find((s) => s.id === input.sessionId);
   if (!offered) throw new BookingError("Esa sesión ya no tiene cupos disponibles. Elige otra.");

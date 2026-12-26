@@ -9,6 +9,7 @@ import { dueGroup } from "@/lib/tasks/dates";
 import { AuditService } from "@/server/audit/AuditService";
 import { sendEmail } from "@/server/notifications/email";
 import { enabledRules, syncTaskRules } from "./rules";
+import { afterResponse } from "@/server/http/afterResponse";
 
 /**
  * Módulo de Tareas (sesión 7). Todo pasa por aquí: lista con visibilidad por permisos y sede,
@@ -201,7 +202,7 @@ export class TareasService {
   static async dueCount(s: TaskSession, now = new Date()) {
     // El contador del menú no espera a recalcular las reglas (era lo que hacía lento /api/shell/summary):
     // se lanzan en segundo plano y el número se actualiza en la próxima consulta.
-    void syncTaskRules(s.clinicId).catch((error) => console.error("[tareas] sync en segundo plano falló", error));
+    afterResponse(() => syncTaskRules(s.clinicId));
     const endToday = chileLocalToDate(chileDateString(new Date(now.getTime() + 86400000)), "00:00");
     const rows = await prisma.task.findMany({
       where: { clinicId: s.clinicId, status: "OPEN", dueAt: { lt: endToday } },

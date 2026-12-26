@@ -955,6 +955,7 @@ html.zs-dragging, html.zs-dragging * { cursor: grabbing !important; user-select:
   --rd-surface: 255 255 255;     /* tarjetas, paneles */
   --rd-surface-2: 238 244 247;   /* zonas hundidas, hover */
   --rd-line: 220 227 232;        /* bordes */
+  --rd-field: 135 149 163;       /* borde de los campos donde se escribe (3:1 sobre blanco) */
   --rd-ink: 13 27 42;            /* texto principal  (#0d1b2a, 17.4:1 sobre blanco) */
   --rd-ink-2: 74 92 109;         /* texto secundario (#4a5c6d, 6.9:1) */
   --rd-ink-3: 93 107 121;        /* texto de ayuda   (#5d6b79, 5.0:1 sobre canvas) */
@@ -991,6 +992,7 @@ html.zs-dragging, html.zs-dragging * { cursor: grabbing !important; user-select:
   --rd-surface: 13 22 38;
   --rd-surface-2: 21 33 49;
   --rd-line: 52 66 86;
+  --rd-field: 100 115 135;
   --rd-ink: 255 255 255;
   --rd-ink-2: 196 206 219;
   --rd-ink-3: 150 165 185;

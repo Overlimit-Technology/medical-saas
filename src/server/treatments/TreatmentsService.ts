@@ -9,6 +9,8 @@ type CreateTreatmentInput = {
   controlEveryDays?: number | null;
   depositMode?: string | null;
   depositValue?: number | null;
+  /** Quién lo hace: una atención de src/lib/booking/areas.ts. null = cualquiera. */
+  area?: string | null;
 };
 
 type UpdateTreatmentInput = {
@@ -18,9 +20,11 @@ type UpdateTreatmentInput = {
   controlEveryDays?: number | null;
   depositMode?: string | null;
   depositValue?: number | null;
+  /** Quién lo hace: una atención de src/lib/booking/areas.ts. null = cualquiera. */
+  area?: string | null;
 };
 
-const FIELDS = { id: true, name: true, price: true, fonasaCode: true, controlEveryDays: true, depositMode: true, depositValue: true } as const;
+const FIELDS = { id: true, name: true, price: true, fonasaCode: true, controlEveryDays: true, depositMode: true, depositValue: true, area: true } as const;
 
 function toNumber(value: { toString(): string } | number) {
   return Number(typeof value === "number" ? value : value.toString());
@@ -140,6 +144,7 @@ export class TreatmentsService {
             controlEveryDays: input.controlEveryDays ?? null,
             depositMode: input.depositMode ?? null,
             depositValue: input.depositMode ? input.depositValue ?? null : null,
+            area: input.area ?? null,
           };
           // Si se había dejado de ofrecer uno con ese nombre, vuelve con los datos nuevos (conserva su historial).
           const retired = await tx.treatment.findFirst({ where: { clinicId, name: data.name, isActive: false }, select: { id: true } });
@@ -183,6 +188,7 @@ export class TreatmentsService {
           price: input.price,
           ...(input.fonasaCode !== undefined ? { fonasaCode: input.fonasaCode || null } : {}),
           ...(input.controlEveryDays !== undefined ? { controlEveryDays: input.controlEveryDays } : {}),
+          ...(input.area !== undefined ? { area: input.area } : {}),
           ...(input.depositMode !== undefined ? { depositMode: input.depositMode, depositValue: input.depositMode ? input.depositValue ?? null : null } : {}),
         },
         select: FIELDS,
