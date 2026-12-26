@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { addDaysToDateString, chileDateString } from "@/lib/chileTime";
+import { addDaysToDateString, chileDateString, readableDay } from "@/lib/chileTime";
 import { FLOW_SOURCE_LABEL, signOf, type Granularity } from "@/lib/cashflow/flow";
 import { monthLabel } from "@/lib/expenses/summary";
 import { AuditService } from "@/server/audit/AuditService";
@@ -62,7 +62,7 @@ export async function GET(req: Request) {
           action: "export",
           security: true,
           entityType: "cashflow",
-          summary: `Exportó el flujo de caja (${desde} a ${hasta})`,
+          summary: `Exportó el flujo de caja (${readableDay(desde)} a ${readableDay(hasta)})`,
         },
         req,
       );

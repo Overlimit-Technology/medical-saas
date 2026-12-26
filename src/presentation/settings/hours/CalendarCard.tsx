@@ -13,7 +13,7 @@ const REASONS = ["Vacaciones", "Aniversario", "Capacitación", "Mantención"];
 const LOOK: Record<DayKind, string> = {
   open: "bg-white text-ink hover:border-accent",
   opened: "bg-accent-soft font-semibold text-accent-strong hover:border-accent",
-  weekday: "text-ink-3/70 hover:border-slate-300",
+  weekday: "text-ink-3 hover:border-slate-300",
   holiday: "bg-danger-soft font-semibold text-danger hover:border-danger",
   closure: "bg-warning-soft font-semibold text-warning hover:border-warning",
 };

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readableDay } from "@/lib/chileTime";
 import { prisma } from "@/lib/prisma";
 import { buildCsv } from "@/lib/export/csv";
 import { buildXlsx, XLSX_MIME } from "@/lib/export/xlsx";
@@ -55,7 +56,7 @@ export async function GET(req: Request) {
     } else return NextResponse.json({ ok: false, error: "Elige Excel, CSV o PDF." }, { status: 400 });
 
     await AuditService.record(
-      { clinicId: session.clinicId, actorId: session.userId, module: "datos", action: "export", summary: `Descargó ${what} (${range.from} a ${range.to})`, entityType: "Report", entityId: format },
+      { clinicId: session.clinicId, actorId: session.userId, module: "datos", action: "export", summary: `Descargó ${what} (${readableDay(range.from)} a ${readableDay(range.to)})`, entityType: "Report", entityId: format },
       req,
     );
     return new Response(new Uint8Array(body), {

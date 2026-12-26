@@ -64,9 +64,9 @@ const TONE_BLOCK: Record<VisibleState["key"], string> = {
   IN_ATTENTION: "border-l-accent-strong bg-accent-soft ring-2 ring-accent-strong/60",
   LATE: "border-l-warning bg-warning-soft",
   UNCLOSED: "border-l-warning bg-warning-soft",
-  COMPLETED: "border-l-ink-3 bg-surface-2 opacity-75",
+  COMPLETED: "border-l-ink-3 bg-surface-2 opacity-90",
   NO_SHOW: "border-l-danger bg-danger-soft/70",
-  CANCELLED: "border-l-ink-3 bg-surface-2 opacity-60 line-through",
+  CANCELLED: "border-l-ink-3 bg-surface-2 opacity-90 line-through",
 };
 
 /**

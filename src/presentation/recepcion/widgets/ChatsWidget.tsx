@@ -41,7 +41,7 @@ export default function ChatsWidget({ options }: { options: WidgetOptions["chats
                 <span className="block truncate text-[13.5px] font-semibold text-slate-900">{c.contact?.displayName ?? "Sin nombre"}</span>
                 <span className="block truncate text-[12.5px] text-slate-500">{c.lastMessageText ?? ""}</span>
               </span>
-              {c.unreadCount > 0 ? <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-[#e5484d] px-1.5 text-[11px] font-semibold text-white">{c.unreadCount}</span> : null}
+              {c.unreadCount > 0 ? <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-[#d42f35] px-1.5 text-[11px] font-semibold text-white">{c.unreadCount}</span> : null}
             </a>
           </li>
         ))}

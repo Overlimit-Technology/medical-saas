@@ -95,7 +95,7 @@ export function StatCard({
       <div className="flex items-center justify-between">
         <p
           className={`text-xs font-medium uppercase tracking-wide ${
-            highlighted ? "text-on-accent/75" : "text-slate-500"
+            highlighted ? "text-on-accent/85" : "text-slate-500"
           }`}
         >
           {label}
@@ -118,7 +118,7 @@ export function StatCard({
             positiveClassName={highlighted ? "text-on-accent" : "text-accent-deep"}
             negativeClassName={highlighted ? "text-[#7a1010]" : "text-[var(--err-text)]"}
           />
-          <span className={`ml-1 text-[10px] ${highlighted ? "text-on-accent/70" : "text-slate-500"}`}>
+          <span className={`ml-1 text-[10px] ${highlighted ? "text-on-accent/85" : "text-slate-500"}`}>
             vs mes anterior
           </span>
         </div>

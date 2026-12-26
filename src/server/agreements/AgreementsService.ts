@@ -6,7 +6,7 @@
 import { prisma } from "@/lib/prisma";
 import { canPerform } from "@/lib/permissions";
 import { canUseCaja } from "@/lib/navigation";
-import { addDaysToDateString, chileDateString } from "@/lib/chileTime";
+import { addDaysToDateString, chileDateString, readableDay } from "@/lib/chileTime";
 import {
   AGREEMENT_KINDS,
   findOverlap,
@@ -172,7 +172,7 @@ async function tariffData(s: AgreementSession, agreementId: string, input: Tarif
   const clash = findOverlap(agreement.tariffs as unknown as TariffLike[], { ...t, id: id ?? null });
   if (clash)
     throw new AgreementError(
-      `Se cruza con otra tarifa de la misma prestación (desde ${clash.validFrom}${clash.validTo ? ` hasta ${clash.validTo}` : ", sin término"}). Cierra esa vigencia primero.`,
+      `Se cruza con otra tarifa de la misma prestación (desde ${readableDay(clash.validFrom)}${clash.validTo ? ` hasta ${readableDay(clash.validTo)}` : ", sin término"}). Cierra esa vigencia primero.`,
       409,
     );
   return { agreement, data: t };

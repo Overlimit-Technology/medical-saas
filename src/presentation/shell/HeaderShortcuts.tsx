@@ -41,7 +41,7 @@ export default function HeaderShortcuts({ shell, compact = false }: { shell: Ret
             // eslint-disable-next-line @next/next/no-img-element
             <img src={p.image} alt="" className="h-full w-full object-cover" />
           ) : (
-            <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-accent to-accent-2 font-display text-[12px] font-bold text-slate-900">
+            <span className="flex h-full w-full items-center justify-center bg-accent font-display text-[12px] font-bold text-on-accent">
               {initials}
             </span>
           )}

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { EXPENSE_STATUSES, EXPENSE_STATUS_LABEL, EXPENSE_METHOD_LABEL, monthLabel, type ExpenseMethod, type ExpenseStatus } from "@/lib/expenses/summary";
-import { addDaysToDateString, chileDateString } from "@/lib/chileTime";
+import { addDaysToDateString, chileDateString, readableDay } from "@/lib/chileTime";
 import { AuditService } from "@/server/audit/AuditService";
 import { requireClinicSession } from "@/server/auth/requireSession";
 import { createExpense, listExpenses } from "@/server/expenses/ExpensesService";
@@ -78,7 +78,7 @@ export async function GET(req: Request) {
           action: "export",
           security: true,
           entityType: "expenses",
-          summary: `Exportó los gastos (${desde} a ${hasta})`,
+          summary: `Exportó los gastos (${readableDay(desde)} a ${readableDay(hasta)})`,
         },
         req,
       );

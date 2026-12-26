@@ -193,7 +193,7 @@ export default function NotificationsQuickView({ compact = false }: { compact?: 
       >
         <Bell className="h-5 w-5" strokeWidth={1.8} />
         {unread > 0 ? (
-          <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#e5484d] px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-white">
+          <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#d42f35] px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-white">
             {unread > 99 ? "99+" : unread}
           </span>
         ) : null}

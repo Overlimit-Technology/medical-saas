@@ -370,7 +370,7 @@ function SectionRow({ module: m, metric, index }: { module: CrmEntry; metric: st
         <span className="block truncate text-[13px] text-slate-500">{metric ?? m.description}</span>
       </span>
       {m.count > 0 ? (
-        <span className={cn("grid h-5 min-w-[20px] place-items-center rounded-full px-1.5 text-xs font-semibold", m.counterTone === "danger" ? "bg-[#e5484d] text-white" : "bg-slate-100 text-slate-600")}>{m.count}</span>
+        <span className={cn("grid h-5 min-w-[20px] place-items-center rounded-full px-1.5 text-xs font-semibold", m.counterTone === "danger" ? "bg-[#d42f35] text-white" : "bg-slate-100 text-slate-600")}>{m.count}</span>
       ) : null}
       <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-slate-500" strokeWidth={2} />
     </Link>

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { addDaysToDateString, chileDateString, chileLocalToDate, weekdayOf } from "@/lib/chileTime";
+import { addDaysToDateString, chileDateString, chileLocalToDate, readableDay, weekdayOf } from "@/lib/chileTime";
 import { holidaysBetween } from "@/lib/clinic/feriados";
 import { DAY_NAMES, describeWeek, isDayHours, mainHours, savedWeek, weekOf, widestHours, type DayHours, type WeekHours } from "@/lib/clinic/hours";
 import { AuditService } from "@/server/audit/AuditService";
@@ -170,7 +170,7 @@ export const HolidayService = {
       prisma.clinicClosure.deleteMany({ where: { clinicId, date: { in: days } } }),
       prisma.clinicClosure.createMany({ data: days.map((date) => ({ clinicId, date, kind: "CLOSED", name, createdById: actorId })) }),
     ]);
-    await AuditService.record({ clinicId, actorId, module: "configuracion", action: "clinic_closure", entityType: "clinic", entityId: clinicId, summary: `Cierre de la sede del ${input.from} al ${input.to}${name ? ` (${name})` : ""}` });
+    await AuditService.record({ clinicId, actorId, module: "configuracion", action: "clinic_closure", entityType: "clinic", entityId: clinicId, summary: `Cierre de la sede del ${readableDay(input.from)} al ${readableDay(input.to)}${name ? ` (${name})` : ""}` });
     return this.appointmentsOn(clinicId, input.from, input.to);
   },
 
@@ -178,7 +178,7 @@ export const HolidayService = {
   async clearRange(clinicId: string, from: string, to: string, actorId: string) {
     const r = await prisma.clinicClosure.deleteMany({ where: { clinicId, date: { gte: from, lte: to } } });
     if (!r.count) throw new HolidayError("No hay cambios en esos días.", 404);
-    await AuditService.record({ clinicId, actorId, module: "configuracion", action: "clinic_closure_removed", entityType: "clinic", entityId: clinicId, summary: `Quitó los cambios del ${from} al ${to}` });
+    await AuditService.record({ clinicId, actorId, module: "configuracion", action: "clinic_closure_removed", entityType: "clinic", entityId: clinicId, summary: `Quitó los cambios del ${readableDay(from)} al ${readableDay(to)}` });
   },
 
   async setRegion(clinicId: string, regionCode: string | null, actorId: string) {
@@ -201,7 +201,7 @@ export const HolidayService = {
       action: input.kind === "OPEN" ? "holiday_worked" : "clinic_closure",
       entityType: "clinic",
       entityId: clinicId,
-      summary: input.kind === "OPEN" ? `La sede trabaja el feriado del ${input.date}` : `Cierre de la sede el ${input.date}${input.name ? ` (${input.name.trim()})` : ""}`,
+      summary: input.kind === "OPEN" ? `La sede trabaja el feriado del ${readableDay(input.date)}` : `Cierre de la sede el ${readableDay(input.date)}${input.name ? ` (${input.name.trim()})` : ""}`,
     });
     return input.kind === "CLOSED" ? this.appointmentsOn(clinicId, input.date, input.date) : [];
   },
@@ -210,7 +210,7 @@ export const HolidayService = {
   async clearDay(clinicId: string, date: string, actorId: string) {
     const r = await prisma.clinicClosure.deleteMany({ where: { clinicId, date } });
     if (!r.count) throw new HolidayError("No hay cambios para ese día.", 404);
-    await AuditService.record({ clinicId, actorId, module: "configuracion", action: "clinic_closure_removed", entityType: "clinic", entityId: clinicId, summary: `Quitó el cambio del ${date}` });
+    await AuditService.record({ clinicId, actorId, module: "configuracion", action: "clinic_closure_removed", entityType: "clinic", entityId: clinicId, summary: `Quitó el cambio del ${readableDay(date)}` });
     const closed = await this.closedDays(clinicId, date, date);
     return closed.has(date) ? this.appointmentsOn(clinicId, date, date) : [];
   },

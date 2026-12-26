@@ -732,7 +732,7 @@ function DoctorTabs({
             </span>
             <span className="min-w-0">
               <span className="block max-w-[180px] truncate text-sm font-semibold leading-tight">{label}</span>
-              <span className="block text-[11px] leading-tight text-ink-3">
+              <span className="block text-[11px] leading-tight text-ink-2">
                 {d.id ? `${d.profession ? `${d.profession} · ` : ""}${count} cita${count === 1 ? "" : "s"}` : "Todo el equipo"}
               </span>
             </span>

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { AuditService } from "@/server/audit/AuditService";
-import { chileLocalToDate, addDaysToDateString, chileDateString } from "@/lib/chileTime";
+import { chileLocalToDate, addDaysToDateString, chileDateString, readableDay } from "@/lib/chileTime";
 import { requireClinicSession } from "@/server/auth/requireSession";
 import { METHOD_LABEL, cashReport, type Method } from "@/server/cash/CashService";
 import { cashError } from "@/server/cash/http";
@@ -31,7 +31,7 @@ export async function GET(req: Request) {
         [], ["Prestación", "Vendido"], ...data.topItems.map((r) => [r.key, r.value]),
       ];
       const csv = "﻿" + lines.map((l) => l.map(esc).join(";")).join("\r\n");
-      await AuditService.record({ clinicId: session.clinicId, actorId: session.userId, module: "datos", action: "export", security: true, entityType: "cash_report", summary: `Exportó el reporte de caja (${desde} a ${hasta})` }, req);
+      await AuditService.record({ clinicId: session.clinicId, actorId: session.userId, module: "datos", action: "export", security: true, entityType: "cash_report", summary: `Exportó el reporte de caja (${readableDay(desde)} a ${readableDay(hasta)})` }, req);
       return new Response(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="caja-${desde}-a-${hasta}.csv"` } });
     }
     return NextResponse.json({ ok: true, data: { ...data, desde, hasta } });

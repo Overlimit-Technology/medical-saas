@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { addDaysToDateString, chileDateString, chileLocalToDate } from "@/lib/chileTime";
+import { addDaysToDateString, chileDateString, chileLocalToDate, readableDay } from "@/lib/chileTime";
 import { RECEIVABLE_STATUSES, RECEIVABLE_STATUS_LABEL, type ReceivableStatus } from "@/lib/agreements/coverage";
 import { AuditService } from "@/server/audit/AuditService";
 import { requireClinicSession } from "@/server/auth/requireSession";
@@ -79,7 +79,7 @@ export async function GET(req: Request) {
           action: "export",
           security: true,
           entityType: "agreement_receivables",
-          summary: `Exportó el reporte de convenios (${desde} a ${hasta})`,
+          summary: `Exportó el reporte de convenios (${readableDay(desde)} a ${readableDay(hasta)})`,
         },
         req,
       );

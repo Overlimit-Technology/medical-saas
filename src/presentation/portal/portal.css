@@ -3,6 +3,8 @@
    Todo va bajo .zp para no tocar el resto de la app. */
 .zp {
   --zs-accent: rgb(var(--rd-accent)); --zs-accent-2: rgb(var(--rd-accent-2)); --zs-accent-text: rgb(var(--rd-accent-strong)); --zs-ink: #080b04;
+  /* Títulos y etiquetas: el turquesa puro no se alcanza a leer sobre blanco. */
+  --zs-accent-title: rgb(var(--rd-accent-mid)); --zs-tag-text: rgb(var(--rd-accent-deep));
   --zs-bg: #f4f7f9; --zs-bg-rgb: 255, 255, 255; --zs-text: #0d1b2a; --zs-muted: #4a5c6d; --zs-line: #dce3e8;
   --zs-surface: #e8edf1; --zs-glass: 255, 255, 255; --zs-card-bg: #ffffff; --zs-soft: rgb(var(--rd-accent)/.08);
   --zs-warn-bg: rgba(232, 160, 32, .14); --zs-warn-text: #8a5a0b; --zs-err-text: #c23434; --zs-err-bg: rgba(229, 72, 77, .1);
@@ -19,7 +21,7 @@
   font: 400 15px/1.5 var(--zs-font-body), "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip;
 }
 .zp[data-theme="dark"] {
-  --zs-accent-text: rgb(var(--rd-accent)); --zs-bg: #080b04; --zs-bg-rgb: 8, 11, 4; --zs-text: #ffffff; --zs-muted: #c8c8c8; --zs-line: #3a3b3f;
+  --zs-accent-text: rgb(var(--rd-accent)); --zs-accent-title: rgb(var(--rd-accent)); --zs-tag-text: rgb(var(--rd-accent)); --zs-bg: #080b04; --zs-bg-rgb: 8, 11, 4; --zs-text: #ffffff; --zs-muted: #c8c8c8; --zs-line: #3a3b3f;
   --zs-surface: #171a15; --zs-glass: 54, 54, 54; --zs-card-bg: transparent; --zs-soft: rgb(var(--rd-accent)/.1);
   --zs-warn-text: #f2b950; --zs-err-text: #ff8a8a; --zs-shadow-card: none; --zs-shadow-panel: 0 30px 80px rgba(0, 0, 0, .5); --zs-scrim: rgba(0, 0, 0, .6);
   --pp-top-bg: rgba(8, 11, 4, .88); --pp-panel: #0f130c;
@@ -33,7 +35,7 @@
 .zp button, .zp input, .zp select, .zp textarea { font: inherit; color: inherit; }
 .zp button { cursor: pointer; }
 .zp :focus-visible { outline: 2px solid var(--zs-accent); outline-offset: 3px; }
-.zp .accent { color: var(--zs-accent); }
+.zp .accent { color: var(--zs-accent-title); }
 .zp .muted { color: var(--zs-muted); }
 .zp .num { font-variant-numeric: tabular-nums; }
 .zp .small { font: 400 13px/1.5 var(--zs-font-body), sans-serif; color: var(--zs-muted); }
@@ -46,7 +48,7 @@
 /* Tag, botones, tarjetas */
 .zp .tag { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 6px 14px; border-radius: 999px; white-space: nowrap;
   background-color: rgb(var(--rd-accent)/.1); background-image: linear-gradient(90deg, rgb(var(--rd-accent)/.30) 0%, rgb(var(--rd-accent)/.08) 100%);
-  font: 400 14px/20px var(--zs-font-display), sans-serif; color: var(--zs-accent-text); }
+  font: 400 14px/20px var(--zs-font-display), sans-serif; color: var(--zs-tag-text); }
 .zp .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 999px;
   border: 1px solid var(--zs-accent); background: var(--zs-accent); color: var(--zs-ink); font: 500 15px/1 var(--zs-font-display), sans-serif; white-space: nowrap;
   transition: transform .35s var(--zs-ease), box-shadow .35s var(--zs-ease), background-color .2s var(--zs-ease-quick), color .2s, border-color .2s; }

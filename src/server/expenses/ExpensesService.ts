@@ -4,7 +4,7 @@
  * Administración registra y paga; quien ve Reportes puede consultar. Todo filtra por sede y queda en el historial.
  */
 import { prisma } from "@/lib/prisma";
-import { addDaysToDateString, chileDateString } from "@/lib/chileTime";
+import { addDaysToDateString, chileDateString, readableDay } from "@/lib/chileTime";
 import {
   DUE_ALERT_DAYS,
   EXPENSE_METHODS,
@@ -454,7 +454,7 @@ export async function sweepDueAlerts(now = new Date(), clinicId?: string) {
     });
     if (!admins.length) continue;
     const state = dueState(e, today);
-    const when = state === "overdue" ? `venció el ${e.dueDate}` : state === "today" ? "vence hoy" : `vence el ${e.dueDate}`;
+    const when = state === "overdue" ? `venció el ${readableDay(e.dueDate!)}` : state === "today" ? "vence hoy" : `vence el ${readableDay(e.dueDate!)}`;
     await prisma.internalAlert.create({
       data: {
         clinicId: e.clinicId,

@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarDays } from "lucide-react";
+import { readableDay } from "@/lib/chileTime";
 import { Card, EmptyState, IconBox, Loading, Notice, PageHead, Segmented, StatusPill, View, btnClass, zs } from "@/presentation/ui/zs";
 import { useEffect, useMemo, useState } from "react";
 
@@ -144,7 +145,7 @@ export default function VacationsTeam() {
                 <div className="min-w-0 flex-1 basis-60">
                   <b className="block font-display text-[15px] font-semibold text-slate-900">{item.userName}</b>
                   <span className="block text-[13.5px] text-slate-700">
-                    Del {item.startDate} al {item.endDate}
+                    {item.startDate === item.endDate ? `El ${readableDay(item.startDate)}` : `Del ${readableDay(item.startDate)} al ${readableDay(item.endDate)}`}
                   </span>
                   {item.note ? <span className={zs.small}>{item.note}</span> : null}
                 </div>

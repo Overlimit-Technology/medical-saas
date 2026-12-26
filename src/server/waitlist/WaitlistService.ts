@@ -1,7 +1,7 @@
 import { FROM_WAITLIST } from "@/lib/agenda/visitNote";
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { chileDateString, formatChile } from "@/lib/chileTime";
+import { chileDateString, formatChile, readableDay } from "@/lib/chileTime";
 import { quietUntil } from "@/lib/quietHours";
 import { AuditService } from "@/server/audit/AuditService";
 import { publish } from "@/server/realtime/bus";
@@ -126,7 +126,7 @@ export const WaitlistService = {
       action: "waitlist_added",
       entityType: "waitlist_entry",
       entityId: entry.id,
-      summary: `Inscribió a ${patient.firstName} ${patient.lastName} en la lista de espera (${input.fromDate} a ${input.toDate})`,
+      summary: `Inscribió a ${patient.firstName} ${patient.lastName} en la lista de espera (${readableDay(input.fromDate)} a ${readableDay(input.toDate)})`,
     });
     return entry;
   },

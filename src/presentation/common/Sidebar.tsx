@@ -301,7 +301,7 @@ export default function Sidebar({
     const loading = item.href === pending && pending !== activeHref;
     const Icon = item.icon;
     const badge = item.badge;
-    const badgeColor = item.badgeTone === "danger" ? "bg-[#e5484d] text-white" : "bg-accent text-on-accent";
+    const badgeColor = item.badgeTone === "danger" ? "bg-[#d42f35] text-white" : "bg-accent text-on-accent";
     const enter = (e: ReactMouseEvent<HTMLElement> | ReactFocusEvent<HTMLElement>) => {
       hoverTo(item.href);
       showTip(item.label)(e);

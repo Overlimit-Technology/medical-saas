@@ -391,7 +391,7 @@ export default function Seguimiento() {
                 className={`${zs.card} animate-card-in text-left transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-accent hover:shadow-md`}
               >
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-accent-2 font-display text-xs font-bold text-slate-900">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent font-display text-xs font-bold text-on-accent">
                     {initialsOf(g.patientName)}
                   </span>
                   <div className="min-w-0 flex-1">

@@ -205,7 +205,7 @@ export default function AgreementsReport({ isAdmin }: { isAdmin: boolean }) {
 
           <Card padded={false} className="overflow-hidden">
             <div className="px-5 pt-5">
-              <CardHeader title="Atenciones con convenio" description={`Del ${data.desde} al ${data.hasta}.`} />
+              <CardHeader title="Atenciones con convenio" description={`Del ${readableDay(data.desde)} al ${readableDay(data.hasta)}.`} />
             </div>
             {data.items.length === 0 ? (
               <div className="p-5">
