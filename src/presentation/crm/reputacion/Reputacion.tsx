@@ -11,6 +11,7 @@ import { useState, type CSSProperties, type FormEvent, type ReactNode } from "re
 import { useRouter } from "next/navigation";
 import { Check, Copy, ExternalLink, Link2, MessageCircle, RefreshCw, Star, Target } from "lucide-react";
 import { useToast } from "@/presentation/common/dialogs";
+import { useSiteOrigin } from "@/presentation/common/useSiteOrigin";
 import { cn } from "@/presentation/ui/cn";
 import { Odometer } from "@/presentation/ui/Odometer";
 import { btnClass } from "@/presentation/ui/zs";
@@ -238,7 +239,7 @@ function InviteCard({ initialUrl, gateKey, canEdit, saveUrl }: { initialUrl: str
   const [draft, setDraft] = useState(initialUrl ?? "");
   const [editing, setEditing] = useState(!initialUrl && canEdit);
   const [saving, setSaving] = useState(false);
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const origin = useSiteOrigin();
   const gateLink = `${origin}/opinion/${gateKey}`;
   const invitation = url ? `Hola, gracias por visitarnos. Cuéntanos cómo fue tu experiencia aquí: ${gateLink}` : "";
 

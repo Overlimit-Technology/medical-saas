@@ -45,8 +45,6 @@ const blank = () => ({
   active: true,
 });
 
-export const formUrl = (slug: string, ref?: string) => `${typeof window === "undefined" ? "" : window.location.origin}/f/${slug}${ref ? `?ref=${ref}` : ""}`;
-
 export default function FormPanel({ open, form, pending, columns, canManage, onClose, onCreated }: {
   open: boolean;
   pending?: boolean;

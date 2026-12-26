@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Globe } from "lucide-react";
 import { useConfirm, useToast } from "@/presentation/common/dialogs";
+import { useSiteOrigin } from "@/presentation/common/useSiteOrigin";
 import { Button, Field, Input, Textarea } from "@/presentation/ui";
 import { SaveBar, SettingWait, ToggleCard, useSetting } from "../kit";
 import ColorPick from "../ColorPick";
@@ -13,13 +14,14 @@ type WebChat = { enabled: boolean; publicKey: string; title: string; greeting: s
 export default function WebChatSettings() {
   const toast = useToast();
   const confirm = useConfirm();
+  const origin = useSiteOrigin();
   const chat = useSetting<WebChat>("/api/chat-meta/web-chat", (j) => j.settings as WebChat, { method: "PUT", reply: true });
   const [draft, setDraft] = useState<Partial<WebChat>>({});
   const s = chat.value;
   if (!s) return chat.error ? <SettingWait error={chat.error} onRetry={() => void chat.load()} /> : null;
   const v = { ...s, ...draft };
   const dirty = (Object.keys(draft) as Array<keyof WebChat>).some((k) => JSON.stringify(draft[k]) !== JSON.stringify(s[k]));
-  const code = typeof window === "undefined" ? "" : `<script src="${window.location.origin}/api/public/webchat/${s.publicKey}/script" async></script>`;
+  const code = `<script src="${origin}/api/public/webchat/${s.publicKey}/script" async></script>`;
 
   async function copy() {
     try {
