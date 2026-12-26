@@ -433,6 +433,9 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-303 | Los antecedentes que vienen de la última consulta se confirman con un toque («Siguen igual») y queda la fecha. |
 | D-304 | Al agregar un medicamento, la dosis viene de la última receta de quien firma y **se avisa** para que la revise o la deje en blanco. Motivo: pudo ser para una persona muy distinta. |
 | D-305 | Los asistentes de eventos y promociones preguntan antes de cerrarse si ya hay algo escrito. |
+| D-306 | **Las notas que escribe la app en una cita no llegan a la ficha** (`src/lib/agenda/visitNote.ts`). Antes, «Reserva online. Pendiente de confirmación…» aparecía como motivo de la consulta y podía quedar en el documento firmado. |
+| D-307 | Mandar una campaña por WhatsApp pide el permiso de campañas **y** el de responder WhatsApp, porque muestra a quienes ya escribieron. |
+| D-308 | En celular, «Agendar» queda fijo abajo, la pestaña elegida siempre se ve entera y la reserva por internet baja sola a las horas. |
 
 ## CRM · Comentarios de Instagram · 2026-12-06
 

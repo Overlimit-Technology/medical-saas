@@ -1340,7 +1340,7 @@ Quién lee la ficha, y la consulta de punta a punta. Ver D-270 a D-281.
 
 ## Parte médica, avisos, reservas, plata y CRM (24 al 26-12-2026, rama `parte-medica`)
 
-Todo lo que quedaba de la auditoría. Ver D-282 a D-298.
+Todo lo que quedaba de la auditoría. Ver D-282 a D-308.
 
 - **Imágenes:** radiografías, fotos y PDF juntos, con miniatura, comparación, medidas que se leen, lectura guardada, quitar con motivo y deshacer, y compartir con el paciente a elección.
 - **Consulta:** una sola pantalla con paciente, atención y cierre. Fichas propias de enfermería, trabajo social, dermatología y ginecología. Próximo control con horas reales.
@@ -1349,6 +1349,8 @@ Todo lo que quedaba de la auditoría. Ver D-282 a D-298.
 - **Citas y cobro:** la cita guarda a qué viene la persona y Cobrar trae el precio.
 - **Plata:** Inicio, Reportes, Sucursales y Entradas y salidas dan lo mismo.
 - **CRM:** mismas palabras, letra y paneles que el resto. Se usa en el celular.
+- **Campañas:** permiso propio («Campañas y automatizaciones»). Quien solo hace campañas no ve con quién se atendió cada persona. Las cuentas de Marketing que ya existen no lo tienen: lo prende administración.
+- **Recorrido en pantalla (26-12):** sala kine con PIN y dos personas, agendar con motivo y cobrar, reserva por internet, atender a esa persona, evento con invitación, importar desde Excel, correo de campaña, compartir, quitar y recuperar una imagen.
 - **Páginas:** nadie puede mostrar Zensya dentro de otro sitio, salvo el chat y los formularios de las clínicas.
 
 **Bloqueado o sin poder probar aquí:** subida directa de archivos grandes a Cloudinary, WhatsApp, Instagram, pagos y Power BI con cuentas reales; el horario de Vercel (solo corre publicado); cajón de dinero (necesita una impresora real).
