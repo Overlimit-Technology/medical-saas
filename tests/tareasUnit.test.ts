@@ -158,6 +158,6 @@ test("lo que baja al navegador no usa expresiones que un iPhone antiguo no entie
   const bad = (readdirSync(root, { recursive: true }) as string[])
     .map((f) => f.replace(/\\/g, "/"))
     .filter((f) => /\.tsx?$/.test(f) && !/^(server|app\/api)\//.test(f))
-    .filter((f) => readFileSync(path.join(root, f), "utf8").split("\n").some((line) => /\(\?<[=!]/.test(line.replace(/\/\/.*$/, ""))));
+    .filter((f) => readFileSync(path.join(root, f), "utf8").split(/\r?\n/).some((line) => /\(\?<[=!]/.test(line.replace(/\/\/.*$/, ""))));
   assert.deepEqual(bad, []);
 });
