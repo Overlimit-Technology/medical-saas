@@ -34,6 +34,7 @@ async function sendOne(ticket: Ticket, bytes: Uint8Array, signal?: AbortSignal) 
   }
   const form = new FormData();
   for (const [k, v] of Object.entries(ticket.fields ?? {})) form.append(k, v);
+  // La extensión «.dcm» queda en el nombre guardado en Cloudinary: el servidor la espera (`dicomAssetId`). No cambiarla.
   form.append("file", blob, "imagen.dcm");
   const res = await fetch(ticket.url, { method: "POST", body: form, signal });
   // 400 «already exists» = ya se había subido (reintento): se confirma igual.

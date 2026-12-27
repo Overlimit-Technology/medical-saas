@@ -308,10 +308,16 @@ export function signPrivatePdfUpload(publicId: string) {
   };
 }
 
+/**
+ * Cloudinary le agrega a los archivos `raw` la extensión del nombre con que se suben: la clave `…/abc` queda guardada
+ * como `…/abc.dcm`. Para leer o borrar hay que pedirla con la extensión; sin ella responde 404.
+ */
+export const dicomAssetId = (storageKey: string) => `${storageKey}.dcm`;
+
 /** URL de descarga firmada (5 minutos) de una instancia DICOM privada. Solo la usa el servidor. */
 export function dicomDownloadUrl(publicId: string) {
   ensureCloudinaryConfig();
-  return cloudinary.utils.private_download_url(publicId, "", {
+  return cloudinary.utils.private_download_url(dicomAssetId(publicId), "", {
     type: "authenticated",
     resource_type: "raw",
     expires_at: Math.floor(Date.now() / 1000) + 300,
@@ -320,6 +326,6 @@ export function dicomDownloadUrl(publicId: string) {
 
 export async function deleteDicomAsset(publicId: string) {
   ensureCloudinaryConfig();
-  const result = (await cloudinary.uploader.destroy(publicId, { type: "authenticated", resource_type: "raw", invalidate: true })) as { result?: string };
+  const result = (await cloudinary.uploader.destroy(dicomAssetId(publicId), { type: "authenticated", resource_type: "raw", invalidate: true })) as { result?: string };
   if (result?.result !== "ok" && result?.result !== "not found") throw new Error("Cloudinary no confirmó el borrado.");
 }
