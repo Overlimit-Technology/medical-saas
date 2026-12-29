@@ -18,7 +18,7 @@ export default async function PortalInicio(props: { params: Promise<{ slug: stri
   ]);
 
   const now = new Date();
-  const upcoming = appointments.filter((a) => (a.status === "SCHEDULED" || a.status === "CONFIRMED") && a.startAt > now);
+  const upcoming = appointments.filter((a) => (a.status === "SCHEDULED" || a.status === "CONFIRMED") && (a.startAt > now || a.videoLink));
   const next = upcoming[0];
   const recent = appointments.filter((a) => a.status === "COMPLETED").slice(-3).reverse();
   const activePlan = plans.find((p) => p.status === "ACTIVE");

@@ -175,7 +175,7 @@ const FEATURE_TABLE: Array<Omit<FeatureRow, "esencial"> & { esencial?: Availabil
   },
   { key: "resources", at: ["/configuracion/recursos", "/api/resources"], label: "Gestión de recursos", module: GP, consulta: "Hasta 5 boxes", plus: "Boxes ilimitados", total: "Boxes ilimitados" },
   { key: "esignature", label: "Firma electrónica", module: GP, consulta: false, plus: true, total: true, soon: true },
-  { key: "telemedicine", label: "Telemedicina", module: GP, consulta: false, plus: true, total: true, soon: true },
+  { key: "telemedicine", at: ["/agenda", "/api/profile/videollamada"], label: "Telemedicina", module: GP, consulta: false, plus: "Con tu Meet, Zoom o Teams", total: "Con tu Meet, Zoom o Teams" },
   { key: "waitlist", at: ["/lista-espera/[token]", "/api/waitlist"], label: "Lista de espera", module: GP, consulta: false, plus: true, total: true },
   { key: "group_sessions", at: ["/agenda", "/api/group-sessions"], label: "Citas grupales y por turnos", module: GP, consulta: false, plus: true, total: true },
   { key: "aesthetic_face", at: ["/atenciones/[appointmentId]"], label: "Ficha estética facial", module: GP, consulta: false, plus: true, total: true },

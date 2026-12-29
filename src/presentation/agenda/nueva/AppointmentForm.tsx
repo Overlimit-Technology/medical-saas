@@ -2,8 +2,10 @@
 
 import { DateField } from "@/presentation/ui/DateField";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarPlus, Plus, Repeat, Search, UserPlus, UserRound, X } from "lucide-react";
+import { CalendarPlus, Plus, Repeat, Search, UserPlus, UserRound, Video, X } from "lucide-react";
 import { Button, Chip, Field, Input, Select, DraftNotice, SidePanel, Textarea, formatCLP, useDraft } from "@/presentation/ui";
+import { useFeature } from "@/presentation/plans/PlanGate";
+import { VIDEO_LINK_HELP, readVideoLink, videoAppName } from "@/lib/agenda/videoCall";
 import { refreshShell } from "@/presentation/shell/useShell";
 import { DAY_NAMES } from "@/lib/clinic/hours";
 import { treatmentsFor } from "@/lib/booking/areas";
@@ -54,6 +56,10 @@ export default function AppointmentForm({
   // PA11: salas y equipos que reserva la cita (opcional).
   const [resourceIds, setResourceIds] = useState<string[]>([]);
   const [showResources, setShowResources] = useState(false);
+  // PA08: por videollamada. Sin escribir otro enlace se usa el de siempre de quien atiende.
+  const telemedicine = useFeature("telemedicine");
+  const [video, setVideo] = useState(false);
+  const [videoLink, setVideoLink] = useState("");
   const [plan, setPlan] = useState(false);
   const [sessions, setSessions] = useState("6");
   const [every, setEvery] = useState("7");
@@ -66,7 +72,7 @@ export default function AppointmentForm({
 
   const draft = useDraft(
     open && !editing ? "cita:nueva" : null,
-    { patient, newPatient, np, treatmentId, doctorId, boxId, date, time, duration, ownDuration, notes, resourceIds },
+    { patient, newPatient, np, treatmentId, doctorId, boxId, date, time, duration, ownDuration, notes, resourceIds, video, videoLink },
     (v) => {
       setPatient(v.patient);
       setNewPatient(v.newPatient);
@@ -80,6 +86,8 @@ export default function AppointmentForm({
       setOwnDuration(v.ownDuration ?? false);
       setNotes(v.notes);
       setResourceIds(v.resourceIds);
+      setVideo(v.video ?? false);
+      setVideoLink(v.videoLink ?? "");
     },
   );
   const close = () => {
@@ -122,6 +130,9 @@ export default function AppointmentForm({
       setOwnDuration(true);
       setNotes(editing.notes ?? "");
       setResourceIds((editing.resources ?? []).map((r) => r.id));
+      setVideo(Boolean(editing.videoLink));
+      const room = ctx.doctors.find((d) => d.id === editing.doctorId)?.videoLink;
+      setVideoLink(editing.videoLink && editing.videoLink !== room ? editing.videoLink : "");
     } else {
       setQuery("");
       setHits(null);
@@ -138,6 +149,8 @@ export default function AppointmentForm({
         ownDuration: false,
         notes: "",
         resourceIds: [],
+        video: false,
+        videoLink: "",
       });
       setPlan(false);
     }
@@ -262,18 +275,21 @@ export default function AppointmentForm({
     if (!boxId) return setError("Elige el box.");
     if (!date || !time) return setError("Elige el día y la hora.");
     if (plan && !treatmentId) return setError("Para repetirla, elige a qué viene.");
+    const online = video && !plan;
+    if (online && videoLink.trim() && !readVideoLink(videoLink)) return setError("Ese enlace de videollamada no sirve. Copia la dirección completa; tiene que empezar con https://.");
+    if (online && !videoLink.trim() && !doctor?.videoLink) return setError("Escribe el enlace de la videollamada.");
     const startMin = parseHHMM(time, openMin);
     const startAt = toInstant(date, startMin).toISOString();
     const endAt = toInstant(date, startMin + duration).toISOString();
     setSaving(true);
     try {
       if (editing) {
-        const before = { startAt: editing.startAt, endAt: editing.endAt, doctorId: editing.doctorId, boxId: editing.boxId, notes: editing.notes, treatmentId: editing.treatment?.id ?? null };
+        const before = { startAt: editing.startAt, endAt: editing.endAt, doctorId: editing.doctorId, boxId: editing.boxId, notes: editing.notes, treatmentId: editing.treatment?.id ?? null, video: Boolean(editing.videoLink), videoLink: editing.videoLink ?? null };
         const res = await fetch(`/api/appointments/${editing.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           // Un sobrecupo puede seguir encima de otra cita al moverlo; si cae en un hueco libre, queda normal.
-          body: JSON.stringify({ startAt, endAt, doctorId, boxId, treatmentId: treatmentId || null, notes: notes.trim() || null, isOverbook: asOverbook || editing.isOverbook === true, resourceIds }),
+          body: JSON.stringify({ startAt, endAt, doctorId, boxId, treatmentId: treatmentId || null, notes: notes.trim() || null, isOverbook: asOverbook || editing.isOverbook === true, resourceIds, video: online, videoLink: online ? videoLink.trim() || null : null }),
         });
         const json = await res.json().catch(() => null);
         if (res.status === 409 && json?.overbookable && !asOverbook) return setOverbookOffer(String(json.error ?? ""));
@@ -327,7 +343,7 @@ export default function AppointmentForm({
       const res = await fetch("/api/appointments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patientId, doctorId, boxId, treatmentId: treatmentId || null, startAt, endAt, notes: notes.trim() || null, isOverbook: asOverbook, ...(resourceIds.length ? { resourceIds } : {}) }),
+        body: JSON.stringify({ patientId, doctorId, boxId, treatmentId: treatmentId || null, startAt, endAt, notes: notes.trim() || null, isOverbook: asOverbook, ...(resourceIds.length ? { resourceIds } : {}), ...(online ? { video: true, videoLink: videoLink.trim() || null } : {}) }),
       });
       const json = await res.json().catch(() => null);
       if (res.status === 409 && json?.overbookable && !asOverbook) return setOverbookOffer(String(json.error ?? ""));
@@ -486,6 +502,26 @@ export default function AppointmentForm({
             ))}
             <p className="mt-1.5 text-xs text-ink-3">Se reservan con la cita: no se pueden usar en otra a la misma hora.</p>
           </fieldset>
+        ) : null}
+
+        {!plan && (telemedicine.allowed || video) ? (
+          <div className="rounded-xl border border-line p-3">
+            <label className="flex cursor-pointer items-center gap-3">
+              <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--rd-accent-strong))]" checked={video} onChange={(e) => setVideo(e.target.checked)} />
+              <span className="flex-1">
+                <span className="flex items-center gap-1.5 text-sm font-medium text-ink"><Video className="h-4 w-4" aria-hidden />Por videollamada</span>
+                <span className="block text-xs text-ink-3">El paciente recibe el enlace en su correo y en el recordatorio.</span>
+              </span>
+            </label>
+            {video ? (
+              <div className="mt-3 flex flex-col gap-3">
+                <Field label={doctor?.videoLink ? "Otro enlace" : "Enlace de la videollamada"} optional={Boolean(doctor?.videoLink)} hint={doctor?.videoLink ? `Si lo dejas vacío, se usa el de siempre de ${doctor.name} (${videoAppName(doctor.videoLink)}).` : doctor ? VIDEO_LINK_HELP : "Elige al profesional: si ya tiene uno guardado, se usa ese."}>
+                  <Input inputMode="url" value={videoLink} onChange={(e) => setVideoLink(e.target.value)} placeholder="https://" />
+                </Field>
+                <p className="text-xs text-ink-3">El box queda tomado para quien atiende.</p>
+              </div>
+            ) : null}
+          </div>
         ) : null}
 
         {!editing ? (

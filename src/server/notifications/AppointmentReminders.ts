@@ -4,6 +4,7 @@ import { type SendEmailResult } from "@/server/notifications/email";
 import { resolveEmailTemplate } from "@/server/notifications/emailTemplates";
 import { safeErrorMessage, type JobOutcome } from "@/server/cron/JobRunner";
 import { MessagingService } from "@/server/messaging/MessagingService";
+import { VideoCallService } from "@/server/video/VideoCallService";
 import { actionLinkHtml, actionLinkUrl, createActionToken } from "@/server/appointments/actionLink";
 
 /**
@@ -74,6 +75,8 @@ export async function sendAppointmentReminders(options: {
       clinicId: true,
       patientId: true,
       startAt: true,
+      endAt: true,
+      videoLink: true,
       patient: { select: { firstName: true, lastName: true, secondLastName: true } },
       doctor: { select: { email: true, profile: { select: { firstName: true, lastName: true } } } },
       clinic: { select: { name: true } },
@@ -121,7 +124,10 @@ export async function sendAppointmentReminders(options: {
     }
 
     const last = group[group.length - 1];
-    const link = actionLinkUrl(createActionToken({ c: first.clinicId, p: first.patientId, d: day, exp: Math.floor(last.startAt.getTime() / 1000) }));
+    const video = group.filter((a) => a.videoLink).map((a) => ({ link: a.videoLink!, label: group.length > 1 ? formatChile(a.startAt, "time") : undefined }));
+    // Con videollamada el enlace sirve hasta que termina la cita: quien entra atrasado tiene que poder conectarse.
+    const until = last.videoLink ? last.endAt : last.startAt;
+    const link = actionLinkUrl(createActionToken({ c: first.clinicId, p: first.patientId, d: day, exp: Math.floor(until.getTime() / 1000) }));
     try {
       const result = await MessagingService.send({
         clinicId: first.clinicId,
@@ -130,7 +136,7 @@ export async function sendAppointmentReminders(options: {
         template: "recordatorio_cita",
         variables: [first.patient.firstName, first.clinic.name || "tu clínica", longDate(first.startAt), times, doctors, link],
         purpose: "recordatorio",
-        emailOverride: { subject: tpl.subject, html: `${tpl.body}${actionLinkHtml(link)}` },
+        emailOverride: { subject: tpl.subject, html: `${tpl.body}${VideoCallService.emailHtml(video)}${actionLinkHtml(link)}` },
         emailSender: options.send ? (m) => options.send!({ origin: options.origin, to: m.to, subject: m.subject, html: m.html }) : undefined,
       });
       // Se cuentan citas (no mensajes): `detail.messages` dice cuántos mensajes salieron.

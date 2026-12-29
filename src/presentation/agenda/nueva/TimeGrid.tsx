@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { CalendarHeart, Plus, UsersRound } from "lucide-react";
+import { CalendarHeart, Plus, UsersRound, Video } from "lucide-react";
 import { cn } from "@/presentation/ui";
 import { freeGaps, placeOverlaps } from "./layout";
 import { chileMinutes, hhmm } from "./time";
@@ -341,7 +341,7 @@ export default function TimeGrid({
                         dragging && "z-[5] scale-[1.02] shadow-pop",
                         narrow ? "px-1" : "px-2",
                       )}
-                      title={`${a.isOverbook ? "Sobrecupo · " : ""}${hhmm(start)} ${patientName(a)} · ${st.label} · ${a.box.name}`}
+                      title={`${a.isOverbook ? "Sobrecupo · " : ""}${a.videoLink ? "Videollamada · " : ""}${hhmm(start)} ${patientName(a)} · ${st.label} · ${a.box.name}`}
                       style={{
                         top,
                         height: h,
@@ -350,7 +350,7 @@ export default function TimeGrid({
                         transform: dragging && drag.colIndex !== ci ? `translateX(${shift(ci, drag.colIndex)}px)` : undefined,
                         touchAction: draggable ? "none" : undefined,
                       }}
-                      aria-label={`${a.isOverbook ? "Sobrecupo, " : ""}${hhmm(start)} ${patientName(a)}, ${st.label}`}
+                      aria-label={`${a.isOverbook ? "Sobrecupo, " : ""}${a.videoLink ? "Videollamada, " : ""}${hhmm(start)} ${patientName(a)}, ${st.label}`}
                     >
                       {a.isOverbook ? (
                         <span aria-hidden className="pointer-events-none absolute right-1 top-1 rounded bg-warning px-1 text-[9px] font-bold leading-[13px] text-white">SC</span>
@@ -363,6 +363,7 @@ export default function TimeGrid({
                       ) : (
                         <>
                           <span className="block truncate font-semibold text-ink">
+                            {a.videoLink ? <Video className="mr-1 inline h-3.5 w-3.5 align-[-2px] text-accent-strong" aria-hidden /> : null}
                             <span className="tabular-nums">{hhmm(start)}</span> {patientName(a)}
                           </span>
                           {a.treatment && h > 50 ? <span className="block truncate text-ink-2">{a.treatment.name}</span> : null}

@@ -1204,6 +1204,7 @@ export class ConsultationsService {
       clinicName: appointment.clinic.name,
       boxId: appointment.boxId,
       boxName: appointment.box.name,
+      videoLink: appointment.videoLink,
       service: appointment.treatment?.name ?? null,
       treatmentPlan: appointment.treatmentPlan
         ? {

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { PortalError, resolvePortalClinic, type PortalClinic } from "./PortalAuthService";
 import { readPortalSession } from "./portalSession";
 import { SelfService, SelfServiceError, allowedActions, selfServiceRules } from "@/server/appointments/SelfService";
+import { videoLinkForPatient } from "@/lib/agenda/videoCall";
 import { professionalName } from "@/lib/people/professionalName";
 
 // Horas antes de la cita en que el paciente todavia puede cancelar o confirmar desde el portal.
@@ -119,6 +120,8 @@ export type PortalAppointment = {
   canCancel: boolean;
   /** F-015: cambiar la hora todavía dentro del plazo de la sede. */
   canReschedule: boolean;
+  /** PA08: solo si es por videollamada y todavía sirve. */
+  videoLink: string | null;
 };
 
 export class PortalService {
@@ -146,6 +149,7 @@ export class PortalService {
         status: true,
         paymentStatus: true,
         planSessionIndex: true,
+        videoLink: true,
         box: { select: { name: true } },
         treatmentPlan: { select: { name: true } },
         doctor: { select: doctorSelect },
@@ -168,6 +172,7 @@ export class PortalService {
       canChange: allowedActions(row, rules, now).confirm,
       canCancel: allowedActions(row, rules, now).cancel,
       canReschedule: allowedActions(row, rules, now).reschedule,
+      videoLink: videoLinkForPatient(row, now),
     }));
   }
 

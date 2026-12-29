@@ -13,6 +13,7 @@ import { publish } from "@/server/realtime/bus";
 import { actionLinkHtml, dayActionLink } from "@/server/appointments/actionLink";
 import { formatChile } from "@/lib/chileTime";
 import { professionalName } from "@/lib/people/professionalName";
+import { VideoCallService } from "@/server/video/VideoCallService";
 import { afterResponse } from "@/server/http/afterResponse";
 
 const appointmentCreateSchema = z.object({
@@ -36,6 +37,9 @@ const appointmentCreateSchema = z.object({
   isOverbook: z.boolean().optional(),
   // PA11: salas y equipos elegidos a mano.
   resourceIds: z.array(z.string().min(1).max(64)).max(10).optional(),
+  // PA08: por videollamada, con el enlace fijo del profesional o uno propio.
+  video: z.boolean().optional(),
+  videoLink: z.string().max(600).optional().nullable(),
 });
 
 function parseDate(value: string | null) {
@@ -146,6 +150,8 @@ export async function POST(req: Request) {
         treatmentId: parsed.data.treatmentId ?? null,
         isOverbook: parsed.data.isOverbook === true,
         resourceIds: parsed.data.resourceIds,
+        video: parsed.data.video,
+        videoLink: parsed.data.videoLink,
         createdBy: session.userId,
       });
     } catch (error) {
@@ -213,7 +219,7 @@ export async function POST(req: Request) {
           if (tpl.enabled) {
             // PA15: la confirmación lleva el enlace para confirmar, cancelar o cambiar la hora.
             const link = actionLinkHtml(dayActionLink({ clinicId: session.clinicId, patientId: item.patient.id, startAt: new Date(item.startAt) }));
-            await sendEmail({ origin, to: item.patient.email!, subject: tpl.subject, html: `${tpl.body}${link}` });
+            await sendEmail({ origin, to: item.patient.email!, subject: tpl.subject, html: `${tpl.body}${item.videoLink ? VideoCallService.emailHtml([{ link: item.videoLink }]) : ""}${link}` });
           }
         } catch {
           // No interrumpir el flujo si falla el email

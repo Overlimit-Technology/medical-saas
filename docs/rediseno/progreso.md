@@ -1374,3 +1374,14 @@ Subido a `main` el 26-12-2026, sin cambios en la base. Ver D-311 a D-325. `npm a
 - **Rotación de la clave completa** (D-327). Quien ya haya rotado con la versión anterior debe volver a correr `scripts/rotate-clinical-key.ts` **antes de retirar la clave vieja**.
 - **Cambio de sede en otra pestaña** (D-328). Visto en el navegador con dos pestañas: no guarda, pregunta, y al volver lo escrito sigue ahí.
 - **Pruebas:** `test:fichas-cifradas` (base local), `tabClinic` y `clinicalKeyInventory` (en `test:unit`).
+
+## Telemedicina (F-008, 29-12-2026, rama `rediseno`)
+
+Ver D-329. Migración `20261230090000_videollamada`: dos columnas de texto opcionales, no borra nada. **Falta aplicarla en producción antes de publicar.**
+
+- **Clínica:** «Por videollamada» al agendar o reprogramar (plan Plus y Total). El panel de la cita tiene «Entrar» y «Copiar mensaje», y la grilla muestra una cámara.
+- **Profesional:** guarda su enlace en Mi cuenta (o administración, en Equipo) y entra desde la consulta.
+- **Paciente:** recibe el enlace al agendar por correo y en el recordatorio. Lo ve en la página de su cita y en el portal hasta 30 minutos después del término.
+- **Visto en el navegador:** guardar el enlace, agendar, panel, página del paciente en celular, Mi cuenta y consulta.
+- **Pruebas:** `videoCall` (en `test:unit`) y `npm run test:videollamada` (base local).
+- **Sin probar:** un correo real, y la tarjeta del portal con sesión de paciente (solo tipos).

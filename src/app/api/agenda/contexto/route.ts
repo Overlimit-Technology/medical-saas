@@ -32,7 +32,7 @@ export async function GET() {
       prisma.clinic.findUnique({ where: { id: session.clinicId }, select: { openingTime: true, closingTime: true, weeklyHours: true, name: true, settings: { select: { bookingSlotMinutes: true } } } }),
       prisma.box.findMany({ where: { clinicId: session.clinicId, isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
       isDoctor ? DoctorsService.listForUser(session.clinicId, session.userId) : DoctorsService.list(session.clinicId),
-      prisma.clinicMembership.findMany({ where: { clinicId: session.clinicId, status: "ACTIVE", user: { role: "DOCTOR" } }, select: { userId: true, weeklyHours: true, visitMinutes: true } }),
+      prisma.clinicMembership.findMany({ where: { clinicId: session.clinicId, status: "ACTIVE", user: { role: "DOCTOR" } }, select: { userId: true, weeklyHours: true, visitMinutes: true, videoLink: true } }),
       prisma.treatment.findMany({ where: { clinicId: session.clinicId, isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true, price: true, area: true } }),
       VacationsService.approvedInRange(session.clinicId, addDaysToDateString(today, -60), addDaysToDateString(today, 180)),
       // PA01: feriados y cierres de la sede en el mismo rango.
@@ -49,6 +49,8 @@ export async function GET() {
       area: areaOf(d.doctorProfile),
       hours: readOwnHours(schedules.find((s) => s.userId === d.id)?.weeklyHours),
       minutes: schedules.find((s) => s.userId === d.id)?.visitMinutes ?? null,
+      // Para agendar por videollamada con su enlace de siempre.
+      videoLink: schedules.find((s) => s.userId === d.id)?.videoLink ?? null,
     }));
 
     const canEdit = !isDoctor && hasPermission(session.role, session.permissions, "AGENDA", sa);

@@ -7,6 +7,7 @@ import { EventsService } from "@/server/events/EventsService";
 import { HolidayService } from "@/server/holidays/HolidayService";
 import { ResourceService } from "@/server/resources/ResourceService";
 import { AppointmentAutomationService } from "@/server/automations/AppointmentAutomationService";
+import { VideoCallService } from "@/server/video/VideoCallService";
 import { professionalName } from "@/lib/people/professionalName";
 
 const CONFLICT_STATUSES = ["SCHEDULED", "CONFIRMED"] as const;
@@ -185,6 +186,9 @@ export type AppointmentInput = {
   groupSessionId?: string | null;
   /** PA11: salas y equipos elegidos a mano (los que piden los tratamientos del plan se suman solos). */
   resourceIds?: string[];
+  /** PA08: por videollamada. Sin `videoLink` se usa el enlace fijo del profesional; `false` la deja presencial. */
+  video?: boolean;
+  videoLink?: string | null;
 };
 
 export type AppointmentPaymentInput = {
@@ -292,6 +296,8 @@ export class AppointmentsService {
     const resolved = await ResourceService.resolve(prisma, { clinicId: input.clinicId, startAt: input.startAt, endAt: input.endAt, required, explicit: input.resourceIds });
     if (!resolved.ok) throw new AppointmentConflictError(resolved.message, false);
 
+    const videoLink = input.video ? await VideoCallService.linkFor(input) : null;
+
     const write = (db: Pick<typeof prisma, "appointment">) => db.appointment.create({
       data: {
         clinicId: input.clinicId,
@@ -313,6 +319,7 @@ export class AppointmentsService {
         isOverbook,
         createdBy: input.createdBy ?? null,
         groupSessionId: input.groupSessionId ?? null,
+        videoLink,
         ...(resolved.resourceIds.length ? { resources: { create: resolved.resourceIds.map((resourceId) => ({ resourceId })) } } : {}),
       },
       include: appointmentInclude,
@@ -398,9 +405,12 @@ export class AppointmentsService {
       if (input.resourceIds !== undefined || newTreatment) nextResources = resolved.resourceIds;
     }
 
+    const videoLink = await VideoCallService.linkFor({ clinicId, doctorId: next.doctorId, video: input.video, videoLink: input.videoLink, current });
+
     const item = await prisma.appointment.update({
       where: { id },
       data: {
+        videoLink,
         patientId: input.patientId ?? undefined,
         doctorId: input.doctorId ?? undefined,
         boxId: input.boxId ?? undefined,

@@ -1,4 +1,4 @@
-import { Clock, DoorOpen, UserRound } from "lucide-react";
+import { Clock, DoorOpen, UserRound, Video } from "lucide-react";
 import type { PortalAppointment } from "@/server/portal/PortalService";
 import AppointmentActions from "./AppointmentActions";
 import { APPOINTMENT_STATUS, capFirst, dateBlock, longDate, minutesBetween, timeOf } from "./format";
@@ -33,10 +33,16 @@ export default function AppointmentCard({ slug, appointment, compact }: { slug: 
             {`${appointment.doctorName} · ${appointment.specialty}`}
           </span>
           <span>
-            <DoorOpen size={15} strokeWidth={1.8} />
-            {appointment.boxName}
+            {appointment.videoLink ? <Video size={15} strokeWidth={1.8} /> : <DoorOpen size={15} strokeWidth={1.8} />}
+            {appointment.videoLink ? "Por videollamada" : appointment.boxName}
           </span>
         </div>
+        {appointment.videoLink ? (
+          <a className="btn sm" style={{ marginTop: 12 }} href={appointment.videoLink} target="_blank" rel="noopener noreferrer">
+            <Video size={15} />
+            Entrar a la videollamada
+          </a>
+        ) : null}
         {upcoming ? (
           <AppointmentActions slug={slug} id={appointment.id} status={appointment.status} canChange={appointment.canChange} canCancel={appointment.canCancel} canReschedule={appointment.canReschedule} compact={compact} />
         ) : null}

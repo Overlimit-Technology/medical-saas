@@ -16,7 +16,7 @@ export default async function PortalCitas(
   const base = `/portal/${params.slug}/citas`;
   const [all, rules] = await Promise.all([PortalService.appointments(ctx), selfServiceRules(ctx.clinic.clinicId)]);
   const now = new Date();
-  const upcoming = all.filter((a) => (a.status === "SCHEDULED" || a.status === "CONFIRMED") && a.startAt > now);
+  const upcoming = all.filter((a) => (a.status === "SCHEDULED" || a.status === "CONFIRMED") && (a.startAt > now || a.videoLink));
   const past = all.filter((a) => !upcoming.includes(a)).reverse();
   const showPast = searchParams.ver === "anteriores";
   const list = showPast ? past : upcoming;

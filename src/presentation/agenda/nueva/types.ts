@@ -39,6 +39,8 @@ export type AgendaAppointment = {
   groupSessionId?: string | null;
   /** PA11: salas y equipos que reserva la cita. */
   resources?: { id: string; name: string; kind: string }[];
+  /** PA08: con enlace, es por videollamada. */
+  videoLink?: string | null;
 };
 
 const VIA: Record<string, string> = { whatsapp: "por WhatsApp", email: "por correo", link: "por el enlace", portal: "por el portal" };
@@ -56,7 +58,7 @@ export type AgendaContext = {
   /** PA11: salas y equipos reservables de la sede (los boxes van aparte). */
   resources?: { id: string; name: string; kind: "ROOM" | "EQUIPMENT"; status: "ACTIVE" | "MAINTENANCE"; overdue?: boolean }[];
   /** `hours`: sus días y horas (null = los de la clínica). `minutes`: cuánto duran sus citas (null = lo de la clínica). */
-  doctors: { id: string; name: string; profession: string | null; area: Area; hours: OwnHours | null; minutes: number | null }[];
+  doctors: { id: string; name: string; profession: string | null; area: Area; hours: OwnHours | null; minutes: number | null; /** Su enlace fijo de videollamada. */ videoLink?: string | null }[];
   /** Cuánto dura una cita en la clínica. */
   visitMinutes: number;
   /** A qué puede venir la persona. `area`: quién lo hace (null = cualquiera). */

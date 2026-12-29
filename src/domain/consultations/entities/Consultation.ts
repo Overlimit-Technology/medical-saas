@@ -136,6 +136,8 @@ export type ConsultationAppointment = {
   clinicName: string;
   boxId: string;
   boxName: string;
+  /** PA08: si es por videollamada, el enlace. */
+  videoLink: string | null;
   /** A qué viene, según se agendó. */
   service: string | null;
   treatmentPlan: {

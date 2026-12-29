@@ -2,9 +2,10 @@
 
 import { visitNote } from "@/lib/agenda/visitNote";
 import { useEffect, useState } from "react";
-import { BellRing, CalendarCheck2, CalendarX2, Clock3, Copy, CreditCard, DoorOpen, FileText, MessageCircleHeart, MoveRight, Stethoscope, UserX } from "lucide-react";
+import { BellRing, CalendarCheck2, CalendarX2, Clock3, Copy, CreditCard, DoorOpen, FileText, MessageCircleHeart, MoveRight, Stethoscope, UserX, Video } from "lucide-react";
 import { Avatar, Badge, Button, Chip, Field, SidePanel, SuccessCheck, Textarea, useToast } from "@/presentation/ui";
 import { refreshShell } from "@/presentation/shell/useShell";
+import { videoAppName } from "@/lib/agenda/videoCall";
 import { chileMinutes, hhmm, labelDay, dateOf } from "./time";
 import AppointmentConsents from "@/presentation/consents/AppointmentConsents";
 import AppointmentRecords from "@/presentation/clinical-records/AppointmentRecords";
@@ -171,6 +172,15 @@ export default function AppointmentPanel({
       setBusy(null);
     }
   };
+  const copyVideo = async () => {
+    if (!a.videoLink) return;
+    try {
+      await navigator.clipboard.writeText(`Hola ${a.patient.firstName}, tu cita del ${labelDay(dateOf(a.startAt)).toLowerCase()} a las ${hhmm(chileMinutes(a.startAt))} es por videollamada. Entra aquí: ${a.videoLink}`);
+      toast({ tone: "success", message: "Mensaje con el enlace copiado." });
+    } catch {
+      toast({ tone: "error", message: "No se pudo copiar el enlace." });
+    }
+  };
   const copySurvey = async () => {
     if (!surveyUrl) return;
     try {
@@ -263,6 +273,18 @@ export default function AppointmentPanel({
               </dd>
             </div>
           </dl>
+          {a.videoLink ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-accent-soft px-3 py-2.5 text-sm text-ink">
+              <Video className="h-4 w-4 shrink-0 text-accent-strong" aria-hidden />
+              <span className="min-w-0 flex-1 font-medium">Por videollamada <span className="font-normal text-ink-2">({videoAppName(a.videoLink)})</span></span>
+              {active ? (
+                <span className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="secondary" icon={Copy} onClick={copyVideo}>Copiar mensaje</Button>
+                  <Button size="sm" onClick={() => window.open(a.videoLink!, "_blank", "noopener,noreferrer")}>Entrar</Button>
+                </span>
+              ) : null}
+            </div>
+          ) : null}
           {a.resources && a.resources.length ? (
             <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm"><span className="text-ink-3">Salas y equipos: </span><span className="font-medium">{a.resources.map((r) => r.name).join(", ")}</span></p>
           ) : null}

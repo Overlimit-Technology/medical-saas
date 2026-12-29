@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { chileDateString, formatChile } from "@/lib/chileTime";
 import { AuditService } from "@/server/audit/AuditService";
 import { publish } from "@/server/realtime/bus";
+import { VideoCallService } from "@/server/video/VideoCallService";
 import { AppointmentsService } from "@/server/appointments/AppointmentsService";
 import { BookingService, SLOT_TRANSACTION, type BookingSlot } from "@/server/booking/BookingService";
 import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
@@ -229,7 +230,7 @@ export const SelfService = {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`booking:${scope.clinicId}`}))::text AS locked`;
       const appt = await tx.appointment.findFirst({
         where: { id: appointmentId, clinicId: scope.clinicId, patientId: scope.patientId },
-        select: { id: true, status: true, startAt: true, endAt: true, doctorId: true, boxId: true },
+        select: { id: true, status: true, startAt: true, endAt: true, doctorId: true, boxId: true, videoLink: true },
       });
       if (!appt) throw new SelfServiceError("No encontramos esa cita.", 404);
       assertAllowed(appt, "reschedule", rules, now);
@@ -242,6 +243,10 @@ export const SelfService = {
         const [from, to] = [await BookingService.areaOfDoctor(appt.doctorId, tx), await BookingService.areaOfDoctor(doctorId, tx)];
         if (from.key !== to.key) throw new SelfServiceError(`Elige a alguien de ${from.name}, o llama a la clínica para cambiar de atención.`);
       }
+      // PA08: si era con el enlace fijo de esa persona, pasa al de quien la toma.
+      const videoLink = await VideoCallService.linkFor({ clinicId: scope.clinicId, doctorId, current: appt }, tx).catch(() => {
+        throw new SelfServiceError("Esa persona no atiende por videollamada. Elige a otra, o llama a la clínica.");
+      });
       const durationMs = appt.endAt.getTime() - appt.startAt.getTime();
       const newEnd = new Date(newStart.getTime() + durationMs);
       const slots = await BookingService.computeSlots(tx as never, clinic, {
@@ -281,6 +286,7 @@ export const SelfService = {
           endAt: newEnd,
           doctorId,
           boxId,
+          videoLink,
           // La eligió el propio paciente: queda confirmada; el recordatorio se vuelve a enviar para la hora nueva.
           status: "CONFIRMED",
           confirmedAt: now,

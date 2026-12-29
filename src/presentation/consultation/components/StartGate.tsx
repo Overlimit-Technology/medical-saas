@@ -3,6 +3,7 @@
 import { visitNote, visitReason } from "@/lib/agenda/visitNote";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { videoAppName } from "@/lib/agenda/videoCall";
 import { ArrowLeft, Loader2, Play } from "lucide-react";
 import AppointmentConsents from "@/presentation/consents/AppointmentConsents";
 import { reservedText } from "@/lib/clinical/careReasons";
@@ -81,6 +82,7 @@ export default function StartGate({ state, actions, direct }: Props) {
         </p>
         <div className="mt-3 flex flex-wrap gap-1.5"><AllergyChip allergies={bootstrap.allergies} /></div>
         <dl className="mt-4 flex flex-col gap-2.5 text-[14.5px] leading-snug text-[#0d1b2a]">
+          {appointment.videoLink && !cancelled ? <div><dt className="text-[13px] text-[#4a5c6d]">Es por videollamada</dt><dd><a href={appointment.videoLink} target="_blank" rel="noopener noreferrer" className="font-semibold text-accent-deep hover:underline">Entrar a {videoAppName(appointment.videoLink)}</a></dd></div> : null}
           {appointment.service ? <div><dt className="text-[13px] text-[#4a5c6d]">Viene a</dt><dd>{appointment.service}</dd></div> : null}
           {reason ? <div><dt className="text-[13px] text-[#4a5c6d]">Motivo al agendar</dt><dd className="whitespace-pre-line">{reason}</dd></div> : null}
           {origin ? <div><dt className="text-[13px] text-[#4a5c6d]">Cómo se agendó</dt><dd>{origin}</dd></div> : null}

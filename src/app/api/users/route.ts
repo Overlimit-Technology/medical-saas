@@ -125,7 +125,7 @@ export async function GET() {
       include: {
         profile: true,
         doctorProfile: { include: { profession: { select: { id: true, name: true } } } },
-        clinicMemberships: { where: { clinicId: session.clinicId }, select: { weeklyHours: true, visitMinutes: true } },
+        clinicMemberships: { where: { clinicId: session.clinicId }, select: { weeklyHours: true, visitMinutes: true, videoLink: true } },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -136,11 +136,12 @@ export async function GET() {
 
     // QA sesión 10 (mínimo acceso): RUN, teléfono y firma del personal solo para el Administrador.
     const admin = session.role === "ADMIN" || session.isSuperAdmin === true;
-    const people = items.map(({ clinicMemberships: [here], ...u }) => ({ ...u, weeklyHours: readOwnHours(here?.weeklyHours), visitMinutes: here?.visitMinutes ?? null }));
+    const people = items.map(({ clinicMemberships: [here], ...u }) => ({ ...u, weeklyHours: readOwnHours(here?.weeklyHours), visitMinutes: here?.visitMinutes ?? null, videoLink: here?.videoLink ?? null }));
     const visible = admin
       ? people
       : people.map((u) => ({
           ...u,
+          videoLink: null,
           profile: u.profile ? { ...u.profile, rut: null, phone: null, signatureUrl: null } : null,
           doctorProfile: u.doctorProfile ? { ...u.doctorProfile, rut: null, rutNormalized: null } : null,
         }));

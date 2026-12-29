@@ -38,6 +38,9 @@ const appointmentUpdateSchema = z.object({
   isOverbook: z.boolean().optional(),
   // PA11: salas y equipos de la cita (reemplaza la lista).
   resourceIds: z.array(z.string().min(1).max(64)).max(10).optional(),
+  // PA08: por videollamada (false = presencial).
+  video: z.boolean().optional(),
+  videoLink: z.string().max(600).optional().nullable(),
 });
 
 const appointmentCancelSchema = z.object({
@@ -138,7 +141,8 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
         parsed.data.attentionTypeKey !== undefined ||
         parsed.data.treatmentId !== undefined ||
         parsed.data.isOverbook !== undefined ||
-        parsed.data.resourceIds !== undefined;
+        parsed.data.resourceIds !== undefined ||
+        parsed.data.video !== undefined;
 
       if (hasNonStatusChanges || !parsed.data.status) {
         return NextResponse.json(
@@ -164,6 +168,8 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
       treatmentId: parsed.data.treatmentId,
       isOverbook: parsed.data.isOverbook,
       resourceIds: parsed.data.resourceIds,
+      video: parsed.data.video,
+      videoLink: parsed.data.videoLink,
     };
 
     const hasAppointmentChanges =
@@ -177,7 +183,8 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
       data.attentionTypeKey !== undefined ||
       data.treatmentId !== undefined ||
       data.isOverbook !== undefined ||
-      data.resourceIds !== undefined;
+      data.resourceIds !== undefined ||
+      data.video !== undefined;
 
     const hasPaymentChanges =
       parsed.data.paymentStatus !== undefined ||

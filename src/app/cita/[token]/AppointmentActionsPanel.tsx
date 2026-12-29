@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarClock, CalendarCheck2, CalendarX2, Loader2, Phone } from "lucide-react";
+import { CalendarClock, CalendarCheck2, CalendarX2, Loader2, Phone, Video } from "lucide-react";
 import type { PublicAppointment } from "@/server/appointments/AppointmentActions";
 import RescheduleSlotPicker from "@/presentation/common/RescheduleSlotPicker";
 
@@ -97,6 +97,14 @@ export default function AppointmentActionsPanel({
               {timeLabel(a.startAt)} · {a.doctorName}
             </p>
             <p className={`mt-1 text-sm font-medium ${a.status === "CONFIRMED" ? "text-emerald-700" : a.status === "CANCELLED" ? "text-rose-700" : "text-ink-2"}`}>{STATUS[a.status] ?? a.status}</p>
+            {a.videoLink && a.status !== "CANCELLED" ? (
+              <div className="mt-3 border-t border-line pt-3">
+                <p className="text-sm text-ink-2">Es por videollamada. Conéctate 5 minutos antes desde un lugar tranquilo.</p>
+                <a href={a.videoLink} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent-strong px-4 text-sm font-semibold text-white">
+                  <Video size={15} aria-hidden /> Entrar a la videollamada
+                </a>
+              </div>
+            ) : null}
             {a.canAct ? (
               moving === a.id ? (
                 <RescheduleSlotPicker

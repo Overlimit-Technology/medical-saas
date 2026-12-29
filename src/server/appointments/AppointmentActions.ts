@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { addDaysToDateString, chileStartOfDay } from "@/lib/chileTime";
 import { readActionToken, type ActionLinkPayload } from "@/server/appointments/actionLink";
 import { SelfService, SelfServiceError, allowedActions, selfServiceRules, VIA_LABEL } from "@/server/appointments/SelfService";
+import { videoLinkForPatient } from "@/lib/agenda/videoCall";
 import { professionalName } from "@/lib/people/professionalName";
 
 /**
@@ -25,6 +26,8 @@ export type PublicAppointment = {
   canAct: boolean;
   canCancel: boolean;
   canReschedule: boolean;
+  /** PA08: solo si es por videollamada y todavía sirve. */
+  videoLink: string | null;
 };
 
 function payloadOrThrow(token: string, now: Date): ActionLinkPayload {
@@ -45,6 +48,7 @@ async function dayAppointments(payload: ActionLinkPayload) {
       endAt: true,
       status: true,
       confirmedVia: true,
+      videoLink: true,
       doctor: { select: { profile: { select: { firstName: true, lastName: true } } } },
     },
   });
@@ -75,6 +79,7 @@ export async function loadActionPage(token: string, now = new Date()) {
         canAct: allowed.confirm,
         canCancel: allowed.cancel,
         canReschedule: allowed.reschedule,
+        videoLink: videoLinkForPatient(a, now),
       };
     }),
   };

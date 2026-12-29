@@ -607,6 +607,8 @@ model ClinicMembership {
   weeklyHours        Json?
   // Cuánto duran sus citas (null = lo de la clínica).
   visitMinutes       Int?
+  // PA08: su enlace fijo de videollamada (Meet, Zoom, Teams u otro).
+  videoLink          String?
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
 
@@ -784,6 +786,8 @@ model Appointment {
   utmCampaign       String?
   /// PA17: participante de una sesión grupal.
   groupSessionId    String?
+  /// PA08: con enlace, la cita es por videollamada.
+  videoLink         String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

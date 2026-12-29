@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowLeft, Check, CloudUpload, DoorOpen, FileText, FolderOpen, Loader2, PenLine, Pill, Stethoscope, TriangleAlert, UserX } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, CloudUpload, DoorOpen, FileText, FolderOpen, Loader2, PenLine, Pill, Stethoscope, TriangleAlert, UserX, Video } from "lucide-react";
 import type { ConsultationAllergies, ConsultationPatient } from "@/domain/consultations/entities/Consultation";
 import { MoreMenu, useConfirm } from "@/presentation/ui";
 import { btnClass } from "@/presentation/ui/zs";
@@ -100,6 +100,11 @@ export default function VisitHeader({ state, actions, readOnly, onReview, onChan
             {medications ? <Chip tone="amber" icon={Pill} title={medications} className="xl:hidden">{medications}</Chip> : null}
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-2">
+            {appointment.videoLink && !readOnly ? (
+              <a href={appointment.videoLink} target="_blank" rel="noopener noreferrer" className={btnClass("ghost", "sm")} aria-label="Entrar a la videollamada (se abre en otra pestaña)">
+                <Video size={15} aria-hidden /> <span className="max-lg:hidden">Entrar a la videollamada</span><span className="lg:hidden max-sm:hidden">Entrar</span>
+              </a>
+            ) : null}
             <span className="flex items-center gap-2 text-[13px] text-[#4a5c6d]">
               {save ? (
                 <span role="status" className={`inline-flex items-center gap-1 font-medium ${save.className} ${saving === "error" ? "" : "max-lg:hidden"}`}>

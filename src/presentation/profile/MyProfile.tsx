@@ -15,6 +15,7 @@ const TwoFactorProfileCard = dynamic(() => import("@/presentation/security/TwoFa
 const MisBoletas = dynamic(() => import("@/presentation/liquidaciones/MisBoletas"), { ssr: false });
 
 const PinCard = dynamic(() => import("./PinCard"), { ssr: false });
+const VideoRoomCard = dynamic(() => import("./VideoRoomCard"), { ssr: false });
 const PrivateModeCard = dynamic(() => import("./PrivateModeCard"), { ssr: false });
 
 type Tab = "pantalla" | "datos" | "vacaciones" | "boleta" | "liquidaciones" | "seguridad";
@@ -64,6 +65,7 @@ export default function MyProfile() {
         <>
           <Segmented label="Secciones de mi perfil" items={tabs} value={tab} onChange={setTab} />
           {tab === "datos" && <ProfileTab />}
+          {tab === "datos" && role === "DOCTOR" && <VideoRoomCard />}
           {tab === "vacaciones" && <VacationSettings />}
           {tab === "boleta" && (
             <Suspense fallback={<Loading />}>

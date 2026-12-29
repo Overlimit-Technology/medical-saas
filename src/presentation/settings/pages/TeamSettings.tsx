@@ -12,6 +12,7 @@ import { Avatar, Badge, Button, Field, Input, Select, normalizeText } from "@/pr
 import { AutoInput, Banner, Choice, Fold, ItemList, ItemRow, Multi, SaveBar, SettingCard, SettingPage, SettingWait, linkButton, request, useSetting } from "../kit";
 import { cleanLimits } from "@/lib/accessLimits";
 import type { OwnHours } from "@/lib/clinic/ownHours";
+import VideoRoom from "../team/VideoRoom";
 import WorkHours, { type ClinicHours } from "../team/WorkHours";
 import { AccessEditor, type Access } from "./AccessEditor";
 
@@ -28,6 +29,7 @@ type Person = {
   /** Solo quienes atienden: sus días y horas en esta sede (null = los de la clínica) y cuánto duran sus citas. */
   weeklyHours: OwnHours | null;
   visitMinutes: number | null;
+  videoLink: string | null;
   profile: { firstName: string; lastName: string; phone: string | null; rut: string | null } | null;
   doctorProfile: { rut: string | null; specialty: string | null; professionId: string | null; profession: { id: string; name: string } | null } | null;
 };
@@ -224,6 +226,7 @@ function PersonEditor({ person: p, admin, mine, roles, clinic, reload }: { perso
         </div>
       ) : null}
       {admin && p.role === "DOCTOR" ? <WorkHours id={p.id} name={name} saved={{ weeklyHours: p.weeklyHours, visitMinutes: p.visitMinutes }} clinic={clinic} onSaved={reload} /> : null}
+      {admin && p.role === "DOCTOR" ? <VideoRoom url={`/api/doctors/${p.id}`} method="PATCH" saved={p.videoLink} onSaved={() => void reload()} /> : null}
       <p className="text-[14.5px] text-ink-2">Entra con {p.email}{p.lastLoginAt ? "" : ". Todavía no ha entrado"}.</p>
       {admin && !mine ? <SignInHelp id={p.id} name={name} /> : null}
       {mine ? <Link href="/mi-cuenta" className={`${linkButton()} self-start`}>Cambiar mi foto o mi contraseña</Link> : admin && !p.isSuperAdmin ? <Button size="sm" variant="ghost" icon={UserMinus} className="self-start !text-danger" loading={busy} onClick={() => void remove()}>Quitar del equipo</Button> : null}
