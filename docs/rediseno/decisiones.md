@@ -453,6 +453,9 @@ Cada sesión anota aquí las decisiones discutibles: qué se eligió, por qué, 
 | D-323 | **Lo que baja al navegador no usa `(?<=…)` ni `(?<!…)`.** Safari anterior a 16.4 (iPhone y iPad sin actualizar) no las entiende y la pantalla entera no abre: pasaba con la consulta y con las tareas. Lo cuida una prueba en `tests/tareasUnit.test.ts`. En el servidor se pueden usar. |
 | D-324 | **El comando con que compila Vercel queda escrito en `vercel.json`** (`npm run build`) y manda sobre lo que diga el panel. Motivo: nadie del equipo de desarrollo ve ese panel, y con Next 16 `next build` a secas se queda sin memoria. |
 | D-325 | **El portal del paciente no toma el color guardado por el personal:** quien lo abre desde el computador de la clínica ve lo mismo que el paciente. |
+| D-326 | **Lo escrito en las fichas con plantilla se guarda cifrado** (`ClinicalRecordValue.value`). Las anteriores siguen en texto plano y se leen igual; se ponen al día con `scripts/encrypt-template-records.ts` (simula; con `--apply` escribe). |
+| D-327 | **La rotación de la clave cubre todas las columnas cifradas.** Faltaban el borrador del cierre, las lecturas de imágenes y dos miniaturas: al retirar la clave anterior habrían quedado ilegibles. `tests/clinicalKeyInventory.test.ts` falla si se cifra una columna nueva sin sumarla a la rotación. |
+| D-328 | **Una pantalla solo guarda en la sede que muestra.** La sede activa la comparten todas las pestañas: cada guardado dice la suya (`x-zs-clinic`) y, si ya no es la activa, el servidor responde 409 `CLINIC_CHANGED` sin guardar. La pantalla pregunta en qué sede seguir y conserva lo escrito. |
 
 ## CRM · Comentarios de Instagram · 2026-12-06
 

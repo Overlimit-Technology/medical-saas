@@ -4,6 +4,8 @@ import { diffValues, recordVersion } from "@/server/clinical/ClinicalVersions";
 import { formatChile } from "@/lib/chileTime";
 import { professionalName } from "@/lib/people/professionalName";
 import { AUTHOR_AREA, ReservedNoteError, reservedFor, type Viewer } from "@/server/clinical/CareAccess";
+import { ensureClinicalKeyReady } from "@/server/security/clinicalCanary";
+import { decryptField, encryptField } from "@/server/security/fieldCrypto";
 
 type ValueInput = {
   fieldId: string;
@@ -29,6 +31,10 @@ const LIST_INCLUDE = {
 
 type ListRow = Prisma.ClinicalRecordGetPayload<{ include: typeof LIST_INCLUDE }>;
 
+/** Lo escrito en la ficha se guarda cifrado. Las fichas de antes están en texto plano y se leen igual. */
+const openValues = <T extends { value: string }>(values: T[]): T[] => values.map((v) => ({ ...v, value: decryptField(v.value) }));
+const sealValues = (values: ValueInput[]) => values.filter((v) => v.value.trim() !== "").map((v) => ({ fieldId: v.fieldId, value: encryptField(v.value) }));
+
 /** Cada ficha tal como la puede ver quien mira: la edita quien la escribió, y las de salud mental ajenas salen sin contenido. */
 async function forViewer(viewer: Viewer, rows: ListRow[]) {
   if (!rows.length) return [];
@@ -40,7 +46,7 @@ async function forViewer(viewer: Viewer, rows: ListRow[]) {
       doctor,
       canEdit: row.doctorId === viewer.userId,
       reserved: area,
-      ...(area ? { template: { ...row.template, name: "Ficha reservada" }, values: [] } : {}),
+      ...(area ? { template: { ...row.template, name: "Ficha reservada" }, values: [] } : { values: openValues(row.values) }),
     };
   });
 }
@@ -86,10 +92,11 @@ export class ClinicalRecordsService {
     const { doctor: { doctorProfile, ...doctor }, ...record } = found;
     const area = (await reservedFor(viewer, record.patientId))({ doctorId: record.doctorId, doctor: { doctorProfile } });
     if (area) throw new ReservedNoteError(area);
-    return { ...record, doctor };
+    return { ...record, values: openValues(record.values), doctor };
   }
 
   static async create(clinicId: string, doctorId: string, input: CreateRecordInput) {
+    await ensureClinicalKeyReady();
     const appointmentId = input.appointmentId ?? null;
 
     const appointment = appointmentId
@@ -152,11 +159,7 @@ export class ClinicalRecordsService {
       }
     }
 
-    const valuesToSave = Array.from(valuesMap.entries())
-      .filter(([, value]) => value.trim() !== "")
-      .map(([fieldId, value]) => ({ fieldId, value }));
-
-    return prisma.clinicalRecord.create({
+    const created = await prisma.clinicalRecord.create({
       data: {
         clinicId,
         appointmentId,
@@ -164,7 +167,7 @@ export class ClinicalRecordsService {
         patientId: input.patientId,
         doctorId,
         values: {
-          create: valuesToSave,
+          create: sealValues(Array.from(valuesMap.entries()).map(([fieldId, value]) => ({ fieldId, value }))),
         },
       },
       include: {
@@ -176,9 +179,11 @@ export class ClinicalRecordsService {
         },
       },
     });
+    return { ...created, values: openValues(created.values) };
   }
 
   static async update(id: string, clinicId: string, doctorId: string, input: UpdateRecordInput) {
+    await ensureClinicalKeyReady();
     const record = await prisma.clinicalRecord.findFirst({
       where: { id, clinicId },
     });
@@ -187,7 +192,7 @@ export class ClinicalRecordsService {
 
     return prisma.$transaction(async (tx) => {
       // PA03: la edición queda como versión (campos por su nombre, antes y después cifrados).
-      const previous = await tx.clinicalRecordValue.findMany({ where: { clinicalRecordId: id }, select: { fieldId: true, value: true, field: { select: { label: true } } } });
+      const previous = openValues(await tx.clinicalRecordValue.findMany({ where: { clinicalRecordId: id }, select: { fieldId: true, value: true, field: { select: { label: true } } } }));
       const labels = new Map(previous.map((v) => [v.fieldId, v.field?.label ?? v.fieldId]));
       const missing = input.values.map((v) => v.fieldId).filter((f) => !labels.has(f));
       if (missing.length) {
@@ -209,16 +214,11 @@ export class ClinicalRecordsService {
         where: { clinicalRecordId: id },
       });
 
-      return tx.clinicalRecord.update({
+      const updated = await tx.clinicalRecord.update({
         where: { id },
         data: {
           values: {
-            create: input.values
-              .filter((v) => v.value.trim())
-              .map((v) => ({
-                fieldId: v.fieldId,
-                value: v.value,
-              })),
+            create: sealValues(input.values),
           },
         },
         include: {
@@ -230,6 +230,7 @@ export class ClinicalRecordsService {
           },
         },
       });
+      return { ...updated, values: openValues(updated.values) };
     });
   }
 }

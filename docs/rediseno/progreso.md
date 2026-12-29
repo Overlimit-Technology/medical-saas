@@ -1332,10 +1332,10 @@ Quién lee la ficha, y la consulta de punta a punta. Ver D-270 a D-281.
 - **Lo confirma un abogado de salud:** quién lee las notas de salud mental, los motivos, la firma electrónica, la descarga de datos y la sala kine.
 - **Lo revisa un químico farmacéutico:** la lista de marcas, grupos y sinónimos de `src/lib/prescriptions/recognize.ts`.
 - **Por revisar:**
-  - Las fichas con plantilla no se guardan cifradas.
+  - ~~Las fichas con plantilla no se guardan cifradas.~~ Resuelto el 29-12 (D-326).
   - Cualquier profesional con rol DOCTOR puede emitir recetas.
-  - Las reglas automáticas «al terminar la atención» no se disparan al firmar desde la consulta.
-  - Si la misma persona cambia de sede en otra pestaña, la pestaña vieja guardaría en la sede nueva.
+  - ~~Las reglas automáticas «al terminar la atención» no se disparan al firmar desde la consulta.~~ Resuelto en `9df4219`.
+  - ~~Si la misma persona cambia de sede en otra pestaña, la pestaña vieja guardaría en la sede nueva.~~ Resuelto el 29-12 (D-328).
   - Las atenciones firmadas antes de esta versión no tienen copia: el documento se arma con sus registros y lo dice.
 
 ## Parte médica, avisos, reservas, plata y CRM (24 al 26-12-2026, rama `parte-medica`)
@@ -1367,3 +1367,10 @@ Subido a `main` el 26-12-2026, sin cambios en la base. Ver D-311 a D-325. `npm a
 - **Compilación completa** con `npm run build`: unos 6 minutos y 6 GB (D-319).
 - **Sin probar:** un correo real con nodemailer 10, un iPhone antiguo real y las cuentas reales de WhatsApp, Instagram y pagos.
 - **Corregido de paso:** en iPhone y iPad con iOS anterior a 16.4 la consulta no abría (`src/lib/prescriptions/recognize.ts`) y anotar una tarea rompía la pantalla (`src/lib/tasks/parse.ts`), porque usaban una forma de buscar texto que esos equipos no entienden. Una prueba cuida que no vuelva (D-323).
+
+## Pendientes de la auditoría (29-12-2026, rama `rediseno`)
+
+- **Fichas con plantilla cifradas** (D-326). Al publicar, falta correr una vez en producción, con respaldo: `npx tsx scripts/encrypt-template-records.ts` y, si los números calzan, con `--apply`.
+- **Rotación de la clave completa** (D-327). Quien ya haya rotado con la versión anterior debe volver a correr `scripts/rotate-clinical-key.ts` **antes de retirar la clave vieja**.
+- **Cambio de sede en otra pestaña** (D-328). Visto en el navegador con dos pestañas: no guarda, pregunta, y al volver lo escrito sigue ahí.
+- **Pruebas:** `test:fichas-cifradas` (base local), `tabClinic` y `clinicalKeyInventory` (en `test:unit`).

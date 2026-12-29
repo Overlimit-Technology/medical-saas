@@ -1,4 +1,5 @@
 import { cookies, headers } from "next/headers";
+import { CLINIC_CHANGED, TAB_CLINIC_HEADER, clinicMismatch } from "@/lib/auth/tabClinic";
 import { allowedWhileReadOnly } from "@/lib/billing/subscription";
 import { prisma } from "@/lib/prisma";
 import { readMgSession } from "@/server/auth/mgSession";
@@ -82,6 +83,21 @@ export class SubscriptionLockedError extends Error {
   }
 }
 
+/** La pantalla que guarda es de otra sede: en otra pestaña se cambió la activa. */
+export class ClinicChangedError extends Error {
+  status = 409;
+  code = CLINIC_CHANGED;
+  constructor() {
+    super("No se guardó: en otra pestaña cambiaste de sede y esta pantalla es de la anterior. Elige en cuál seguir y guarda de nuevo.");
+    this.name = "ClinicChangedError";
+  }
+}
+
+async function assertSameClinic(clinicId: string) {
+  const said = await headers().then((h) => h.get(TAB_CLINIC_HEADER), () => null);
+  if (clinicMismatch(said, clinicId)) throw new ClinicChangedError();
+}
+
 async function assertWritableRequest() {
   let method: string | null = null;
   let path = "";
@@ -132,6 +148,7 @@ export async function requireClinicSession(): Promise<SessionContext> {
     // 3.5: suscripción impaga por 7 días = solo lectura. Se puede ver todo (fichas incluidas, por razones
     // clínicas) y pagar, pero no crear ni cambiar. El método lo pone src/proxy.ts en cada pedido a la API.
     if (current.billingReadOnlyAt) await assertWritableRequest();
+    await assertSameClinic(clinic.clinicId);
     return {
       userId: session.userId,
       role: fresh.role,
@@ -154,6 +171,7 @@ export async function requireClinicSession(): Promise<SessionContext> {
     });
 
     if (fallbackMembership?.clinicId) {
+      await assertSameClinic(fallbackMembership.clinicId);
       const fresh = await freshUser(session.userId, session.sv);
       return {
         userId: session.userId,

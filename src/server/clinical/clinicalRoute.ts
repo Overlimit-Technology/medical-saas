@@ -7,6 +7,7 @@ import { ClinicalConflictError, VisitClosedError } from "@/server/clinical/Clini
 import { prisma } from "@/lib/prisma";
 import { ClinicalLockedError } from "@/server/clinical/clinicalPin";
 import { CareAccessError, ReservedNoteError } from "@/server/clinical/CareAccess";
+import { ClinicChangedError } from "@/server/auth/requireSession";
 import { ClinicalKeyError } from "@/server/security/fieldCrypto";
 import { classifyUnexpected } from "@/server/monitoring/scrub";
 import { currentRoute, reportErrorNow } from "@/server/monitoring/errorMonitor";
@@ -23,6 +24,7 @@ export async function clinicalError(error: unknown, fallback: string) {
     return NextResponse.json({ ok: false, error: error.message, code: error.code, patientId: error.patientId }, { status: error.status });
   }
   if (error instanceof ReservedNoteError) return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: error.status });
+  if (error instanceof ClinicChangedError) return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: error.status });
   // PS09: falta la clave, es inválida o no coincide con los datos: 503 con el aviso para el equipo.
   if (error instanceof ClinicalKeyError) {
     return NextResponse.json({ ok: false, error: error.message, code: error.code }, { status: 503 });

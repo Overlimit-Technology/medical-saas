@@ -25,7 +25,8 @@ export async function apiError(error: unknown, fallback: string) {
     return NextResponse.json({ ok: false, error: e.message, code: e.code }, { status: e.status ?? 403 });
   }
   // 3.5: cuenta en solo lectura por suscripción impaga (423) y errores del cobro de la suscripción.
-  if (error instanceof Error && (error.name === "SubscriptionLockedError" || error.name === "BillingError" || error.name === "FlowError")) {
+  // También la pantalla que quedó en otra sede (409).
+  if (error instanceof Error && (error.name === "ClinicChangedError" || error.name === "SubscriptionLockedError" || error.name === "BillingError" || error.name === "FlowError")) {
     const e = error as Error & { status?: number; code?: string };
     return NextResponse.json({ ok: false, error: e.message, code: e.code }, { status: e.status ?? 400 });
   }

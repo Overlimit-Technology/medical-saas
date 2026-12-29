@@ -7,10 +7,13 @@
  * - Si igual se cierra, no manda a nadie al inicio: tapa la pantalla, deja todo montado debajo y pide la contraseña ahí
  *   mismo. Nada de lo escrito se guarda en el navegador.
  * - Si en otra pestaña entró otra persona, esta también se tapa: así nada queda guardado con el nombre equivocado.
+ * - Si en otra pestaña se cambió de sede, pregunta en cuál seguir. Cada guardado dice de qué sede es esta pantalla, y el
+ *   servidor lo rechaza si ya no es la activa.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ExternalLink, LockKeyhole, UsersRound } from "lucide-react";
+import { Building2, ExternalLink, LockKeyhole, UsersRound } from "lucide-react";
+import { TAB_CLINIC_HEADER, saysClinic } from "@/lib/auth/tabClinic";
 import { usePortalTarget } from "@/presentation/common/dialogs/usePortalTarget";
 import { Button, Field, Input } from "@/presentation/ui";
 import { toast } from "@/presentation/ui/toast";
@@ -20,7 +23,7 @@ import type { SessionState } from "@/server/auth/renewSession";
 const LOOK_EVERY_MS = 30_000;
 const RENEW_EVERY_MS = 10 * 60_000;
 
-type Closed = { why: "expired" | "other"; pending: SessionState["pending"] };
+type Closed = { why: "expired" | "other"; pending: SessionState["pending"] } | { why: "clinic"; pending: null; here: string; there: string };
 
 /** undefined: no se pudo saber (sin internet). null: ya no sirve. */
 async function ask(method: "GET" | "POST"): Promise<SessionState | null | undefined> {
@@ -38,7 +41,7 @@ function needsSession(input: RequestInfo | URL) {
 
 export default function SessionKeeper({ shell }: { shell: Shell }) {
   const [closed, setClosed] = useState<Closed | null>(null);
-  const covered = useRef(false);
+  const covered = useRef<Closed["why"] | null>(null);
   const mine = useRef<{ userId: string; clinicId: string | null } | null>(null);
   const clinicId = useRef<string | null>(null);
   clinicId.current = mine.current?.clinicId ?? shell.activeClinic?.id ?? null;
@@ -48,7 +51,7 @@ export default function SessionKeeper({ shell }: { shell: Shell }) {
   const looking = useRef<Promise<string | null> | null>(null);
 
   const cover = useCallback((next: Closed | null) => {
-    covered.current = next !== null;
+    covered.current = next?.why ?? null;
     setClosed(next);
   }, []);
 
@@ -67,6 +70,11 @@ export default function SessionKeeper({ shell }: { shell: Shell }) {
         return null;
       }
       endsAt.current = s.exp * 1000;
+      // Tras volver a entrar se retoma la sede de esta pantalla sola; si alguien la cambió a propósito, se pregunta.
+      if ((!covered.current || covered.current === "clinic") && mine.current.clinicId && s.clinicId && s.clinicId !== mine.current.clinicId) {
+        cover({ why: "clinic", pending: null, here: mine.current.clinicId, there: s.clinicId });
+        return null;
+      }
       if (!covered.current) return null;
       if (s.pending) {
         cover({ why: "expired", pending: s.pending });
@@ -140,8 +148,18 @@ export default function SessionKeeper({ shell }: { shell: Shell }) {
   useEffect(() => {
     const real = window.fetch;
     const watched: typeof window.fetch = async (input, init) => {
-      const res = await real(input, init);
-      if (res.status === 401 && !covered.current && needsSession(input)) void look("GET");
+      const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
+      const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+      const here = mine.current?.clinicId;
+      const tagged = here && url.origin === window.location.origin && saysClinic(method, url.pathname);
+      let sent = init;
+      if (tagged) {
+        const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+        headers.set(TAB_CLINIC_HEADER, here);
+        sent = { ...init, headers };
+      }
+      const res = await real(input, sent);
+      if (!covered.current && ((res.status === 401 && needsSession(input)) || (tagged && res.status >= 400 && res.status < 500))) void look("GET");
       return res;
     };
     window.fetch = watched;
@@ -151,6 +169,15 @@ export default function SessionKeeper({ shell }: { shell: Shell }) {
   }, [look]);
 
   if (!closed) return null;
+  if (closed.why === "clinic") {
+    const { here, there } = closed;
+    const name = (id: string, other: string) => shell.clinics.find((c) => c.id === id)?.name ?? other;
+    const stay = async () => {
+      const r = await send("/api/clinics/select", { clinicId: here });
+      return r.ok ? again() : "No pudimos volver a esta sede. Revisa tu internet y prueba de nuevo.";
+    };
+    return <WhichClinic here={name(here, "la de esta pantalla")} there={name(there, "la otra sede")} onStay={stay} />;
+  }
   const { profile } = shell;
   const person = profile && { userId: mine.current?.userId ?? null, email: profile.email, name: `${profile.firstName} ${profile.lastName}`.trim() || profile.email };
   return <ComeBack closed={closed} person={person} onIn={again} />;
@@ -184,16 +211,8 @@ async function signIn(person: Person, step: Step, password: string, code: string
   return r.json.mfaRequired ? { step: "code" } : { done: true };
 }
 
-function ComeBack({ closed, person, onIn }: { closed: Closed; person: Person | null; onIn: () => Promise<string | null> }) {
-  const target = usePortalTarget();
-  const panel = useRef<HTMLDivElement>(null);
-  const [step, setStep] = useState<Step>("password");
-  const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const other = closed.why === "other";
-
+/** Tapa todo, con el foco adentro y sin que lo de abajo escuche el teclado. */
+function useCover(panel: React.RefObject<HTMLDivElement | null>, target: Element | null) {
   useEffect(() => {
     if (!target) return;
     const before = document.activeElement as HTMLElement | null;
@@ -213,7 +232,62 @@ function ComeBack({ closed, person, onIn }: { closed: Closed; person: Person | n
       window.removeEventListener("keydown", onKey, true);
       if (before && document.contains(before)) before.focus({ preventScroll: true });
     };
-  }, [target]);
+  }, [panel, target]);
+}
+
+function WhichClinic({ here, there, onStay }: { here: string; there: string; onStay: () => Promise<string | null> }) {
+  const target = usePortalTarget();
+  const panel = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useCover(panel, target);
+  if (!target) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[10060] flex items-center justify-center overflow-y-auto bg-surface-2 px-4 py-8 text-ink">
+      <div ref={panel} role="dialog" aria-modal="true" aria-labelledby="zs-clinic-title" className="w-full max-w-sm rounded-3xl border border-line bg-surface p-7 shadow-2xl shadow-slate-900/10">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-strong">
+          <Building2 className="h-5 w-5" aria-hidden />
+        </span>
+        <h2 id="zs-clinic-title" className="mt-4 font-display text-xl font-bold">Cambiaste de sede en otra pestaña</h2>
+        <p className="mt-1.5 text-sm text-ink-2">
+          Esta pantalla es de <b>{here}</b> y ahora está abierta <b>{there}</b>. Si sigues aquí, lo que estabas haciendo sigue tal como lo dejaste, y la otra pestaña te preguntará lo mismo.
+        </p>
+        {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
+        <div className="mt-5 flex flex-col gap-2">
+          <Button
+            fullWidth
+            loading={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError(await onStay());
+              setBusy(false);
+            }}
+          >
+            Seguir en {here}
+          </Button>
+          {/* Recarga completa a propósito: nada de la sede anterior debe quedar en pantalla. */}
+          {/* eslint-disable-next-line @next/next/no-location-assign-relative-destination */}
+          <Button fullWidth variant="secondary" disabled={busy} onClick={() => window.location.assign("/inicio")}>
+            Ir a {there}
+          </Button>
+        </div>
+        <p className="mt-3 text-center text-xs text-ink-3">Al ir a la otra sede se pierde lo que no alcanzaste a guardar aquí.</p>
+      </div>
+    </div>,
+    target,
+  );
+}
+
+function ComeBack({ closed, person, onIn }: { closed: Closed; person: Person | null; onIn: () => Promise<string | null> }) {
+  const target = usePortalTarget();
+  const panel = useRef<HTMLDivElement>(null);
+  const [step, setStep] = useState<Step>("password");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const other = closed.why === "other";
+  useCover(panel, target);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
