@@ -20,7 +20,7 @@ export default async function CampanasPage() {
   const [campaigns, massStatus, clinic, emails, templates, flows] = await Promise.all([
     CampaignsService.list(session),
     canManage ? MassSendService.status(session) : null,
-    prisma.clinic.findUnique({ where: { id: session.clinicId }, select: { name: true, logo: true, settings: { select: { googleReviewUrl: true } } } }),
+    prisma.clinic.findUnique({ where: { id: session.clinicId }, select: { name: true, logo: true, settings: { select: { googleReviewUrl: true, bookingEnabled: true, bookingKey: true } } } }),
     EmailCampaignsService.list(session),
     EmailCampaignsService.templates(session),
     canManage ? FlowsService.list(session) : [],
@@ -38,7 +38,7 @@ export default async function CampanasPage() {
         massStatus={massStatus}
         canManage={canManage}
         sequences={sequences}
-        ctx={{ clinicName: clinic?.name ?? "La clínica", logoUrl: clinic?.logo ?? null, reviewUrl: clinic?.settings?.googleReviewUrl ?? null }}
+        ctx={{ clinicName: clinic?.name ?? "La clínica", logoUrl: clinic?.logo ?? null, reviewUrl: clinic?.settings?.googleReviewUrl ?? null, bookingUrl: clinic?.settings?.bookingEnabled && clinic.settings.bookingKey ? `/reservar/${clinic.settings.bookingKey}` : null }}
       />
     </Suspense>
   );

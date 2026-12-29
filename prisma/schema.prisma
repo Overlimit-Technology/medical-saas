@@ -444,6 +444,7 @@ model Clinic {
   crmFlows               CrmFlow[]
   crmEmailCampaigns      CrmEmailCampaign[]
   crmCampaigns           CrmCampaign[]
+  socialPosts            SocialPost[]
   crmEmailTemplates      CrmEmailTemplate[]
   crmCustomFields        CrmCustomField[]
   satisfactionSurveys    SatisfactionSurvey[]
@@ -3222,6 +3223,27 @@ model CrmEmailCampaign {
 
 /// Campañas del CRM (WhatsApp, correo, Meta Ads, Google Ads): plan, segmento, fechas, estado y resultados.
 /// En anuncios los resultados se anotan a mano (presupuesto, gasto, impresiones, clics, leads, citas).
+/// F-047: publicación preparada para las redes de la clínica. La publica una persona; Zensya avisa cuando toca.
+model SocialPost {
+  id            String    @id @default(cuid())
+  clinicId      String
+  text          String    @default("")
+  // instagram | facebook | tiktok | linkedin | google
+  networks      String[]
+  imageUrl      String?
+  // null = idea sin fecha
+  scheduledAt   DateTime?
+  publishedAt   DateTime?
+  publishedById String?
+  createdById   String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, scheduledAt])
+}
+
 model CrmCampaign {
   id           String    @id @default(cuid())
   clinicId     String

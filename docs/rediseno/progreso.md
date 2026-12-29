@@ -1393,3 +1393,13 @@ Ver D-330. Sin cambios en la base.
 - **Reserva, portal y cambio de hora:** toman o revisan los equipos y salas que pide el tratamiento.
 - **Corregido de paso:** al reservar, cambiar la hora o tomar un cupo de la lista de espera, el box se elegía sin mirar las sesiones grupales; en el cambio de hora tampoco se miraban eventos ni mantención. Podían quedar dos actividades en el mismo box.
 - **Pruebas:** `npm run test:reserva-equipos` (base local, sede propia). `selfService`, `waitlist` y `resources` no corren en esta base: usan la sede `seed_cm_clinic_centro`, que aquí no existe.
+
+## Calendario de redes sociales (F-047) · 2026-12-29
+
+- **Hecho:** CRM › Campañas › Redes sociales. Mes a la vista en computador y lista por día en celular; ideas sin fecha; «Falta publicar» arriba. Panel con redes, texto con su tope, imagen de la biblioteca, día y hora, «Copiar texto», abrir la red, «Ya la publiqué», deshacer y «Repetir otro día». Si la reserva por internet está encendida, agrega el enlace para reservar.
+- **Recordatorio:** regla de tareas «Publicación para hoy»; se cierra sola al publicar o cambiar de día y se puede apagar en Tareas.
+- **BD:** migración aditiva `20261230100000_redes_sociales` (una tabla). Aplicada solo en local.
+- **Probado:** `tests/socialPosts.test.ts` (en `test:unit`) y `npm run test:redes` (permisos, otra sede, tareas). En el navegador, en computador y celular, con la cuenta de administración local.
+- **Sin probar:** subir una imagen (usa Cloudinary, igual que los correos).
+- **Falta:** publicar solo en Instagram y Facebook, que depende de la aprobación de Meta.
+- **Reserva por internet (F-011):** revisado en el navegador que un motivo con su equipo ocupado sale como «no disponible a esta hora» y a otra hora se puede elegir.

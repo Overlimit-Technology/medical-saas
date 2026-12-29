@@ -11,6 +11,7 @@ import { monthName } from "@/lib/inventory/monthly";
 import { InventoryService } from "@/server/inventory/InventoryService";
 import { countDue, syncNotices } from "@/server/inventory/notices";
 import { getReportes } from "@/server/reportes/ReportesService";
+import { SocialPostsService } from "@/server/crm/SocialPostsService";
 import { performanceAlerts, type PerformanceAlert } from "@/lib/reportes/alerts";
 
 // F-044: los indicadores se calculan como mucho cada 6 horas por sede (la sincronización corre cada minuto).
@@ -311,6 +312,17 @@ const COMPUTE: Record<RuleKey, (c: Ctx) => Promise<DesiredTask[]>> = {
       dueAt: todayDue(today),
       dueHasTime: false,
       assignedRole: "ADMIN" as const,
+    }));
+  },
+  async PUBLICAR_REDES({ clinicId, now }) {
+    return (await SocialPostsService.due(clinicId, now)).map((p) => ({
+      // Con la hora: si se cambia de día, esta se cierra y ese día aparece otra.
+      dedupeKey: `REDES:${p.id}:${p.at.toISOString()}`,
+      title: p.title,
+      type: "OTHER" as const,
+      dueAt: p.at,
+      dueHasTime: true,
+      ...(p.owner ? { assignedToUserId: p.owner } : { assignedRole: "ADMIN" as const }),
     }));
   },
   async STOCK_BAJO({ clinicId, now, today }) {

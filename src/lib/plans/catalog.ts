@@ -292,7 +292,7 @@ const FEATURE_TABLE: Array<Omit<FeatureRow, "esencial"> & { esencial?: Availabil
     plus: "Resultados por profesional",
     total: "Resultados por profesional",
   },
-  { key: "social_networks", label: "Redes sociales de la clínica", module: FR, consulta: false, plus: true, total: true, soon: true },
+  { key: "social_networks", at: ["/crm/campanas", "/api/crm/redes"], label: "Redes sociales de la clínica", module: FR, consulta: false, plus: "Calendario y recordatorios", total: "Calendario y recordatorios" },
   { key: "landing_pages", at: ["/crm/captacion", "/f/[slug]", "/l/[slug]"], label: "Landing pages y formularios", module: FR, consulta: false, plus: true, total: true },
   { key: "lead_to_patient", at: ["/api/leads/[id]/convert"], label: "Lead a paciente en un clic", module: CRM, consulta: true, plus: true, total: true },
   {

@@ -9,6 +9,7 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | 21-12 | 50 | 36 | 16 | 5 | 64 % |
 | 21-12 (noche) | 57 | 32 | 16 | 2 | 68 % |
 | 21-12 (cierre) | 68 | 25 | 12 | 2 | 75 % |
+| 29-12 | 70 | 25 | 10 | 2 | 77 % |
 
 ## Cambios desde el 14-12
 
@@ -47,5 +48,8 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | F-023 Laboratorios y exámenes | 🟡 | ✅ | Importar el resultado en FHIR R4 (JSON) llena el formulario, con aviso si el RUN no coincide. Revisado en el navegador. |
 | F-066 Reportes IA (IA04) | ❌ | ✅ | «Lectura del período» en Reportes: hallazgos por reglas siempre, y resumen y preguntas con IA sobre cifras agregadas. Falta solo la clave de IA. |
 | F-042 Conexión con otras apps (OP13) | ❌ | ✅ | La API y los webhooks (F-062) ya permitían conectar Zapier, Make o n8n. Ahora hay una guía paso a paso en la pantalla y en `docs/API.md`. |
+| F-008 Telemedicina | ❌ | ✅ | `bd24840`: cada profesional pone su sala de Meet, Zoom o Teams y la cita por videollamada lleva el enlace en la agenda, el correo, el portal y la consulta. Falta aplicar su migración en producción. |
+| F-011 Salas y equipos | 🟡 | ✅ | `1e0ae67`: la reserva por internet, el cambio de hora y la lista de espera respetan salas, equipos y el box de las sesiones grupales. |
+| F-047 Redes sociales de la clínica | ❌ | 🟡 | Calendario de publicaciones con aviso en Tareas el día que toca. Falta que se publique solo, que depende de la aprobación de Meta. |
 
 Sin cambio de estado, pero con avance: F-069 asistente de reservas (ya contesta en el chat del sitio; WhatsApp e Instagram esperan a Meta) y F-072 agente del CRM (además deja al interesado en el CRM; falta agendar solo y los canales de Meta). Del equipo: F-018 DICOM (completo en código, falta probarlo con estudios reales), F-055 bandeja y F-086 WhatsApp por sede (falta Meta real), F-097 reputación (falta la aprobación de Google).

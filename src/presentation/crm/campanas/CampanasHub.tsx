@@ -5,6 +5,7 @@
  * - Resumen: entrega, aperturas, clics, fallidos y bajas con su meta, salud de envío, embudo y comparación.
  * - Correos: difusiones por correo (borrador, programada, enviando, enviada) que se editan a pantalla completa.
  * - Publicaciones: las campañas de eventos y promociones de siempre (D-154, D-167).
+ * - Redes sociales: calendario de lo que se publica en Instagram, Facebook y otras (F-047).
  * - Plantillas: diseños guardados para empezar rápido.
  * - Bajas: quienes no reciben (dijeron que no a las comunicaciones).
  */
@@ -27,10 +28,11 @@ import { CrmHeader, EmptyState, Section, Segmented, Switch } from "../ui";
 import Campanas from "./Campanas";
 import Funnel from "./Funnel";
 import Plan from "./Plan";
+import Redes from "./Redes";
 
-type Tab = "resumen" | "todas" | "correos" | "publicaciones" | "plantillas" | "bajas";
+type Tab = "resumen" | "todas" | "correos" | "publicaciones" | "redes" | "plantillas" | "bajas";
 type Template = { id: string; name: string; subject: string; design: EmailDesign; updatedAt: string };
-type Ctx = { clinicName: string; logoUrl: string | null; reviewUrl: string | null };
+type Ctx = { clinicName: string; logoUrl: string | null; reviewUrl: string | null; /** Página de reservas, si está encendida. */ bookingUrl: string | null };
 
 const STATUS: Record<EmailCampaignDto["status"], [string, string]> = {
   draft: ["Sin terminar", "bg-slate-100 text-slate-600"],
@@ -56,7 +58,7 @@ export default function CampanasHub(props: {
   const router = useRouter();
   const params = useSearchParams();
   const initial = (params.get("tab") as Tab) || "resumen";
-  const [tab, setTab] = useState<Tab>(["resumen", "todas", "correos", "publicaciones", "plantillas", "bajas"].includes(initial) ? initial : "resumen");
+  const [tab, setTab] = useState<Tab>(["resumen", "todas", "correos", "publicaciones", "redes", "plantillas", "bajas"].includes(initial) ? initial : "resumen");
   const [picker, setPicker] = useState(false);
   const toast = useToast();
   const [creating, setCreating] = useState<string | null>(null);
@@ -96,7 +98,7 @@ export default function CampanasHub(props: {
           </>
         }
         actions={
-          props.canManage && tab !== "publicaciones" && tab !== "todas" ? (
+          props.canManage && tab !== "publicaciones" && tab !== "todas" && tab !== "redes" ? (
             <button type="button" className={btnClass("primary", "sm", "!h-9")} onClick={() => setPicker(true)}>
               <Plus className="h-4 w-4" strokeWidth={2.2} /> Nuevo correo
             </button>
@@ -113,6 +115,7 @@ export default function CampanasHub(props: {
           { id: "todas", label: "Todas" },
           { id: "correos", label: "Correos", count: props.emails.length },
           { id: "publicaciones", label: "Publicaciones", count: props.campaigns.length },
+          { id: "redes", label: "Redes sociales" },
           { id: "plantillas", label: "Plantillas", count: props.templates.length },
           { id: "bajas", label: "No quieren correos" },
         ]}
@@ -123,6 +126,7 @@ export default function CampanasHub(props: {
         {tab === "todas" ? <Plan canManage={props.canManage} clinicName={props.ctx.clinicName} /> : null}
         {tab === "correos" ? <Correos emails={props.emails} sequences={props.sequences} canManage={props.canManage} onNew={() => setPicker(true)} /> : null}
         {tab === "publicaciones" ? <Campanas campaigns={props.campaigns} massStatus={props.massStatus} clinicName={props.ctx.clinicName} canManage={props.canManage} headless /> : null}
+        {tab === "redes" ? <Redes canManage={props.canManage} bookingUrl={props.ctx.bookingUrl} /> : null}
         {tab === "plantillas" ? <Plantillas templates={props.templates} ctx={props.ctx} canManage={props.canManage} creating={creating} onUse={(id) => void create(id)} onUseLibrary={(k) => void create(null, k)} /> : null}
         {tab === "bajas" ? <Bajas /> : null}
       </div>

@@ -38,7 +38,8 @@ export type RuleKey =
   | "DESEMPENO_BAJA"
   | "STOCK_BAJO"
   | "INSUMO_POR_VENCER"
-  | "CONTEO_INSUMOS";
+  | "CONTEO_INSUMOS"
+  | "PUBLICAR_REDES";
 
 export type RuleMeta = {
   key: RuleKey;
@@ -215,6 +216,18 @@ export const RULES: RuleMeta[] = [
     defaultEnabled: true,
     type: "OTHER",
     requiredPermission: "ADMIN",
+  },
+  {
+    key: "PUBLICAR_REDES",
+    label: "Publicación para hoy",
+    sentence: "El día de una publicación de redes, crear una tarea para subirla.",
+    example: "Publicar en Instagram · Tres ejercicios para la espalda",
+    description:
+      "Publicaciones de CRM › Campañas › Redes sociales con fecha para hoy o atrasadas hasta dos semanas. Se cierra sola con «Ya la publiqué», o si se cambia de día.",
+    audience: "Quien preparó la publicación (si ya no está, Administración)",
+    defaultEnabled: true,
+    type: "OTHER",
+    requiredPermission: "LEADS",
   },
   {
     key: "DESEMPENO_BAJA",
