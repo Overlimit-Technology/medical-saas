@@ -6,6 +6,7 @@ import { VideoCallService } from "@/server/video/VideoCallService";
 import { AppointmentsService } from "@/server/appointments/AppointmentsService";
 import { BookingService, SLOT_TRANSACTION, type BookingSlot } from "@/server/booking/BookingService";
 import { InternalAlertsService } from "@/server/internal-alerts/InternalAlertsService";
+import { ResourceService } from "@/server/resources/ResourceService";
 import { WaitlistService } from "@/server/waitlist/WaitlistService";
 
 /**
@@ -75,6 +76,7 @@ async function loadOwned(scope: Scope, appointmentId: string) {
       endAt: true,
       doctorId: true,
       boxId: true,
+      treatmentId: true,
       treatmentPlanId: true,
       patient: { select: { firstName: true, lastName: true } },
       doctor: { select: { profile: { select: { firstName: true, lastName: true } } } },
@@ -202,13 +204,17 @@ export const SelfService = {
       excludeAppointmentId: appt.id,
       durationMinutes,
     });
+    const need = await ResourceService.needOf(prisma, appt);
+    const plan = slots.length ? await ResourceService.planner(prisma, scope.clinicId, [need], new Date(slots[0].startAt), new Date(Math.max(...slots.map((s) => Date.parse(s.endAt)))), appt.id) : null;
     const doctors = area ? (await BookingService.listDoctors(scope.clinicId)).filter((d) => d.area.key === area) : [];
     return {
       currentStartAt: appt.startAt.toISOString(),
       currentDoctorId: appt.doctorId,
       otherProfessional: rules.otherProfessional,
       doctors: doctors.map((d) => ({ id: d.id, name: d.name })),
-      slots: slots.filter((s) => s.startAt !== appt.startAt.toISOString() || s.doctorId !== appt.doctorId),
+      slots: slots
+        .filter((s) => (s.startAt !== appt.startAt.toISOString() || s.doctorId !== appt.doctorId) && plan?.(need, new Date(s.startAt), new Date(s.endAt)))
+        .map(({ boxId: _box, ...s }) => s),
     };
   },
 
@@ -230,7 +236,7 @@ export const SelfService = {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`booking:${scope.clinicId}`}))::text AS locked`;
       const appt = await tx.appointment.findFirst({
         where: { id: appointmentId, clinicId: scope.clinicId, patientId: scope.patientId },
-        select: { id: true, status: true, startAt: true, endAt: true, doctorId: true, boxId: true, videoLink: true },
+        select: { id: true, status: true, startAt: true, endAt: true, doctorId: true, boxId: true, treatmentId: true, videoLink: true },
       });
       if (!appt) throw new SelfServiceError("No encontramos esa cita.", 404);
       assertAllowed(appt, "reschedule", rules, now);
@@ -255,6 +261,7 @@ export const SelfService = {
         days: 1,
         excludeAppointmentId: appt.id,
         durationMinutes: Math.round(durationMs / 60_000),
+        boxId: appt.boxId,
       });
       const slot: BookingSlot | undefined = slots.find((s) => s.startAt === newStart.toISOString() && s.doctorId === doctorId);
       if (!slot) throw new SelfServiceError("Esa hora se acaba de ocupar. Elige otra.", 409);
@@ -266,18 +273,9 @@ export const SelfService = {
       });
       if (clash) throw new SelfServiceError("Ya tienes otra cita a esa hora.", 409);
 
-      // Box: se mantiene si está libre; si no, el primero libre.
-      const busyBoxes = new Set(
-        (
-          await tx.appointment.findMany({
-            where: { clinicId: scope.clinicId, id: { not: appt.id }, status: { in: [...ACTIVE] }, startAt: { lt: newEnd }, endAt: { gt: newStart } },
-            select: { boxId: true },
-          })
-        ).map((a) => a.boxId),
-      );
-      const boxes = await tx.box.findMany({ where: { clinicId: scope.clinicId, isActive: true }, select: { id: true }, orderBy: { name: "asc" } });
-      const boxId = !busyBoxes.has(appt.boxId) && boxes.some((b) => b.id === appt.boxId) ? appt.boxId : boxes.find((b) => !busyBoxes.has(b.id))?.id;
-      if (!boxId) throw new SelfServiceError("Esa hora se acaba de ocupar. Elige otra.", 409);
+      // F-011: sus salas y equipos también tienen que estar libres a la hora nueva.
+      const resources = await ResourceService.resolve(tx, { clinicId: scope.clinicId, startAt: newStart, endAt: newEnd, ...(await ResourceService.needOf(tx, appt)), excludeAppointmentId: appt.id });
+      if (!resources.ok) throw new SelfServiceError("Esa hora se acaba de ocupar. Elige otra.", 409);
 
       const updated = await tx.appointment.updateMany({
         where: { id: appt.id, status: { in: [...ACTIVE] }, startAt: appt.startAt },
@@ -285,7 +283,8 @@ export const SelfService = {
           startAt: newStart,
           endAt: newEnd,
           doctorId,
-          boxId,
+          // El mismo box si está libre; si no, el primero libre.
+          boxId: slot.boxId!,
           videoLink,
           // La eligió el propio paciente: queda confirmada; el recordatorio se vuelve a enviar para la hora nueva.
           status: "CONFIRMED",
@@ -297,6 +296,7 @@ export const SelfService = {
         },
       });
       if (!updated.count) throw new SelfServiceError("La cita cambió recién. Vuelve a cargar la página.", 409);
+      await ResourceService.setForAppointment(tx, appt.id, resources.resourceIds);
       return { before: appt, doctorId, newStart, newEnd };
     }, SLOT_TRANSACTION);
 

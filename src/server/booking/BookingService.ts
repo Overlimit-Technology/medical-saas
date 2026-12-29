@@ -2,6 +2,7 @@ import { BOOKED_ONLINE } from "@/lib/agenda/visitNote";
 import { VacationsService } from "@/server/vacations/VacationsService";
 import { EventsService } from "@/server/events/EventsService";
 import { HolidayService } from "@/server/holidays/HolidayService";
+import { ResourceService } from "@/server/resources/ResourceService";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { ANY_PROFESSIONAL, mergeAnySlots, pickProfessional } from "@/lib/booking/anyProfessional";
@@ -48,8 +49,10 @@ export type BookingSlot = {
   time: string;
   startAt: string;
   endAt: string;
-  /** Solo al agendar desde la consulta: un box que está libre a esa hora. */
+  /** Un box libre a esa hora (sin citas, sesiones grupales, eventos ni mantención). No se envía al paciente. */
   boxId?: string;
+  /** F-011: motivos que a esa hora no se pueden hacer, porque su sala o equipo está ocupado. */
+  full?: string[];
 };
 
 export type BookingPatientInput = {
@@ -183,8 +186,10 @@ export class BookingService {
       excludeAppointmentId?: string;
       /** PA15: largo de la cita que se mueve (por defecto, el bloque de la reserva). */
       durationMinutes?: number;
+      /** Se prefiere este box si está libre. */
+      boxId?: string;
       /** Control que se acuerda en la consulta: puede ser hoy mismo o en varios meses, y tiene que servirle al paciente. */
-      inside?: { horizonDays: number; patientId: string; boxId?: string };
+      inside?: { horizonDays: number; patientId: string };
     }
   ): Promise<BookingSlot[]> {
     const now = new Date();
@@ -212,7 +217,7 @@ export class BookingService {
     // Consultas independientes en paralelo (con una base lejana, en serie tardaban varios segundos).
     const [allDoctors, boxes, busy, events, vacations, sessions, schedules] = await Promise.all([
       inside && options.doctorId ? Promise.resolve([{ id: options.doctorId, area: null }]) : this.listDoctors(clinic.clinicId, db),
-      db.box.findMany({ where: { clinicId: clinic.clinicId, isActive: true, NOT: { resource: { is: { status: "MAINTENANCE" } } } }, select: { id: true } }),
+      db.box.findMany({ where: { clinicId: clinic.clinicId, isActive: true, NOT: { resource: { is: { status: "MAINTENANCE" } } } }, select: { id: true }, orderBy: { name: "asc" } }),
       db.appointment.findMany({
         where: {
           clinicId: clinic.clinicId,
@@ -275,8 +280,7 @@ export class BookingService {
               time,
               startAt: startAt.toISOString(),
               endAt: endAt.toISOString(),
-              // El mismo box de hoy si está libre; si no, cualquiera que lo esté.
-              ...(inside ? { boxId: (freeBoxes.find((box) => box.id === inside.boxId) ?? freeBoxes[0]).id } : {}),
+              boxId: (freeBoxes.find((box) => box.id === options.boxId) ?? freeBoxes[0]).id,
             });
           }
         }
@@ -298,9 +302,19 @@ export class BookingService {
     // F-017: «cualquier profesional» ofrece cada hora una sola vez, siempre dentro de la misma atención.
     if (options.doctorId === ANY_PROFESSIONAL) {
       const area = this.areaFor(await this.listDoctors(clinic.clinicId), options.area);
-      return mergeAnySlots(await this.computeSlots(prisma, clinic, { ...options, doctorId: null, area }));
+      return this.forPatient(clinic.clinicId, mergeAnySlots(await this.computeSlots(prisma, clinic, { ...options, doctorId: null, area })));
     }
-    return this.computeSlots(prisma, clinic, options);
+    return this.forPatient(clinic.clinicId, await this.computeSlots(prisma, clinic, options));
+  }
+
+  /** F-011: marca en cada hora los motivos cuya sala o equipo está ocupado. El box elegido no se publica. */
+  private static async forPatient(clinicId: string, slots: BookingSlot[]): Promise<BookingSlot[]> {
+    const needs = slots.length ? await ResourceService.needsByTreatment(prisma, clinicId) : new Map();
+    const plan = needs.size ? await ResourceService.planner(prisma, clinicId, Array.from(needs.values()), new Date(slots[0].startAt), new Date(Math.max(...slots.map((s) => Date.parse(s.endAt))))) : null;
+    return slots.map(({ boxId: _box, ...s }) => {
+      const full = plan ? Array.from(needs).filter(([, need]) => !plan(need, new Date(s.startAt), new Date(s.endAt))).map(([id]) => id as string) : [];
+      return full.length ? { ...s, full } : s;
+    });
   }
 
   /** Qué atiende un profesional, aunque ya no reciba reservas. */
@@ -429,27 +443,12 @@ export class BookingService {
         throw new BookingError("Ya tienes una reserva en ese horario.");
       }
 
-      const overlapping = await tx.appointment.findMany({
-        where: {
-          clinicId: clinic.clinicId,
-          status: { in: [...BLOCKING_STATUSES] },
-          startAt: { lt: endAt },
-          endAt: { gt: startAt },
-        },
-        select: { boxId: true },
-      });
-      const busyBoxes = new Set(overlapping.map((item) => item.boxId));
-      const eventsNow = await EventsService.busyIntervals(tx, clinic.clinicId, startAt, endAt);
-      eventsNow.forEach((e) => e.boxId && busyBoxes.add(e.boxId));
-      const boxes = await tx.box.findMany({
-        // PA11: un box en mantención no se asigna.
-        where: { clinicId: clinic.clinicId, isActive: true, NOT: { resource: { is: { status: "MAINTENANCE" } } } },
-        select: { id: true },
-        orderBy: { name: "asc" },
-      });
-      const freeBox = boxes.find((box) => !busyBoxes.has(box.id));
-      if (!freeBox) {
-        throw new BookingError("Esa hora ya no está disponible. Elige otra.");
+      // F-011: la sala y los equipos que pide el motivo quedan tomados junto con la hora.
+      const treatmentId = await this.treatmentFor(tx, clinic.clinicId, input.treatmentId);
+      const required = await ResourceService.requirementsFor(tx, treatmentId ? [treatmentId] : []);
+      const resources = await ResourceService.resolve(tx, { clinicId: clinic.clinicId, startAt, endAt, required });
+      if (!resources.ok) {
+        throw new BookingError("A esa hora no está libre lo que se necesita para ese motivo. Elige otra hora.");
       }
 
       const appointment = await tx.appointment.create({
@@ -457,8 +456,9 @@ export class BookingService {
           clinicId: clinic.clinicId,
           patientId: existing.id,
           doctorId: slot.doctorId,
-          boxId: freeBox.id,
-          treatmentId: await this.treatmentFor(tx, clinic.clinicId, input.treatmentId),
+          boxId: slot.boxId!,
+          treatmentId,
+          resources: { create: resources.resourceIds.map((resourceId) => ({ resourceId })) },
           startAt,
           endAt,
           status: "SCHEDULED",

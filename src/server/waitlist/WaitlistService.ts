@@ -279,9 +279,9 @@ export const WaitlistService = {
   },
 
   /** El cupo sigue libre para ese profesional (horario, vacaciones, eventos, boxes y citas). */
-  async slotStillFree(slot: FreedSlot, db: Parameters<typeof BookingService.computeSlots>[0] = prisma) {
+  async slotStillFree(slot: FreedSlot, db: Parameters<typeof BookingService.computeSlots>[0] = prisma): Promise<{ boxId: string } | null> {
     const clinic = await BookingService.clinicById(slot.clinicId, db as never).catch(() => null);
-    if (!clinic) return false;
+    if (!clinic) return null;
     const minutes = Math.round((slot.endAt.getTime() - slot.startAt.getTime()) / 60_000);
     const slots = await BookingService.computeSlots(db, clinic, {
       doctorId: slot.doctorId,
@@ -290,7 +290,8 @@ export const WaitlistService = {
       durationMinutes: minutes,
       stepMinutes: 5,
     });
-    return slots.some((s) => s.startAt === slot.startAt.toISOString());
+    const free = slots.find((s) => s.startAt === slot.startAt.toISOString());
+    return free ? { boxId: free.boxId! } : null;
   },
 
   async publicOffer(token: string, now = new Date()) {
@@ -341,28 +342,19 @@ export const WaitlistService = {
         if (fresh?.status !== "PENDING") throw new WaitlistError("Esta hora ya fue tomada por otra persona.", 409);
         const other = await tx.waitlistOffer.findFirst({ where: { slotKey: offer.slotKey, status: "ACCEPTED" }, select: { id: true } });
         if (other) throw new WaitlistError("Esta hora ya fue tomada por otra persona.", 409);
-        if (!(await this.slotStillFree(slot, tx as never))) throw new WaitlistError("Esta hora ya fue tomada por otra persona.", 409);
+        const free = await this.slotStillFree(slot, tx as never);
+        if (!free) throw new WaitlistError("Esta hora ya fue tomada por otra persona.", 409);
         const clash = await tx.appointment.findFirst({
           where: { clinicId: offer.clinicId, patientId: offer.entry.patientId, status: { in: ["SCHEDULED", "CONFIRMED"] }, startAt: { lt: offer.endAt }, endAt: { gt: offer.startAt } },
           select: { id: true },
         });
         if (clash) throw new WaitlistError("Ya tienes otra cita a esa hora.", 409);
-        const busyBoxes = new Set(
-          (
-            await tx.appointment.findMany({
-              where: { clinicId: offer.clinicId, status: { in: ["SCHEDULED", "CONFIRMED"] }, startAt: { lt: offer.endAt }, endAt: { gt: offer.startAt } },
-              select: { boxId: true },
-            })
-          ).map((a) => a.boxId),
-        );
-        const box = (await tx.box.findMany({ where: { clinicId: offer.clinicId, isActive: true, NOT: { resource: { is: { status: "MAINTENANCE" } } } }, select: { id: true }, orderBy: { name: "asc" } })).find((b) => !busyBoxes.has(b.id));
-        if (!box) throw new WaitlistError("Esta hora ya fue tomada por otra persona.", 409);
         const appt = await tx.appointment.create({
           data: {
             clinicId: offer.clinicId,
             patientId: offer.entry.patientId,
             doctorId: offer.doctorId,
-            boxId: box.id,
+            boxId: free.boxId,
             startAt: offer.startAt,
             endAt: offer.endAt,
             status: "CONFIRMED",

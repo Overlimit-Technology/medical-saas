@@ -1385,3 +1385,11 @@ Ver D-329. Migración `20261230090000_videollamada`: dos columnas de texto opcio
 - **Visto en el navegador:** guardar el enlace, agendar, panel, página del paciente en celular, Mi cuenta y consulta.
 - **Pruebas:** `videoCall` (en `test:unit`) y `npm run test:videollamada` (base local).
 - **Sin probar:** un correo real, y la tarjeta del portal con sesión de paciente (solo tipos).
+
+## Salas y equipos en la reserva por internet (F-011, 29-12-2026, rama `rediseno`)
+
+Ver D-330. Sin cambios en la base.
+
+- **Reserva, portal y cambio de hora:** toman o revisan los equipos y salas que pide el tratamiento.
+- **Corregido de paso:** al reservar, cambiar la hora o tomar un cupo de la lista de espera, el box se elegía sin mirar las sesiones grupales; en el cambio de hora tampoco se miraban eventos ni mantención. Podían quedar dos actividades en el mismo box.
+- **Pruebas:** `npm run test:reserva-equipos` (base local, sede propia). `selfService`, `waitlist` y `resources` no corren en esta base: usan la sede `seed_cm_clinic_centro`, que aquí no existe.

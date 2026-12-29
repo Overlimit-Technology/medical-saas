@@ -3,7 +3,7 @@ import type { Area } from "@/lib/booking/areas";
 export type Doctor = { id: string; name: string; specialty: string; area: Area };
 export type Reason = { id: string; name: string; area: string | null; deposit: number | null };
 export type ClinicInfo = { name: string; address: string | null; phone: string | null; hours: string; slotMinutes: number };
-export type Slot = { doctorId: string; date: string; time: string; startAt: string; endAt: string; doctorName?: string };
+export type Slot = { doctorId: string; date: string; time: string; startAt: string; endAt: string; doctorName?: string; /** Motivos que a esa hora no se pueden hacer. */ full?: string[] };
 /** F-017: cupo de una sesión grupal que la sede ofrece en línea. */
 export type GroupOffer = { id: string; title: string; doctorName: string; startAt: string; endAt: string; seatsLeft: number };
 export type Deposit = { checkoutUrl: string; amount: number; holdMinutes: number; expiresAt: string };

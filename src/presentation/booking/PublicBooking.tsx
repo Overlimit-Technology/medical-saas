@@ -194,7 +194,9 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
   // Los motivos de la atención elegida, más los que hace cualquiera.
   const slotArea: Area | null = panel?.kind === "slot" && panel.slot.doctorId !== ANY ? (info.doctors.find((d) => d.id === panel.slot.doctorId)?.area ?? area) : area;
   const reasons = info.reasons.items.filter((r) => !r.area || r.area === slotArea?.key);
-  const reason = reasons.find((r) => r.id === reasonId) ?? null;
+  // F-011: a esta hora puede estar ocupada la sala o el equipo de un motivo.
+  const full = new Set(panel?.kind === "slot" ? panel.slot.full : []);
+  const reason = reasons.find((r) => r.id === reasonId && !full.has(r.id)) ?? null;
   const person = { firstName: form.firstName, lastName: form.lastName, run: form.run, phone: form.phone, email: form.email, consent: form.consent, communications: form.communications, website: form.website };
 
   const send = async () => {
@@ -306,12 +308,13 @@ export default function PublicBooking({ bookingKey }: { bookingKey: string }) {
               <select id="bk-reason" value={reason?.id ?? ""} onChange={(e) => setReasonId(e.target.value)} className={inputClass}>
                 <option value="">Consulta o no estoy seguro</option>
                 {reasons.map((r) => (
-                  <option key={r.id} value={r.id}>
+                  <option key={r.id} value={r.id} disabled={full.has(r.id)}>
                     {r.name}
-                    {r.deposit ? ` · abono ${clp(r.deposit)}` : ""}
+                    {full.has(r.id) ? " · no disponible a esta hora" : r.deposit ? ` · abono ${clp(r.deposit)}` : ""}
                   </option>
                 ))}
               </select>
+              {reasons.some((r) => full.has(r.id)) ? <span className="font-normal">Si vienes a algo que dice «no disponible a esta hora», elige otra hora.</span> : null}
               {reason?.deposit ? <span className="font-normal">Al reservar pagarás el abono en línea. Tienes {info.reasons.holdMinutes} minutos para hacerlo.</span> : null}
             </label>
           ) : null}

@@ -33,6 +33,8 @@ const hm = (d: Date) => new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minu
 const joinEs = (names: string[]) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}`);
 
 export type ResourceSlot = { slot: number; resourceIds: string[] };
+/** Salas y equipos que necesita una cita: `required` admite alternativas, `explicit` son esos y no otros. */
+export type ResourceNeed = { required: ResourceSlot[]; explicit?: string[] };
 
 /** Agrupa los requisitos de los tratamientos por (tratamiento, slot): cada grupo pide uno de sus recursos. */
 export function groupRequirements(rows: { treatmentId: string; resourceId: string; slot: number }[]): ResourceSlot[] {
@@ -311,6 +313,49 @@ export class ResourceService {
       return { ok: false, message: `Conflicto de agenda: no hay ninguno libre entre ${joinEs(names)} en ese horario.` };
     }
     return { ok: true, resourceIds: Array.from(new Set([...explicit, ...picked.resourceIds])) };
+  }
+
+  /**
+   * Para revisar muchas horas de una vez (reserva por internet): lee el uso del rango y después responde sin volver a
+   * la base. Devuelve las salas y equipos que tomaría la cita a esa hora, o null si no alcanzan.
+   */
+  static async planner(db: Db, clinicId: string, needs: ResourceNeed[], from: Date, to: Date, excludeAppointmentId?: string | null) {
+    const ids = Array.from(new Set(needs.flatMap((n) => [...(n.explicit ?? []), ...n.required.flatMap((s) => s.resourceIds)])));
+    const [resources, busy] = ids.length
+      ? await Promise.all([
+          db.resource.findMany({ where: { id: { in: ids }, clinicId, isActive: true, status: "ACTIVE", kind: { not: "BOX" } }, select: { id: true, units: true } }),
+          this.busyIn(db, clinicId, ids, from, to, excludeAppointmentId),
+        ])
+      : [[], []];
+    const units = new Map(resources.map((r) => [r.id, r.units]));
+    const uses = new Map<string, { startAt: Date; endAt: Date }[]>();
+    for (const b of busy) uses.set(b.resourceId, [...(uses.get(b.resourceId) ?? []), b.appointment]);
+    return (need: ResourceNeed, startAt: Date, endAt: Date): string[] | null => {
+      const free = (id: string) => units.has(id) && hasFreeUnit(units.get(id)!, uses.get(id) ?? [], startAt, endAt);
+      const explicit = need.explicit ?? [];
+      if (!explicit.every(free)) return null;
+      const pending = need.required.filter((s) => !s.resourceIds.some((id) => explicit.includes(id)));
+      const picked = pickResources(pending, (id) => !explicit.includes(id) && free(id));
+      return picked.ok ? [...explicit, ...picked.resourceIds] : null;
+    };
+  }
+
+  /** Lo que pide cada tratamiento activo de la sede (solo los que piden algo). */
+  static async needsByTreatment(db: Db, clinicId: string): Promise<Map<string, ResourceNeed>> {
+    const rows = await db.treatmentResource.findMany({ where: { treatment: { clinicId, isActive: true }, resource: { isActive: true } }, select: { treatmentId: true, resourceId: true, slot: true } });
+    return new Map(Array.from(new Set(rows.map((r) => r.treatmentId))).map((id) => [id, { required: groupRequirements(rows.filter((r) => r.treatmentId === id)) }]));
+  }
+
+  /**
+   * Lo que necesita una cita al cambiar de hora: lo de su tratamiento, donde sirve cualquiera de las alternativas, más
+   * lo que se le agregó a mano.
+   */
+  static async needOf(db: Db, appointment: { id: string; treatmentId: string | null }): Promise<ResourceNeed> {
+    const [required, rows] = await Promise.all([
+      this.requirementsFor(db, appointment.treatmentId ? [appointment.treatmentId] : []),
+      db.appointmentResource.findMany({ where: { appointmentId: appointment.id }, select: { resourceId: true } }),
+    ]);
+    return { required, explicit: rows.map((r) => r.resourceId).filter((id) => !required.some((s) => s.resourceIds.includes(id))) };
   }
 
   /** ¿El box está en mantención? (su recurso espejo). */

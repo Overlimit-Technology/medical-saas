@@ -48,7 +48,9 @@ export default function PortalBooking({ slug, doctors, clinicAddress, reasons: o
   const areaName = areas.find((a) => a.key === doctor?.area)?.name ?? "";
   const label = doctor ? (doctor.id === "any" ? `Cualquiera de ${areaName}` : doctor.name) : "";
   const reasons = offered.items.filter((r) => !r.area || r.area === doctor?.area);
-  const reason = reasons.find((r) => r.id === treatmentId) ?? null;
+  // F-011: a esta hora puede estar ocupada la sala o el equipo de un motivo.
+  const full = new Set(slot?.full);
+  const reason = reasons.find((r) => r.id === treatmentId && !full.has(r.id)) ?? null;
 
   useEffect(() => {
     if (!doctor) return;
@@ -253,12 +255,13 @@ export default function PortalBooking({ slug, doctors, clinicAddress, reasons: o
                   <select value={reason?.id ?? ""} onChange={(e) => setTreatmentId(e.target.value)}>
                     <option value="">Consulta o no estoy seguro</option>
                     {reasons.map((t) => (
-                      <option key={t.id} value={t.id}>
+                      <option key={t.id} value={t.id} disabled={full.has(t.id)}>
                         {t.name}
-                        {t.deposit ? ` · abono ${clp(t.deposit)}` : ""}
+                        {full.has(t.id) ? " · no disponible a esta hora" : t.deposit ? ` · abono ${clp(t.deposit)}` : ""}
                       </option>
                     ))}
                   </select>
+                  {reasons.some((t) => full.has(t.id)) ? <small className="small">Si vienes a algo que dice «no disponible a esta hora», elige otra hora.</small> : null}
                   {reason?.deposit ? <small className="small">Al reservar pagarás el abono en línea. Tienes {offered.holdMinutes} minutos.</small> : null}
                 </label>
               ) : null}

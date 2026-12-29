@@ -28,7 +28,8 @@ async function search(q: SlotSearch, days: number): Promise<Map<string, BookingS
     fromDate: q.from,
     days,
     durationMinutes: q.minutes,
-    inside: { horizonDays: HORIZON_DAYS, patientId: q.patientId, boxId: q.boxId },
+    boxId: q.boxId,
+    inside: { horizonDays: HORIZON_DAYS, patientId: q.patientId },
   });
   const out = new Map<string, BookingSlot[]>();
   for (const s of slots) out.set(s.date, [...(out.get(s.date) ?? []), s]);
