@@ -23,41 +23,52 @@ export function sniffFile(b: Uint8Array): FileType {
   return "other";
 }
 
+type CameraNotes = { orientation: number; date: string | null };
+
+/** Lee las notas de la cámara (Exif) que empiezan en `tiff`. */
+function readExif(b: Uint8Array, tiff: number): CameraNotes {
+  const little = at(b, tiff, "II");
+  const u16 = (o: number) => (little ? b[o] | (b[o + 1] << 8) : (b[o] << 8) | b[o + 1]);
+  const u32 = (o: number) => (little ? u16(o) + u16(o + 2) * 65536 : u16(o) * 65536 + u16(o + 2));
+  const entries = (dir: number) => {
+    const found = new Map<number, number>();
+    const count = dir + 2 <= b.length ? u16(dir) : 0;
+    for (let n = 0; n < count && dir + 14 + n * 12 <= b.length; n++) found.set(u16(dir + 2 + n * 12), dir + 2 + n * 12);
+    return found;
+  };
+  const dateAt = (entry: number | undefined) => {
+    if (entry === undefined) return null;
+    const start = tiff + u32(entry + 8);
+    const text = String.fromCharCode(...Array.from(b.subarray(start, start + 10)));
+    return /^(19|20)\d\d:(0[1-9]|1[0-2]):(0[1-9]|[12]\d|3[01])$/.test(text) ? text.replace(/:/g, "-") : null;
+  };
+  const main = entries(tiff + u32(tiff + 4));
+  const turn = main.has(0x0112) ? u16(main.get(0x0112)! + 8) : 1;
+  const camera = main.has(0x8769) ? entries(tiff + u32(main.get(0x8769)! + 8)) : new Map<number, number>();
+  return { orientation: turn >= 1 && turn <= 8 ? turn : 1, date: dateAt(camera.get(0x9003)) ?? dateAt(main.get(0x0132)) };
+}
+
 /**
  * Lo que anotó la cámara: el giro (1 = derecha, 3 = al revés, 6 y 8 = de lado) y la fecha de la foto. El celular guarda
  * la foto acostada y anota aquí cómo mirarla; al quitar los datos de la cámara esa nota se pierde, así que antes hay que
- * enderezar la imagen.
+ * enderezar la imagen. Una HEIC lleva el giro en otra parte y siempre se abre derecha: de ahí solo interesa la fecha.
  */
-export function cameraNotes(b: Uint8Array): { orientation: number; date: string | null } {
+export function cameraNotes(b: Uint8Array): CameraNotes {
   const none = { orientation: 1, date: null };
-  if (sniffFile(b) !== "jpg") return none;
+  const type = sniffFile(b);
+  if (type === "heic") {
+    for (let i = b.indexOf(0x45); i >= 0; i = b.indexOf(0x45, i + 1)) {
+      if (at(b, i, "Exif\0\0") && (at(b, i + 6, "II") || at(b, i + 6, "MM"))) return { orientation: 1, date: readExif(b, i + 6).date };
+    }
+    return none;
+  }
+  if (type !== "jpg") return none;
   let i = 2;
   while (i + 4 < b.length && b[i] === 0xff) {
     const marker = b[i + 1];
     if (marker === 0xda) return none;
     const size = (b[i + 2] << 8) | b[i + 3];
-    if (marker === 0xe1 && at(b, i + 4, "Exif")) {
-      const tiff = i + 10;
-      const little = at(b, tiff, "II");
-      const u16 = (o: number) => (little ? b[o] | (b[o + 1] << 8) : (b[o] << 8) | b[o + 1]);
-      const u32 = (o: number) => (little ? u16(o) + u16(o + 2) * 65536 : u16(o) * 65536 + u16(o + 2));
-      const entries = (dir: number) => {
-        const found = new Map<number, number>();
-        const count = dir + 2 <= b.length ? u16(dir) : 0;
-        for (let n = 0; n < count && dir + 14 + n * 12 <= b.length; n++) found.set(u16(dir + 2 + n * 12), dir + 2 + n * 12);
-        return found;
-      };
-      const dateAt = (entry: number | undefined) => {
-        if (entry === undefined) return null;
-        const start = tiff + u32(entry + 8);
-        const text = String.fromCharCode(...Array.from(b.subarray(start, start + 10)));
-        return /^(19|20)\d\d:(0[1-9]|1[0-2]):(0[1-9]|[12]\d|3[01])$/.test(text) ? text.replace(/:/g, "-") : null;
-      };
-      const main = entries(tiff + u32(tiff + 4));
-      const turn = main.has(0x0112) ? u16(main.get(0x0112)! + 8) : 1;
-      const camera = main.has(0x8769) ? entries(tiff + u32(main.get(0x8769)! + 8)) : new Map<number, number>();
-      return { orientation: turn >= 1 && turn <= 8 ? turn : 1, date: dateAt(camera.get(0x9003)) ?? dateAt(main.get(0x0132)) };
-    }
+    if (marker === 0xe1 && at(b, i + 4, "Exif")) return readExif(b, i + 10);
     if (size < 2) return none;
     i += 2 + size;
   }

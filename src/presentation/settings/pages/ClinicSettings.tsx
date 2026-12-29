@@ -111,7 +111,7 @@ export default function ClinicSettings() {
         <div className="flex min-w-0 flex-col gap-5">
           <SettingCard>
             <div className="flex flex-wrap items-center gap-5">
-              <span className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-[22px] border border-slate-200 bg-white">
+              <span className="grid grid-rows-[100%] h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-[22px] border border-slate-200 bg-white">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {logo ? <img src={logo} alt="Logo de la clínica" className="h-full w-full object-contain p-2" /> : <ImagePlus className="h-8 w-8 text-ink-3" strokeWidth={1.5} aria-hidden />}
               </span>
@@ -178,7 +178,7 @@ function Preview({ form, logo }: { form: Form; logo: string | null }) {
       <div className="zs-glass rounded-[var(--radius-card)] p-5">
         <p className="mb-3 text-[13px] font-semibold text-ink-2">Así se ve tu menú</p>
         <div className="flex items-center gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-white shadow">
+          <span className="grid grid-rows-[100%] h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-white shadow">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {logo ? <img src={logo} alt="" className="h-full w-full object-contain p-1.5" /> : <b className="font-display text-sm" style={{ color: sw.strong }}>{initials}</b>}
           </span>

@@ -243,7 +243,7 @@ export default function FichaPaciente({ id }: { id: string }) {
     setPdfBusy(true);
     try {
       const { items } = await getJson<{ items: ImagingStudy[] }>(`/api/patients/${p.id}/imaging`).catch(() => ({ items: [] as ImagingStudy[] }));
-      generatePatientPDF({ patient: p, appointments: p.appointments ?? [], treatments: treatments.data, studies: items });
+      await generatePatientPDF({ patient: p, appointments: p.appointments ?? [], treatments: treatments.data, studies: items });
     } finally {
       setPdfBusy(false);
     }

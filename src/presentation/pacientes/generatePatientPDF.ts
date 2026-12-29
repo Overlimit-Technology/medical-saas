@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { browserPdfFont } from "@/presentation/common/browserPdfFont";
 import { chileDateString } from "@/lib/chileTime";
 import type { PatientDetail, PatientAppointment } from "@/domain/patients/entities/Patient";
 import type { PatientTreatmentItem } from "./types";
@@ -49,7 +50,7 @@ function computeFileNumber(patient: PatientDetail): string {
 
 // ─── PDF generator ────────────────────────────────────────────────────────────
 
-export function generatePatientPDF({
+export async function generatePatientPDF({
   patient,
   appointments,
   treatments,
@@ -61,6 +62,7 @@ export function generatePatientPDF({
   studies: ImagingStudy[];
 }) {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
+  await browserPdfFont(doc, JSON.stringify([patient, appointments, treatments, studies]));
   const PW = doc.internal.pageSize.getWidth();
   const PH = doc.internal.pageSize.getHeight();
   const ML = 14;

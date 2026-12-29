@@ -19,7 +19,7 @@ import { PdfCard, PictureCard, REASON_MIN, StudyCard, type PdfItem, type Picture
 type Source = StudyItem["source"];
 /** Fotos por vez: más que esto llena la memoria de un celular. */
 const MAX_PICTURES = 40;
-const HEIC_HELP = "viene en un formato del iPhone que este navegador no abre. En el iPhone, entra a Ajustes, Cámara, Formatos y elige «Más compatible». O mándala por WhatsApp y súbela desde ahí.";
+const HEIC_HELP = "no se pudo abrir. Revisa tu internet y prueba otra vez, o mándala por WhatsApp y súbela desde ahí.";
 
 const fileName = (path: string) => path.split("/").pop() || path;
 

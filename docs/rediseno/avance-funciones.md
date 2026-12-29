@@ -9,7 +9,7 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | 21-12 | 50 | 36 | 16 | 5 | 64 % |
 | 21-12 (noche) | 57 | 32 | 16 | 2 | 68 % |
 | 21-12 (cierre) | 68 | 25 | 12 | 2 | 75 % |
-| 29-12 | 70 | 25 | 10 | 2 | 77 % |
+| 29-12 | 71 | 24 | 10 | 2 | 78 % |
 
 ## Cambios desde el 14-12
 
@@ -27,7 +27,7 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | F-078 Almacenamiento con barra de uso | 🟡 | ✅ | Cuenta firmas, logos, portadas e imágenes de campañas; revisado en el navegador. |
 | F-002 Confirmaciones de citas | 🟡 | ✅ | Lo que faltaba ya está: botones «Confirmar» y «Cancelar» en WhatsApp (fase 2.2 del equipo), texto del correo editable por sede (`resolveEmailTemplate`), tarea si no confirma (automatización «La cita sigue sin confirmar») y enlaces sin `localhost` (`publicAppUrl` falla en producción sin `APP_PUBLIC_URL`). El cron está en `vercel.json` y `cron-crm.yml`. |
 | F-015 Autogestión de citas | 🟡 | ✅ | El recordatorio y el correo al agendar llevan «Confirmar, cancelar o cambiar la hora»; el portal tiene «Cambiar hora». Lo que la bloqueaba era F-002. |
-| F-007 Documentos personalizables | 🟡 | 🟡 | Tablas en plantillas y equivalentes legibles fuera de Latin-1. Faltan la fuente Unicode incrustada (hay que bajar una) y el envío por WhatsApp con el archivo (depende de Meta). |
+| F-007 Documentos personalizables | 🟡 | 🟡 | Tablas en plantillas y, desde el 29-12, letra incrustada: «≥», griego, cirílico y todos los acentos salen tal cual (D-332). Falta el envío por WhatsApp con el archivo, que depende de Meta. |
 | F-109 Regla «sin pestañas nuevas» | 🟡 | ✅ | Revisados los 41 casos: lo propio abre en visor o diálogo, y las excepciones quedan anotadas en D-230. |
 | F-004 Consentimientos informados | 🟡 | ✅ | Firmar desde el portal (ya estaba) y ahora la regla de OP01 «Enviar el consentimiento para firmar». Falta solo la plantilla de Meta `firma_consentimiento`, que es de Meta. |
 | F-001 Agendamiento online | 🟡 | ✅ | Feriados por región de la sede (`HolidayService`), cupos grupales, «Avísame si se libera» y «Cualquier profesional» ya están. En producción falta que el equipo cargue los feriados (`scripts/sync-holidays.ts --apply`). |
@@ -51,5 +51,6 @@ Base: `entregables/2026-12-08-auditoria-pendientes-zensya.md` (Obsidian), 107 fu
 | F-008 Telemedicina | ❌ | ✅ | `bd24840`: cada profesional pone su sala de Meet, Zoom o Teams y la cita por videollamada lleva el enlace en la agenda, el correo, el portal y la consulta. Falta aplicar su migración en producción. |
 | F-011 Salas y equipos | 🟡 | ✅ | `1e0ae67`: la reserva por internet, el cambio de hora y la lista de espera respetan salas, equipos y el box de las sesiones grupales. |
 | F-047 Redes sociales de la clínica | ❌ | 🟡 | Calendario de publicaciones con aviso en Tareas el día que toca. Falta que se publique solo, que depende de la aprobación de Meta. |
+| F-014 Imágenes del paciente | 🟡 | ✅ | Lo último que faltaba: las fotos HEIC del iPhone se convierten solas a JPG al subirlas (D-333). |
 
 Sin cambio de estado, pero con avance: F-069 asistente de reservas (ya contesta en el chat del sitio; WhatsApp e Instagram esperan a Meta) y F-072 agente del CRM (además deja al interesado en el CRM; falta agendar solo y los canales de Meta). Del equipo: F-018 DICOM (completo en código, falta probarlo con estudios reales), F-055 bandeja y F-086 WhatsApp por sede (falta Meta real), F-097 reputación (falta la aprobación de Google).

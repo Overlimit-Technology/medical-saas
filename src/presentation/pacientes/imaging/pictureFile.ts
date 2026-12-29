@@ -1,6 +1,7 @@
 "use client";
 
 import { PICTURE_MAX_SIDE, REQUEST_MAX_BYTES, cameraNotes, fitWithin, looksGray, sniffFile } from "@/lib/imaging/picture";
+import { decodeHeic } from "./heicImage";
 import { THUMB_MAX_BYTES, THUMB_SIZE } from "@/lib/imaging/thumbnail";
 
 /** Prepara y sube una foto, una radiografía en JPG o un PDF. */
@@ -23,13 +24,14 @@ const toJpg = (canvas: HTMLCanvasElement, quality: number) => new Promise<Blob |
 
 /**
  * Endereza la foto, la achica si no cabe en una petición y dibuja su miniatura. Si ya viene derecha y liviana se guarda
- * tal cual, sin perder calidad. Falla si el navegador no puede abrirla (HEIC en Windows).
+ * tal cual, sin perder calidad. Una HEIC del iPhone se guarda siempre como JPG.
  */
 export async function preparePicture(bytes: Uint8Array): Promise<Picture> {
   const type = sniffFile(bytes);
   const mime = type === "png" ? "image/png" : type === "webp" ? "image/webp" : type === "heic" ? "image/heic" : "image/jpeg";
   const original = new Blob([bytes as BlobPart], { type: mime });
-  const img = await createImageBitmap(original); // ya viene girada según la cámara
+  // Ya viene girada según la cámara. Safari abre las HEIC solo; en los demás navegadores se usa el conversor.
+  const img = await createImageBitmap(original).catch((e) => (type === "heic" ? decodeHeic(bytes) : Promise.reject(e)));
   try {
     const small = fitWithin(img.width, img.height, THUMB_SIZE);
     const mini = draw(img, small.width, small.height);

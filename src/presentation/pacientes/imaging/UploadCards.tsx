@@ -50,7 +50,7 @@ function Shell({ thumb, icon: Icon, dark, children, onRemove, removeLabel, error
       <div className="flex gap-3">
         <span className={cn("relative grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-xl max-sm:h-20 max-sm:w-20", dark ? "bg-black" : "bg-surface-2", off && "opacity-60")}>
           {/* eslint-disable-next-line @next/next/no-img-element -- miniatura dibujada en este equipo */}
-          {thumb ? <img src={thumb} alt="" className={cn("h-full w-full", dark ? "object-contain" : "object-cover")} /> : <Icon className={cn("h-8 w-8", dark ? "text-white/40" : "text-ink-3")} aria-hidden />}
+          {thumb ? <img src={thumb} alt="" className={cn("absolute inset-0 h-full w-full", dark ? "object-contain" : "object-cover")} /> : <Icon className={cn("h-8 w-8", dark ? "text-white/40" : "text-ink-3")} aria-hidden />}
         </span>
         <div className="min-w-0 flex-1">{children}</div>
         {onRemove ? <IconButton icon={X} size="sm" label={removeLabel} onClick={onRemove} className="-mr-1 -mt-1 shrink-0" /> : null}

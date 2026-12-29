@@ -1,5 +1,7 @@
 import { jsPDF } from "jspdf";
-import { pdfSafe, type Block, type Run, type TableRow } from "@/lib/documents/documentTemplate";
+import type { Block, Run, TableRow } from "@/lib/documents/documentTemplate";
+import { needsPdfFont, setupPdfFont } from "@/lib/documents/pdfFont";
+import { pdfFontData } from "@/server/documents/pdfFontFiles";
 
 /**
  * PA07 · Genera el PDF de un documento en el servidor: membrete (logo, nombre y datos de la sede, color de marca),
@@ -20,7 +22,6 @@ export type SignerInput = { name: string; detail?: string | null; signature?: Bu
 
 const MARGIN = 20;
 const BOTTOM = 22;
-const FONT = "helvetica";
 
 function imageFormat(buf: Buffer | null | undefined): "PNG" | "JPEG" | null {
   if (!buf || buf.length < 8) return null;
@@ -60,12 +61,12 @@ export function drawImage(doc: jsPDF, buf: Buffer | null | undefined, x: number,
 type Word = { text: string; style: string; space: boolean; newline?: boolean };
 
 /** Parte los tramos en palabras (conservando si llevan espacio antes) y los saltos de línea. */
-function words(runs: Run[]): Word[] {
+function words(runs: Run[], safe: (text: string) => string): Word[] {
   const out: Word[] = [];
   let pendingSpace = false;
   for (const r of runs) {
     const style = styleOf(r);
-    const text = pdfSafe(r.text);
+    const text = safe(r.text);
     for (const part of text.split(/(\n| +)/)) {
       if (!part) continue;
       if (part === "\n") {
@@ -99,6 +100,10 @@ export function renderDocumentPdf(input: {
   issuedLabel?: string;
 }): Buffer {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
+  // F-007: con símbolos o letras fuera de Latin-1 se incrusta otra letra; si no, el PDF queda como siempre.
+  const { letterhead: l, signer } = input;
+  const content = JSON.stringify([l.name, l.address, l.phone, l.email, input.title, input.issuedLabel, input.blocks, input.table, input.after, signer?.name, signer?.detail]);
+  const { font: FONT, safe } = setupPdfFont(doc, needsPdfFont(content) ? pdfFontData() : null);
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const contentW = pageW - MARGIN * 2;
@@ -119,12 +124,12 @@ export function renderDocumentPdf(input: {
   doc.setFont(FONT, "bold");
   doc.setFontSize(12);
   doc.setTextColor(30, 30, 30);
-  doc.text(pdfSafe(input.letterhead.name), textX, y + 5);
+  doc.text(safe(input.letterhead.name), textX, y + 5);
   doc.setFont(FONT, "normal");
   doc.setFontSize(8.5);
   doc.setTextColor(110, 110, 110);
   const contact = [input.letterhead.address, [input.letterhead.phone, input.letterhead.email].filter(Boolean).join(" · ")].filter((s) => s && s.trim());
-  contact.forEach((line, i) => doc.text(pdfSafe(String(line)), textX, y + 10 + i * 4));
+  contact.forEach((line, i) => doc.text(safe(String(line)), textX, y + 10 + i * 4));
   y += Math.max(logo.h, 10 + contact.length * 4) + 4;
   doc.setDrawColor(brand[0], brand[1], brand[2]);
   doc.setLineWidth(0.6);
@@ -141,7 +146,7 @@ export function renderDocumentPdf(input: {
   doc.setFont(FONT, "bold");
   doc.setFontSize(15);
   doc.setTextColor(20, 20, 20);
-  for (const line of doc.splitTextToSize(pdfSafe(input.title), contentW) as string[]) {
+  for (const line of doc.splitTextToSize(safe(input.title), contentW) as string[]) {
     doc.text(line, pageW / 2, y, { align: "center" });
     y += 7;
   }
@@ -149,7 +154,7 @@ export function renderDocumentPdf(input: {
     doc.setFont(FONT, "normal");
     doc.setFontSize(9);
     doc.setTextColor(110, 110, 110);
-    doc.text(pdfSafe(input.issuedLabel), pageW / 2, y, { align: "center" });
+    doc.text(safe(input.issuedLabel), pageW / 2, y, { align: "center" });
     y += 5;
   }
   y += 4;
@@ -163,7 +168,7 @@ export function renderDocumentPdf(input: {
     const colW = contentW / cols;
     const pad = 1.6;
     const lh = 4.4;
-    const textOf = (c: Run[]) => pdfSafe(c.map((r) => r.text).join("")).replace(/\n{3,}/g, "\n\n").trim();
+    const textOf = (c: Run[]) => safe(c.map((r) => r.text).join("")).replace(/\n{3,}/g, "\n\n").trim();
     const allBold = (c: Run[]) => c.some((r) => r.text.trim()) && c.filter((r) => r.text.trim()).every((r) => r.bold);
     const layout = (row: TableRow) => {
       doc.setFontSize(9.5);
@@ -230,7 +235,7 @@ export function renderDocumentPdf(input: {
       doc.setFontSize(size);
       doc.setTextColor(30, 30, 30);
 
-      const ws = words(block.runs).map((w) => ({ ...w, style: forceBold ? (w.style.includes("italic") ? "bolditalic" : "bold") : w.style }));
+      const ws = words(block.runs, safe).map((w) => ({ ...w, style: forceBold ? (w.style.includes("italic") ? "bolditalic" : "bold") : w.style }));
       const lines: { text: string; style: string; x: number; w: number }[][] = [];
       let line: { text: string; style: string; x: number; w: number }[] = [];
       let lineW = 0;
@@ -303,7 +308,7 @@ export function renderDocumentPdf(input: {
       doc.setFont(FONT, "bold");
       doc.setFontSize(9);
       doc.setTextColor(255, 255, 255);
-      t.columns.forEach((c, i) => doc.text(pdfSafe(c.label), cellX(i), y + 4.8, { align: c.align === "right" ? "right" : "left" }));
+      t.columns.forEach((c, i) => doc.text(safe(c.label), cellX(i), y + 4.8, { align: c.align === "right" ? "right" : "left" }));
       y += 7;
     };
     y += 2;
@@ -311,7 +316,7 @@ export function renderDocumentPdf(input: {
     doc.setFontSize(9.5);
     t.rows.forEach((row, r) => {
       doc.setFont(FONT, "normal");
-      const cells = row.map((v, i) => doc.splitTextToSize(pdfSafe(v ?? ""), widths[i] - pad * 2) as string[]);
+      const cells = row.map((v, i) => doc.splitTextToSize(safe(v ?? ""), widths[i] - pad * 2) as string[]);
       const h = Math.max(...cells.map((c) => c.length)) * 4.4 + 2.6;
       if (y + h > pageH - BOTTOM) {
         newPage();
@@ -338,8 +343,8 @@ export function renderDocumentPdf(input: {
       doc.setFont(FONT, row.bold ? "bold" : "normal");
       doc.setFontSize(row.bold ? 11 : 9.5);
       doc.setTextColor(30, 30, 30);
-      doc.text(pdfSafe(row.label), pageW - MARGIN - 45, y + 4.5, { align: "right" });
-      doc.text(pdfSafe(row.value), pageW - MARGIN - pad, y + 4.5, { align: "right" });
+      doc.text(safe(row.label), pageW - MARGIN - 45, y + 4.5, { align: "right" });
+      doc.text(safe(row.value), pageW - MARGIN - pad, y + 4.5, { align: "right" });
       y += row.bold ? 6.5 : 5.2;
     }
     y += 5;
@@ -359,12 +364,12 @@ export function renderDocumentPdf(input: {
     doc.setFont(FONT, "bold");
     doc.setFontSize(10);
     doc.setTextColor(30, 30, 30);
-    doc.text(pdfSafe(input.signer.name), centerX, y + 5, { align: "center" });
+    doc.text(safe(input.signer.name), centerX, y + 5, { align: "center" });
     if (input.signer.detail) {
       doc.setFont(FONT, "normal");
       doc.setFontSize(8.5);
       doc.setTextColor(110, 110, 110);
-      doc.text(pdfSafe(input.signer.detail), centerX, y + 9.5, { align: "center" });
+      doc.text(safe(input.signer.detail), centerX, y + 9.5, { align: "center" });
     }
   }
 
@@ -375,7 +380,7 @@ export function renderDocumentPdf(input: {
     doc.setFont(FONT, "normal");
     doc.setFontSize(8);
     doc.setTextColor(140, 140, 140);
-    doc.text(pdfSafe(`${input.letterhead.name} · Página ${i} de ${pages}`), pageW / 2, pageH - 10, { align: "center" });
+    doc.text(safe(`${input.letterhead.name} · Página ${i} de ${pages}`), pageW / 2, pageH - 10, { align: "center" });
   }
 
   return Buffer.from(doc.output("arraybuffer"));

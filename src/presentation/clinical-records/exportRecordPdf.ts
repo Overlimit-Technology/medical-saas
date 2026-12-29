@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { browserPdfFont } from "@/presentation/common/browserPdfFont";
 
 type FieldValue = {
   label: string;
@@ -46,6 +47,7 @@ async function resolveImageDataUrl(src: string): Promise<string | null> {
 
 export async function exportRecordPdf(data: ExportData) {
   const doc = new jsPDF();
+  await browserPdfFont(doc, JSON.stringify([data.templateName, data.patientName, data.doctorName, data.fields]));
   const pageWidth = doc.internal.pageSize.getWidth();
   const marginLeft = 20;
   const marginRight = 20;

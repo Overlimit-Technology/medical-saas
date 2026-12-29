@@ -7,7 +7,7 @@ export const MAX_IMAGING_BYTES = 25 * 1024 * 1024;
 export type ImagingFileType = { mime: "image/jpeg" | "image/png" | "image/webp" | "application/pdf"; ext: "jpg" | "png" | "webp" | "pdf" };
 
 export const HEIC_MESSAGE =
-  "Las fotos HEIC del iPhone no se pueden subir todavía. En el iPhone, ve a Ajustes › Cámara › Formatos y elige «Más compatible», o compártela como JPG.";
+  "Esta foto llegó en HEIC, el formato del iPhone, sin convertir. Súbela con «Subir» en Imágenes del paciente, que la convierte sola, o compártela como JPG.";
 export const UNSUPPORTED_MESSAGE = "Solo se pueden subir imágenes JPG, PNG o WebP, o documentos PDF.";
 export const DICOM_MESSAGE =
   "Los estudios DICOM se suben con «Importar estudio DICOM», que verifica al paciente y arma las series.";

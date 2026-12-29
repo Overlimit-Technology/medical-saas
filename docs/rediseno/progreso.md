@@ -104,7 +104,7 @@ Se implementan en el orden del prompt de desarrollo (inventario de funciones de 
 | 1.4 | PA16 · Lista de espera | PARCIAL · PA16 · Opus 5.5 · 2026-12-04 · falta: «Avísame si se libera» en la reserva online, inscripción por servicio (las citas no tienen servicio) y ofrecer al quitar un bloqueo o un evento |
 | 1.2 | PA02 · Recordatorio con confirmación y cancelación | PARCIAL · PA02 · Opus 5.5 · 2026-12-04 · falta: horas por servicio, botones rápidos de WhatsApp, tarea de llamada si no responde (OP01), textos editables (OP11) y porcentajes en reportes |
 | 2.1 | PS04 · Almacenamiento por plan con barra de uso | PARCIAL · PS04 · Opus 5.5 · 2026-12-04 · migración aplicada en desarrollo y pruebas contra la base y HTTP en verde; falta revisar las pantallas en el navegador (la red del momento cortaba la conexión a Neon) y contar firma, logo y portadas |
-| 2.2 | PA14 · Imágenes del paciente (el resto) | PARCIAL · PA14 · Opus 5.5 · 2026-12-04 · falta: convertir HEIC (necesita la librería `heic-convert`: instalar dependencias quedó bloqueado sin tu aprobación), miniaturas reducidas en el servidor y DICOM (PA18); migración aplicada y pruebas contra la base y HTTP en verde; falta revisar en el navegador |
+| 2.2 | PA14 · Imágenes del paciente (el resto) | HECHA · PA14 · Opus 5.5 · 2026-12-04 · HEIC, miniaturas y DICOM quedaron listos después (ver «Letra de los documentos y fotos del iPhone», 2026-12-29) |
 | 2.4 | PA03 · Ficha: adjuntos e historial de cambios | PARCIAL · PA03 · Opus 5.5 · 2026-12-04 · migración aplicada en desarrollo; contra la base pasan las pruebas que no cifran y las que guardan versiones cifradas quedan bloqueadas sin `CLINICAL_DATA_KEY` en desarrollo; falta: revisar en el navegador y revisar conflicto en fichas de plantilla y antecedentes (hoy solo guardan versión) |
 | 2.5 | PA07 · Documentos personalizables | PARCIAL · PA07 · Opus 5.5 · 2026-12-04 · migración aplicada en desarrollo y pruebas contra la base en verde (7 de 7; la HTTP necesita el servidor); falta: revisar en el navegador, enviar por WhatsApp (la mensajería de PS12 solo manda plantillas aprobadas, sin archivos), fuente embebida para caracteres fuera de Latin-1 y tablas en el texto |
 | 2.6 | PA04 · Consentimientos: firma a distancia y en tableta | PARCIAL · PA04 · Opus 5.5 · 2026-12-04 · migración aplicada en desarrollo; contra la base, 4 pruebas pasan y 2 (firmar y revocar) quedan bloqueadas sin `CLINICAL_DATA_KEY` en desarrollo; falta: revisar en el navegador y en un celular de prueba, aprobar en Meta la plantilla `firma_consentimiento` (mientras tanto sale por correo), regla de OP01 «enviar consentimiento» y firmar lo pendiente desde el portal (PA19) |
@@ -1403,3 +1403,13 @@ Ver D-330. Sin cambios en la base.
 - **Sin probar:** subir una imagen (usa Cloudinary, igual que los correos).
 - **Falta:** publicar solo en Instagram y Facebook, que depende de la aprobación de Meta.
 - **Reserva por internet (F-011):** revisado en el navegador que un motivo con su equipo ocupado sale como «no disponible a esta hora» y a otra hora se puede elegir.
+
+## Letra de los documentos y fotos del iPhone (F-007 y PA14) · 2026-12-29
+
+- **Documentos:** recetas, consentimientos, presupuestos, órdenes y plantillas muestran «≥», «→», griego, cirílico y cualquier acento latino (D-332).
+- **Corregido de paso:** la ficha y el resumen del paciente en PDF se escribían sin convertir esos símbolos y podían salir ilegibles.
+- **Fotos HEIC:** se suben como cualquier otra (D-333). La muestra de `tests/fixtures/imagenes/iphone.heic` es propia, con la forma de una real: mosaico, giro y fecha.
+- **Pruebas:** `tests/pdfFont.test.ts` y `tests/heicPhoto.test.ts`, en `test:unit`.
+- **Visto en el navegador** (compilación de producción, base local): subir la HEIC, guardarla y verla en la ficha; resumen y ficha en PDF con símbolos. Se confirmó que la letra viaja en el despliegue.
+- **Corregido de paso:** al subir una foto vertical, el recuadro mostraba solo la parte de arriba; lo mismo podía pasar con un logo alto en Configuración (este último no se revisó en pantalla).
+- **Sin probar:** una foto sacada con un iPhone de verdad.
